@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -146,7 +146,7 @@ final _helperEnds = <Preset<String>>[
 
 final _icons = <Preset<Widget>>[
   const Preset.none(),
-  Preset('Check', (context) => const Icon(StratumIcons.checkCircle)),
+  Preset('Check', (context) => const Icon(PhosphorIconsRegular.checkCircle)),
   Preset('Slot', (context) => const StratumSlot(name: 'Icon')),
 ];
 
@@ -254,7 +254,7 @@ Widget _accordion(BuildContext context) => SizedBox(
   child: StratumAccordion.text(
     label: _questionLabel.of(context),
     helperText: _helper.of(context),
-    icon: const Icon(StratumIcons.checkCircle),
+    icon: const Icon(PhosphorIconsRegular.checkCircle),
     content: _answer.of(context),
   ),
 );
@@ -409,7 +409,7 @@ Widget _variantCell(
     label: _questionLabel.of(context),
     helperText: _helper.of(context),
     helperEndText: _helperEnd.of(context),
-    icon: const Icon(StratumIcons.checkCircle),
+    icon: const Icon(PhosphorIconsRegular.checkCircle),
     content: _answer.of(context),
     style: style,
     size: size,

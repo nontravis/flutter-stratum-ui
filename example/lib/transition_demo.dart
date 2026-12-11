@@ -171,11 +171,11 @@ class _Shell extends StatelessWidget {
         onDestinationSelected: (index) => context.go(index == 0 ? '/a' : '/b'),
         destinations: const [
           NavigationDestination(
-            icon: Icon(StratumIcons.numberSquareOne),
+            icon: Icon(PhosphorIconsRegular.numberSquareOne),
             label: 'Tab A',
           ),
           NavigationDestination(
-            icon: Icon(StratumIcons.numberSquareTwo),
+            icon: Icon(PhosphorIconsRegular.numberSquareTwo),
             label: 'Tab B',
           ),
         ],

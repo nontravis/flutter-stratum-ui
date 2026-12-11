@@ -156,10 +156,11 @@ packages:
   icon_font_generator:
     dependency: "direct main"
     description:
-      name: icon_font_generator
-      sha256: ee807b461e5cd6c543cf55fd41298158837e18d70014dfeb6f7d285647e83235
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: df52e1429918cc35efbb2ae68bcba10894fe91bf
+      resolved-ref: df52e1429918cc35efbb2ae68bcba10894fe91bf
+      url: "https://github.com/nontravis/icon_font_generator.git"
+    source: git
     version: "4.1.0"
   io:
     dependency: transitive

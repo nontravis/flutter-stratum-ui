@@ -8,7 +8,6 @@ import 'dart:io';
 import 'artwork_emit.dart';
 import 'artwork_rules.dart';
 import 'names.dart';
-import 'source_rules.dart';
 
 /// Returns the names a rebuild removes as `<Class>.<name>` lines.
 ///
@@ -27,7 +26,7 @@ List<String> removedArtworkNames({
             .toList()
           ..sort();
     for (final name in gone) {
-      removed.add('${artworkClassName(set)}.${dartName(name, Weight.regular)}');
+      removed.add('${artworkClassName(set)}.${dartName(name)}');
     }
   }
   return removed;

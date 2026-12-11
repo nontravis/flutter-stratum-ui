@@ -89,7 +89,7 @@ class StratumIconButton extends StratumStatefulWidget {
   /// The side in logical px of both axes; null draws the step.
   final double? customSize;
 
-  /// The glyph, a `StratumIcons` member.
+  /// The glyph, a `PhosphorIcons<Weight>` member.
   final IconData icon;
 
   /// The exact action in words, read by a screen reader as the button's name.

@@ -26,7 +26,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view
     show debugTreeViewRefocusOverride;
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
@@ -119,7 +119,7 @@ StratumTreeNode _deepSiblings(
         id: 'b',
         label: 'Quill Beta',
         expandable: true,
-        icon: const Icon(StratumIcons.x),
+        icon: const Icon(PhosphorIconsRegular.x),
         trailingCaption: otherTrailing,
       ),
       const StratumTreeNode(
@@ -2292,7 +2292,7 @@ void main() {
               StratumTreeNode(
                 id: 'plain',
                 label: 'Plain',
-                icon: Icon(StratumIcons.x, key: Key('icon')),
+                icon: Icon(PhosphorIconsRegular.x, key: Key('icon')),
               ),
               StratumTreeNode(
                 id: 'caption',
@@ -3786,7 +3786,7 @@ void main() {
   });
 
   group('item icons and the disabled flag', () {
-    const icon = Icon(StratumIcons.x, key: Key('icon'));
+    const icon = Icon(PhosphorIconsRegular.x, key: Key('icon'));
     final iconFinder = find.byKey(const Key('icon'));
 
     Widget treeOf(List<StratumTreeNode> nodes, {WidgetSize? size}) =>

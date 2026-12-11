@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_s
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows a picture from any image source in a box of one of the 11 Figma
@@ -226,7 +226,7 @@ class StratumImage extends StratumStatelessWidget {
 
   Widget _look(String? text, {required bool shown}) {
     final look = MediaPlaceholder(
-      icon: StratumIcons.imageFill,
+      icon: PhosphorIconsFill.image,
       showIcon: showIcon,
       label: text,
       showLabel: shown,

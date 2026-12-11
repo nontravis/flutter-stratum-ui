@@ -25,7 +25,7 @@ final StratumAppStoreButtonComponent =
       docComment: r'''Opens an app's listing in a store, drawing the store's download badge.
 
 Draws the Figma AppStoreButton: the badge of one [StratumAppStore] in the
-brand look or the outline look, at the two heights
+brand look or the outline look, at the three heights (40, 48, and 56)
 [StratumAppStoreButtonMetrics] holds. The width follows the artwork's
 aspect at the drawn height, so a [customHeight] scales the badge and never
 stretches it. The artwork never changes on hover or press; keyboard focus

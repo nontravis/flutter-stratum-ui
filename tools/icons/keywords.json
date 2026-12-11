@@ -1,11 +1,27 @@
 {
+  "acorn": [
+    "savings",
+    "nut",
+    "vegetable",
+    "veggies",
+    "food",
+    "groceries",
+    "market",
+    "weather & nature"
+  ],
   "address-book": [
     "contacts",
+    "directory",
+    "roledex",
+    "communication"
+  ],
+  "address-book-tabs": [
+    "contacts",
+    "directory",
     "roledex",
     "communication"
   ],
   "air-traffic-control": [
-    "*new*",
     "airport",
     "travel",
     "transportation",
@@ -57,6 +73,18 @@
     "transportation",
     "traveling",
     "departure",
+    "maps & travel"
+  ],
+  "airplane-taxiing": [
+    "vehicles",
+    "airports",
+    "flights",
+    "flying",
+    "planes",
+    "transit",
+    "transportation",
+    "traveling",
+    "arrival",
     "maps & travel"
   ],
   "airplane-tilt": [
@@ -184,11 +212,22 @@
     "design"
   ],
   "amazon-logo": [
-    "*new*",
     "ecommerce",
     "shopping",
     "logos",
     "brands"
+  ],
+  "ambulance": [
+    "first-aid",
+    "emt",
+    "medical",
+    "medicine",
+    "injury",
+    "safety",
+    "emergency",
+    "doctor",
+    "vehicles",
+    "health & wellness"
   ],
   "anchor": [
     "nautical",
@@ -216,6 +255,17 @@
     "cellular",
     "cellphone",
     "brands"
+  ],
+  "angle": [
+    "geometry",
+    "trigonometry",
+    "degrees",
+    "radians",
+    "measurement",
+    "protractor",
+    "compass",
+    "arc",
+    "design"
   ],
   "angular-logo": [
     "framework",
@@ -265,6 +315,19 @@
     "ios",
     "brands"
   ],
+  "approximate-equals": [
+    "≈",
+    "is approximately equal to",
+    "congruent",
+    "equality",
+    "equivalent",
+    "equivalence",
+    "comparison",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
   "archive": [
     "saved",
     "saving",
@@ -276,16 +339,6 @@
     "office & editing"
   ],
   "archive-box": [
-    "saved",
-    "saving",
-    "archived",
-    "archiving",
-    "archival",
-    "downloaded",
-    "downloading",
-    "office & editing"
-  ],
-  "archive-tray": [
     "saved",
     "saving",
     "archived",
@@ -326,6 +379,7 @@
     "pointer",
     "pointing",
     "arrowhead",
+    "reply-all",
     "arrows"
   ],
   "arrow-bend-double-up-right": [
@@ -382,6 +436,8 @@
     "pointer",
     "pointing",
     "arrowhead",
+    "reply",
+    "re",
     "arrows"
   ],
   "arrow-bend-up-right": [
@@ -389,6 +445,8 @@
     "pointer",
     "pointing",
     "arrowhead",
+    "forward",
+    "fwd",
     "arrows"
   ],
   "arrow-circle-down": [
@@ -456,6 +514,7 @@
     "refreshing",
     "rotate",
     "spin",
+    "flip",
     "arrows"
   ],
   "arrow-counter-clockwise": [
@@ -467,6 +526,7 @@
     "refreshing",
     "rotate",
     "spin",
+    "flip",
     "arrows"
   ],
   "arrow-down": [
@@ -670,6 +730,9 @@
     "pointer",
     "pointing",
     "arrowhead",
+    "bottom",
+    "baseline",
+    "download",
     "arrows"
   ],
   "arrow-line-down": [
@@ -918,6 +981,7 @@
     "synchronize",
     "rotate",
     "spin",
+    "flip",
     "arrows"
   ],
   "arrows-counter-clockwise": [
@@ -929,6 +993,7 @@
     "refreshing",
     "rotate",
     "spin",
+    "flip",
     "arrows"
   ],
   "arrows-down-up": [
@@ -1008,7 +1073,6 @@
     "arrows"
   ],
   "arrows-merge": [
-    "*new*",
     "arrowheads",
     "join",
     "combine",
@@ -1067,7 +1131,6 @@
     "arrows"
   ],
   "arrows-split": [
-    "*new*",
     "arrowheads",
     "fork",
     "arrows"
@@ -1112,6 +1175,23 @@
     "new york times",
     "media"
   ],
+  "asclepius": [
+    "caduceus",
+    "staff",
+    "mythology",
+    "rx",
+    "medicine",
+    "drugs",
+    "pharmacy",
+    "pharmacist",
+    "pharmaceuticals",
+    "doctor",
+    "hospital",
+    "snake",
+    "mercury",
+    "hermes",
+    "health & wellness"
+  ],
   "asterisk": [
     "star",
     "wildcard",
@@ -1149,12 +1229,37 @@
     "react",
     "weather & nature"
   ],
+  "avocado": [
+    "food",
+    "vegetable",
+    "veggie",
+    "fruit",
+    "groceries",
+    "market",
+    "commerce"
+  ],
+  "axe": [
+    "tools",
+    "carpentry",
+    "forestry",
+    "construction",
+    "commerce"
+  ],
   "baby": [
     "infant",
     "child",
     "children",
     "toddler",
     "people"
+  ],
+  "baby-carriage": [
+    "pram",
+    "stroller",
+    "infant",
+    "child",
+    "children",
+    "toddler",
+    "commerce"
   ],
   "backpack": [
     "knapsack",
@@ -1211,7 +1316,6 @@
     "math & finance"
   ],
   "barbell": [
-    "*updated*",
     "gym",
     "weights",
     "dumbbells",
@@ -1229,6 +1333,14 @@
     "scanner",
     "commerce"
   ],
+  "barn": [
+    "animals",
+    "livestock",
+    "buildings",
+    "farming",
+    "agriculture",
+    "commerce"
+  ],
   "barricade": [
     "construction",
     "safety",
@@ -1241,18 +1353,23 @@
     "games"
   ],
   "baseball-cap": [
-    "*new*",
     "clothes",
     "clothing",
     "sports",
+    "hat",
     "commerce"
   ],
+  "baseball-helmet": [
+    "sports",
+    "mlb",
+    "games"
+  ],
   "basket": [
-    "*new*",
     "ecommerce",
     "market",
     "cart",
     "buying",
+    "shopping",
     "groceries",
     "checkout",
     "places",
@@ -1272,7 +1389,6 @@
     "commerce"
   ],
   "battery-charging": [
-    "*updated*",
     "charged",
     "charger",
     "charging",
@@ -1280,7 +1396,6 @@
     "system & devices"
   ],
   "battery-charging-vertical": [
-    "*updated*",
     "charged",
     "charger",
     "charging",
@@ -1288,7 +1403,6 @@
     "system & devices"
   ],
   "battery-empty": [
-    "*updated*",
     "charged",
     "charger",
     "charging",
@@ -1297,7 +1411,6 @@
     "system & devices"
   ],
   "battery-full": [
-    "*updated*",
     "charged",
     "charger",
     "charging",
@@ -1306,7 +1419,6 @@
     "system & devices"
   ],
   "battery-high": [
-    "*updated*",
     "charged",
     "charger",
     "charging",
@@ -1314,7 +1426,6 @@
     "system & devices"
   ],
   "battery-low": [
-    "*updated*",
     "charged",
     "charger",
     "charging",
@@ -1322,7 +1433,6 @@
     "system & devices"
   ],
   "battery-medium": [
-    "*updated*",
     "charged",
     "charger",
     "charging",
@@ -1330,7 +1440,6 @@
     "system & devices"
   ],
   "battery-plus": [
-    "*updated*",
     "charged",
     "charger",
     "charging",
@@ -1338,7 +1447,6 @@
     "system & devices"
   ],
   "battery-plus-vertical": [
-    "*new*",
     "charged",
     "charger",
     "charging",
@@ -1346,7 +1454,6 @@
     "system & devices"
   ],
   "battery-vertical-empty": [
-    "*new*",
     "charged",
     "charger",
     "charging",
@@ -1355,7 +1462,6 @@
     "system & devices"
   ],
   "battery-vertical-full": [
-    "*new*",
     "charged",
     "charger",
     "charging",
@@ -1363,7 +1469,6 @@
     "system & devices"
   ],
   "battery-vertical-high": [
-    "*new*",
     "charged",
     "charger",
     "charging",
@@ -1371,7 +1476,6 @@
     "system & devices"
   ],
   "battery-vertical-low": [
-    "*new*",
     "charged",
     "charger",
     "charging",
@@ -1379,7 +1483,6 @@
     "system & devices"
   ],
   "battery-vertical-medium": [
-    "*new*",
     "charged",
     "charger",
     "charging",
@@ -1404,6 +1507,20 @@
     "critical",
     "system & devices"
   ],
+  "beach-ball": [
+    "sports",
+    "ocean",
+    "party",
+    "games"
+  ],
+  "beanie": [
+    "clothes",
+    "clothing",
+    "sports",
+    "hat",
+    "winter",
+    "commerce"
+  ],
   "bed": [
     "hotels",
     "accommodations",
@@ -1426,7 +1543,6 @@
     "commerce"
   ],
   "beer-stein": [
-    "*new*",
     "drinks",
     "beverages",
     "places",
@@ -1545,6 +1661,11 @@
     "snooze",
     "system & devices"
   ],
+  "belt": [
+    "clothes",
+    "clothing",
+    "commerce"
+  ],
   "bezier-curve": [
     "shapes",
     "drawing",
@@ -1564,6 +1685,15 @@
     "fitness",
     "maps & travel"
   ],
+  "binary": [
+    "digital",
+    "0",
+    "1",
+    "programming",
+    "coding",
+    "executable",
+    "development"
+  ],
   "binoculars": [
     "telescope",
     "glasses",
@@ -1572,10 +1702,27 @@
     "explore",
     "commerce"
   ],
+  "biohazard": [
+    "contamination",
+    "quarantine",
+    "toxic",
+    "poison",
+    "danger",
+    "caution",
+    "security & warnings"
+  ],
   "bird": [
     "animals",
     "pets",
     "weather & nature"
+  ],
+  "blueprint": [
+    "architecture",
+    "layout",
+    "floorplan",
+    "building",
+    "construction",
+    "design"
   ],
   "bluetooth": [
     "wireless",
@@ -1621,8 +1768,16 @@
     "locations",
     "maps & travel"
   ],
+  "bomb": [
+    "gaming",
+    "grenade",
+    "explosive",
+    "war",
+    "weapon",
+    "fuse",
+    "games"
+  ],
   "bone": [
-    "*new*",
     "dogbone",
     "weather & nature"
   ],
@@ -1653,12 +1808,20 @@
     "education"
   ],
   "book-open-text": [
-    "*new*",
     "reading",
     "reader",
     "novel",
     "story",
     "library",
+    "education"
+  ],
+  "book-open-user": [
+    "reading",
+    "reader",
+    "easy read",
+    "library",
+    "places",
+    "locations",
     "education"
   ],
   "bookmark": [
@@ -1706,7 +1869,6 @@
     "education"
   ],
   "books": [
-    "*updated*",
     "reading",
     "reader",
     "bookshelf",
@@ -1716,12 +1878,21 @@
     "education"
   ],
   "boot": [
-    "*new*",
     "hiking",
     "shoes",
     "sports",
     "exercise",
     "commerce"
+  ],
+  "boules": [
+    "balls",
+    "sports",
+    "pétanque",
+    "raffa",
+    "bocce",
+    "boule lyonnaise",
+    "lawn bowls",
+    "games"
   ],
   "bounding-box": [
     "polygon",
@@ -1732,7 +1903,6 @@
     "design"
   ],
   "bowl-food": [
-    "*new*",
     "ramen",
     "food",
     "meal",
@@ -1742,31 +1912,69 @@
     "locations",
     "commerce"
   ],
+  "bowl-steam": [
+    "food",
+    "meal",
+    "eating",
+    "restaurants",
+    "dining",
+    "locations",
+    "commerce"
+  ],
+  "bowling-ball": [
+    "sports",
+    "alley",
+    "games"
+  ],
+  "box-arrow-down": [
+    "saved",
+    "saving",
+    "archived",
+    "archiving",
+    "archival",
+    "downloaded",
+    "downloading",
+    "office & editing"
+  ],
+  "box-arrow-up": [
+    "unarchive",
+    "archival",
+    "upload",
+    "office & editing"
+  ],
+  "boxing-glove": [
+    "sports",
+    "combat",
+    "martial arts",
+    "fight",
+    "gym",
+    "games"
+  ],
   "brackets-angle": [
     "code",
     "angle brackets",
     "angle braces",
-    "technology & development"
+    "development"
   ],
   "brackets-curly": [
     "code",
     "curly brackets",
     "curly braces",
-    "technology & development"
+    "development"
   ],
   "brackets-round": [
     "code",
     "parentheses",
     "round brackets",
     "round braces",
-    "technology & development"
+    "development"
   ],
   "brackets-square": [
     "code",
     "square brackets",
     "square braces",
     "array",
-    "technology & development"
+    "development"
   ],
   "brain": [
     "mind",
@@ -1786,8 +1994,18 @@
     "dining",
     "commerce"
   ],
+  "bread": [
+    "food",
+    "meal",
+    "bakery",
+    "sandwich",
+    "gluten",
+    "loaf",
+    "toast",
+    "slice",
+    "commerce"
+  ],
   "bridge": [
-    "*new*",
     "travel",
     "transportation",
     "infrastucture",
@@ -1817,7 +2035,6 @@
     "communication"
   ],
   "broom": [
-    "*new*",
     "sweeping",
     "cleaning",
     "commerce"
@@ -1849,14 +2066,14 @@
     "errors",
     "insect",
     "ladybug",
-    "technology & development"
+    "development"
   ],
   "bug-beetle": [
     "debug",
     "errors",
     "insect",
     "ladybug",
-    "technology & development"
+    "development"
   ],
   "bug-droid": [
     "debug",
@@ -1864,18 +2081,46 @@
     "insect",
     "android",
     "google",
-    "technology & development"
+    "development"
+  ],
+  "building": [
+    "places",
+    "locations",
+    "company",
+    "business",
+    "buildings",
+    "commerce"
+  ],
+  "building-apartment": [
+    "places",
+    "locations",
+    "buildings",
+    "commerce"
+  ],
+  "building-office": [
+    "places",
+    "locations",
+    "company",
+    "business",
+    "buildings",
+    "commerce"
   ],
   "buildings": [
-    "*updated*",
     "places",
     "locations",
     "company",
     "business",
     "commerce"
   ],
+  "bulldozer": [
+    "vehicles",
+    "construction",
+    "earth mover",
+    "dig",
+    "digger",
+    "commerce"
+  ],
   "bus": [
-    "*updated*",
     "vehicles",
     "automobile",
     "public transit",
@@ -1892,6 +2137,19 @@
     "moth",
     "weather & nature"
   ],
+  "cable-car": [
+    "vehicles",
+    "gondola",
+    "skiing",
+    "mountains",
+    "public transit",
+    "transportation",
+    "commuter",
+    "traveling",
+    "places",
+    "locations",
+    "maps & travel"
+  ],
   "cactus": [
     "plants",
     "cacti",
@@ -1900,7 +2158,6 @@
     "weather & nature"
   ],
   "cake": [
-    "*updated*",
     "dessert",
     "birthday",
     "celebration",
@@ -1933,12 +2190,11 @@
     "math & finance"
   ],
   "calendar": [
-    "*updated*",
     "dates",
     "times",
     "events",
     "schedule",
-    "31",
+    "12",
     "time"
   ],
   "calendar-blank": [
@@ -1958,12 +2214,64 @@
     "checklist",
     "time"
   ],
+  "calendar-dot": [
+    "dates",
+    "times",
+    "events",
+    "schedule",
+    "today",
+    "time"
+  ],
+  "calendar-dots": [
+    "dates",
+    "times",
+    "events",
+    "schedule",
+    "time"
+  ],
+  "calendar-heart": [
+    "dates",
+    "times",
+    "events",
+    "schedule",
+    "favorite",
+    "star",
+    "time"
+  ],
+  "calendar-minus": [
+    "dates",
+    "times",
+    "events",
+    "schedule",
+    "remove",
+    "delete",
+    "time"
+  ],
   "calendar-plus": [
     "dates",
     "times",
     "events",
     "schedule",
     "add",
+    "time"
+  ],
+  "calendar-slash": [
+    "dates",
+    "times",
+    "events",
+    "schedule",
+    "remove",
+    "delete",
+    "cancel. unavailable",
+    "time"
+  ],
+  "calendar-star": [
+    "dates",
+    "times",
+    "events",
+    "schedule",
+    "favorite",
+    "star",
     "time"
   ],
   "calendar-x": [
@@ -1976,7 +2284,6 @@
     "time"
   ],
   "call-bell": [
-    "*new*",
     "service bell",
     "reception",
     "attendant",
@@ -1990,7 +2297,6 @@
     "media"
   ],
   "camera-plus": [
-    "*new*",
     "photography",
     "pictures",
     "album",
@@ -2004,6 +2310,7 @@
     "portrait",
     "landscape",
     "selfie",
+    "flip",
     "media"
   ],
   "camera-slash": [
@@ -2029,8 +2336,16 @@
     "traveling",
     "maps & travel"
   ],
+  "car-battery": [
+    "charged",
+    "charger",
+    "charging",
+    "power",
+    "voltage",
+    "electricity",
+    "commerce"
+  ],
   "car-profile": [
-    "*new*",
     "cars",
     "vehicles",
     "automobile",
@@ -2064,6 +2379,17 @@
     "website",
     "webpage",
     "layers",
+    "office & editing"
+  ],
+  "cards-three": [
+    "card",
+    "slides",
+    "slideshow",
+    "windows",
+    "website",
+    "webpage",
+    "layers",
+    "stack",
     "office & editing"
   ],
   "caret-circle-double-down": [
@@ -2139,7 +2465,6 @@
     "arrows"
   ],
   "caret-circle-up-down": [
-    "*new*",
     "chevron",
     "directional",
     "pointer",
@@ -2202,6 +2527,42 @@
     "triangle",
     "arrows"
   ],
+  "caret-line-down": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "arrows"
+  ],
+  "caret-line-left": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "arrows"
+  ],
+  "caret-line-right": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "arrows"
+  ],
+  "caret-line-up": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "arrows"
+  ],
   "caret-right": [
     "chevron",
     "directional",
@@ -2221,7 +2582,6 @@
     "arrows"
   ],
   "caret-up-down": [
-    "*new*",
     "chevron",
     "directional",
     "pointer",
@@ -2231,7 +2591,6 @@
     "arrows"
   ],
   "carrot": [
-    "*new*",
     "food",
     "vegetable",
     "veggie",
@@ -2239,8 +2598,16 @@
     "market",
     "commerce"
   ],
+  "cash-register": [
+    "retail",
+    "point-of-sale",
+    "pos",
+    "transaction",
+    "sales",
+    "till",
+    "commerce"
+  ],
   "cassette-tape": [
-    "*new*",
     "recording",
     "audio",
     "album",
@@ -2248,7 +2615,6 @@
     "media"
   ],
   "castle-turret": [
-    "*new*",
     "chess",
     "rook",
     "games"
@@ -2261,7 +2627,6 @@
     "weather & nature"
   ],
   "cell-signal-full": [
-    "*updated*",
     "wireless",
     "cellular",
     "phone",
@@ -2274,7 +2639,6 @@
     "system & devices"
   ],
   "cell-signal-high": [
-    "*updated*",
     "wireless",
     "cellular",
     "phone",
@@ -2287,7 +2651,6 @@
     "system & devices"
   ],
   "cell-signal-low": [
-    "*updated*",
     "wireless",
     "cellular",
     "phone",
@@ -2300,7 +2663,6 @@
     "system & devices"
   ],
   "cell-signal-medium": [
-    "*updated*",
     "wireless",
     "cellular",
     "phone",
@@ -2313,7 +2675,6 @@
     "system & devices"
   ],
   "cell-signal-none": [
-    "*updated*",
     "wireless",
     "cellular",
     "phone",
@@ -2326,7 +2687,6 @@
     "system & devices"
   ],
   "cell-signal-slash": [
-    "*updated*",
     "wireless",
     "cellular",
     "phone",
@@ -2341,7 +2701,6 @@
     "system & devices"
   ],
   "cell-signal-x": [
-    "*updated*",
     "wireless",
     "cellular",
     "phone",
@@ -2355,8 +2714,18 @@
     "service",
     "system & devices"
   ],
+  "cell-tower": [
+    "wireless",
+    "cellular",
+    "broadcast",
+    "phone",
+    "mobile",
+    "network",
+    "connection",
+    "connectivity",
+    "communication"
+  ],
   "certificate": [
-    "*new*",
     "awards",
     "certification",
     "degree",
@@ -2364,7 +2733,6 @@
     "education"
   ],
   "chair": [
-    "*new*",
     "seat",
     "furniture",
     "commerce"
@@ -2402,7 +2770,6 @@
     "education"
   ],
   "champagne": [
-    "*new*",
     "glass",
     "drinks",
     "beverages",
@@ -2416,7 +2783,6 @@
     "commerce"
   ],
   "charging-station": [
-    "*new*",
     "ev",
     "charge",
     "fuel",
@@ -2444,7 +2810,6 @@
     "math & finance"
   ],
   "chart-donut": [
-    "*new*",
     "graphs",
     "graphing",
     "charts",
@@ -2465,7 +2830,6 @@
     "math & finance"
   ],
   "chart-line-down": [
-    "*new*",
     "graphs",
     "graphing",
     "charts",
@@ -2506,7 +2870,6 @@
     "math & finance"
   ],
   "chart-polar": [
-    "*new*",
     "graphs",
     "graphing",
     "charts",
@@ -2517,7 +2880,6 @@
     "math & finance"
   ],
   "chart-scatter": [
-    "*new*",
     "graphs",
     "graphing",
     "charts",
@@ -2553,6 +2915,16 @@
   "chat-centered-dots": [
     "send",
     "sent",
+    "messages",
+    "messaging",
+    "sms",
+    "texting",
+    "comment",
+    "square",
+    "bubble",
+    "communication"
+  ],
+  "chat-centered-slash": [
     "messages",
     "messaging",
     "sms",
@@ -2598,6 +2970,16 @@
     "bubble",
     "communication"
   ],
+  "chat-circle-slash": [
+    "messages",
+    "messaging",
+    "sms",
+    "texting",
+    "comment",
+    "round",
+    "bubble",
+    "communication"
+  ],
   "chat-circle-text": [
     "send",
     "sent",
@@ -2622,6 +3004,16 @@
     "bubble",
     "communication"
   ],
+  "chat-slash": [
+    "messages",
+    "messaging",
+    "sms",
+    "texting",
+    "comment",
+    "square",
+    "bubble",
+    "communication"
+  ],
   "chat-teardrop": [
     "send",
     "sent",
@@ -2636,6 +3028,15 @@
   "chat-teardrop-dots": [
     "send",
     "sent",
+    "messages",
+    "messaging",
+    "sms",
+    "texting",
+    "comment",
+    "bubble",
+    "communication"
+  ],
+  "chat-teardrop-slash": [
     "messages",
     "messaging",
     "sms",
@@ -2724,7 +3125,6 @@
     "system & devices"
   ],
   "check-fat": [
-    "*new*",
     "todo",
     "to-do",
     "task",
@@ -2756,6 +3156,10 @@
     "done",
     "system & devices"
   ],
+  "checkerboard": [
+    "crossword",
+    "games"
+  ],
   "checks": [
     "todo",
     "task",
@@ -2766,14 +3170,60 @@
     "done",
     "system & devices"
   ],
+  "cheers": [
+    "glass",
+    "drinks",
+    "beverages",
+    "champagne",
+    "toast",
+    "places",
+    "locations",
+    "bars",
+    "restaurants",
+    "food",
+    "dining",
+    "commerce"
+  ],
+  "cheese": [
+    "dairy",
+    "wedge",
+    "food",
+    "dining",
+    "commerce"
+  ],
+  "chef-hat": [
+    "cooking",
+    "cuisine",
+    "kitchen",
+    "clothes",
+    "clothing",
+    "commerce"
+  ],
+  "cherries": [
+    "food",
+    "fruit",
+    "cherry",
+    "groceries",
+    "market",
+    "commerce"
+  ],
   "church": [
-    "*new*",
     "christ",
     "christianity",
     "cathedral",
     "religion",
     "worship",
     "maps & travel"
+  ],
+  "cigarette": [
+    "smoking",
+    "tobacco",
+    "commerce"
+  ],
+  "cigarette-slash": [
+    "non-smoking",
+    "tobacco",
+    "commerce"
   ],
   "circle": [
     "round",
@@ -2836,13 +3286,21 @@
     "design"
   ],
   "circuitry": [
-    "*new*",
     "processor",
     "microchip",
     "computer",
     "circuit",
     "electronics",
+    "motherboard",
     "system & devices"
+  ],
+  "city": [
+    "skyline",
+    "skyscrapers",
+    "places",
+    "locations",
+    "buildings",
+    "commerce"
   ],
   "clipboard": [
     "copy",
@@ -2886,7 +3344,6 @@
     "time"
   ],
   "clock-countdown": [
-    "*new*",
     "times",
     "timer",
     "alarm",
@@ -2906,19 +3363,14 @@
     "history",
     "time"
   ],
-  "close": [
-    "×",
-    "closed",
-    "cancelled",
-    "dismissed",
+  "clock-user": [
     "times",
-    "multiply",
-    "mulitplication",
-    "product",
-    "mathematics",
-    "arithmetic",
-    "calculator",
-    "math & finance"
+    "timer",
+    "shift",
+    "schedule",
+    "events",
+    "watch",
+    "time"
   ],
   "closed-captioning": [
     "subtitles",
@@ -2966,9 +3418,8 @@
     "cloudy",
     "overcast",
     "foggy",
-    "misty",
+    "mist",
     "haze",
-    "hazy",
     "weather & nature"
   ],
   "cloud-lightning": [
@@ -3021,7 +3472,6 @@
     "weather & nature"
   ],
   "cloud-warning": [
-    "*new*",
     "serverless",
     "backup",
     "storage",
@@ -3029,12 +3479,19 @@
     "system & devices"
   ],
   "cloud-x": [
-    "*new*",
     "serverless",
     "backup",
     "storage",
     "errors",
     "system & devices"
+  ],
+  "clover": [
+    "four leaf clover",
+    "plants",
+    "luck",
+    "lucky",
+    "irish",
+    "weather & nature"
   ],
   "club": [
     "clubs",
@@ -3052,7 +3509,6 @@
     "commerce"
   ],
   "coda-logo": [
-    "*new*",
     "project management",
     "productivity",
     "documentation",
@@ -3064,20 +3520,19 @@
     "angle brackets",
     "angle braces",
     "snippets",
-    "technology & development"
+    "development"
   ],
   "code-block": [
-    "*new*",
     "angle brackets",
     "angle braces",
     "snippets",
-    "technology & development"
+    "development"
   ],
   "code-simple": [
     "angle brackets",
     "angle braces",
     "snippets",
-    "technology & development"
+    "development"
   ],
   "codepen-logo": [
     "ide",
@@ -3090,6 +3545,25 @@
     "brands"
   ],
   "coffee": [
+    "tea",
+    "java",
+    "beverages",
+    "drinks",
+    "cafe",
+    "cup",
+    "mug",
+    "espresso",
+    "cappuccino",
+    "latte",
+    "places",
+    "locations",
+    "bars",
+    "restaurants",
+    "food",
+    "dining",
+    "commerce"
+  ],
+  "coffee-bean": [
     "tea",
     "java",
     "beverages",
@@ -3156,6 +3630,32 @@
     "cards",
     "design"
   ],
+  "columns-plus-left": [
+    "2",
+    "shapes",
+    "polygons",
+    "box",
+    "stack",
+    "list",
+    "table",
+    "cards",
+    "prepend",
+    "insert",
+    "design"
+  ],
+  "columns-plus-right": [
+    "2",
+    "shapes",
+    "polygons",
+    "box",
+    "stack",
+    "list",
+    "table",
+    "cards",
+    "append",
+    "insert",
+    "design"
+  ],
   "command": [
     "apple",
     "keyboard",
@@ -3174,11 +3674,24 @@
     "apple",
     "maps & travel"
   ],
+  "compass-rose": [
+    "navigation",
+    "directions",
+    "maps",
+    "cardinal",
+    "cartography",
+    "maps & travel"
+  ],
   "compass-tool": [
-    "*new*",
     "drawing",
-    "arc",
     "geometry",
+    "trigonometry",
+    "degrees",
+    "radians",
+    "measurement",
+    "protractor",
+    "compass",
+    "arc",
     "design"
   ],
   "computer-tower": [
@@ -3194,14 +3707,12 @@
     "games"
   ],
   "contactless-payment": [
-    "*new*",
     "purchase",
     "credit card",
     "nfc",
     "commerce"
   ],
   "control": [
-    "*new*",
     "ctrl",
     "key",
     "keyboard",
@@ -3264,9 +3775,28 @@
     "media"
   ],
   "couch": [
-    "*new*",
     "furniture",
     "seat",
+    "commerce"
+  ],
+  "court-basketball": [
+    "sports",
+    "nba",
+    "games"
+  ],
+  "cow": [
+    "animals",
+    "livestock",
+    "beef",
+    "bull",
+    "milk",
+    "dairy",
+    "weather & nature"
+  ],
+  "cowboy-hat": [
+    "clothes",
+    "clothing",
+    "stetson",
     "commerce"
   ],
   "cpu": [
@@ -3274,7 +3804,17 @@
     "microchip",
     "computer",
     "circuit",
-    "technology & development"
+    "development"
+  ],
+  "crane": [
+    "construction",
+    "industry",
+    "commerce"
+  ],
+  "crane-tower": [
+    "construction",
+    "industry",
+    "commerce"
   ],
   "credit-card": [
     "debit",
@@ -3287,6 +3827,12 @@
     "swipe",
     "commerce"
   ],
+  "cricket": [
+    "sports",
+    "ball",
+    "bat",
+    "games"
+  ],
   "crop": [
     "photography",
     "clip",
@@ -3294,8 +3840,13 @@
     "design"
   ],
   "cross": [
-    "*new*",
     "dagger",
+    "crucifix",
+    "christ",
+    "christianity",
+    "religion",
+    "worship",
+    "symbol",
     "communication"
   ],
   "crosshair": [
@@ -3319,6 +3870,17 @@
     "monarch",
     "ruler",
     "leader",
+    "chess",
+    "games"
+  ],
+  "crown-cross": [
+    "king",
+    "queen",
+    "royalty",
+    "monarch",
+    "ruler",
+    "leader",
+    "chess",
     "games"
   ],
   "crown-simple": [
@@ -3328,6 +3890,7 @@
     "monarch",
     "ruler",
     "leader",
+    "chess",
     "games"
   ],
   "cube": [
@@ -3339,16 +3902,15 @@
     "design"
   ],
   "cube-focus": [
-    "*new*",
     "augmented reality",
     "ar",
     "virual reality",
     "vr",
     "3d",
+    "scan",
     "games"
   ],
   "cube-transparent": [
-    "*new*",
     "square",
     "box",
     "3d",
@@ -3356,6 +3918,16 @@
     "blocks",
     "necker",
     "design"
+  ],
+  "currency-bdt": [
+    "money",
+    "taka",
+    "bangladeshi taka",
+    "bangladesh",
+    "payment",
+    "paying",
+    "purchase",
+    "commerce"
   ],
   "currency-btc": [
     "money",
@@ -3476,8 +4048,17 @@
     "purchase",
     "commerce"
   ],
+  "currency-try": [
+    "money",
+    "lira",
+    "turkish lira",
+    "turkey",
+    "payment",
+    "paying",
+    "purchase",
+    "commerce"
+  ],
   "cursor": [
-    "*updated*",
     "pointer",
     "arrowhead",
     "mouse",
@@ -3485,7 +4066,6 @@
     "system & devices"
   ],
   "cursor-click": [
-    "*new*",
     "pointer",
     "arrowhead",
     "mouse",
@@ -3513,7 +4093,13 @@
     "hdd",
     "servers",
     "databases",
-    "technology & development"
+    "development"
+  ],
+  "desk": [
+    "furniture",
+    "workspace",
+    "table",
+    "commerce"
   ],
   "desktop": [
     "computer",
@@ -3537,7 +4123,6 @@
     "security & warnings"
   ],
   "dev-to-logo": [
-    "*new*",
     "reading",
     "writing",
     "social media",
@@ -3554,9 +4139,22 @@
     "cellular",
     "system & devices"
   ],
+  "device-mobile-slash": [
+    "cellphone",
+    "cellular",
+    "system & devices"
+  ],
   "device-mobile-speaker": [
     "cellphone",
     "cellular",
+    "system & devices"
+  ],
+  "device-rotate": [
+    "orientation",
+    "landscape",
+    "portrait",
+    "spin",
+    "flip",
     "system & devices"
   ],
   "device-tablet": [
@@ -3581,12 +4179,11 @@
     "system & devices"
   ],
   "devices": [
-    "*new*",
     "responsive",
     "cellphone",
     "cellular",
     "tablet",
-    "destop",
+    "desktop",
     "system & devices"
   ],
   "diamond": [
@@ -3604,6 +4201,7 @@
   "diamonds-four": [
     "shapes",
     "grid",
+    "component",
     "design"
   ],
   "dice-five": [
@@ -3673,6 +4271,12 @@
     "record",
     "media"
   ],
+  "disco-ball": [
+    "danging",
+    "club",
+    "70s",
+    "games"
+  ],
   "discord-logo": [
     "logos",
     "messages",
@@ -3691,7 +4295,6 @@
     "math & finance"
   ],
   "dna": [
-    "*new*",
     "double helix",
     "gene",
     "genetics",
@@ -3709,13 +4312,11 @@
     "commerce"
   ],
   "door-open": [
-    "*new*",
     "entrance",
     "exit",
     "commerce"
   ],
   "dot": [
-    "*new*",
     "dots",
     "circles",
     "shapes",
@@ -3723,7 +4324,6 @@
     "system & devices"
   ],
   "dot-outline": [
-    "*new*",
     "dots",
     "circles",
     "shapes",
@@ -3854,9 +4454,16 @@
     "system & devices"
   ],
   "dress": [
-    "*new*",
     "clothes",
     "clothing",
+    "commerce"
+  ],
+  "dresser": [
+    "furniture",
+    "bedroom",
+    "storage",
+    "drawers",
+    "wardrobe",
     "commerce"
   ],
   "dribbble-logo": [
@@ -3866,6 +4473,13 @@
     "sports",
     "design",
     "brands"
+  ],
+  "drone": [
+    "aerial",
+    "uav",
+    "photography",
+    "remote",
+    "games"
   ],
   "drop": [
     "droplet",
@@ -3897,8 +4511,30 @@
     "brightness",
     "design"
   ],
+  "drop-simple": [
+    "droplet",
+    "teardrop",
+    "raindrop",
+    "raining",
+    "humidity",
+    "meteorology",
+    "water",
+    "blur",
+    "weather & nature"
+  ],
+  "drop-slash": [
+    "droplet",
+    "teardrop",
+    "raindrop",
+    "raining",
+    "humidity",
+    "meteorology",
+    "water",
+    "blur",
+    "disabled",
+    "design"
+  ],
   "dropbox-logo": [
-    "*new*",
     "cloud",
     "storage",
     "backup",
@@ -3945,12 +4581,20 @@
     "media"
   ],
   "elevator": [
-    "*new*",
     "lift",
     "maps & travel"
   ],
+  "empty": [
+    "∅",
+    "empty set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "null",
+    "math & finance"
+  ],
   "engine": [
-    "*new*",
     "motor",
     "repair",
     "vehicles",
@@ -4028,18 +4672,23 @@
     "design"
   ],
   "esc": [
-    "PurposeA keyboard key badge that surfaces a dismiss or escape affordance so keyboard-proficient users can act without reaching for the mouse.\n\n\nUse whenAn overlay",
-    "modal",
-    "drawer",
-    "or popover can be dismissed with the Escape key and the affordance should be visible\n\n\nDon't use whenNo real Escape-key binding exists for the action - no Stratum component covers this\nThe shortcut involves a modifier combination - use ShortcutGroup instead\n\n\nContent guidelinesThe label is always the Escape key; never change it to represent a different key\n\n\nRelatedPlace inside ModalCloseButton to show the dismiss shortcut"
+    "escape",
+    "key",
+    "keys",
+    "keyboard",
+    "typing",
+    "input",
+    "cancel",
+    "exit",
+    "quit",
+    "close",
+    "system & devices"
   ],
   "escalator-down": [
-    "*new*",
     "stairs",
     "maps & travel"
   ],
   "escalator-up": [
-    "*new*",
     "stairs",
     "maps & travel"
   ],
@@ -4062,14 +4711,12 @@
     "security & warnings"
   ],
   "exclude": [
-    "*new*",
     "venn-diagram",
     "difference",
     "intersection",
     "design"
   ],
   "exclude-square": [
-    "*new*",
     "venn-diagram",
     "difference",
     "intersection",
@@ -4132,6 +4779,11 @@
     "spectacles",
     "commerce"
   ],
+  "eyes": [
+    "look",
+    "glance",
+    "people"
+  ],
   "face-mask": [
     "ppe",
     "facemask",
@@ -4176,10 +4828,28 @@
     "preferences",
     "media"
   ],
+  "fallout-shelter": [
+    "radiation",
+    "radioactive",
+    "nuclear",
+    "bunker",
+    "contamination",
+    "quarantine",
+    "toxic",
+    "danger",
+    "caution",
+    "security & warnings"
+  ],
   "fan": [
-    "*new*",
     "desk fan",
     "air conditioning",
+    "commerce"
+  ],
+  "farm": [
+    "farmer",
+    "field",
+    "farming",
+    "agriculture",
     "commerce"
   ],
   "fast-forward": [
@@ -4203,9 +4873,13 @@
     "media"
   ],
   "feather": [
-    "*new*",
     "bird",
     "weather & nature"
+  ],
+  "fediverse-logo": [
+    "social media",
+    "decentralized",
+    "brands"
   ],
   "figma-logo": [
     "logos",
@@ -4227,7 +4901,6 @@
     "office & editing"
   ],
   "file-archive": [
-    "*new*",
     "documents",
     "zip",
     "compression",
@@ -4263,6 +4936,17 @@
     "sound",
     "office & editing"
   ],
+  "file-c": [
+    "documents",
+    "code",
+    "office & editing"
+  ],
+  "file-c-sharp": [
+    "documents",
+    "code",
+    "c#",
+    "office & editing"
+  ],
   "file-cloud": [
     "documents",
     "sync",
@@ -4270,6 +4954,12 @@
   ],
   "file-code": [
     "documents",
+    "office & editing"
+  ],
+  "file-cpp": [
+    "documents",
+    "code",
+    "c++",
     "office & editing"
   ],
   "file-css": [
@@ -4308,6 +4998,10 @@
     "photograph",
     "office & editing"
   ],
+  "file-ini": [
+    "documents",
+    "office & editing"
+  ],
   "file-jpg": [
     "documents",
     "pictures",
@@ -4332,6 +5026,22 @@
     "secure",
     "locked",
     "private",
+    "office & editing"
+  ],
+  "file-magnifying-glass": [
+    "documents",
+    "files",
+    "search",
+    "find",
+    "locate",
+    "browse",
+    "missing",
+    "office & editing"
+  ],
+  "file-md": [
+    "documents",
+    "notes",
+    "markdown",
     "office & editing"
   ],
   "file-minus": [
@@ -4372,29 +5082,24 @@
     "microsoft",
     "office & editing"
   ],
+  "file-py": [
+    "documents",
+    "code",
+    "python",
+    "office & editing"
+  ],
   "file-rs": [
     "documents",
     "code",
     "rust",
     "office & editing"
   ],
-  "file-search": [
-    "documents",
-    "files",
-    "find",
-    "locate",
-    "browse",
-    "missing",
-    "office & editing"
-  ],
   "file-sql": [
-    "*new*",
     "documents",
     "database",
     "office & editing"
   ],
   "file-svg": [
-    "*new*",
     "documents",
     "images",
     "vector",
@@ -4417,6 +5122,10 @@
     "documents",
     "code",
     "typescript",
+    "office & editing"
+  ],
+  "file-txt": [
+    "documents",
     "office & editing"
   ],
   "file-video": [
@@ -4457,7 +5166,6 @@
     "office & editing"
   ],
   "film-reel": [
-    "*new*",
     "videography",
     "films",
     "movies",
@@ -4522,8 +5230,12 @@
     "weather & nature"
   ],
   "fire-extinguisher": [
-    "*new*",
     "safety",
+    "prevention",
+    "emergency",
+    "hazard",
+    "danger",
+    "caution",
     "security & warnings"
   ],
   "fire-simple": [
@@ -4532,6 +5244,17 @@
     "match",
     "lighter",
     "weather & nature"
+  ],
+  "fire-truck": [
+    "first-aid",
+    "emt",
+    "medical",
+    "medicine",
+    "injury",
+    "safety",
+    "emergency",
+    "firefighter",
+    "health & wellness"
   ],
   "first-aid": [
     "hospital",
@@ -4581,7 +5304,16 @@
     "maps & travel"
   ],
   "flag-banner": [
-    "*updated*",
+    "ribbon",
+    "country",
+    "countries",
+    "finished",
+    "completed",
+    "flags",
+    "swallowtail",
+    "maps & travel"
+  ],
+  "flag-banner-fold": [
     "ribbon",
     "country",
     "countries",
@@ -4599,7 +5331,6 @@
     "maps & travel"
   ],
   "flag-pennant": [
-    "*new*",
     "flags",
     "race",
     "sports",
@@ -4627,6 +5358,18 @@
     "experiment",
     "erlenmeyer",
     "health & wellness"
+  ],
+  "flip-horizontal": [
+    "mirror",
+    "rotate",
+    "invert",
+    "design"
+  ],
+  "flip-vertical": [
+    "mirror",
+    "rotate",
+    "invert",
+    "design"
   ],
   "floppy-disk": [
     "diskette",
@@ -4669,7 +5412,6 @@
     "weather & nature"
   ],
   "flower-tulip": [
-    "*new*",
     "plants",
     "green",
     "environmental",
@@ -4719,41 +5461,12 @@
     "-",
     "office & editing"
   ],
-  "folder-notch": [
-    "directory",
-    "directories",
-    "files",
-    "folders",
-    "office & editing"
-  ],
-  "folder-notch-minus": [
-    "directory",
-    "directories",
-    "files",
-    "delete",
-    "write",
-    "remove",
-    "-",
-    "office & editing"
-  ],
   "folder-notch-open": [
     "directory",
     "directories",
     "files",
     "folders",
     "load",
-    "office & editing"
-  ],
-  "folder-notch-plus": [
-    "directory",
-    "directories",
-    "files",
-    "save",
-    "write",
-    "add",
-    "new",
-    "create",
-    "+",
     "office & editing"
   ],
   "folder-open": [
@@ -4874,8 +5587,13 @@
     "nfl",
     "games"
   ],
+  "football-helmet": [
+    "sports",
+    "american football",
+    "nfl",
+    "games"
+  ],
   "footprints": [
-    "*new*",
     "path",
     "trail",
     "walk",
@@ -4892,6 +5610,12 @@
     "dining",
     "utensils",
     "commerce"
+  ],
+  "four-k": [
+    "uhd",
+    "resolution",
+    "video",
+    "media"
   ],
   "frame-corners": [
     "expand",
@@ -4929,6 +5653,18 @@
     "sorting",
     "office & editing"
   ],
+  "funnel-simple-x": [
+    "filters",
+    "refine",
+    "sorting",
+    "office & editing"
+  ],
+  "funnel-x": [
+    "filters",
+    "refine",
+    "sorting",
+    "office & editing"
+  ],
   "game-controller": [
     "gaming",
     "video games",
@@ -4938,7 +5674,6 @@
     "games"
   ],
   "garage": [
-    "*new*",
     "vehicles",
     "automobile",
     "buildings",
@@ -4946,7 +5681,6 @@
     "commerce"
   ],
   "gas-can": [
-    "*new*",
     "jerrycan",
     "petrol",
     "fuel",
@@ -4970,7 +5704,6 @@
     "system & devices"
   ],
   "gavel": [
-    "*new*",
     "judge",
     "justice",
     "legal",
@@ -4992,7 +5725,6 @@
     "system & devices"
   ],
   "gear-fine": [
-    "*new*",
     "setup",
     "preferences",
     "cogs",
@@ -5071,7 +5803,7 @@
     "version control",
     "versioning",
     "branches",
-    "technology & development"
+    "development"
   ],
   "git-commit": [
     "github",
@@ -5080,7 +5812,7 @@
     "version control",
     "versioning",
     "commits",
-    "technology & development"
+    "development"
   ],
   "git-diff": [
     "github",
@@ -5090,7 +5822,7 @@
     "versioning",
     "difference",
     "compare",
-    "technology & development"
+    "development"
   ],
   "git-fork": [
     "github",
@@ -5099,7 +5831,7 @@
     "version control",
     "versioning",
     "split",
-    "technology & development"
+    "development"
   ],
   "git-merge": [
     "github",
@@ -5108,7 +5840,7 @@
     "version control",
     "versioning",
     "split",
-    "technology & development"
+    "development"
   ],
   "git-pull-request": [
     "github",
@@ -5117,10 +5849,9 @@
     "version control",
     "versioning",
     "merge request",
-    "technology & development"
+    "development"
   ],
   "github-logo": [
-    "*updated*",
     "octocat",
     "vcs",
     "source control",
@@ -5130,7 +5861,6 @@
     "brands"
   ],
   "gitlab-logo": [
-    "*updated*",
     "vcs",
     "source control",
     "version control",
@@ -5139,7 +5869,6 @@
     "brands"
   ],
   "gitlab-logo-simple": [
-    "*updated*",
     "vcs",
     "source control",
     "version control",
@@ -5160,6 +5889,7 @@
     "country",
     "countries",
     "geography",
+    "internet",
     "maps & travel"
   ],
   "globe-hemisphere-east": [
@@ -5213,6 +5943,22 @@
     "geography",
     "maps & travel"
   ],
+  "globe-simple-x": [
+    "world",
+    "earth",
+    "global",
+    "planet",
+    "circle",
+    "round",
+    "internationalization",
+    "i18n",
+    "languages",
+    "country",
+    "countries",
+    "geography",
+    "internet",
+    "maps & travel"
+  ],
   "globe-stand": [
     "world",
     "global",
@@ -5227,8 +5973,23 @@
     "geography",
     "maps & travel"
   ],
+  "globe-x": [
+    "world",
+    "earth",
+    "global",
+    "planet",
+    "circle",
+    "round",
+    "internationalization",
+    "i18n",
+    "languages",
+    "country",
+    "countries",
+    "geography",
+    "internet",
+    "maps & travel"
+  ],
   "goggles": [
-    "*new*",
     "swim",
     "swimming",
     "sports",
@@ -5237,8 +5998,14 @@
     "aquatics",
     "maps & travel"
   ],
+  "golf": [
+    "sports",
+    "pga",
+    "tee",
+    "ball",
+    "games"
+  ],
   "goodreads-logo": [
-    "*new*",
     "reading",
     "books",
     "social media",
@@ -5246,7 +6013,6 @@
     "brands"
   ],
   "google-cardboard-logo": [
-    "*new*",
     "virtual reality",
     "vr",
     "logos",
@@ -5258,7 +6024,6 @@
     "brands"
   ],
   "google-drive-logo": [
-    "*new*",
     "cloud",
     "storage",
     "backup",
@@ -5295,6 +6060,25 @@
     "audio",
     "brands"
   ],
+  "gps": [
+    "geolocation",
+    "location",
+    "navigation",
+    "maps & travel"
+  ],
+  "gps-fix": [
+    "geolocation",
+    "location",
+    "navigation",
+    "maps & travel"
+  ],
+  "gps-slash": [
+    "geolocation",
+    "location",
+    "navigation",
+    "disabled",
+    "maps & travel"
+  ],
   "gradient": [
     "fade",
     "ombre",
@@ -5310,10 +6094,10 @@
     "university",
     "degree",
     "graduate",
+    "hat",
     "education"
   ],
   "grains": [
-    "*new*",
     "wheat",
     "gluten",
     "farm",
@@ -5322,7 +6106,6 @@
     "commerce"
   ],
   "grains-slash": [
-    "*new*",
     "gluten-free",
     "wheat",
     "gluten",
@@ -5336,8 +6119,34 @@
     "tree",
     "math & finance"
   ],
+  "graphics-card": [
+    "graphics card",
+    "microchip",
+    "computer",
+    "circuit",
+    "development"
+  ],
+  "greater-than": [
+    ">",
+    "greater than",
+    "gt",
+    "comparison",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "greater-than-or-equal": [
+    "≥",
+    "greater than or equal",
+    "gte",
+    "comparison",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
   "grid-four": [
-    "*updated*",
     "4",
     "apps",
     "applications",
@@ -5351,7 +6160,6 @@
     "design"
   ],
   "grid-nine": [
-    "*new*",
     "9",
     "apps",
     "applications",
@@ -5365,10 +6173,16 @@
     "design"
   ],
   "guitar": [
-    "*new*",
     "music",
     "instrument",
     "media"
+  ],
+  "hair-dryer": [
+    "blow dryer",
+    "beauty",
+    "grooming",
+    "salon",
+    "commerce"
   ],
   "hamburger": [
     "fast food",
@@ -5381,7 +6195,6 @@
     "commerce"
   ],
   "hammer": [
-    "*new*",
     "tools",
     "carpentry",
     "construction",
@@ -5394,8 +6207,23 @@
     "backhand",
     "people"
   ],
+  "hand-arrow-down": [
+    "take",
+    "receive",
+    "remove",
+    "withdraw",
+    "emoji",
+    "people"
+  ],
+  "hand-arrow-up": [
+    "give",
+    "insert",
+    "deposit",
+    "donation",
+    "emoji",
+    "people"
+  ],
   "hand-coins": [
-    "*new*",
     "donation",
     "payment",
     "money",
@@ -5403,17 +6231,21 @@
     "purchase",
     "commerce"
   ],
+  "hand-deposit": [
+    "give",
+    "insert",
+    "donation",
+    "atm",
+    "emoji",
+    "people"
+  ],
   "hand-eye": [
-    "pointers",
-    "cursors",
     "emoji",
     "hamsa",
     "evil eye",
     "people"
   ],
   "hand-fist": [
-    "pointers",
-    "cursors",
     "emoji",
     "power",
     "protest",
@@ -5429,7 +6261,6 @@
     "people"
   ],
   "hand-heart": [
-    "*new*",
     "donation",
     "care",
     "emoji",
@@ -5446,6 +6277,11 @@
     "5",
     "people"
   ],
+  "hand-peace": [
+    "emoji",
+    "victory",
+    "people"
+  ],
   "hand-pointing": [
     "pointers",
     "cursors",
@@ -5460,37 +6296,42 @@
     "pump",
     "sanitizer",
     "disinfectant",
+    "lotion",
+    "bottle",
     "health & wellness"
   ],
   "hand-swipe-left": [
-    "*new*",
     "pointers",
     "cursors",
     "gesture",
     "system & devices"
   ],
   "hand-swipe-right": [
-    "*new*",
     "pointers",
     "cursors",
     "gesture",
     "system & devices"
   ],
   "hand-tap": [
-    "*new*",
     "pointers",
     "cursors",
     "gesture",
     "system & devices"
   ],
   "hand-waving": [
-    "pointers",
-    "cursors",
     "emoji",
     "palm",
     "wave",
     "hello",
     "goodbye",
+    "people"
+  ],
+  "hand-withdraw": [
+    "take",
+    "remove",
+    "withdrawal",
+    "atm",
+    "emoji",
     "people"
   ],
   "handbag": [
@@ -5514,7 +6355,7 @@
     "people"
   ],
   "hands-praying": [
-    "*new*",
+    "emoji",
     "religion",
     "worship",
     "prayer",
@@ -5523,8 +6364,6 @@
     "people"
   ],
   "handshake": [
-    "pointers",
-    "cursors",
     "emoji",
     "deal",
     "agreement",
@@ -5556,6 +6395,14 @@
     "databases",
     "system & devices"
   ],
+  "hard-hat": [
+    "safety",
+    "construction",
+    "industry",
+    "helmet",
+    "ppe",
+    "commerce"
+  ],
   "hash": [
     "hashtag",
     "octothorpe",
@@ -5573,6 +6420,12 @@
     "tic-tac-toe",
     "symbol",
     "communication"
+  ],
+  "head-circuit": [
+    "automaton",
+    "artificial intelligence",
+    "ai",
+    "development"
   ],
   "headlights": [
     "brights",
@@ -5592,6 +6445,10 @@
     "gaming",
     "voice chat",
     "microphone",
+    "headphones",
+    "support",
+    "customer-service",
+    "call-center",
     "media"
   ],
   "heart": [
@@ -5619,7 +6476,6 @@
     "games"
   ],
   "heart-half": [
-    "*new*",
     "wellness",
     "love",
     "healthy",
@@ -5667,13 +6523,25 @@
     "polygons",
     "design"
   ],
+  "high-definition": [
+    "hd",
+    "resolution",
+    "video",
+    "media"
+  ],
   "high-heel": [
-    "*new*",
     "pumps",
     "clothes",
     "clothing",
     "shoes",
     "commerce"
+  ],
+  "highlighter": [
+    "marker",
+    "write",
+    "writing",
+    "editing",
+    "design"
   ],
   "highlighter-circle": [
     "write",
@@ -5682,8 +6550,14 @@
     "drawing",
     "design"
   ],
+  "hockey": [
+    "sports",
+    "nhl",
+    "stick",
+    "puck",
+    "games"
+  ],
   "hoodie": [
-    "*new*",
     "clothes",
     "clothing",
     "sweatshirt",
@@ -5696,6 +6570,16 @@
     "knight",
     "sports",
     "games"
+  ],
+  "hospital": [
+    "places",
+    "locations",
+    "medical",
+    "medicine",
+    "emergency",
+    "doctor",
+    "buildings",
+    "maps & travel"
   ],
   "hourglass": [
     "times",
@@ -5806,8 +6690,15 @@
     "locations",
     "maps & travel"
   ],
+  "hurricane": [
+    "meteorology",
+    "cyclone",
+    "storm",
+    "disaster",
+    "wind",
+    "weather & nature"
+  ],
   "ice-cream": [
-    "*new*",
     "food",
     "dessert",
     "cone",
@@ -5831,7 +6722,6 @@
     "people"
   ],
   "image": [
-    "*updated*",
     "pictures",
     "photographs",
     "photography",
@@ -5840,8 +6730,19 @@
     "landscape",
     "media"
   ],
+  "image-broken": [
+    "pictures",
+    "photographs",
+    "photography",
+    "wallpapers",
+    "gallery",
+    "landscape",
+    "missing",
+    "error",
+    "404",
+    "media"
+  ],
   "image-square": [
-    "*updated*",
     "pictures",
     "photographs",
     "photography",
@@ -5851,7 +6752,6 @@
     "media"
   ],
   "images": [
-    "*new*",
     "pictures",
     "photographs",
     "photography",
@@ -5862,7 +6762,6 @@
     "media"
   ],
   "images-square": [
-    "*new*",
     "pictures",
     "photographs",
     "photography",
@@ -5874,6 +6773,7 @@
   ],
   "infinity": [
     "infinite",
+    "lemniscate",
     "figure-eight",
     "mathematics",
     "arithmetic",
@@ -5905,20 +6805,66 @@
     "design"
   ],
   "intersect-square": [
-    "*new*",
     "venn-diagram",
     "join",
     "intersection",
     "design"
   ],
   "intersect-three": [
-    "*new*",
     "venn-diagram",
     "join",
     "intersection",
     "gender",
     "pronouns",
     "design"
+  ],
+  "intersection": [
+    "∩",
+    "intersection",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "invoice": [
+    "receipt",
+    "expense",
+    "bill",
+    "commerce"
+  ],
+  "island": [
+    "geography",
+    "beach",
+    "ocean",
+    "tropical",
+    "palm",
+    "vacation",
+    "trip",
+    "locations",
+    "places",
+    "weather & nature"
+  ],
+  "jar": [
+    "mason jar",
+    "kitchen",
+    "pantry",
+    "canning",
+    "preserves",
+    "food",
+    "condiments",
+    "commerce"
+  ],
+  "jar-label": [
+    "mason jar",
+    "kitchen",
+    "pantry",
+    "canning",
+    "preserves",
+    "food",
+    "condiments",
+    "commerce"
   ],
   "jeep": [
     "vehicles",
@@ -5932,6 +6878,14 @@
     "transportation",
     "traveling",
     "maps & travel"
+  ],
+  "joystick": [
+    "gaming",
+    "game controller",
+    "video games",
+    "arcade game",
+    "atari",
+    "games"
   ],
   "kanban": [
     "scheduling",
@@ -6008,12 +6962,32 @@
     "appliances",
     "commerce"
   ],
+  "lamp-pendant": [
+    "light",
+    "furniture",
+    "appliances",
+    "commerce"
+  ],
   "laptop": [
     "computer",
     "notebook",
     "pc",
     "macbook",
     "system & devices"
+  ],
+  "lasso": [
+    "select",
+    "selection",
+    "loop",
+    "rope",
+    "cowboy",
+    "design"
+  ],
+  "lastfm-logo": [
+    "scrobble",
+    "music",
+    "social media",
+    "brands"
   ],
   "layout": [
     "wireframe",
@@ -6023,7 +6997,6 @@
     "design"
   ],
   "leaf": [
-    "*updated*",
     "plants",
     "trees",
     "branches",
@@ -6032,6 +7005,73 @@
     "green",
     "environmental",
     "weather & nature"
+  ],
+  "lectern": [
+    "lecture",
+    "podium",
+    "pulpit",
+    "stand",
+    "speech",
+    "presentation",
+    "keynote",
+    "education"
+  ],
+  "lego": [
+    "toys",
+    "blocks",
+    "bricks",
+    "games"
+  ],
+  "lego-smiley": [
+    "face",
+    "emoji",
+    "toys",
+    "blocks",
+    "bricks",
+    "games"
+  ],
+  "less-than": [
+    "<",
+    "less than",
+    "lt",
+    "comparison",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "less-than-or-equal": [
+    "≤",
+    "less than or equal",
+    "lte",
+    "comparison",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "letter-circle-h": [
+    "hospital",
+    "letter",
+    "glyph",
+    "character",
+    "communication"
+  ],
+  "letter-circle-p": [
+    "parking lot",
+    "valet",
+    "vehicles",
+    "letter",
+    "glyph",
+    "character",
+    "communication"
+  ],
+  "letter-circle-v": [
+    "vegan",
+    "letter",
+    "glyph",
+    "character",
+    "communication"
   ],
   "lifebuoy": [
     "lifebelt",
@@ -6063,7 +7103,6 @@
     "system & devices"
   ],
   "lighthouse": [
-    "*new*",
     "buildings",
     "nautical",
     "navigation",
@@ -6086,7 +7125,6 @@
     "system & devices"
   ],
   "lightning-a": [
-    "*new*",
     "flash",
     "auto",
     "system & devices"
@@ -6103,10 +7141,11 @@
     "system & devices"
   ],
   "line-logo": [
+    "line app",
     "logos",
-    "google",
-    "videos",
-    "movies",
+    "messages",
+    "messaging",
+    "chat",
     "social media",
     "brands"
   ],
@@ -6124,6 +7163,13 @@
     "path",
     "pen",
     "vector",
+    "design"
+  ],
+  "line-vertical": [
+    "bar",
+    "pipe",
+    "|",
+    "divider. symbol",
     "design"
   ],
   "link": [
@@ -6187,6 +7233,11 @@
     "social media",
     "brands"
   ],
+  "linktree-logo": [
+    "social media",
+    "links",
+    "brands"
+  ],
   "linux-logo": [
     "penguin",
     "computer",
@@ -6203,6 +7254,7 @@
     "unordered list",
     "ordered list",
     "checklist",
+    "lines",
     "office & editing"
   ],
   "list-bullets": [
@@ -6224,8 +7276,13 @@
     "checklist",
     "office & editing"
   ],
+  "list-heart": [
+    "favorites",
+    "wishlist",
+    "liked",
+    "system & devices"
+  ],
   "list-magnifying-glass": [
-    "*new*",
     "search",
     "find",
     "locate",
@@ -6249,6 +7306,12 @@
     "add",
     "+",
     "office & editing"
+  ],
+  "list-star": [
+    "favorites",
+    "wishlist",
+    "liked",
+    "system & devices"
   ],
   "lock": [
     "padlock",
@@ -6361,11 +7424,17 @@
     "security & warnings"
   ],
   "lockers": [
-    "*new*",
     "locker room",
     "gym",
     "storage",
     "maps & travel"
+  ],
+  "log": [
+    "tree",
+    "stump",
+    "stick",
+    "branch",
+    "weather & nature"
   ],
   "magic-wand": [
     "selection",
@@ -6377,13 +7446,13 @@
     "magnetism",
     "science",
     "physics",
-    "technology & development"
+    "development"
   ],
   "magnet-straight": [
     "magnetism",
     "science",
     "physics",
-    "technology & development"
+    "development"
   ],
   "magnifying-glass": [
     "search",
@@ -6413,12 +7482,31 @@
     "+",
     "system & devices"
   ],
+  "mailbox": [
+    "email",
+    "letters",
+    "messaging",
+    "post",
+    "communication"
+  ],
   "map-pin": [
     "maps",
     "places",
     "markers",
     "pins",
     "locations",
+    "poi",
+    "point of interest",
+    "maps & travel"
+  ],
+  "map-pin-area": [
+    "maps",
+    "places",
+    "markers",
+    "pins",
+    "locations",
+    "poi",
+    "point of interest",
     "maps & travel"
   ],
   "map-pin-line": [
@@ -6427,16 +7515,63 @@
     "markers",
     "pins",
     "locations",
+    "poi",
+    "point of interest",
+    "maps & travel"
+  ],
+  "map-pin-plus": [
+    "maps",
+    "places",
+    "markers",
+    "pins",
+    "locations",
+    "add",
+    "point of interest",
+    "maps & travel"
+  ],
+  "map-pin-simple": [
+    "maps",
+    "places",
+    "markers",
+    "pins",
+    "locations",
+    "poi",
+    "point of interest",
+    "maps & travel"
+  ],
+  "map-pin-simple-area": [
+    "maps",
+    "places",
+    "markers",
+    "pins",
+    "locations",
+    "poi",
+    "point of interest",
+    "maps & travel"
+  ],
+  "map-pin-simple-line": [
+    "maps",
+    "places",
+    "markers",
+    "pins",
+    "locations",
+    "poi",
+    "point of interest",
     "maps & travel"
   ],
   "map-trifold": [
-    "*updated*",
     "maps",
     "places",
     "locations",
     "cartography",
     "geography",
     "maps & travel"
+  ],
+  "markdown-logo": [
+    "markup",
+    "editor",
+    ".md",
+    "development"
   ],
   "marker-circle": [
     "write",
@@ -6474,6 +7609,12 @@
     "melpomene",
     "games"
   ],
+  "mastodon-logo": [
+    "fediverse",
+    "social media",
+    "decentralized",
+    "brands"
+  ],
   "math-operations": [
     "addition",
     "sum",
@@ -6500,6 +7641,12 @@
     "=",
     "math & finance"
   ],
+  "matrix-logo": [
+    "matrix protocol",
+    "brands",
+    "logos",
+    "communication"
+  ],
   "medal": [
     "ribbons",
     "winning",
@@ -6509,7 +7656,6 @@
     "games"
   ],
   "medal-military": [
-    "*new*",
     "ribbons",
     "winning",
     "victory",
@@ -6539,6 +7685,24 @@
     "broadcast",
     "communication"
   ],
+  "member-of": [
+    "∈",
+    "is element of",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "memory": [
+    "ram",
+    "microchip",
+    "computer",
+    "circuit",
+    "electronics",
+    "system & devices"
+  ],
   "messenger-logo": [
     "logos",
     "facebook",
@@ -6546,15 +7710,19 @@
     "brands"
   ],
   "meta-logo": [
-    "*new*",
     "facebook",
     "logos",
     "social media",
     "logos",
     "brands"
   ],
+  "meteor": [
+    "astronomy",
+    "asteroid",
+    "fireball",
+    "weather & nature"
+  ],
   "metronome": [
-    "*new*",
     "music",
     "beat",
     "tempo",
@@ -6590,6 +7758,13 @@
     "concert",
     "media"
   ],
+  "microscope": [
+    "science",
+    "biology",
+    "experiment",
+    "magnify",
+    "health & wellness"
+  ],
   "microsoft-excel-logo": [
     "tables",
     "spreadsheets",
@@ -6597,7 +7772,6 @@
     "brands"
   ],
   "microsoft-outlook-logo": [
-    "*new*",
     "email",
     "logos",
     "brands"
@@ -6627,6 +7801,9 @@
     "mathematics",
     "arithmetic",
     "calculator",
+    "line",
+    "horizontal",
+    "divider",
     "math & finance"
   ],
   "minus-circle": [
@@ -6640,7 +7817,6 @@
     "math & finance"
   ],
   "minus-square": [
-    "*new*",
     "-",
     "subtraction",
     "difference",
@@ -6650,7 +7826,15 @@
     "math & finance"
   ],
   "money": [
-    "*updated*",
+    "cash",
+    "dollars",
+    "paper bills",
+    "payment",
+    "paying",
+    "purchase",
+    "commerce"
+  ],
+  "money-wavy": [
     "cash",
     "dollars",
     "paper bills",
@@ -6664,6 +7848,15 @@
     "television",
     "tv",
     "displays",
+    "system & devices"
+  ],
+  "monitor-arrow-up": [
+    "screen",
+    "screencast",
+    "screenshare",
+    "upload",
+    "video",
+    "movie",
     "system & devices"
   ],
   "monitor-play": [
@@ -6702,36 +7895,34 @@
     "weather & nature"
   ],
   "moon-sun-auto": [
+    "night mode",
+    "dark mode",
+    "light mode",
+    "system theme",
+    "automatic",
+    "appearance",
     "day",
-    "daytime",
-    "daylight",
-    "clear",
-    "sunny",
-    "sunshine",
-    "sunrise",
-    "sunset",
+    "night",
+    "brightness",
     "weather & nature"
   ],
   "moped": [
-    "*new*",
     "scooter",
-    "vehicle",
+    "vehicles",
     "vespa",
     "transportation",
     "travel",
     "maps & travel"
   ],
   "moped-front": [
-    "*new*",
     "scooter",
-    "vehicle",
+    "vehicles",
     "vespa",
     "transportation",
     "travel",
     "maps & travel"
   ],
   "mosque": [
-    "*new*",
     "islam",
     "muslim",
     "religion",
@@ -6739,8 +7930,7 @@
     "maps & travel"
   ],
   "motorcycle": [
-    "*new*",
-    "vehicle",
+    "vehicles",
     "motorbike",
     "transportation",
     "travel",
@@ -6755,6 +7945,26 @@
     "weather & nature"
   ],
   "mouse": [
+    "clicks",
+    "input",
+    "system & devices"
+  ],
+  "mouse-left-click": [
+    "clicks",
+    "input",
+    "system & devices"
+  ],
+  "mouse-middle-click": [
+    "clicks",
+    "input",
+    "system & devices"
+  ],
+  "mouse-right-click": [
+    "clicks",
+    "input",
+    "system & devices"
+  ],
+  "mouse-scroll": [
     "clicks",
     "input",
     "system & devices"
@@ -6783,6 +7993,15 @@
     "audio",
     "playlist",
     "albums",
+    "media"
+  ],
+  "music-notes-minus": [
+    "songs",
+    "audio",
+    "playlist",
+    "albums",
+    "remove",
+    "subtract",
     "media"
   ],
   "music-notes-plus": [
@@ -6814,6 +8033,26 @@
     "tailor",
     "commerce"
   ],
+  "network": [
+    "internet",
+    "ethernet",
+    "lan",
+    "system & devices"
+  ],
+  "network-slash": [
+    "internet",
+    "ethernet",
+    "lan",
+    "error",
+    "system & devices"
+  ],
+  "network-x": [
+    "internet",
+    "ethernet",
+    "lan",
+    "disabled",
+    "system & devices"
+  ],
   "newspaper": [
     "reading",
     "writing",
@@ -6828,8 +8067,47 @@
     "periodicals",
     "media"
   ],
+  "not-equals": [
+    "≠",
+    "equality",
+    "equivalent",
+    "equivalence",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "not-member-of": [
+    "∉",
+    "is not element of",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "not-subset-of": [
+    "⊄",
+    "not subset of",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "not-superset-of": [
+    "⊉",
+    "not superset of",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
   "notches": [
-    "*new*",
     "textarea",
     "resize",
     "drag handle",
@@ -6886,12 +8164,18 @@
     "system & devices"
   ],
   "notion-logo": [
-    "*new*",
     "documentation",
     "productivity",
     "wiki",
     "logos",
     "brands"
+  ],
+  "nuclear-plant": [
+    "renewable",
+    "energy",
+    "power",
+    "electricity",
+    "commerce"
   ],
   "number-circle-eight": [
     "8",
@@ -7033,7 +8317,18 @@
     "calculator",
     "math & finance"
   ],
-  "number-group": [],
+  "number-group": [
+    "123",
+    "numbers",
+    "numerals",
+    "digits",
+    "numeric",
+    "count",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
   "number-nine": [
     "9",
     "numbers",
@@ -7204,6 +8499,16 @@
     "calculator",
     "math & finance"
   ],
+  "numpad": [
+    "dialer",
+    "dialpad",
+    "call-center",
+    "telephone",
+    "landline",
+    "password",
+    "passcode",
+    "communication"
+  ],
   "nut": [
     "bolts",
     "screws",
@@ -7229,10 +8534,24 @@
     "design"
   ],
   "office-chair": [
-    "*new*",
     "furniture",
     "seat",
     "commerce"
+  ],
+  "onigiri": [
+    "rice ball",
+    "japanese",
+    "food",
+    "restaurant",
+    "commerce"
+  ],
+  "open-ai-logo": [
+    "artificial intelligence",
+    "ai",
+    "chatgpt",
+    "llm",
+    "logos",
+    "brands"
   ],
   "option": [
     "keyboard",
@@ -7240,11 +8559,31 @@
     "modifier",
     "system & devices"
   ],
-  "orange-slice": [
-    "*new*",
+  "orange": [
     "food",
     "fruit",
     "juice",
+    "citrus",
+    "groceries",
+    "market",
+    "commerce"
+  ],
+  "orange-slice": [
+    "food",
+    "fruit",
+    "juice",
+    "citrus",
+    "groceries",
+    "market",
+    "commerce"
+  ],
+  "oven": [
+    "stove",
+    "stovetop",
+    "food",
+    "cooking",
+    "cuisine",
+    "kitchen",
     "commerce"
   ],
   "package": [
@@ -7301,8 +8640,15 @@
     "arts",
     "design"
   ],
+  "panorama": [
+    "image",
+    "picture",
+    "photography",
+    "landscape",
+    "360",
+    "media"
+  ],
   "pants": [
-    "*new*",
     "clothing",
     "clothes",
     "jeans",
@@ -7361,19 +8707,16 @@
     "games"
   ],
   "paragraph": [
-    "*new*",
     "pilcrow",
     "office & editing"
   ],
   "parallelogram": [
-    "*new*",
     "shapes",
     "bandcamp",
     "logos",
     "design"
   ],
   "park": [
-    "*new*",
     "bench",
     "outdoors",
     "maps & travel"
@@ -7401,7 +8744,6 @@
     "maps & travel"
   ],
   "patreon-logo": [
-    "*new*",
     "crowdfunding",
     "logos",
     "brands"
@@ -7434,7 +8776,6 @@
     "weather & nature"
   ],
   "paypal-logo": [
-    "*new*",
     "payments",
     "paying",
     "purchase",
@@ -7503,6 +8844,13 @@
     "signature",
     "design"
   ],
+  "pencil-ruler": [
+    "drawing",
+    "drafting",
+    "construction",
+    "tools",
+    "design"
+  ],
   "pencil-simple": [
     "write",
     "writing",
@@ -7520,7 +8868,6 @@
     "design"
   ],
   "pencil-simple-slash": [
-    "*new*",
     "read-only",
     "write",
     "writing",
@@ -7528,15 +8875,19 @@
     "design"
   ],
   "pencil-slash": [
-    "*new*",
     "read-only",
     "write",
     "writing",
     "editing",
     "design"
   ],
+  "pentagon": [
+    "shapes",
+    "polygons",
+    "5",
+    "design"
+  ],
   "pentagram": [
-    "*new*",
     "star",
     "wicca",
     "satan",
@@ -7548,7 +8899,6 @@
     "design"
   ],
   "pepper": [
-    "*new*",
     "food",
     "spicy",
     "chile",
@@ -7580,7 +8930,6 @@
     "people"
   ],
   "person-arms-spread": [
-    "*new*",
     "accessibility",
     "vitruvian",
     "stretch",
@@ -7603,7 +8952,6 @@
     "people"
   ],
   "person-simple-bike": [
-    "*new*",
     "pedestrian",
     "biking",
     "bicycle",
@@ -7613,6 +8961,21 @@
     "body",
     "sports",
     "exercise",
+    "people"
+  ],
+  "person-simple-circle": [
+    "human",
+    "accessibility",
+    "a11y",
+    "vitruvius",
+    "vitruvian",
+    "people"
+  ],
+  "person-simple-hike": [
+    "pedestrian",
+    "climbing",
+    "mountaineering",
+    "bouldering",
     "people"
   ],
   "person-simple-run": [
@@ -7630,8 +8993,41 @@
     "exercise",
     "people"
   ],
+  "person-simple-ski": [
+    "sports",
+    "skiing",
+    "winter",
+    "mountain",
+    "games"
+  ],
+  "person-simple-snowboard": [
+    "sports",
+    "snowboarding",
+    "winter",
+    "mountain",
+    "games"
+  ],
+  "person-simple-swim": [
+    "pedestrian",
+    "swimming",
+    "human",
+    "woman",
+    "man",
+    "body",
+    "sports",
+    "exercise",
+    "people"
+  ],
+  "person-simple-tai-chi": [
+    "mindfulness",
+    "martial arts",
+    "meditation",
+    "sports",
+    "exercise",
+    "yoga",
+    "people"
+  ],
   "person-simple-throw": [
-    "*new*",
     "pedestrian",
     "tennis",
     "human",
@@ -7697,6 +9093,14 @@
     "talk",
     "communication"
   ],
+  "phone-list": [
+    "calls",
+    "call-center",
+    "telephone",
+    "landline",
+    "talk",
+    "communication"
+  ],
   "phone-outgoing": [
     "calls",
     "calling",
@@ -7705,8 +9109,16 @@
     "talk",
     "communication"
   ],
+  "phone-pause": [
+    "calls",
+    "hold",
+    "call-center",
+    "telephone",
+    "landline",
+    "talk",
+    "communication"
+  ],
   "phone-plus": [
-    "*new*",
     "calls",
     "telephone",
     "landline",
@@ -7719,6 +9131,14 @@
     "calls",
     "disabled",
     "disconnected",
+    "telephone",
+    "landline",
+    "talk",
+    "communication"
+  ],
+  "phone-transfer": [
+    "calls",
+    "call-center",
     "telephone",
     "landline",
     "talk",
@@ -7738,7 +9158,6 @@
     "brands"
   ],
   "pi": [
-    "*new*",
     "π",
     "symbol",
     "mathematics",
@@ -7751,6 +9170,12 @@
     "keyboard",
     "media"
   ],
+  "picnic-table": [
+    "bench",
+    "park",
+    "outdoors",
+    "commerce"
+  ],
   "picture-in-picture": [
     "pip",
     "pop-out",
@@ -7759,7 +9184,6 @@
     "media"
   ],
   "piggy-bank": [
-    "*new*",
     "savings",
     "deposit",
     "money",
@@ -7777,6 +9201,20 @@
     "drugs",
     "health & wellness"
   ],
+  "ping-pong": [
+    "sports",
+    "paddle",
+    "games"
+  ],
+  "pint-glass": [
+    "water",
+    "beverage",
+    "drinks",
+    "beverages",
+    "food",
+    "dining",
+    "commerce"
+  ],
   "pinterest-logo": [
     "logos",
     "vision board",
@@ -7788,6 +9226,27 @@
     "toys",
     "whirligig",
     "games"
+  ],
+  "pipe": [
+    "tube",
+    "plumber",
+    "plumbing",
+    "construction",
+    "commerce"
+  ],
+  "pipe-wrench": [
+    "plumber",
+    "plumbing",
+    "tools",
+    "construction",
+    "commerce"
+  ],
+  "pix-logo": [
+    "payments",
+    "paying",
+    "purchase",
+    "logos",
+    "commerce"
   ],
   "pizza": [
     "fast food",
@@ -7816,7 +9275,6 @@
     "weather & nature"
   ],
   "plant": [
-    "*new*",
     "sprout",
     "vegan",
     "farm",
@@ -7841,7 +9299,6 @@
     "media"
   ],
   "play-pause": [
-    "*new*",
     "music",
     "audio",
     "resume",
@@ -7863,7 +9320,6 @@
     "system & devices"
   ],
   "plug-charging": [
-    "*new*",
     "outlet",
     "socket",
     "plugin",
@@ -7923,7 +9379,6 @@
     "math & finance"
   ],
   "plus-square": [
-    "*new*",
     "addition",
     "sum",
     "mathematics",
@@ -7958,8 +9413,14 @@
     "theater",
     "commerce"
   ],
+  "popsicle": [
+    "ice cream",
+    "dessert",
+    "summer",
+    "food",
+    "commerce"
+  ],
   "potted-plant": [
-    "*new*",
     "sprout",
     "vegan",
     "garden",
@@ -8114,6 +9575,16 @@
     "questions",
     "security & warnings"
   ],
+  "question-mark": [
+    "?",
+    "information",
+    "help",
+    "support",
+    "questions",
+    "punctuation",
+    "symbol",
+    "security & warnings"
+  ],
   "queue": [
     "music",
     "audio",
@@ -8127,6 +9598,19 @@
     "writing",
     "books",
     "communication"
+  ],
+  "rabbit": [
+    "hare",
+    "fast",
+    "animal",
+    "weather & nature"
+  ],
+  "racquet": [
+    "sports",
+    "tennis",
+    "squash",
+    "pickleball",
+    "games"
   ],
   "radical": [
     "√",
@@ -8155,7 +9639,6 @@
     "system & devices"
   ],
   "radioactive": [
-    "*new*",
     "radiation",
     "danger",
     "warning",
@@ -8183,26 +9666,32 @@
     "leprechaun",
     "weather & nature"
   ],
+  "ranking": [
+    "medal",
+    "rank",
+    "leaderboard",
+    "winner",
+    "sports",
+    "games"
+  ],
   "read-cv-logo": [
-    "*new*",
     "resume",
     "jobs",
     "logos",
     "brands"
   ],
   "receipt": [
-    "purchased",
+    "purchase",
     "money",
     "clipping",
-    "expenses",
+    "expense",
     "commerce"
   ],
   "receipt-x": [
-    "*new*",
-    "purchased",
+    "purchase",
     "money",
     "clipping",
-    "expenses",
+    "expense",
     "cancel",
     "commerce"
   ],
@@ -8219,6 +9708,14 @@
     "shapes",
     "polygons",
     "box",
+    "design"
+  ],
+  "rectangle-dashed": [
+    "4",
+    "shapes",
+    "polygons",
+    "box",
+    "missing",
     "design"
   ],
   "recycle": [
@@ -8247,6 +9744,19 @@
     "recycle",
     "media"
   ],
+  "replit-logo": [
+    "logos",
+    "ide",
+    "editor",
+    "coding",
+    "brands"
+  ],
+  "resize": [
+    "maximize",
+    "expand",
+    "grow",
+    "design"
+  ],
   "rewind": [
     "music",
     "audio",
@@ -8272,7 +9782,6 @@
     "media"
   ],
   "road-horizon": [
-    "*new*",
     "trip",
     "drive",
     "road",
@@ -8284,7 +9793,8 @@
   "robot": [
     "automaton",
     "artificial intelligence",
-    "technology & development"
+    "ai",
+    "development"
   ],
   "rocket": [
     "spaceship",
@@ -8310,6 +9820,32 @@
     "list",
     "table",
     "cards",
+    "design"
+  ],
+  "rows-plus-bottom": [
+    "2",
+    "shapes",
+    "polygons",
+    "box",
+    "stack",
+    "list",
+    "table",
+    "cards",
+    "prepend",
+    "insert",
+    "design"
+  ],
+  "rows-plus-top": [
+    "2",
+    "shapes",
+    "polygons",
+    "box",
+    "stack",
+    "list",
+    "table",
+    "cards",
+    "prepend",
+    "insert",
     "design"
   ],
   "rss": [
@@ -8339,6 +9875,16 @@
     "distance",
     "design"
   ],
+  "sailboat": [
+    "sailing",
+    "ship",
+    "vehicles",
+    "transportation",
+    "sports",
+    "places",
+    "locations",
+    "maps & travel"
+  ],
   "scales": [
     "measure",
     "balance",
@@ -8355,6 +9901,12 @@
     "scanner",
     "system & devices"
   ],
+  "scan-smiley": [
+    "facial recognition",
+    "face unlock",
+    "scanner",
+    "system & devices"
+  ],
   "scissors": [
     "cut",
     "snip",
@@ -8362,8 +9914,7 @@
     "design"
   ],
   "scooter": [
-    "*new*",
-    "vehicle",
+    "vehicles",
     "transportation",
     "travel",
     "transit",
@@ -8377,6 +9928,21 @@
     "television",
     "tv",
     "media"
+  ],
+  "screwdriver": [
+    "tools",
+    "construction",
+    "flathead",
+    "drill",
+    "commerce"
+  ],
+  "scribble": [
+    "doodles",
+    "squiggle",
+    "drawing",
+    "sign",
+    "signature",
+    "design"
   ],
   "scribble-loop": [
     "doodles",
@@ -8411,6 +9977,15 @@
     "circle-wavy",
     "security & warnings"
   ],
+  "seal-percent": [
+    "badge",
+    "discount",
+    "sale",
+    "shapes",
+    "polygons",
+    "circle-wavy",
+    "security & warnings"
+  ],
   "seal-question": [
     "badge",
     "unverified",
@@ -8430,9 +10005,33 @@
     "circle-wavy",
     "security & warnings"
   ],
+  "seat": [
+    "chair",
+    "car seat",
+    "airplane seat",
+    "transit",
+    "transportation",
+    "traveling",
+    "maps & travel"
+  ],
+  "seatbelt": [
+    "vehicles",
+    "safety",
+    "commerce"
+  ],
+  "security-camera": [
+    "cctv",
+    "surveillance",
+    "video",
+    "monitor",
+    "motion detector",
+    "safety",
+    "security & warnings"
+  ],
   "selection": [
     "marquis",
     "select",
+    "square dashed",
     "design"
   ],
   "selection-all": [
@@ -8464,7 +10063,6 @@
     "design"
   ],
   "shapes": [
-    "*new*",
     "geometry",
     "square",
     "circle",
@@ -8478,7 +10076,6 @@
     "communication"
   ],
   "share-fat": [
-    "*new*",
     "export",
     "send to",
     "communication"
@@ -8592,14 +10189,19 @@
     "errors",
     "security & warnings"
   ],
+  "shipping-container": [
+    "shipping",
+    "transportation",
+    "places",
+    "locations",
+    "maps & travel"
+  ],
   "shirt-folded": [
-    "*new*",
     "clothes",
     "clothing",
     "commerce"
   ],
   "shooting-star": [
-    "*new*",
     "wish",
     "comet",
     "meteor",
@@ -8609,6 +10211,7 @@
     "ecommerce",
     "market",
     "basket",
+    "cart",
     "buying",
     "checkout",
     "places",
@@ -8619,6 +10222,7 @@
     "ecommerce",
     "market",
     "basket",
+    "cart",
     "buying",
     "checkout",
     "places",
@@ -8647,6 +10251,12 @@
     "locations",
     "commerce"
   ],
+  "shovel": [
+    "tools",
+    "digging",
+    "construction",
+    "commerce"
+  ],
   "shower": [
     "bath",
     "bathtub",
@@ -8655,7 +10265,6 @@
     "commerce"
   ],
   "shrimp": [
-    "*new*",
     "food",
     "seafood",
     "prawn",
@@ -8697,7 +10306,6 @@
     "design"
   ],
   "sigma": [
-    "*new*",
     "σ",
     "symbol",
     "mathematics",
@@ -8719,7 +10327,6 @@
     "system & devices"
   ],
   "signature": [
-    "*new*",
     "sign",
     "autograph",
     "verify",
@@ -8740,7 +10347,6 @@
     "system & devices"
   ],
   "siren": [
-    "*new*",
     "alarm",
     "police",
     "lights",
@@ -8809,6 +10415,11 @@
     "kill",
     "games"
   ],
+  "skype-logo": [
+    "chat",
+    "video conference",
+    "brands"
+  ],
   "slack-logo": [
     "logos",
     "messaging",
@@ -8837,13 +10448,104 @@
     "media"
   ],
   "slideshow": [
-    "*new*",
     "pictures",
     "images",
     "photography",
     "gallery",
     "carousel",
     "media"
+  ],
+  "small-caret-down": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "mini",
+    "compact",
+    "arrows"
+  ],
+  "small-caret-down-left": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "diagonal",
+    "mini",
+    "compact",
+    "arrows"
+  ],
+  "small-caret-down-right": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "diagonal",
+    "mini",
+    "compact",
+    "arrows"
+  ],
+  "small-caret-left": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "mini",
+    "compact",
+    "arrows"
+  ],
+  "small-caret-right": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "mini",
+    "compact",
+    "arrows"
+  ],
+  "small-caret-up": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "mini",
+    "compact",
+    "arrows"
+  ],
+  "small-caret-up-left": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "diagonal",
+    "mini",
+    "compact",
+    "arrows"
+  ],
+  "small-caret-up-right": [
+    "chevron",
+    "directional",
+    "pointer",
+    "pointing",
+    "arrowhead",
+    "triangle",
+    "diagonal",
+    "mini",
+    "compact",
+    "arrows"
   ],
   "smiley": [
     "face",
@@ -8854,7 +10556,6 @@
     "people"
   ],
   "smiley-angry": [
-    "*new*",
     "face",
     "emoji",
     "mad",
@@ -8875,9 +10576,18 @@
     "neutral",
     "people"
   ],
+  "smiley-melting": [
+    "face",
+    "emoji",
+    "embarrassment",
+    "sarcasm",
+    "shame",
+    "hot",
+    "heat",
+    "people"
+  ],
   "smiley-nervous": [
     "face",
-    "smiley",
     "emoji",
     "anxious",
     "uncomfortable",
@@ -8925,7 +10635,6 @@
     "brands"
   ],
   "sneaker": [
-    "*new*",
     "clothes",
     "clothing",
     "shoes",
@@ -8934,7 +10643,6 @@
     "commerce"
   ],
   "sneaker-move": [
-    "*new*",
     "clothes",
     "clothing",
     "shoes",
@@ -8955,12 +10663,32 @@
     "mls",
     "games"
   ],
+  "sock": [
+    "clothes",
+    "clothing",
+    "commerce"
+  ],
+  "solar-panel": [
+    "renewable",
+    "energy",
+    "power",
+    "electricity",
+    "commerce"
+  ],
+  "solar-roof": [
+    "renewable",
+    "energy",
+    "power",
+    "electricity",
+    "commerce"
+  ],
   "sort-ascending": [
     "sorted",
     "sorting",
     "increasing",
     "a to z",
     "arrows",
+    "list",
     "office & editing"
   ],
   "sort-descending": [
@@ -8969,10 +10697,10 @@
     "decreasing",
     "z to a",
     "arrows",
+    "list",
     "office & editing"
   ],
   "soundcloud-logo": [
-    "*new*",
     "music",
     "social media",
     "logos",
@@ -8996,7 +10724,6 @@
     "weather & nature"
   ],
   "speaker-hifi": [
-    "*new*",
     "music",
     "audio",
     "sound",
@@ -9085,7 +10812,32 @@
     "errors",
     "media"
   ],
+  "speedometer": [
+    "gauge",
+    "dashboard",
+    "meter",
+    "speed",
+    "odometer",
+    "performance",
+    "system & devices"
+  ],
+  "sphere": [
+    "circle",
+    "ball",
+    "3d",
+    "mesh",
+    "cad",
+    "model",
+    "design"
+  ],
   "spinner": [
+    "loading",
+    "loader",
+    "waiting",
+    "progress",
+    "system & devices"
+  ],
+  "spinner-ball": [
     "loading",
     "loader",
     "waiting",
@@ -9106,13 +10858,11 @@
     "games"
   ],
   "split-horizontal": [
-    "*new*",
     "resize",
     "columns",
     "design"
   ],
   "split-vertical": [
-    "*new*",
     "resize",
     "rows",
     "design"
@@ -9122,6 +10872,11 @@
     "player",
     "streaming",
     "brands"
+  ],
+  "spray-bottle": [
+    "cleaner",
+    "cleaning",
+    "design"
   ],
   "square": [
     "4",
@@ -9156,14 +10911,12 @@
     "brands"
   ],
   "square-split-horizontal": [
-    "*new*",
     "shapes",
     "polygons",
     "columns",
     "design"
   ],
   "square-split-vertical": [
-    "*new*",
     "shapes",
     "polygons",
     "rows",
@@ -9186,10 +10939,23 @@
     "layers",
     "design"
   ],
+  "stack-minus": [
+    "cards",
+    "layers",
+    "remove",
+    "delete",
+    "design"
+  ],
   "stack-overflow-logo": [
     "logos",
     "code",
     "brands"
+  ],
+  "stack-plus": [
+    "cards",
+    "layers",
+    "add",
+    "design"
   ],
   "stack-simple": [
     "cards",
@@ -9197,7 +10963,6 @@
     "design"
   ],
   "stairs": [
-    "*new*",
     "staircase",
     "steps",
     "escalator",
@@ -9211,6 +10976,12 @@
     "official",
     "design"
   ],
+  "standard-definition": [
+    "sd",
+    "resolution",
+    "video",
+    "media"
+  ],
   "star": [
     "rate",
     "ratings",
@@ -9219,7 +10990,6 @@
     "communication"
   ],
   "star-and-crescent": [
-    "*new*",
     "islam",
     "muslim",
     "moon",
@@ -9241,7 +11011,6 @@
     "communication"
   ],
   "star-of-david": [
-    "*new*",
     "judaism",
     "jewish",
     "hexagram",
@@ -9250,8 +11019,12 @@
     "symbol",
     "communication"
   ],
+  "steam-logo": [
+    "gaming",
+    "games",
+    "brands"
+  ],
   "steering-wheel": [
-    "*new*",
     "cars",
     "vehicles",
     "automobiles",
@@ -9259,7 +11032,6 @@
     "maps & travel"
   ],
   "steps": [
-    "*new*",
     "stairs",
     "staircase",
     "exit",
@@ -9267,7 +11039,6 @@
     "maps & travel"
   ],
   "stethoscope": [
-    "*new*",
     "hospital",
     "medical",
     "medicine",
@@ -9285,7 +11056,6 @@
     "communication"
   ],
   "stool": [
-    "*new*",
     "chair",
     "seat",
     "furniture",
@@ -9325,6 +11095,7 @@
   ],
   "student": [
     "pupil",
+    "graduate",
     "classroom",
     "teacher",
     "education",
@@ -9333,8 +11104,27 @@
     "university",
     "education"
   ],
+  "subset-of": [
+    "⊆",
+    "subset of",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "subset-proper-of": [
+    "⊂",
+    "proper subset of",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
   "subtitles": [
-    "*new*",
     "subtitles",
     "television",
     "tv",
@@ -9344,8 +11134,18 @@
     "a11y",
     "media"
   ],
+  "subtitles-slash": [
+    "subtitles",
+    "television",
+    "tv",
+    "transcribed",
+    "transcription",
+    "accessibility",
+    "a11y",
+    "disabled",
+    "media"
+  ],
   "subtract": [
-    "*new*",
     "boolean",
     "intersection",
     "combine",
@@ -9355,7 +11155,6 @@
     "design"
   ],
   "subtract-square": [
-    "*new*",
     "boolean",
     "intersection",
     "combine",
@@ -9363,6 +11162,21 @@
     "merge",
     "union",
     "design"
+  ],
+  "subway": [
+    "vehicles",
+    "underground",
+    "train",
+    "tunnel",
+    "metro",
+    "light rail",
+    "public transit",
+    "transportation",
+    "commuter",
+    "traveling",
+    "places",
+    "locations",
+    "maps & travel"
   ],
   "suitcase": [
     "briefcase",
@@ -9373,7 +11187,6 @@
     "maps & travel"
   ],
   "suitcase-rolling": [
-    "*new*",
     "suitcase",
     "luggage",
     "travel",
@@ -9430,6 +11243,26 @@
     "spectacles",
     "commerce"
   ],
+  "superset-of": [
+    "⊇",
+    "superset of",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
+  "superset-proper-of": [
+    "⊃",
+    "proper superset of",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
   "swap": [
     "layers",
     "replace",
@@ -9445,7 +11278,6 @@
     "design"
   ],
   "swimming-pool": [
-    "*new*",
     "swim",
     "sports",
     "exercise",
@@ -9461,10 +11293,10 @@
     "video games",
     "rpg",
     "gaming",
+    "war",
     "games"
   ],
   "synagogue": [
-    "*new*",
     "jewish",
     "judaism",
     "temple",
@@ -9474,6 +11306,7 @@
   ],
   "syringe": [
     "needle",
+    "hypodermic",
     "vaccine",
     "medicine",
     "doctor",
@@ -9489,7 +11322,7 @@
   "table": [
     "tables",
     "tabular",
-    "speadsheets",
+    "spreadsheets",
     "excel",
     "grid",
     "form",
@@ -9546,6 +11379,19 @@
     "uber",
     "maps & travel"
   ],
+  "tea-bag": [
+    "drinks",
+    "beverages",
+    "sachet",
+    "caffeine",
+    "places",
+    "locations",
+    "bars",
+    "restaurants",
+    "food",
+    "dining",
+    "commerce"
+  ],
   "telegram-logo": [
     "logos",
     "messages",
@@ -9570,7 +11416,6 @@
     "games"
   ],
   "tent": [
-    "*new*",
     "camping",
     "outdoors",
     "tarp",
@@ -9583,7 +11428,7 @@
     "shell",
     "caret",
     "console",
-    "technology & development"
+    "development"
   ],
   "terminal-window": [
     "command line",
@@ -9592,7 +11437,7 @@
     "shell",
     "caret",
     "console",
-    "technology & development"
+    "development"
   ],
   "test-tube": [
     "science",
@@ -9602,7 +11447,6 @@
     "health & wellness"
   ],
   "text-a-underline": [
-    "*new*",
     "typography",
     "typeface",
     "print",
@@ -9661,7 +11505,6 @@
     "office & editing"
   ],
   "text-columns": [
-    "*new*",
     "typography",
     "print",
     "font",
@@ -9720,6 +11563,7 @@
   "text-indent": [
     "alignment",
     "tab",
+    "menu",
     "office & editing"
   ],
   "text-italic": [
@@ -9739,6 +11583,7 @@
     "tab",
     "unindent",
     "dedent",
+    "menu",
     "office & editing"
   ],
   "text-strikethrough": [
@@ -9752,11 +11597,38 @@
     "change",
     "office & editing"
   ],
+  "text-subscript": [
+    "typography",
+    "font",
+    "formatting",
+    "mathematics",
+    "power",
+    "exponent",
+    "calculator",
+    "office & editing"
+  ],
+  "text-superscript": [
+    "typography",
+    "font",
+    "formatting",
+    "mathematics",
+    "calculator",
+    "office & editing"
+  ],
   "text-t": [
     "typography",
     "typeface",
     "print",
     "font",
+    "office & editing"
+  ],
+  "text-t-slash": [
+    "typography",
+    "typeface",
+    "print",
+    "font",
+    "formatting",
+    "clear",
     "office & editing"
   ],
   "text-underline": [
@@ -9825,6 +11697,18 @@
     "cold",
     "weather & nature"
   ],
+  "threads-logo": [
+    "meta",
+    "instagram",
+    "social media",
+    "brands"
+  ],
+  "three-d": [
+    "3d",
+    "cad",
+    "model",
+    "media"
+  ],
   "thumbs-down": [
     "dislike",
     "hate",
@@ -9850,7 +11734,6 @@
     "commerce"
   ],
   "tidal-logo": [
-    "*new*",
     "music",
     "logos",
     "brands"
@@ -9859,6 +11742,16 @@
     "logos",
     "social media",
     "brands"
+  ],
+  "tilde": [
+    "~",
+    "∼",
+    "proportional",
+    "comparison",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
   ],
   "timer": [
     "clock",
@@ -9869,11 +11762,28 @@
     "sports",
     "time"
   ],
+  "tip-jar": [
+    "give",
+    "deposit",
+    "donation",
+    "savings",
+    "money",
+    "commerce"
+  ],
   "tipi": [
-    "*new*",
     "teepee",
     "lodge",
+    "tent",
+    "outdoors",
+    "camping",
+    "tarp",
     "maps & travel"
+  ],
+  "tire": [
+    "wheel",
+    "vehicles",
+    "transportation",
+    "commerce"
   ],
   "toggle-left": [
     "switch",
@@ -9904,14 +11814,12 @@
     "health & wellness"
   ],
   "toolbox": [
-    "*new*",
     "tools",
     "carpentry",
     "construction",
     "commerce"
   ],
   "tooth": [
-    "*new*",
     "teeth",
     "dentistry",
     "medical",
@@ -9919,6 +11827,14 @@
     "doctor",
     "cavity",
     "health & wellness"
+  ],
+  "tornado": [
+    "meteorology",
+    "twister",
+    "storm",
+    "wind",
+    "disaster",
+    "weather & nature"
   ],
   "tote": [
     "suitcases",
@@ -9936,8 +11852,26 @@
     "portfolios",
     "commerce"
   ],
+  "towel": [
+    "clothing",
+    "linen",
+    "hotel",
+    "beach",
+    "pool",
+    "swimming",
+    "shower",
+    "bath",
+    "commerce"
+  ],
+  "tractor": [
+    "vehicles",
+    "farmer",
+    "field",
+    "farming",
+    "agriculture",
+    "commerce"
+  ],
   "trademark": [
-    "*new*",
     "tm",
     "®",
     "™",
@@ -10009,7 +11943,6 @@
     "maps & travel"
   ],
   "tram": [
-    "*new*",
     "vehicles",
     "subway",
     "railroad",
@@ -10055,6 +11988,34 @@
     "bin",
     "office & editing"
   ],
+  "tray-arrow-down": [
+    "inbox",
+    "saved",
+    "saving",
+    "archived",
+    "archiving",
+    "archival",
+    "downloaded",
+    "downloading",
+    "office & editing"
+  ],
+  "tray-arrow-up": [
+    "outbox",
+    "archival",
+    "unarchive",
+    "uploaded",
+    "uploading",
+    "office & editing"
+  ],
+  "treasure-chest": [
+    "loot",
+    "lootbox",
+    "inventory",
+    "rewards",
+    "gaming",
+    "pirate",
+    "games"
+  ],
   "tree": [
     "plants",
     "branches",
@@ -10074,7 +12035,6 @@
     "weather & nature"
   ],
   "tree-palm": [
-    "*new*",
     "tropical",
     "beach",
     "plants",
@@ -10092,7 +12052,11 @@
     "taxonomy",
     "charts",
     "flowchart",
-    "technology & development"
+    "development"
+  ],
+  "tree-view": [
+    "hierarchy",
+    "system & devices"
   ],
   "trend-down": [
     "graphs",
@@ -10122,6 +12086,27 @@
     "polygons",
     "design"
   ],
+  "triangle-dashed": [
+    "3",
+    "shapes",
+    "polygons",
+    "missing",
+    "design"
+  ],
+  "trolley": [
+    "airport",
+    "briefcase",
+    "valise",
+    "baggage",
+    "maps & travel"
+  ],
+  "trolley-suitcase": [
+    "airport",
+    "briefcase",
+    "valise",
+    "baggage",
+    "maps & travel"
+  ],
   "trophy": [
     "ribbons",
     "medals",
@@ -10139,6 +12124,19 @@
     "shipping",
     "delivery",
     "maps & travel"
+  ],
+  "truck-trailer": [
+    "vehicles",
+    "automobile",
+    "shipping",
+    "tractor",
+    "semi",
+    "commerce"
+  ],
+  "tumblr-logo": [
+    "social media",
+    "logos",
+    "brands"
   ],
   "twitch-logo": [
     "logos",
@@ -10168,8 +12166,17 @@
     "insurance",
     "weather & nature"
   ],
+  "union": [
+    "∪",
+    "union",
+    "set",
+    "member",
+    "mathematics",
+    "arithmetic",
+    "calculator",
+    "math & finance"
+  ],
   "unite": [
-    "*new*",
     "round",
     "join",
     "union",
@@ -10180,7 +12187,6 @@
     "design"
   ],
   "unite-square": [
-    "*new*",
     "join",
     "union",
     "merge",
@@ -10214,7 +12220,6 @@
     "system & devices"
   ],
   "usb": [
-    "*new*",
     "serial",
     "port",
     "plug",
@@ -10231,6 +12236,16 @@
     "login",
     "people"
   ],
+  "user-check": [
+    "person",
+    "users",
+    "profile",
+    "account",
+    "contact",
+    "login",
+    "verified",
+    "people"
+  ],
   "user-circle": [
     "person",
     "users",
@@ -10238,6 +12253,28 @@
     "account",
     "contact",
     "login",
+    "people"
+  ],
+  "user-circle-check": [
+    "person",
+    "users",
+    "profile",
+    "account",
+    "contact",
+    "login",
+    "verified",
+    "people"
+  ],
+  "user-circle-dashed": [
+    "person",
+    "users",
+    "profile",
+    "account",
+    "contact",
+    "login",
+    "pending",
+    "missing",
+    "removed",
     "people"
   ],
   "user-circle-gear": [
@@ -10332,6 +12369,15 @@
     "login",
     "people"
   ],
+  "user-sound": [
+    "person",
+    "users",
+    "profile",
+    "speech",
+    "speaking",
+    "voice",
+    "people"
+  ],
   "user-square": [
     "person",
     "users",
@@ -10388,7 +12434,6 @@
     "people"
   ],
   "van": [
-    "*new*",
     "westfalia",
     "microbus",
     "vanagon",
@@ -10412,6 +12457,27 @@
     "encryption",
     "security & warnings"
   ],
+  "vector-three": [
+    "3d",
+    "xyz",
+    "cartesian",
+    "coordinates",
+    "plane",
+    "volume",
+    "dimensions",
+    "mathematics",
+    "arrows"
+  ],
+  "vector-two": [
+    "2d",
+    "xy",
+    "cartesian",
+    "coordinates",
+    "plane",
+    "dimensions",
+    "mathematics",
+    "arrows"
+  ],
   "vibrate": [
     "audio",
     "volume",
@@ -10423,7 +12489,6 @@
     "system & devices"
   ],
   "video": [
-    "*new*",
     "training",
     "course",
     "education",
@@ -10445,6 +12510,15 @@
     "disabled",
     "media"
   ],
+  "video-conference": [
+    "video call",
+    "zoom",
+    "skype",
+    "discord",
+    "facetime",
+    "meeting",
+    "media"
+  ],
   "vignette": [
     "photography",
     "darkroom",
@@ -10453,7 +12527,6 @@
     "design"
   ],
   "vinyl-record": [
-    "*new*",
     "recording",
     "audio",
     "album",
@@ -10463,7 +12536,6 @@
     "media"
   ],
   "virtual-reality": [
-    "*new*",
     "virtual reality",
     "vr",
     "headset",
@@ -10471,11 +12543,15 @@
     "games"
   ],
   "virus": [
-    "*new*",
     "germs",
     "disease",
     "illness",
     "health & wellness"
+  ],
+  "visor": [
+    "goggles",
+    "vision",
+    "media"
   ],
   "voicemail": [
     "phonecalls",
@@ -10505,7 +12581,6 @@
     "commerce"
   ],
   "warehouse": [
-    "*new*",
     "storage",
     "industry",
     "manufacture",
@@ -10532,7 +12607,6 @@
     "security & warnings"
   ],
   "warning-diamond": [
-    "*new*",
     "alert",
     "danger",
     "dangerous",
@@ -10549,6 +12623,12 @@
     "8",
     "eight",
     "security & warnings"
+  ],
+  "washing-machine": [
+    "clothing",
+    "laundry",
+    "cleaning",
+    "commerce"
   ],
   "watch": [
     "times",
@@ -10598,7 +12678,14 @@
     "media"
   ],
   "waveform": [
-    "*new*",
+    "audio",
+    "sound",
+    "spectrum",
+    "spectrograph",
+    "music",
+    "media"
+  ],
+  "waveform-slash": [
     "audio",
     "sound",
     "spectrum",
@@ -10618,18 +12705,15 @@
     "media"
   ],
   "webcam-slash": [
-    "*new*",
     "camera",
     "video conference",
     "media"
   ],
   "webhooks-logo": [
-    "*new*",
     "api",
-    "technology & development"
+    "development"
   ],
   "wechat-logo": [
-    "*new*",
     "weixin",
     "logos",
     "brands"
@@ -10651,7 +12735,6 @@
     "people"
   ],
   "wheelchair-motion": [
-    "*new*",
     "handicapped",
     "medical",
     "disabled",
@@ -10722,6 +12805,18 @@
     "air",
     "weather & nature"
   ],
+  "windmill": [
+    "turbine",
+    "energy",
+    "renewable",
+    "sustainability",
+    "countryside",
+    "landscape",
+    "green",
+    "power",
+    "buildings",
+    "commerce"
+  ],
   "windows-logo": [
     "microsoft",
     "computers",
@@ -10770,11 +12865,23 @@
     "round",
     "math & finance"
   ],
+  "x-logo": [
+    "twitter",
+    "logos",
+    "social media",
+    "tweets",
+    "brands"
+  ],
   "x-square": [
     "closed",
     "cancelled",
     "dismissed",
     "math & finance"
+  ],
+  "yarn": [
+    "knitting",
+    "sewing",
+    "commerce"
   ],
   "yin-yang": [
     "symbol",

@@ -51,7 +51,7 @@ void main() {
 
     await tester.tap(
       find.byWidgetPredicate(
-        (widget) => widget is Icon && widget.icon == StratumIcons.minus,
+        (widget) => widget is Icon && widget.icon == PhosphorIconsRegular.minus,
       ),
     );
     await tester.pump();

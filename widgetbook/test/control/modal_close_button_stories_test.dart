@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/control/modal_close_button.stories.dart';
@@ -108,7 +108,7 @@ void main() {
           },
         );
         expect(
-          find.byIcon(StratumIcons.x),
+          find.byIcon(PhosphorIconsRegular.x),
           glyph ? findsNWidgets(6) : findsNothing,
         );
         expect(find.text('ESC'), glyph ? findsNothing : findsNWidgets(6));

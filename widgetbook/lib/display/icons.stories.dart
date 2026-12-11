@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -18,10 +18,10 @@ part 'icons.stories.g.dart';
 part 'icons.stories.usage.g.dart';
 
 @UsageExample.show()
-Widget _regular(BuildContext context) => Icon(StratumIcons.addressBook);
+Widget _regular(BuildContext context) => Icon(PhosphorIconsRegular.addressBook);
 
 @UsageExample.show()
-Widget _fill(BuildContext context) => Icon(StratumIcons.addressBookFill);
+Widget _fill(BuildContext context) => Icon(PhosphorIconsFill.addressBook);
 
 final _docs = CatalogDocs(
   figma: Uri.parse(

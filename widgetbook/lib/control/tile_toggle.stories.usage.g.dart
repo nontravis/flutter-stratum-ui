@@ -4,7 +4,7 @@ part of 'tile_toggle.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'StratumTileToggle(\n  value: true,\n  label: \'Wi-Fi\',\n  icon: const Icon(StratumIcons.wifiHigh),\n  onChanged: (value) {},\n)',
+    code: 'StratumTileToggle(\n  value: true,\n  label: \'Wi-Fi\',\n  icon: const Icon(PhosphorIconsRegular.wifiHigh),\n  onChanged: (value) {},\n)',
     caption: null,
     build: _example,
   ),

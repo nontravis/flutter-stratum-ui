@@ -14,7 +14,7 @@ import 'package:flutter_stratum_ui/src/components/control/theme_toggle_button/ne
 import 'package:flutter_stratum_ui/src/components/control/theme_toggle_button/theme_toggle_button.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -50,9 +50,9 @@ const List<(WidgetSize, double, double)> _steps = [
 ];
 
 const Map<ThemeMode, IconData> _glyphOf = {
-  ThemeMode.light: StratumIcons.sunDim,
-  ThemeMode.dark: StratumIcons.moon,
-  ThemeMode.system: StratumIcons.moonSunAuto,
+  ThemeMode.light: PhosphorIconsRegular.sunDim,
+  ThemeMode.dark: PhosphorIconsRegular.moon,
+  ThemeMode.system: PhosphorIconsRegular.moonSunAuto,
 };
 
 const Map<ThemeMode, ThemeMode> _nextOf = {
@@ -371,7 +371,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(focused));
       expect(focused?.hasPrimaryFocus, isTrue);
       expect(_read(tester).value, 'Dark');
-      expect(tester.widget<Icon>(_glyph).icon, StratumIcons.moon);
+      expect(tester.widget<Icon>(_glyph).icon, PhosphorIconsRegular.moon);
       handle.dispose();
     });
 
@@ -858,7 +858,7 @@ void main() {
           expect(_glyph, reduced ? findsOneWidget : findsNWidgets(2));
           await tester.pumpAndSettle();
           expect(_glyph, findsOneWidget);
-          expect(tester.widget<Icon>(_glyph).icon, StratumIcons.moon);
+          expect(tester.widget<Icon>(_glyph).icon, PhosphorIconsRegular.moon);
         },
       );
     }

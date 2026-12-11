@@ -12,7 +12,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/indeterm
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The fraction a loading bar fills to: [value] clamped to 0.0 to 1.0 while
@@ -326,7 +326,7 @@ class _BarFrameState extends State<BarFrame> {
       gap: theme.space.xs4,
       children: [
         Icon(
-          success ? StratumIcons.check : StratumIcons.warningFill,
+          success ? PhosphorIconsRegular.check : PhosphorIconsFill.warning,
           size: style.fontSize,
           applyTextScaling: true,
           color: color,

@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/space_direction
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -212,7 +212,7 @@ List<VariantSection> _variantSections(
               label: label,
               variant: variant,
               size: size,
-              icon: const Icon(StratumIcons.star),
+              icon: const Icon(PhosphorIconsRegular.star),
               onRemove: () {},
             ),
           ),
@@ -435,7 +435,7 @@ Widget _jobsScene(BuildContext context) => _card(
       tagOf: (context, skill, onRemove) => StratumTag(
         label: skill.of(context),
         size: WidgetSize.large,
-        icon: const Icon(StratumIcons.star),
+        icon: const Icon(PhosphorIconsRegular.star),
         onRemove: onRemove,
       ),
     ),

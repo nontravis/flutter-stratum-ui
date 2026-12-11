@@ -24,7 +24,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -2009,7 +2009,7 @@ void main() {
       await tester.tapAt(tester.getCenter(_dividers.at(0)));
       await tester.pump();
       await tester.pump(kDoubleTapTimeout);
-      await tester.tap(shownStep(StratumIcons.caretRight));
+      await tester.tap(shownStep(PhosphorIconsRegular.caretRight));
       await tester.pump();
       expect(controller.leftWidth, closeTo(256, 1e-6));
       expect(notes.single, 1);
@@ -2027,7 +2027,7 @@ void main() {
       await tester.tapAt(tester.getCenter(_dividers.at(0)));
       await tester.pump();
       await tester.pump(kDoubleTapTimeout);
-      await tester.tap(shownStep(StratumIcons.caretLeft));
+      await tester.tap(shownStep(PhosphorIconsRegular.caretLeft));
       await tester.pump();
       expect(controller.rightWidth, closeTo(316, 1e-6));
       expect(tester.getRect(_box('right pane')).width, closeTo(316, 1e-6));
@@ -2121,7 +2121,7 @@ void main() {
       await tester.tapAt(tester.getCenter(_dividers.at(1)));
       await tester.pump();
       await tester.pump(kDoubleTapTimeout);
-      await tester.tap(shownStep(StratumIcons.caretRight));
+      await tester.tap(shownStep(PhosphorIconsRegular.caretRight));
       await tester.pump();
       expect(tester.getRect(_box('center')).width, closeTo(320, 1e-6));
       expect(controller.leftWidth, closeTo(680, 1e-6));
@@ -3055,7 +3055,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(_ring(tester, _dividers).a, greaterThan(0));
         await _openRight(tester);
-        expect(find.byIcon(StratumIcons.x), findsOneWidget);
+        expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
         expect(
           tester.widget<ContainerLayout>(_box('right pane')).style!.dropShadow,
           isNotEmpty,

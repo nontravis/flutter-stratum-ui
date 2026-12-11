@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/placeholder_page/placeholder_page.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_color.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +21,7 @@ Widget _widget({String? title, String? message, bool icon = true}) =>
       title: title,
       message: message,
       icon: icon
-          ? const Icon(StratumIcons.hammer, semanticLabel: _iconLabel)
+          ? const Icon(PhosphorIconsRegular.hammer, semanticLabel: _iconLabel)
           : null,
     );
 
@@ -196,7 +196,7 @@ void main() {
           const StratumPlaceholderPage(
             title: _title,
             icon: Icon(
-              StratumIcons.hammer,
+              PhosphorIconsRegular.hammer,
               size: 96,
               semanticLabel: _iconLabel,
             ),

@@ -23,7 +23,7 @@ import 'package:flutter_stratum_ui/src/components/control/vertical_button/vertic
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -43,7 +43,7 @@ const List<WidgetSize> _drawnSizes = [
 
 Finder get _subject => find.byType(StratumVerticalButton);
 Finder get _text => find.text(_label);
-Finder get _icon => find.byIcon(StratumIcons.check);
+Finder get _icon => find.byIcon(PhosphorIconsRegular.check);
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 
 Finder get _bar => find.descendant(
@@ -70,7 +70,7 @@ Widget _widget({
   StratumSpinnerMetrics? spinnerMetrics,
   StratumProgressBarMetrics? progressBarMetrics,
 }) => StratumVerticalButton(
-  icon: StratumIcons.check,
+  icon: PhosphorIconsRegular.check,
   label: label,
   semanticLabel: semanticLabel,
   style: style,
@@ -910,7 +910,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           StratumVerticalButton(
-            icon: StratumIcons.check,
+            icon: PhosphorIconsRegular.check,
             label: _label,
             onPressed: () {},
           ),
@@ -1107,7 +1107,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             StratumVerticalButton(
-              icon: StratumIcons.check,
+              icon: PhosphorIconsRegular.check,
               label: _label,
               style: style,
             ),
@@ -1145,7 +1145,7 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             children: [
               const StratumVerticalButton(
-                icon: StratumIcons.check,
+                icon: PhosphorIconsRegular.check,
                 label: _label,
               ),
               Focus(
@@ -1771,7 +1771,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           const StratumVerticalButton(
-            icon: StratumIcons.check,
+            icon: PhosphorIconsRegular.check,
             label: _label,
             loading: true,
           ),

@@ -2,30 +2,42 @@
 /// passes before any font work starts.
 library;
 
-/// The three weights of a glyph set.
-enum Weight {
-  /// The regular weight, named by the set name alone.
-  regular,
+import 'duotone.dart';
 
-  /// The light weight, named by the set name followed by `Light`.
+/// The six weights of a glyph set, in the order of its holders.
+enum Weight {
+  /// The thin weight.
+  thin,
+
+  /// The light weight.
   light,
 
-  /// The fill weight, named by the set name followed by `Fill`.
+  /// The regular weight.
+  regular,
+
+  /// The bold weight.
+  bold,
+
+  /// The fill weight.
   fill,
+
+  /// The duotone weight: a back layer and a front layer.
+  duotone,
 }
 
 /// The rule names of a [SourceProblem].
 abstract final class SourceRule {
-  /// A file name outside `<kebab-name>-(regular|light|fill).svg`.
+  /// A file name outside
+  /// `<kebab-name>-(thin|light|regular|bold|fill|duotone).svg`.
   static const fileName = 'file-name';
 
   /// A file name whose first character is not a letter `a`-`z`.
   static const letterFirst = 'letter-first';
 
-  /// A glyph name missing one of the three weights.
+  /// A glyph name missing one of the six weights.
   static const missingWeight = 'missing-weight';
 
-  /// Two files that give one Dart name.
+  /// Two files that give one Dart name in one weight.
   static const duplicateName = 'duplicate-name';
 
   /// A regular name that is a Dart reserved word.
@@ -36,6 +48,10 @@ abstract final class SourceRule {
 
   /// An SVG whose frame is unreadable or not 24 by 24.
   static const frameSize = 'frame-size';
+
+  /// A duotone SVG with no element at `opacity` 0.2 and a name off the
+  /// front-only list.
+  static const noBackLayer = 'no-back-layer';
 
   /// A flag or bank SVG that embeds a raster image.
   static const rasterImage = 'raster-image';
@@ -87,7 +103,7 @@ const _reserved = {
 };
 
 final _fileName = RegExp(
-  r'^([a-z0-9]+(?:-[a-z0-9]+)*)-(regular|light|fill)\.svg$',
+  r'^([a-z0-9]+(?:-[a-z0-9]+)*)-(thin|light|regular|bold|fill|duotone)\.svg$',
 );
 final _startsWithLetter = RegExp(r'^[a-z]');
 final _attributeColor = RegExp(
@@ -105,18 +121,21 @@ const frameSide = 24.0;
 
 /// Checks every file of [fileNames] against every source rule in one pass.
 ///
-/// [readSvg] returns the text of the file with the given name. Returns every
+/// [readSvg] returns the text of the file with the given name. A duotone file
+/// of a glyph in [frontOnly] may hold no back layer. Returns every
 /// problem of the run, sorted by file then rule; an empty list means the set
 /// is clean. A file that breaks two rules is listed once for each.
 List<SourceProblem> checkSources(
   Iterable<String> fileNames,
-  String Function(String name) readSvg,
-) {
+  String Function(String name) readSvg, {
+  Set<String> frontOnly = const {},
+}) {
   final listed = fileNames.toList();
   final files = listed.toSet();
   final problems = <SourceProblem>[];
   final weightsOfGlyph = <String, Set<Weight>>{};
   final filesOfDartName = <String, List<String>>{};
+  final duotoneGlyphs = <String, String>{};
 
   for (final file in listed) {
     if (!_startsWithLetter.hasMatch(file)) {
@@ -128,7 +147,11 @@ List<SourceProblem> checkSources(
       continue;
     }
     weightsOfGlyph.putIfAbsent(glyphFile.glyph, () => {}).add(glyphFile.weight);
-    filesOfDartName.putIfAbsent(glyphFile.dartName, () => []).add(file);
+    filesOfDartName
+        .putIfAbsent('${glyphFile.dartName}/${glyphFile.weight.name}', () => [])
+        .add(file);
+    if (glyphFile.weight == Weight.duotone)
+      duotoneGlyphs[file] = glyphFile.glyph;
     if (glyphFile.hasReservedName) {
       problems.add(SourceProblem(file, SourceRule.reservedWord));
     }
@@ -137,7 +160,12 @@ List<SourceProblem> checkSources(
   problems
     ..addAll(_missingWeights(weightsOfGlyph))
     ..addAll(_duplicateNames(filesOfDartName))
-    ..addAll([for (final file in files) ..._svgProblems(file, readSvg(file))]);
+    ..addAll([for (final file in files) ..._svgProblems(file, readSvg(file))])
+    ..addAll([
+      for (final MapEntry(key: file, value: glyph) in duotoneGlyphs.entries)
+        if (!frontOnly.contains(glyph) && !hasBackLayer(readSvg(file)))
+          SourceProblem(file, SourceRule.noBackLayer),
+    ]);
 
   return _distinctSorted(problems);
 }
@@ -157,7 +185,7 @@ final class _GlyphFile {
   final String glyph;
   final Weight weight;
 
-  String get _regularName {
+  String get dartName {
     final words = glyph.split('-');
     return words.first +
         words
@@ -166,14 +194,9 @@ final class _GlyphFile {
             .join();
   }
 
+  // One weight reports the name, so a reserved set is listed once.
   bool get hasReservedName =>
-      weight == Weight.regular && _reserved.contains(_regularName);
-
-  String get dartName => switch (weight) {
-    Weight.regular => _regularName,
-    Weight.light => '${_regularName}Light',
-    Weight.fill => '${_regularName}Fill',
-  };
+      weight == Weight.regular && _reserved.contains(dartName);
 }
 
 List<SourceProblem> _missingWeights(

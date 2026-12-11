@@ -61,7 +61,7 @@ void main() {
     await _start(tester);
     final bar = tester.getTopLeft(_tabBar);
 
-    await tester.tap(find.byIcon(StratumIcons.numberSquareTwo));
+    await tester.tap(find.byIcon(PhosphorIconsRegular.numberSquareTwo));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(tester.getTopLeft(_tabBar), bar);

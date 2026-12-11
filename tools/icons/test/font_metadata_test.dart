@@ -16,7 +16,7 @@ Uint8List _encoded() {
   final font = svgToOtf(
     svgMap: {'bell-regular': _svg, 'cat-regular': _svg},
     normalize: false,
-    fontName: 'StratumIconsRegular',
+    fontName: 'PhosphorRegular',
   ).font;
   return OTFWriter().write(font).buffer.asUint8List();
 }
@@ -54,7 +54,7 @@ void main() {
       expect(textOf(0), 'Copyright Stratum UI 2001');
       expect(textOf(8), 'Stratum UI');
       expect(textOf(10), 'Stratum UI icon font');
-      expect(textOf(1), 'StratumIconsRegular');
+      expect(textOf(1), 'PhosphorRegular');
     });
 
     test('keeps the Mac and Windows records of each name', () {
@@ -156,7 +156,7 @@ void main() {
 
     test('reads back through the encoder library with the same family', () {
       final font = OpenTypeFont.fromByteData(ByteData.sublistView(stamped));
-      expect(font.familyName, 'StratumIconsRegular');
+      expect(font.familyName, 'PhosphorRegular');
       expect(font.maxp.numGlyphs, FontReader(raw).glyphCount);
     });
 

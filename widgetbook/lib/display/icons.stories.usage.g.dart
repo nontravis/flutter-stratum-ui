@@ -4,12 +4,12 @@ part of 'icons.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'Icon(StratumIcons.addressBook)',
+    code: 'Icon(PhosphorIconsRegular.addressBook)',
     caption: null,
     build: _regular,
   ),
   ShowUsage(
-    code: 'Icon(StratumIcons.addressBookFill)',
+    code: 'Icon(PhosphorIconsFill.addressBook)',
     caption: null,
     build: _fill,
   ),

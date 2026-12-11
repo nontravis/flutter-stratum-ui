@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox_tile
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -35,7 +35,7 @@ part 'checkbox_tile.stories.usage.g.dart';
 Widget _example(BuildContext context) => StratumCheckboxTile(
   value: true,
   label: 'Wi-Fi',
-  icon: const Icon(StratumIcons.wifiHigh),
+  icon: const Icon(PhosphorIconsRegular.wifiHigh),
   onChanged: (value) {},
 );
 
@@ -195,7 +195,7 @@ Widget _tile(BuildContext context) => _Live(
     StratumCheckboxTile(
       value: value,
       label: _wifiLabel.of(context),
-      icon: const Icon(StratumIcons.wifiHigh),
+      icon: const Icon(PhosphorIconsRegular.wifiHigh),
       onChanged: set,
     ),
   ),
@@ -214,7 +214,7 @@ final _contrastStates = [
       StratumCheckboxTile(
         value: true,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         onChanged: (_) {},
       ),
     ),
@@ -229,7 +229,7 @@ final _contrastStates = [
       StratumCheckboxTile(
         value: false,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         feedbackState: FeedbackState.negative,
         onChanged: (_) {},
       ),
@@ -245,7 +245,7 @@ final _contrastStates = [
       StratumCheckboxTile(
         value: true,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         disabled: true,
         onChanged: (_) {},
       ),
@@ -344,7 +344,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                     StratumCheckboxTile(
                       value: value,
                       label: _wifiLabel.of(context),
-                      icon: const Icon(StratumIcons.wifiHigh),
+                      icon: const Icon(PhosphorIconsRegular.wifiHigh),
                       style: style,
                       size: size,
                       state: variant.state,
@@ -367,7 +367,9 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                 StratumCheckboxTile(
                   value: true,
                   label: (labels.long ? _longLabel : _wifiLabel).of(context),
-                  icon: labels.icon ? const Icon(StratumIcons.wifiHigh) : null,
+                  icon: labels.icon
+                      ? const Icon(PhosphorIconsRegular.wifiHigh)
+                      : null,
                   style: style,
                   onChanged: (_) {},
                 ),
@@ -479,7 +481,7 @@ Widget _amenitiesScene(BuildContext context) => ColumnLayout(
         builder: (context, on, set) => StratumCheckboxTile(
           value: on,
           label: _wifiLabel.of(context),
-          icon: const Icon(StratumIcons.wifiHigh),
+          icon: const Icon(PhosphorIconsRegular.wifiHigh),
           onChanged: set,
         ),
       ),
@@ -488,7 +490,7 @@ Widget _amenitiesScene(BuildContext context) => ColumnLayout(
         builder: (context, on, set) => StratumCheckboxTile(
           value: on,
           label: _parkingLabel.of(context),
-          icon: const Icon(StratumIcons.car),
+          icon: const Icon(PhosphorIconsRegular.car),
           onChanged: set,
         ),
       ),
@@ -497,7 +499,7 @@ Widget _amenitiesScene(BuildContext context) => ColumnLayout(
         builder: (context, on, set) => StratumCheckboxTile(
           value: on,
           label: _breakfastLabel.of(context),
-          icon: const Icon(StratumIcons.storefront),
+          icon: const Icon(PhosphorIconsRegular.storefront),
           onChanged: set,
         ),
       ),
@@ -517,14 +519,14 @@ Widget _eventScene(BuildContext context) => ColumnLayout(
         builder: (context, on, set) => StratumCheckboxTile(
           value: on,
           label: _lunchLabel.of(context),
-          icon: const Icon(StratumIcons.storefront),
+          icon: const Icon(PhosphorIconsRegular.storefront),
           onChanged: set,
         ),
       ),
       StratumCheckboxTile(
         value: false,
         label: _shuttleLabel.of(context),
-        icon: const Icon(StratumIcons.bus),
+        icon: const Icon(PhosphorIconsRegular.bus),
         disabled: true,
         onChanged: (_) {},
       ),
@@ -542,14 +544,14 @@ Widget _signupScene(BuildContext context) => ColumnLayout(
       StratumCheckboxTile(
         value: false,
         label: _merchLabel.of(context),
-        icon: const Icon(StratumIcons.tag),
+        icon: const Icon(PhosphorIconsRegular.tag),
         feedbackState: FeedbackState.negative,
         onChanged: (_) {},
       ),
       StratumCheckboxTile(
         value: false,
         label: _digestLabel.of(context),
-        icon: const Icon(StratumIcons.users),
+        icon: const Icon(PhosphorIconsRegular.users),
         feedbackState: FeedbackState.negative,
         onChanged: (_) {},
       ),

@@ -238,9 +238,13 @@ void main() {
     expect(
       anchors.map((anchor) => anchor.fontFamily),
       unorderedEquals([
-        'StratumIconsRegular',
-        'StratumIconsLight',
-        'StratumIconsFill',
+        'PhosphorThin',
+        'PhosphorLight',
+        'PhosphorRegular',
+        'PhosphorBold',
+        'PhosphorFill',
+        'PhosphorDuotone',
+        'PhosphorDuotoneBack',
       ]),
     );
     expect(anchors.map((anchor) => anchor.fontPackage).toSet(), {

@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/form/number_input/number_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -153,8 +153,8 @@ Finder _glyph(IconData icon) => find.descendant(
   ),
 );
 
-Finder get _up => _glyph(StratumIcons.caretUp);
-Finder get _down => _glyph(StratumIcons.caretDown);
+Finder get _up => _glyph(PhosphorIconsRegular.caretUp);
+Finder get _down => _glyph(PhosphorIconsRegular.caretDown);
 
 /// The chip around [glyph]: the nearest layout above the glyph.
 Finder _chip(Finder glyph) =>

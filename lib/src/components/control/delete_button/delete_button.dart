@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -139,8 +139,8 @@ class _StratumDeleteButtonState extends State<StratumDeleteButton> {
         ).active,
         content: (context, foreground, glyphSide) => Icon(
           switch (widget.type) {
-            StratumDeleteButtonType.trash => StratumIcons.trash,
-            StratumDeleteButtonType.cross => StratumIcons.x,
+            StratumDeleteButtonType.trash => PhosphorIconsRegular.trash,
+            StratumDeleteButtonType.cross => PhosphorIconsRegular.x,
           },
           size: glyphSide,
           color: foreground,

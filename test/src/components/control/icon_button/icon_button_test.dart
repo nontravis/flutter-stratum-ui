@@ -21,7 +21,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -38,7 +38,7 @@ import '../../common/fakes/fake_stratum_theme.dart';
 const _label = 'Delete comment';
 
 Finder get _subject => find.byType(StratumIconButton);
-Finder get _glyph => find.byIcon(StratumIcons.trash);
+Finder get _glyph => find.byIcon(PhosphorIconsRegular.trash);
 
 Widget _widget({
   StratumButtonStyle style = StratumButtonStyle.filledBrand,
@@ -57,7 +57,7 @@ Widget _widget({
   StratumSpinnerMetrics? spinnerMetrics,
   StratumProgressBarMetrics? progressBarMetrics,
 }) => StratumIconButton(
-  icon: StratumIcons.trash,
+  icon: PhosphorIconsRegular.trash,
   semanticLabel: semanticLabel,
   style: style,
   size: size,
@@ -627,7 +627,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             StratumIconButton(
-              icon: StratumIcons.trash,
+              icon: PhosphorIconsRegular.trash,
               semanticLabel: _label,
               style: style,
             ),
@@ -1548,7 +1548,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           const StratumIconButton(
-            icon: StratumIcons.trash,
+            icon: PhosphorIconsRegular.trash,
             semanticLabel: _label,
             loading: true,
           ),

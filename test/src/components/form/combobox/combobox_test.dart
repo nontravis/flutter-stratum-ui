@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -170,11 +170,11 @@ Finder _row(String text) =>
 Finder get _check => find.descendant(
   of: _list,
   matching: find.byWidgetPredicate(
-    (w) => w is Icon && w.icon == StratumIcons.check,
+    (w) => w is Icon && w.icon == PhosphorIconsRegular.check,
   ),
 );
 Finder get _clear => find.byWidgetPredicate(
-  (w) => w is Icon && w.icon == StratumIcons.xCircleFill,
+  (w) => w is Icon && w.icon == PhosphorIconsFill.xCircle,
 );
 
 String _text(WidgetTester tester) =>
@@ -1130,12 +1130,12 @@ void main() {
 
     testWidgets('icon: a leading icon shows inside the box', (tester) async {
       await tester.pumpWidget(
-        _host(_combobox(icon: const Icon(StratumIcons.mapPin))),
+        _host(_combobox(icon: const Icon(PhosphorIconsRegular.mapPin))),
       );
       expect(
         find.descendant(
           of: _subject,
-          matching: find.byIcon(StratumIcons.mapPin),
+          matching: find.byIcon(PhosphorIconsRegular.mapPin),
         ),
         findsOneWidget,
       );

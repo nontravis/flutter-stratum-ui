@@ -30,13 +30,13 @@ then the [children] in a column. It holds the selection: a radio below it
 is selected while its value equals [groupValue], and a pick calls
 [onChanged] with that value. A [children] row is any radio row, such as
 [StratumLeftRadio], [StratumRightRadio], [StratumRadioCard], or
-[StratumRadioTile], or a bare [StratumRadio], in any mix, all of the value
-type `T`. A row that leaves its `style` or `size` unset takes the group's;
-a row that sets its own keeps it. The group fills the width its parent
-gives and wraps its texts at any text scale. A run of [StratumRadioTile]
-children lies side by side and wraps to the next line when a line is full;
-every other row keeps the column, in child order. The group error leaves
-every row's own look as it is.
+[StratumRadioTile], in any mix, all of the value type `T`. A row that
+leaves its `style` or `size` unset takes the group's; a row that sets its
+own keeps it, and a bare [StratumRadio] never takes either. The group fills
+the width its parent gives and wraps its texts at any text scale. A run of
+[StratumRadioTile] children lies side by side and wraps to the next line
+when a line is full; every other row keeps the column, in child order. The
+group error leaves every row's own look as it is.
 
 ## Use when
 
@@ -61,7 +61,10 @@ every row's own look as it is.
   focused radio. The content side of a split row or [StratumRadioCard] is
   one more Tab stop, and the arrow keys act on the radio sides only
 - Reads every row as not enabled and takes no input and no Tab stop while
-  [disabled] is true or [onChanged] is null
+  [disabled] is true
+- Reads the radio side of every row as not enabled and takes no input and no
+  Tab stop there while [onChanged] is null; the content side of a split row
+  or [StratumRadioCard] keeps its press and its Tab stop
 - Wraps its texts at any text scale''',
       stories: [
         $Playground..$generatedName = 'Playground',

@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/progress
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -976,8 +976,8 @@ void main() {
       );
       expect(find.text('Upload failed'), findsNothing);
       expect(find.text('Uploaded'), findsNothing);
-      expect(_glyph(StratumIcons.warningFill), findsNothing);
-      expect(_glyph(StratumIcons.check), findsNothing);
+      expect(_glyph(PhosphorIconsFill.warning), findsNothing);
+      expect(_glyph(PhosphorIconsRegular.check), findsNothing);
     });
 
     testWidgets('shows the error fill at its value and the message under '
@@ -1002,14 +1002,14 @@ void main() {
         tester.getTopLeft(find.text('Upload failed')).dy,
         greaterThanOrEqualTo(tester.getRect(_indicator).bottom),
       );
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
-      expect(_glyph(StratumIcons.check), findsNothing);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsNothing);
       expect(
         _textColor(tester, 'Upload failed'),
         light.color.text.color.negative,
       );
       expect(
-        tester.widget<Icon>(_glyph(StratumIcons.warningFill)).color,
+        tester.widget<Icon>(_glyph(PhosphorIconsFill.warning)).color,
         light.color.text.color.negative,
       );
     });
@@ -1050,8 +1050,8 @@ void main() {
         isSameColorAs(light.color.background.color.positive),
       );
       expect(find.text('Uploaded'), findsOneWidget);
-      expect(_glyph(StratumIcons.check), findsOneWidget);
-      expect(_glyph(StratumIcons.warningFill), findsNothing);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsNothing);
       expect(_textColor(tester, 'Uploaded'), light.color.text.color.positive);
     });
 
@@ -1073,7 +1073,7 @@ void main() {
         isSameColorAs(light.color.background.color.negative),
       );
       expect(find.text('Upload failed'), findsNothing);
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
     });
 
     testWidgets('shows only the glyph when the caller hides the success '
@@ -1089,7 +1089,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Uploaded'), findsNothing);
-      expect(_glyph(StratumIcons.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
     });
 
     testWidgets('keeps the helper text under the bar beside the outcome', (
@@ -1195,7 +1195,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.getCenter(_glyph(StratumIcons.warningFill)).dy,
+        tester.getCenter(_glyph(PhosphorIconsFill.warning)).dy,
         closeTo(tester.getCenter(find.text('Upload failed')).dy, 0.5),
       );
     });
@@ -1209,7 +1209,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
       expect(find.text('Upload failed'), findsOneWidget);
     });
 
@@ -1222,7 +1222,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(_glyph(StratumIcons.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
       expect(find.text('Uploaded'), findsOneWidget);
     });
 
@@ -1236,12 +1236,12 @@ void main() {
       );
       await tester.pumpWidget(host(1));
       await tester.pumpAndSettle();
-      final plain = tester.getSize(_glyph(StratumIcons.warningFill)).height;
+      final plain = tester.getSize(_glyph(PhosphorIconsFill.warning)).height;
       await tester.pumpWidget(host(2));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
-        tester.getSize(_glyph(StratumIcons.warningFill)).height,
+        tester.getSize(_glyph(PhosphorIconsFill.warning)).height,
         greaterThan(plain),
       );
     });

@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/control/vertical_button/vertical_button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -38,7 +38,7 @@ void showMembers() {}
 
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumVerticalButton(
-  icon: StratumIcons.users,
+  icon: PhosphorIconsRegular.users,
   label: 'Members',
   onPressed: showMembers,
 );
@@ -101,10 +101,10 @@ final _loadingLabels = <Preset<String>>[
 ];
 
 final _icons = <RequiredPreset<IconData>>[
-  RequiredPreset('Users', (context) => StratumIcons.users),
-  RequiredPreset('House', (context) => StratumIcons.house),
-  RequiredPreset('Bell', (context) => StratumIcons.bell),
-  RequiredPreset('Camera', (context) => StratumIcons.camera),
+  RequiredPreset('Users', (context) => PhosphorIconsRegular.users),
+  RequiredPreset('House', (context) => PhosphorIconsRegular.house),
+  RequiredPreset('Bell', (context) => PhosphorIconsRegular.bell),
+  RequiredPreset('Camera', (context) => PhosphorIconsRegular.camera),
 ];
 
 final _customStyles = <Preset<StratumVerticalButtonCustomStyle>>[
@@ -173,11 +173,14 @@ VerticalButtonKnobsArgs _fixedKnobs() => VerticalButtonKnobsArgs.fixed(
 StratumVerticalButton _frameChild(
   BuildContext context,
   VerticalButtonKnobsArgs args,
-) => const StratumVerticalButton(icon: StratumIcons.users, label: 'Members');
+) => const StratumVerticalButton(
+  icon: PhosphorIconsRegular.users,
+  label: 'Members',
+);
 
 /// The button at its defaults, the Accessibility scenarios' component.
 Widget _button(BuildContext context) => StratumVerticalButton(
-  icon: StratumIcons.users,
+  icon: PhosphorIconsRegular.users,
   label: _membersLabel.of(context),
   onPressed: () {},
 );
@@ -192,7 +195,7 @@ final _contrastStates = [
       en: 'The label and the object it removes',
     ),
     build: (context) => StratumVerticalButton(
-      icon: StratumIcons.trash,
+      icon: PhosphorIconsRegular.trash,
       label: const SampleText(
         th: 'ลบความคิดเห็น',
         en: 'Delete comment',
@@ -208,7 +211,7 @@ final _contrastStates = [
       en: 'Half opacity and no focus ring',
     ),
     build: (context) => StratumVerticalButton(
-      icon: StratumIcons.users,
+      icon: PhosphorIconsRegular.users,
       label: _membersLabel.of(context),
       disabled: true,
       onPressed: () {},
@@ -221,7 +224,7 @@ final _contrastStates = [
       en: 'The spinner shape in place of the icon',
     ),
     build: (context) => StratumVerticalButton(
-      icon: StratumIcons.users,
+      icon: PhosphorIconsRegular.users,
       label: _membersLabel.of(context),
       loading: true,
       onPressed: () {},
@@ -231,7 +234,7 @@ final _contrastStates = [
     name: const SampleText(th: 'ความคืบหน้า', en: 'Progress'),
     cue: const SampleText(th: 'ความยาวของแถบ 40%', en: 'The bar filled to 40%'),
     build: (context) => StratumVerticalButton(
-      icon: StratumIcons.users,
+      icon: PhosphorIconsRegular.users,
       label: _membersLabel.of(context),
       loading: true,
       progress: 0.4,
@@ -246,7 +249,7 @@ final _hoverTrigger = MotionTrigger(
     en: 'Rest the pointer on the button',
   ),
   build: (context, triggered) => StratumVerticalButton(
-    icon: StratumIcons.users,
+    icon: PhosphorIconsRegular.users,
     label: _membersLabel.of(context),
     state: triggered ? FullWidgetState.hovered : FullWidgetState.normal,
     onPressed: () {},
@@ -291,7 +294,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               VariantCell(
                 caption: size.name,
                 child: StratumVerticalButton(
-                  icon: StratumIcons.users,
+                  icon: PhosphorIconsRegular.users,
                   label: _membersLabel.of(context),
                   style: style,
                   size: size,
@@ -386,10 +389,15 @@ Widget _tabBarScene(BuildContext context) => RowLayout(
   gap: context.theme.space.xs,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
   children: [
-    _tab(context, icon: StratumIcons.house, label: _home, current: true),
-    _tab(context, icon: StratumIcons.magnifyingGlass, label: _search),
-    _tab(context, icon: StratumIcons.bell, label: _alerts),
-    _tab(context, icon: StratumIcons.user, label: _profile),
+    _tab(
+      context,
+      icon: PhosphorIconsRegular.house,
+      label: _home,
+      current: true,
+    ),
+    _tab(context, icon: PhosphorIconsRegular.magnifyingGlass, label: _search),
+    _tab(context, icon: PhosphorIconsRegular.bell, label: _alerts),
+    _tab(context, icon: PhosphorIconsRegular.user, label: _profile),
   ],
 );
 
@@ -410,12 +418,12 @@ Widget _gridScene(BuildContext context) => WrapLayout(
   runGap: context.theme.space.xs,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
   children: [
-    _gridAction(context, icon: StratumIcons.camera, label: _camera),
-    _gridAction(context, icon: StratumIcons.image, label: _photos),
-    _gridAction(context, icon: StratumIcons.folder, label: _files),
-    _gridAction(context, icon: StratumIcons.calendar, label: _calendar),
-    _gridAction(context, icon: StratumIcons.envelope, label: _mail),
-    _gridAction(context, icon: StratumIcons.chartBar, label: _reports),
+    _gridAction(context, icon: PhosphorIconsRegular.camera, label: _camera),
+    _gridAction(context, icon: PhosphorIconsRegular.image, label: _photos),
+    _gridAction(context, icon: PhosphorIconsRegular.folder, label: _files),
+    _gridAction(context, icon: PhosphorIconsRegular.calendar, label: _calendar),
+    _gridAction(context, icon: PhosphorIconsRegular.envelope, label: _mail),
+    _gridAction(context, icon: PhosphorIconsRegular.chartBar, label: _reports),
   ],
 );
 
@@ -430,19 +438,19 @@ Widget _teamScene(BuildContext context) => ColumnLayout(
       runGap: context.theme.space.xs,
       children: [
         StratumVerticalButton(
-          icon: StratumIcons.users,
+          icon: PhosphorIconsRegular.users,
           label: _membersLabel.of(context),
           style: StratumButtonStyle.shaded,
           onPressed: () {},
         ),
         StratumVerticalButton(
-          icon: StratumIcons.userPlus,
+          icon: PhosphorIconsRegular.userPlus,
           label: _invite.of(context),
           style: StratumButtonStyle.filled,
           onPressed: () {},
         ),
         StratumVerticalButton(
-          icon: StratumIcons.userPlus,
+          icon: PhosphorIconsRegular.userPlus,
           label: _invite.of(context),
           style: StratumButtonStyle.filled,
           loading: true,
@@ -450,7 +458,7 @@ Widget _teamScene(BuildContext context) => ColumnLayout(
           onPressed: () {},
         ),
         StratumVerticalButton(
-          icon: StratumIcons.trash,
+          icon: PhosphorIconsRegular.trash,
           label: _remove.of(context),
           semanticLabel: _removeName.of(context),
           style: StratumButtonStyle.destructive,

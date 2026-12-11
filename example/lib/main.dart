@@ -1,5 +1,6 @@
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart' show StratumIcons;
-// The demo takes only `StratumIcons` from the package barrel and imports the
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
+    show PhosphorIconsRegular;
+// The demo takes only `PhosphorIconsRegular` from the package barrel and imports the
 // web_view files it uses directly.
 // ignore: implementation_imports
 import 'package:flutter_stratum_ui/src/components/common/model/web_view/web_view_source.dart';
@@ -40,7 +41,7 @@ class _StratumWebViewExampleAppState extends State<StratumWebViewExampleApp> {
             title: const Text('StratumWebView'),
             actions: [
               IconButton(
-                icon: const Icon(StratumIcons.gauge),
+                icon: const Icon(PhosphorIconsRegular.gauge),
                 tooltip: 'Performance overlay',
                 isSelected: _showOverlay,
                 onPressed: () => setState(() => _showOverlay = !_showOverlay),
@@ -101,13 +102,13 @@ class _UrlTabState extends State<_UrlTab> {
         Row(
           children: [
             IconButton(
-              icon: const Icon(StratumIcons.arrowLeft),
+              icon: const Icon(PhosphorIconsRegular.arrowLeft),
               onPressed: () async {
                 if (await _controller.canGoBack()) await _controller.goBack();
               },
             ),
             IconButton(
-              icon: const Icon(StratumIcons.arrowClockwise),
+              icon: const Icon(PhosphorIconsRegular.arrowClockwise),
               onPressed: _controller.reload,
             ),
             if (_loading)

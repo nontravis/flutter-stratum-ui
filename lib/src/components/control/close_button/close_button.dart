@@ -12,7 +12,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -131,7 +131,7 @@ class _StratumCloseButtonState extends State<StratumCloseButton> {
         restForeground: glyph.rest,
         activeForeground: glyph.active,
         content: (context, foreground, glyphSide) =>
-            Icon(StratumIcons.x, size: glyphSide, color: foreground),
+            Icon(PhosphorIconsRegular.x, size: glyphSide, color: foreground),
         onPressed: widget.onPressed,
         customStyle: widget.customStyle,
       ),

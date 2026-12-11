@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_ch
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate_state.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -468,7 +468,7 @@ Widget _bankScene(BuildContext context) => _sceneBox(
     (context, gate) => _noticeScreen(
       context,
       header: [Text(_bankName.of(context)), Text(_signInHint.of(context))],
-      icon: StratumIcons.shield,
+      icon: PhosphorIconsRegular.shield,
       title: _requiredTitle,
       message: _requiredMessage,
       action: _action(
@@ -496,7 +496,7 @@ Widget _rideScene(BuildContext context) => _sceneBox(
         Text(_pickup.of(context)),
         const StratumSlot(name: _mapPart, height: 96),
       ],
-      icon: StratumIcons.wrench,
+      icon: PhosphorIconsRegular.wrench,
       title: _maintenanceTitle,
       message: _maintenanceMessage,
       action: _action(context, _retryPart, _retry, retry),

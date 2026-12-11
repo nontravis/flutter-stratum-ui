@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -222,10 +222,10 @@ void main() {
   });
 
   for (final (kind, glyph) in const [
-    (FeedbackState.positive, StratumIcons.checkCircle),
-    (FeedbackState.info, StratumIcons.info),
-    (FeedbackState.warning, StratumIcons.warning),
-    (FeedbackState.negative, StratumIcons.warningCircle),
+    (FeedbackState.positive, PhosphorIconsRegular.checkCircle),
+    (FeedbackState.info, PhosphorIconsRegular.info),
+    (FeedbackState.warning, PhosphorIconsRegular.warning),
+    (FeedbackState.negative, PhosphorIconsRegular.warningCircle),
   ]) {
     testWidgets(
       'a ${kind.name} notice draws its Figma kind glyph and the Figma X '
@@ -244,7 +244,7 @@ void main() {
         );
 
         expect(find.byIcon(glyph), findsOneWidget);
-        expect(find.byIcon(StratumIcons.x), findsOneWidget);
+        expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
       },
     );
   }
@@ -259,7 +259,8 @@ void main() {
             themes: StratumThemeSet(light: fakeTheme),
             themeMode: ThemeMode.light,
             child: StratumToastHost(
-              builder: (context, notice) => const Icon(StratumIcons.bell),
+              builder: (context, notice) =>
+                  const Icon(PhosphorIconsRegular.bell),
               child: child!,
             ),
           ),
@@ -276,12 +277,12 @@ void main() {
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(StratumIcons.bell), findsOneWidget);
-      expect(find.byIcon(StratumIcons.x), findsNothing);
-      expect(find.byIcon(StratumIcons.checkCircle), findsNothing);
-      expect(find.byIcon(StratumIcons.info), findsNothing);
-      expect(find.byIcon(StratumIcons.warning), findsNothing);
-      expect(find.byIcon(StratumIcons.warningCircle), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.bell), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.checkCircle), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.info), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.warning), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.warningCircle), findsNothing);
       await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
     },
@@ -435,7 +436,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       expect(
-        _focusIsIn(tester, _inkWellOf(find.byIcon(StratumIcons.x))),
+        _focusIsIn(tester, _inkWellOf(find.byIcon(PhosphorIconsRegular.x))),
         isTrue,
       );
 
@@ -559,8 +560,12 @@ void main() {
       expect(tester.takeException(), isNull);
       final look = tester.getRect(find.byType(StratumToastPlainLook));
       final action = tester.getRect(find.text(label));
-      final close = tester.getRect(_inkWellOf(find.byIcon(StratumIcons.x)));
-      final icon = tester.getRect(find.byIcon(StratumIcons.warningCircle));
+      final close = tester.getRect(
+        _inkWellOf(find.byIcon(PhosphorIconsRegular.x)),
+      );
+      final icon = tester.getRect(
+        find.byIcon(PhosphorIconsRegular.warningCircle),
+      );
       expect(look.contains(action.topLeft), isTrue);
       expect(look.contains(action.bottomRight), isTrue);
       expect(action.overlaps(close), isFalse);

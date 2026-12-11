@@ -19,7 +19,7 @@ import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -35,7 +35,7 @@ const _text = 'Terms and conditions';
 Finder get _subject => find.byType(StratumLinkText);
 Finder get _words =>
     find.descendant(of: _subject, matching: find.byType(Text)).first;
-Finder get _icon => find.byIcon(StratumIcons.arrowSquareOut);
+Finder get _icon => find.byIcon(PhosphorIconsRegular.arrowSquareOut);
 
 /// The tap callback that records every call into [calls].
 VoidCallback _count(List<int> calls) =>

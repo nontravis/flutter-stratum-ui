@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -31,7 +31,7 @@ class BreadcrumbSeparator extends StatelessWidget {
         child: itemAlignedInMinHeight(
           child: switch (separator) {
             StratumBreadcrumbArrow() => Icon(
-              StratumIcons.caretRight,
+              PhosphorIconsRegular.caretRight,
               size: box,
               color: theme.color.icon.defaults.tertiary,
             ),

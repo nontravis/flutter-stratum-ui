@@ -134,10 +134,10 @@ class StratumBackButton extends StratumStatefulWidget {
 }
 
 /// The back arrow, mirrored by the icon under right-to-left text; the glyph
-/// of `StratumIcons.arrowBack`, which does not mirror itself.
+/// of `PhosphorIconsRegular.arrowBack`, which does not mirror itself.
 const IconData _backArrow = IconData(
   0xE026,
-  fontFamily: 'StratumIconsRegular',
+  fontFamily: 'PhosphorRegular',
   fontPackage: 'flutter_stratum_ui',
   matchTextDirection: true,
 );

@@ -19,7 +19,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -840,7 +840,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Close'), findsOneWidget);
-      _expectFocusedInRing(tester, find.byIcon(StratumIcons.x));
+      _expectFocusedInRing(tester, find.byIcon(PhosphorIconsRegular.x));
       handle.dispose();
     },
   );
@@ -1404,7 +1404,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.f8);
       await tester.pumpAndSettle();
-      _expectFocusedInRing(tester, find.byIcon(StratumIcons.x));
+      _expectFocusedInRing(tester, find.byIcon(PhosphorIconsRegular.x));
     });
   });
 
@@ -1876,7 +1876,10 @@ void main() {
     expect(_radius(tester, 'new'), isNot(token));
     // Once the newer one closes, the older one is nearest and curves.
     await tester.tap(
-      find.descendant(of: _fill('new'), matching: find.byIcon(StratumIcons.x)),
+      find.descendant(
+        of: _fill('new'),
+        matching: find.byIcon(PhosphorIconsRegular.x),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('new'), findsNothing);

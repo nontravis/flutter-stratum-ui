@@ -1,6 +1,6 @@
 ---
 name: flutter-stratum-ui
-description: Use when building or changing a Flutter app on Stratum UI (screen, layout, taps, hover, keyboard and focus, theme, app start, or any Stratum* widget). Layout triggers are *Layout primitives (ColumnLayout, ContainerLayout.builder), showModalLayout, reorderable lists, and Space spacing. Interaction triggers are Interaction, HoverBuilder, FocusBuilder, and focus rings (StratumFocusBorder). Theme triggers are StratumThemeController install, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens (border, shadow, blur), and context.* reads (context.themeData, KeyboardVisibilityScope.setVisibleForTesting). Widget triggers are StratumWebView, StratumWebZoom, page transitions (StratumTransitionPage), StratumCaret, ColorEnum, Thai labels and supportedLocales, Show, Swap, disabled dimming, StratumPlaceholderPage, update prompts (StratumUpdateGate, UpdateChecker), Figma icons (StratumIcons, bellFill), and flags and bank logos (StratumCircleFlags, StratumBankLogos, byCode).
+description: Use when building or changing a Flutter app on Stratum UI (screen, layout, taps, hover, keyboard and focus, theme, app start, or any Stratum* widget). Layout triggers are *Layout primitives (ColumnLayout, ContainerLayout.builder), showModalLayout, reorderable lists, and Space spacing. Interaction triggers are Interaction, HoverBuilder, FocusBuilder, and focus rings (StratumFocusBorder). Theme triggers are StratumThemeController install, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens (border, shadow, blur), and context.* reads (context.themeData, KeyboardVisibilityScope.setVisibleForTesting). Widget triggers are StratumWebView, StratumWebZoom, page transitions (StratumTransitionPage), StratumCaret, ColorEnum, Thai labels and supportedLocales, Show, Swap, disabled dimming, StratumPlaceholderPage, update prompts (StratumUpdateGate, UpdateChecker), Figma icons (PhosphorIconsRegular), and flags and bank logos (StratumCircleFlags, StratumBankLogos, byCode).
 ---
 
 # Stratum Flutter UI
@@ -34,7 +34,7 @@ Open only the reference your task needs.
 | Disabled components, Named colors | [references/customize.md](references/customize.md) |
 | Control components | [references/control.md](references/control.md) |
 | Disclosure components | [references/disclosure.md](references/disclosure.md) |
-| Icons: `StratumIcons`, the default icon look, `StratumArtworkImage` for flags and bank logos | [references/display.md](references/display.md) |
+| Icons: `PhosphorIcons<Weight>`, the default icon look, `StratumArtworkImage` for flags and bank logos | [references/display.md](references/display.md) |
 | Display components | [references/display.md](references/display.md) |
 | Feedback components: Toast (Notices), Placeholder page, Update gate | [references/feedback.md](references/feedback.md) |
 | Form components | [references/form.md](references/form.md) |
@@ -135,7 +135,7 @@ Open only the reference your task needs.
 | `StratumCodeSnippet`                  | Code snippet                | planned                                   |
 | `StratumDivider`                      | Divider                     | built                                     |
 | `StratumFile`, `StratumFileIcon`      | File                        | built                                     |
-| `StratumIcons`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |
+| `PhosphorIcons<Weight>`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
 | `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |

@@ -14,7 +14,8 @@ const _weightProperty = '\u{1F3CB}\u{FE0F} weight';
 /// Reads the keywords of every glyph set under [dir].
 ///
 /// A glyph set is a unit file of level `set` whose properties hold the weight
-/// property; its keywords are its description split on `, `. Returns the
+/// property; its keywords are its description, its lines joined with one
+/// space, split on `, `. Returns the
 /// keywords by kebab set name, an empty list for a set with no description.
 Map<String, List<String>> readKeywords(Directory dir) {
   final result = <String, List<String>>{};
@@ -31,7 +32,8 @@ Map<String, List<String>> readKeywords(Directory dir) {
     final description = unit['description'];
     result[kebabName(unit['name']! as String)] = [
       if (description is String)
-        for (final word in description.split(', '))
+        for (final word
+            in description.replaceAll(RegExp(r'\s*[\r\n]\s*'), ' ').split(', '))
           if (word.trim().isNotEmpty) word.trim(),
     ];
   }

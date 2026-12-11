@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -333,7 +333,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               label: _saveLabel.of(context),
               style: style,
               size: WidgetSize.large,
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               onPressed: () {},
             ),
           ),
@@ -343,7 +343,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               label: _saveLabel.of(context),
               style: style,
               size: WidgetSize.large,
-              trailingIcon: StratumIcons.arrowRight,
+              trailingIcon: PhosphorIconsRegular.arrowRight,
               onPressed: () {},
             ),
           ),
@@ -458,19 +458,19 @@ Widget _foodScene(BuildContext context) => ColumnLayout(
         StratumButton(
           label: _editOrder.of(context),
           style: StratumButtonStyle.outline,
-          leadingIcon: StratumIcons.pencilSimple,
+          leadingIcon: PhosphorIconsRegular.pencilSimple,
           onPressed: () {},
         ),
         StratumButton(
           label: _cart.of(context),
           style: StratumButtonStyle.shaded,
-          leadingIcon: StratumIcons.shoppingCart,
+          leadingIcon: PhosphorIconsRegular.shoppingCart,
           badgeText: '2',
           onPressed: () {},
         ),
         StratumButton(
           label: _placeOrder.of(context),
-          trailingIcon: StratumIcons.arrowRight,
+          trailingIcon: PhosphorIconsRegular.arrowRight,
           onPressed: () {},
         ),
       ],
@@ -489,7 +489,7 @@ Widget _bankScene(BuildContext context) => ColumnLayout(
       label: _confirmTransfer.of(context),
       style: StratumButtonStyle.filled,
       size: WidgetSize.large,
-      leadingIcon: StratumIcons.check,
+      leadingIcon: PhosphorIconsRegular.check,
       shortcutKeys: const [StratumKey.command(), StratumKey.character('S')],
       onPressed: () {},
     ),
@@ -531,13 +531,13 @@ Widget _chatScene(BuildContext context) => ColumnLayout(
           label: _attach.of(context),
           style: StratumButtonStyle.ghost,
           size: WidgetSize.small,
-          leadingIcon: StratumIcons.paperclip,
+          leadingIcon: PhosphorIconsRegular.paperclip,
           onPressed: () {},
         ),
         StratumButton(
           label: _send.of(context),
           size: WidgetSize.small,
-          trailingIcon: StratumIcons.paperPlaneTilt,
+          trailingIcon: PhosphorIconsRegular.paperPlaneTilt,
           onPressed: () {},
         ),
       ],

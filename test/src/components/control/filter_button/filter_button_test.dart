@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 
 import 'counted_button_suite.dart';
 
@@ -7,7 +7,7 @@ void main() {
   countedButtonSuite(
     widgetName: 'StratumFilterButton',
     subjectType: StratumFilterButton,
-    glyph: StratumIcons.funnelSimple,
+    glyph: PhosphorIconsRegular.funnelSimple,
     build: (spec) => StratumFilterButton(
       semanticLabel: spec.semanticLabel,
       count: spec.count,

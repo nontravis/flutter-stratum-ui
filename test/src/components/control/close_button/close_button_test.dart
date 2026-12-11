@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/components/control/close_button/close_but
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -53,7 +53,7 @@ const Map<String, double> _acceptedPairs = {
 
 Finder get _subject => find.byType(StratumCloseButton);
 Finder get _frame => find.byType(IconButtonFrame);
-Finder get _glyph => find.byIcon(StratumIcons.x);
+Finder get _glyph => find.byIcon(PhosphorIconsRegular.x);
 
 Widget _widget({
   String semanticLabel = _label,

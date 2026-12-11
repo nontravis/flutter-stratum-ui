@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -156,7 +156,7 @@ final _helperEnds = <Preset<String>>[
 
 final _icons = <Preset<Widget>>[
   const Preset.none(),
-  Preset('Truck', (context) => const Icon(StratumIcons.truck)),
+  Preset('Truck', (context) => const Icon(PhosphorIconsRegular.truck)),
   Preset('Slot', (context) => const StratumSlot(name: 'Icon')),
 ];
 
@@ -262,7 +262,7 @@ Widget _accordion(BuildContext context) => SizedBox(
   child: StratumAccordion(
     label: _shippingLabel.of(context),
     helperText: _helper.of(context),
-    icon: const Icon(StratumIcons.truck),
+    icon: const Icon(PhosphorIconsRegular.truck),
     body: _bodyLines(context),
   ),
 );
@@ -417,7 +417,7 @@ Widget _variantCell(
     label: _shippingLabel.of(context),
     helperText: _helper.of(context),
     helperEndText: _helperEnd.of(context),
-    icon: const Icon(StratumIcons.truck),
+    icon: const Icon(PhosphorIconsRegular.truck),
     body: _bodyLines(context),
     style: style,
     size: size,
@@ -557,7 +557,7 @@ Widget _shopScene(BuildContext context) => ColumnLayout(
       label: _shippingLabel.of(context),
       helperText: _helper.of(context),
       helperEndText: _helperEnd.of(context),
-      icon: const Icon(StratumIcons.truck),
+      icon: const Icon(PhosphorIconsRegular.truck),
       style: StratumAccordionStyle.outline,
       initiallyExpanded: true,
       body: _bodyLines(context),

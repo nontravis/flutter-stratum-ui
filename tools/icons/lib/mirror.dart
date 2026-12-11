@@ -1,5 +1,6 @@
-/// The mirror list of the icon generator: the glyph sets that flip under
-/// right-to-left text.
+/// The name lists of the icon generator, one set name per line: the mirror
+/// list of the glyph sets that flip under right-to-left text, and the
+/// front-only list of the duotone sets that may draw no back layer.
 library;
 
 import 'dart:io';

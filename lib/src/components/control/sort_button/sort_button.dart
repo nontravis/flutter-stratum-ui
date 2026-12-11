@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/filter_button/counted_button.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Opens the options that reorder a list or grid, and marks when its order
@@ -117,7 +117,7 @@ class _StratumSortButtonState extends State<StratumSortButton> {
   @override
   Widget build(BuildContext context) => CountedButton(
     host: widget,
-    glyph: StratumIcons.sortAscending,
+    glyph: PhosphorIconsRegular.sortAscending,
     semanticLabel: widget.semanticLabel,
     count: widget.count,
     style: widget.style,

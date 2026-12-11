@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/sample_text.dart';
@@ -21,12 +21,12 @@ void main() {
   testWidgets('the slot knob shows each '
       'preset', (tester) async {
     await _pump(tester, SlotPreset.icon);
-    expect(find.byIcon(StratumIcons.star), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.star), findsOneWidget);
     expect(find.text('Label'), findsNothing);
 
     await _pump(tester, SlotPreset.text);
     expect(find.text(SampleTexts.label.en), findsOneWidget);
-    expect(find.byIcon(StratumIcons.star), findsNothing);
+    expect(find.byIcon(PhosphorIconsRegular.star), findsNothing);
   });
 
   testWidgets('none leaves the slot empty', (tester) async {
@@ -34,7 +34,7 @@ void main() {
 
     expect(find.byType(KnobProbe), findsOneWidget);
     expect(find.byType(StratumSlot), findsNothing);
-    expect(find.byIcon(StratumIcons.star), findsNothing);
+    expect(find.byIcon(PhosphorIconsRegular.star), findsNothing);
     expect(find.text('Label'), findsNothing);
   });
 
@@ -44,7 +44,7 @@ void main() {
 
     expect(find.text('❖ leading'), findsOneWidget);
     expect(find.byType(StratumSlot), findsOneWidget);
-    expect(find.byIcon(StratumIcons.star), findsNothing);
+    expect(find.byIcon(PhosphorIconsRegular.star), findsNothing);
     expect(find.text('Label'), findsNothing);
   });
 

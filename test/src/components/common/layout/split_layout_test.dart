@@ -20,7 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -1841,8 +1841,8 @@ void main() {
       await tester.pump();
       expect(taps, 1);
       expect(paneWidth(tester), 300);
-      expect(_step(StratumIcons.caretLeft), findsOneWidget);
-      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
     });
 
     testWidgets('a press on a pane button inside the hit band shows no '
@@ -1876,8 +1876,8 @@ void main() {
       await tester.dragFrom(const Offset(285, 300), const Offset(0, -150));
       await tester.pumpAndSettle();
       expect(scroll.offset, greaterThan(0));
-      expect(_step(StratumIcons.caretLeft), findsNothing);
-      expect(_step(StratumIcons.caretRight), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretRight), findsNothing);
     });
 
     testWidgets('a touch that travels across the axis past the platform '
@@ -1898,8 +1898,8 @@ void main() {
       await touch.moveBy(const Offset(0, -12));
       await touch.up();
       await tester.pumpAndSettle();
-      expect(_step(StratumIcons.caretLeft), findsNothing);
-      expect(_step(StratumIcons.caretRight), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretRight), findsNothing);
     });
   });
 
@@ -1908,10 +1908,10 @@ void main() {
         'buttons on the seam at once', (tester) async {
       _view(tester);
       await tester.pumpWidget(_split());
-      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
       await _tapSeam(tester);
-      final left = tester.getCenter(_step(StratumIcons.caretLeft));
-      final right = tester.getCenter(_step(StratumIcons.caretRight));
+      final left = tester.getCenter(_step(PhosphorIconsRegular.caretLeft));
+      final right = tester.getCenter(_step(PhosphorIconsRegular.caretRight));
       expect(left.dx, lessThan(300));
       expect(right.dx, greaterThan(300));
       expect(left.dy, 200);
@@ -1940,8 +1940,8 @@ void main() {
       await mouse.down(seam);
       await mouse.up();
       await tester.pump();
-      expect(_step(StratumIcons.caretLeft), findsOneWidget);
-      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
       await tester.pump(kDoubleTapTimeout);
       await _press(tester, LogicalKeyboardKey.end);
       expect(_listWidth(tester), closeTo(500, 1));
@@ -1961,8 +1961,8 @@ void main() {
       await tester.pumpWidget(_split(axis: Axis.vertical));
       await _tapSeam(tester);
       final seam = tester.getCenter(_divider);
-      final up = tester.getCenter(_step(StratumIcons.caretUp));
-      final down = tester.getCenter(_step(StratumIcons.caretDown));
+      final up = tester.getCenter(_step(PhosphorIconsRegular.caretUp));
+      final down = tester.getCenter(_step(PhosphorIconsRegular.caretDown));
       expect(up.dy, lessThan(seam.dy));
       expect(down.dy, greaterThan(seam.dy));
       expect(up.dx, 200);
@@ -1976,11 +1976,11 @@ void main() {
       await _tapSeam(tester);
       final seam = tester.getCenter(_divider).dx;
       expect(
-        tester.getCenter(_step(StratumIcons.caretLeft)).dx,
+        tester.getCenter(_step(PhosphorIconsRegular.caretLeft)).dx,
         lessThan(seam),
       );
       expect(
-        tester.getCenter(_step(StratumIcons.caretRight)).dx,
+        tester.getCenter(_step(PhosphorIconsRegular.caretRight)).dx,
         greaterThan(seam),
       );
     });
@@ -2002,7 +2002,7 @@ void main() {
         ),
       );
       await _tapSeam(tester);
-      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
       expect(_dividerNode(tester).hasPrimaryFocus, isTrue);
       await _tab(tester);
       expect(detail.hasPrimaryFocus, isTrue);
@@ -2014,7 +2014,7 @@ void main() {
       _view(tester);
       await tester.pumpWidget(_split());
       await _tapSeam(tester);
-      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
       expect(find.semantics.byFlag(SemanticsFlag.isSlider), findsOneWidget);
       expect(find.semantics.byFlag(SemanticsFlag.isButton), findsNothing);
       handle.dispose();
@@ -2027,7 +2027,10 @@ void main() {
       await tester.pumpWidget(_split());
       await _tapSeam(tester);
       final minimum = TapTargetSize.minimumFor(defaultTargetPlatform);
-      for (final icon in [StratumIcons.caretLeft, StratumIcons.caretRight]) {
+      for (final icon in [
+        PhosphorIconsRegular.caretLeft,
+        PhosphorIconsRegular.caretRight,
+      ]) {
         final size = tester.getSize(_stepButton(icon));
         expect(size.width, greaterThanOrEqualTo(minimum.width));
         expect(size.height, greaterThanOrEqualTo(minimum.height));
@@ -2047,8 +2050,10 @@ void main() {
       );
       await tester.pumpWidget(_split(theme: defaultThemeSet.light));
       await _tapSeam(tester);
-      final left = tester.getRect(_stepButton(StratumIcons.caretLeft));
-      final right = tester.getRect(_stepButton(StratumIcons.caretRight));
+      final left = tester.getRect(_stepButton(PhosphorIconsRegular.caretLeft));
+      final right = tester.getRect(
+        _stepButton(PhosphorIconsRegular.caretRight),
+      );
       await tester.pump(const Duration(milliseconds: 1));
       final fade = tester.widget<FadeTransition>(
         find
@@ -2061,8 +2066,11 @@ void main() {
       expect(fade.opacity.value, lessThan(1));
       await tester.pumpAndSettle();
       expect(fade.opacity.value, 1);
-      expect(tester.getRect(_stepButton(StratumIcons.caretLeft)), left);
-      expect(tester.getRect(_stepButton(StratumIcons.caretRight)), right);
+      expect(tester.getRect(_stepButton(PhosphorIconsRegular.caretLeft)), left);
+      expect(
+        tester.getRect(_stepButton(PhosphorIconsRegular.caretRight)),
+        right,
+      );
     });
 
     testWidgets('theme look: the step button fill follows the theme', (
@@ -2077,7 +2085,9 @@ void main() {
         );
         await _tapSeam(tester);
         return tester
-            .widget<ContainerLayout>(_stepButton(StratumIcons.caretLeft))
+            .widget<ContainerLayout>(
+              _stepButton(PhosphorIconsRegular.caretLeft),
+            )
             .style!
             .backgroundColor;
       }
@@ -2096,8 +2106,8 @@ void main() {
       await tester.dragFrom(tester.getCenter(_divider), const Offset(40, 0));
       await tester.pumpAndSettle();
       expect(_listWidth(tester), closeTo(340, 1));
-      expect(_step(StratumIcons.caretLeft), findsNothing);
-      expect(_step(StratumIcons.caretRight), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretRight), findsNothing);
     });
 
     testWidgets('a mouse drag of 10 px along the axis resizes and shows no '
@@ -2111,8 +2121,8 @@ void main() {
       await mouse.up();
       await tester.pumpAndSettle();
       expect(_listWidth(tester), closeTo(310, 1));
-      expect(_step(StratumIcons.caretLeft), findsNothing);
-      expect(_step(StratumIcons.caretRight), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretRight), findsNothing);
     });
 
     testWidgets('a secondary-button click on the divider shows no step '
@@ -2127,8 +2137,8 @@ void main() {
       await mouse.down(tester.getCenter(_divider));
       await mouse.up();
       await tester.pump();
-      expect(_step(StratumIcons.caretLeft), findsNothing);
-      expect(_step(StratumIcons.caretRight), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretRight), findsNothing);
     });
 
     testWidgets('a tap on a focusable pane control inside the hit band keeps '
@@ -2162,8 +2172,8 @@ void main() {
       await tester.tapAt(const Offset(290, 200));
       await tester.pump();
       expect(node.hasPrimaryFocus, isTrue);
-      expect(_step(StratumIcons.caretRight), findsNothing);
-      expect(_step(StratumIcons.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretRight), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
     });
 
     testWidgets('a long press on a pane control inside the hit band that '
@@ -2199,8 +2209,8 @@ void main() {
       await press.up();
       await tester.pump();
       expect(node.hasPrimaryFocus, isTrue);
-      expect(_step(StratumIcons.caretLeft), findsNothing);
-      expect(_step(StratumIcons.caretRight), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretRight), findsNothing);
     });
 
     testWidgets('a tap on a pane button that takes no focus inside the hit '
@@ -2237,8 +2247,8 @@ void main() {
       await tester.pump();
       expect(taps, 1);
       expect(field.hasPrimaryFocus, isTrue);
-      expect(_step(StratumIcons.caretLeft), findsOneWidget);
-      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
     });
 
     testWidgets('a second tap on a focused field inside the hit band keeps '
@@ -2302,8 +2312,8 @@ void main() {
         detail.requestFocus();
         await tester.pump();
         await _tapSeam(tester);
-        expect(_step(StratumIcons.caretLeft), findsOneWidget);
-        expect(_step(StratumIcons.caretRight), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
         expect(_dividerNode(tester).hasPrimaryFocus, isTrue);
         expect(outerTaps, 0);
       });
@@ -2445,7 +2455,7 @@ void main() {
         await widen(tester);
         await tester.tapAt(const Offset(490, 200));
         await tester.pump(kDoubleTapMinTime);
-        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
         await tester.tapAt(const Offset(490, 200));
         await tester.pump();
         expect(taps.single, 1);
@@ -2478,11 +2488,11 @@ void main() {
         await tester.pumpWidget(_split(controller: _counted(notifies)));
         await _tapSeam(tester);
         await tester.pump(kDoubleTapTimeout);
-        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
         await tester.pump();
         expect(_listWidth(tester), closeTo(316, 1));
         expect(notifies.single, 1);
-        await tester.tap(_stepButton(StratumIcons.caretLeft));
+        await tester.tap(_stepButton(PhosphorIconsRegular.caretLeft));
         await tester.pump();
         expect(_listWidth(tester), closeTo(300, 1));
         expect(notifies.single, 2);
@@ -2496,10 +2506,10 @@ void main() {
       await _tapSeam(tester);
       await tester.pump(kDoubleTapTimeout);
       final seam = tester.getCenter(_divider).dy;
-      await tester.tap(_stepButton(StratumIcons.caretDown));
+      await tester.tap(_stepButton(PhosphorIconsRegular.caretDown));
       await tester.pump();
       expect(tester.getCenter(_divider).dy, closeTo(seam + 16, 1));
-      await tester.tap(_stepButton(StratumIcons.caretUp));
+      await tester.tap(_stepButton(PhosphorIconsRegular.caretUp));
       await tester.pump();
       expect(tester.getCenter(_divider).dy, closeTo(seam, 1));
     });
@@ -2513,10 +2523,10 @@ void main() {
       await _tapSeam(tester);
       await tester.pump(kDoubleTapTimeout);
       final seam = tester.getCenter(_divider).dy;
-      await tester.tap(_stepButton(StratumIcons.caretDown));
+      await tester.tap(_stepButton(PhosphorIconsRegular.caretDown));
       await tester.pump();
       expect(tester.getCenter(_divider).dy, closeTo(seam + 16, 1));
-      await tester.tap(_stepButton(StratumIcons.caretUp));
+      await tester.tap(_stepButton(PhosphorIconsRegular.caretUp));
       await tester.pump();
       expect(tester.getCenter(_divider).dy, closeTo(seam, 1));
     });
@@ -2528,10 +2538,10 @@ void main() {
       await _tapSeam(tester);
       await tester.pump(kDoubleTapTimeout);
       final seam = tester.getCenter(_divider).dx;
-      await tester.tap(_stepButton(StratumIcons.caretRight));
+      await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
       await tester.pump();
       expect(tester.getCenter(_divider).dx, closeTo(seam + 16, 1));
-      await tester.tap(_stepButton(StratumIcons.caretLeft));
+      await tester.tap(_stepButton(PhosphorIconsRegular.caretLeft));
       await tester.pump();
       expect(tester.getCenter(_divider).dx, closeTo(seam, 1));
     });
@@ -2549,9 +2559,15 @@ void main() {
       await tester.pump(kDoubleTapTimeout);
       ContainerLayout button(IconData icon) =>
           tester.widget<ContainerLayout>(_stepButton(icon));
-      expect(button(StratumIcons.caretRight).interaction!.disabled, isTrue);
-      expect(button(StratumIcons.caretLeft).interaction!.disabled, isFalse);
-      await tester.tap(_stepButton(StratumIcons.caretRight));
+      expect(
+        button(PhosphorIconsRegular.caretRight).interaction!.disabled,
+        isTrue,
+      );
+      expect(
+        button(PhosphorIconsRegular.caretLeft).interaction!.disabled,
+        isFalse,
+      );
+      await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
       await tester.pump();
       expect(_listWidth(tester), closeTo(500, 1));
       expect(notifies.single, before);
@@ -2562,15 +2578,15 @@ void main() {
         'right-to-left',
         TextDirection.rtl,
         Axis.horizontal,
-        StratumIcons.caretLeft,
-        StratumIcons.caretRight,
+        PhosphorIconsRegular.caretLeft,
+        PhosphorIconsRegular.caretRight,
       ),
       (
         'vertical',
         TextDirection.ltr,
         Axis.vertical,
-        StratumIcons.caretDown,
-        StratumIcons.caretUp,
+        PhosphorIconsRegular.caretDown,
+        PhosphorIconsRegular.caretUp,
       ),
     ]) {
       testWidgets('pointer and drag: at the start pane limit the step button '
@@ -2603,7 +2619,9 @@ void main() {
       );
       await tester.tapAt(const Offset(20, 300));
       await tester.pump(kDoubleTapTimeout);
-      final narrower = tester.getRect(_stepButton(StratumIcons.caretLeft));
+      final narrower = tester.getRect(
+        _stepButton(PhosphorIconsRegular.caretLeft),
+      );
       expect(narrower.left, greaterThanOrEqualTo(0));
       await tester.tapAt(narrower.center);
       await tester.pump();
@@ -2641,7 +2659,10 @@ void main() {
       await _press(tester, LogicalKeyboardKey.end);
       await _tapSeam(tester);
       final colors = <IconData, List<Color>>{};
-      for (final icon in [StratumIcons.caretLeft, StratumIcons.caretRight]) {
+      for (final icon in [
+        PhosphorIconsRegular.caretLeft,
+        PhosphorIconsRegular.caretRight,
+      ]) {
         final painted = <Color>[];
         expect(
           tester.renderObject(_stepButton(icon)),
@@ -2653,8 +2674,8 @@ void main() {
         colors[icon] = painted;
       }
       expect(
-        colors[StratumIcons.caretRight],
-        isNot(colors[StratumIcons.caretLeft]),
+        colors[PhosphorIconsRegular.caretRight],
+        isNot(colors[PhosphorIconsRegular.caretLeft]),
       );
     });
 
@@ -2670,14 +2691,18 @@ void main() {
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(
-        location: tester.getCenter(_stepButton(StratumIcons.caretRight)),
+        location: tester.getCenter(
+          _stepButton(PhosphorIconsRegular.caretRight),
+        ),
       );
       await tester.pump();
       // A test mouse is device 1.
       MouseCursor? cursor() =>
           tester.binding.mouseTracker.debugDeviceActiveCursor(1);
       expect(cursor(), SystemMouseCursors.forbidden);
-      await mouse.moveTo(tester.getCenter(_stepButton(StratumIcons.caretLeft)));
+      await mouse.moveTo(
+        tester.getCenter(_stepButton(PhosphorIconsRegular.caretLeft)),
+      );
       await tester.pump();
       expect(cursor(), isNot(SystemMouseCursors.forbidden));
     });
@@ -2691,8 +2716,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(seam);
       await tester.pump();
-      expect(_step(StratumIcons.caretLeft), findsNothing);
-      expect(_step(StratumIcons.caretRight), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
+      expect(_step(PhosphorIconsRegular.caretRight), findsNothing);
     });
 
     testWidgets('the step buttons hide when the divider loses focus', (
@@ -2745,7 +2770,7 @@ void main() {
       await tester.pumpWidget(_split());
       await _tapSeam(tester);
       await tester.pump(kDoubleTapTimeout);
-      await tester.tap(_stepButton(StratumIcons.caretRight));
+      await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
       await tester.pumpAndSettle();
       expect(_stepsOpacity(tester), 1);
     });
@@ -2833,8 +2858,8 @@ void main() {
         final seam = tester.getCenter(_divider);
         await tester.tapAt(seam);
         await tester.pump(kDoubleTapMinTime);
-        expect(_step(StratumIcons.caretLeft), findsOneWidget);
-        expect(_step(StratumIcons.caretRight), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
         await tester.tapAt(seam);
         await tester.pump();
         expect(_listWidth(tester), closeTo(300, 1));
@@ -2850,7 +2875,7 @@ void main() {
         await _tapSeam(tester);
         await tester.pump(kDoubleTapMinTime);
         final mouse = await tester.startGesture(
-          tester.getCenter(_stepButton(StratumIcons.caretRight)),
+          tester.getCenter(_stepButton(PhosphorIconsRegular.caretRight)),
           kind: PointerDeviceKind.mouse,
         );
         await mouse.moveBy(const Offset(8, 0));
@@ -2875,7 +2900,7 @@ void main() {
         await _tapSeam(tester);
         await tester.pump(kDoubleTapMinTime);
         final touch = await tester.startGesture(
-          tester.getCenter(_stepButton(StratumIcons.caretRight)),
+          tester.getCenter(_stepButton(PhosphorIconsRegular.caretRight)),
         );
         await touch.moveBy(const Offset(12, 0));
         await touch.up();
@@ -2893,7 +2918,7 @@ void main() {
         await _tapSeam(tester);
         await tester.pump(kDoubleTapMinTime);
         final press = await tester.startGesture(
-          tester.getCenter(_stepButton(StratumIcons.caretRight)),
+          tester.getCenter(_stepButton(PhosphorIconsRegular.caretRight)),
         );
         await tester.pumpWidget(
           _split(controller: controller, resizable: false),
@@ -2914,7 +2939,7 @@ void main() {
         await _press(tester, LogicalKeyboardKey.end);
         await doubleTap(tester, tester.getCenter(_divider));
         await tester.pump(kDoubleTapTimeout);
-        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
         await tester.pump();
         expect(_listWidth(tester), closeTo(316, 1));
       });
@@ -2945,7 +2970,7 @@ void main() {
           gap: kDoubleTapTimeout + const Duration(milliseconds: 50),
         );
         expect(_listWidth(tester), closeTo(500, 1));
-        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
       });
 
       testWidgets(
@@ -2983,7 +3008,7 @@ void main() {
             gap: const Duration(milliseconds: 10),
           );
           expect(_listWidth(tester), closeTo(500, 1));
-          expect(_step(StratumIcons.caretLeft), findsOneWidget);
+          expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
         },
       );
 
@@ -3002,7 +3027,7 @@ void main() {
         await tester.tapAt(at);
         await tester.pump();
         expect(_listWidth(tester), closeTo(500, 1));
-        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
       });
 
       testWidgets('a click on a step button soon after a click on the seam '
@@ -3014,7 +3039,7 @@ void main() {
         expect(_listWidth(tester), closeTo(316, 1));
         await _tapSeam(tester);
         await tester.pump(kDoubleTapMinTime);
-        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
         await tester.pump();
         expect(_listWidth(tester), closeTo(300, 1));
       });
@@ -3072,10 +3097,10 @@ void main() {
         await tester.pumpWidget(three());
         await tester.tapAt(tester.getCenter(_divider.first));
         await tester.pump();
-        expect(_step(StratumIcons.caretLeft), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
         await tester.pumpWidget(three(first: false));
         await tester.pumpAndSettle();
-        expect(_step(StratumIcons.caretLeft), findsNothing);
+        expect(_step(PhosphorIconsRegular.caretLeft), findsNothing);
         expect(_stepsOpacity(tester), 0);
       });
 
@@ -3145,7 +3170,7 @@ void main() {
         );
         await tester.tapAt(tester.getCenter(_divider.last));
         await tester.pump(kDoubleTapTimeout);
-        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
         await tester.pump();
         expect(paneWidth(tester, 'A'), closeTo(250, 1));
         expect(paneWidth(tester, 'B'), closeTo(266, 1));
@@ -3176,7 +3201,7 @@ void main() {
         );
         await tester.tapAt(tester.getCenter(_divider));
         await tester.pump(kDoubleTapTimeout);
-        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
         await tester.pump();
         expect(paneWidth(tester, 'B'), closeTo(266, 1));
         expect(controller.fractions![1], isNotNull);
@@ -3207,7 +3232,7 @@ void main() {
         );
         await tester.tapAt(tester.getCenter(_divider.last));
         await tester.pump(kDoubleTapTimeout);
-        await tester.tap(_stepButton(StratumIcons.caretRight));
+        await tester.tap(_stepButton(PhosphorIconsRegular.caretRight));
         await tester.pump();
         await tester.tapAt(const Offset(900, 200));
         await tester.pumpAndSettle();
@@ -3270,8 +3295,8 @@ void main() {
         await touch.moveBy(wiggle);
         await touch.up();
         await tester.pump();
-        expect(_step(StratumIcons.caretLeft), findsOneWidget);
-        expect(_step(StratumIcons.caretRight), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
+        expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
       });
     }
 
@@ -3290,8 +3315,8 @@ void main() {
         ..handlePointerEvent(touch.up());
       await tester.pump();
       expect(_listWidth(tester), closeTo(300, 1));
-      expect(_step(StratumIcons.caretLeft), findsOneWidget);
-      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
     });
 
     testWidgets('a touch that moves 10 px along the axis, inside the touch '
@@ -3306,8 +3331,8 @@ void main() {
       await touch.up();
       await tester.pump();
       expect(_listWidth(tester), closeTo(300, 1));
-      expect(_step(StratumIcons.caretLeft), findsOneWidget);
-      expect(_step(StratumIcons.caretRight), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretLeft), findsOneWidget);
+      expect(_step(PhosphorIconsRegular.caretRight), findsOneWidget);
     });
 
     testWidgets('a press on the divider shows the dragging look before the '

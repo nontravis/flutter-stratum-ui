@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/custom_size_presets.dart';
@@ -67,10 +67,10 @@ class ButtonKnobs {
 /// `None`, then four glyphs a button commonly carries.
 final buttonIconPresets = <Preset<IconData>>[
   const Preset.none(),
-  Preset('Check', (context) => StratumIcons.check),
-  Preset('Arrow right', (context) => StratumIcons.arrowRight),
-  Preset('Plus', (context) => StratumIcons.plus),
-  Preset('Paper plane', (context) => StratumIcons.paperPlaneTilt),
+  Preset('Check', (context) => PhosphorIconsRegular.check),
+  Preset('Arrow right', (context) => PhosphorIconsRegular.arrowRight),
+  Preset('Plus', (context) => PhosphorIconsRegular.plus),
+  Preset('Paper plane', (context) => PhosphorIconsRegular.paperPlaneTilt),
 ];
 
 /// `None`, then a count and a word.

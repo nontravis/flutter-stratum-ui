@@ -6,7 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -47,12 +47,16 @@ class SplitStepButtons extends StatelessWidget {
     final buttons = [
       _button(
         theme,
-        horizontal ? StratumIcons.caretLeft : StratumIcons.caretUp,
+        horizontal
+            ? PhosphorIconsRegular.caretLeft
+            : PhosphorIconsRegular.caretUp,
         onBackward,
       ),
       _button(
         theme,
-        horizontal ? StratumIcons.caretRight : StratumIcons.caretDown,
+        horizontal
+            ? PhosphorIconsRegular.caretRight
+            : PhosphorIconsRegular.caretDown,
         onForward,
       ),
     ];

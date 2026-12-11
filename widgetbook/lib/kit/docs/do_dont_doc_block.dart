@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/docs_pane.dart';
@@ -42,14 +42,14 @@ class DoDontDocBlock extends DocBlock {
       if (dos.isNotEmpty)
         _NoteCard(
           title: CatalogText.doLabel.resolve(locale),
-          icon: StratumIcons.checkCircleFill,
+          icon: PhosphorIconsFill.checkCircle,
           color: doBorder,
           lines: dos,
         ),
       if (donts.isNotEmpty)
         _NoteCard(
           title: CatalogText.dontLabel.resolve(locale),
-          icon: StratumIcons.xCircleFill,
+          icon: PhosphorIconsFill.xCircle,
           color: look.error,
           lines: donts,
         ),

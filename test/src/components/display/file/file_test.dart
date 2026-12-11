@@ -14,7 +14,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/squar
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
     show contrastRatio;
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -29,26 +29,26 @@ import '../../common/fakes/fake_stratum_theme.dart';
 /// The glyph each kind shows on the large tile when its file name has no
 /// mark of its own.
 const _kindGlyphs = <StratumFileKind, IconData>{
-  StratumFileKind.bitmap: StratumIcons.imageSquare,
-  StratumFileKind.vector: StratumIcons.bezierCurve,
-  StratumFileKind.video: StratumIcons.filmStrip,
-  StratumFileKind.docs: StratumIcons.textAlignLeft,
-  StratumFileKind.spreadsheet: StratumIcons.table,
-  StratumFileKind.music: StratumIcons.musicNotes,
-  StratumFileKind.code: StratumIcons.code,
-  StratumFileKind.other: StratumIcons.gear,
+  StratumFileKind.bitmap: PhosphorIconsRegular.imageSquare,
+  StratumFileKind.vector: PhosphorIconsRegular.bezierCurve,
+  StratumFileKind.video: PhosphorIconsRegular.filmStrip,
+  StratumFileKind.docs: PhosphorIconsRegular.textAlignLeft,
+  StratumFileKind.spreadsheet: PhosphorIconsRegular.table,
+  StratumFileKind.music: PhosphorIconsRegular.musicNotes,
+  StratumFileKind.code: PhosphorIconsRegular.code,
+  StratumFileKind.other: PhosphorIconsRegular.gear,
 };
 
 /// The glyph each kind shows bare, at the small size.
 const _smallKindGlyphs = <StratumFileKind, IconData>{
-  StratumFileKind.bitmap: StratumIcons.fileImage,
-  StratumFileKind.vector: StratumIcons.fileSvg,
-  StratumFileKind.video: StratumIcons.fileVideo,
-  StratumFileKind.docs: StratumIcons.fileText,
-  StratumFileKind.spreadsheet: StratumIcons.fileCsv,
-  StratumFileKind.music: StratumIcons.fileAudio,
-  StratumFileKind.code: StratumIcons.fileCode,
-  StratumFileKind.other: StratumIcons.file,
+  StratumFileKind.bitmap: PhosphorIconsRegular.fileImage,
+  StratumFileKind.vector: PhosphorIconsRegular.fileSvg,
+  StratumFileKind.video: PhosphorIconsRegular.fileVideo,
+  StratumFileKind.docs: PhosphorIconsRegular.fileText,
+  StratumFileKind.spreadsheet: PhosphorIconsRegular.fileCsv,
+  StratumFileKind.music: PhosphorIconsRegular.fileAudio,
+  StratumFileKind.code: PhosphorIconsRegular.fileCode,
+  StratumFileKind.other: PhosphorIconsRegular.file,
 };
 
 Finder get _anyIcon => find.byType(Icon);
@@ -68,7 +68,7 @@ void main() {
     for (final name in ['notes', 'notes.', 'notes.xyz', '']) {
       await _pump(tester, StratumFile(name: name, kind: StratumFileKind.music));
       expect(
-        find.byIcon(StratumIcons.musicNotes),
+        find.byIcon(PhosphorIconsRegular.musicNotes),
         findsOneWidget,
         reason: name,
       );
@@ -76,7 +76,7 @@ void main() {
     }
 
     await _pump(tester, const StratumFile(name: 'notes.xyz'));
-    expect(find.byIcon(StratumIcons.file), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.file), findsOneWidget);
   });
 
   testWidgets('each kind shows its own glyph', (tester) async {
@@ -362,7 +362,7 @@ void _sizeTests() {
       const StratumFile(name: 'report.pdf', size: WidgetSize.small),
     );
     expect(find.text('PDF'), findsNothing);
-    expect(find.byIcon(StratumIcons.fileText), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.fileText), findsOneWidget);
     expect(tester.widget<Icon>(_anyIcon).size, 20);
     expect(_nameSize(tester, 'report.pdf'), lessThan(large));
     expect(
@@ -378,7 +378,7 @@ void _sizeTests() {
         size: WidgetSize.small,
       ),
     );
-    expect(find.byIcon(StratumIcons.fileAudio), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.fileAudio), findsOneWidget);
     expect(_nameSize(tester, 'notes'), lessThan(large));
   });
 
@@ -1604,7 +1604,7 @@ void _gateRows() {
     expect(_ringAlpha(tester), greaterThan(idle));
 
     await tester.pumpWidget(_highContrastHost(pressed(name: 'notes')));
-    expect(find.byIcon(StratumIcons.file), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.file), findsOneWidget);
   });
 
   testWidgets('pointer and drag: a drag that leaves the row does not press '

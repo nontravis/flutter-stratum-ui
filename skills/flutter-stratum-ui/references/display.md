@@ -2,23 +2,28 @@
 
 ## Icon and logo
 
-**When to use and not:** Draw one Figma mono glyph by its name in the regular, light, or fill weight; not for a flag or a
+**When to use and not:** Draw one Figma mono glyph by its name in the thin, light, regular, bold, or fill weight with `Icon`, or in the duotone weight with `StratumDuotoneIcon`; not for a flag or a
 Thai bank logo (draw those with `StratumArtworkImage`, never with `Icon`: a font glyph holds one color), nor for a
 brand or payment mark, a glyph looked up by a name string at run time, or the Figma Icon component (the glyph in a
 sized and styled badge), none of which ship yet.
 
-**Short example:** `Icon(StratumIcons.bell, semanticLabel: 'Notifications')` draws Bell in the regular weight;
+**Short example:** `Icon(PhosphorIconsRegular.bell, semanticLabel: 'Notifications')` draws Bell in the regular weight;
+`StratumDuotoneIcon(PhosphorIconsDuotone.bell, semanticLabel: 'Notifications')` draws it in the duotone weight;
 `StratumArtworkImage(StratumCircleFlags.thailand, semanticLabel: 'Thailand')` draws the Thailand circle flag.
 
-**Key props:** `StratumIcons.<name>` is a `const IconData`; pass it to Flutter's `Icon`. For a flag or logo, pass
+**Key props:** `PhosphorIconsRegular.<name>` is a `const IconData`; pass it to Flutter's `Icon`. For a flag or logo, pass
 a `StratumArtwork` constant to `StratumArtworkImage(artwork, size:, semanticLabel:)`, or to
 `StratumArtworkImage.decorative(artwork, size:)` beside text that names it.
 
-- **`StratumIcons`** — one static constant per Figma glyph set and weight: the set name in lowerCamelCase for the
-  regular weight (`StratumIcons.bell`, `StratumIcons.xSquare`), then `Light` or `Fill` appended for the other two
-  (`StratumIcons.bellLight`, `StratumIcons.bellFill`). A name the set does not hold fails the build. A release build
-  carries only the glyphs your code names, so name each glyph as a constant, never by a string. Material is still
-  imported as before; only the Material glyphs the package drew are gone.
+- **`PhosphorIconsThin`, `PhosphorIconsLight`, `PhosphorIconsRegular`, `PhosphorIconsBold`, `PhosphorIconsFill`,
+  `PhosphorIconsDuotone`** — one holder class per weight, each with one static constant per Figma glyph set, named by the
+  set name in lowerCamelCase with no weight suffix (`PhosphorIconsRegular.bell`, `PhosphorIconsLight.bell`,
+  `PhosphorIconsFill.xSquare`). A `PhosphorIconsDuotone` constant is a `PhosphorDuotoneIconData` (a `back` and a `front`
+  layer), which `Icon` does not take; draw it with `StratumDuotoneIcon`. A name the set does not hold fails the build; the weight is the holder, never a
+  suffix on the name, and the sets `fileSearch`, `close`, `archiveTray`, `folderNotch`, `folderNotchMinus`, and
+  `folderNotchPlus` are gone (use `fileMagnifyingGlass`, `x`, `trayArrowDown`, `folderSimple`, `folderSimpleMinus`, and
+  `folderSimplePlus`). A release build carries only the glyphs your code names, so name each glyph as a constant, never
+  by a string. Material is still imported as before; only the Material glyphs the package drew are gone.
 - **`StratumCircleFlags`, `StratumRectangleFlags`, `StratumBankLogos`** — one static `const StratumArtwork` per flag
   shape and per Thai bank logo, named from the Figma file name in lowerCamelCase (`StratumCircleFlags.thailand`,
   `StratumRectangleFlags.unitedKingdom`, `StratumBankLogos.kbank`). A name a set does not hold fails the build, and a
@@ -43,18 +48,29 @@ a `StratumArtwork` constant to `StratumArtworkImage(artwork, size:, semanticLabe
   "Thailand". An empty `semanticLabel` stops a debug build. `StratumArtworkImage.decorative(artwork, size:)` adds no
   node: use it only beside text that already names the artwork, such as a picker row. It replaces the old silent
   `StratumArtworkImage(artwork)`. For a look of your own, put your own widget in its place.
+- **`StratumDuotoneIcon`** — `StratumDuotoneIcon(PhosphorIconsDuotone.bell, size:, color:, secondaryColor:,
+  secondaryOpacity:, semanticLabel:)` draws a duotone glyph as its back layer under its front layer at one `size`. The
+  front layer takes `color`, else the nearest `IconTheme`'s color (the theme's primary icon color under the Stratum
+  theme). The back layer takes `secondaryColor`, else the front layer's color, at its own alpha times `secondaryOpacity`
+  (`0.2` by default, so a 0.5-alpha color gives 0.1); the fade is color alpha, never an opacity layer, so a long grid
+  stays smooth. `size` null takes the nearest `IconTheme`'s size (24 px under the Stratum theme, whatever the text
+  scale). A mirror-list glyph flips both layers under right-to-left text. `semanticLabel` reads once for both layers;
+  with none the glyph adds no node. A glyph with no back layer in its file (such as `PhosphorIconsDuotone.wifiNone`)
+  draws its front layer alone, with no error.
 - **Default look** — under the Stratum theme, a glyph that sets no color or size draws at 24 px in the theme's primary
   icon color (`icon.default.primary`), and the text scale never resizes it. A color or size set on the `Icon`, or on a
   nearer `IconTheme`, wins.
 - **Right-to-left** — a glyph on the mirror list (every set whose name holds the word `left` or `right`, such as
-  `StratumIcons.arrowLeft`) flips under right-to-left text; every other glyph draws the same in both directions.
+  `PhosphorIconsRegular.arrowLeft`, except `mouse-left-click` and `mouse-right-click`, which are physical) flips under right-to-left text; every other glyph draws the same in both directions.
 - **Screen reader** — a glyph says its `semanticLabel` when you pass one and nothing otherwise; a glyph with no label
   inside a labeled control adds nothing to what the control reads.
-- **The package's own components** — the toast kinds (`StratumIcons.checkCircle`, `.info`, `.warning`,
-  `.warningCircle`) and the close buttons of the toast, modal layout, and page layout (`StratumIcons.x`) draw these
+- **The package's own components** — the toast kinds (`PhosphorIconsRegular.checkCircle`, `.info`, `.warning`,
+  `.warningCircle`) and the close buttons of the toast, modal layout, and page layout (`PhosphorIconsRegular.x`) draw these
   glyphs; a look you pass to the toast host draws your own.
+- **Release size** — the weights an app names no glyph of stay out of a release build only when the app builds
+  `StratumThemeApplication`; an app that skips it ships each unnamed weight whole.
 
-**Variants:** Regular, light, and fill weights.
+**Variants:** Thin, light, regular, bold, fill, and duotone weights.
 
 **Slots:** —
 
@@ -86,7 +102,7 @@ one sets its tap target and role.
 
 **When to use and not:** Place the art your theme sets for an illustration name, on an empty, error, or success screen;
 not for art the package ships (it ships none: your theme names every file under `illustrations.files`), an animated
-illustration (use a theme asset slot), or a decorative icon (use `StratumIcons`).
+illustration (use a theme asset slot), or a decorative icon (use a `PhosphorIcons<Weight>` glyph).
 
 **Short example:** `StratumIllustration(StratumIllustrationName.noConnection, width: 240, semanticLabel: 'No
 connection')` draws the file the active theme sets at `illustrations.files.no-connection`, 240 px wide with its own
@@ -934,8 +950,8 @@ status: StratumStepStatus.current), StratumStep(title: 'Payment')])`.
   bottom-end corner instead), or `disabled` (faded).
 - **`StratumStep.icon`** — what the icon style shows; null shows a chat bubble. **`loading`** swaps the mark for a
   spinner, and **`feedbackState`** takes only `FeedbackState.warning` or `negative`: the icon style shows its own icon
-  in the feedback color, the number and dot styles draw a circle icon (`StratumIcons.warningCircleFill`,
-  `xCircleFill`, and `checkCircleFill` for a completed step), never a text glyph, so a theme font cannot change it: 16 px
+  in the feedback color, the number and dot styles draw a circle icon (`PhosphorIconsFill.warningCircle`,
+  `PhosphorIconsFill.xCircle`, and `PhosphorIconsFill.checkCircle` for a completed step), never a text glyph, so a theme font cannot change it: 16 px
   on the number style, 14 px on the dot style. A dot step's spinner is 16 px. On the horizontal axis a dot step with a
   sign or a spinner takes a 14 px mark slot, so its connector starts 16 px in (a plain dot's starts 10 px in); the sign
   is drawn past the 8 px dot and the row height stays 8. Loading wins over feedback, and feedback

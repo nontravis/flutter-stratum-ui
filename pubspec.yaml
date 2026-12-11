@@ -111,12 +111,24 @@ flutter:
     - assets/themes/default/
 
   fonts:
-    - family: StratumIconsRegular
+    - family: PhosphorThin
       fonts:
-        - asset: assets/fonts/icons/StratumIconsRegular.otf
-    - family: StratumIconsLight
+        - asset: assets/fonts/icons/PhosphorThin.otf
+    - family: PhosphorLight
       fonts:
-        - asset: assets/fonts/icons/StratumIconsLight.otf
-    - family: StratumIconsFill
+        - asset: assets/fonts/icons/PhosphorLight.otf
+    - family: PhosphorRegular
       fonts:
-        - asset: assets/fonts/icons/StratumIconsFill.otf
+        - asset: assets/fonts/icons/PhosphorRegular.otf
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/icons/PhosphorBold.otf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/icons/PhosphorFill.otf
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/icons/PhosphorDuotone.otf
+    - family: PhosphorDuotoneBack
+      fonts:
+        - asset: assets/fonts/icons/PhosphorDuotoneBack.otf

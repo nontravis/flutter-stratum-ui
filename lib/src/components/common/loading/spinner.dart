@@ -16,7 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// Shows that one piece of work runs beside the element it belongs to: a
@@ -361,12 +361,12 @@ class _StratumSpinnerState extends State<StratumSpinner> {
   /// regular below.
   IconData _glyphOf({required bool success, required WidgetSize size}) {
     if (size >= WidgetSize.medium) {
-      return success ? StratumIcons.check : StratumIcons.warningFill;
+      return success ? PhosphorIconsRegular.check : PhosphorIconsFill.warning;
     }
     if (size.isSmall) {
-      return success ? StratumIcons.checkLight : StratumIcons.warningLight;
+      return success ? PhosphorIconsLight.check : PhosphorIconsLight.warning;
     }
-    return success ? StratumIcons.check : StratumIcons.warning;
+    return success ? PhosphorIconsRegular.check : PhosphorIconsRegular.warning;
   }
 
   /// The arc of an indeterminate spinner, else the ring or pie of [fraction];

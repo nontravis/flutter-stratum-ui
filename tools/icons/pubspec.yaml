@@ -11,3 +11,10 @@ dependencies:
 
 dev_dependencies:
   test: ^1.33.0
+
+# WORKAROUND: icon_font_generator 4.1.0 merges charstring commands and shifts glyph outlines; remove when a release includes https://github.com/ScerIO/icon_font_generator/pull/65.
+dependency_overrides:
+  icon_font_generator:
+    git:
+      url: https://github.com/nontravis/icon_font_generator.git
+      ref: df52e1429918cc35efbb2ae68bcba10894fe91bf

@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/video/video.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -47,7 +47,7 @@ double _closeGlyphContrast(WidgetTester tester) {
   final fill = fills.single;
   expect(fill.a, 1.0);
   final glyph = Color.alphaBlend(
-    tester.widget<Icon>(find.byIcon(StratumIcons.x)).color!,
+    tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color!,
     fill,
   );
   final a = glyph.computeLuminance();
@@ -283,12 +283,12 @@ void main() {
       );
       await tester.pumpWidget(host(1));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byIcon(StratumIcons.filmStripFill), findsOne);
+      expect(find.byIcon(PhosphorIconsFill.filmStrip), findsOne);
 
       await tester.pumpWidget(host(2));
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
-      expect(find.byIcon(StratumIcons.filmStripFill), findsNothing);
+      expect(find.byIcon(PhosphorIconsFill.filmStrip), findsNothing);
       expect(find.text(_longLabel), findsOne);
     });
 
@@ -487,7 +487,7 @@ void main() {
           isSameColorAs(theme.color.text.defaults.primary),
         );
         expect(
-          tester.widget<Icon>(find.byIcon(StratumIcons.filmStripFill)).color,
+          tester.widget<Icon>(find.byIcon(PhosphorIconsFill.filmStrip)).color,
           isSameColorAs(theme.color.icon.defaults.primary),
         );
       }
@@ -504,7 +504,7 @@ void main() {
         ),
       );
       expect(
-        tester.widget<Icon>(find.byIcon(StratumIcons.x)).color,
+        tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color,
         isSameColorAs(dark.color.icon.defaults.primaryOnColor),
       );
       handle.dispose();
@@ -549,15 +549,15 @@ void main() {
       await tester.pumpWidget(_highContrastHost(_widget()));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text(_failedText), findsOne);
-      expect(find.byIcon(StratumIcons.filmStripFill), findsOne);
+      expect(find.byIcon(PhosphorIconsFill.filmStrip), findsOne);
 
       await tester.pumpWidget(_highContrastHost(_widget(showIcon: false)));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text(_failedText), findsOne);
-      expect(find.byIcon(StratumIcons.filmStripFill), findsNothing);
+      expect(find.byIcon(PhosphorIconsFill.filmStrip), findsNothing);
 
       await tester.pumpWidget(_highContrastHost(_widget(poster: null)));
-      expect(find.byIcon(StratumIcons.filmStripFill), findsOne);
+      expect(find.byIcon(PhosphorIconsFill.filmStrip), findsOne);
       expect(find.byType(Text), findsNothing);
 
       await tester.pumpWidget(
@@ -609,7 +609,7 @@ void main() {
         await tester.pumpAndSettle();
         return (
           _surface(tester),
-          tester.widget<Icon>(find.byIcon(StratumIcons.x)).color!,
+          tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color!,
         );
       }
 
@@ -633,7 +633,7 @@ void main() {
       await tester.pumpWidget(themedHost(_widget()));
       await tester.pump(const Duration(milliseconds: 300));
       final defaultIcon = tester
-          .widget<Icon>(find.byIcon(StratumIcons.filmStripFill))
+          .widget<Icon>(find.byIcon(PhosphorIconsFill.filmStrip))
           .color;
       final defaultSurface = _surface(tester);
 
@@ -645,7 +645,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(
-        tester.widget<Icon>(find.byIcon(StratumIcons.filmStripFill)).color,
+        tester.widget<Icon>(find.byIcon(PhosphorIconsFill.filmStrip)).color,
         isSameColorAs(red),
       );
       expect(_surface(tester), isSameColorAs(defaultSurface));
@@ -660,7 +660,7 @@ void main() {
 
       expect(_surface(tester), isSameColorAs(red));
       expect(
-        tester.widget<Icon>(find.byIcon(StratumIcons.filmStripFill)).color,
+        tester.widget<Icon>(find.byIcon(PhosphorIconsFill.filmStrip)).color,
         isSameColorAs(defaultIcon!),
       );
     });

@@ -6,7 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -174,7 +174,7 @@ List<StratumTreeNode> _decorated(
 }) => [
   for (final (index, node) in nodes.indexed)
     node.copyWith(
-      icon: showIcon ? const Icon(StratumIcons.folder) : null,
+      icon: showIcon ? const Icon(PhosphorIconsRegular.folder) : null,
       disabled: showDisabled && topLevel && index == 0,
       expandable: expandable && node.children.isEmpty,
       loading: loading && topLevel && index == 1,
@@ -353,7 +353,7 @@ List<StratumTreeNode> _folders(
   bool icons = false,
   bool captions = false,
 }) {
-  final icon = icons ? const Icon(StratumIcons.folder) : null;
+  final icon = icons ? const Icon(PhosphorIconsRegular.folder) : null;
   return [
     StratumTreeNode(
       id: 'documents',
@@ -623,7 +623,7 @@ List<StratumTreeNode> _storageNodes(BuildContext context) => [
   StratumTreeNode(
     id: 'team',
     label: const SampleText(th: 'งานของทีม', en: 'Team files').of(context),
-    icon: const Icon(StratumIcons.folder),
+    icon: const Icon(PhosphorIconsRegular.folder),
     trailingCaption: '24',
     children: [
       StratumTreeNode(
@@ -632,13 +632,13 @@ List<StratumTreeNode> _storageNodes(BuildContext context) => [
           th: 'งบประมาณ 2569',
           en: 'Budget 2026',
         ).of(context),
-        icon: const Icon(StratumIcons.folder),
+        icon: const Icon(PhosphorIconsRegular.folder),
         bottomCaption: '18.2 MB',
       ),
       StratumTreeNode(
         id: 'contracts',
         label: const SampleText(th: 'สัญญา', en: 'Contracts').of(context),
-        icon: const Icon(StratumIcons.folder),
+        icon: const Icon(PhosphorIconsRegular.folder),
         bottomCaption: '6.7 MB',
       ),
     ],
@@ -646,7 +646,7 @@ List<StratumTreeNode> _storageNodes(BuildContext context) => [
   StratumTreeNode(
     id: 'photos',
     label: _pictures.of(context),
-    icon: const Icon(StratumIcons.folder),
+    icon: const Icon(PhosphorIconsRegular.folder),
     trailingCaption: '348',
   ),
 ];
@@ -702,25 +702,25 @@ List<StratumTreeNode> _workspaceNodes(BuildContext context) => [
   StratumTreeNode(
     id: 'launch',
     label: const SampleText(th: 'โครงการเปิดตัว', en: 'Launch').of(context),
-    icon: const Icon(StratumIcons.folder),
+    icon: const Icon(PhosphorIconsRegular.folder),
     children: [
       StratumTreeNode(
         id: 'plan',
         label: const SampleText(th: 'แผนงาน', en: 'Plan').of(context),
-        icon: const Icon(StratumIcons.folder),
+        icon: const Icon(PhosphorIconsRegular.folder),
       ),
     ],
   ),
   StratumTreeNode(
     id: 'archive',
     label: const SampleText(th: 'เก็บถาวร', en: 'Archive').of(context),
-    icon: const Icon(StratumIcons.folder),
+    icon: const Icon(PhosphorIconsRegular.folder),
     loading: true,
   ),
   StratumTreeNode(
     id: 'research',
     label: const SampleText(th: 'งานวิจัย', en: 'Research').of(context),
-    icon: const Icon(StratumIcons.folder),
+    icon: const Icon(PhosphorIconsRegular.folder),
     expandable: true,
   ),
 ];
@@ -729,7 +729,7 @@ List<StratumTreeNode> _bankNodes(BuildContext context) => [
   StratumTreeNode(
     id: 'silom',
     label: const SampleText(th: 'สาขาสีลม', en: 'Silom branch').of(context),
-    icon: const Icon(StratumIcons.bank),
+    icon: const Icon(PhosphorIconsRegular.bank),
     children: [
       StratumTreeNode(
         id: 'savings',
@@ -750,7 +750,7 @@ List<StratumTreeNode> _bankNodes(BuildContext context) => [
   StratumTreeNode(
     id: 'siam',
     label: const SampleText(th: 'สาขาสยาม', en: 'Siam branch').of(context),
-    icon: const Icon(StratumIcons.bank),
+    icon: const Icon(PhosphorIconsRegular.bank),
     children: [
       StratumTreeNode(
         id: 'current',

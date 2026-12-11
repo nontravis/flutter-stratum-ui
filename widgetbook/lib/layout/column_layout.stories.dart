@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -225,9 +225,9 @@ Widget _foodScene(BuildContext context) => ColumnLayout(
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
   children: [
-    _step(context, StratumIcons.check, _orderedStep),
-    _step(context, StratumIcons.forkKnife, _cookingStep),
-    _step(context, StratumIcons.motorcycle, _onTheWayStep),
+    _step(context, PhosphorIconsRegular.check, _orderedStep),
+    _step(context, PhosphorIconsRegular.forkKnife, _cookingStep),
+    _step(context, PhosphorIconsRegular.motorcycle, _onTheWayStep),
     const StratumSlot(name: 'rider map', height: 80),
   ],
 );
@@ -239,7 +239,7 @@ Widget _bankScene(BuildContext context) => ColumnLayout(
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
   children: [
     const StratumSlot(name: 'bank logo', width: 96, height: 32),
-    const Icon(StratumIcons.checkCircle),
+    const Icon(PhosphorIconsRegular.checkCircle),
     Text(_transferDone.of(context)),
     Text(_transferAmount.of(context)),
     Text(_transferRecipient.of(context)),

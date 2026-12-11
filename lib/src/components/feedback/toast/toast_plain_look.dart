@@ -21,7 +21,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -126,10 +126,10 @@ class StratumToastPlainLook extends StatelessWidget {
 
   /// The kind's icon: every kind differs by icon as well as color.
   static IconData _iconOf(FeedbackState kind) => switch (kind) {
-    FeedbackState.positive => StratumIcons.checkCircle,
-    FeedbackState.info => StratumIcons.info,
-    FeedbackState.warning => StratumIcons.warning,
-    FeedbackState.negative => StratumIcons.warningCircle,
+    FeedbackState.positive => PhosphorIconsRegular.checkCircle,
+    FeedbackState.info => PhosphorIconsRegular.info,
+    FeedbackState.warning => PhosphorIconsRegular.warning,
+    FeedbackState.negative => PhosphorIconsRegular.warningCircle,
   };
 
   /// The row: the kind icon, the message, the action, and the close button.
@@ -188,7 +188,7 @@ class StratumToastPlainLook extends StatelessWidget {
             StratumInkWell(
               onTap: notice.close,
               semantics: SemanticsProperties(label: notice.closeLabel),
-              child: const Icon(StratumIcons.x),
+              child: const Icon(PhosphorIconsRegular.x),
             ),
           ),
         ],

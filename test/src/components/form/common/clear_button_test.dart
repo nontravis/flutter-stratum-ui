@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,7 +74,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_button());
       expect(_widget(tester).style, StratumButtonStyle.ghost);
-      expect(_icon(tester).icon, StratumIcons.xCircleFill);
+      expect(_icon(tester).icon, PhosphorIconsFill.xCircle);
       expect(
         tester.getSemantics(find.bySemanticsLabel('Clear')),
         isSemantics(

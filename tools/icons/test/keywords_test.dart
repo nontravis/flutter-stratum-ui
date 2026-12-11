@@ -41,6 +41,16 @@ void main() {
     });
   });
 
+  test('joins the lines of a description with one space', () {
+    write(
+      'esc.json',
+      _unit(name: 'Esc', description: 'Purpose\nA key,\r\n\nescape, quit'),
+    );
+    expect(readKeywords(dir), {
+      'esc': ['Purpose A key', 'escape', 'quit'],
+    });
+  });
+
   test('skips an id file, a non-set unit, and a set with no weight', () {
     write('bell.json', _unit(name: 'Bell', description: 'alarm'));
     write('bell.ids.json', _unit(name: 'BellIds', description: 'x'));

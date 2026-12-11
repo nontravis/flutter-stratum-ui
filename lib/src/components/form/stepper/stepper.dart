@@ -20,7 +20,7 @@ import 'package:flutter_stratum_ui/src/components/form/common/number_editor.dart
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// A minus, number, and plus control that raises or lowers a small count by
@@ -289,7 +289,9 @@ class _StratumStepperState extends State<StratumStepper> {
           gap: outline ? 0 : metrics.shadedGap,
           children: [
             button(
-              glyph: isDelete ? StratumIcons.trash : StratumIcons.minus,
+              glyph: isDelete
+                  ? PhosphorIconsRegular.trash
+                  : PhosphorIconsRegular.minus,
               label: isDelete
                   ? labels.removeItemLabel(target)
                   : labels.decreaseLabel(target),
@@ -313,7 +315,7 @@ class _StratumStepperState extends State<StratumStepper> {
             ),
             if (outline) divider(),
             button(
-              glyph: StratumIcons.plus,
+              glyph: PhosphorIconsRegular.plus,
               label: labels.increaseLabel(target),
               onPressed: _canIncrease ? () => _step(1) : null,
               repeats: true,

@@ -121,12 +121,14 @@ void main() {
       for (final file in Directory('svg').listSync().whereType<File>())
         if (file.path.endsWith('.svg'))
           file.uri.pathSegments.last.replaceFirst(
-            RegExp(r'-(regular|light|fill)\.svg$'),
+            RegExp(r'-(thin|light|regular|bold|fill|duotone)\.svg$'),
             '',
           ),
     };
     expect(
-      keys.where((k) => RegExp(r'-(regular|light|fill)$').hasMatch(k)),
+      keys.where(
+        (k) => RegExp(r'-(thin|light|regular|bold|fill|duotone)$').hasMatch(k),
+      ),
       isEmpty,
     );
     expect(keys, containsAll(sets));

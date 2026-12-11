@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -207,14 +207,14 @@ class _StratumBackForwardButtonState extends State<StratumBackForwardButton> {
       button: TargetSplitLayout(
         main: part(
           label: widget.previousSemanticLabel,
-          icon: StratumIcons.caretLeft,
+          icon: PhosphorIconsRegular.caretLeft,
           onPressed: widget.onPreviousPressed,
           focusNode: _previousFocus,
           borderRadius: BorderRadiusDirectional.horizontal(start: radius),
         ),
         menu: part(
           label: widget.nextSemanticLabel,
-          icon: StratumIcons.caretRight,
+          icon: PhosphorIconsRegular.caretRight,
           onPressed: widget.onNextPressed,
           focusNode: _nextFocus,
           borderRadius: BorderRadiusDirectional.horizontal(end: radius),

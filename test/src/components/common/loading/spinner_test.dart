@@ -12,7 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -1876,10 +1876,10 @@ void main() {
       expect(discColor(tester), light.color.background.color.positive);
       expect(tester.getSize(discs()), const Size(28, 28));
       expect(
-        glyphColor(tester, StratumIcons.check),
+        glyphColor(tester, PhosphorIconsRegular.check),
         light.color.icon.defaults.primaryOnColor,
       );
-      expect(glyph(StratumIcons.warning), findsNothing);
+      expect(glyph(PhosphorIconsRegular.warning), findsNothing);
     });
 
     testWidgets('shows a red disc with a warning glyph in place of the arc '
@@ -1893,10 +1893,10 @@ void main() {
       expect(discColor(tester), light.color.background.color.negative);
       expect(tester.getSize(discs()), const Size(44, 44));
       expect(
-        glyphColor(tester, StratumIcons.warningFill),
+        glyphColor(tester, PhosphorIconsFill.warning),
         light.color.icon.defaults.primaryOnColor,
       );
-      expect(glyph(StratumIcons.check), findsNothing);
+      expect(glyph(PhosphorIconsRegular.check), findsNothing);
     });
 
     testWidgets('replaces the ring and the pie by the outcome look', (
@@ -1936,7 +1936,7 @@ void main() {
         expect(_arc, findsNothing);
         expect(_pie, findsNothing);
         expect(discColor(tester), light.color.background.color.negative);
-        expect(glyph(StratumIcons.warningFill), findsOneWidget);
+        expect(glyph(PhosphorIconsFill.warning), findsOneWidget);
       }
     });
 
@@ -1944,8 +1944,8 @@ void main() {
       await tester.pumpWidget(_defaultThemeHost(_widget()));
       expect(_arc, findsOneWidget);
       expect(discs(), findsNothing);
-      expect(glyph(StratumIcons.check), findsNothing);
-      expect(glyph(StratumIcons.warning), findsNothing);
+      expect(glyph(PhosphorIconsRegular.check), findsNothing);
+      expect(glyph(PhosphorIconsRegular.warning), findsNothing);
     });
 
     testWidgets('draws the glyph alone, in the outcome icon color, at its '
@@ -1953,12 +1953,22 @@ void main() {
       for (final (size, check, warning, px) in [
         (
           WidgetSize.small,
-          StratumIcons.checkLight,
-          StratumIcons.warningLight,
+          PhosphorIconsLight.check,
+          PhosphorIconsLight.warning,
           24,
         ),
-        (WidgetSize.tiny, StratumIcons.check, StratumIcons.warning, 16),
-        (WidgetSize.extraTiny, StratumIcons.check, StratumIcons.warning, 8),
+        (
+          WidgetSize.tiny,
+          PhosphorIconsRegular.check,
+          PhosphorIconsRegular.warning,
+          16,
+        ),
+        (
+          WidgetSize.extraTiny,
+          PhosphorIconsRegular.check,
+          PhosphorIconsRegular.warning,
+          8,
+        ),
       ]) {
         await tester.pumpWidget(
           _defaultThemeHost(_widget(size: size, feedbackState: success)),
@@ -1984,7 +1994,7 @@ void main() {
         await tester.pumpWidget(
           _defaultThemeHost(_widget(size: size, feedbackState: success)),
         );
-        expect(tester.widget<Icon>(glyph(StratumIcons.check)).size, px);
+        expect(tester.widget<Icon>(glyph(PhosphorIconsRegular.check)).size, px);
       }
     });
 
@@ -2020,8 +2030,8 @@ void main() {
     testWidgets('color-only meaning: the glyph shows beside the disc color '
         'under high contrast', (tester) async {
       for (final (outcome, icon) in [
-        (success, StratumIcons.check),
-        (error, StratumIcons.warningFill),
+        (success, PhosphorIconsRegular.check),
+        (error, PhosphorIconsFill.warning),
       ]) {
         await tester.pumpWidget(
           _defaultThemeHost(

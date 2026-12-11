@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_med
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/preset.dart';
@@ -93,13 +93,13 @@ class StubPlayer extends StatelessWidget {
       gap: 8,
       children: [
         StratumIconButton(
-          icon: StratumIcons.playFill,
+          icon: PhosphorIconsFill.play,
           semanticLabel: 'Play',
           size: WidgetSize.small,
           onPressed: _noop,
         ),
         StratumIconButton(
-          icon: StratumIcons.pauseFill,
+          icon: PhosphorIconsFill.pause,
           semanticLabel: 'Pause',
           size: WidgetSize.small,
           onPressed: _noop,

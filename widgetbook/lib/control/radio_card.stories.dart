@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/control/radio/radio_card.dart'
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -41,13 +41,13 @@ Widget _example(BuildContext context) => RadioGroup<String>(
         value: 'starter',
         label: 'Starter plan',
         helperText: 'Up to 3 projects',
-        icon: Icon(StratumIcons.package),
+        icon: Icon(PhosphorIconsRegular.package),
       ),
       StratumRadioCard<String>(
         value: 'team',
         label: 'Team plan',
         helperText: 'Unlimited projects',
-        icon: Icon(StratumIcons.users),
+        icon: Icon(PhosphorIconsRegular.users),
       ),
     ],
   ),
@@ -257,9 +257,15 @@ Widget _pair(BuildContext context) => _Live(
           'starter',
           _starterLabel,
           _starterHelper,
-          StratumIcons.package,
+          PhosphorIconsRegular.package,
         ),
-        _plan(context, 'team', _teamLabel, _teamHelper, StratumIcons.users),
+        _plan(
+          context,
+          'team',
+          _teamLabel,
+          _teamHelper,
+          PhosphorIconsRegular.users,
+        ),
       ],
     ),
   ),
@@ -410,7 +416,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                         value: 'only',
                         label: _starterLabel.of(context),
                         helperText: _starterHelper.of(context),
-                        icon: const Icon(StratumIcons.package),
+                        icon: const Icon(PhosphorIconsRegular.package),
                         style: style,
                         size: size,
                         state: variant.state,
@@ -440,7 +446,9 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                         ? _starterHelper.of(context)
                         : null,
                     errorText: lines.error ? _planError.of(context) : null,
-                    icon: lines.icon ? const Icon(StratumIcons.package) : null,
+                    icon: lines.icon
+                        ? const Icon(PhosphorIconsRegular.package)
+                        : null,
                     showSplit: lines.split,
                     onContentPressed: lines.split ? () {} : null,
                     style: style,
@@ -571,15 +579,21 @@ Widget _plansScene(BuildContext context) => _Live(
         'starter',
         _starterLabel,
         _starterHelper,
-        StratumIcons.package,
+        PhosphorIconsRegular.package,
       ),
-      _plan(context, 'team', _teamLabel, _teamHelper, StratumIcons.users),
+      _plan(
+        context,
+        'team',
+        _teamLabel,
+        _teamHelper,
+        PhosphorIconsRegular.users,
+      ),
       _plan(
         context,
         'enterprise',
         _enterpriseLabel,
         _enterpriseHelper,
-        StratumIcons.shieldCheck,
+        PhosphorIconsRegular.shieldCheck,
       ),
     ],
   ),
@@ -598,13 +612,13 @@ Widget _deliveryScene(BuildContext context) => _Live(
         'express',
         _expressLabel,
         _expressHelper,
-        StratumIcons.truck,
+        PhosphorIconsRegular.truck,
       ),
       StratumRadioCard<String>(
         value: 'drone',
         label: _droneLabel.of(context),
         helperText: _droneHelper.of(context),
-        icon: const Icon(StratumIcons.airplane),
+        icon: const Icon(PhosphorIconsRegular.airplane),
         disabled: true,
       ),
     ],
@@ -623,12 +637,12 @@ Widget _paymentScene(BuildContext context) => _Live(
         value: 'card',
         label: _cardLabel.of(context),
         errorText: _paymentError.of(context),
-        icon: const Icon(StratumIcons.creditCard),
+        icon: const Icon(PhosphorIconsRegular.creditCard),
       ),
       StratumRadioCard<String>(
         value: 'wallet',
         label: _walletLabel.of(context),
-        icon: const Icon(StratumIcons.storefront),
+        icon: const Icon(PhosphorIconsRegular.storefront),
         feedbackState: FeedbackState.negative,
       ),
     ],

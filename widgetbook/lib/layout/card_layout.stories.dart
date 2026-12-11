@@ -5,7 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -237,7 +237,7 @@ Widget _ordersScene(BuildContext context) => _frame(
       gap: context.theme.space.sm,
       style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.xl)),
       children: [
-        const Icon(StratumIcons.shoppingCart),
+        const Icon(PhosphorIconsRegular.shoppingCart),
         Text(_ordersEmpty.of(context)),
         Text(_ordersHint.of(context)),
       ],

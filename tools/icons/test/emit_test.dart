@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:icon_font_generator/icon_font_generator.dart';
 import 'package:stratum_icons_tool/emit.dart';
+import 'package:stratum_icons_tool/names.dart';
 import 'package:stratum_icons_tool/source_rules.dart';
 import 'package:test/test.dart';
 
@@ -11,6 +12,9 @@ import 'font_reader.dart';
 const _svg =
     '<svg width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">'
     '<path d="M2 2h20v20H2z" fill="#000"/></svg>';
+const _otherSvg =
+    '<svg width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<path d="M6 6h12v12H6z" fill="#000"/></svg>';
 
 const _sets = ['bell', 'cat'];
 const _keywords = {
@@ -18,9 +22,28 @@ const _keywords = {
 };
 const _codepoints = {'bell': 0xE000, 'cat': 0xE001};
 
+/// The seven font families of the icon set.
+final _families = [
+  for (final weight in Weight.values) fontFamily(weight),
+  duotoneBackFamily,
+];
+
+/// The line of [source] that declares the constant [name] of [holder].
+String _line(String source, String holder, String name) {
+  final lines = source.split('\n');
+  final start = lines.indexOf('abstract final class $holder {');
+  expect(start, greaterThan(0), reason: holder);
+  return lines
+      .skip(start)
+      .takeWhile((line) => line != '}')
+      .singleWhere(
+        (line) => RegExp('^  static const \\w+ $name =').hasMatch(line),
+      );
+}
+
 void main() {
-  group('emitStratumIcons', () {
-    final source = emitStratumIcons(
+  group('emitPhosphorIcons', () {
+    final source = emitPhosphorIcons(
       sets: _sets,
       keywords: _keywords,
       codepoints: _codepoints,
@@ -28,68 +51,88 @@ void main() {
     );
 
     test(
-      'flags the three constants of a listed set to match text direction',
+      'holds the six holder classes in one file, each marked for the shaker',
       () {
-        for (final name in ['bell', 'bellLight', 'bellFill']) {
-          final line = source
-              .split('\n')
-              .singleWhere(
-                (l) => l.startsWith('  static const IconData $name ='),
-              );
-          expect(line, contains('matchTextDirection: true'), reason: name);
+        final lines = source.split('\n');
+        for (final weight in Weight.values) {
+          final start = lines.indexOf(
+            'abstract final class ${holderName(weight)} {',
+          );
+          expect(start, greaterThan(0), reason: weight.name);
+          expect(lines[start - 1], '@staticIconProvider', reason: weight.name);
         }
+        expect('abstract final class'.allMatches(source), hasLength(6));
       },
     );
 
-    test('leaves the constants of an unlisted set unflagged', () {
-      expect(
-        source,
-        isNot(
-          contains(
-            'catLight = IconData(0xE001, fontFamily: '
-            "'StratumIconsLight', fontPackage: 'flutter_stratum_ui', "
-            'matchTextDirection',
-          ),
-        ),
-      );
-      expect(
-        source,
-        contains(
-          'catLight = IconData(0xE001, fontFamily: '
-          "'StratumIconsLight', fontPackage: 'flutter_stratum_ui');",
-        ),
-      );
-      final flagged = RegExp('matchTextDirection').allMatches(source);
-      expect(flagged, hasLength(3));
-    });
-
-    test('gives the three weights of a set one codepoint on their own families', () {
-      for (final (name, family) in [
-        ('bell', 'Regular'),
-        ('bellLight', 'Light'),
-        ('bellFill', 'Fill'),
-      ]) {
+    test('gives a mono weight of a set one codepoint on its own family', () {
+      for (final weight in Weight.values.where((w) => w != Weight.duotone)) {
         expect(
-          source,
-          contains(
-            "  static const IconData $name = IconData(0xE000, "
-            "fontFamily: 'StratumIcons$family', "
-            "fontPackage: 'flutter_stratum_ui', matchTextDirection: true);",
-          ),
+          _line(source, holderName(weight), 'bell'),
+          '  static const IconData bell = IconData(0xE000, '
+          "fontFamily: '${fontFamily(weight)}', "
+          "fontPackage: 'flutter_stratum_ui', matchTextDirection: true);",
+          reason: weight.name,
+        );
+        expect(
+          _line(source, holderName(weight), 'cat'),
+          '  static const IconData cat = IconData(0xE001, '
+          "fontFamily: '${fontFamily(weight)}', "
+          "fontPackage: 'flutter_stratum_ui');",
+          reason: weight.name,
         );
       }
+    });
+
+    test('names the duotone type once and holds both layers at one codepoint', () {
+      expect('final class $duotoneTypeName'.allMatches(source), hasLength(1));
       expect(
-        source,
-        contains(
-          "  static const IconData catFill = IconData(0xE001, "
-          "fontFamily: 'StratumIconsFill', fontPackage: 'flutter_stratum_ui');",
-        ),
+        _line(source, holderName(Weight.duotone), 'cat'),
+        '  static const $duotoneTypeName cat = $duotoneTypeName('
+        "back: IconData(0xE001, fontFamily: '$duotoneBackFamily', "
+        "fontPackage: 'flutter_stratum_ui'), "
+        "front: IconData(0xE001, fontFamily: '${fontFamily(Weight.duotone)}', "
+        "fontPackage: 'flutter_stratum_ui'));",
       );
+    });
+
+    test('flags both duotone layers of a listed set to match text direction', () {
+      expect(
+        _line(source, holderName(Weight.duotone), 'bell'),
+        '  static const $duotoneTypeName bell = $duotoneTypeName('
+        "back: IconData(0xE000, fontFamily: '$duotoneBackFamily', "
+        "fontPackage: 'flutter_stratum_ui', matchTextDirection: true), "
+        "front: IconData(0xE000, fontFamily: '${fontFamily(Weight.duotone)}', "
+        "fontPackage: 'flutter_stratum_ui', matchTextDirection: true));",
+      );
+    });
+
+    test('flags only the listed set: five mono constants and two layers', () {
+      expect('matchTextDirection'.allMatches(source), hasLength(5 + 2));
     });
 
     test('puts one doc line with name and keywords over each constant', () {
-      expect(source, contains('  /// bell (light): alarm, notifications\n'));
+      expect(source, contains('  /// bell (thin): alarm, notifications\n'));
+      expect(source, contains('  /// bell (duotone): alarm, notifications\n'));
       expect(source, contains('  /// cat (regular)\n'));
+    });
+
+    test('joins the lines of a keyword with one space on one doc line', () {
+      final joined = emitPhosphorIcons(
+        sets: const ['bell'],
+        keywords: const {
+          'bell': ['Purpose\nA keyboard key', 'Use when\n\nAn overlay'],
+        },
+        codepoints: _codepoints,
+        mirror: const {},
+      );
+
+      expect(
+        joined,
+        contains(
+          '  /// bell (thin): Purpose A keyboard key, Use when An overlay\n',
+        ),
+      );
     });
 
     test('holds no list, map, or lookup of the glyphs', () {
@@ -100,50 +143,84 @@ void main() {
   });
 
   // A non-const IconData in the package breaks a Developer's
-  // release build. This reads the committed class, which the build ships; run
+  // release build. This reads the committed file, which the build ships; run
   // from tools/icons.
-  group('the committed StratumIcons class', () {
-    final lines = File('../../lib/src/themes/icons/stratum_icons.g.dart')
+  group('the committed Phosphor holders', () {
+    final lines = File('../../lib/src/themes/icons/phosphor_icons.g.dart')
         .readAsLinesSync();
-    final constant = RegExp(
+    final mono = RegExp(
       r"^  static const IconData [a-z][A-Za-z0-9]* = IconData\(0x[0-9A-F]{4}, "
-      r"fontFamily: 'StratumIcons(Regular|Light|Fill)', "
+      r"fontFamily: 'Phosphor(Thin|Light|Regular|Bold|Fill)', "
       r"fontPackage: 'flutter_stratum_ui'(, matchTextDirection: true)?\);$",
     );
+    final duotone = RegExp(
+      r'^  static const PhosphorDuotoneIconData [a-z][A-Za-z0-9]* = '
+      r'PhosphorDuotoneIconData\('
+      r"back: IconData\(0x[0-9A-F]{4}, fontFamily: 'PhosphorDuotoneBack', "
+      r"fontPackage: 'flutter_stratum_ui'(, matchTextDirection: true)?\), "
+      r"front: IconData\(0x[0-9A-F]{4}, fontFamily: 'PhosphorDuotone', "
+      r"fontPackage: 'flutter_stratum_ui'(, matchTextDirection: true)?\)\);$",
+    );
 
-    test('is marked for the icon tree shaker', () {
-      final start = lines.indexOf('abstract final class StratumIcons {');
-      expect(start, greaterThan(0));
-      expect(lines[start - 1], '@staticIconProvider');
+    /// The member lines of the holder [holder].
+    List<String> membersOf(String holder) {
+      final start = lines.indexOf('abstract final class $holder {');
+      expect(start, greaterThan(0), reason: holder);
+      return lines.sublist(start + 1, lines.indexOf('}', start));
+    }
+
+    test('marks each holder for the icon tree shaker', () {
+      for (final weight in Weight.values) {
+        final start = lines.indexOf(
+          'abstract final class ${holderName(weight)} {',
+        );
+        expect(start, greaterThan(0), reason: weight.name);
+        expect(lines[start - 1], '@staticIconProvider', reason: weight.name);
+      }
     });
 
-    test('holds static const IconData members and doc lines alone', () {
-      final start = lines.indexOf('abstract final class StratumIcons {');
-      final end = lines.lastIndexOf('}');
-      final members = lines.sublist(start + 1, end);
-      for (final line in members) {
+    test('holds static const members and doc lines alone', () {
+      for (final weight in Weight.values) {
+        final shape = weight == Weight.duotone ? duotone : mono;
+        for (final line in membersOf(holderName(weight))) {
+          expect(
+            line.startsWith('  /// ') || shape.hasMatch(line),
+            isTrue,
+            reason: line,
+          );
+        }
+      }
+    });
+
+    test('holds one constant per glyph file in each weight', () {
+      final sets = Directory('svg')
+          .listSync()
+          .where((file) => file.path.endsWith('-regular.svg'))
+          .length;
+      for (final weight in Weight.values) {
+        final shape = weight == Weight.duotone ? duotone : mono;
         expect(
-          line.startsWith('  /// ') || constant.hasMatch(line),
-          isTrue,
-          reason: line,
+          membersOf(holderName(weight)).where(shape.hasMatch),
+          hasLength(sets),
+          reason: weight.name,
         );
       }
     });
 
-    test('holds one constant per glyph file', () {
-      final glyphFiles = Directory('svg')
-          .listSync()
-          .where((file) => file.path.endsWith('.svg'));
-      expect(lines.where(constant.hasMatch), hasLength(glyphFiles.length));
-      expect(
-        lines.where((line) => line.contains('IconData')),
-        hasLength(glyphFiles.length),
-      );
+    test('names the same sets in the same order in every weight', () {
+      final name = RegExp(r'^  static const \w+ (\w+) =');
+      List<String?> namesOf(Weight weight) => [
+        for (final line in membersOf(holderName(weight)))
+          name.firstMatch(line)?[1],
+      ];
+      for (final weight in Weight.values.skip(1)) {
+        expect(namesOf(weight), namesOf(Weight.thin), reason: weight.name);
+      }
     });
   });
 
   group('emitCatalog', () {
-    test('lists each set with its three glyphs', () {
+    test('lists each set with its six weights, duotone last', () {
       final source = emitCatalog(
         sets: _sets,
         keywords: _keywords,
@@ -154,21 +231,24 @@ void main() {
         source,
         contains(
           "IconsCatalogEntry(kebabName: 'bell', dartName: 'bell', "
-          "keywords: ['alarm', 'notifications'], regular: StratumIcons.bell, "
-          'light: StratumIcons.bellLight, fill: StratumIcons.bellFill)',
+          "keywords: ['alarm', 'notifications'], "
+          'thin: PhosphorIconsThin.bell, light: PhosphorIconsLight.bell, '
+          'regular: PhosphorIconsRegular.bell, bold: PhosphorIconsBold.bell, '
+          'fill: PhosphorIconsFill.bell, duotone: PhosphorIconsDuotone.bell)',
         ),
       );
       expect(
         source,
         contains(
           "IconsCatalogEntry(kebabName: 'cat', dartName: 'cat', keywords: [], "
-          'regular: StratumIcons.cat, light: StratumIcons.catLight, '
-          'fill: StratumIcons.catFill)',
+          'thin: PhosphorIconsThin.cat, light: PhosphorIconsLight.cat, '
+          'regular: PhosphorIconsRegular.cat, bold: PhosphorIconsBold.cat, '
+          'fill: PhosphorIconsFill.cat, duotone: PhosphorIconsDuotone.cat)',
         ),
       );
     });
 
-    test('imports the icon class, never the package barrel', () {
+    test('imports the holder file, never the package barrel', () {
       final source = emitCatalog(
         sets: const ['bell'],
         keywords: _keywords,
@@ -178,7 +258,7 @@ void main() {
         source,
         contains(
           "import 'package:flutter_stratum_ui/src/themes/icons/"
-          "stratum_icons.g.dart';",
+          "phosphor_icons.g.dart';",
         ),
       );
       expect(source, isNot(contains('flutter_stratum_ui.dart')));
@@ -199,17 +279,19 @@ void main() {
   group('emitAnchors', () {
     final source = emitAnchors(codepoints: _codepoints);
 
-    test('names one anchor per weight on its own family', () {
+    test('names one anchor per font family, the duotone back included', () {
       expect(source, contains('const stratumIconFontAnchors = <IconData>['));
-      for (final family in ['Regular', 'Light', 'Fill']) {
+      expect(_families, hasLength(7));
+      for (final family in _families) {
         expect(
           source,
           contains(
-            "IconData(0xE002, fontFamily: 'StratumIcons$family', "
+            "IconData(0xE002, fontFamily: '$family', "
             "fontPackage: 'flutter_stratum_ui')",
           ),
         );
       }
+      expect('IconData(0xE002'.allMatches(source), hasLength(7));
     });
 
     test('carries the upstream issue in its workaround comment', () {
@@ -219,15 +301,16 @@ void main() {
   });
 
   group('buildFont', () {
-    final svgs = {
-      for (final set in _codepoints.keys)
-        for (final weight in Weight.values) '$set-${weight.name}': _svg,
-    };
+    final svgs = {for (final set in _codepoints.keys) set: _svg};
     final timestamp = DateTime.utc(2026);
 
-    Uint8List build({Map<String, int> codepoints = _codepoints}) => buildFont(
-      weight: Weight.regular,
-      svgs: svgs,
+    Uint8List build({
+      String family = 'PhosphorRegular',
+      Map<String, String>? glyphs,
+      Map<String, int> codepoints = _codepoints,
+    }) => buildFont(
+      family: family,
+      svgs: glyphs ?? svgs,
       codepoints: codepoints,
       timestamp: timestamp,
     );
@@ -249,7 +332,7 @@ void main() {
       );
       expect(
         OpenTypeFont.fromByteData(ByteData.sublistView(bytes)).familyName,
-        'StratumIconsRegular',
+        'PhosphorRegular',
       );
       expect(
         String.fromCharCodes(bytes),
@@ -259,49 +342,26 @@ void main() {
     });
 
     test(
-      'holds the empty anchor glyph at the anchor codepoint in each weight',
+      'holds the empty anchor glyph at the anchor codepoint in each family',
       () {
         // One glyph, .notdef, space, and the anchor one above the glyph.
-        for (final weight in Weight.values) {
+        for (final family in _families) {
           final one = FontReader(
-            buildFont(
-              weight: weight,
-              svgs: svgs,
-              codepoints: const {'bell': 0xE000},
-              timestamp: timestamp,
-            ),
+            build(family: family, codepoints: const {'bell': 0xE000}),
           ).glyphCount;
-          expect(one, 4, reason: weight.name);
+          expect(one, 4, reason: family);
           // A set one above the anchor moves the anchor up by one glyph.
-          final two = FontReader(
-            buildFont(
-              weight: weight,
-              svgs: svgs,
-              codepoints: _codepoints,
-              timestamp: timestamp,
-            ),
-          ).glyphCount;
-          expect(two, 5, reason: weight.name);
+          final reader = FontReader(build(family: family));
+          expect(reader.glyphCount, 5, reason: family);
           // The anchor is the last glyph and draws nothing: its charstring is
           // shorter than a drawn glyph's and holds no path operator.
-          final strings = FontReader(
-            buildFont(
-              weight: weight,
-              svgs: svgs,
-              codepoints: _codepoints,
-              timestamp: timestamp,
-            ),
-          ).charStrings;
+          final strings = reader.charStrings;
           expect(
             strings.last.length,
             lessThan(strings[strings.length - 2].length),
-            reason: weight.name,
+            reason: family,
           );
-          expect(
-            strings.last.length,
-            lessThanOrEqualTo(3),
-            reason: weight.name,
-          );
+          expect(strings.last.length, lessThanOrEqualTo(3), reason: family);
         }
       },
     );
@@ -311,21 +371,55 @@ void main() {
     test('puts cat one glyph after bell and fills each gap per codepoint', () {
       const gapped = {'bell': 0xE000, 'cat': 0xE005};
       const bellOnly = {'bell': 0xE000};
-      for (final weight in Weight.values) {
-        int count(Map<String, int> codepoints) => FontReader(
-          buildFont(
-            weight: weight,
-            svgs: svgs,
-            codepoints: codepoints,
-            timestamp: timestamp,
-          ),
-        ).glyphCount;
+      for (final family in _families) {
+        int count(Map<String, int> codepoints) =>
+            FontReader(build(family: family, codepoints: codepoints))
+                .glyphCount;
 
         // The bell glyph at 0xE000 and the cat glyph at 0xE001 sit next to each
         // other with no filler; a gap adds exactly its width in fillers.
-        expect(count(_codepoints) - count(bellOnly), 1, reason: weight.name);
+        expect(count(_codepoints) - count(bellOnly), 1, reason: family);
         expect(count(gapped) - count(_codepoints), 0xE005 - 0xE001);
       }
+    });
+
+    test('keeps the codepoint of a set the family holds no glyph for', () {
+      final withoutCat = FontReader(build(glyphs: const {'bell': _svg}));
+      final withCat = FontReader(build());
+
+      expect(withoutCat.glyphCount, withCat.glyphCount);
+      expect(withoutCat.charStrings[2], withCat.charStrings[2]);
+      // The set with no glyph draws nothing at its codepoint.
+      expect(
+        withoutCat.charStrings[3].length,
+        lessThan(withCat.charStrings[3].length),
+      );
+    });
+
+    test('a reshaped shipped set holds its old codepoint', () {
+      final before = FontReader(build());
+      final after = FontReader(
+        build(glyphs: const {'bell': _otherSvg, 'cat': _svg}),
+      );
+
+      expect(after.glyphCount, before.glyphCount);
+      expect(after.charStrings[2], isNot(before.charStrings[2]));
+      expect(after.charStrings[3], before.charStrings[3]);
+    });
+
+    test('puts the back and front of a duotone set at one codepoint', () {
+      final back = FontReader(
+        build(
+          family: duotoneBackFamily,
+          glyphs: const {'bell': _otherSvg, 'cat': _otherSvg},
+        ),
+      );
+      final front = FontReader(build(family: fontFamily(Weight.duotone)));
+
+      expect(back.glyphCount, front.glyphCount);
+      expect(back.charStrings[2], isNot(front.charStrings[2]));
+      expect(back.charStrings[2].length, greaterThan(3));
+      expect(front.charStrings[2].length, greaterThan(3));
     });
   });
 }

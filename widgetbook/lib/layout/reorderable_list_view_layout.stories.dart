@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scro
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -403,7 +403,7 @@ class _ReorderableSceneState<T extends Object>
                 children: [
                   ReorderableDragStartListener(
                     index: index,
-                    child: const Icon(StratumIcons.dotsSixVertical),
+                    child: const Icon(PhosphorIconsRegular.dotsSixVertical),
                   ),
                   Flexible(
                     child: widget.itemBuilder(context, _order[index], index),

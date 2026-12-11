@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/stepper/stepper.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -148,9 +148,9 @@ Finder _glyph(IconData icon) => find.descendant(
   ),
 );
 
-Finder get _plus => _glyph(StratumIcons.plus);
-Finder get _minus => _glyph(StratumIcons.minus);
-Finder get _trash => _glyph(StratumIcons.trash);
+Finder get _plus => _glyph(PhosphorIconsRegular.plus);
+Finder get _minus => _glyph(PhosphorIconsRegular.minus);
+Finder get _trash => _glyph(PhosphorIconsRegular.trash);
 
 /// The button around [glyph]: the nearest layout above the glyph.
 Finder _button(Finder glyph) =>

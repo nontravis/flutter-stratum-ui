@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -128,7 +128,7 @@ List<StratumTabItem> _decorated(
 }) => [
   for (final (index, item) in items.indexed)
     item.copyWith(
-      icon: showIcon ? const Icon(StratumIcons.gear) : null,
+      icon: showIcon ? const Icon(PhosphorIconsRegular.gear) : null,
       disabled: showDisabled && index == items.length - 1,
       showLabel: showLabel,
       semanticsLabel: showLabel
@@ -268,15 +268,21 @@ Widget _variantsGrid() => Builder(
                     items: [
                       StratumTabItem(
                         label: _overview.of(context),
-                        icon: icons ? const Icon(StratumIcons.gear) : null,
+                        icon: icons
+                            ? const Icon(PhosphorIconsRegular.gear)
+                            : null,
                       ),
                       StratumTabItem(
                         label: _activity.of(context),
-                        icon: icons ? const Icon(StratumIcons.gear) : null,
+                        icon: icons
+                            ? const Icon(PhosphorIconsRegular.gear)
+                            : null,
                       ),
                       StratumTabItem(
                         label: _settings.of(context),
-                        icon: icons ? const Icon(StratumIcons.gear) : null,
+                        icon: icons
+                            ? const Icon(PhosphorIconsRegular.gear)
+                            : null,
                         disabled: true,
                       ),
                     ],
@@ -463,9 +469,9 @@ const _mailLabels = [
 ];
 
 const _mailIcons = [
-  StratumIcons.tray,
-  StratumIcons.calendar,
-  StratumIcons.addressBook,
+  PhosphorIconsRegular.tray,
+  PhosphorIconsRegular.calendar,
+  PhosphorIconsRegular.addressBook,
 ];
 
 const _musicLabels = [
@@ -476,10 +482,10 @@ const _musicLabels = [
 ];
 
 const _musicIcons = [
-  StratumIcons.house,
-  StratumIcons.magnifyingGlass,
-  StratumIcons.books,
-  StratumIcons.gear,
+  PhosphorIconsRegular.house,
+  PhosphorIconsRegular.magnifyingGlass,
+  PhosphorIconsRegular.books,
+  PhosphorIconsRegular.gear,
 ];
 
 const _fitnessLabels = [
@@ -489,9 +495,9 @@ const _fitnessLabels = [
 ];
 
 const _fitnessIcons = [
-  StratumIcons.barbell,
-  StratumIcons.forkKnife,
-  StratumIcons.heartbeat,
+  PhosphorIconsRegular.barbell,
+  PhosphorIconsRegular.forkKnife,
+  PhosphorIconsRegular.heartbeat,
 ];
 
 /// A vertical bar beside the label of its selected tab, as an app places it;

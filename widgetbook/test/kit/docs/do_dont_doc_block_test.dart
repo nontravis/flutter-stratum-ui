@@ -1,7 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_docs.dart';
@@ -78,8 +78,8 @@ void main() {
     await tester.pumpWidget(_pane(_doDont()));
 
     for (final (title, icon) in [
-      ('Do', StratumIcons.checkCircleFill),
-      ("Don't", StratumIcons.xCircleFill),
+      ('Do', PhosphorIconsFill.checkCircle),
+      ("Don't", PhosphorIconsFill.xCircle),
     ]) {
       final card = _card(title).first;
       expect(
@@ -204,7 +204,7 @@ void main() {
     expect(find.text("Do and Don't"), findsOneWidget);
     expect(find.text('Do'), findsOneWidget);
     expect(find.text("Don't"), findsNothing);
-    expect(find.byIcon(StratumIcons.xCircleFill), findsNothing);
+    expect(find.byIcon(PhosphorIconsFill.xCircle), findsNothing);
   });
 
   testWidgets('no lines show no heading and no card', (tester) async {

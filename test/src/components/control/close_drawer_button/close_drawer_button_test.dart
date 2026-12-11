@@ -14,7 +14,7 @@ import 'package:flutter_stratum_ui/src/components/control/close_drawer_button/cl
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -40,7 +40,7 @@ const List<StratumButtonStyle> _undrawnStyles = [
 
 Finder get _subject => find.byType(StratumCloseDrawerButton);
 Finder get _frame => find.byType(IconButtonFrame);
-Finder get _glyph => find.byIcon(StratumIcons.caretDoubleRight);
+Finder get _glyph => find.byIcon(PhosphorIconsRegular.caretDoubleRight);
 
 Widget _widget({
   String semanticLabel = _label,
@@ -405,8 +405,8 @@ void main() {
     }
 
     for (final (edge, glyph) in [
-      (StratumDrawerEdge.end, StratumIcons.caretDoubleRight),
-      (StratumDrawerEdge.start, StratumIcons.caretDoubleLeft),
+      (StratumDrawerEdge.end, PhosphorIconsRegular.caretDoubleRight),
+      (StratumDrawerEdge.start, PhosphorIconsRegular.caretDoubleLeft),
     ]) {
       for (final direction in TextDirection.values) {
         testWidgets(
@@ -435,7 +435,10 @@ void main() {
       await tester.pumpWidget(
         themedHost(const StratumCloseDrawerButton(semanticLabel: _label)),
       );
-      expect(find.byIcon(StratumIcons.caretDoubleRight), findsOneWidget);
+      expect(
+        find.byIcon(PhosphorIconsRegular.caretDoubleRight),
+        findsOneWidget,
+      );
     });
 
     testWidgets(

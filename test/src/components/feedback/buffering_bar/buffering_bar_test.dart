@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/buffering_bar/stripes
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -1408,8 +1408,8 @@ void main() {
       expect(_fraction(tester), closeTo(0.3, 0.001));
       expect(find.text('Buffering failed'), findsNothing);
       expect(find.text('Buffered'), findsNothing);
-      expect(_glyph(StratumIcons.warningFill), findsNothing);
-      expect(_glyph(StratumIcons.check), findsNothing);
+      expect(_glyph(PhosphorIconsFill.warning), findsNothing);
+      expect(_glyph(PhosphorIconsRegular.check), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
@@ -1441,14 +1441,14 @@ void main() {
         tester.getTopLeft(find.text('Buffering failed')).dy,
         greaterThanOrEqualTo(tester.getRect(_indicator).bottom),
       );
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
-      expect(_glyph(StratumIcons.check), findsNothing);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsNothing);
       expect(
         _textColor(tester, 'Buffering failed'),
         light.color.text.color.negative,
       );
       expect(
-        tester.widget<Icon>(_glyph(StratumIcons.warningFill)).color,
+        tester.widget<Icon>(_glyph(PhosphorIconsFill.warning)).color,
         light.color.text.color.negative,
       );
     });
@@ -1473,8 +1473,8 @@ void main() {
       );
       expect(_stripes(tester), isNull);
       expect(find.text('Buffered'), findsOneWidget);
-      expect(_glyph(StratumIcons.check), findsOneWidget);
-      expect(_glyph(StratumIcons.warningFill), findsNothing);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsNothing);
       expect(_textColor(tester, 'Buffered'), light.color.text.color.positive);
     });
 
@@ -1492,7 +1492,7 @@ void main() {
       );
       await tester.pump(_fillDuration * 2);
       expect(find.text('Buffering failed'), findsNothing);
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
     });
 
     testWidgets('shows only the glyph when the caller hides the success '
@@ -1508,7 +1508,7 @@ void main() {
       );
       await tester.pump(_fillDuration * 2);
       expect(find.text('Buffered'), findsNothing);
-      expect(_glyph(StratumIcons.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
     });
 
     testWidgets('keeps the helper text under the bar beside the outcome', (
@@ -1619,7 +1619,7 @@ void main() {
         ),
       );
       await tester.pump(_fillDuration * 2);
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
       expect(find.text('Buffering failed'), findsOneWidget);
     });
 
@@ -1632,7 +1632,7 @@ void main() {
         ),
       );
       await tester.pump(_fillDuration * 2);
-      expect(_glyph(StratumIcons.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
       expect(find.text('Buffered'), findsOneWidget);
     });
 
@@ -1646,12 +1646,12 @@ void main() {
       );
       await tester.pumpWidget(host(1));
       await tester.pump(_fillDuration * 2);
-      final plain = tester.getSize(_glyph(StratumIcons.warningFill)).height;
+      final plain = tester.getSize(_glyph(PhosphorIconsFill.warning)).height;
       await tester.pumpWidget(host(2));
       await tester.pump(_fillDuration * 2);
       expect(tester.takeException(), isNull);
       expect(
-        tester.getSize(_glyph(StratumIcons.warningFill)).height,
+        tester.getSize(_glyph(PhosphorIconsFill.warning)).height,
         greaterThan(plain),
       );
     });

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -7,24 +8,50 @@ import 'package:test/test.dart';
 
 import 'font_reader.dart';
 
-const _fontPath = '../../assets/fonts/icons/StratumIconsRegular.otf';
+const _fontFolder = '../../assets/fonts/icons';
+const _fontPath = '$_fontFolder/PhosphorRegular.otf';
+const _codepointsPath = 'codepoints.json';
 
-/// The `font-subset` tool of the Flutter cache the running Dart belongs to, or
-/// null when the cache holds none.
-File? _fontSubset() {
+/// The `font-subset` tool of the Flutter cache the running Dart belongs to.
+///
+/// Fails the test, naming the path searched, when the cache holds none.
+File _fontSubset() {
   // The Dart binary sits at <cache>/dart-sdk/bin/dart in a Flutter checkout.
   final cache = File(Platform.resolvedExecutable).parent.parent.parent;
   final engine = Directory('${cache.path}/artifacts/engine');
-  if (!engine.existsSync()) return null;
-  for (final dir in engine.listSync().whereType<Directory>()) {
-    final tool = File('${dir.path}/font-subset');
-    if (tool.existsSync()) return tool;
+  if (engine.existsSync()) {
+    for (final dir in engine.listSync().whereType<Directory>()) {
+      final tool = File('${dir.path}/font-subset');
+      if (tool.existsSync()) return tool;
+    }
   }
-  return null;
+  fail('No font-subset tool under ${engine.path}/<platform>/font-subset.');
+}
+
+/// Runs the tree shaker's subset step on the built font [family], keeping
+/// [codepoints] as the build feeds them on stdin, and returns the subset bytes.
+Future<Uint8List> _subset(
+  File tool,
+  String family,
+  List<int> codepoints,
+) async {
+  final dir = Directory.systemTemp.createTempSync('count_glyphs_');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final input = File('$_fontFolder/$family.otf').absolute;
+  final output = File('${dir.path}/out.otf');
+  final process = await Process.start(tool.path, [output.path, input.path]);
+  process.stdin.write(codepoints.join(' '));
+  await process.stdin.close();
+  final code = await process.exitCode;
+  expect(code, 0);
+  return output.readAsBytesSync();
 }
 
 void main() {
   final full = File(_fontPath).readAsBytesSync();
+  final codepoints = (jsonDecode(
+    File(_codepointsPath).readAsStringSync(),
+  ) as Map<String, dynamic>).map((name, value) => MapEntry(name, value as int));
 
   test('counts the glyphs of a full font as its maxp states', () {
     expect(countGlyphs(full), FontReader(full).glyphCount);
@@ -49,23 +76,48 @@ void main() {
     );
   });
 
-  test('counts the kept glyphs plus .notdef of a subset font', () async {
-    final tool = _fontSubset();
-    if (tool == null) {
-      markTestSkipped('No font-subset in the Flutter cache.');
-      return;
+  group('a release subset of a built font', () {
+    const fonts = [
+      'PhosphorThin',
+      'PhosphorLight',
+      'PhosphorRegular',
+      'PhosphorBold',
+      'PhosphorFill',
+      'PhosphorDuotone',
+      'PhosphorDuotoneBack',
+    ];
+    const space = 0x20;
+    // Glyphs of one set, a duotone pair, and the front-only duotone glyph.
+    final named = [
+      'bell',
+      'star',
+      'wifi-none',
+    ].map((name) => codepoints[name]!).toList();
+
+    for (final font in fonts) {
+      test('$font holds the named glyphs, .notdef, and space', () async {
+        final subset = await _subset(_fontSubset(), font, [...named, space]);
+        expect(countGlyphs(subset), named.length + 2);
+      });
     }
-    final dir = Directory.systemTemp.createTempSync('count_glyphs_');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final input = File('${dir.path}/in.otf')..writeAsBytesSync(full);
-    final output = File('${dir.path}/out.otf');
-    final process = await Process.start(tool.path, [output.path, input.path]);
-    // Three codepoints of the Regular font, in decimal, as the tree shaker
-    // feeds them on stdin: U+E002, U+E005, and U+E00E.
-    process.stdin.write('57346 57349 57358');
-    await process.stdin.close();
-    final code = await process.exitCode;
-    expect(code, 0);
-    expect(countGlyphs(output.readAsBytesSync()), 4);
+
+    test('keeps one named glyph, .notdef, and space', () async {
+      final one = await _subset(_fontSubset(), 'PhosphorRegular', [
+        named.first,
+        space,
+      ]);
+      expect(countGlyphs(one), 3);
+    });
+
+    for (final font in ['PhosphorDuotone', 'PhosphorDuotoneBack']) {
+      test('$font holds a front-only duotone glyph alone, with .notdef and '
+          'space', () async {
+        final one = await _subset(_fontSubset(), font, [
+          codepoints['wifi-none']!,
+          space,
+        ]);
+        expect(countGlyphs(one), 3);
+      });
+    }
   });
 }

@@ -1,5 +1,5 @@
 /// The codepoint map of the icon generator: each glyph set keeps the codepoint
-/// it first shipped at, shared by its three weights.
+/// it first shipped at, shared by its six weights and the duotone back font.
 library;
 
 import 'dart:convert';
@@ -10,9 +10,9 @@ const firstCodepoint = 0xE000;
 
 /// Returns [shipped] plus a free codepoint for each name of [sets] it lacks.
 ///
-/// A set name is the kebab name shared by the three weights of a glyph. A new
-/// set takes the next codepoint above the highest shipped one, in sorted name
-/// order. A shipped set missing from [sets] keeps its entry, so no later set
+/// A set name is the kebab name shared by the six weights and the duotone back
+/// font of a glyph. A new set takes the next codepoint above the highest
+/// shipped one, in sorted name order. A shipped set missing from [sets] keeps its entry, so no later set
 /// reuses its codepoint.
 Map<String, int> assignCodepoints({
   required Map<String, int> shipped,

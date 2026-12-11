@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -335,7 +335,7 @@ Widget _bankScene(BuildContext context) {
           child: RowLayout(
             gap: space.sm,
             children: [
-              const Icon(StratumIcons.bank),
+              const Icon(PhosphorIconsRegular.bank),
               Flexible(
                 child: ColumnLayout(
                   crossAxisAlignment: CrossAxisAlignment.start,

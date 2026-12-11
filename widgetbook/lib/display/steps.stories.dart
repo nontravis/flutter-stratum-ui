@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/display/step/steps.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -119,11 +119,11 @@ List<StratumStep> _stepsOf(BuildContext context, List<SampleText> titles) => [
 
 /// The icon of each generated step under the icon style, in step order.
 const _stepIcons = <IconData>[
-  StratumIcons.shoppingCart,
-  StratumIcons.mapPin,
-  StratumIcons.creditCard,
-  StratumIcons.checkCircle,
-  StratumIcons.star,
+  PhosphorIconsRegular.shoppingCart,
+  PhosphorIconsRegular.mapPin,
+  PhosphorIconsRegular.creditCard,
+  PhosphorIconsRegular.checkCircle,
+  PhosphorIconsRegular.star,
 ];
 
 /// The step status at [index] when [current] is the 1-based current step.
@@ -386,19 +386,19 @@ Widget _addressScene(BuildContext context) => _card(
     steps: [
       StratumStep(
         title: _cart.of(context),
-        icon: const Icon(StratumIcons.shoppingCart),
+        icon: const Icon(PhosphorIconsRegular.shoppingCart),
         status: StratumStepStatus.completed,
       ),
       StratumStep(
         title: _address.of(context),
         description: _feedbackProblem,
-        icon: const Icon(StratumIcons.mapPin),
+        icon: const Icon(PhosphorIconsRegular.mapPin),
         status: StratumStepStatus.current,
         feedbackState: FeedbackState.warning,
       ),
       StratumStep(
         title: _payment.of(context),
-        icon: const Icon(StratumIcons.creditCard),
+        icon: const Icon(PhosphorIconsRegular.creditCard),
       ),
     ],
   ),
@@ -448,7 +448,7 @@ class _RevisitFlowState extends State<_RevisitFlow> {
               ? Focus(
                   focusNode: _continueFocus,
                   child: StratumIconButton(
-                    icon: StratumIcons.arrowRight,
+                    icon: PhosphorIconsRegular.arrowRight,
                     semanticLabel: _continue.of(context),
                     onPressed: () => _moveTo(_current + 1),
                   ),

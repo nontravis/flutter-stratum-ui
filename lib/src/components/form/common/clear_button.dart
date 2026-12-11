@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -40,7 +40,7 @@ class ClearButton extends StatelessWidget {
       dimension: side,
       child: ExcludeFocus(
         child: StratumIconButton(
-          icon: StratumIcons.xCircleFill,
+          icon: PhosphorIconsFill.xCircle,
           semanticLabel: label,
           style: StratumButtonStyle.ghost,
           size: size,

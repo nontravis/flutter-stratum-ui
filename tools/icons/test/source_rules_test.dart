@@ -3,11 +3,12 @@ import 'dart:isolate';
 
 import 'package:stratum_icons_tool/artwork_names.dart';
 import 'package:stratum_icons_tool/artwork_rules.dart';
+import 'package:stratum_icons_tool/mirror.dart';
 import 'package:stratum_icons_tool/source_rules.dart';
 import 'package:test/test.dart';
 
-/// The source holds 3,768 files; a folder far below that is the wrong folder.
-const _minimumSourceFiles = 1000;
+/// The source holds 9,180 files; a folder far below that is the wrong folder.
+const _minimumSourceFiles = 5000;
 
 /// The `svg/` folder of the package, found from the package root so the test
 /// runs from any working directory.
@@ -24,17 +25,32 @@ Future<Directory> _sourceFolder() async {
 const _oneColor =
     '<svg width="24" height="24" fill="none"><path fill="#000" d="M0 0h24v24H0z"/></svg>';
 
-/// The three weight files of the glyph set [name].
+/// A duotone file with a back layer: one path at `opacity` 0.2.
+const _withBack =
+    '<svg width="24" height="24" fill="none">'
+    '<path opacity="0.2" fill="#000" d="M0 0h24v24H0z"/>'
+    '<path fill="#000" d="M4 4h4v4H4z"/></svg>';
+
+/// The six weight files of the glyph set [name].
 List<String> _set(String name) => [
   for (final weight in Weight.values) '$name-${weight.name}.svg',
 ];
 
 /// The problems of [files] as `<file> <rule>` lines, so a case reads at a glance.
+///
+/// A duotone file with no text in [svgs] draws a back layer, so a case names
+/// only the file it breaks.
 List<String> _problems(
   Iterable<String> files, {
   Map<String, String> svgs = const {},
+  Set<String> frontOnly = const {},
 }) => [
-  for (final problem in checkSources(files, (name) => svgs[name] ?? _oneColor))
+  for (final problem in checkSources(
+    files,
+    (name) =>
+        svgs[name] ?? (name.endsWith('-duotone.svg') ? _withBack : _oneColor),
+    frontOnly: frontOnly,
+  ))
     '${problem.file} ${problem.rule}',
 ];
 
@@ -50,10 +66,10 @@ void main() {
       expect(_problems(files), isEmpty);
     });
 
-    group('a file name outside <kebab-name>-(regular|light|fill).svg', () {
+    group('a file name outside <kebab-name>-(thin|light|regular|bold|fill|duotone).svg', () {
       for (final (bad, alsoBroken) in <(String, List<String>)>[
         ('bell.svg', []),
-        ('bell-bold.svg', []),
+        ('bell-heavy.svg', []),
         ('Bell-regular.svg', [SourceRule.letterFirst]),
         ('bell_regular.svg', []),
         ('bell--regular.svg', []),
@@ -76,9 +92,12 @@ void main() {
     group('a glyph name that starts with a non-letter', () {
       test('lists each weight file of a digit-leading set', () {
         expect(_problems(_set('3d-box')), [
+          '3d-box-bold.svg ${SourceRule.letterFirst}',
+          '3d-box-duotone.svg ${SourceRule.letterFirst}',
           '3d-box-fill.svg ${SourceRule.letterFirst}',
           '3d-box-light.svg ${SourceRule.letterFirst}',
           '3d-box-regular.svg ${SourceRule.letterFirst}',
+          '3d-box-thin.svg ${SourceRule.letterFirst}',
         ]);
       });
 
@@ -88,19 +107,37 @@ void main() {
     });
 
     test('a glyph name missing a weight lists the file that is missing', () {
-      final files = ['bell-regular.svg', 'bell-fill.svg', ..._set('star')];
+      final files = [
+        for (final file in _set('bell'))
+          if (file != 'bell-light.svg') file,
+        ..._set('star'),
+      ];
 
       expect(_problems(files), ['bell-light.svg ${SourceRule.missingWeight}']);
     });
 
+    test('a glyph name missing the duotone weight lists that file', () {
+      final files = [
+        for (final file in _set('bell'))
+          if (file != 'bell-duotone.svg') file,
+      ];
+
+      expect(_problems(files), [
+        'bell-duotone.svg ${SourceRule.missingWeight}',
+      ]);
+    });
+
     test(
-      'a glyph name with one weight lists the two files that are missing',
+      'a glyph name with one weight lists the five files that are missing',
       () {
         expect(
           _problems(['bell-light.svg']),
           unorderedEquals([
+            'bell-thin.svg ${SourceRule.missingWeight}',
             'bell-regular.svg ${SourceRule.missingWeight}',
+            'bell-bold.svg ${SourceRule.missingWeight}',
             'bell-fill.svg ${SourceRule.missingWeight}',
+            'bell-duotone.svg ${SourceRule.missingWeight}',
           ]),
         );
       },
@@ -115,18 +152,21 @@ void main() {
         ]);
       });
 
-      test(
-        'two sets whose Dart names meet: bell in fill and bell-fill in regular',
-        () {
-          final files = [..._set('bell'), ..._set('bell-fill')];
+      test('two sets whose Dart names meet: a1 and a-1', () {
+        final files = [..._set('a1'), ..._set('a-1')];
 
-          expect(
-            _problems(files),
-            unorderedEquals([
-              'bell-fill.svg ${SourceRule.duplicateName}',
-              'bell-fill-regular.svg ${SourceRule.duplicateName}',
-            ]),
-          );
+        expect(
+          _problems(files),
+          unorderedEquals([
+            for (final file in files) '$file ${SourceRule.duplicateName}',
+          ]),
+        );
+      });
+
+      test(
+        'bell and bell-fill give two names, as no weight suffix joins one',
+        () {
+          expect(_problems([..._set('bell'), ..._set('bell-fill')]), isEmpty);
         },
       );
     });
@@ -247,6 +287,91 @@ void main() {
       }
     });
 
+    group('a duotone file and its back layer', () {
+      /// The glyph files of `bell` whose duotone file reads [duotone].
+      Map<String, String> bell(String duotone) => {'bell-duotone.svg': duotone};
+
+      const withGroup =
+          '<svg width="24" height="24"><g opacity="0.2">'
+          '<path fill="#000" d="M0 0z"/><path fill="#000" d="M1 1z"/></g>'
+          '<path fill="#000" d="M2 2z"/></svg>';
+      const twoBacks =
+          '<svg width="24" height="24">'
+          '<path opacity="0.2" fill="#000" d="M0 0z"/>'
+          '<path opacity="0.2" fill="#000" d="M1 1z"/>'
+          '<path fill="#000" d="M2 2z"/></svg>';
+      const noBack =
+          '<svg width="24" height="24"><path fill="#000" d="M0 0z"/></svg>';
+
+      test('a back layer of one path passes', () {
+        expect(_problems(_set('bell')), isEmpty);
+      });
+
+      test('a back layer of two paths passes, merged into one', () {
+        expect(_problems(_set('bell'), svgs: bell(twoBacks)), isEmpty);
+      });
+
+      test('a back layer held by a group passes', () {
+        expect(_problems(_set('bell'), svgs: bell(withGroup)), isEmpty);
+      });
+
+      test('refuses a duotone file with no back layer', () {
+        expect(_problems(_set('bell'), svgs: bell(noBack)), [
+          'bell-duotone.svg ${SourceRule.noBackLayer}',
+        ]);
+      });
+
+      test('refuses a duotone file whose back layer is unmarked', () {
+        const unmarked =
+            '<svg width="24" height="24">'
+            '<path opacity="0.3" fill="#000" d="M0 0z"/>'
+            '<path fill="#000" fill-opacity="0.2" d="M2 2z"/></svg>';
+
+        expect(_problems(_set('bell'), svgs: bell(unmarked)), [
+          'bell-duotone.svg ${SourceRule.noBackLayer}',
+        ]);
+      });
+
+      test('keys on opacity alone, never on fill-opacity', () {
+        const fillOpacity =
+            '<svg width="24" height="24">'
+            '<path fill="#000" fill-opacity="0.2" d="M0 0z"/></svg>';
+
+        expect(_problems(_set('bell'), svgs: bell(fillOpacity)), [
+          'bell-duotone.svg ${SourceRule.noBackLayer}',
+        ]);
+      });
+
+      test('a mono weight needs no 0.2 element', () {
+        expect(
+          _problems(_set('bell'), svgs: {'bell-fill.svg': noBack}),
+          isEmpty,
+        );
+      });
+
+      test('a front-only name with no back layer passes', () {
+        expect(
+          _problems(_set('bell'), svgs: bell(noBack), frontOnly: {'bell'}),
+          isEmpty,
+        );
+      });
+
+      test('a front-only name that holds a back layer passes', () {
+        expect(_problems(_set('bell'), frontOnly: {'bell'}), isEmpty);
+      });
+
+      test('a front-only name excuses its own set alone', () {
+        expect(
+          _problems(
+            [..._set('bell'), ..._set('cat')],
+            svgs: {'bell-duotone.svg': noBack, 'cat-duotone.svg': noBack},
+            frontOnly: {'bell'},
+          ),
+          ['cat-duotone.svg ${SourceRule.noBackLayer}'],
+        );
+      });
+    });
+
     test('lists every offending file of one run, not only the first', () {
       final files = [
         ..._set('bell'),
@@ -266,12 +391,14 @@ void main() {
         unorderedEquals([
           'star.svg ${SourceRule.fileName}',
           'class-regular.svg ${SourceRule.reservedWord}',
+          'pin-thin.svg ${SourceRule.missingWeight}',
           'pin-light.svg ${SourceRule.missingWeight}',
+          'pin-bold.svg ${SourceRule.missingWeight}',
           'pin-fill.svg ${SourceRule.missingWeight}',
+          'pin-duotone.svg ${SourceRule.missingWeight}',
           'bell-light.svg ${SourceRule.multipleColors}',
-          '4k-regular.svg ${SourceRule.letterFirst}',
-          '4k-light.svg ${SourceRule.letterFirst}',
-          '4k-fill.svg ${SourceRule.letterFirst}',
+          for (final weight in Weight.values)
+            '4k-${weight.name}.svg ${SourceRule.letterFirst}',
           'pin-regular.svg ${SourceRule.frameSize}',
         ]),
       );
@@ -301,6 +428,9 @@ void main() {
       final problems = checkSources(
         files,
         (name) => File.fromUri(folder.uri.resolve(name)).readAsStringSync(),
+        frontOnly: readMirror(
+          File.fromUri(folder.uri.resolve('../front_only.txt')),
+        ),
       );
 
       expect(files.length, greaterThan(_minimumSourceFiles));

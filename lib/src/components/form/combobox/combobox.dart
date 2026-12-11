@@ -26,7 +26,7 @@ import 'package:flutter_stratum_ui/src/components/form/common/text_selection_han
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The least height the popup is given, where the field has little room.
@@ -1417,7 +1417,7 @@ class _OptionRow extends StatelessWidget {
               if (isPicked)
                 ExcludeSemantics(
                   child: Icon(
-                    StratumIcons.check,
+                    PhosphorIconsRegular.check,
                     size: metrics.checkSize,
                     color: theme.color.icon.defaults.primary,
                   ),

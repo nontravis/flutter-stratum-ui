@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scro
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -389,7 +389,7 @@ Widget _cuisineTile(BuildContext context, _Cuisine cuisine) => StratumInkWell(
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: context.theme.space.sm,
       children: [
-        const Icon(StratumIcons.forkKnife),
+        const Icon(PhosphorIconsRegular.forkKnife),
         Text(cuisine.name.of(context), style: _titleStyle),
         Text(cuisine.shops.of(context)),
       ],

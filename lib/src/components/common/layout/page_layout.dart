@@ -32,7 +32,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_scope.dart';
@@ -1263,7 +1263,7 @@ class _PageLayoutState extends State<PageLayout>
                     semantics: SemanticsProperties(
                       label: builtInLabelsOf(context).closeButtonLabel,
                     ),
-                    child: const Icon(StratumIcons.x),
+                    child: const Icon(PhosphorIconsRegular.x),
                   )
                 : const SizedBox.shrink(),
           ),

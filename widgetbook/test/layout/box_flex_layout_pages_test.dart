@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
@@ -581,7 +581,7 @@ void main() {
     );
 
     expect(find.text('จำนวน 1'), findsOneWidget);
-    await tester.tap(find.byIcon(StratumIcons.plus));
+    await tester.tap(find.byIcon(PhosphorIconsRegular.plus));
     await tester.pump();
     expect(find.text('จำนวน 2'), findsOneWidget);
 
@@ -633,7 +633,7 @@ void main() {
         of: find.text('ไม่ใส่ถั่ว'),
         matching: find.byType(StratumInkWell),
       ),
-      matching: find.byIcon(StratumIcons.check),
+      matching: find.byIcon(PhosphorIconsRegular.check),
     );
     expect(check, findsNothing);
 
@@ -641,7 +641,7 @@ void main() {
     await tester.pump();
 
     expect(check, findsOneWidget);
-    expect(find.byIcon(StratumIcons.check), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.check), findsOneWidget);
     expect(
       tester.getSemantics(find.text('ไม่ใส่ถั่ว')),
       isSemantics(isSelected: true, hasSelectedState: true),

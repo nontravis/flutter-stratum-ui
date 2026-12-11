@@ -18,7 +18,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -73,7 +73,7 @@ Finder get _wideButton => find.byType(StratumButton);
 Finder get _arrow => find.byWidgetPredicate(
   (widget) =>
       widget is Icon &&
-      widget.icon?.codePoint == StratumIcons.arrowBack.codePoint,
+      widget.icon?.codePoint == PhosphorIconsRegular.arrowBack.codePoint,
 );
 
 /// The widget that takes the pointer and the keys in each layout.
@@ -312,14 +312,14 @@ void main() {
       }
     }
 
-    testWidgets('the arrow glyph is the StratumIcons arrow back glyph', (
+    testWidgets('the arrow glyph is the Phosphor regular arrow back glyph', (
       tester,
     ) async {
       _view(tester, WindowSize.mobile);
       await tester.pumpWidget(themedHost(_widget()));
       final icon = tester.widget<Icon>(_arrow).icon!;
-      expect(icon.fontFamily, StratumIcons.arrowBack.fontFamily);
-      expect(icon.fontPackage, StratumIcons.arrowBack.fontPackage);
+      expect(icon.fontFamily, PhosphorIconsRegular.arrowBack.fontFamily);
+      expect(icon.fontPackage, PhosphorIconsRegular.arrowBack.fontPackage);
     });
 
     for (final side in [28.0, 52.0]) {

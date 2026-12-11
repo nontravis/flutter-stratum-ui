@@ -108,7 +108,7 @@ class StratumVerticalButton extends StratumStatefulWidget {
          'the built-in loading label.',
        );
 
-  /// The glyph above the label, a `StratumIcons` member; while [loading] the
+  /// The glyph above the label, a Phosphor glyph; while [loading] the
   /// busy mark takes its place.
   final IconData icon;
 

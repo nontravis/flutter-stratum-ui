@@ -26,7 +26,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -66,8 +66,8 @@ Finder _truncatedLabel(String label) => find.descendant(
   ),
 );
 Finder get _caret => find.byType(StratumCaret);
-Finder get _leading => find.byIcon(StratumIcons.check);
-Finder get _trailing => find.byIcon(StratumIcons.arrowRight);
+Finder get _leading => find.byIcon(PhosphorIconsRegular.check);
+Finder get _trailing => find.byIcon(PhosphorIconsRegular.arrowRight);
 Finder get _badge => find.byType(StratumBadge);
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 
@@ -910,7 +910,7 @@ void main() {
             themedHost(
               _widget(
                 style: style,
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customStyle: const StratumSplitButtonCustomStyle(
                   foreground: accessible,
                 ),
@@ -990,7 +990,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _widget(
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customStyle: const StratumSplitButtonCustomStyle(height: 64),
               ),
             ),
@@ -1001,7 +1001,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _widget(
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customStyle: const StratumSplitButtonCustomStyle(iconSide: 12),
               ),
             ),
@@ -1012,7 +1012,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _widget(
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customStyle: const StratumSplitButtonCustomStyle(
                   background: Color(0xFF123456),
                   foreground: Color(0xFF654321),
@@ -1061,7 +1061,7 @@ void main() {
             child: Center(
               child: _widget(
                 style: StratumButtonStyle.destructive,
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
               ),
             ),
           ),
@@ -1085,7 +1085,7 @@ void main() {
                 _widget(
                   style: style,
                   size: size,
-                  leadingIcon: StratumIcons.check,
+                  leadingIcon: PhosphorIconsRegular.check,
                 ),
               ),
             );
@@ -1263,7 +1263,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _widget(
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               metrics: StratumSplitButtonMetrics.of(WidgetSize.medium)
                   .copyWith(iconSide: 30, height: 60, caretSide: 30),
             ),
@@ -1275,7 +1275,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _widget(
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               metrics: StratumSplitButtonMetrics.of(WidgetSize.medium)
                   .copyWith(iconSide: 30),
               customStyle: const StratumSplitButtonCustomStyle(iconSide: 14),
@@ -1754,7 +1754,7 @@ void main() {
               child: _widget(
                 label: 'Save',
                 size: WidgetSize.small,
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
               ),
             ),
           ),
@@ -1810,8 +1810,8 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _widget(
-              leadingIcon: StratumIcons.check,
-              trailingIcon: StratumIcons.arrowRight,
+              leadingIcon: PhosphorIconsRegular.check,
+              trailingIcon: PhosphorIconsRegular.arrowRight,
             ),
           ),
         );
@@ -1899,8 +1899,8 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           _widget(
-            leadingIcon: StratumIcons.check,
-            trailingIcon: StratumIcons.arrowRight,
+            leadingIcon: PhosphorIconsRegular.check,
+            trailingIcon: PhosphorIconsRegular.arrowRight,
             badgeText: '12',
           ),
         ),
@@ -2668,7 +2668,7 @@ void main() {
                 _widget(
                   label: 'Save',
                   size: WidgetSize.small,
-                  leadingIcon: StratumIcons.check,
+                  leadingIcon: PhosphorIconsRegular.check,
                   badgeText: '12',
                   customWidth: 20,
                 ),
@@ -2699,8 +2699,8 @@ void main() {
                 width: 700,
                 child: _widget(
                   size: WidgetSize.large,
-                  leadingIcon: StratumIcons.check,
-                  trailingIcon: StratumIcons.arrowRight,
+                  leadingIcon: PhosphorIconsRegular.check,
+                  trailingIcon: PhosphorIconsRegular.arrowRight,
                   badgeText: '12',
                 ),
               ),
@@ -2720,8 +2720,8 @@ void main() {
 
   group('StratumSplitButton busy and progress', () {
     Widget full({bool loading = false, double? progress}) => _widget(
-      leadingIcon: StratumIcons.check,
-      trailingIcon: StratumIcons.arrowRight,
+      leadingIcon: PhosphorIconsRegular.check,
+      trailingIcon: PhosphorIconsRegular.arrowRight,
       badgeText: '12',
       loading: loading,
       progress: progress,
@@ -2998,7 +2998,7 @@ void main() {
               child: _widget(
                 label: 'Save',
                 size: WidgetSize.small,
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customWidth: 20,
                 onPressed: () => presses++,
               ),
@@ -3089,7 +3089,7 @@ void main() {
           themedHost(
             _widget(
               size: WidgetSize.huge,
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               customHeight: 44,
             ),
           ),
@@ -3114,7 +3114,7 @@ void main() {
           themedHost(
             _widget(
               size: WidgetSize.small,
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               customHeight: 80,
             ),
           ),

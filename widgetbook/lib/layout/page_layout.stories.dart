@@ -17,7 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -609,7 +609,7 @@ Widget _chatScene(BuildContext context) => _pageScene(
         gap: context.theme.space.sm,
         style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
         children: [
-          const Icon(StratumIcons.chat),
+          const Icon(PhosphorIconsRegular.chat),
           Flexible(child: Text(_chatName.of(context))),
         ],
       ),
@@ -645,7 +645,7 @@ Widget _bankScene(BuildContext context) => _pageScene(
         gap: context.theme.space.sm,
         style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
         children: [
-          const Icon(StratumIcons.wallet),
+          const Icon(PhosphorIconsRegular.wallet),
           Flexible(child: Text(_bankGreeting.of(context))),
         ],
       ),

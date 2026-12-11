@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_page_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -324,25 +324,25 @@ class FileMark extends StratumStatelessWidget {
   /// The glyph on the large kind tile; a bare glyph and the small tile use
   /// [_glyphOf].
   static IconData _tileGlyphOf(StratumFileKind? kind) => switch (kind) {
-    StratumFileKind.bitmap => StratumIcons.imageSquare,
-    StratumFileKind.vector => StratumIcons.bezierCurve,
-    StratumFileKind.video => StratumIcons.filmStrip,
-    StratumFileKind.docs => StratumIcons.textAlignLeft,
-    StratumFileKind.spreadsheet => StratumIcons.table,
-    StratumFileKind.music => StratumIcons.musicNotes,
-    StratumFileKind.code => StratumIcons.code,
-    StratumFileKind.other => StratumIcons.gear,
-    null => StratumIcons.file,
+    StratumFileKind.bitmap => PhosphorIconsRegular.imageSquare,
+    StratumFileKind.vector => PhosphorIconsRegular.bezierCurve,
+    StratumFileKind.video => PhosphorIconsRegular.filmStrip,
+    StratumFileKind.docs => PhosphorIconsRegular.textAlignLeft,
+    StratumFileKind.spreadsheet => PhosphorIconsRegular.table,
+    StratumFileKind.music => PhosphorIconsRegular.musicNotes,
+    StratumFileKind.code => PhosphorIconsRegular.code,
+    StratumFileKind.other => PhosphorIconsRegular.gear,
+    null => PhosphorIconsRegular.file,
   };
 
   static IconData _glyphOf(StratumFileKind? kind) => switch (kind) {
-    StratumFileKind.bitmap => StratumIcons.fileImage,
-    StratumFileKind.vector => StratumIcons.fileSvg,
-    StratumFileKind.video => StratumIcons.fileVideo,
-    StratumFileKind.docs => StratumIcons.fileText,
-    StratumFileKind.spreadsheet => StratumIcons.fileCsv,
-    StratumFileKind.music => StratumIcons.fileAudio,
-    StratumFileKind.code => StratumIcons.fileCode,
-    StratumFileKind.other || null => StratumIcons.file,
+    StratumFileKind.bitmap => PhosphorIconsRegular.fileImage,
+    StratumFileKind.vector => PhosphorIconsRegular.fileSvg,
+    StratumFileKind.video => PhosphorIconsRegular.fileVideo,
+    StratumFileKind.docs => PhosphorIconsRegular.fileText,
+    StratumFileKind.spreadsheet => PhosphorIconsRegular.fileCsv,
+    StratumFileKind.music => PhosphorIconsRegular.fileAudio,
+    StratumFileKind.code => PhosphorIconsRegular.fileCode,
+    StratumFileKind.other || null => PhosphorIconsRegular.file,
   };
 }

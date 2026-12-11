@@ -6,7 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -220,7 +220,7 @@ Widget _field({
     value: value?.of(context) ?? current,
     onSelected: onSelected,
     onCleared: clear ? onCleared : null,
-    icon: icon ? const Icon(StratumIcons.mapPin) : null,
+    icon: icon ? const Icon(PhosphorIconsRegular.mapPin) : null,
     size: size,
     placeholder: _placeholderText.of(context),
     label: label?.of(context),

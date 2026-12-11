@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox_card
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -35,7 +35,7 @@ Widget _example(BuildContext context) => StratumCheckboxCard(
   value: true,
   label: 'Priority support',
   helperText: 'Replies within one hour',
-  icon: const Icon(StratumIcons.headset),
+  icon: const Icon(PhosphorIconsRegular.headset),
   onChanged: (value) {},
 );
 
@@ -221,7 +221,7 @@ Widget _card(BuildContext context) => _Live(
       value: value,
       label: _supportLabel.of(context),
       helperText: _supportHelper.of(context),
-      icon: const Icon(StratumIcons.headset),
+      icon: const Icon(PhosphorIconsRegular.headset),
       onChanged: set,
     ),
   ),
@@ -383,7 +383,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                       value: value,
                       label: _supportLabel.of(context),
                       helperText: _supportHelper.of(context),
-                      icon: const Icon(StratumIcons.headset),
+                      icon: const Icon(PhosphorIconsRegular.headset),
                       style: style,
                       size: size,
                       state: variant.state,
@@ -408,7 +408,9 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                   label: _supportLabel.of(context),
                   helperText: lines.helper ? _supportHelper.of(context) : null,
                   errorText: lines.error ? _supportError.of(context) : null,
-                  icon: lines.icon ? const Icon(StratumIcons.headset) : null,
+                  icon: lines.icon
+                      ? const Icon(PhosphorIconsRegular.headset)
+                      : null,
                   showSplit: lines.split,
                   style: style,
                   onChanged: (_) {},
@@ -541,7 +543,7 @@ Widget _plansScene(BuildContext context) => _Live(
         value: support,
         label: _supportLabel.of(context),
         helperText: _supportHelper.of(context),
-        icon: const Icon(StratumIcons.headset),
+        icon: const Icon(PhosphorIconsRegular.headset),
         onChanged: setSupport,
       ),
       _Live(
@@ -550,7 +552,7 @@ Widget _plansScene(BuildContext context) => _Live(
           value: storage,
           label: _storageLabel.of(context),
           helperText: _storageHelper.of(context),
-          icon: const Icon(StratumIcons.database),
+          icon: const Icon(PhosphorIconsRegular.database),
           onChanged: setStorage,
         ),
       ),
@@ -560,7 +562,7 @@ Widget _plansScene(BuildContext context) => _Live(
           value: seats,
           label: _seatsLabel.of(context),
           helperText: _seatsHelper.of(context),
-          icon: const Icon(StratumIcons.users),
+          icon: const Icon(PhosphorIconsRegular.users),
           onChanged: setSeats,
         ),
       ),
@@ -580,7 +582,7 @@ Widget _bookingScene(BuildContext context) => ColumnLayout(
         value: bag,
         label: _bagLabel.of(context),
         helperText: _bagHelper.of(context),
-        icon: const Icon(StratumIcons.package),
+        icon: const Icon(PhosphorIconsRegular.package),
         onChanged: setBag,
       ),
     ),
@@ -588,7 +590,7 @@ Widget _bookingScene(BuildContext context) => ColumnLayout(
       value: false,
       label: _loungeLabel.of(context),
       helperText: _loungeFull.of(context),
-      icon: const Icon(StratumIcons.sparkle),
+      icon: const Icon(PhosphorIconsRegular.sparkle),
       disabled: true,
       onChanged: (_) {},
     ),
@@ -605,13 +607,13 @@ Widget _onboardingScene(BuildContext context) => ColumnLayout(
       value: false,
       label: _travelLabel.of(context),
       errorText: _interestError.of(context),
-      icon: const Icon(StratumIcons.airplane),
+      icon: const Icon(PhosphorIconsRegular.airplane),
       onChanged: (_) {},
     ),
     StratumCheckboxCard(
       value: false,
       label: _foodLabel.of(context),
-      icon: const Icon(StratumIcons.storefront),
+      icon: const Icon(PhosphorIconsRegular.storefront),
       feedbackState: FeedbackState.negative,
       onChanged: (_) {},
     ),

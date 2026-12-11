@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/stepper/stepper.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/form/stepper.stories.dart';
@@ -124,7 +124,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(StratumStepper),
-        matching: find.byIcon(StratumIcons.plus),
+        matching: find.byIcon(PhosphorIconsRegular.plus),
       ),
     );
     await tester.pump();
@@ -145,7 +145,7 @@ void main() {
 
     final trash = find.descendant(
       of: find.byType(StratumStepper),
-      matching: find.byIcon(StratumIcons.trash),
+      matching: find.byIcon(PhosphorIconsRegular.trash),
     );
     expect(trash, findsOneWidget);
     await tester.tap(trash);

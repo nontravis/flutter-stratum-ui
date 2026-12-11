@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -165,7 +165,7 @@ class _StratumModalCloseButtonState extends State<StratumModalCloseButton> {
   /// The glyph or the hint, `glyphSide` square, in [foreground].
   Widget _content(BuildContext context, Color foreground, double glyphSide) {
     if (!_showsHint) {
-      return Icon(StratumIcons.x, size: glyphSide, color: foreground);
+      return Icon(PhosphorIconsRegular.x, size: glyphSide, color: foreground);
     }
     final text = widget.escLabel ?? builtInLabelsOf(context).escHintLabel;
     return ExcludeSemantics(

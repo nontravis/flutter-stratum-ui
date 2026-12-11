@@ -10,7 +10,6 @@ import 'artwork_mask.dart';
 import 'artwork_rules.dart';
 import 'emit.dart';
 import 'names.dart';
-import 'source_rules.dart';
 
 /// One artwork file ready to emit.
 final class ArtworkEntry {
@@ -90,7 +89,7 @@ String emitArtworkCatalog({
     if (!rectangleNames.contains(entry.name)) {
       throw StateError('No rectangle flag for ${entry.name}.');
     }
-    final member = dartName(entry.name, Weight.regular);
+    final member = dartName(entry.name);
     _writeCatalogEntry(
       out,
       'FlagCatalogEntry',
@@ -116,7 +115,7 @@ String emitArtworkCatalog({
       constants: {
         'logo':
             '${artworkClassName(ArtworkSet.bank)}.'
-            '${dartName(entry.name, Weight.regular)}',
+            '${dartName(entry.name)}',
       },
     );
   }
@@ -132,7 +131,7 @@ void _writeCatalogEntry(
 }) {
   out
     ..writeln('  $className(')
-    ..writeln("    dartName: '${dartName(entry.name, Weight.regular)}',")
+    ..writeln("    dartName: '${dartName(entry.name)}',")
     ..writeln('    code: ${entry.code == null ? 'null' : "'${entry.code}'"},');
   for (final MapEntry(:key, :value) in constants.entries) {
     out.writeln('    $key: $value,');
@@ -168,7 +167,7 @@ String emitArtworkSet({
     out
       ..writeln('  /// ${_docLine(entry)}')
       ..writeln(
-        '  static const StratumArtwork ${dartName(entry.name, Weight.regular)}'
+        '  static const StratumArtwork ${dartName(entry.name)}'
         ' = StratumArtwork(',
       )
       ..writeln("    name: '${entry.name}',");
@@ -211,7 +210,7 @@ void _writeLookup(
     final code = entry.code;
     if (code == null) continue;
     final key = isFlag ? _asciiUpper(code) : code;
-    out.writeln("    '$key': ${dartName(entry.name, Weight.regular)},");
+    out.writeln("    '$key': ${dartName(entry.name)},");
   }
   out
     ..writeln('  };')
@@ -247,7 +246,7 @@ void _writeList(StringBuffer out, ArtworkSet set, List<ArtworkEntry> entries) {
     ..writeln('  static const List<StratumArtwork> all = [');
   for (final entry in entries) {
     if (set == ArtworkSet.bank && entry.name == _fallbackName) continue;
-    out.writeln('    ${dartName(entry.name, Weight.regular)},');
+    out.writeln('    ${dartName(entry.name)},');
   }
   out.writeln('  ];');
 }

@@ -18,7 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -329,7 +329,7 @@ Future<TestGesture> _pointAtClose(
   final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
   await gesture.addPointer(location: Offset.zero);
   addTearDown(gesture.removePointer);
-  final center = tester.getCenter(find.byIcon(StratumIcons.x));
+  final center = tester.getCenter(find.byIcon(PhosphorIconsRegular.x));
   await gesture.moveTo(center);
   if (press) await gesture.down(center);
   await tester.pumpAndSettle();
@@ -337,7 +337,7 @@ Future<TestGesture> _pointAtClose(
 }
 
 Color _closeGlyph(WidgetTester tester) =>
-    tester.widget<Icon>(find.byIcon(StratumIcons.x)).color!;
+    tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color!;
 
 /// The color of the ring the `StratumInkWell` of [part] paints.
 Color _ringOf(WidgetTester tester, Finder part) {
@@ -912,12 +912,15 @@ void main() {
 
     testWidgets('the close button draws the Figma X glyph', (tester) async {
       await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
-      expect(find.byIcon(StratumIcons.x), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
     });
 
     testWidgets('the close button draws its glyph at 20 px', (tester) async {
       await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
-      expect(tester.getSize(find.byIcon(StratumIcons.x)), const Size(20, 20));
+      expect(
+        tester.getSize(find.byIcon(PhosphorIconsRegular.x)),
+        const Size(20, 20),
+      );
     });
 
     testWidgets(
@@ -931,7 +934,10 @@ void main() {
             ),
           ),
         );
-        expect(tester.getSize(find.byIcon(StratumIcons.x)), const Size(20, 20));
+        expect(
+          tester.getSize(find.byIcon(PhosphorIconsRegular.x)),
+          const Size(20, 20),
+        );
       },
     );
 
@@ -949,7 +955,7 @@ void main() {
           _closeFills(tester).map((fill) => fill.size),
           contains(const Size(36, 36)),
         );
-        final center = tester.getCenter(find.byIcon(StratumIcons.x));
+        final center = tester.getCenter(find.byIcon(PhosphorIconsRegular.x));
         await tester.tapAt(center - const Offset(22, 0));
         expect(closed, 1);
       },
@@ -968,13 +974,13 @@ void main() {
               _modal(type: type, onClose: _noop, showClose: showClose),
             ),
           );
-          expect(find.byIcon(StratumIcons.x), findsNothing);
+          expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
           expect(find.bySemanticsLabel('Close'), findsNothing);
         }
         await _pumpApp(tester, _Opener(type: type));
         await _open(tester);
         expect(find.byType(ModalLayout), findsOneWidget);
-        expect(find.byIcon(StratumIcons.x), findsNothing);
+        expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
         expect(find.bySemanticsLabel('Close'), findsNothing);
         handle.dispose();
       });
@@ -1000,7 +1006,7 @@ void main() {
         final box = tester.getRect(_closeFace);
         expect(box.size, const Size(36, 36), reason: direction.name);
         expect(
-          tester.getRect(find.byIcon(StratumIcons.x)),
+          tester.getRect(find.byIcon(PhosphorIconsRegular.x)),
           box.deflate(8),
           reason: direction.name,
         );
@@ -1023,7 +1029,7 @@ void main() {
       expect(_closeGlyph(tester), isSameColorAs(icon.tertiary));
       final gesture = await _pointAtClose(tester);
       expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
-      await gesture.down(tester.getCenter(find.byIcon(StratumIcons.x)));
+      await gesture.down(tester.getCenter(find.byIcon(PhosphorIconsRegular.x)));
       await tester.pumpAndSettle();
       expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
       await gesture.up();
@@ -1041,7 +1047,7 @@ void main() {
       var fills = _closeFills(tester);
       expect(fills, hasLength(1));
       expect(fills.single.color, isSameColorAs(state.hoverLight));
-      await gesture.down(tester.getCenter(find.byIcon(StratumIcons.x)));
+      await gesture.down(tester.getCenter(find.byIcon(PhosphorIconsRegular.x)));
       await tester.pumpAndSettle();
       fills = _closeFills(tester);
       expect(fills, hasLength(1));
@@ -1085,7 +1091,9 @@ void main() {
         expect(fill.size, const Size(36, 36));
         expect(fill.radius, 10);
         if (pressed == 0) {
-          await gesture.down(tester.getCenter(find.byIcon(StratumIcons.x)));
+          await gesture.down(
+            tester.getCenter(find.byIcon(PhosphorIconsRegular.x)),
+          );
           await tester.pumpAndSettle();
         }
       }
@@ -1165,7 +1173,7 @@ void main() {
         await tester.pumpWidget(
           _keyboardHost(_modal(type: type, body: _button('Body'))),
         );
-        expect(find.byIcon(StratumIcons.x), findsNothing);
+        expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
         expect(find.bySemanticsLabel('Close'), findsNothing);
         expect(find.bySemanticsLabel('Dismiss'), findsNothing);
         expect(_pill, findsOneWidget);
@@ -1187,7 +1195,7 @@ void main() {
           _modal(type: ModalLayoutType.bottomSheet, onClose: () => closed++),
         ),
       );
-      expect(find.byIcon(StratumIcons.x), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
       expect(find.bySemanticsLabel('Close'), findsNothing);
       await _tapHandle(tester);
       await tester.pump();
@@ -1444,7 +1452,7 @@ void main() {
         ),
       );
       final card = tester.getRect(find.byType(ModalLayout));
-      final glyph = tester.getCenter(find.byIcon(StratumIcons.x));
+      final glyph = tester.getCenter(find.byIcon(PhosphorIconsRegular.x));
       expect(card.height, greaterThanOrEqualTo(54));
       expect(glyph.dy + 24, lessThanOrEqualTo(card.bottom));
       await tester.tapAt(glyph + const Offset(0, 23));

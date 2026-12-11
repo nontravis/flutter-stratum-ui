@@ -25,7 +25,7 @@ import 'package:flutter_stratum_ui/src/components/display/step/steps_scope.dart'
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -476,8 +476,8 @@ class _StratumStepState extends State<StratumStep> {
           ? _iconMark(metrics, look)
           : _sign(
               feedback.isWarning
-                  ? StratumIcons.warningCircleFill
-                  : StratumIcons.xCircleFill,
+                  ? PhosphorIconsFill.warningCircle
+                  : PhosphorIconsFill.xCircle,
               look.ink,
               size: _signSize(style),
             );
@@ -485,7 +485,7 @@ class _StratumStepState extends State<StratumStep> {
     final keepsIcon = style == StratumStepStyle.icon;
     if (widget.status == StratumStepStatus.completed && !keepsIcon) {
       return _sign(
-        StratumIcons.checkCircleFill,
+        PhosphorIconsFill.checkCircle,
         look.ink,
         size: _signSize(style),
       );
@@ -542,7 +542,7 @@ class _StratumStepState extends State<StratumStep> {
               borderRadius: BorderRadius.circular(theme.radius.full),
             ),
             child: Icon(
-              StratumIcons.checkCircleFill,
+              PhosphorIconsFill.checkCircle,
               size: checkSize,
               color: ink,
             ),
@@ -559,7 +559,7 @@ class _StratumStepState extends State<StratumStep> {
             color: look.ink,
             size: math.min(metrics.markSide, _iconSide),
           ),
-          child: widget.icon ?? const Icon(StratumIcons.chatCircleText),
+          child: widget.icon ?? const Icon(PhosphorIconsRegular.chatCircleText),
         ),
       );
 

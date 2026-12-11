@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/grid_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_duotone_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/icons.stories.dart';
 import 'package:stratum_ui_widgetbook/display/icons_catalog.g.dart';
+import 'package:stratum_ui_widgetbook/display/icons_catalog_entry.dart';
 import 'package:stratum_ui_widgetbook/display/icons_knobs.dart';
 import 'package:stratum_ui_widgetbook/display/icons_page.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
@@ -150,8 +152,8 @@ void main() {
     final usage = blocks.whereType<UsageDocBlock>().single.docs.usage;
 
     expect(usage.map((example) => example.code), [
-      'Icon(StratumIcons.addressBook)',
-      'Icon(StratumIcons.addressBookFill)',
+      'Icon(PhosphorIconsRegular.addressBook)',
+      'Icon(PhosphorIconsFill.addressBook)',
     ]);
   });
 
@@ -204,6 +206,22 @@ void main() {
     expect(find.byKey(const ValueKey('icons.tile.addressBook')), findsOne);
     expect(find.byKey(const ValueKey('icons.tile.airplane')), findsNothing);
   });
+
+  for (final (word, dartName) in [
+    ('taka', 'currencyBdt'),
+    ('lira', 'currencyTry'),
+  ]) {
+    testWidgets('a typed keyword of a newly added currency set, "$word", '
+        'keeps that set', (tester) async {
+      await openStory<IconsPage>(tester, _story, catalog: _catalog);
+
+      await tester.enterText(_filterField(), word);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ValueKey('icons.tile.$dartName')), findsOneWidget);
+      expect(find.byKey(const ValueKey('icons.tile.airplane')), findsNothing);
+    });
+  }
 
   testWidgets('clearing the filter lists every glyph set again', (
     tester,
@@ -335,40 +353,79 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the fill weight knob draws every tile in its fill glyph', (
-    tester,
-  ) async {
+  for (final (knob, pick) in <(String, IconData Function(IconsCatalogEntry))>[
+    ('thin', (entry) => entry.thin),
+    ('light', (entry) => entry.light),
+    ('bold', (entry) => entry.bold),
+    ('fill', (entry) => entry.fill),
+  ]) {
+    testWidgets('the $knob weight knob draws each tile in its own $knob glyph', (
+      tester,
+    ) async {
+      await openStory<IconsPage>(
+        tester,
+        _story,
+        knobs: {'weight': knob},
+        catalog: _catalog,
+      );
+
+      for (final name in ['acorn', 'addressBook']) {
+        final entry = iconsCatalog.firstWhere((e) => e.dartName == name);
+        final icon = tester.widget<Icon>(
+          find.descendant(of: _tile(name), matching: find.byType(Icon)),
+        );
+        expect(icon.icon, pick(entry));
+      }
+    });
+  }
+
+  testWidgets('the duotone weight knob draws every tile through '
+      'StratumDuotoneIcon with its defaults', (tester) async {
     await openStory<IconsPage>(
       tester,
       _story,
-      knobs: {'weight': 'fill'},
+      knobs: {'weight': 'duotone'},
       catalog: _catalog,
     );
 
-    final glyphs = _gridGlyphs(tester);
-    expect(glyphs, isNotEmpty);
-    expect(
-      glyphs.map((icon) => icon.icon),
-      everyElement(isIn([for (final entry in iconsCatalog) entry.fill])),
+    final tiles = find.descendant(
+      of: find.byType(GridViewLayout),
+      matching: find.byType(StratumDuotoneIcon),
     );
+    final duotones = tester.widgetList<StratumDuotoneIcon>(tiles).toList();
+    expect(duotones, isNotEmpty);
+    expect(
+      duotones.map((icon) => icon.icon),
+      everyElement(isIn([for (final entry in iconsCatalog) entry.duotone])),
+    );
+    for (final icon in duotones) {
+      expect(icon.size, isNull);
+      expect(icon.color, isNull);
+      expect(icon.secondaryColor, isNull);
+      expect(icon.secondaryOpacity, 0.2);
+      expect(icon.semanticLabel, isNull);
+    }
   });
 
-  testWidgets('the light weight knob draws every tile in its light glyph', (
-    tester,
-  ) async {
+  testWidgets('the duotone weight knob with a size and a color knob draws '
+      'both layers at that size and color', (tester) async {
     await openStory<IconsPage>(
       tester,
       _story,
-      knobs: {'weight': 'light'},
+      knobs: {'weight': 'duotone', 'size': '48', 'color': 'icon.color.brand'},
       catalog: _catalog,
     );
 
-    final glyphs = _gridGlyphs(tester);
-    expect(glyphs, isNotEmpty);
-    expect(
-      glyphs.map((icon) => icon.icon),
-      everyElement(isIn([for (final entry in iconsCatalog) entry.light])),
+    final brand = tester
+        .element(find.byType(IconsPage))
+        .theme
+        .color
+        .byName['icon.color.brand'];
+    final first = tester.widget<StratumDuotoneIcon>(
+      find.byType(StratumDuotoneIcon).first,
     );
+    expect(first.size, 48);
+    expect(first.color, brand);
   });
 
   testWidgets('the weight knob left unset draws every tile regular', (
@@ -526,7 +583,7 @@ void main() {
     await tester.tap(_tile('addressBook'));
     await tester.pump();
 
-    expect(copied, ['StratumIcons.addressBook']);
+    expect(copied, ['PhosphorIconsRegular.addressBook']);
   });
 
   testWidgets('a second tile tapped leaves the clipboard holding the second '
@@ -539,14 +596,20 @@ void main() {
     await tester.tap(_tile('airplane'));
     await tester.pump();
 
-    expect(copied, ['StratumIcons.addressBook', 'StratumIcons.airplane']);
+    expect(copied, [
+      'PhosphorIconsRegular.addressBook',
+      'PhosphorIconsRegular.airplane',
+    ]);
   });
 
   for (final (knob, name) in [
-    ('light', 'StratumIcons.addressBookLight'),
-    ('fill', 'StratumIcons.addressBookFill'),
+    ('thin', 'PhosphorIconsThin.addressBook'),
+    ('light', 'PhosphorIconsLight.addressBook'),
+    ('bold', 'PhosphorIconsBold.addressBook'),
+    ('fill', 'PhosphorIconsFill.addressBook'),
+    ('duotone', 'PhosphorIconsDuotone.addressBook'),
   ]) {
-    testWidgets('the $knob weight knob puts its suffix in the copied name', (
+    testWidgets('the $knob weight knob puts its holder in the copied name', (
       tester,
     ) async {
       final copied = _recordClipboard(tester);
@@ -578,7 +641,48 @@ void main() {
     await tester.tap(_tile('addressBook'));
     await tester.pump();
 
-    expect(copied, ['StratumIcons.addressBookFill']);
+    expect(copied, ['PhosphorIconsFill.addressBook']);
+  });
+
+  testWidgets('the duotone weight confirmation shows and announces the name '
+      'alone', (tester) async {
+    _recordClipboard(tester);
+    final announced = _recordAnnouncements(tester);
+    await openStory<IconsPage>(
+      tester,
+      _story,
+      knobs: {'weight': 'duotone'},
+      catalog: _catalog,
+    );
+
+    await tester.tap(_tile('addressBook'));
+    await tester.pump();
+
+    expect(
+      find.text('Copied PhosphorIconsDuotone.addressBook'),
+      findsOneWidget,
+    );
+    expect(announced, ['Copied PhosphorIconsDuotone.addressBook']);
+  });
+
+  testWidgets('the duotone weight keyboard copy holds the name alone', (
+    tester,
+  ) async {
+    final copied = _recordClipboard(tester);
+    await openStory<IconsPage>(
+      tester,
+      _story,
+      knobs: {'weight': 'duotone'},
+      catalog: _catalog,
+    );
+    await tester.tap(_filterField());
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+
+    expect(copied, ['PhosphorIconsDuotone.acorn']);
   });
 
   testWidgets('keyboard and focus: Tab reaches the tiles in grid order, and '
@@ -595,11 +699,11 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump();
 
-    expect(iconsCatalog.first.dartName, 'addressBook');
-    expect(iconsCatalog[1].dartName, 'airTrafficControl');
+    expect(iconsCatalog.first.dartName, 'acorn');
+    expect(iconsCatalog[1].dartName, 'addressBook');
     expect(copied, [
-      'StratumIcons.addressBook',
-      'StratumIcons.airTrafficControl',
+      'PhosphorIconsRegular.acorn',
+      'PhosphorIconsRegular.addressBook',
     ]);
   });
 
@@ -618,11 +722,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
 
-    expect(ring('addressBook'), paints..something(_paintsVisibleRing));
-    expect(
-      ring('airTrafficControl'),
-      isNot(paints..something(_paintsVisibleRing)),
-    );
+    expect(ring('acorn'), paints..something(_paintsVisibleRing));
+    expect(ring('addressBook'), isNot(paints..something(_paintsVisibleRing)));
   });
 
   testWidgets('a tap shows and announces the copied name', (tester) async {
@@ -634,8 +735,11 @@ void main() {
     await tester.tap(_tile('addressBook'));
     await tester.pump();
 
-    expect(find.text('Copied StratumIcons.addressBook'), findsOneWidget);
-    expect(announced, ['Copied StratumIcons.addressBook']);
+    expect(
+      find.text('Copied PhosphorIconsRegular.addressBook'),
+      findsOneWidget,
+    );
+    expect(announced, ['Copied PhosphorIconsRegular.addressBook']);
   });
 
   testWidgets('the confirmation leaves the last grid row uncovered', (
@@ -648,7 +752,7 @@ void main() {
     await tester.tap(_tile('addressBook'));
     await tester.pump();
 
-    final confirmation = find.text('Copied StratumIcons.addressBook');
+    final confirmation = find.text('Copied PhosphorIconsRegular.addressBook');
     expect(
       tester.getRect(find.byType(GridViewLayout)).bottom,
       lessThanOrEqualTo(tester.getTopLeft(confirmation).dy),
@@ -718,8 +822,11 @@ void main() {
     await tester.tap(_tile('addressBook'));
     await tester.pump();
 
-    expect(find.text('คัดลอกแล้ว StratumIcons.addressBook'), findsOneWidget);
-    expect(announced, ['คัดลอกแล้ว StratumIcons.addressBook']);
+    expect(
+      find.text('คัดลอกแล้ว PhosphorIconsRegular.addressBook'),
+      findsOneWidget,
+    );
+    expect(announced, ['คัดลอกแล้ว PhosphorIconsRegular.addressBook']);
   });
 
   testWidgets('screen reader: a tile is a button labeled with the name a copy '
@@ -735,7 +842,7 @@ void main() {
 
     final data = tester.getSemantics(_tile('addressBook')).getSemanticsData();
 
-    expect(data.label, 'StratumIcons.addressBookFill');
+    expect(data.label, 'PhosphorIconsFill.addressBook');
     expect(data.flagsCollection.isButton, isTrue);
     expect(data.hasAction(SemanticsAction.tap), isTrue);
     expect(data.hasAction(SemanticsAction.focus), isTrue);
@@ -750,7 +857,10 @@ void main() {
     await _pumpPageAlone(tester);
     await tester.tap(_tile('addressBook'));
     await tester.pump();
-    expect(find.text('Copied StratumIcons.addressBook'), findsOneWidget);
+    expect(
+      find.text('Copied PhosphorIconsRegular.addressBook'),
+      findsOneWidget,
+    );
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -765,7 +875,10 @@ void main() {
     await _pumpPageAlone(tester, themeMode: ThemeMode.dark);
     await tester.tap(_tile('addressBook'));
     await tester.pump();
-    expect(find.text('Copied StratumIcons.addressBook'), findsOneWidget);
+    expect(
+      find.text('Copied PhosphorIconsRegular.addressBook'),
+      findsOneWidget,
+    );
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     semantics.dispose();

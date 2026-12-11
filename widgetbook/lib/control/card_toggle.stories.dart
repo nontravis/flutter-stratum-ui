@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/control/toggle/card_toggle.dar
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -35,7 +35,7 @@ Widget _example(BuildContext context) => StratumCardToggle(
   value: true,
   label: 'Push notifications',
   helperText: 'Alerts on this phone',
-  icon: const Icon(StratumIcons.bell),
+  icon: const Icon(PhosphorIconsRegular.bell),
   onChanged: (value) {},
 );
 
@@ -236,7 +236,7 @@ Widget _card(BuildContext context) => _Live(
       value: value,
       label: _pushLabel.of(context),
       helperText: _pushHelper.of(context),
-      icon: const Icon(StratumIcons.bell),
+      icon: const Icon(PhosphorIconsRegular.bell),
       onChanged: set,
     ),
   ),
@@ -459,7 +459,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                       value: value,
                       label: _pushLabel.of(context),
                       helperText: _pushHelper.of(context),
-                      icon: const Icon(StratumIcons.bell),
+                      icon: const Icon(PhosphorIconsRegular.bell),
                       style: style,
                       size: size,
                       state: variant.state,
@@ -485,7 +485,9 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                   label: _pushLabel.of(context),
                   helperText: lines.helper ? _pushHelper.of(context) : null,
                   errorText: lines.error ? _pushError.of(context) : null,
-                  icon: lines.icon ? const Icon(StratumIcons.bell) : null,
+                  icon: lines.icon
+                      ? const Icon(PhosphorIconsRegular.bell)
+                      : null,
                   showSplit: lines.split,
                   style: style,
                   onChanged: (_) {},
@@ -597,17 +599,17 @@ const _alertKinds = [
       th: 'แจ้งเตือนบนโทรศัพท์เครื่องนี้',
       en: 'Alerts on this phone',
     ),
-    icon: StratumIcons.bell,
+    icon: PhosphorIconsRegular.bell,
   ),
   (
     label: SampleText(th: 'อีเมล', en: 'Email digest'),
     helper: SampleText(th: 'สรุปรายสัปดาห์', en: 'A weekly summary'),
-    icon: StratumIcons.envelope,
+    icon: PhosphorIconsRegular.envelope,
   ),
   (
     label: SampleText(th: 'ข้อความ', en: 'Text messages'),
     helper: SampleText(th: 'รหัสยืนยันเท่านั้น', en: 'Codes only'),
-    icon: StratumIcons.chatCircle,
+    icon: PhosphorIconsRegular.chatCircle,
   ),
 ];
 const _flagLabel = SampleText(th: 'เปิดใช้ฟีเจอร์ใหม่', en: 'New checkout');
@@ -654,7 +656,7 @@ Widget _adminScene(BuildContext context) => ColumnLayout(
       value: true,
       label: _flagLabel.of(context),
       helperText: _flagHelper.of(context),
-      icon: const Icon(StratumIcons.sparkle),
+      icon: const Icon(PhosphorIconsRegular.sparkle),
       loading: true,
       onChanged: (_) {},
     ),
@@ -662,7 +664,7 @@ Widget _adminScene(BuildContext context) => ColumnLayout(
       value: false,
       label: _flagLabel.of(context),
       errorText: _flagError.of(context),
-      icon: const Icon(StratumIcons.sparkle),
+      icon: const Icon(PhosphorIconsRegular.sparkle),
       onChanged: (_) {},
     ),
   ],
@@ -676,7 +678,7 @@ Widget _homeScene(BuildContext context) => Padding(
       value: value,
       label: _lightLabel.of(context),
       helperText: _lightHelper.of(context),
-      icon: const Icon(StratumIcons.lightbulb),
+      icon: const Icon(PhosphorIconsRegular.lightbulb),
       feedbackState: FeedbackState.negative,
       size: WidgetSize.large,
       onChanged: set,

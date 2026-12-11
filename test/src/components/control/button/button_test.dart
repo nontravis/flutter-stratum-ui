@@ -31,7 +31,7 @@ import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_grou
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -53,8 +53,8 @@ const List<WidgetSize> _drawnSizes = [
 
 Finder get _subject => find.byType(StratumButton);
 Finder get _text => find.text(_label);
-Finder get _leading => find.byIcon(StratumIcons.check);
-Finder get _trailing => find.byIcon(StratumIcons.arrowRight);
+Finder get _leading => find.byIcon(PhosphorIconsRegular.check);
+Finder get _trailing => find.byIcon(PhosphorIconsRegular.arrowRight);
 Finder get _badge => find.byType(StratumBadge);
 Finder get _shortcut => find.byType(StratumShortcutGroup);
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
@@ -665,7 +665,7 @@ void main() {
             themedHost(
               _widget(
                 style: style,
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customStyle: const StratumButtonCustomStyle(
                   foreground: accessible,
                 ),
@@ -739,7 +739,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _widget(
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customStyle: const StratumButtonCustomStyle(height: 64),
               ),
             ),
@@ -749,7 +749,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _widget(
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customStyle: const StratumButtonCustomStyle(iconSide: 12),
               ),
             ),
@@ -760,7 +760,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _widget(
-                leadingIcon: StratumIcons.check,
+                leadingIcon: PhosphorIconsRegular.check,
                 customStyle: const StratumButtonCustomStyle(
                   background: Color(0xFF123456),
                   foreground: Color(0xFF654321),
@@ -797,7 +797,7 @@ void main() {
                 _widget(
                   style: style,
                   size: size,
-                  leadingIcon: StratumIcons.check,
+                  leadingIcon: PhosphorIconsRegular.check,
                 ),
               ),
             );
@@ -925,7 +925,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _widget(
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               metrics: StratumButtonMetrics.of(WidgetSize.medium)
                   .copyWith(iconSide: 30, height: 60),
             ),
@@ -936,7 +936,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _widget(
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               metrics: StratumButtonMetrics.of(WidgetSize.medium)
                   .copyWith(iconSide: 30),
               customStyle: const StratumButtonCustomStyle(iconSide: 14),
@@ -954,7 +954,7 @@ void main() {
     ) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         await tester.pumpWidget(
-          themedHost(_widget(leadingIcon: StratumIcons.check)),
+          themedHost(_widget(leadingIcon: PhosphorIconsRegular.check)),
         );
         expect(_leading, findsOneWidget);
         expect(_trailing, findsNothing);
@@ -974,7 +974,7 @@ void main() {
           themedHost(
             _widget(
               size: WidgetSize.large,
-              trailingIcon: StratumIcons.arrowRight,
+              trailingIcon: PhosphorIconsRegular.arrowRight,
             ),
           ),
         );
@@ -1103,8 +1103,8 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           _widget(
-            leadingIcon: StratumIcons.check,
-            trailingIcon: StratumIcons.arrowRight,
+            leadingIcon: PhosphorIconsRegular.check,
+            trailingIcon: PhosphorIconsRegular.arrowRight,
             badgeText: '3',
             shortcutKeys: const [StratumKey.character('S')],
           ),
@@ -1467,8 +1467,8 @@ void main() {
         'given', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         Widget build({bool loading = false, double? progress}) => _widget(
-          leadingIcon: StratumIcons.check,
-          trailingIcon: StratumIcons.arrowRight,
+          leadingIcon: PhosphorIconsRegular.check,
+          trailingIcon: PhosphorIconsRegular.arrowRight,
           badgeText: '12',
           shortcutKeys: const [StratumKey.character('S')],
           loading: loading,
@@ -1492,8 +1492,8 @@ void main() {
         themedHost(
           _widget(
             loading: true,
-            leadingIcon: StratumIcons.check,
-            trailingIcon: StratumIcons.arrowRight,
+            leadingIcon: PhosphorIconsRegular.check,
+            trailingIcon: PhosphorIconsRegular.arrowRight,
             badgeText: '12',
             shortcutKeys: const [StratumKey.character('S')],
           ),
@@ -1573,7 +1573,9 @@ void main() {
     testWidgets('a busy button draws the spinner centered in place of its '
         'parts', (tester) async {
       await tester.pumpWidget(
-        themedHost(_widget(leadingIcon: StratumIcons.check, loading: true)),
+        themedHost(
+          _widget(leadingIcon: PhosphorIconsRegular.check, loading: true),
+        ),
       );
       expect(_spinner, findsOneWidget);
       expect(_bar, findsNothing);
@@ -1998,7 +2000,7 @@ void main() {
             width: 120,
             child: _widget(
               label: 'Save all of the changes now',
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
             ),
           ),
         ),
@@ -2068,8 +2070,8 @@ void main() {
           themedHost(
             host(
               _widget(
-                leadingIcon: StratumIcons.check,
-                trailingIcon: StratumIcons.arrowRight,
+                leadingIcon: PhosphorIconsRegular.check,
+                trailingIcon: PhosphorIconsRegular.arrowRight,
                 badgeText: '12',
                 shortcutKeys: const [StratumKey.character('S')],
                 customWidth: 20,
@@ -2094,8 +2096,8 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           _widget(
-            leadingIcon: StratumIcons.check,
-            trailingIcon: StratumIcons.arrowRight,
+            leadingIcon: PhosphorIconsRegular.check,
+            trailingIcon: PhosphorIconsRegular.arrowRight,
             badgeText: '12',
             shortcutKeys: const [StratumKey.character('S')],
           ),
@@ -2134,8 +2136,8 @@ void main() {
                 width: 320,
                 child: _widget(
                   size: WidgetSize.large,
-                  leadingIcon: StratumIcons.check,
-                  trailingIcon: StratumIcons.arrowRight,
+                  leadingIcon: PhosphorIconsRegular.check,
+                  trailingIcon: PhosphorIconsRegular.arrowRight,
                   badgeText: '12',
                   shortcutKeys: const [StratumKey.character('S')],
                 ),
@@ -2294,7 +2296,7 @@ void main() {
           themedHost(
             _widget(
               size: WidgetSize.huge,
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               customHeight: 44,
             ),
           ),
@@ -2313,7 +2315,7 @@ void main() {
           themedHost(
             _widget(
               size: WidgetSize.small,
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               customHeight: 80,
             ),
           ),
@@ -2439,8 +2441,8 @@ void main() {
         active: active,
         child: _widget(
           style: StratumButtonStyle.outline,
-          leadingIcon: StratumIcons.check,
-          trailingIcon: StratumIcons.arrowRight,
+          leadingIcon: PhosphorIconsRegular.check,
+          trailingIcon: PhosphorIconsRegular.arrowRight,
           state: state,
           customStyle: customStyle,
         ),

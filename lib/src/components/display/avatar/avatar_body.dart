@@ -25,7 +25,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -261,7 +261,7 @@ class AvatarBody extends StatelessWidget {
       ),
       child: shown.isEmpty
           ? Icon(
-              StratumIcons.person,
+              PhosphorIconsRegular.person,
               size: metrics.icon,
               color: customStyle?.iconColor ?? look.foreground,
             )

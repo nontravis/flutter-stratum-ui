@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/control/toggle/tile_toggle.dar
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -35,7 +35,7 @@ part 'tile_toggle.stories.usage.g.dart';
 Widget _example(BuildContext context) => StratumTileToggle(
   value: true,
   label: 'Wi-Fi',
-  icon: const Icon(StratumIcons.wifiHigh),
+  icon: const Icon(PhosphorIconsRegular.wifiHigh),
   onChanged: (value) {},
 );
 
@@ -227,7 +227,7 @@ Widget _tile(BuildContext context) => _Live(
     StratumTileToggle(
       value: value,
       label: _wifiLabel.of(context),
-      icon: const Icon(StratumIcons.wifiHigh),
+      icon: const Icon(PhosphorIconsRegular.wifiHigh),
       onChanged: set,
     ),
   ),
@@ -243,7 +243,7 @@ final _contrastStates = [
       StratumTileToggle(
         value: true,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         onChanged: (_) {},
       ),
     ),
@@ -258,7 +258,7 @@ final _contrastStates = [
       StratumTileToggle(
         value: false,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         onChanged: (_) {},
       ),
     ),
@@ -273,7 +273,7 @@ final _contrastStates = [
       StratumTileToggle(
         value: null,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         onChanged: (_) {},
       ),
     ),
@@ -288,7 +288,7 @@ final _contrastStates = [
       StratumTileToggle(
         value: true,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         loading: true,
         onChanged: (_) {},
       ),
@@ -304,7 +304,7 @@ final _contrastStates = [
       StratumTileToggle(
         value: false,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         feedbackState: FeedbackState.negative,
         onChanged: (_) {},
       ),
@@ -320,7 +320,7 @@ final _contrastStates = [
       StratumTileToggle(
         value: true,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.wifiHigh),
+        icon: const Icon(PhosphorIconsRegular.wifiHigh),
         disabled: true,
         onChanged: (_) {},
       ),
@@ -454,7 +454,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                     StratumTileToggle(
                       value: value,
                       label: _wifiLabel.of(context),
-                      icon: const Icon(StratumIcons.wifiHigh),
+                      icon: const Icon(PhosphorIconsRegular.wifiHigh),
                       style: style,
                       size: size,
                       state: variant.state,
@@ -478,7 +478,9 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                 StratumTileToggle(
                   value: true,
                   label: (labels.long ? _longLabel : _wifiLabel).of(context),
-                  icon: labels.icon ? const Icon(StratumIcons.wifiHigh) : null,
+                  icon: labels.icon
+                      ? const Icon(PhosphorIconsRegular.wifiHigh)
+                      : null,
                   style: style,
                   onChanged: (_) {},
                 ),
@@ -589,7 +591,7 @@ Widget _quickScene(BuildContext context) => ColumnLayout(
         builder: (context, on, set) => StratumTileToggle(
           value: on,
           label: _wifiLabel.of(context),
-          icon: const Icon(StratumIcons.wifiHigh),
+          icon: const Icon(PhosphorIconsRegular.wifiHigh),
           onChanged: set,
         ),
       ),
@@ -598,7 +600,7 @@ Widget _quickScene(BuildContext context) => ColumnLayout(
         builder: (context, on, set) => StratumTileToggle(
           value: on,
           label: _bluetoothLabel.of(context),
-          icon: const Icon(StratumIcons.bluetooth),
+          icon: const Icon(PhosphorIconsRegular.bluetooth),
           onChanged: set,
         ),
       ),
@@ -607,7 +609,7 @@ Widget _quickScene(BuildContext context) => ColumnLayout(
         builder: (context, on, set) => StratumTileToggle(
           value: on,
           label: _airplaneLabel.of(context),
-          icon: const Icon(StratumIcons.airplane),
+          icon: const Icon(PhosphorIconsRegular.airplane),
           onChanged: set,
         ),
       ),
@@ -625,14 +627,14 @@ Widget _adminScene(BuildContext context) => ColumnLayout(
       StratumTileToggle(
         value: true,
         label: _betaLabel.of(context),
-        icon: const Icon(StratumIcons.sparkle),
+        icon: const Icon(PhosphorIconsRegular.sparkle),
         loading: true,
         onChanged: (_) {},
       ),
       StratumTileToggle(
         value: false,
         label: _darkLabel.of(context),
-        icon: const Icon(StratumIcons.moon),
+        icon: const Icon(PhosphorIconsRegular.moon),
         onChanged: (_) {},
       ),
     ]),
@@ -649,14 +651,14 @@ Widget _securityScene(BuildContext context) => ColumnLayout(
       StratumTileToggle(
         value: false,
         label: _loginAlertsLabel.of(context),
-        icon: const Icon(StratumIcons.shieldCheck),
+        icon: const Icon(PhosphorIconsRegular.shieldCheck),
         feedbackState: FeedbackState.negative,
         onChanged: (_) {},
       ),
       StratumTileToggle(
         value: true,
         label: _wifiLabel.of(context),
-        icon: const Icon(StratumIcons.lock),
+        icon: const Icon(PhosphorIconsRegular.lock),
         onChanged: (_) {},
       ),
     ]),

@@ -12,7 +12,7 @@ import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.d
 import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -984,7 +984,7 @@ void main() {
           ),
         );
         expect(
-          tester.widget<Icon>(find.byIcon(StratumIcons.person)).color,
+          tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.person)).color,
           isSameColorAs(_accessible),
           reason: shape,
         );

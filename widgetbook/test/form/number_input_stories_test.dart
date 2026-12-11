@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/number_input/number_input.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/form/number_input.stories.dart';
@@ -126,7 +126,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(StratumNumberInput),
-        matching: find.byIcon(StratumIcons.caretUp),
+        matching: find.byIcon(PhosphorIconsRegular.caretUp),
       ),
     );
     await tester.pump();

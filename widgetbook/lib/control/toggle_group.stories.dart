@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/control/toggle/tile_toggle.dar
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle_group.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -111,22 +111,22 @@ const _options = <_Option>[
   (
     label: SampleText(th: 'อีเมล', en: 'Email'),
     helper: SampleText(th: 'สรุปรายสัปดาห์', en: 'A weekly summary'),
-    icon: StratumIcons.envelope,
+    icon: PhosphorIconsRegular.envelope,
   ),
   (
     label: SampleText(th: 'การแจ้งเตือนในแอป', en: 'Push notification'),
     helper: SampleText(th: 'เมื่อมีคนตอบกลับ', en: 'When someone replies'),
-    icon: StratumIcons.bell,
+    icon: PhosphorIconsRegular.bell,
   ),
   (
     label: SampleText(th: 'ข้อความ', en: 'Text message'),
     helper: SampleText(th: 'รหัสยืนยันเท่านั้น', en: 'Codes only'),
-    icon: StratumIcons.chatCircle,
+    icon: PhosphorIconsRegular.chatCircle,
   ),
   (
     label: SampleText(th: 'โทรศัพท์', en: 'Phone call'),
     helper: SampleText(th: 'เฉพาะเรื่องด่วน', en: 'Urgent matters only'),
-    icon: StratumIcons.headset,
+    icon: PhosphorIconsRegular.headset,
   ),
 ];
 

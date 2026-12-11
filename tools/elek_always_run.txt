@@ -6,7 +6,7 @@ test/src/components/common/l10n/stratum_labels_arb_test.dart
 test/bin/stratum_theme_example_zips_test.dart
 test/src/themes/config/theme_config_test.dart
 test/src/themes/config/pipeline/yaml_gate_files_test.dart
-test/src/themes/icons/stratum_icons_test.dart
+test/src/themes/icons/phosphor_icons_test.dart
 test/src/components/display/icon_logo/stratum_artwork_fidelity_test.dart
 test/src/themes/typography/typography_test.dart
 widgetbook/test/display/illustration_stories_test.dart
@@ -23,7 +23,7 @@ test/src/components/display/chart_graph/fl_chart_adapter_test.dart
 test/src/themes/flutter_free_imports_test.dart
 test/src/themes/value_model_test.dart
 test/src/components/display/icon_logo/stratum_artwork_unknown_name_test.dart
-test/src/themes/icons/stratum_icons_unknown_name_test.dart
+test/src/themes/icons/phosphor_icons_unknown_name_test.dart
 test/tools/test_affected_test.dart
 test/src/leak_tracking_usage_test.dart
 widgetbook/test/matrix/knob_convention_test.dart

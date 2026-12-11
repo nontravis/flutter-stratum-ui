@@ -1,5 +1,5 @@
-/// The emitters of the icon generator: the three icon fonts, the `StratumIcons`
-/// class, and the catalog list.
+/// The emitters of the icon generator: the seven icon fonts, the Phosphor
+/// holder classes, the anchor list, and the catalog list.
 library;
 
 import 'dart:typed_data';
@@ -27,45 +27,48 @@ const generatedHeader = '''
 const _fillerSvg =
     '<svg width="24" height="24" xmlns="http://www.w3.org/2000/svg"/>';
 
-/// Builds the OpenType font of [weight] as bytes.
+/// Builds the OpenType font of [family] as bytes.
 ///
-/// [svgs] holds the SVG text of each glyph key (`<kebab-name>-<weight>`).
-/// [codepoints] gives each set its codepoint, shared by its weights. The
+/// [svgs] holds the SVG text of each glyph set, by kebab set name.
+/// [codepoints] gives each set its codepoint, shared by every family. The
 /// library places a glyph at `0xE000` plus its list index, so a codepoint no
-/// glyph of [weight] holds gets an empty filler glyph, and the index equals
-/// the codepoint. An empty anchor glyph sits one above the highest codepoint of
-/// [codepoints], in every weight.
+/// glyph of [family] holds, such as a set [svgs] lacks, gets an empty filler
+/// glyph, and the index equals the codepoint. An empty anchor glyph sits one
+/// above the highest codepoint of [codepoints], in every family.
 ///
 /// The encoder stamps the clock and its own name into the font; [timestamp]
 /// replaces the clock, and the Stratum UI names replace the encoder's.
 Uint8List buildFont({
-  required Weight weight,
+  required String family,
   required Map<String, String> svgs,
   required Map<String, int> codepoints,
   required DateTime timestamp,
 }) {
-  final keyOfCodepoint = {
+  final setOfCodepoint = {
     for (final MapEntry(key: set, :value) in codepoints.entries)
-      if (svgs.containsKey('$set-${weight.name}')) value: '$set-${weight.name}',
+      if (svgs.containsKey(set)) value: set,
   };
-  if (keyOfCodepoint.isEmpty) {
-    throw ArgumentError('No glyph of the ${weight.name} weight.');
+  if (setOfCodepoint.isEmpty) {
+    throw ArgumentError('No glyph of the $family family.');
   }
-  // The anchor keeps the weight in a release build, which copies a font whole
+  // The anchor keeps the family in a release build, which copies a font whole
   // when the app names none of its glyphs.
   final anchor = anchorCodepoint(codepoints);
-  keyOfCodepoint[anchor] = 'anchor';
   final svgMap = {
-    for (var code = firstCodepoint; code <= anchor; code++)
-      keyOfCodepoint[code] ?? 'filler-${code.toRadixString(16)}':
-          svgs[keyOfCodepoint[code]] ?? _fillerSvg,
+    for (var code = firstCodepoint; code < anchor; code++)
+      // A `set-` prefix keeps a set named `anchor` apart from the anchor.
+      if (setOfCodepoint[code] case final set?)
+        'set-$set': svgs[set]!
+      else
+        'filler-${code.toRadixString(16)}': _fillerSvg,
+    'anchor': _fillerSvg,
   };
 
   // normalize: false keeps each glyph at the scale of its SVG.
   final font = svgToOtf(
     svgMap: svgMap,
     normalize: false,
-    fontName: fontFamily(weight),
+    fontName: family,
   ).font;
   return stampFontMetadata(
     OTFWriter().write(font).buffer.asUint8List(),
@@ -73,13 +76,15 @@ Uint8List buildFont({
   );
 }
 
-/// Returns the source of the `StratumIcons` class.
+/// Returns the source of the Phosphor holder classes: one class per weight,
+/// each with one constant per set, and the duotone type.
 ///
 /// [sets] are the kebab set names in output order; [keywords] gives each set
 /// its Figma keywords; [codepoints] gives each set its codepoint.
-/// A set in [mirror] gets `matchTextDirection: true` on its three constants,
-/// so Flutter's `Icon` flips it under right-to-left text.
-String emitStratumIcons({
+/// A set in [mirror] gets `matchTextDirection: true` on its constants, both
+/// layers of its duotone constant included, so Flutter's `Icon` flips it under
+/// right-to-left text.
+String emitPhosphorIcons({
   required List<String> sets,
   required Map<String, List<String>> keywords,
   required Map<String, int> codepoints,
@@ -90,30 +95,60 @@ String emitStratumIcons({
     ..writeln("import 'package:flutter/widgets.dart';")
     ..writeln()
     ..writeln(
-      '/// The Figma glyphs of the icon set, one constant per set and weight.',
+      '/// A duotone glyph: its back layer, drawn under its front layer.',
     )
-    ..writeln('@staticIconProvider')
-    ..writeln('abstract final class StratumIcons {');
-  for (final set in sets) {
-    final words = _keywordText(keywords[set]);
-    final flip = mirror.contains(set) ? ', matchTextDirection: true' : '';
-    for (final weight in Weight.values) {
+    ..writeln('///')
+    ..writeln(
+      '/// Both layers sit at one codepoint. An `Icon` takes neither alone, so no '
+      'duotone glyph draws one layer by mistake.',
+    )
+    ..writeln('final class $duotoneTypeName {')
+    ..writeln('  /// Creates a glyph of [back] under [front].')
+    ..writeln(
+      '  const $duotoneTypeName({required this.back, required this.front});',
+    )
+    ..writeln()
+    ..writeln('  /// The back layer, drawn faint under the front layer.')
+    ..writeln('  final IconData back;')
+    ..writeln()
+    ..writeln('  /// The front layer.')
+    ..writeln('  final IconData front;')
+    ..writeln('}');
+  for (final weight in Weight.values) {
+    out
+      ..writeln()
+      ..writeln(
+        '/// The Figma glyphs of the ${weight.name} weight, one constant per set.',
+      )
+      ..writeln('@staticIconProvider')
+      ..writeln('abstract final class ${holderName(weight)} {');
+    for (final set in sets) {
+      final flip = mirror.contains(set) ? ', matchTextDirection: true' : '';
       final code = _hex(_codepoint(codepoints, set));
-      out
-        ..writeln('  /// $set (${weight.name})$words')
-        ..writeln(
-          '  static const IconData ${dartName(set, weight)} = '
-          "IconData($code, fontFamily: '${fontFamily(weight)}', "
-          "fontPackage: '$_package'$flip);",
+      String glyph(String family) =>
+          "IconData($code, fontFamily: '$family', "
+          "fontPackage: '$_package'$flip)";
+      out.writeln('  /// $set (${weight.name})${_keywordText(keywords[set])}');
+      if (weight == Weight.duotone) {
+        out.writeln(
+          '  static const $duotoneTypeName ${dartName(set)} = '
+          "$duotoneTypeName(back: ${glyph(duotoneBackFamily)}, "
+          'front: ${glyph(fontFamily(weight))});',
         );
+      } else {
+        out.writeln(
+          '  static const IconData ${dartName(set)} = '
+          '${glyph(fontFamily(weight))};',
+        );
+      }
     }
+    out.writeln('}');
   }
-  out.writeln('}');
   return out.toString();
 }
 
-/// Returns the source of the anchor list: one empty glyph per weight, at the
-/// anchor codepoint of [codepoints] on that weight's family.
+/// Returns the source of the anchor list: one empty glyph per font family, the
+/// duotone back included, at the anchor codepoint of [codepoints].
 String emitAnchors({required Map<String, int> codepoints}) {
   final code = _hex(anchorCodepoint(codepoints));
   final out = StringBuffer(generatedHeader)
@@ -127,12 +162,15 @@ String emitAnchors({required Map<String, int> codepoints}) {
       'names.',
     )
     ..writeln(
-      '/// One empty glyph per weight, so a release build subsets each font.',
+      '/// One empty glyph per font, so a release build subsets each font.',
     )
     ..writeln('const stratumIconFontAnchors = <IconData>[');
-  for (final weight in Weight.values) {
+  for (final family in [
+    for (final weight in Weight.values) fontFamily(weight),
+    duotoneBackFamily,
+  ]) {
     out.writeln(
-      "  IconData($code, fontFamily: '${fontFamily(weight)}', "
+      "  IconData($code, fontFamily: '$family', "
       "fontPackage: '$_package'),",
     );
   }
@@ -152,7 +190,7 @@ String emitCatalog({
   final out = StringBuffer(generatedHeader)
     ..writeln()
     ..writeln(
-      "import 'package:$_package/src/themes/icons/stratum_icons.g.dart';",
+      "import 'package:$_package/src/themes/icons/phosphor_icons.g.dart';",
     )
     ..writeln()
     ..writeln("import 'icons_catalog_entry.dart';")
@@ -162,13 +200,15 @@ String emitCatalog({
   for (final set in sets) {
     // Fail on a set with a missing codepoint, as the class emitter does.
     _codepoint(codepoints, set);
+    final name = dartName(set);
     final words = [for (final w in keywords[set] ?? <String>[]) _quote(w)];
+    final glyphs = [
+      for (final weight in Weight.values)
+        '${weight.name}: ${holderName(weight)}.$name',
+    ];
     out.writeln(
-      "  IconsCatalogEntry(kebabName: '$set', dartName: "
-      "'${dartName(set, Weight.regular)}', keywords: [${words.join(', ')}], "
-      'regular: StratumIcons.${dartName(set, Weight.regular)}, '
-      'light: StratumIcons.${dartName(set, Weight.light)}, '
-      'fill: StratumIcons.${dartName(set, Weight.fill)}),',
+      "  IconsCatalogEntry(kebabName: '$set', dartName: '$name', "
+      'keywords: [${words.join(', ')}], ${glyphs.join(', ')}),',
     );
   }
   out.writeln('];');

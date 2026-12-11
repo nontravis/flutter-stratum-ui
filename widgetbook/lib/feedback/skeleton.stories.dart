@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -102,7 +102,7 @@ class _ProfileCard extends StatelessWidget {
       child: RowLayout(
         gap: 12,
         children: [
-          const Icon(StratumIcons.star, size: 40),
+          const Icon(PhosphorIconsRegular.star, size: 40),
           Expanded(
             child: ColumnLayout(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,13 +241,13 @@ Widget _loadingTile(
 
 Widget _shopScene(BuildContext context) => _loadingTile(
   context,
-  icon: StratumIcons.shoppingCart,
+  icon: PhosphorIconsRegular.shoppingCart,
   lines: const [_productName, _productPrice],
 );
 
 Widget _bankScene(BuildContext context) => _loadingTile(
   context,
-  icon: StratumIcons.wallet,
+  icon: PhosphorIconsRegular.wallet,
   lines: const [_receiptTitle, _receiptLine],
 );
 

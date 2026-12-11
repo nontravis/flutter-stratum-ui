@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -619,14 +619,14 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(ModalLayout), findsOneWidget);
-      expect(find.byIcon(StratumIcons.x), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
     });
 
     testWidgets('the close button reports onClose '
         'called', (tester) async {
       await modalLayout.open(tester, modalLayout.playground);
 
-      await tester.tap(find.byIcon(StratumIcons.x));
+      await tester.tap(find.byIcon(PhosphorIconsRegular.x));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -1044,7 +1044,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(ModalLayout), findsOneWidget);
-      expect(find.byIcon(StratumIcons.x), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
     });
 
     Finder showModal() => find.ancestor(
@@ -1138,7 +1138,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(ModalLayoutScope),
-          matching: find.byIcon(StratumIcons.x),
+          matching: find.byIcon(PhosphorIconsRegular.x),
         ),
         findsNothing,
       );
@@ -1156,7 +1156,7 @@ void main() {
       await tester.pumpAndSettle();
       final close = find.descendant(
         of: find.byType(ModalLayoutScope),
-        matching: find.byIcon(StratumIcons.x),
+        matching: find.byIcon(PhosphorIconsRegular.x),
       );
       expect(close, findsOneWidget);
 

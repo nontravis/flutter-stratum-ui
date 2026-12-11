@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import 'sample_text.dart';
@@ -18,7 +18,7 @@ Widget? slotFor(
   SampleText text = SampleTexts.label,
 }) => switch (preset) {
   SlotPreset.none => null,
-  SlotPreset.icon => const Icon(StratumIcons.star),
+  SlotPreset.icon => const Icon(PhosphorIconsRegular.star),
   SlotPreset.text => Text(text.resolve(Localizations.localeOf(context))),
   SlotPreset.slot => StratumSlot(name: name),
 };

@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/placeholder_page/placeholder_page.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -29,7 +29,7 @@ part 'placeholder_page.stories.usage.g.dart';
 Widget _example(BuildContext context) => StratumPlaceholderPage(
   title: 'Coming soon',
   message: 'This screen arrives in the next release.',
-  icon: Icon(StratumIcons.hammer),
+  icon: Icon(PhosphorIconsRegular.hammer),
 );
 
 const _docs = CatalogDocs(
@@ -263,7 +263,7 @@ Widget _bankScene(BuildContext context) => _screen(
   page: StratumPlaceholderPage(
     title: _investTitle.of(context),
     message: _investMessage.of(context),
-    icon: const Icon(StratumIcons.chartLineUp),
+    icon: const Icon(PhosphorIconsRegular.chartLineUp),
   ),
   bottom: const StratumSlot(name: _tabBarPart),
 );
@@ -278,7 +278,7 @@ Widget _shopScene(BuildContext context) => _screen(
   page: StratumPlaceholderPage(
     title: _liveTitle.of(context),
     message: _liveMessage.of(context),
-    icon: const Icon(StratumIcons.video),
+    icon: const Icon(PhosphorIconsRegular.video),
   ),
 );
 
@@ -296,7 +296,7 @@ Widget _fitnessScene(BuildContext context) => _screen(
   page: StratumPlaceholderPage(
     title: _bookingTitle.of(context),
     message: _bookingMessage.of(context),
-    icon: const Icon(StratumIcons.calendar),
+    icon: const Icon(PhosphorIconsRegular.calendar),
   ),
 );
 

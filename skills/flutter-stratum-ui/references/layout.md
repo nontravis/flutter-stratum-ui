@@ -151,14 +151,14 @@ beside `style`, which draws the box.
             interaction: Interaction(
               onTap: () => turn(context, forward: false),
             ),
-            child: const Icon(StratumIcons.caretLeft),
+            child: const Icon(PhosphorIconsRegular.caretLeft),
           ),
           ContainerLayout(
             semantics: const SemanticsProperties(button: true, label: 'Next slide'),
             interaction: Interaction(
               onTap: () => turn(context, forward: true),
             ),
-            child: const Icon(StratumIcons.caretRight),
+            child: const Icon(PhosphorIconsRegular.caretRight),
           ),
         ],
       ),
@@ -216,12 +216,12 @@ beside `style`, which draws the box.
       ContainerLayout(
         semantics: const SemanticsProperties(button: true, label: 'Move up'),
         interaction: Interaction(onTap: () => moveTask(index, index - 1)),
-        child: const Icon(StratumIcons.arrowUp),
+        child: const Icon(PhosphorIconsRegular.arrowUp),
       ),
       ContainerLayout(
         semantics: const SemanticsProperties(button: true, label: 'Move down'),
         interaction: Interaction(onTap: () => moveTask(index, index + 1)),
-        child: const Icon(StratumIcons.arrowDown),
+        child: const Icon(PhosphorIconsRegular.arrowDown),
       ),
     ],
   ),

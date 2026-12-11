@@ -27,8 +27,8 @@ import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart'
-    show StratumIcons;
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart'
+    show PhosphorIconsRegular;
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -226,7 +226,7 @@ final _squareCases = [
   _SquareCase(
     'StratumIconButton',
     (side) => StratumIconButton(
-      icon: StratumIcons.check,
+      icon: PhosphorIconsRegular.check,
       semanticLabel: 'Done',
       customSize: side,
     ),

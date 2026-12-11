@@ -28,16 +28,14 @@ List<String> _setNames() {
 void main() {
   group('dartName', () {
     // The input examples, as kebab names of the PascalCase sets.
-    for (final (kebab, regular) in [
+    for (final (kebab, name) in [
       ('bell', 'bell'),
       ('x-square', 'xSquare'),
       ('arrow-u-down-left', 'arrowUDownLeft'),
       ('text-h-one', 'textHOne'),
     ]) {
-      test('names $kebab in each weight', () {
-        expect(dartName(kebab, Weight.regular), regular);
-        expect(dartName(kebab, Weight.light), '${regular}Light');
-        expect(dartName(kebab, Weight.fill), '${regular}Fill');
+      test('names $kebab with no weight suffix', () {
+        expect(dartName(kebab), name);
       });
     }
   });
@@ -62,15 +60,23 @@ void main() {
         'static const IconData cat = IconData(0xE001);\n';
     const declaringBellOnly =
         'static const IconData bell = IconData(0xE000);\n';
+    List<String> sixOf(String name) => [
+      'PhosphorIconsThin.$name',
+      'PhosphorIconsLight.$name',
+      'PhosphorIconsRegular.$name',
+      'PhosphorIconsBold.$name',
+      'PhosphorIconsFill.$name',
+      'PhosphorIconsDuotone.$name',
+    ];
 
-    test('lists the three names of a set the rebuild drops', () {
+    test('lists the six names of a set the rebuild drops', () {
       expect(
         removedNames(
           shippedSets: ['bell', 'cat'],
           sets: ['bell'],
-          committedClass: declaring,
+          committedClasses: [declaring],
         ),
-        ['cat', 'catLight', 'catFill'],
+        sixOf('cat'),
       );
     });
 
@@ -79,12 +85,13 @@ void main() {
         removedNames(
           shippedSets: ['zebra', 'bell', 'cat'],
           sets: ['bell'],
-          committedClass:
-              'static const IconData bell = IconData(0xE000);\n'
-              'static const IconData cat = IconData(0xE001);\n'
-              'static const IconData zebra = IconData(0xE002);\n',
+          committedClasses: [
+            'static const IconData bell = IconData(0xE000);\n'
+                'static const IconData cat = IconData(0xE001);\n'
+                'static const IconData zebra = IconData(0xE002);\n',
+          ],
         ),
-        ['cat', 'catLight', 'catFill', 'zebra', 'zebraLight', 'zebraFill'],
+        [...sixOf('cat'), ...sixOf('zebra')],
       );
     });
 
@@ -93,7 +100,7 @@ void main() {
         removedNames(
           shippedSets: ['bell', 'cat'],
           sets: ['bell'],
-          committedClass: declaringBellOnly,
+          committedClasses: [declaringBellOnly],
         ),
         isEmpty,
       );
@@ -104,9 +111,58 @@ void main() {
         removedNames(
           shippedSets: ['bell', 'cat'],
           sets: ['bell', 'cat'],
-          committedClass: declaring,
+          committedClasses: [declaring],
         ),
         isEmpty,
+      );
+    });
+
+    test('finds a dropped set in the legacy class text alone', () {
+      expect(
+        removedNames(
+          shippedSets: ['bell', 'cat'],
+          sets: ['bell'],
+          committedClasses: [declaringBellOnly, declaring],
+        ),
+        sixOf('cat'),
+      );
+    });
+
+    test('finds a dropped set in the new class text alone', () {
+      expect(
+        removedNames(
+          shippedSets: ['bell', 'cat'],
+          sets: ['bell'],
+          committedClasses: [declaring, ''],
+        ),
+        sixOf('cat'),
+      );
+    });
+
+    test('lists nothing when no class text exists', () {
+      expect(
+        removedNames(
+          shippedSets: ['bell', 'cat'],
+          sets: ['bell'],
+          committedClasses: const [],
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('holderName', () {
+    test('gives one holder class per weight', () {
+      expect(
+        {for (final w in Weight.values) w: holderName(w)},
+        {
+          Weight.thin: 'PhosphorIconsThin',
+          Weight.light: 'PhosphorIconsLight',
+          Weight.regular: 'PhosphorIconsRegular',
+          Weight.bold: 'PhosphorIconsBold',
+          Weight.fill: 'PhosphorIconsFill',
+          Weight.duotone: 'PhosphorIconsDuotone',
+        },
       );
     });
   });
@@ -116,11 +172,18 @@ void main() {
       expect(
         {for (final w in Weight.values) w: fontFamily(w)},
         {
-          Weight.regular: 'StratumIconsRegular',
-          Weight.light: 'StratumIconsLight',
-          Weight.fill: 'StratumIconsFill',
+          Weight.thin: 'PhosphorThin',
+          Weight.light: 'PhosphorLight',
+          Weight.regular: 'PhosphorRegular',
+          Weight.bold: 'PhosphorBold',
+          Weight.fill: 'PhosphorFill',
+          Weight.duotone: 'PhosphorDuotone',
         },
       );
+    });
+
+    test('names the duotone back family apart from the front one', () {
+      expect(duotoneBackFamily, 'PhosphorDuotoneBack');
     });
   });
 
@@ -128,37 +191,25 @@ void main() {
   group('every set name of svg/', () {
     final sets = _setNames();
 
-    test('counts 1,256 sets', () {
-      expect(sets, hasLength(1256));
+    test('counts 1,530 sets', () {
+      expect(sets, hasLength(1530));
     });
 
-    test('is no Dart reserved word, with or without a weight suffix', () {
+    test('is no Dart reserved word', () {
       for (final set in sets) {
-        for (final weight in Weight.values) {
-          expect(
-            _reserved,
-            isNot(contains(dartName(set, weight))),
-            reason: set,
-          );
-        }
+        expect(_reserved, isNot(contains(dartName(set))), reason: set);
       }
     });
 
     test('starts with a letter and holds only letters and digits', () {
       final identifier = RegExp(r'^[a-z][A-Za-z0-9]*$');
       for (final set in sets) {
-        for (final weight in Weight.values) {
-          final name = dartName(set, weight);
-          expect(name, matches(identifier), reason: '$set $weight');
-        }
+        expect(dartName(set), matches(identifier), reason: set);
       }
     });
 
-    test('clashes with no other name of any weight', () {
-      final names = [
-        for (final set in sets)
-          for (final weight in Weight.values) dartName(set, weight),
-      ];
+    test('clashes with no other set', () {
+      final names = [for (final set in sets) dartName(set)];
       expect(names.toSet(), hasLength(names.length));
     });
   });

@@ -25,7 +25,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_trailing_f
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_indicator.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -1341,7 +1341,7 @@ void _accessibilityGate() {
                 items: const [
                   StratumTabItem(
                     label: 'Tab 0',
-                    icon: Icon(StratumIcons.x, key: Key('icon')),
+                    icon: Icon(PhosphorIconsRegular.x, key: Key('icon')),
                   ),
                   StratumTabItem(label: 'Tab 1'),
                 ],
@@ -1468,7 +1468,7 @@ void _accessibilityGate() {
 
 void _itemIcons() {
   group('item icons and the disabled flag', () {
-    const icon = Icon(StratumIcons.x, key: Key('icon'));
+    const icon = Icon(PhosphorIconsRegular.x, key: Key('icon'));
     final iconFinder = find.byKey(const Key('icon'));
 
     Widget tabsOf(
@@ -1569,7 +1569,7 @@ void _itemIcons() {
   });
 
   group('direction and icon position', () {
-    const icon = Icon(StratumIcons.x, key: Key('icon'));
+    const icon = Icon(PhosphorIconsRegular.x, key: Key('icon'));
 
     Widget barOf({
       StratumTabsDirection direction = StratumTabsDirection.horizontal,
@@ -1827,10 +1827,10 @@ void _iconTopTabParts() {
     ) async {
       await tester.pumpWidget(
         bar(const [
-          StratumTabItem(label: 'Tab 0', icon: Icon(StratumIcons.gear)),
+          StratumTabItem(label: 'Tab 0', icon: Icon(PhosphorIconsRegular.gear)),
           StratumTabItem(
             label: 'Tab 1',
-            icon: Icon(StratumIcons.gear),
+            icon: Icon(PhosphorIconsRegular.gear),
             badge: StratumCounter(count: 5),
           ),
         ]),
@@ -1844,7 +1844,7 @@ void _iconTopTabParts() {
         bar(const [
           StratumTabItem(
             label: 'Tab 0',
-            icon: Icon(StratumIcons.gear),
+            icon: Icon(PhosphorIconsRegular.gear),
             closable: true,
           ),
         ]),
@@ -1917,7 +1917,7 @@ void _iconTopTabParts() {
             positionLabel: 'tab 1 of 1',
             closable: true,
             badge: const StratumCounter(key: Key('badge'), count: 5),
-            icon: const Icon(StratumIcons.gear),
+            icon: const Icon(PhosphorIconsRegular.gear),
           ),
         ),
       );
@@ -1942,7 +1942,7 @@ void _iconTopTabs() {
       StratumTabsStyle style = StratumTabsStyle.filled,
       WidgetSize? size,
       int selectedIndex = 0,
-      Widget icon = const Icon(StratumIcons.gear, key: iconKey),
+      Widget icon = const Icon(PhosphorIconsRegular.gear, key: iconKey),
     }) => themedHost(
       StratumTabs(
         items: [
@@ -2091,7 +2091,7 @@ void _iconTopTabs() {
                   label: 'Tab 0',
                   icon: Semantics(
                     label: 'Gear picture',
-                    child: const Icon(StratumIcons.gear),
+                    child: const Icon(PhosphorIconsRegular.gear),
                   ),
                 ),
               ],
@@ -2116,7 +2116,7 @@ void _iconTopTabs() {
             1,
             icon: Semantics(
               label: 'Gear picture',
-              child: const Icon(StratumIcons.gear),
+              child: const Icon(PhosphorIconsRegular.gear),
             ),
           ),
         );
@@ -4151,7 +4151,7 @@ void _iconOnlyTabs() {
               StratumTabItem(label: 'Tab 0'),
               StratumTabItem(
                 label: 'Tab 1',
-                icon: Icon(StratumIcons.gear),
+                icon: Icon(PhosphorIconsRegular.gear),
                 showLabel: false,
                 semanticsLabel: 'Settings',
               ),
@@ -4163,9 +4163,9 @@ void _iconOnlyTabs() {
       );
 
       expect(find.text('Tab 1'), findsNothing);
-      expect(find.byIcon(StratumIcons.gear), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.gear), findsOneWidget);
       expect(
-        tester.getSemantics(find.byIcon(StratumIcons.gear)).label,
+        tester.getSemantics(find.byIcon(PhosphorIconsRegular.gear)).label,
         'Settings, tab 2 of 2',
       );
       handle.dispose();
@@ -4199,7 +4199,7 @@ void _iconOnlyTabs() {
               StratumTabItem(label: 'Tab 0'),
               StratumTabItem(
                 label: 'Tab 1',
-                icon: Icon(StratumIcons.gear),
+                icon: Icon(PhosphorIconsRegular.gear),
                 showLabel: false,
               ),
             ],
@@ -4848,7 +4848,7 @@ Widget _verticalIconBar(
   StratumTabsStyle style = StratumTabsStyle.filled,
   WidgetSize? size,
   int selectedIndex = 0,
-  Widget icon = const Icon(StratumIcons.gear, key: Key('icon')),
+  Widget icon = const Icon(PhosphorIconsRegular.gear, key: Key('icon')),
   StratumThemeData? theme,
   bool interactive = false,
 }) => themedHost(
@@ -5122,11 +5122,11 @@ void _verticalIconBarLook() {
                     items: const [
                       StratumTabItem(
                         label: 'A rather long tab label',
-                        icon: Icon(StratumIcons.gear, key: Key('icon')),
+                        icon: Icon(PhosphorIconsRegular.gear, key: Key('icon')),
                       ),
                       StratumTabItem(
                         label: 'Short',
-                        icon: Icon(StratumIcons.gear),
+                        icon: Icon(PhosphorIconsRegular.gear),
                       ),
                     ],
                     selectedIndex: 0,
@@ -5178,7 +5178,7 @@ void _verticalIconBarLook() {
           1,
           icon: Semantics(
             label: 'Gear picture',
-            child: const Icon(StratumIcons.gear),
+            child: const Icon(PhosphorIconsRegular.gear),
           ),
         ),
       );
@@ -5205,7 +5205,7 @@ void _verticalIconBarLook() {
                   semanticsLabel: 'Mail',
                   icon: Semantics(
                     label: 'Gear picture',
-                    child: const Icon(StratumIcons.gear),
+                    child: const Icon(PhosphorIconsRegular.gear),
                   ),
                 ),
               ],
@@ -5234,7 +5234,7 @@ void _verticalIconBarLook() {
                 for (var i = 0; i < 3; i++)
                   StratumTabItem(
                     label: 'Tab $i',
-                    icon: const Icon(StratumIcons.gear),
+                    icon: const Icon(PhosphorIconsRegular.gear),
                   ),
               ],
               selectedIndex: 1,
@@ -5270,11 +5270,11 @@ void _verticalIconBarLook() {
                     items: const [
                       StratumTabItem(
                         label: 'Tab 0',
-                        icon: Icon(StratumIcons.gear),
+                        icon: Icon(PhosphorIconsRegular.gear),
                       ),
                       StratumTabItem(
                         label: 'Tab 1',
-                        icon: Icon(StratumIcons.gear),
+                        icon: Icon(PhosphorIconsRegular.gear),
                       ),
                     ],
                     selectedIndex: 1,
@@ -5755,7 +5755,7 @@ void _finalFixes() {
                   items: [
                     StratumTabItem(
                       label: 'Inbox',
-                      icon: Icon(StratumIcons.x),
+                      icon: Icon(PhosphorIconsRegular.x),
                       badge: StratumBadge(label: '99+'),
                       closable: true,
                     ),

@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/indeterm
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -1262,8 +1262,8 @@ void main() {
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.text('Scan failed'), findsNothing);
       expect(find.text('Scanned'), findsNothing);
-      expect(_glyph(StratumIcons.warningFill), findsNothing);
-      expect(_glyph(StratumIcons.check), findsNothing);
+      expect(_glyph(PhosphorIconsFill.warning), findsNothing);
+      expect(_glyph(PhosphorIconsRegular.check), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
@@ -1285,8 +1285,8 @@ void main() {
         tester.getTopLeft(find.text('Scan failed')).dy,
         greaterThanOrEqualTo(tester.getRect(_indicator).bottom),
       );
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
-      expect(_glyph(StratumIcons.check), findsNothing);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsNothing);
       expect(
         _textColor(tester, 'Scan failed'),
         light.color.text.color.negative,
@@ -1308,8 +1308,8 @@ void main() {
         isSameColorAs(light.color.background.color.positive),
       );
       expect(find.text('Scanned'), findsOneWidget);
-      expect(_glyph(StratumIcons.check), findsOneWidget);
-      expect(_glyph(StratumIcons.warningFill), findsNothing);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsNothing);
       expect(_textColor(tester, 'Scanned'), light.color.text.color.positive);
       expect(tester.hasRunningAnimations, isFalse);
     });
@@ -1328,7 +1328,7 @@ void main() {
       );
       await tester.pump(_frame);
       expect(find.text('Scan failed'), findsNothing);
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
       await tester.pumpWidget(
         _defaultThemeHost(
           _widget(
@@ -1340,7 +1340,7 @@ void main() {
       );
       await tester.pump(_frame);
       expect(find.text('Scanned'), findsNothing);
-      expect(_glyph(StratumIcons.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
     });
 
     testWidgets('keeps the helper text under the bar beside the outcome', (
@@ -1422,7 +1422,7 @@ void main() {
         ),
       );
       await tester.pump(_frame);
-      expect(_glyph(StratumIcons.warningFill), findsOneWidget);
+      expect(_glyph(PhosphorIconsFill.warning), findsOneWidget);
       expect(find.text('Scan failed'), findsOneWidget);
     });
 
@@ -1435,7 +1435,7 @@ void main() {
         ),
       );
       await tester.pump(_frame);
-      expect(_glyph(StratumIcons.check), findsOneWidget);
+      expect(_glyph(PhosphorIconsRegular.check), findsOneWidget);
       expect(find.text('Scan done'), findsOneWidget);
     });
 
@@ -1448,11 +1448,11 @@ void main() {
         ),
       );
       await tester.pumpWidget(host(1));
-      final plain = tester.getSize(_glyph(StratumIcons.warningFill)).height;
+      final plain = tester.getSize(_glyph(PhosphorIconsFill.warning)).height;
       await tester.pumpWidget(host(2));
       expect(tester.takeException(), isNull);
       expect(
-        tester.getSize(_glyph(StratumIcons.warningFill)).height,
+        tester.getSize(_glyph(PhosphorIconsFill.warning)).height,
         greaterThan(plain),
       );
     });

@@ -12,7 +12,7 @@ import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/linkified_text.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -74,7 +74,7 @@ int _disabledLabelledNodes(WidgetTester tester) {
 
 Finder get _links => find.byType(LinkSurface);
 Finder _link(int index) => _links.at(index);
-Finder get _icon => find.byIcon(StratumIcons.arrowSquareOut);
+Finder get _icon => find.byIcon(PhosphorIconsRegular.arrowSquareOut);
 Finder _iconIn(int index) => find.descendant(of: _link(index), matching: _icon);
 
 void _noop(Uri _) {}

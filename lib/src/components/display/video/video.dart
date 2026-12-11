@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_s
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Holds a clip's poster in a box of one of the 11 Figma ratios, cropped to
@@ -192,7 +192,7 @@ class StratumVideo extends StratumStatelessWidget {
       kindLabel ?? builtInLabelsOf(context).videoKindLabel;
 
   Widget _look(String? text) => MediaPlaceholder(
-    icon: StratumIcons.filmStripFill,
+    icon: PhosphorIconsFill.filmStrip,
     showIcon: showIcon,
     label: text,
     metrics: metrics,

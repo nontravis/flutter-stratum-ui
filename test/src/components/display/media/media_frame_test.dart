@@ -18,7 +18,7 @@ import 'package:flutter_stratum_ui/src/components/display/media/media_placeholde
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:octo_image/octo_image.dart' show OctoImage;
 import 'package:skeletonizer/skeletonizer.dart' hide ShimmerEffect;
@@ -988,7 +988,7 @@ void main() {
           width: 200,
           child: _frameOf(
             emptyLook: MediaPlaceholder(
-              icon: StratumIcons.imageFill,
+              icon: PhosphorIconsFill.image,
               showIcon: true,
               label: 'Add',
               metrics: metrics,
@@ -996,7 +996,7 @@ void main() {
           ),
         ),
       );
-      final icon = find.byIcon(StratumIcons.imageFill);
+      final icon = find.byIcon(PhosphorIconsFill.image);
 
       await tester.pumpWidget(frame(tuned));
       expect(tester.getSize(icon), const Size(20, 20));
@@ -1780,7 +1780,7 @@ void main() {
           width: 200,
           height: 200,
           child: MediaPlaceholder(
-            icon: StratumIcons.imageFill,
+            icon: PhosphorIconsFill.image,
             showIcon: true,
             label: 'Add a cover',
             showLabel: false,
@@ -1804,7 +1804,7 @@ void main() {
           width: 200,
           height: 200,
           child: MediaPlaceholder(
-            icon: StratumIcons.imageFill,
+            icon: PhosphorIconsFill.image,
             showIcon: true,
             label: '',
           ),

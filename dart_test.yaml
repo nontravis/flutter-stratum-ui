@@ -4,7 +4,7 @@ tags:
   # Test files that run over 30 s.
   slow:
   icons-golden:
-    skip: "Checks all 3,768 icon glyphs against their SVG files. Run it with `-P all-glyphs`, or through `dart run bin/generate.dart --check` in tools/icons."
+    skip: "Checks all 9,180 icon glyphs against their SVG files. Run it with `-P all-glyphs`, or through `dart run bin/generate.dart --check` in tools/icons."
     presets:
       all-glyphs:
         skip: false

@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -138,7 +138,7 @@ List<StratumBreadcrumbItem> _decorated(
 }) => [
   for (final (index, item) in items.indexed)
     item.copyWith(
-      icon: showIcon ? const Icon(StratumIcons.house) : null,
+      icon: showIcon ? const Icon(PhosphorIconsRegular.house) : null,
       disabled: showDisabled && index == 1,
     ),
 ];
@@ -201,7 +201,7 @@ List<StratumBreadcrumbItem> _trail(
   for (final (index, label) in [_home, _shop, _shoes].indexed)
     StratumBreadcrumbItem(
       label: label.of(context),
-      icon: icons ? const Icon(StratumIcons.house) : null,
+      icon: icons ? const Icon(PhosphorIconsRegular.house) : null,
       disabled: disabledMiddle && index == 1,
       onPressed: index == 2 ? null : () {},
     ),
@@ -390,7 +390,7 @@ Widget _shoppingScene(BuildContext context) => _PageHeader(
     _shop,
     _shoes,
     _sneakers,
-  ], firstIcon: const Icon(StratumIcons.house)),
+  ], firstIcon: const Icon(PhosphorIconsRegular.house)),
   title: const SampleText(th: 'รองเท้าผ้าใบ', en: 'Sneakers'),
   note: const SampleText(
     th: '48 รายการ เริ่มต้น ฿890',

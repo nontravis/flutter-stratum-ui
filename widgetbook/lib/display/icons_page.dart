@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/grid_view_layout
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/stratum_duotone_icon.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
 
@@ -17,9 +18,9 @@ import 'icons_catalog.g.dart';
 import 'icons_catalog_entry.dart';
 import 'icons_filter.dart';
 
-/// Lists every glyph of the Figma icon set, each placed with `Icon` and named
-/// on its tile, above a field that keeps only the glyphs whose name or Figma
-/// keywords hold the typed text.
+/// Lists every glyph of the Figma icon set, each placed with `Icon`, or with
+/// `StratumDuotoneIcon` in duotone, and named on its tile, above a field that
+/// keeps only the glyphs whose name or Figma keywords hold the typed text.
 ///
 /// Draws each tile in [weight]; a null [size] or [color] leaves the theme's
 /// icon look in charge.
@@ -188,7 +189,7 @@ class _GlyphTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final copiedName = 'StratumIcons.${entry.dartName}${weight.suffix}';
+    final copiedName = '${weight.holder}.${entry.dartName}';
     return StratumInkWell(
       key: ValueKey('icons.tile.${entry.dartName}'),
       onTap: () => onCopy(copiedName),
@@ -199,7 +200,10 @@ class _GlyphTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           gap: theme.space.sm,
           children: [
-            Icon(entry.glyph(weight), size: size, color: color),
+            if (weight == IconWeight.duotone)
+              StratumDuotoneIcon(entry.duotone, size: size, color: color)
+            else
+              Icon(entry.glyph(weight), size: size, color: color),
             Text(
               entry.dartName,
               textAlign: TextAlign.center,

@@ -395,7 +395,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
             ),
             Builder(
               builder: (context) => IconButton(
-                icon: const Icon(StratumIcons.list),
+                icon: const Icon(PhosphorIconsRegular.list),
                 tooltip: 'Open the drawer',
                 onPressed: () => PageLayout.of(context).openLeft(),
               ),

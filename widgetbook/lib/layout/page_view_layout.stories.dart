@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scro
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -431,7 +431,7 @@ const _goals = [
       th: 'เดินและเล่นคาร์ดิโอสัปดาห์ละ 4 วัน',
       en: 'Walk and do cardio 4 days a week',
     ),
-    icon: StratumIcons.fire,
+    icon: PhosphorIconsRegular.fire,
   ),
   _Goal(
     title: SampleText(th: 'สร้างกล้ามเนื้อ', en: 'Build muscle'),
@@ -439,7 +439,7 @@ const _goals = [
       th: 'ยกน้ำหนักสัปดาห์ละ 3 วัน',
       en: 'Lift weights 3 days a week',
     ),
-    icon: StratumIcons.barbell,
+    icon: PhosphorIconsRegular.barbell,
   ),
   _Goal(
     title: SampleText(th: 'วิ่ง 5 กิโลเมตร', en: 'Run 5 km'),
@@ -447,7 +447,7 @@ const _goals = [
       th: 'เริ่มจากวิ่งสลับเดิน 20 นาที',
       en: 'Start with 20 minutes of run and walk',
     ),
-    icon: StratumIcons.personSimpleRun,
+    icon: PhosphorIconsRegular.personSimpleRun,
   ),
 ];
 

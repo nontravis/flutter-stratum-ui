@@ -3,7 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -121,7 +121,7 @@ void main() {
               start: true,
               end: true,
               button: StratumIconButton(
-                icon: StratumIcons.trash,
+                icon: PhosphorIconsRegular.trash,
                 semanticLabel: 'Delete comment',
                 style: StratumButtonStyle.outline,
                 size: WidgetSize.medium,

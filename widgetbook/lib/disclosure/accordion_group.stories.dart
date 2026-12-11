@@ -6,7 +6,7 @@ import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -192,7 +192,7 @@ List<StratumAccordion> _faqRows(
       label: _faqs[index].question.of(context),
       content: _faqs[index].answer.of(context),
       helperText: detailed ? _rowHelper.of(context) : null,
-      icon: detailed ? const Icon(StratumIcons.checkCircle) : null,
+      icon: detailed ? const Icon(PhosphorIconsRegular.checkCircle) : null,
       initiallyExpanded: index < open,
     ),
 ];

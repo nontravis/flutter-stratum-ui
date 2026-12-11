@@ -138,10 +138,10 @@ class StratumSplitButton extends StratumStatefulWidget {
   /// The Figma look of the fill, border, label, and icon colors.
   final StratumButtonStyle style;
 
-  /// A glyph before the label, a `StratumIcons` member; null draws none.
+  /// A glyph before the label, a Phosphor glyph; null draws none.
   final IconData? leadingIcon;
 
-  /// A glyph after the label, a `StratumIcons` member; null draws none.
+  /// A glyph after the label, a Phosphor glyph; null draws none.
   final IconData? trailingIcon;
 
   /// A short count or word in a small badge after the label; a screen reader

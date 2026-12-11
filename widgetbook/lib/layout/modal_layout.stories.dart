@@ -14,7 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/moda
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -596,7 +596,7 @@ Widget _cartScene(BuildContext context) => _frame(
 Widget _cartItem(BuildContext context) => RowLayout(
   gap: context.theme.space.sm,
   children: [
-    const Icon(StratumIcons.shoppingCart),
+    const Icon(PhosphorIconsRegular.shoppingCart),
     Flexible(child: Text(_productName.of(context))),
   ],
 );
@@ -663,7 +663,7 @@ Widget _rideLayout(BuildContext context) => ModalLayout(
                 padding: EdgeInsets.all(context.theme.space.sm),
               ),
               children: [
-                const Icon(StratumIcons.car),
+                const Icon(PhosphorIconsRegular.car),
                 Flexible(
                   flex: 2,
                   child: ColumnLayout(

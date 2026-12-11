@@ -1,5 +1,5 @@
-/// Generates the icon fonts, the `StratumIcons` class, and the catalog list
-/// from the glyph files of `tools/icons/svg/`, plus the artwork sets: flags,
+/// Generates the seven icon fonts, the Phosphor holder classes, and the catalog
+/// list from the glyph files of `tools/icons/svg/`, plus the artwork sets: flags,
 /// bank logos, social and wallet marks, and store badges (`shipped.json`, one
 /// `.g.dart` file per set, and the artwork catalog).
 ///
@@ -20,6 +20,7 @@ import 'package:stratum_icons_tool/artwork_names.dart';
 import 'package:stratum_icons_tool/artwork_rules.dart';
 import 'package:stratum_icons_tool/artwork_shipped.dart';
 import 'package:stratum_icons_tool/codepoints.dart';
+import 'package:stratum_icons_tool/duotone.dart';
 import 'package:stratum_icons_tool/emit.dart';
 import 'package:stratum_icons_tool/font_metadata.dart';
 import 'package:stratum_icons_tool/mirror.dart';
@@ -27,7 +28,7 @@ import 'package:stratum_icons_tool/names.dart';
 import 'package:stratum_icons_tool/source_rules.dart';
 
 const _codepointsPath = 'tools/icons/codepoints.json';
-const _classPath = 'lib/src/themes/icons/stratum_icons.g.dart';
+const _classPath = 'lib/src/themes/icons/phosphor_icons.g.dart';
 const _anchorsPath = 'lib/src/themes/icons/icon_font_anchors.g.dart';
 const _catalogPath = 'widgetbook/lib/display/icons_catalog.g.dart';
 const _shippedArtworkPath = 'tools/icons/artwork/shipped.json';
@@ -35,14 +36,19 @@ const _artworkDir = 'lib/src/components/display/icon_logo/generated';
 const _brandArtworkDir = 'lib/src/components/common/brand_artwork/generated';
 const _storeBadgeDir = 'lib/src/components/control/brand_button/generated';
 const _artworkCatalogPath = 'widgetbook/lib/display/artwork_catalog.g.dart';
-const _shapeTest = 'test/src/themes/icons/stratum_icons_test.dart';
+const _shapeTest = 'test/src/themes/icons/phosphor_icons_test.dart';
 
-String _fontPath(Weight weight) =>
-    'assets/fonts/icons/${fontFamily(weight)}.otf';
+/// The seven font families: one per weight, then the duotone back.
+final _families = [
+  for (final weight in Weight.values) fontFamily(weight),
+  duotoneBackFamily,
+];
+
+String _fontPath(String family) => 'assets/fonts/icons/$family.otf';
 
 /// The output paths, relative to the package root.
 final _outputs = [
-  for (final weight in Weight.values) _fontPath(weight),
+  for (final family in _families) _fontPath(family),
   _classPath,
   _anchorsPath,
   _catalogPath,
@@ -89,6 +95,7 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
 
   final shipped = readCodepoints(File('${packageRoot.path}/$_codepointsPath'));
   final mirror = readMirror(File('${toolRoot.path}/mirror.txt'));
+  final frontOnly = readMirror(File('${toolRoot.path}/front_only.txt'));
   final artworkDir = '${toolRoot.path}/artwork';
   final (files: artworkFiles, problems: folderProblems) = readArtworkFiles(
     artworkDir,
@@ -96,10 +103,12 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
   final codesFile = File('$artworkDir/codes.json');
   final names = ArtworkNames.read(File('$artworkDir/names.json'));
   final problems = <Object>[
-    ...checkSources(files, readSvg),
+    ...checkSources(files, readSvg, frontOnly: frontOnly),
     ...checkCodepoints(shipped),
     for (final name in unknownMirrorNames(mirror, _setNames(files)))
       'mirror.txt: $name matches no glyph set',
+    for (final name in unknownMirrorNames(frontOnly, _setNames(files)))
+      'front_only.txt: $name matches no glyph set',
     ...folderProblems,
     ...checkArtworkSources(
       files: artworkFiles,
@@ -132,11 +141,13 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
     return 1;
   }
 
-  final classFile = File('${packageRoot.path}/$_classPath');
   final removed = removedNames(
     shippedSets: shipped.keys,
     sets: sets,
-    committedClass: classFile.existsSync() ? classFile.readAsStringSync() : '',
+    committedClasses: [
+      if (File('${packageRoot.path}/$_classPath').existsSync())
+        File('${packageRoot.path}/$_classPath').readAsStringSync(),
+    ],
   );
   final shippedArtworkFile = File('${packageRoot.path}/$_shippedArtworkPath');
   final builtArtwork = {
@@ -155,13 +166,16 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
 
   final codepoints = assignCodepoints(shipped: shipped, sets: sets);
 
-  for (final weight in Weight.values) {
+  for (final MapEntry(key: family, value: glyphs) in _glyphsOfFamily(
+    sets,
+    svgs,
+  ).entries) {
     _writeBytes(
       out,
-      _fontPath(weight),
+      _fontPath(family),
       buildFont(
-        weight: weight,
-        svgs: svgs,
+        family: family,
+        svgs: glyphs,
         codepoints: codepoints,
         timestamp: fontTimestamp,
       ),
@@ -171,7 +185,7 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
     out,
     _classPath,
     utf8.encode(
-      emitStratumIcons(
+      emitPhosphorIcons(
         sets: sets,
         keywords: keywords,
         codepoints: codepoints,
@@ -232,6 +246,27 @@ int _write(Directory toolRoot, Directory packageRoot, Directory out) {
     ..parent.createSync(recursive: true);
   writeShippedArtwork(shippedArtworkOut, builtArtwork);
   return 0;
+}
+
+/// The SVG of each set by font family. The duotone files split into the front
+/// family and the back family; a set with no back layer gets an empty back.
+Map<String, Map<String, String>> _glyphsOfFamily(
+  List<String> sets,
+  Map<String, String> svgs,
+) {
+  final split = {
+    for (final set in sets) set: splitDuotone(svgs['$set-duotone']!),
+  };
+  return {
+    for (final weight in Weight.values)
+      fontFamily(weight): {
+        for (final set in sets)
+          set: weight == Weight.duotone
+              ? split[set]!.front
+              : svgs['$set-${weight.name}']!,
+      },
+    duotoneBackFamily: {for (final set in sets) set: split[set]!.back},
+  };
 }
 
 String _stem(String file) => file.substring(0, file.length - '.svg'.length);

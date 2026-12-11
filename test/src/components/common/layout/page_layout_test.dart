@@ -17,7 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -2300,12 +2300,12 @@ void main() {
           ),
         ),
       );
-      expect(find.byIcon(StratumIcons.x), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
 
       await tester.tap(find.text('Open right'));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(StratumIcons.x), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
     });
   });
 

@@ -8,7 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -208,7 +208,7 @@ Widget _rideScene(BuildContext context) => ColumnLayout(
             ),
           ),
         ),
-        const Icon(StratumIcons.car),
+        const Icon(PhosphorIconsRegular.car),
         Flexible(
           child: ContainerLayout(
             style: WidgetStyle(
@@ -278,10 +278,18 @@ Widget _fitnessScene(BuildContext context) => ColumnLayout(
     RowLayout(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        Flexible(child: _stat(context, StratumIcons.footprints, _stepsValue)),
-        Flexible(child: _stat(context, StratumIcons.flame, _caloriesValue)),
         Flexible(
-          child: _stat(context, StratumIcons.navigationArrow, _distanceValue),
+          child: _stat(context, PhosphorIconsRegular.footprints, _stepsValue),
+        ),
+        Flexible(
+          child: _stat(context, PhosphorIconsRegular.flame, _caloriesValue),
+        ),
+        Flexible(
+          child: _stat(
+            context,
+            PhosphorIconsRegular.navigationArrow,
+            _distanceValue,
+          ),
         ),
       ],
     ),

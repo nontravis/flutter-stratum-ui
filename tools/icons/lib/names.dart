@@ -1,50 +1,54 @@
-/// The names of the icon generator: the Dart name of each glyph and the font
-/// family of each weight.
+/// The names of the icon generator: the Dart name of each glyph, the holder
+/// class and the font family of each weight.
 library;
 
 import 'source_rules.dart';
 
-/// Returns the Dart name of the glyph [kebab] in [weight].
-///
-/// The name is the lowerCamelCase of the kebab words, followed by `Light` or
-/// `Fill` for those weights.
-String dartName(String kebab, Weight weight) {
+/// The font family of the duotone back layer.
+const duotoneBackFamily = 'PhosphorDuotoneBack';
+
+/// The type of a duotone constant: the back and front `IconData` of one set.
+const duotoneTypeName = 'PhosphorDuotoneIconData';
+
+/// Returns the Dart name of the glyph set [kebab]: its lowerCamelCase words,
+/// the same in every weight.
+String dartName(String kebab) {
   final words = kebab.split('-');
-  final regular =
-      words.first +
+  return words.first +
       words
           .skip(1)
           .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
           .join();
-  return switch (weight) {
-    Weight.regular => regular,
-    Weight.light => '${regular}Light',
-    Weight.fill => '${regular}Fill',
-  };
 }
 
-/// Returns the font family of [weight], such as `StratumIconsLight`.
-String fontFamily(Weight weight) =>
-    'StratumIcons${weight.name[0].toUpperCase()}${weight.name.substring(1)}';
+String _capitalized(Weight weight) =>
+    '${weight.name[0].toUpperCase()}${weight.name.substring(1)}';
 
-/// Returns the names a rebuild removes, three per set, sets sorted.
+/// Returns the holder class of [weight], such as `PhosphorIconsLight`.
+String holderName(Weight weight) => 'PhosphorIcons${_capitalized(weight)}';
+
+/// Returns the font family of [weight], such as `PhosphorLight`.
+String fontFamily(Weight weight) => 'Phosphor${_capitalized(weight)}';
+
+/// Returns the names a rebuild removes, six per set, sets sorted.
 ///
-/// A set of [shippedSets] missing from [sets] counts only while
-/// [committedClass] still declares its regular constant, so a later rebuild
-/// does not list it again.
+/// A set of [shippedSets] missing from [sets] counts while any text of
+/// [committedClasses] still declares its constant, so a later rebuild does not
+/// list it again. The old regular constant and the new one share that line.
 List<String> removedNames({
   required Iterable<String> shippedSets,
   required Iterable<String> sets,
-  required String committedClass,
+  required List<String> committedClasses,
 }) {
   final kept = sets.toSet();
   final dropped = shippedSets.toSet().difference(kept).toList()..sort();
   return [
     for (final set in dropped)
-      if (committedClass.contains(
-        'static const IconData ${dartName(set, Weight.regular)} =',
+      if (committedClasses.any(
+        (text) => text.contains('static const IconData ${dartName(set)} ='),
       ))
-        for (final weight in Weight.values) dartName(set, weight),
+        for (final weight in Weight.values)
+          '${holderName(weight)}.${dartName(set)}',
   ];
 }
 

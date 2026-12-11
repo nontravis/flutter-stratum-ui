@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/theme_toggle_button/next_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -138,9 +138,9 @@ class StratumThemeToggleButton extends StratumStatefulWidget {
 
 class _StratumThemeToggleButtonState extends State<StratumThemeToggleButton> {
   static IconData _glyphOf(ThemeMode mode) => switch (mode) {
-    ThemeMode.light => StratumIcons.sunDim,
-    ThemeMode.dark => StratumIcons.moon,
-    ThemeMode.system => StratumIcons.moonSunAuto,
+    ThemeMode.light => PhosphorIconsRegular.sunDim,
+    ThemeMode.dark => PhosphorIconsRegular.moon,
+    ThemeMode.system => PhosphorIconsRegular.moonSunAuto,
   };
 
   /// What a screen reader reads as the value: the caller's name of the mode,

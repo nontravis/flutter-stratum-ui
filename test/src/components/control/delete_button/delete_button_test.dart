@@ -15,7 +15,7 @@ import 'package:flutter_stratum_ui/src/components/control/delete_button/delete_b
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -79,8 +79,8 @@ const List<FullWidgetState> _states = [
 ];
 
 const Map<StratumDeleteButtonType, IconData> _glyphOf = {
-  StratumDeleteButtonType.trash: StratumIcons.trash,
-  StratumDeleteButtonType.cross: StratumIcons.x,
+  StratumDeleteButtonType.trash: PhosphorIconsRegular.trash,
+  StratumDeleteButtonType.cross: PhosphorIconsRegular.x,
 };
 
 Finder get _subject => find.byType(StratumDeleteButton);
@@ -316,7 +316,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(const StratumDeleteButton(semanticLabel: _label)),
       );
-      expect(tester.widget<Icon>(_glyph).icon, StratumIcons.trash);
+      expect(tester.widget<Icon>(_glyph).icon, PhosphorIconsRegular.trash);
     });
 
     for (final style in _styles) {

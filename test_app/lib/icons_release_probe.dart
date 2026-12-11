@@ -1,6 +1,10 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
     show
-        StratumIcons,
+        PhosphorIconsDuotone,
+        PhosphorIconsFill,
+        PhosphorIconsLight,
+        PhosphorIconsRegular,
+        StratumDuotoneIcon,
         StratumImage,
         StratumThemeApplication,
         StratumThemeController,
@@ -18,15 +22,20 @@ import 'package:material_ui/material_ui.dart';
 const _probe = String.fromEnvironment('PROBE');
 const _isNamesProbe = _probe == 'names';
 const _isMediaProbe = _probe == 'media';
+const _isDuotoneProbe = _probe == 'duotone';
+const _isFrontOnlyProbe = _probe == 'frontonly';
 
 /// A release-build probe of the glyphs an app ships.
 ///
 /// Build it once per probe with `--dart-define=PROBE=<probe>`:
-/// - `names` places `StratumIcons.star`, `StratumIcons.heartLight`, and
-///   `StratumIcons.bellFill`, and shows no package component that draws a
-///   glyph; `bellFill` is the one glyph named in one weight alone.
+/// - `names` places `PhosphorIconsRegular.star`, `PhosphorIconsLight.heart`, and
+///   `PhosphorIconsFill.bell`, and shows no package component that draws a
+///   glyph; the fill `bell` is the one glyph named in one weight alone.
 /// - `media` shows one image with a close button and one video, and names no
 ///   glyph.
+/// - `duotone` places `PhosphorIconsDuotone.bell` alone.
+/// - `frontonly` places `PhosphorIconsDuotone.wifiNone` alone, a glyph whose
+///   back layer is empty.
 /// - any other value, `component`, shows a notice and names no glyph.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +55,12 @@ Future<void> main() async {
             ? const _NamedGlyphs()
             : _isMediaProbe
             ? const _MediaPlaceholders()
+            : _isDuotoneProbe
+            ? const Center(child: StratumDuotoneIcon(PhosphorIconsDuotone.bell))
+            : _isFrontOnlyProbe
+            ? const Center(
+                child: StratumDuotoneIcon(PhosphorIconsDuotone.wifiNone),
+              )
             : const _ComponentNotice(),
       ),
     ),
@@ -88,9 +103,9 @@ class _NamedGlyphs extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(StratumIcons.star),
-          Icon(StratumIcons.heartLight),
-          Icon(StratumIcons.bellFill),
+          Icon(PhosphorIconsRegular.star),
+          Icon(PhosphorIconsLight.heart),
+          Icon(PhosphorIconsFill.bell),
         ],
       ),
     );

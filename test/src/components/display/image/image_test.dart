@@ -21,7 +21,7 @@ import 'package:flutter_stratum_ui/src/components/display/media/media_placeholde
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -438,7 +438,7 @@ void main() {
       await tester.pumpWidget(host(removable(onRemove: () {})));
 
       expect(button(), findsOne);
-      expect(find.byIcon(StratumIcons.x), findsOne);
+      expect(find.byIcon(PhosphorIconsRegular.x), findsOne);
       expect(tester.getSize(drawn()), const Size.square(24));
       final box = tester.getRect(_subject);
       final rect = tester.getRect(drawn());
@@ -458,7 +458,7 @@ void main() {
       expect(rect.top - box.top, 12);
       expect(
         tester
-            .widget<Icon>(find.byIcon(StratumIcons.x))
+            .widget<Icon>(find.byIcon(PhosphorIconsRegular.x))
             .icon
             ?.matchTextDirection,
         isFalse,
@@ -506,7 +506,7 @@ void main() {
         isNot(isSameColorAs(light.color.button.shaded.normal)),
       );
       expect(
-        tester.widget<Icon>(find.byIcon(StratumIcons.x)).color,
+        tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color,
         isSameColorAs(dark.color.icon.defaults.primaryOnColor),
       );
     });
@@ -536,9 +536,12 @@ void main() {
           if (box.decoration case StyleDecoration(:final color?)) color,
       ];
       expect(fills.single, isSameColorAs(fill));
-      expect(tester.widget<Icon>(find.byIcon(StratumIcons.x)).color, glyph);
+      expect(
+        tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color,
+        glyph,
+      );
       expect(tester.getSize(drawn()), const Size.square(24));
-      expect(tester.widget<Icon>(find.byIcon(StratumIcons.x)).size, 16);
+      expect(tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).size, 16);
     });
 
     testWidgets('a tap calls the remove action once', (tester) async {
@@ -734,11 +737,11 @@ void main() {
         'in from a full-radius square', (tester) async {
       await tester.pumpWidget(host(removable(onRemove: () {})));
 
-      final glyph = tester.widget<Icon>(find.byIcon(StratumIcons.x));
+      final glyph = tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x));
       expect(glyph.size, 16);
       expect(glyph.color, fakeTheme.color.icon.defaults.primaryOnColor);
       final inset =
-          tester.getTopLeft(find.byIcon(StratumIcons.x)) -
+          tester.getTopLeft(find.byIcon(PhosphorIconsRegular.x)) -
           tester.getTopLeft(drawn());
       expect(inset, const Offset(4, 4));
       final style = tester
@@ -874,7 +877,7 @@ void main() {
     const cover = 'Add a cover';
     const sampleHash = '3OcRJYB4d3h/iIeHeEh3eIhw+j2w';
 
-    Finder icon() => find.byIcon(StratumIcons.imageFill);
+    Finder icon() => find.byIcon(PhosphorIconsFill.image);
     Finder preview() => find.byWidgetPredicate(
       (widget) => widget is Image && widget.image is ThumbHashImage,
     );
@@ -1445,7 +1448,7 @@ void main() {
 
       testWidgets('$name draws the metrics icon size in its placeholder '
           'look, while a sibling with none keeps the constant', (tester) async {
-        final icon = find.byIcon(StratumIcons.imageFill);
+        final icon = find.byIcon(PhosphorIconsFill.image);
         await tester.pumpWidget(_imageIn(200, build(metrics: tuned)));
         expect(tester.getSize(icon), const Size(20, 20));
 

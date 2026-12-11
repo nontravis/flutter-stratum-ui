@@ -1,6 +1,6 @@
 # Third-party notices
 
-The flag and Thai bank logo artwork of this package comes from the works below.
+The flag, earth globe, icon glyph, Thai bank logo, brand mark, and store badge artwork of this package comes from the works below.
 
 ## Circle flags
 
@@ -16,6 +16,11 @@ The flag and Thai bank logo artwork of this package comes from the works below.
 ## Earth globe
 
 [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT License, Copyright (c) Microsoft Corporation.
+
+## Phosphor Icons
+
+[Phosphor Icons](https://github.com/phosphor-icons/core), MIT License, Copyright (c) Phosphor Icons. The mono glyph
+set of this package, the glyphs of `phosphor-icons/core` pull requests #44, #47, and #48 included.
 
 ## Thai bank logos
 

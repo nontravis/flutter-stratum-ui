@@ -15,7 +15,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.da
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -562,7 +562,7 @@ Widget _foodScene(BuildContext context) => _screenWithNotice(
         RowLayout(
           gap: context.theme.space.sm,
           children: [
-            const Icon(StratumIcons.motorcycle),
+            const Icon(PhosphorIconsRegular.motorcycle),
             Flexible(
               child: ColumnLayout(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,7 +611,7 @@ Widget _chatScene(BuildContext context) => _screenWithNotice(
         RowLayout(
           gap: context.theme.space.sm,
           children: [
-            const Icon(StratumIcons.wifiSlash),
+            const Icon(PhosphorIconsRegular.wifiSlash),
             Text(_chatName.of(context)),
           ],
         ),

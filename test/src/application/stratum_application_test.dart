@@ -21,7 +21,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_ch
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate.dart';
 import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -1090,7 +1090,7 @@ void main() {
 
     testWidgets('a glyph with no color or size draws at 24 px in '
         'icon.default.primary', (tester) async {
-      await pumpGlyph(tester, const Icon(StratumIcons.bell));
+      await pumpGlyph(tester, const Icon(PhosphorIconsRegular.bell));
 
       expect(tester.getSize(find.byType(Icon)), const Size.square(24));
       expect(
@@ -1108,7 +1108,7 @@ void main() {
           child: StratumThemeApplication(
             themes: StratumThemeSet(light: defaultThemeSet.light),
             themeMode: ThemeMode.light,
-            child: const Center(child: Icon(StratumIcons.bell)),
+            child: const Center(child: Icon(PhosphorIconsRegular.bell)),
           ),
         ),
       );
@@ -1123,7 +1123,11 @@ void main() {
     testWidgets('the glyph own color and size win', (tester) async {
       await pumpGlyph(
         tester,
-        const Icon(StratumIcons.bell, color: Color(0xFF123456), size: 40),
+        const Icon(
+          PhosphorIconsRegular.bell,
+          color: Color(0xFF123456),
+          size: 40,
+        ),
       );
 
       expect(tester.getSize(find.byType(Icon)), const Size.square(40));
@@ -1138,7 +1142,7 @@ void main() {
         tester,
         const IconTheme(
           data: IconThemeData(color: Color(0xFF654321), size: 32),
-          child: Icon(StratumIcons.bell),
+          child: Icon(PhosphorIconsRegular.bell),
         ),
       );
 
@@ -1151,7 +1155,7 @@ void main() {
     ) async {
       await pumpGlyph(
         tester,
-        const Icon(StratumIcons.bell),
+        const Icon(PhosphorIconsRegular.bell),
         textScaler: const TextScaler.linear(2),
       );
 

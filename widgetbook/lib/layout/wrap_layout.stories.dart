@@ -11,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -272,10 +272,22 @@ Widget _hotelScene(BuildContext context) => Align(
           gap: context.theme.space.sm,
           runGap: context.theme.space.sm,
           children: [
-            _tag(context, _pool.of(context), icon: StratumIcons.swimmingPool),
-            _tag(context, _wifi.of(context), icon: StratumIcons.wifiHigh),
-            _tag(context, _breakfast.of(context), icon: StratumIcons.coffee),
-            _tag(context, _parking.of(context), icon: StratumIcons.car),
+            _tag(
+              context,
+              _pool.of(context),
+              icon: PhosphorIconsRegular.swimmingPool,
+            ),
+            _tag(
+              context,
+              _wifi.of(context),
+              icon: PhosphorIconsRegular.wifiHigh,
+            ),
+            _tag(
+              context,
+              _breakfast.of(context),
+              icon: PhosphorIconsRegular.coffee,
+            ),
+            _tag(context, _parking.of(context), icon: PhosphorIconsRegular.car),
           ],
         ),
       ],
@@ -336,7 +348,7 @@ class _DietaryFiltersState extends State<_DietaryFilters> {
           child: _tag(
             context,
             filter.of(context),
-            icon: _picked.contains(filter) ? StratumIcons.check : null,
+            icon: _picked.contains(filter) ? PhosphorIconsRegular.check : null,
           ),
         ),
     ],

@@ -25,7 +25,7 @@ import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
@@ -172,11 +172,11 @@ Color? _borderColor(WidgetTester tester) => _boxStyle(tester).border!.top.color;
 TextStyle _textStyle(WidgetTester tester, String shown) =>
     tester.widget<Text>(find.text(shown)).style!;
 
-Finder get _personIcon => find.byIcon(StratumIcons.person);
+Finder get _personIcon => find.byIcon(PhosphorIconsRegular.person);
 
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 
-Finder get _failedIcon => find.byIcon(StratumIcons.imageFill);
+Finder get _failedIcon => find.byIcon(PhosphorIconsFill.image);
 
 /// The opacity the shown picture paints at.
 double _pictureOpacity(WidgetTester tester) => tester

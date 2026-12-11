@@ -31,12 +31,13 @@ final StratumConnectWalletButtonComponent =
       docComment: r'''Starts connecting a crypto wallet, drawing the wallet's mark and name.
 
 Draws the Figma ConnectWalletButton: one of three [StratumBrandButtonStyle]s
-at the two sizes [StratumBrandButtonMetrics] holds, for the [wallet] record
-it is given, a built-in [StratumWalletBrand] member or one an app builds.
-The mark sits at the leading edge and the label is centered in the space
-after it. The button fills a bounded width and hugs its content in an
-unbounded one. A label that does not fit, or a larger text scale, wraps onto
-more lines and grows the button taller; it is never cut with an ellipsis. A
+at the four steps [StratumBrandButtonMetrics] holds (small 32, medium 40,
+large 48, and huge 56), for the [wallet] record it is given, a built-in
+[StratumWalletBrand] member or one an app builds. The mark sits at the
+leading edge and the label is centered in the space after it. The button
+fills a bounded width and hugs its content in an unbounded one. A label that
+does not fit, or a larger text scale, wraps onto more lines and grows the
+button taller; it is never cut with an ellipsis. A
 tap, Enter, or Space runs [onPressed] through the tap surface of
 [StratumInkWell], which brings the focus ring and a target grown to the
 platform minimum around the drawn size.

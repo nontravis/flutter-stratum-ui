@@ -19,7 +19,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -1114,7 +1114,7 @@ void main() {
         bool hasCheck(WidgetTester tester) => find
             .descendant(
               of: _marks,
-              matching: find.byIcon(StratumIcons.checkCircleFill),
+              matching: find.byIcon(PhosphorIconsFill.checkCircle),
             )
             .evaluate()
             .isNotEmpty;
@@ -1197,7 +1197,10 @@ void main() {
         testWidgets('icon mark shows the icon', (tester) async {
           await tester.pumpWidget(
             host(
-              const StratumStep(title: 'S', icon: Icon(StratumIcons.bank)),
+              const StratumStep(
+                title: 'S',
+                icon: Icon(PhosphorIconsRegular.bank),
+              ),
               style: StratumStepStyle.icon,
             ),
           );
@@ -1205,7 +1208,7 @@ void main() {
           expect(
             find.descendant(
               of: _marks,
-              matching: find.byIcon(StratumIcons.bank),
+              matching: find.byIcon(PhosphorIconsRegular.bank),
             ),
             findsOneWidget,
           );
@@ -1225,7 +1228,7 @@ void main() {
           expect(
             find.descendant(
               of: _marks,
-              matching: find.byIcon(StratumIcons.chatCircleText),
+              matching: find.byIcon(PhosphorIconsRegular.chatCircleText),
             ),
             findsOneWidget,
           );
@@ -1270,7 +1273,7 @@ void main() {
               const StratumStep(
                 title: 'S',
                 status: StratumStepStatus.completed,
-                icon: Icon(StratumIcons.bank),
+                icon: Icon(PhosphorIconsRegular.bank),
               ),
               style: StratumStepStyle.icon,
             ),
@@ -1279,7 +1282,7 @@ void main() {
           expect(
             find.descendant(
               of: _marks,
-              matching: find.byIcon(StratumIcons.bank),
+              matching: find.byIcon(PhosphorIconsRegular.bank),
             ),
             findsOneWidget,
           );
@@ -1395,7 +1398,7 @@ void main() {
 
             expect(spinner(), findsOneWidget, reason: '$size $style');
             expect(
-              inMark(find.byIcon(StratumIcons.checkCircleFill)),
+              inMark(find.byIcon(PhosphorIconsFill.checkCircle)),
               findsNothing,
               reason: '$size $style',
             );
@@ -1412,8 +1415,8 @@ void main() {
             (pair) => pair.$2 != StratumStepStyle.icon,
           )) {
             for (final (feedback, sign) in [
-              (FeedbackState.warning, StratumIcons.warningCircleFill),
-              (FeedbackState.negative, StratumIcons.xCircleFill),
+              (FeedbackState.warning, PhosphorIconsFill.warningCircle),
+              (FeedbackState.negative, PhosphorIconsFill.xCircle),
             ]) {
               await _show(
                 tester,
@@ -1564,14 +1567,14 @@ void main() {
             );
 
             expect(
-              inMark(find.byIcon(StratumIcons.checkCircleFill)),
+              inMark(find.byIcon(PhosphorIconsFill.checkCircle)),
               findsOneWidget,
               reason: '$size $style',
             );
             expect(
               tester
                   .widget<Icon>(
-                    inMark(find.byIcon(StratumIcons.checkCircleFill)),
+                    inMark(find.byIcon(PhosphorIconsFill.checkCircle)),
                   )
                   .size,
               style == StratumStepStyle.dot ? 14 : 16,
@@ -1602,7 +1605,7 @@ void main() {
                     StratumStep(
                       title: 'One',
                       description: 'Needs a fix',
-                      icon: const Icon(StratumIcons.mapPin),
+                      icon: const Icon(PhosphorIconsRegular.mapPin),
                       feedbackState: feedback,
                     ),
                     size: size,
@@ -1621,17 +1624,17 @@ void main() {
                 final reason = '$size $style $feedback';
 
                 expect(
-                  inMark(find.byIcon(StratumIcons.mapPin)),
+                  inMark(find.byIcon(PhosphorIconsRegular.mapPin)),
                   findsOneWidget,
                   reason: reason,
                 );
                 expect(
-                  inMark(find.byIcon(StratumIcons.warningCircleFill)),
+                  inMark(find.byIcon(PhosphorIconsFill.warningCircle)),
                   findsNothing,
                   reason: reason,
                 );
                 expect(
-                  inMark(find.byIcon(StratumIcons.xCircleFill)),
+                  inMark(find.byIcon(PhosphorIconsFill.xCircle)),
                   findsNothing,
                   reason: reason,
                 );
@@ -1742,9 +1745,9 @@ void main() {
             ),
           );
           expect(spinner(), findsOneWidget);
-          expect(inMark(find.byIcon(StratumIcons.xCircleFill)), findsNothing);
+          expect(inMark(find.byIcon(PhosphorIconsFill.xCircle)), findsNothing);
           expect(
-            inMark(find.byIcon(StratumIcons.checkCircleFill)),
+            inMark(find.byIcon(PhosphorIconsFill.checkCircle)),
             findsNothing,
           );
 
@@ -1758,9 +1761,12 @@ void main() {
               ),
             ),
           );
-          expect(inMark(find.byIcon(StratumIcons.xCircleFill)), findsOneWidget);
           expect(
-            inMark(find.byIcon(StratumIcons.checkCircleFill)),
+            inMark(find.byIcon(PhosphorIconsFill.xCircle)),
+            findsOneWidget,
+          );
+          expect(
+            inMark(find.byIcon(PhosphorIconsFill.checkCircle)),
             findsNothing,
           );
         });
@@ -2388,7 +2394,7 @@ void main() {
                 );
                 expect(badge, findsOneWidget);
                 expect(tester.getSize(badge), Size.square(side));
-                expect(checkOf(tester).icon, StratumIcons.checkCircleFill);
+                expect(checkOf(tester).icon, PhosphorIconsFill.checkCircle);
                 expect(checkOf(tester).size, check);
               },
             );
@@ -2477,7 +2483,7 @@ void main() {
         }
       });
 
-      const callerIcon = Icon(StratumIcons.shoppingCart);
+      const callerIcon = Icon(PhosphorIconsRegular.shoppingCart);
       for (final icon in <Widget?>[null, callerIcon]) {
         for (final direction in TextDirection.values) {
           testWidgets("the badge sits on the icon's bottom-end corner: "
@@ -2489,8 +2495,8 @@ void main() {
               of: _marks,
               matching: find.byIcon(
                 icon == null
-                    ? StratumIcons.chatCircleText
-                    : StratumIcons.shoppingCart,
+                    ? PhosphorIconsRegular.chatCircleText
+                    : PhosphorIconsRegular.shoppingCart,
               ),
             );
             final box = tester.getRect(glyph);
@@ -4070,7 +4076,7 @@ void main() {
         await tester.pump();
 
         expect(_marks, findsOneWidget);
-        expect(find.byIcon(StratumIcons.checkCircleFill), findsOneWidget);
+        expect(find.byIcon(PhosphorIconsFill.checkCircle), findsOneWidget);
       });
     }
 
@@ -4305,9 +4311,9 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.byIcon(StratumIcons.checkCircleFill), findsOneWidget);
-      expect(find.byIcon(StratumIcons.warningCircleFill), findsOneWidget);
-      expect(find.byIcon(StratumIcons.xCircleFill), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsFill.checkCircle), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsFill.warningCircle), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsFill.xCircle), findsOneWidget);
       expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
 
       for (final size in [WidgetSize.medium, WidgetSize.large]) {
@@ -4481,7 +4487,9 @@ void main() {
       );
 
       final mark = _rect(tester, _marks);
-      final glyph = tester.getRect(find.byIcon(StratumIcons.warningCircleFill));
+      final glyph = tester.getRect(
+        find.byIcon(PhosphorIconsFill.warningCircle),
+      );
       expect(glyph.center.dx, closeTo(mark.center.dx, 0.5));
       expect(glyph.center.dy, closeTo(mark.center.dy, 0.5));
       expect(glyph.size, const Size.square(14));

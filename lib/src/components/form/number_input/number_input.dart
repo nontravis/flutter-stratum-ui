@@ -19,7 +19,7 @@ import 'package:flutter_stratum_ui/src/components/form/common/number_editor.dart
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// A field for a number the user types or steps up and down, such as seats or
@@ -331,7 +331,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
       mainAxisSize: MainAxisSize.min,
       children: [
         chip(
-          StratumIcons.caretUp,
+          PhosphorIconsRegular.caretUp,
           labels.increaseLabel(target).trim(),
           _canIncrease ? () => _step(1) : null,
         ),
@@ -343,7 +343,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
           ),
         ),
         chip(
-          StratumIcons.caretDown,
+          PhosphorIconsRegular.caretDown,
           labels.decreaseLabel(target).trim(),
           _canDecrease ? () => _step(-1) : null,
         ),

@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -34,7 +34,7 @@ part 'icon_button.stories.usage.g.dart';
 
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumIconButton(
-  icon: StratumIcons.trash,
+  icon: PhosphorIconsRegular.trash,
   semanticLabel: 'Delete comment',
   onPressed: deleteComment,
 );
@@ -108,11 +108,11 @@ const _moreLabel = SampleText(th: 'เพิ่มจำนวน', en: 'Increas
 const _removeLabel = SampleText(th: 'เอาออกจากตะกร้า', en: 'Remove from cart');
 
 final _icons = <RequiredPreset<IconData>>[
-  RequiredPreset('Trash', (context) => StratumIcons.trash),
-  RequiredPreset('Pencil', (context) => StratumIcons.pencilSimple),
-  RequiredPreset('Share', (context) => StratumIcons.shareNetwork),
-  RequiredPreset('Heart', (context) => StratumIcons.heart),
-  RequiredPreset('Star', (context) => StratumIcons.star),
+  RequiredPreset('Trash', (context) => PhosphorIconsRegular.trash),
+  RequiredPreset('Pencil', (context) => PhosphorIconsRegular.pencilSimple),
+  RequiredPreset('Share', (context) => PhosphorIconsRegular.shareNetwork),
+  RequiredPreset('Heart', (context) => PhosphorIconsRegular.heart),
+  RequiredPreset('Star', (context) => PhosphorIconsRegular.star),
 ];
 
 final _customStyles = <Preset<StratumIconButtonCustomStyle>>[
@@ -184,13 +184,13 @@ IconButtonKnobsArgs _fixedKnobs() => IconButtonKnobsArgs.fixed(
 /// their own layout through `setup`, which drops this child.
 StratumIconButton _frameChild(BuildContext context, IconButtonKnobsArgs args) =>
     const StratumIconButton(
-      icon: StratumIcons.trash,
+      icon: PhosphorIconsRegular.trash,
       semanticLabel: 'Delete comment',
     );
 
 /// The button at its defaults, the Accessibility scenarios' component.
 Widget _button(BuildContext context) => StratumIconButton(
-  icon: StratumIcons.trash,
+  icon: PhosphorIconsRegular.trash,
   semanticLabel: _deleteLabel.of(context),
   onPressed: () {},
 );
@@ -205,7 +205,7 @@ final _contrastStates = [
       en: 'The trash glyph and the action name',
     ),
     build: (context) => StratumIconButton(
-      icon: StratumIcons.trash,
+      icon: PhosphorIconsRegular.trash,
       semanticLabel: _deleteLabel.of(context),
       style: StratumButtonStyle.destructive,
       onPressed: () {},
@@ -218,7 +218,7 @@ final _contrastStates = [
       en: 'Half opacity and no focus ring',
     ),
     build: (context) => StratumIconButton(
-      icon: StratumIcons.trash,
+      icon: PhosphorIconsRegular.trash,
       semanticLabel: _deleteLabel.of(context),
       disabled: true,
       onPressed: () {},
@@ -231,7 +231,7 @@ final _contrastStates = [
       en: 'The spinner shape in place of the glyph',
     ),
     build: (context) => StratumIconButton(
-      icon: StratumIcons.trash,
+      icon: PhosphorIconsRegular.trash,
       semanticLabel: _deleteLabel.of(context),
       loading: true,
       onPressed: () {},
@@ -241,7 +241,7 @@ final _contrastStates = [
     name: const SampleText(th: 'ความคืบหน้า', en: 'Progress'),
     cue: const SampleText(th: 'ความยาวของแถบ 40%', en: 'The bar filled to 40%'),
     build: (context) => StratumIconButton(
-      icon: StratumIcons.trash,
+      icon: PhosphorIconsRegular.trash,
       semanticLabel: _deleteLabel.of(context),
       loading: true,
       progress: 0.4,
@@ -256,7 +256,7 @@ final _hoverTrigger = MotionTrigger(
     en: 'Rest the pointer on the button',
   ),
   build: (context, triggered) => StratumIconButton(
-    icon: StratumIcons.trash,
+    icon: PhosphorIconsRegular.trash,
     semanticLabel: _deleteLabel.of(context),
     state: triggered ? FullWidgetState.hovered : FullWidgetState.normal,
     onPressed: () {},
@@ -285,7 +285,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               VariantCell(
                 caption: size.name,
                 child: StratumIconButton(
-                  icon: StratumIcons.trash,
+                  icon: PhosphorIconsRegular.trash,
                   semanticLabel: _deleteLabel.of(context),
                   style: style,
                   size: size,
@@ -377,11 +377,15 @@ Widget _socialScene(BuildContext context) => ColumnLayout(
     RowLayout(
       gap: context.theme.space.xs,
       children: [
-        _action(context, icon: StratumIcons.heart, label: _likeLabel),
-        _action(context, icon: StratumIcons.shareNetwork, label: _shareLabel),
+        _action(context, icon: PhosphorIconsRegular.heart, label: _likeLabel),
         _action(
           context,
-          icon: StratumIcons.trash,
+          icon: PhosphorIconsRegular.shareNetwork,
+          label: _shareLabel,
+        ),
+        _action(
+          context,
+          icon: PhosphorIconsRegular.trash,
           label: _deleteLabel,
           style: StratumButtonStyle.destructive,
         ),
@@ -402,19 +406,19 @@ Widget _shopScene(BuildContext context) => ColumnLayout(
       children: [
         _action(
           context,
-          icon: StratumIcons.minus,
+          icon: PhosphorIconsRegular.minus,
           label: _lessLabel,
           style: StratumButtonStyle.outline,
         ),
         _action(
           context,
-          icon: StratumIcons.plus,
+          icon: PhosphorIconsRegular.plus,
           label: _moreLabel,
           style: StratumButtonStyle.outline,
         ),
         _action(
           context,
-          icon: StratumIcons.trash,
+          icon: PhosphorIconsRegular.trash,
           label: _removeLabel,
           style: StratumButtonStyle.destructive,
         ),
@@ -433,19 +437,19 @@ Widget _notesScene(BuildContext context) => ColumnLayout(
       children: [
         _action(
           context,
-          icon: StratumIcons.pencilSimple,
+          icon: PhosphorIconsRegular.pencilSimple,
           label: _editLabel,
           style: StratumButtonStyle.shaded,
         ),
         _action(
           context,
-          icon: StratumIcons.copy,
+          icon: PhosphorIconsRegular.copy,
           label: _copyLabel,
           style: StratumButtonStyle.shaded,
         ),
         _action(
           context,
-          icon: StratumIcons.bookmarkSimple,
+          icon: PhosphorIconsRegular.bookmarkSimple,
           label: _saveLabel,
           style: StratumButtonStyle.shaded,
         ),

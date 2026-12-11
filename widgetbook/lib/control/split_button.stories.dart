@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/control/split_button/split_button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -346,7 +346,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               menuLabel: _menuLabel.of(context),
               style: style,
               size: WidgetSize.large,
-              leadingIcon: StratumIcons.check,
+              leadingIcon: PhosphorIconsRegular.check,
               onPressed: () {},
               onMenuPressed: () {},
             ),
@@ -358,7 +358,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               menuLabel: _menuLabel.of(context),
               style: style,
               size: WidgetSize.large,
-              trailingIcon: StratumIcons.arrowRight,
+              trailingIcon: PhosphorIconsRegular.arrowRight,
               onPressed: () {},
               onMenuPressed: () {},
             ),
@@ -472,7 +472,7 @@ Widget _editorScene(BuildContext context) => ColumnLayout(
         StratumSplitButton(
           label: _save.of(context),
           menuLabel: _saveOptions.of(context),
-          leadingIcon: StratumIcons.check,
+          leadingIcon: PhosphorIconsRegular.check,
           onPressed: () {},
           onMenuPressed: () {},
         ),
@@ -499,7 +499,7 @@ Widget _mailScene(BuildContext context) => ColumnLayout(
       label: _send.of(context),
       menuLabel: _sendOptions.of(context),
       size: WidgetSize.large,
-      trailingIcon: StratumIcons.paperPlaneTilt,
+      trailingIcon: PhosphorIconsRegular.paperPlaneTilt,
       onPressed: () {},
       onMenuPressed: () {},
     ),
@@ -534,7 +534,7 @@ Widget _storageScene(BuildContext context) => ColumnLayout(
       menuLabel: _uploadOptions.of(context),
       style: StratumButtonStyle.filled,
       size: WidgetSize.small,
-      leadingIcon: StratumIcons.plus,
+      leadingIcon: PhosphorIconsRegular.plus,
       onPressed: () {},
       onMenuPressed: () {},
     ),

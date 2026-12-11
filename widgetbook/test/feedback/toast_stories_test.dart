@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.da
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -225,7 +225,7 @@ void main() {
     await _showToast(tester);
 
     expect(find.text(_message), findsOneWidget);
-    expect(find.byIcon(StratumIcons.x), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
     expect(find.byType(StratumSlot), findsOneWidget);
     expect(find.text('❖ app'), findsOneWidget);
     await _closeStory(tester);
@@ -427,8 +427,8 @@ void main() {
     );
     expect(find.text('close called'), findsNothing);
 
-    await tester.ensureVisible(find.byIcon(StratumIcons.x).first);
-    await tester.tap(find.byIcon(StratumIcons.x).first);
+    await tester.ensureVisible(find.byIcon(PhosphorIconsRegular.x).first);
+    await tester.tap(find.byIcon(PhosphorIconsRegular.x).first);
     await tester.pump();
     expect(find.text('close called'), findsOneWidget);
   });

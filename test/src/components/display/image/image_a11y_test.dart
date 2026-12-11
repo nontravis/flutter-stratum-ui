@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -46,7 +46,7 @@ double _closeGlyphContrast(WidgetTester tester) {
   final fill = fills.single;
   expect(fill.a, 1.0);
   final glyph = Color.alphaBlend(
-    tester.widget<Icon>(find.byIcon(StratumIcons.x)).color!,
+    tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color!,
     fill,
   );
   final a = glyph.computeLuminance();
@@ -272,12 +272,12 @@ void main() {
       );
       await tester.pumpWidget(host(1));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byIcon(StratumIcons.imageFill), findsOne);
+      expect(find.byIcon(PhosphorIconsFill.image), findsOne);
 
       await tester.pumpWidget(host(2));
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
-      expect(find.byIcon(StratumIcons.imageFill), findsNothing);
+      expect(find.byIcon(PhosphorIconsFill.image), findsNothing);
       expect(find.text(_longLabel), findsOne);
     });
 
@@ -527,7 +527,7 @@ void main() {
             final placeholder = Focus(
               focusNode: node,
               child: const StratumIconButton(
-                icon: StratumIcons.x,
+                icon: PhosphorIconsRegular.x,
                 semanticLabel: 'Placeholder action',
                 onPressed: _noop,
               ),
@@ -596,7 +596,7 @@ void main() {
           final busy = picture.startsWith('busy');
           final placeholder = StratumIconButton(
             key: const ValueKey('placeholder-button'),
-            icon: StratumIcons.x,
+            icon: PhosphorIconsRegular.x,
             semanticLabel: 'Placeholder action',
             onPressed: () => placeholderTaps++,
           );
@@ -688,7 +688,7 @@ void main() {
           isSameColorAs(theme.color.text.defaults.primary),
         );
         expect(
-          tester.widget<Icon>(find.byIcon(StratumIcons.imageFill)).color,
+          tester.widget<Icon>(find.byIcon(PhosphorIconsFill.image)).color,
           isSameColorAs(theme.color.icon.defaults.primary),
         );
       }
@@ -705,7 +705,7 @@ void main() {
         ),
       );
       expect(
-        tester.widget<Icon>(find.byIcon(StratumIcons.x)).color,
+        tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color,
         isSameColorAs(dark.color.icon.defaults.primaryOnColor),
       );
       handle.dispose();
@@ -752,7 +752,7 @@ void main() {
       expect(find.text(_failedText), findsOne);
 
       await tester.pumpWidget(_highContrastHost(_widget(image: null)));
-      expect(find.byIcon(StratumIcons.imageFill), findsOne);
+      expect(find.byIcon(PhosphorIconsFill.image), findsOne);
 
       await tester.pumpWidget(
         _highContrastHost(_widget(image: PendingPicture())),
@@ -803,7 +803,7 @@ void main() {
         await tester.pumpAndSettle();
         return (
           _surface(tester),
-          tester.widget<Icon>(find.byIcon(StratumIcons.x)).color!,
+          tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color!,
         );
       }
 
@@ -827,7 +827,7 @@ void main() {
       await tester.pumpWidget(themedHost(_widget()));
       await tester.pump(const Duration(milliseconds: 300));
       final defaultIcon = tester
-          .widget<Icon>(find.byIcon(StratumIcons.imageFill))
+          .widget<Icon>(find.byIcon(PhosphorIconsFill.image))
           .color;
       final defaultSurface = _surface(tester);
 
@@ -839,7 +839,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(
-        tester.widget<Icon>(find.byIcon(StratumIcons.imageFill)).color,
+        tester.widget<Icon>(find.byIcon(PhosphorIconsFill.image)).color,
         isSameColorAs(red),
       );
       expect(_surface(tester), isSameColorAs(defaultSurface));
@@ -854,7 +854,7 @@ void main() {
 
       expect(_surface(tester), isSameColorAs(red));
       expect(
-        tester.widget<Icon>(find.byIcon(StratumIcons.imageFill)).color,
+        tester.widget<Icon>(find.byIcon(PhosphorIconsFill.image)).color,
         isSameColorAs(defaultIcon!),
       );
     });

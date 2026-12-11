@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 
 import '../filter_button/counted_button_suite.dart';
 
@@ -7,7 +7,7 @@ void main() {
   countedButtonSuite(
     widgetName: 'StratumSortButton',
     subjectType: StratumSortButton,
-    glyph: StratumIcons.sortAscending,
+    glyph: PhosphorIconsRegular.sortAscending,
     build: (spec) => StratumSortButton(
       semanticLabel: spec.semanticLabel,
       count: spec.count,

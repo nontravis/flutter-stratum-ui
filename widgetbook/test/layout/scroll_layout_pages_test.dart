@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
@@ -533,7 +533,9 @@ void main() {
           double top(String title) => tester.getTopLeft(find.text(title)).dy;
 
           final gesture = await tester.startGesture(
-            tester.getCenter(find.byIcon(StratumIcons.dotsSixVertical).first),
+            tester.getCenter(
+              find.byIcon(PhosphorIconsRegular.dotsSixVertical).first,
+            ),
           );
           for (var i = 0; i < 12; i++) {
             await gesture.moveBy(const Offset(0, 12));
@@ -1081,7 +1083,9 @@ void main() {
       await reorder.openExample(tester, 'Travel - reorder the stops on a trip');
 
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byIcon(StratumIcons.dotsSixVertical).first),
+        tester.getCenter(
+          find.byIcon(PhosphorIconsRegular.dotsSixVertical).first,
+        ),
       );
       for (var i = 0; i < 12; i++) {
         await gesture.moveBy(const Offset(0, 12));

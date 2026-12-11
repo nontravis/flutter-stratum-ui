@@ -20,7 +20,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcru
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_section.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
     show contrastRatio;
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -292,7 +292,7 @@ void main() {
         find.byType(BreadcrumbSeparator),
         findsNWidgets(_items.length - 1),
       );
-      expect(find.byIcon(StratumIcons.caretRight), findsNWidgets(2));
+      expect(find.byIcon(PhosphorIconsRegular.caretRight), findsNWidgets(2));
     });
 
     testWidgets('a slash separator draws a slash in the text separator style', (
@@ -309,7 +309,7 @@ void main() {
         tester.widget<Text>(find.text('/').first).style!.color,
         _tokens(tester, _sections.first).color.icon.defaults.tertiary,
       );
-      expect(find.byIcon(StratumIcons.caretRight), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.caretRight), findsNothing);
     });
 
     testWidgets('a text separator draws the caller mark in the tertiary icon '
@@ -447,7 +447,7 @@ void main() {
                   items: const [
                     StratumBreadcrumbItem(
                       label: 'Home',
-                      icon: Icon(StratumIcons.x, key: Key('icon')),
+                      icon: Icon(PhosphorIconsRegular.x, key: Key('icon')),
                     ),
                     StratumBreadcrumbItem(label: 'Shop'),
                   ],
@@ -512,7 +512,7 @@ void main() {
   });
 
   group('item icons and the disabled flag', () {
-    const icon = Icon(StratumIcons.x, key: Key('icon'));
+    const icon = Icon(PhosphorIconsRegular.x, key: Key('icon'));
 
     Widget breadcrumb(
       List<StratumBreadcrumbItem> items, {
@@ -1684,7 +1684,7 @@ void main() {
                 for (final name in names)
                   StratumBreadcrumbItem(
                     label: name,
-                    icon: const Icon(StratumIcons.x),
+                    icon: const Icon(PhosphorIconsRegular.x),
                   ),
               ],
             ),

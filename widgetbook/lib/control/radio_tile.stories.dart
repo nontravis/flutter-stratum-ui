@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/control/radio/radio_tile.dart'
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -43,14 +43,14 @@ Widget _example(BuildContext context) => RadioGroup<String>(
         child: StratumRadioTile<String>(
           value: 'car',
           label: 'Car',
-          icon: Icon(StratumIcons.car),
+          icon: Icon(PhosphorIconsRegular.car),
         ),
       ),
       Expanded(
         child: StratumRadioTile<String>(
           value: 'bus',
           label: 'Bus',
-          icon: Icon(StratumIcons.bus),
+          icon: Icon(PhosphorIconsRegular.bus),
         ),
       ),
     ],
@@ -238,8 +238,8 @@ Widget _pair(BuildContext context) => _Live(
   builder: (context, group) => _inCell(
     width: _pairWidth,
     _grid(context, [
-      _mode(context, 'car', _carLabel, StratumIcons.car),
-      _mode(context, 'bus', _busLabel, StratumIcons.bus),
+      _mode(context, 'car', _carLabel, PhosphorIconsRegular.car),
+      _mode(context, 'bus', _busLabel, PhosphorIconsRegular.bus),
     ]),
   ),
 );
@@ -257,7 +257,7 @@ Widget _single({
     StratumRadioTile<String>(
       value: 'only',
       label: label,
-      icon: const Icon(StratumIcons.car),
+      icon: const Icon(PhosphorIconsRegular.car),
       feedbackState: feedbackState,
       disabled: disabled,
     ),
@@ -374,7 +374,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                       StratumRadioTile<String>(
                         value: 'only',
                         label: _carLabel.of(context),
-                        icon: const Icon(StratumIcons.car),
+                        icon: const Icon(PhosphorIconsRegular.car),
                         style: style,
                         size: size,
                         state: variant.state,
@@ -400,7 +400,9 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
                   StratumRadioTile<String>(
                     value: 'only',
                     label: (labels.long ? _longLabel : _carLabel).of(context),
-                    icon: labels.icon ? const Icon(StratumIcons.car) : null,
+                    icon: labels.icon
+                        ? const Icon(PhosphorIconsRegular.car)
+                        : null,
                     style: style,
                   ),
                 ),
@@ -513,9 +515,9 @@ Widget _commuteScene(BuildContext context) => _Live(
     children: [
       Text(_commuteTitle.of(context)),
       _grid(context, [
-        _mode(context, 'car', _carLabel, StratumIcons.car),
-        _mode(context, 'bus', _busLabel, StratumIcons.bus),
-        _mode(context, 'train', _trainLabel, StratumIcons.train),
+        _mode(context, 'car', _carLabel, PhosphorIconsRegular.car),
+        _mode(context, 'bus', _busLabel, PhosphorIconsRegular.bus),
+        _mode(context, 'train', _trainLabel, PhosphorIconsRegular.train),
       ]),
     ],
   ),
@@ -530,11 +532,11 @@ Widget _shuttleScene(BuildContext context) => _Live(
     children: [
       Text(_transferTitle.of(context)),
       _grid(context, [
-        _mode(context, 'taxi', _taxiLabel, StratumIcons.car),
+        _mode(context, 'taxi', _taxiLabel, PhosphorIconsRegular.car),
         StratumRadioTile<String>(
           value: 'shuttle',
           label: _shuttleLabel.of(context),
-          icon: const Icon(StratumIcons.bus),
+          icon: const Icon(PhosphorIconsRegular.bus),
           disabled: true,
         ),
       ]),
@@ -554,13 +556,13 @@ Widget _surveyScene(BuildContext context) => _Live(
         StratumRadioTile<String>(
           value: 'car',
           label: _carLabel.of(context),
-          icon: const Icon(StratumIcons.car),
+          icon: const Icon(PhosphorIconsRegular.car),
           feedbackState: FeedbackState.negative,
         ),
         StratumRadioTile<String>(
           value: 'train',
           label: _trainLabel.of(context),
-          icon: const Icon(StratumIcons.train),
+          icon: const Icon(PhosphorIconsRegular.train),
           feedbackState: FeedbackState.negative,
         ),
       ]),

@@ -16,7 +16,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/stratum_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -589,8 +589,8 @@ void main() {
       );
       expect(_glyphScaleX(tester, 0), -1);
       expect(_glyphScaleX(tester, 1), -1);
-      expect(find.byIcon(StratumIcons.caretLeft), findsOneWidget);
-      expect(find.byIcon(StratumIcons.caretRight), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.caretLeft), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.caretRight), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -606,8 +606,14 @@ void main() {
       );
       expect(_glyphScaleX(tester, 0), 1);
       expect(_glyphScaleX(tester, 1), 1);
-      expect(tester.widget<Icon>(_glyph(0)).icon, StratumIcons.caretLeft);
-      expect(tester.widget<Icon>(_glyph(1)).icon, StratumIcons.caretRight);
+      expect(
+        tester.widget<Icon>(_glyph(0)).icon,
+        PhosphorIconsRegular.caretLeft,
+      );
+      expect(
+        tester.widget<Icon>(_glyph(1)).icon,
+        PhosphorIconsRegular.caretRight,
+      );
     });
 
     testWidgets('under right-to-left text each part rounds the corners of '
@@ -1338,8 +1344,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byIcon(StratumIcons.caretLeft), findsOneWidget);
-      expect(find.byIcon(StratumIcons.caretRight), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.caretLeft), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.caretRight), findsOneWidget);
       expect(_opacityOf(tester, 1), lessThan(_opacityOf(tester, 0)));
       expect(find.bySemanticsLabel(_nextLabel), findsOneWidget);
       handle.dispose();
