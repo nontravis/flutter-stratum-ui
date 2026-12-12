@@ -165,9 +165,7 @@ void main() {
 
     // The wait passes in fake time; the asset then loads through real I/O.
     await tester.pump(SampleLoad.slowDelay);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 500)),
-    );
+    await awaitImageLoad(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(_picture, findsOneWidget);
@@ -203,9 +201,7 @@ void main() {
     // The first load began within the 2 s the story takes to settle, so its
     // wait ends by 5 s; a restart at 2.5 s would end it at 5.5 s.
     await pumpUntil(const Duration(milliseconds: 5250));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 500)),
-    );
+    await awaitImageLoad(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(_picture, findsOneWidget);

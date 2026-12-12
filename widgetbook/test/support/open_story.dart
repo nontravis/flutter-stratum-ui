@@ -253,6 +253,7 @@ const _settleBound = Duration(seconds: 2);
 
 const _imageLoadStep = Duration(milliseconds: 10);
 const _imageLoadBound = Duration(seconds: 5);
+const _imageLoadFailBound = Duration(seconds: 20);
 
 /// Pumps at least one [_settleStep], then until no frame is scheduled, or
 /// [_settleBound] passes; then, while pictures are still loading, waits for
@@ -278,11 +279,27 @@ Future<void> _pumpUntilIdle(WidgetTester tester) async {
 
 /// Asset pictures load through real I/O, which fake time never advances, so a
 /// loading placeholder's ticker would stay scheduled until a real wait ends.
-Future<void> _awaitPendingImages(WidgetTester tester) async {
+Future<void> _awaitPendingImages(
+  WidgetTester tester, [
+  Duration bound = _imageLoadBound,
+]) async {
   var waited = Duration.zero;
-  while (imageCache.pendingImageCount > 0 && waited < _imageLoadBound) {
+  while (imageCache.pendingImageCount > 0 && waited < bound) {
     await tester.runAsync(() => Future<void>.delayed(_imageLoadStep));
     waited += _imageLoadStep;
+  }
+}
+
+/// Waits in real time until every picture has loaded, and fails when one is
+/// still loading after [_imageLoadFailBound].
+///
+/// Only real time passes, so a test that pins fake time keeps its clock.
+Future<void> awaitImageLoad(WidgetTester tester) async {
+  await _awaitPendingImages(tester, _imageLoadFailBound);
+  if (imageCache.pendingImageCount > 0) {
+    fail(
+      'A picture was still loading after $_imageLoadFailBound of real time.',
+    );
   }
 }
 

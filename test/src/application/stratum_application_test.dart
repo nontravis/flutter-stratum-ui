@@ -1214,7 +1214,7 @@ void main() {
       controller: controller,
       updateGate: gate
           ? (child) => StratumUpdateGate(
-              checker: _OneAnswer(Future.value(UpdateStatus.upToDate)),
+              checker: _OneAnswer(Future.syncValue(UpdateStatus.upToDate)),
               builder: (context, g) => const Text('Required'),
               child: child,
             )
@@ -1376,7 +1376,7 @@ void main() {
       controller: controller,
       updateGate: gate
           ? (child) => StratumUpdateGate(
-              checker: _OneAnswer(Future.value(UpdateStatus.upToDate)),
+              checker: _OneAnswer(Future.syncValue(UpdateStatus.upToDate)),
               builder: (context, g) => const Text('Required'),
               child: child,
             )

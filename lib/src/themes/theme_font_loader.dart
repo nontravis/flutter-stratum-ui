@@ -37,7 +37,7 @@ abstract final class ThemeFontLoader {
   static Future<void> _register(String family, List<ByteData> files) {
     final loader = FontLoader(family);
     for (final file in files) {
-      loader.addFont(Future.value(file));
+      loader.addFont(Future.syncValue(file));
     }
     return loader.load();
   }
