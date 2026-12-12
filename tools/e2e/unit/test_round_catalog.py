@@ -131,11 +131,11 @@ def test_app_ids(catalog: Catalog) -> None:
         "test_app", "test_app", "dev.stratum.stratum_ui_test_app", "dev.stratum.stratumUiTestApp",
         "test_driver/integration_test.dart",
     )
-    example = catalog.apps["example"]
-    assert (example.folder, example.android_id, example.apple_id, example.perf) == (
-        "example", "dev.stratum.stratum_ui_example", "dev.stratum.stratumUiExample", "dart run tools/perf_abba.dart",
+    test_perf = catalog.apps["test_perf"]
+    assert (test_perf.folder, test_perf.android_id, test_perf.apple_id, test_perf.perf) == (
+        "test_perf", "dev.stratum.stratum_ui_test_perf", "dev.stratum.stratumUiTestPerf", "dart run tools/perf_abba.dart",
     )
-    assert example.driver is None
+    assert test_perf.driver is None
     assert test_app.perf is None
 
 

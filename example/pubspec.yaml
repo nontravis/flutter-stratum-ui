@@ -53,10 +53,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  integration_test:
-    sdk: flutter
-  flutter_driver:
-    sdk: flutter
 
   # screen_reader_demo_test.dart's setUp fakes the splash's shared_preferences
   # platform; previously only a transitive dependency.

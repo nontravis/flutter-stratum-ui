@@ -35,10 +35,10 @@ folder = "test_app"
 android_id = "dev.stratum.stratum_ui_test_app"
 apple_id = "{mac_app_id}"
 
-[apps.example]
-folder = "example"
-android_id = "dev.stratum.stratum_ui_example"
-apple_id = "dev.stratum.stratumUiExample"
+[apps.test_perf]
+folder = "test_perf"
+android_id = "dev.stratum.stratum_ui_test_perf"
+apple_id = "dev.stratum.stratumUiTestPerf"
 perf = "dart run tools/perf_abba.dart"
 
 [targets.pixel_8]
@@ -1119,11 +1119,11 @@ def test_android_app(round_target, round_app):
     assert app_builds == [build]
 
 
-def test_perf_runs_in_example(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_perf_runs_in_the_benchmark_app(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
     root = _make_tree(pytester, monkeypatch)
     result = _round(pytester, "--target", "mac", "-m", "perf")
     result.assert_outcomes(passed=1)
-    assert _events(root, "run dart") == ["run dart run tools/perf_abba.dart cwd=example"]
+    assert _events(root, "run dart") == ["run dart run tools/perf_abba.dart cwd=test_perf"]
     assert _cells(_summary(pytester))["perf/test_perf_abba.py::test_perf_abba"]["mac"]["class"] == "pass"
 
 
