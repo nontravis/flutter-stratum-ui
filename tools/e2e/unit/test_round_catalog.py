@@ -46,7 +46,7 @@ def test_every_repeat_prefix_opens_one_block(catalog: Catalog) -> None:
 
 
 def test_targets_toml_is_the_e2e_sibling() -> None:
-    assert TARGETS_TOML.parent.name == "e2e"
+    assert TARGETS_TOML.parent.name == "test_e2e"
     assert TARGETS_TOML.is_file()
 
 

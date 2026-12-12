@@ -19,7 +19,7 @@ from stratum_e2e.paths import E2E_ROOT, PLAYWRIGHT_BROWSERS_DIR, REPO_ROOT
 
 WRAPPER = E2E_ROOT / "round"
 SUITE_PREFIX = re.compile(r"^.*?(?=(?:common|feedback|perf|smoke|themes|integration|unit)/)")
-NODE_LINE = re.compile(r"^(?:tests/|e2e/|tools/e2e/)?(?:common|feedback|perf|smoke|themes|integration|unit)/[\w./-]+\.py::")
+NODE_LINE = re.compile(r"^(?:tests/|test_e2e/|tools/e2e/)?(?:common|feedback|perf|smoke|themes|integration|unit)/[\w./-]+\.py::")
 SUMMARY = re.compile(r"^\d+(?:/\d+)? tests? collected")
 BASELINE_DIR = os.environ.get("E2E_ROUND_BASELINE_DIR")
 
@@ -70,7 +70,7 @@ def test_no_args_collects_e2e_and_integration_item() -> None:
 
 
 def test_one_path_collects_only_that_path() -> None:
-    nodes, _ = collect("e2e/smoke")
+    nodes, _ = collect("test_e2e/smoke")
     assert nodes
     assert all(node.startswith("smoke/") for node in nodes)
 
@@ -103,7 +103,7 @@ def test_option_equals_value_keeps_defaults() -> None:
 
 
 def test_node_id_path_arg_replaces_defaults() -> None:
-    nodes, _ = collect("e2e/smoke", "--app", "/tmp/x.apk")
+    nodes, _ = collect("test_e2e/smoke", "--app", "/tmp/x.apk")
     assert nodes
     assert all(node.startswith("smoke/") for node in nodes)
 

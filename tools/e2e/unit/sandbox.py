@@ -1,7 +1,7 @@
 """The pytester sandbox that mirrors the repo layout the e2e plugins read their scope roots from.
 
 `stratum_e2e.paths` derives its roots from where the package sits, so a sandbox holds a copy of the package at
-`tools/e2e/` and the e2e test folders at `e2e/`, as the repo does. The copied `pytest.ini` loads the plugins by `-p`,
+`tools/e2e/` and the e2e test folders at `test_e2e/`, as the repo does. The copied `pytest.ini` loads the plugins by `-p`,
 which imports before `pythonpath` applies, so the sandbox sets `PYTHONPATH` to its own `tools/e2e/`.
 """
 
@@ -35,8 +35,8 @@ def build_sandbox(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, *,
 
 
 def suite_dir(pytester: pytest.Pytester) -> Path:
-    """The sandbox's `e2e/` folder, where the sandbox's device test files go."""
-    return pytester.path / "e2e"
+    """The sandbox's `test_e2e/` folder, where the sandbox's device test files go."""
+    return pytester.path / "test_e2e"
 
 
 def run_sandbox(pytester: pytest.Pytester, *args: str) -> pytest.RunResult:

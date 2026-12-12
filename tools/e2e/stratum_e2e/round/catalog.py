@@ -1,4 +1,4 @@
-"""The device round catalog: what `e2e/targets.toml` declares and how a round request resolves against it.
+"""The device round catalog: what `test_e2e/targets.toml` declares and how a round request resolves against it.
 
 The file owns the values; `resolve_round` owns how `--target`, `--mode`, and `--repeat` combine.
 """

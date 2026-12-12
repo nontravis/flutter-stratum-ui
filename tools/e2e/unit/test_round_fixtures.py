@@ -605,7 +605,7 @@ def _write_scenario(root: Path, scenario: dict[str, Any]) -> None:
 
 
 def _round(pytester: pytest.Pytester, *args: str) -> pytest.RunResult:
-    return run_sandbox(pytester, "e2e", INTEGRATION_ITEM, "-p", "no:cacheprovider", *args)
+    return run_sandbox(pytester, "test_e2e", INTEGRATION_ITEM, "-p", "no:cacheprovider", *args)
 
 
 def _events(root: Path, *prefixes: str) -> list[str]:
@@ -908,7 +908,7 @@ def _signals():
 
 
 def _round_with_priors(
-    pytester: pytest.Pytester, sigterm: str, sigint: str, *args: str, plain: tuple[str, ...] = ("e2e", INTEGRATION_ITEM)
+    pytester: pytest.Pytester, sigterm: str, sigint: str, *args: str, plain: tuple[str, ...] = ("test_e2e", INTEGRATION_ITEM)
 ) -> pytest.RunResult:
     """Run pytest in a child that starts with `sigterm` and `sigint` set to the given `signal` handler expressions.
 
@@ -1752,7 +1752,7 @@ def test_round_option_leaves_unit_items_unparametrized_and_in_order(
     root = _make_tree(pytester, monkeypatch, MAC_A)
     (root / "unit").mkdir()
     (root / "unit" / "test_u.py").write_text("def test_b(): pass\n\n\ndef test_a(): pass\n")
-    result = run_sandbox(pytester, "tools/e2e/unit", "e2e", INTEGRATION_ITEM, "--collect-only", "-q", "--target", "mac")
+    result = run_sandbox(pytester, "tools/e2e/unit", "test_e2e", INTEGRATION_ITEM, "--collect-only", "-q", "--target", "mac")
     assert result.ret == 0
     unit = [line for line in result.outlines if line.startswith("unit/")]
     assert unit == ["unit/test_u.py::test_b", "unit/test_u.py::test_a"]

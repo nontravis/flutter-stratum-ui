@@ -303,7 +303,7 @@ def test_hooks_write_only_on_failure(pytester: pytest.Pytester, monkeypatch: pyt
     rounds = pytester.path / "rounds"
     monkeypatch.setenv("STRATUM_E2E_ROUNDS_DIR", str(rounds))
     monkeypatch.setenv("STRATUM_E2E_LANE_DIR", str(pytester.path / "lanes"))
-    result = run_sandbox(pytester, "e2e", "-p", "no:cacheprovider", "--target", "host_fake", "-p", "no:randomly")
+    result = run_sandbox(pytester, "test_e2e", "-p", "no:cacheprovider", "--target", "host_fake", "-p", "no:randomly")
     result.assert_outcomes(passed=1, failed=1, errors=1)
     stamp_dirs = sorted(rounds.iterdir())
     assert len(stamp_dirs) == 1
@@ -327,7 +327,7 @@ def test_first_item_of_a_target_writes_the_baseline(pytester: pytest.Pytester, m
     monkeypatch.setenv("STRATUM_E2E_ROUNDS_DIR", str(rounds))
     monkeypatch.setenv("STRATUM_E2E_LANE_DIR", str(pytester.path / "lanes"))
     result = run_sandbox(
-        pytester, "e2e", "-p", "no:cacheprovider", "--target", "host_fake", "-p", "no:randomly", "-k", "test_passing"
+        pytester, "test_e2e", "-p", "no:cacheprovider", "--target", "host_fake", "-p", "no:randomly", "-k", "test_passing"
     )
     result.assert_outcomes(passed=1, deselected=2)
     baseline = list(rounds.rglob(BASELINE_NAME))
