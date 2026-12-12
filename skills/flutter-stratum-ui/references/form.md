@@ -381,9 +381,10 @@ Number input.
   width of its parent; `customWidth` (logical px, finite and above 0) sets it instead, and a narrower parent wins.
   Give it a bounded width: inside a `RowLayout`, wrap it in `Expanded` or set `customWidth`.
 - **`StratumTextInputMetrics`** — `StratumTextInputMetrics.of(size)` holds the sizes the field draws: `height`,
-  `textStyle`, `horizontalPadding`, `clearSide`, `clearGlyphSize`, `spinnerSize`, `spinnerEndPadding`, `iconSize`, and
-  the item values `leftIconPadding`, `rightIconPadding`, `prefixTextStyle`, `suffixTextStyle`, `affixPadding`,
-  `dividerWidth`, `buttonPadding`, `buttonSize`, `buttonHeight`, and `buttonContentPadding`.
+  `textStyle`, `horizontalPadding`, `clearSide`, `clearGlyphSize`, `spinnerSize`, `spinnerEndPadding`, `iconSize`,
+  `requiredMarkStyle`, `requiredMarkEndPadding`, `shortcutEndPadding`, and the item values `leftIconPadding`,
+  `rightIconPadding`, `prefixTextStyle`, `suffixTextStyle`, `affixPadding`, `dividerWidth`, `buttonPadding`,
+  `buttonSize`, `buttonHeight`, and `buttonContentPadding`.
 - **Items** — `leftItem` takes a `StratumTextInputLeftItem` (`.icon(icon:, semanticLabel:, onPressed:)` or
   `.prefix('https://')`) and `rightItem` a `StratumTextInputRightItem` (`.icon(...)`, `.suffix('kg')`, or
   `.button(label: 'Copy', onPressed: copy)`); null draws none. Each side takes only its own kinds, so a suffix on the
