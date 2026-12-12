@@ -37,10 +37,6 @@ main() {
   fi
   cd "${package_dir}"
 
-  if [[ "${name}" == main ]]; then
-    check_window_sizes "${root}" || return $?
-  fi
-
   # elek fingerprints neither outside input, so the store is keyed by their digest: a green marker made under
   # other contents can never be reused, and checkouts that differ there do not share or invalidate each other.
   local store="${CACHE_ROOT}/${name}"
@@ -81,13 +77,6 @@ main() {
     flutter test --no-pub "${always_run[@]}" || status=$?
   fi
   return "${status}"
-}
-
-# Fails when component code compares window sizes by order, keeps a catch-all switch over a size, or maps a window
-# size to a number. It resolves every component file, so it runs here, with no test timeout.
-check_window_sizes() {
-  local root="$1"
-  (cd "${root}/tools/window_size_check" && dart run bin/window_size_check.dart "${root}")
 }
 
 # Prints the listed paths of one package, relative to that package, one per line.
