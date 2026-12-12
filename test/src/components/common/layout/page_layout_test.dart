@@ -172,15 +172,14 @@ Map<String, Rect> _expectedRects(String? absent) {
   if (has('tab')) rects['tab'] = take(inlineStart, inlineEnd);
   final bodyTop = top;
   final footerTop = _desktop.height - (has('footer') ? slotHeight : 0);
-  final bottomHeight = has('bottom') ? slotHeight : 0;
-  final bodyBottom = footerTop - bottomHeight;
-  rects['body'] = Rect.fromLTRB(inlineStart, bodyTop, inlineEnd, bodyBottom);
+  rects['body'] = Rect.fromLTRB(inlineStart, bodyTop, inlineEnd, footerTop);
   if (has('bottom')) {
+    final center = (inlineStart + inlineEnd) / 2;
     rects['bottom'] = Rect.fromLTRB(
-      inlineStart,
-      bodyBottom,
-      inlineEnd,
-      footerTop,
+      center - 240,
+      footerTop - 16 - slotHeight,
+      center + 240,
+      footerTop - 16,
     );
   }
   if (has('footer')) {
@@ -434,7 +433,7 @@ void main() {
         ),
       );
       expect(_rect(tester, 'right'), const Rect.fromLTRB(1100, 40, 1400, 860));
-      expect(_rect(tester, 'bottom'), const Rect.fromLTRB(0, 820, 1100, 860));
+      expect(_rect(tester, 'bottom'), const Rect.fromLTRB(310, 804, 790, 844));
     });
 
     testWidgets('mainTop spans the center column and right, above top; top '
@@ -976,7 +975,7 @@ void main() {
         ),
       );
       expect(_rect(tester, 'bottom').bottom, 844 - 300);
-      expect(tester.getRect(find.byKey(const Key('b'))).bottom, 844 - 340);
+      expect(tester.getRect(find.byKey(const Key('b'))).bottom, 844 - 300);
     });
 
     testWidgets('resizeToAvoidKeyboard false moves nothing', (tester) async {
@@ -1198,6 +1197,8 @@ void main() {
         await tester.pumpWidget(
           _host(_pageWithout(absent, _widths(left: 200, right: 300))),
         );
+        // A bottom leaves the tree once its hide motion ends.
+        await tester.pumpAndSettle();
         for (final entry in _expectedRects(absent).entries) {
           expect(_rect(tester, entry.key), entry.value, reason: entry.key);
         }

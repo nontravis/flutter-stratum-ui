@@ -16,7 +16,8 @@ class PageAreas with _$PageAreas {
   /// The footer slot's global top; null with no footer.
   final double? footerTop;
 
-  /// The bottom slot's global top; null with no bottom.
+  /// The floating bottom slot's global rest top, gap below it left out;
+  /// null with no bottom, and until its show motion ends.
   final double? bottomTop;
 
   /// The inline `left` pane's global rect; null below the drawer cut.

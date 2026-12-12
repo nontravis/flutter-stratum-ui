@@ -48,6 +48,41 @@ ScrollBehavior resolveScrollBehavior(BuildContext context, {bool? scrollbars}) {
   );
 }
 
+/// The media padding on both ends of [axis] at [context], which a layout
+/// scroll view pads its content by, as a [BoxScrollView] with no padding of
+/// its own does; zero with no [MediaQuery] above.
+EdgeInsets scrollAxisMediaPadding(BuildContext context, Axis axis) {
+  final padding = MediaQuery.maybePaddingOf(context) ?? EdgeInsets.zero;
+  return switch (axis) {
+    Axis.vertical => padding.copyWith(left: 0, right: 0),
+    Axis.horizontal => padding.copyWith(top: 0, bottom: 0),
+  };
+}
+
+/// [child] under its media data with the padding on both ends of [axis]
+/// removed, since the scroll view around it pads by that padding already, so
+/// a `SafeArea` or a nested scroll view inside pads nothing twice.
+class ScrollAxisMediaConsumed extends StatelessWidget {
+  const new({super.key, required this.axis, required this.child});
+
+  final Axis axis;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeOf(context) == null) return child;
+    final vertical = axis == Axis.vertical;
+    return MediaQuery.removePadding(
+      context: context,
+      removeTop: vertical,
+      removeBottom: vertical,
+      removeLeft: !vertical,
+      removeRight: !vertical,
+      child: child,
+    );
+  }
+}
+
 /// Applies [resolveScrollBehavior] to the scroll view in [child].
 ///
 /// The behavior also reaches Flutter scroll views inside the items. Layout
@@ -1306,6 +1341,7 @@ class ScrollViewBox extends StatelessWidget {
     this.showScrollbar,
     this.scrollFocusStyle,
     this.scrollsPadding = true,
+    this.padsMediaPadding = false,
     required this.builder,
     this.style,
   });
@@ -1336,6 +1372,11 @@ class ScrollViewBox extends StatelessWidget {
   /// Whether `style.padding` scrolls with the content, handed to [builder];
   /// false keeps it on the box, where it insets the viewport.
   final bool scrollsPadding;
+
+  /// Whether the padding handed to [builder] adds the media padding on both
+  /// ends of [axis], of which the view's children read none, as a
+  /// [BoxScrollView] with no padding of its own does.
+  final bool padsMediaPadding;
   final ScrollViewBuilder builder;
 
   @override
@@ -1346,14 +1387,13 @@ class ScrollViewBox extends StatelessWidget {
     final focusable =
         this.focusable ??
         defaultScrollFocusable(isWeb: kIsWeb, platform: defaultTargetPlatform);
+    final padding = scrollsPadding ? style?.padding : null;
     Widget view = ScrollFrame(
       showScrollbar: showScrollbar,
       child: Builder(
-        builder: (context) => builder(
-          context,
-          ScrollFocus.controllerOf(context),
-          scrollsPadding ? style?.padding : null,
-        ),
+        builder: (context) => padsMediaPadding
+            ? _withMediaPadding(context, padding)
+            : builder(context, ScrollFocus.controllerOf(context), padding),
       ),
     );
     view = ScrollFocus.contentGroup(view);
@@ -1374,6 +1414,20 @@ class ScrollViewBox extends StatelessWidget {
       borderRadius: style?.borderRadius,
       customStyle: scrollFocusStyle,
       child: view,
+    );
+  }
+
+  /// [builder]'s view, its [padding] plus the media padding on both ends of
+  /// [axis], under media data that no longer holds that padding.
+  Widget _withMediaPadding(BuildContext context, EdgeInsetsGeometry? padding) {
+    final media = scrollAxisMediaPadding(context, axis);
+    return ScrollAxisMediaConsumed(
+      axis: axis,
+      child: builder(
+        context,
+        ScrollFocus.controllerOf(context),
+        (padding ?? EdgeInsets.zero).add(media),
+      ),
     );
   }
 }

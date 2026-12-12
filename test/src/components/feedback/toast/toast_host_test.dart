@@ -2,7 +2,10 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
@@ -224,6 +227,529 @@ void main() {
       find.text('From modal').evaluate().map((e) => e.findRenderObject()),
       contains(target),
     );
+  });
+
+  testWidgets('a notice shown over a modal route draws above it when an '
+      'earlier notice still shows', (tester) async {
+    _view(tester, _phone);
+    var acted = 0;
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            _button('first', (c) => c.showToast(message: 'Earlier')),
+            _button(
+              'open',
+              (c) => showModalLayout<void>(
+                c,
+                type: ModalLayoutType.modal,
+                builder: (m) => ModalLayout(
+                  body: _button(
+                    'notify',
+                    (b) => b.showToast(
+                      message: 'Later',
+                      action: StratumToastAction(
+                        label: 'Undo',
+                        onPressed: () => acted++,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('first'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    expect(find.text('Earlier'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(acted, 1);
+  });
+
+  testWidgets('a notice over a modal route places against the screen edges, '
+      "not the covered page's footer or bottom", (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => PageLayout(
+              body: _button(
+                'open',
+                (c) => showModalLayout<void>(
+                  c,
+                  type: ModalLayoutType.modal,
+                  builder: (m) => ModalLayout(
+                    body: _button(
+                      'notify',
+                      (b) =>
+                          b.showToast(message: 'Edge', placement: _solidBottom),
+                    ),
+                  ),
+                ),
+              ),
+              footer: const SizedBox(height: 60, child: Text('footer')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_fill('Edge')).bottom, closeTo(_phone.height, 1));
+  });
+
+  testWidgets('a modal layout route in a nested navigator leaves the page '
+      'around that navigator uncovered, so a notice sits above its footer', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        PageLayout(
+          body: Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) => PageLayout(
+                body: _button(
+                  'open',
+                  (c) => showModalLayout<void>(
+                    c,
+                    useRootNavigator: false,
+                    type: ModalLayoutType.modal,
+                    builder: (m) => ModalLayout(
+                      body: _button(
+                        'notify',
+                        (b) => b.showToast(
+                          message: 'Shell',
+                          placement: _solidBottom,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          footer: const SizedBox(height: 60, child: Text('footer')),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Shell')).bottom, closeTo(footerTop, 1));
+  });
+
+  testWidgets('a back that only drops a local history entry of a modal layout '
+      'route keeps a notice against the screen edges', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => PageLayout(
+              body: _button(
+                'open',
+                (c) => showModalLayout<void>(
+                  c,
+                  type: ModalLayoutType.modal,
+                  builder: (m) => ModalLayout(
+                    body: Column(
+                      children: [
+                        _button(
+                          'search',
+                          (b) =>
+                              ModalRoute.of(b)!
+                                  .addLocalHistoryEntry(LocalHistoryEntry()),
+                        ),
+                        _button('back', (b) => Navigator.of(b).pop()),
+                        _button(
+                          'notify',
+                          (b) => b.showToast(
+                            message: 'Edge',
+                            placement: _solidBottom,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              footer: const SizedBox(height: 60, child: Text('footer')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('search'));
+    await tester.tap(find.text('back'));
+    await tester.pumpAndSettle();
+    expect(find.text('notify'), findsOneWidget);
+
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_fill('Edge')).bottom, closeTo(_phone.height, 1));
+  });
+
+  testWidgets('a notice already showing moves to the screen edge while a modal '
+      'layout route covers its page, and back after it closes', (tester) async {
+    _view(tester, _phone);
+    late PageAreasController areas;
+    await tester.pumpWidget(
+      _app(
+        Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => PageLayout(
+              body: Column(
+                children: [
+                  _button('show', (c) {
+                    areas = PageAreasRegistry.controllerOf(c)!;
+                    c.showToast(message: 'Early', placement: _solidBottom);
+                  }),
+                  _button(
+                    'open',
+                    (c) => showModalLayout<void>(
+                      c,
+                      type: ModalLayoutType.modal,
+                      builder: (m) => ModalLayout(
+                        body: _button('close', (b) => Navigator.of(b).pop()),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              footer: const SizedBox(height: 60, child: Text('footer')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('show'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Early')).bottom, closeTo(footerTop, 1));
+    final before = areas.version.value;
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    // The route's own wake-up, not a rebuild the covered page may cause.
+    expect(areas.version.value, greaterThan(before));
+    expect(tester.getRect(_fill('Early')).bottom, closeTo(_phone.height, 1));
+    final opened = areas.version.value;
+    await tester.tap(find.text('close'));
+    await tester.pumpAndSettle();
+    expect(areas.version.value, greaterThan(opened));
+    expect(tester.getRect(_fill('Early')).bottom, closeTo(footerTop, 1));
+  });
+
+  testWidgets('a modal layout route over a nested page rebuilds no slot the '
+      'developer passed, and a notice still moves to the screen edge and '
+      'back', (tester) async {
+    _view(tester, _phone);
+    var bodyBuilds = 0;
+    var footerBuilds = 0;
+    await tester.pumpWidget(
+      _app(
+        Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => PageLayout(
+              body: Builder(
+                builder: (c) {
+                  bodyBuilds++;
+                  return Column(
+                    children: [
+                      _button(
+                        'show',
+                        (c) => c.showToast(
+                          message: 'Early',
+                          placement: _solidBottom,
+                        ),
+                      ),
+                      _button(
+                        'open',
+                        (c) => showModalLayout<void>(
+                          c,
+                          type: ModalLayoutType.modal,
+                          builder: (m) => ModalLayout(
+                            body: _button(
+                              'close',
+                              (b) => Navigator.of(b).pop(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              footer: Builder(
+                builder: (_) {
+                  footerBuilds++;
+                  return const SizedBox(height: 60, child: Text('footer'));
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('show'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    final (body, footer) = (bodyBuilds, footerBuilds);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_fill('Early')).bottom, closeTo(_phone.height, 1));
+    await tester.tap(find.text('close'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_fill('Early')).bottom, closeTo(footerTop, 1));
+    expect((bodyBuilds, footerBuilds), (body, footer));
+  });
+
+  testWidgets('a page pushed from inside an open modal layout route places a '
+      'notice against its own footer', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'open',
+          (c) => showModalLayout<void>(
+            c,
+            type: ModalLayoutType.modal,
+            builder: (m) => ModalLayout(
+              body: _button(
+                'push',
+                (b) => Navigator.of(b, rootNavigator: true).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PageLayout(
+                      body: _button(
+                        'notify',
+                        (n) => n.showToast(
+                          message: 'Own',
+                          placement: _solidBottom,
+                        ),
+                      ),
+                      footer: const SizedBox(height: 60, child: Text('footer')),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('push'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Own')).bottom, closeTo(footerTop, 1));
+  });
+
+  testWidgets('a page inside the upper of two stacked modal layout routes '
+      'places a notice against its own footer', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'open',
+          (c) => showModalLayout<void>(
+            c,
+            type: ModalLayoutType.modal,
+            builder: (m) => ModalLayout(
+              body: _button(
+                'open upper',
+                (b) => showModalLayout<void>(
+                  b,
+                  type: ModalLayoutType.modal,
+                  builder: (u) => ModalLayout(
+                    body: SizedBox(
+                      height: 200,
+                      child: PageLayout(
+                        body: _button(
+                          'notify',
+                          (n) => n.showToast(
+                            message: 'Own',
+                            placement: _solidBottom,
+                          ),
+                        ),
+                        footer: const SizedBox(
+                          height: 60,
+                          child: Text('footer'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open upper'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    final footerTop = tester.getRect(find.text('footer')).top;
+    expect(tester.getRect(_fill('Own')).bottom, closeTo(footerTop, 1));
+  });
+
+  testWidgets('a dialog above an open modal layout route leaves a notice '
+      'against the screen edge', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => PageLayout(
+              body: _button(
+                'open',
+                (c) => showModalLayout<void>(
+                  c,
+                  type: ModalLayoutType.modal,
+                  builder: (m) => ModalLayout(
+                    body: _button(
+                      'dialog',
+                      (b) => showDialog<void>(
+                        context: b,
+                        builder: (_) => _button(
+                          'notify',
+                          (n) => n.showToast(
+                            message: 'Edge',
+                            placement: _solidBottom,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              footer: const SizedBox(height: 60, child: Text('footer')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('dialog'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_fill('Edge')).bottom, closeTo(_phone.height, 1));
+  });
+
+  testWidgets('a full page pushed from inside a modal layout route holds the '
+      'notice at its footer, and the pop returns it to the screen edge', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => PageLayout(
+              body: _button(
+                'open',
+                (c) => showModalLayout<void>(
+                  c,
+                  type: ModalLayoutType.modal,
+                  builder: (m) => ModalLayout(
+                    body: Column(
+                      children: [
+                        _button(
+                          'notify',
+                          (n) => n.showToast(
+                            message: 'Moves',
+                            placement: _solidBottom,
+                          ),
+                        ),
+                        _button(
+                          'push',
+                          (b) => Navigator.of(b, rootNavigator: true).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PageLayout(
+                                body: _button(
+                                  'back',
+                                  (n) => Navigator.of(n).pop(),
+                                ),
+                                footer: const SizedBox(
+                                  height: 60,
+                                  child: Text('inner footer'),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              footer: const SizedBox(height: 60, child: Text('footer')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notify'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_fill('Moves')).bottom, closeTo(_phone.height, 1));
+    await tester.tap(find.text('push'));
+    await tester.pumpAndSettle();
+    final innerTop = tester.getRect(find.text('inner footer')).top;
+    expect(tester.getRect(_fill('Moves')).bottom, closeTo(innerTop, 1));
+    await tester.tap(find.text('back'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_fill('Moves')).bottom, closeTo(_phone.height, 1));
+  });
+
+  testWidgets('a sheet layout route tells the registry when it opens and '
+      'closes', (tester) async {
+    _view(tester, _phone);
+    late PageAreasController areas;
+    await tester.pumpWidget(
+      _app(
+        _button('open', (c) {
+          areas = PageAreasRegistry.controllerOf(c)!;
+          unawaited(
+            showModalLayout<void>(
+              c,
+              type: ModalLayoutType.bottomSheet,
+              builder: (m) => ModalLayout(
+                body: _button('close', (b) => Navigator.of(b).pop()),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final opened = areas.version.value;
+    await tester.tap(find.text('close'));
+    await tester.pumpAndSettle();
+    expect(areas.version.value, greaterThan(opened));
   });
 
   testWidgets('a second solid notice waits for the first', (tester) async {

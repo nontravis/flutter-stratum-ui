@@ -48,7 +48,9 @@ Each entry: usage, key parameters, keyboard behavior.
   counted in reading order from 0, that Tab enters on; it wins over the item that last held focus, and null or an index
   past the last item keeps today's rule: the last item that held focus, else the first).
 - **`ColumnLayout`**, **`RowLayout`** — `FlexLayout` with `direction` fixed to vertical or horizontal; same
-  parameters, defaults, and order as before `FlexLayout` existed, so no caller changes.
+  parameters, defaults, and order as before `FlexLayout` existed, so no caller changes. With `scroll:`, any box
+  layout pads both ends of its scroll axis by the media padding there, outside `style.padding`, as a `ListView` does,
+  and its children read none of it.
   Keyboard: same `focusGroup` roving group as `FlexLayout`.
 - **`StackLayout`** — a `Stack` for overlapping and `Positioned` children, with `alignment`, `fit`, and
   `clipBehavior` acting on the stack (`style.alignment`/`style.clipBehavior` act on the box instead).
@@ -104,7 +106,13 @@ Every scroll view but `NestedScrollViewLayout`, and `Scroll`, take `scrollFocusS
 beside `style`, which draws the box.
 
 - **`ListViewLayout`**, **`GridViewLayout`**, **`CustomScrollViewLayout`** — lazy list, grid, and sliver view inside
-  a `WidgetStyle` box; `style.padding` becomes the scroll padding, so it scrolls with the content.
+  a `WidgetStyle` box; `style.padding` becomes the scroll padding, so it scrolls with the content. The media padding
+  on both ends of the scroll axis (the home indicator, a page body's room under `bottom`) adds to it, as a `ListView`
+  with no padding of its own pads by it, and the items read none of it; `CustomScrollViewLayout(slivers:)` pads
+  nothing, so wrap its slivers in a `SliverSafeArea`. No style value turns it off: for a scroll view that sits away
+  from the screen edges (inside a body, a card, a popup, or an overlay), wrap it in
+  `MediaQuery.removePadding(context: context, removeTop: true, removeBottom: true, child: ...)`, or `removeLeft` and
+  `removeRight` for a horizontal one; a box layout with `scroll:` opts out the same way.
   Keyboard: the shared line-mode scrolling, each key over the theme's `fast` level on its
   `standard` curve, or a jump when `MediaQuery` or the platform asks for reduced motion.
 - **`PageViewLayout`** (children or `.builder`) — one page per viewport, with `scrollDirection`, `controller`,
@@ -165,7 +173,8 @@ beside `style`, which draws the box.
     ],
   )
   ```
-- **`ReorderableListViewLayout`** (`.builder` only) — a reorderable list on stratum's own private
+- **`ReorderableListViewLayout`** (`.builder` only) — pads by `style.padding` plus the media padding along its axis,
+  as `ListViewLayout` does; a reorderable list on stratum's own private
   `SliverReorderableList` subtype, with a caller-placed drag handle or `longPressDrag`, `onReorderItem`, and `dragStyle`
   for the lifted item; it keys each item by its own key, with no global key, so the item keeps its `State` and focus
   across a move. An item finds the list through `SliverReorderableList.maybeOf(context)`, not `ReorderableList.maybeOf`,
@@ -494,7 +503,8 @@ beside `style`, which draws the box.
   no band); a floating sheet lifts off the edge as before.
 - **Insets** — `safeArea` (null: true for a sheet, false for a modal) keeps a sheet's content above the home
   indicator, and below the status bar once `reachesTop`; on a modal it keeps clear of every inset, though in the
-  `showModalLayout` route the route already keeps the modal clear of the top and bottom ones.
+  `showModalLayout` route the route already keeps the modal clear of the top and bottom ones. The slots read none of
+  the insets the surface pads by, nor a sheet's status-bar inset below the top, so a scrolling body pads none twice.
 - **Style** — `customStyle: ModalLayoutStyle(surface:, top:, tab:, body:, handle:, close:)`, one `WidgetStyle` per
   part, each merged over the theme defaults (the default background with `shadow.level4`, a 44 x 4 handle pill in
   the `misc.sheet-handle` color, which a theme yaml restyles, and a 36 px close button with an `md` radius that fills
@@ -601,11 +611,18 @@ beside `style`, which draws the box.
 
 - **`PageLayout`** — `PageLayout(header: ..., left: ..., mainTop: ..., top: ..., tab: ..., body: ..., bottom: ...,
   right: ..., footer: ..., snack: ...)` lays out a page in Figma's slot geometry: `header` on top, `left` full height
-  beside a main column of `mainTop` over the center column (`top` over `tab`, `body`, `bottom`) and `right`, so
+  beside a main column of `mainTop` over the center column (`top` over `tab` and `body`) and `right`, so
   `mainTop` spans the center column and `right` while `top` spans the center column only, `footer` at the end, and
-  `snack` floating at the bottom center. Where the sides are drawers, the one column stacks `mainTop` above `top`. A
-  null slot takes no space; under right-to-left text `left` sits on the right. Each slot hosts any widget, a
-  `ListTile` included, with no `Scaffold`. The page needs bounded constraints.
+  `snack` floating at the bottom center, or centered directly above `bottom` from the start of its show motion to the
+  end of its hide motion, moving with it in the same frame (keyboard, height, window) and kept inside the side insets.
+  `bottom` floats over the foot of the center column's body room, which runs down to `footer`: it takes no layout
+  space, so the body does not shrink for it, and a tap above it reaches the body. On a phone it spans the center column with no gap under it; from a tablet
+  up it is centered, at most 480 wide (a narrower `customStyle` width or `maxWidth` stands), with 16 above what sits
+  under it: the `footer`, the keyboard, or the page edge, where the home indicator's inset sits under that 16 too. It
+  slides up from its own height and fades in when set, and slides down and fades out when set to null (a fade alone
+  under reduced motion). Where the sides are drawers, the one column stacks `mainTop` above `top`. A null slot takes
+  no space; under right-to-left text `left` sits on the right. Each slot hosts any widget, a `ListTile` included, with
+  no `Scaffold`. The page needs bounded constraints.
   `systemStyle: SystemStyle(...)` sets this page's system bar style as an inner scope over the app-wide one.
 - **Rebuild scope** — slots take plain widgets, so you pick what rebuilds: put a `BlocBuilder`, `BlocSelector`,
   `Consumer` (Riverpod), or `context.select` (Provider) inside one slot to rebuild only that slot, or around the
@@ -615,6 +632,13 @@ beside `style`, which draws the box.
   `ListView` scrolls under the home indicator with its last row clear. `safeArea: PageSafeArea(top: false)` turns a
   side's padding off (`left` and `right` name the start and end sides); the slot on that edge still hands the inset
   to its children, so a `SafeArea` or an `AppBar` inside pads itself. A nested `PageLayout` pads nothing twice.
+  While `bottom` shows, the body's bottom padding grows to the room under it (its height, plus the 16 gap and the
+  inset from a tablet up), so a body built on a Stratum scroll view (`ListViewLayout`, `GridViewLayout`,
+  `ReorderableListViewLayout`, `CustomScrollViewLayout` with `children`, or a box layout with `scroll:`) ends clear
+  of `bottom`; a `PageLayout` nested in the body pads its own bottom by that room, whatever its `safeArea`. A body
+  that does not scroll (an empty state, a short form in a plain `ColumnLayout`) sits under `bottom`: wrap it in a
+  `SafeArea` or pad it by `MediaQuery.paddingOf(context).bottom`. A keyboard or screen-reader focus on a body item
+  `bottom` covers scrolls the item clear of it only inside a vertical scroll view in the body.
 - **Keyboard** — the page above `footer` ends at the keyboard's top, so `bottom` rides above it and `footer` stays
   docked under it; `resizeToAvoidKeyboard: false` lets the keyboard cover the page.
 - **Loading** — `loading: true` fades in a layer that refuses taps and keyboard focus and reads as "Loading"; focus

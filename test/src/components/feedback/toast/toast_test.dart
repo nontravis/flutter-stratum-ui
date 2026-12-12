@@ -27,6 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../themes/system/system_style_fakes.dart';
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 // The accessibility checks of the plain look, plus the close rules, the
@@ -870,6 +871,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Swipe'), findsNothing);
     handle.dispose();
+  });
+
+  testWidgets('mouse cursor: the action and close buttons show the cursor a '
+      'plain tap surface shows', (tester) async {
+    _view(tester);
+    final plain = await plainInkWellCursor(tester, _app);
+    await tester.pumpWidget(
+      _app(_button('go', (c) => c.showToast(message: 'Hover', action: undo))),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    for (final button in [
+      find.text('Undo'),
+      find.byIcon(PhosphorIconsRegular.x),
+    ]) {
+      expect(await cursorAt(tester, tester.getCenter(button)), plain);
+    }
   });
 
   testWidgets('theme look: the look follows the theme '

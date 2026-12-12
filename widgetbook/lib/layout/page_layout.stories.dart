@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_drawer.dart
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_side.dart';
@@ -15,6 +16,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/split_layout/spli
 import 'package:flutter_stratum_ui/src/components/common/model/widget_setting/widget_setting_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -122,6 +127,7 @@ final _inlinePanes = <RequiredPreset<Responsive<bool>>>[
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 PageLayoutKnobsArgs _knobs() => PageLayoutKnobsArgs(
+  bottom: presetKnob('bottom', _bottoms),
   safeArea: requiredPresetKnob('safeArea', _safeAreas),
   loadingBuilder: presetKnob('loadingBuilder', _loadingBuilders),
   loadingLabel: presetKnob('loadingLabel', _loadingLabels),
@@ -135,6 +141,51 @@ PageLayoutKnobsArgs _knobs() => PageLayoutKnobsArgs(
   customStyle: presetKnob('customStyle', _customStyles),
   systemStyle: presetKnob('systemStyle', _systemStyles),
   setting: presetKnob('setting', widgetSettingPresets),
+);
+
+/// The height of the block the first `bottom` preset puts in the slot.
+const _bottomBlockHeight = 120.0;
+
+const _backToTop = SampleText(th: 'เลื่อนขึ้นบนสุด', en: 'Back to top');
+const _bottomPrimary = SampleText(th: 'ดำเนินการต่อ', en: 'Continue');
+const _bottomSecondary = SampleText(th: 'ย้อนกลับ', en: 'Back');
+
+/// The `bottom` choices: the first, a block the height of a tall bar, is the
+/// default; then none, a pill that hugs its text, and an action bar.
+final _bottoms = <Preset<Widget>>[
+  Preset(
+    'Block 120 px',
+    (_) => const StratumSlot(name: 'bottom', height: _bottomBlockHeight),
+  ),
+  const Preset.none(),
+  const Preset('Pill', _bottomPill),
+  const Preset('Bottom actions', _bottomActions),
+];
+
+Widget _bottomPill(BuildContext context) => Align(
+  child: ContainerLayout(
+    style: WidgetStyle(
+      padding: EdgeInsets.symmetric(
+        horizontal: context.theme.space.md,
+        vertical: context.theme.space.sm,
+      ),
+      borderRadius: BorderRadius.circular(context.theme.radius.full),
+      backgroundColor: context.theme.color.background.color.gray,
+    ),
+    child: Text(_backToTop.of(context)),
+  ),
+);
+
+Widget _bottomActions(BuildContext context) => StratumBottomActions(
+  secondaryButton: StratumButton(
+    label: _bottomSecondary.of(context),
+    style: StratumButtonStyle.outline,
+    onPressed: () {},
+  ),
+  primaryButton: StratumButton(
+    label: _bottomPrimary.of(context),
+    onPressed: () {},
+  ),
 );
 
 final _safeAreas = <RequiredPreset<PageSafeArea>>[
@@ -252,6 +303,7 @@ SystemStyle? _darkIcons(BuildContext context) =>
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 PageLayoutKnobsArgs _fixedKnobs() => PageLayoutKnobsArgs.fixed(
+  bottom: _bottoms.first,
   safeArea: _safeAreas.first,
   loadingBuilder: _loadingBuilders.first,
   loadingLabel: _loadingLabels.first,
@@ -315,7 +367,7 @@ final $Playground = _Story(
     top: slotFor(context, args.top, name: 'top'),
     tab: slotFor(context, args.tab, name: 'tab'),
     body: slotFor(context, args.body, name: 'body'),
-    bottom: slotFor(context, args.bottom, name: 'bottom'),
+    bottom: args.bottom.build(context),
     right: slotFor(context, args.right, name: 'right'),
     footer: slotFor(context, args.footer, name: 'footer'),
     snack: slotFor(context, args.snack, name: 'snack'),
@@ -504,6 +556,7 @@ const _savingLabel = SampleText(
 const _foodScenario = 'Food delivery: checkout with the pay bar';
 const _chatScenario = 'Chat: conversation with the message composer';
 const _bankScenario = 'Banking: home with bottom navigation';
+const _cartScenario = 'Shopping: order list with a floating checkout bar';
 
 const _checkoutTitle = SampleText(th: 'ตะกร้าของคุณ', en: 'Your basket');
 const _orderLines = [
@@ -660,11 +713,59 @@ Widget _bankScene(BuildContext context) => _pageScene(
   ),
 );
 
+const _cartTitle = SampleText(th: 'คำสั่งซื้อของฉัน', en: 'My orders');
+const _cartNotice = SampleText(
+  th: 'แจ้งเตือนสถานะการจัดส่ง',
+  en: 'Notify me about delivery',
+);
+const _cartNoticeMessage = SampleText(
+  th: 'พัสดุของคุณออกจากคลังแล้ว',
+  en: 'Your parcel has left the warehouse',
+);
+const _cartCheckout = SampleText(th: 'ชำระเงิน', en: 'Check out');
+const _cartRows = 12;
+const _cartRow = SampleText(th: 'รายการสั่งซื้อ', en: 'Order');
+
+Widget _cartScene(BuildContext context) => StratumToastHost(
+  child: Builder(
+    builder: (context) => _pageScene(
+      context,
+      PageLayout(
+        header: Builder(builder: _cartHeader),
+        body: Builder(builder: _cartBody),
+        bottom: Builder(builder: _cartBottom),
+      ),
+    ),
+  ),
+);
+
+Widget _cartHeader(BuildContext context) => Padding(
+  padding: EdgeInsets.all(context.theme.space.md),
+  child: Text(_cartTitle.of(context)),
+);
+
+Widget _cartBody(BuildContext context) => _pageBody(context, [
+  StratumButton(
+    label: _cartNotice.of(context),
+    style: StratumButtonStyle.outline,
+    onPressed: () => context.showToast(message: _cartNoticeMessage.of(context)),
+  ),
+  for (var i = 1; i <= _cartRows; i++) Text('${_cartRow.of(context)} $i'),
+]);
+
+Widget _cartBottom(BuildContext context) => StratumBottomActions(
+  primaryButton: StratumButton(
+    label: _cartCheckout.of(context),
+    onPressed: () {},
+  ),
+);
+
 final $Example = _Story(
   scenarios: [
     ExampleScenario(name: _foodScenario, scene: _foodScene),
     ExampleScenario(name: _chatScenario, scene: _chatScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _cartScenario, scene: _cartScene),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,

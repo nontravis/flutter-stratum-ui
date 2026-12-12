@@ -2199,6 +2199,49 @@ void main() {
   });
 
   group('showModalLayout', () {
+    for (final (name, height, reachesTop) in [
+      ('a short sheet', 200.0, false),
+      ('a sheet that reaches the top', 2000.0, true),
+    ]) {
+      testWidgets('$name pads its scrolling body by the status bar and the '
+          'home indicator once, the surface padding only', (tester) async {
+        Widget opener() => _Opener(
+          type: ModalLayoutType.bottomSheet,
+          body: ContainerLayout(
+            key: const Key('content'),
+            style: WidgetStyle(height: height),
+          ),
+        );
+        Rect content() => tester.getRect(find.byKey(const Key('content')));
+        Rect sheet() => tester.getRect(find.byType(ModalLayout));
+
+        await _pumpApp(tester, opener());
+        await _open(tester);
+        final start = content().top - sheet().top;
+        await tester.pumpWidget(const SizedBox());
+
+        tester.view
+          ..padding = const FakeViewPadding(top: 47, bottom: 34)
+          ..viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+        await _pumpApp(tester, opener());
+        await _open(tester);
+        expect(sheet().top, reachesTop ? 0 : greaterThan(47));
+        expect(content().top - sheet().top, start + (reachesTop ? 47 : 0));
+
+        final position = tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byType(ModalLayout),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position;
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(sheet().bottom - content().bottom, 20 + 34);
+      });
+    }
+
     testWidgets('a choice completes the future with '
         'its value', (tester) async {
       await _pumpApp(tester, const _Opener());

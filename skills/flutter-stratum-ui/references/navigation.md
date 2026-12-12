@@ -171,7 +171,11 @@ SizedBox(
 
 **Slots:** `icon`, `trailingCaption`, and `bottomCaption` on a node.
 
-**Responsive props:** `customWidth` and `customHeight`; the tree scrolls inside the height its parent gives.
+**Responsive props:** `customWidth` and `customHeight`; the tree scrolls inside the height its parent gives. Its rows
+pad by the media padding above and below, as a layout scroll view does, so the last row ends clear of a page's
+floating `bottom` and an arrow keeps the tracked row between those insets; wrap the tree in
+`MediaQuery.removePadding(context: context, removeTop: true, removeBottom: true, child: ...)` where it sits away from
+the screen edges.
 
 **Accessibility:** Each row reads as a list item with its text, captions, level, position, and open state; a
 loading row reads the loading label too, and the selected row reads as selected. A screen reader gets the open or

@@ -873,6 +873,126 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   });
 
+  group('layout scroll views pad by the media padding along their axis', () {
+    const media = EdgeInsets.fromLTRB(5, 10, 7, 30);
+    const style = WidgetStyle(padding: EdgeInsets.all(8));
+    const count = 20;
+
+    /// Item [index], 50 along the axis; the first records the media padding
+    /// it reads into [read].
+    Widget item(int index, List<EdgeInsets> read) => Builder(
+      builder: (context) {
+        if (index == 0) read.add(MediaQuery.paddingOf(context));
+        return SizedBox(key: Key('item-$index'), width: 50, height: 50);
+      },
+    );
+
+    final views = <String, Widget Function(Axis axis, List<EdgeInsets> read)>{
+      'ListViewLayout': (axis, read) => ListViewLayout.builder(
+        scrollDirection: axis,
+        itemCount: count,
+        itemBuilder: (context, index) => item(index, read),
+        style: style,
+      ),
+      'GridViewLayout': (axis, read) => GridViewLayout.builder(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 1,
+          mainAxisExtent: 50,
+        ),
+        scrollDirection: axis,
+        itemCount: count,
+        itemBuilder: (context, index) => item(index, read),
+        style: style,
+      ),
+      'CustomScrollViewLayout': (axis, read) => CustomScrollViewLayout(
+        scrollDirection: axis,
+        style: style,
+        children: [for (var i = 0; i < count; i++) item(i, read)],
+      ),
+      // The list drags its items in an overlay and reads the widget labels.
+      'ReorderableListViewLayout': (axis, read) => Localizations(
+        locale: const Locale('en'),
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: Overlay(
+          initialEntries: [
+            OverlayEntry(
+              builder: (_) => ReorderableListViewLayout.builder(
+                scrollDirection: axis,
+                itemCount: count,
+                onReorderItem: (from, to) {},
+                itemBuilder: (context, index) => KeyedSubtree(
+                  key: ValueKey(index),
+                  child: item(index, read),
+                ),
+                style: style,
+              ),
+            ),
+          ],
+        ),
+      ),
+      'a scrolling box layout': (axis, read) => axis == Axis.vertical
+          ? ColumnLayout(
+              scroll: const Scroll(),
+              style: style,
+              children: [for (var i = 0; i < count; i++) item(i, read)],
+            )
+          : RowLayout(
+              scroll: const Scroll(),
+              style: style,
+              children: [for (var i = 0; i < count; i++) item(i, read)],
+            ),
+    };
+
+    for (final MapEntry(key: name, value: view) in views.entries) {
+      for (final axis in Axis.values) {
+        testWidgets('$name scrolling ${axis.name}ly pads both ends of its '
+            'axis by the media padding added to its style padding, and its '
+            'children read only the cross-axis padding', (tester) async {
+          final read = <EdgeInsets>[];
+          await tester.pumpWidget(
+            themedHost(
+              MediaQuery(
+                data: const MediaQueryData(padding: media),
+                child: SizedBox(
+                  key: const Key('view'),
+                  width: 200,
+                  height: 300,
+                  child: view(axis, read),
+                ),
+              ),
+            ),
+          );
+          final frame = tester.getRect(find.byKey(const Key('view')));
+          final vertical = axis == Axis.vertical;
+          final first = tester.getRect(find.byKey(const Key('item-0')));
+          expect(
+            vertical ? first.top : first.left,
+            vertical ? frame.top + 10 + 8 : frame.left + 5 + 8,
+          );
+          expect(
+            read.last,
+            vertical
+                ? const EdgeInsets.only(left: 5, right: 7)
+                : const EdgeInsets.only(top: 10, bottom: 30),
+          );
+
+          final position = tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position;
+          position.jumpTo(position.maxScrollExtent);
+          await tester.pump();
+          final last = tester.getRect(
+            find.byKey(const Key('item-${count - 1}')),
+          );
+          expect(
+            vertical ? last.bottom : last.right,
+            vertical ? frame.bottom - 30 - 8 : frame.right - 7 - 8,
+          );
+        });
+      }
+    }
+  });
+
   group('defaultScrollFocusable', () {
     test('is true on web and desktop and false on mobile', () {
       expect(

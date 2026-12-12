@@ -41,14 +41,15 @@ while its content pads by it, as [safeArea] allows; [body] instead hands its
 top and bottom insets to its children, so a body list scrolls under the home
 indicator with its last item able to scroll clear. Children read the media
 insets with the page's share removed, so a nested page pads nothing twice.
-While the keyboard is open and
+[bottom] floats over the foot of [body]'s room, which runs down to
+[footer], and takes no layout space. While the keyboard is open and
 [resizeToAvoidKeyboard] holds, the page above [footer] ends at the
 keyboard's top, so [bottom] rides above it, and [footer] stays docked at the
 bottom edge under the keyboard.
 
 Where [inlinePanes] resolves no, below [WindowSize.tablet] by default,
 [left] and [right] are drawers that take no space, and the one column
-stacks [mainTop], [top], [tab], [body], and [bottom]:
+stacks [mainTop], [top], [tab], and [body], [bottom] over its foot:
 [PageLayoutController.openLeft] and
 [PageLayoutController.openRight] open them, a swipe from their screen
 edge opens them while [edgeSwipe] holds, and a tap on the scrim, a drag
@@ -136,7 +137,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     Arg<SlotPreset>? top,
     Arg<SlotPreset>? tab,
     Arg<SlotPreset>? body,
-    Arg<SlotPreset>? bottom,
+    required Arg<Preset<Widget>> bottom,
     Arg<SlotPreset>? right,
     Arg<SlotPreset>? footer,
     Arg<SlotPreset>? snack,
@@ -192,11 +193,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
          body,
          EnumArg<SlotPreset>(SlotPreset.slot, values: SlotPreset.values),
        )!,
-       this.bottomArg = $initArg(
-         'bottom',
-         bottom,
-         EnumArg<SlotPreset>(SlotPreset.slot, values: SlotPreset.values),
-       )!,
+       this.bottomArg = $initArg('bottom', bottom, null)!,
        this.rightArg = $initArg(
          'right',
          right,
@@ -276,7 +273,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
     SlotPreset top = SlotPreset.slot,
     SlotPreset tab = SlotPreset.slot,
     SlotPreset body = SlotPreset.slot,
-    SlotPreset bottom = SlotPreset.slot,
+    required Preset<Widget> bottom,
     SlotPreset right = SlotPreset.slot,
     SlotPreset footer = SlotPreset.slot,
     SlotPreset snack = SlotPreset.slot,
@@ -401,7 +398,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   final Arg<SlotPreset> bodyArg;
 
-  final Arg<SlotPreset> bottomArg;
+  final Arg<Preset<Widget>> bottomArg;
 
   final Arg<SlotPreset> rightArg;
 
@@ -463,7 +460,7 @@ class PageLayoutKnobsArgs extends StoryArgs<PageLayout> {
 
   SlotPreset get body => bodyArg.value;
 
-  SlotPreset get bottom => bottomArg.value;
+  Preset<Widget> get bottom => bottomArg.value;
 
   SlotPreset get right => rightArg.value;
 

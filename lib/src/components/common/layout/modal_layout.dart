@@ -334,7 +334,8 @@ class ModalLayout extends StatelessWidget {
   /// indicator for a sheet, and the status bar once its top edge
   /// [reachesTop]; every inset for a modal, though under `showModalLayout`
   /// the route already keeps a modal clear of the top and bottom ones. Null
-  /// is true for a sheet and false for a modal.
+  /// is true for a sheet and false for a modal. The slots read no inset the
+  /// surface pads by, so a scrolling body pads none twice.
   final bool? safeArea;
 
   /// Whether a bottom sheet's top edge reaches the status bar, so its top
@@ -546,11 +547,16 @@ class ModalLayout extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               LayoutBuilder(
-                builder: (context, constraints) => _slots(
-                  style,
-                  handle: handleLine,
-                  bounded: constraints.hasBoundedHeight,
-                  inRoute: scope != null,
+                builder: (context, constraints) => _slotMedia(
+                  context,
+                  type,
+                  reachesTop: reachesTop,
+                  child: _slots(
+                    style,
+                    handle: handleLine,
+                    bounded: constraints.hasBoundedHeight,
+                    inRoute: scope != null,
+                  ),
                 ),
               ),
             ],
@@ -770,6 +776,29 @@ class ModalLayout extends StatelessWidget {
     return EdgeInsets.only(
       top: reachesTop ? system.top : 0,
       bottom: system.bottom,
+    );
+  }
+
+  /// [child] under media data without the insets the surface pads by, as
+  /// [_insets] picks them, nor a sheet's top inset while its top edge sits
+  /// below the status bar, so a scroll view in a slot pads none of them
+  /// again; an inset the surface leaves to its content stays.
+  Widget _slotMedia(
+    BuildContext context,
+    ModalLayoutType type, {
+    required bool reachesTop,
+    required Widget child,
+  }) {
+    if (MediaQuery.maybeOf(context) == null) return child;
+    final isModal = type == ModalLayoutType.modal;
+    final safe = safeArea ?? !isModal;
+    return MediaQuery.removePadding(
+      context: context,
+      removeTop: safe || !(isModal || reachesTop),
+      removeBottom: safe,
+      removeLeft: safe && isModal,
+      removeRight: safe && isModal,
+      child: child,
     );
   }
 

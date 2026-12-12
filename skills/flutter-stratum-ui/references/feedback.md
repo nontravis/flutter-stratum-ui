@@ -52,6 +52,12 @@ along a screen edge, above every route; never make its action the only way to do
   (`topStart` … `bottomEnd`, start and end following the text direction), or
   `const StratumToastPlacement.solid(StratumToastEdge.top)` for a full-width bar at an edge. Omitted placement defaults
   by window size: bottom center on mobile and tablet, bottom start on desktop.
+- A bottom float or solid notice sits directly above the current page's `footer` or floating `bottom`, whichever is
+  higher, with `bottom`'s gap under it on a tablet or larger window. It moves above `bottom` once `bottom`'s show
+  motion ends and back down once its hide motion ends; a `bottom` that changes height moves it with no page rebuild.
+  A page nested in another's body places it above the highest of its own and the outer pages' `footer` and `bottom`.
+  While a `showModalLayout` route covers the page, a notice sits against the screen edges, not the page's areas; a
+  route opened with `useRootNavigator: false` covers only the pages inside its navigator.
 - The plain look draws every value from theme tokens, each kind with its own icon as well as color; a float notice's
   corner next to a rounded screen corner follows the screen's curve. Pass
   `StratumToastHost(builder: (context, notice) => ...)` for your own look instead; placement, timing, and the

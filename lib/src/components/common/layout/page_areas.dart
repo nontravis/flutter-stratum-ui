@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -69,22 +70,34 @@ class PageAreasProbe extends StatefulWidget {
 }
 
 class _PageAreasProbeState extends State<PageAreasProbe> {
-  /// Whether the page was on stage at this leaf's last dependency change.
-  bool _onStage = false;
+  /// Whether the page's own route, ticker mode, and visibility held it on
+  /// stage at this leaf's last dependency change.
+  bool _ownOnStage = false;
 
   /// Whether a deferred notification is already waiting for the frame.
   bool _restaging = false;
+
+  /// Whether the page is on stage now: its own state at the last
+  /// dependency change, and no open modal layout route above it.
+  ///
+  /// A modal layout route leaves a page in a nested navigator its own
+  /// route's current, and [ModalRoute.isCurrentOf] registers on the
+  /// nearest route only, so the registry's open routes answer, read when
+  /// asked and with no dependency.
+  bool get _onStage =>
+      _ownOnStage &&
+      !(PageAreasRegistry.controllerOf(context)?.covers(context) ?? false);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     widget.handle._probe = this;
-    final onStage =
+    final ownOnStage =
         (ModalRoute.isCurrentOf(context) ?? true) &&
         TickerMode.valuesOf(context).enabled &&
         Visibility.of(context);
-    if (onStage == _onStage) return;
-    _onStage = onStage;
+    if (ownOnStage == _ownOnStage) return;
+    _ownOnStage = ownOnStage;
     _restage();
   }
 
@@ -209,6 +222,79 @@ class PageAreasController extends ChangeNotifier {
 
   void _handleWrote() => version.value++;
 
+  bool _disposed = false;
+
+  /// The open modal layout routes in push order, each with the ticker
+  /// notifier of its subtree once it has built.
+  final _modals = <ModalRoute<Object?>>[];
+  final _tickers = <ModalRoute<Object?>, ValueListenable<TickerModeData>>{};
+
+  /// Records [route], a modal layout route now open above the pages, and
+  /// tells every reader to recompute after the frame.
+  void modalOpened(ModalRoute<Object?> route) {
+    if (_modals.contains(route)) return;
+    _modals.add(route);
+    SchedulerBinding.instance.addPostFrameCallback((_) => _watch(route));
+    _wake();
+  }
+
+  /// Forgets [route], once it is popped or disposed.
+  void modalClosed(ModalRoute<Object?> route) {
+    _tickers.remove(route)?.removeListener(_wake);
+    if (_modals.remove(route)) _wake();
+  }
+
+  /// Whether an open modal layout route covers the page at [page]: one
+  /// opened after the innermost modal the page sits inside, if any, that
+  /// the page does not sit inside, whose navigator holds the page, and no
+  /// full page buries; a modal in a nested navigator covers that navigator
+  /// only.
+  bool covers(BuildContext page) {
+    final inner = _modals.lastIndexWhere(
+      (route) => _sitsInside(page, route.subtreeContext),
+    );
+    return _modals
+        .skip(inner + 1)
+        .any(
+          (route) =>
+              _sitsInside(page, route.navigator?.context) && !_buried(route),
+        );
+  }
+
+  /// A full page above [route] stops the tickers of its subtree, which a
+  /// dialog above it leaves running.
+  bool _buried(ModalRoute<Object?> route) {
+    final context = route.subtreeContext;
+    if (context == null) return false;
+    return !TickerMode.getValuesNotifier(context).value.enabled;
+  }
+
+  /// Wakes the readers whenever [route]'s subtree changes whether its
+  /// tickers run, which is when a full page comes above it or leaves.
+  void _watch(ModalRoute<Object?> route) {
+    final context = route.subtreeContext;
+    if (_disposed || context == null || !_modals.contains(route)) return;
+    _tickers[route] = TickerMode.getValuesNotifier(context)..addListener(_wake);
+  }
+
+  static bool _sitsInside(BuildContext page, BuildContext? route) {
+    if (route == null) return false;
+    var inside = false;
+    page.visitAncestorElements((element) {
+      inside = element == route;
+      return !inside;
+    });
+    return inside;
+  }
+
+  void _wake() {
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!_disposed) version.value++;
+      })
+      ..ensureVisualUpdate();
+  }
+
   /// The innermost handle on stage; null while none is.
   ///
   /// Walks from the most recently added on-stage handle, promoting an
@@ -222,6 +308,20 @@ class PageAreasController extends ChangeNotifier {
       if (best == null || _nestedIn(handle, best)) best = handle;
     }
     return best;
+  }
+
+  /// The areas of [current]'s page and of every on-stage page it nests in,
+  /// in any order; empty while no page is on stage. An outer page's
+  /// `footer` or `bottom` still shows over the pages nested in its body.
+  List<PageAreas> currentNest() {
+    final inner = current();
+    if (inner == null) return const [];
+    return [
+      for (final handle in _handles)
+        if (handle.isCurrent &&
+            (identical(handle, inner) || _nestedIn(inner, handle)))
+          ?handle.value,
+    ];
   }
 
   /// Whether [candidate]'s page sits below [of]'s in the widget tree, so
@@ -244,6 +344,10 @@ class PageAreasController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    for (final ticker in _tickers.values) {
+      ticker.removeListener(_wake);
+    }
     for (final handle in _handles) {
       handle.removeListener(_handleWrote);
     }
