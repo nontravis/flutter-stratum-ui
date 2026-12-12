@@ -13,7 +13,14 @@ Future<void> main(List<String> arguments) async {
   final packageRoot = arguments.isEmpty
       ? Directory.current.path
       : arguments.first;
-  final hits = await findWindowSizeHits(packageRoot);
+  final List<String> hits;
+  try {
+    hits = await findWindowSizeHits(packageRoot);
+  } on StateError catch (error) {
+    stderr.writeln('window_size_check: ${error.message}');
+    exitCode = 2;
+    return;
+  }
   hits.forEach(stdout.writeln);
   stdout.writeln(
     'window_size_check: ${hits.length} hit(s) under $componentsFolder',

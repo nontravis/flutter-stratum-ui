@@ -1,5 +1,13 @@
-import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
+import 'dart:io';
+
 import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/analysis/session.dart';
+// The public collection takes no byte store; a store on disk keeps the
+// element model between runs.
+import 'package:analyzer/src/dart/analysis/analysis_context_collection.dart'
+    show AnalysisContextCollectionImpl;
+import 'package:analyzer/src/dart/analysis/file_byte_store.dart'
+    show FileByteStore;
 import 'package:path/path.dart' as p;
 
 import 'src/policy_visitor.dart';
@@ -7,18 +15,30 @@ import 'src/policy_visitor.dart';
 /// The folder under the package root whose files the rules cover.
 const String componentsFolder = 'lib/src/components';
 
+const String _windowSizeUri =
+    'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+
 /// Resolves every analyzed Dart file under [componentsFolder] of the package
 /// at [packageRoot] and returns its rule hits, sorted, one
 /// `path:line: <description>` each, with `path` relative to [packageRoot].
 ///
-/// The analyzer's own file set keeps `analysis_options.yaml` excludes.
+/// Throws [StateError] when the folder is missing or `WindowSize` does not
+/// resolve (no `pub get`), so a broken setup never reads as clean.
 Future<List<String>> findWindowSizeHits(String packageRoot) async {
   final root = p.normalize(p.absolute(packageRoot));
   final components = p.join(root, componentsFolder);
-  final collection = AnalysisContextCollection(includedPaths: [components]);
+  if (!Directory(components).existsSync()) {
+    throw StateError('No such directory: $components');
+  }
+  final store = FileByteStore(_createCache(root));
+  final collection = AnalysisContextCollectionImpl(
+    byteStore: store,
+    includedPaths: [components],
+  );
   try {
     final hits = <String>[];
     for (final context in collection.contexts) {
+      await _requireWindowSize(context.currentSession);
       for (final file in context.contextRoot.analyzedFiles()) {
         if (p.extension(file) != '.dart') continue;
         final result = await context.currentSession.getResolvedUnit(file);
@@ -32,8 +52,29 @@ Future<List<String>> findWindowSizeHits(String packageRoot) async {
         }
       }
     }
+    await store.flush();
     return hits..sort();
   } finally {
     await collection.dispose();
   }
+}
+
+/// Creates and returns this checkout's analyzer cache under `.dart_tool`, one
+/// per checkout, never evicted, so a run never loses entries mid-run.
+String _createCache(String root) {
+  final cache = p.join(root, '.dart_tool', 'window_size_check', 'cache');
+  Directory(cache).createSync(recursive: true);
+  return cache;
+}
+
+Future<void> _requireWindowSize(AnalysisSession session) async {
+  final library = await session.getLibraryByUri(_windowSizeUri);
+  if (library is LibraryElementResult &&
+      library.element.getEnum('WindowSize') != null) {
+    return;
+  }
+  throw StateError(
+    'Cannot resolve WindowSize from $_windowSizeUri; '
+    'run `flutter pub get` in the package first.',
+  );
 }

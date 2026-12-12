@@ -22,6 +22,32 @@ void main() {
     return findWindowSizeHits(package.path);
   }
 
+  group('refuses to pass vacuously', () {
+    test(
+      'a package whose WindowSize library does not resolve throws',
+      () async {
+        File(p.join(package.path, '.dart_tool', 'package_config.json'))
+            .deleteSync();
+        _write(package.path, _probe, '''
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+
+bool f(WindowSize w) => w >= WindowSize.desktop;
+''');
+        await expectLater(
+          findWindowSizeHits(package.path),
+          throwsA(isA<StateError>()),
+        );
+      },
+    );
+
+    test('a package with no component folder throws', () async {
+      await expectLater(
+        findWindowSizeHits(package.path),
+        throwsA(isA<StateError>()),
+      );
+    });
+  });
+
   group('order rule', () {
     test('a WindowSize order comparison is a hit with its label', () async {
       final hits = await hitsWith({
@@ -78,6 +104,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 
 bool f(WindowSize w) => w >= WindowSize.desktop;
 ''',
+          _probe: 'int one() => 1;\n',
         });
         expect(hits, isEmpty);
       },
