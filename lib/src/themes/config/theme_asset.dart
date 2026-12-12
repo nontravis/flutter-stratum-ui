@@ -25,7 +25,7 @@ enum StratumAssetKind {
       };
 }
 
-/// One asset slot of a theme (`splash-screen`, `loading`).
+/// One asset slot of a theme (`splash-screen`, `loading`, `logo`).
 @immutable
 @valueModel
 class StratumThemeAsset with _$StratumThemeAsset {

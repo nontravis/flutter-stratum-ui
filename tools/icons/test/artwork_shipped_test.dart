@@ -121,6 +121,7 @@ void main() {
         ArtworkSet.social: {'line', 'apple-primary'},
         ArtworkSet.wallet: {'metamask'},
         ArtworkSet.store: {'appstore-brand-plate'},
+        ArtworkSet.logo: {'stratum-logo'},
       });
 
       expect(
@@ -131,7 +132,8 @@ void main() {
         '  "bank": [\n    "baac",\n    "none"\n  ],\n'
         '  "social": [\n    "apple-primary",\n    "line"\n  ],\n'
         '  "wallet": [\n    "metamask"\n  ],\n'
-        '  "store": [\n    "appstore-brand-plate"\n  ]\n'
+        '  "store": [\n    "appstore-brand-plate"\n  ],\n'
+        '  "logo": [\n    "stratum-logo"\n  ]\n'
         '}\n',
       );
       expect(readShippedArtwork(file), {
@@ -141,6 +143,7 @@ void main() {
         ArtworkSet.social: {'apple-primary', 'line'},
         ArtworkSet.wallet: {'metamask'},
         ArtworkSet.store: {'appstore-brand-plate'},
+        ArtworkSet.logo: {'stratum-logo'},
       });
     });
   });

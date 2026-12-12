@@ -41,6 +41,7 @@ name: base
 assets:
   splash-screen:
   loading:
+  logo:
 space:
   md: 16
   lg: 20

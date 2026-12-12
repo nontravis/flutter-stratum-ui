@@ -38,3 +38,15 @@
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a
   wrapping `StratumDisabled(grayscale: false)` instead of its own `disabled`.
+- `StratumAlert`, `StratumInlineAlert`, `StratumCallout`, `StratumInlineCallout`, `StratumStateSection`, and
+  `StratumEmptyStateSection` are new, each with a `customStyle` (`StratumAlertCustomStyle`,
+  `StratumInlineAlertCustomStyle`, `StratumCalloutCustomStyle`, `StratumInlineCalloutCustomStyle`,
+  `StratumStateSectionCustomStyle`, `StratumEmptyStateSectionCustomStyle`) and a metrics model for its least width.
+  The alerts and callouts take `StratumFeedbackAction` and `StratumFeedbackLink` for their actions, and the state
+  sections take `StratumStateActions`.
+- `StratumModalCloseButton` gains `showEscHint`: false draws the X on every platform instead of the "ESC" text on
+  macOS, Windows, and Linux; default `true`.
+- `StratumThemeAssetView` gains the `logo` constructor, which shows the theme's `logo` asset slot.
+- The theme schema adds `assets.logo`, the theme's logo file, which a theme sets only under
+  `$schema: stratum-theme/v2.6.0` or later; an earlier file that sets it fails with `unknown_key`.
+

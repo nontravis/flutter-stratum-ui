@@ -68,7 +68,7 @@ void main() {
     expect(merged.keys, containsAll(['thailand', 'japan']));
   });
 
-  test('every social, wallet, and store stem has a hand name in both '
+  test('every social, wallet, store, and logo stem has a hand name in both '
       'languages', () async {
     final library = await Isolate.resolvePackageUri(
       Uri.parse('package:stratum_icons_tool/artwork_names.dart'),
@@ -78,7 +78,7 @@ void main() {
       File.fromUri(root.resolve('names_by_hand.json')).readAsStringSync(),
     ) as Map<String, Object?>;
     final stems = [
-      for (final set in ['social', 'wallet', 'store'])
+      for (final set in ['social', 'wallet', 'store', 'logo'])
         for (final file in Directory.fromUri(root.resolve('$set/')).listSync())
           if (file is File && file.path.endsWith('.svg'))
             file.uri.pathSegments.last.replaceAll('.svg', ''),

@@ -1,0 +1,25 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions_position.dart';
+import 'package:flutter_stratum_ui/src/themes/value_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'generated/stratum_state_actions.freezed.dart';
+
+/// What a state section shows under its text.
+@valueModel
+sealed class StratumStateActions with _$StratumStateActions {
+  /// Up to three buttons at [position]. The section draws each button's look
+  /// from its slot and its accent.
+  const factory buttons({
+    StratumFeedbackAction? primary,
+    StratumFeedbackAction? secondary,
+    StratumFeedbackAction? tertiary,
+    @Default(StratumStateActionsPosition.start)
+    StratumStateActionsPosition position,
+  }) = StratumStateButtons;
+
+  /// The caller's [child] in place of the buttons, unwrapped; it keeps its
+  /// own size, tap, and label.
+  const factory slot(Widget child) = StratumStateSlot;
+}

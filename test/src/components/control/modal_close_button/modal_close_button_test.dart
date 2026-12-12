@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Close settings';
@@ -47,6 +48,7 @@ Finder get _hintBox =>
 Widget _widget({
   String semanticLabel = _label,
   String? escLabel,
+  bool showEscHint = true,
   WidgetSize? size,
   double? customSize,
   FullWidgetState state = FullWidgetState.normal,
@@ -59,6 +61,7 @@ Widget _widget({
 }) => StratumModalCloseButton(
   semanticLabel: semanticLabel,
   escLabel: escLabel,
+  showEscHint: showEscHint,
   size: size,
   customSize: customSize,
   state: state,
@@ -353,6 +356,29 @@ void main() {
       }
     }
 
+    for (final platform in _hintPlatforms) {
+      testWidgets('under ${platform.name} the hint stays on by default', (
+        tester,
+      ) async {
+        await _withTargetPlatform(platform, () async {
+          await tester.pumpWidget(themedHost(_widget()));
+          expect(_hint, findsOneWidget);
+          expect(_glyph, findsNothing);
+        });
+      });
+
+      testWidgets(
+        'under ${platform.name} the hint off draws the X and no ESC text',
+        (tester) async {
+          await _withTargetPlatform(platform, () async {
+            await tester.pumpWidget(themedHost(_widget(showEscHint: false)));
+            expect(_glyph, findsOneWidget);
+            expect(_hint, findsNothing);
+          });
+        },
+      );
+    }
+
     testWidgets('a pointer over the button draws the hovered frame', (
       tester,
     ) async {
@@ -588,6 +614,21 @@ void main() {
       );
       handle.dispose();
     });
+
+    testWidgets(
+      'mouse cursor: the button shows the cursor a plain tap surface shows, '
+      'a disabled one the forbidden cursor',
+      (tester) async {
+        final plain = await plainInkWellCursor(tester, themedHost);
+        for (final (disabled, cursor) in [
+          (false, plain),
+          (true, SystemMouseCursors.forbidden),
+        ]) {
+          await tester.pumpWidget(themedHost(_widget(disabled: disabled)));
+          expect(await cursorAt(tester, tester.getCenter(_subject)), cursor);
+        }
+      },
+    );
 
     testWidgets(
       'screen reader: one button node reads the label with its enabled state',

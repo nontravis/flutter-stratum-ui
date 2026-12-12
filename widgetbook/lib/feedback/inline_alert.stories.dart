@@ -1,0 +1,431 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
+import '../shell/catalog_section.dart';
+import 'message_knobs.dart';
+import 'inline_alert_knobs.dart';
+
+part 'inline_alert.stories.g.dart';
+part 'inline_alert.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumInlineAlert(
+  feedbackState: FeedbackState.negative,
+  description: 'Amount is over your daily limit.',
+  primaryAction: StratumFeedbackAction(label: 'Use limit', onPressed: () {}),
+);
+
+@UsageExample.show()
+Widget _closable(BuildContext context) => StratumInlineAlert(
+  feedbackState: FeedbackState.warning,
+  title: 'Out of stock',
+  description: 'Only 1 left. Reduce the quantity to continue.',
+  onClose: () {},
+);
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=55948-93992',
+  ),
+  usage: _$usage,
+  dos: [
+    'Use it for the status of one row, record, or field, beside or under '
+        'what it reports on.',
+    'Keep the message to a line or two; it reflows to two rows, the message '
+        'above the actions, when the row is too narrow.',
+    'Label each action with one to three words that start with a verb, '
+        'such as "Retry".',
+  ],
+  donts: [
+    'Use it for the status of a whole page or section; use the alert.',
+    'Use it as a form field or give it a label; it joins the focus order '
+        'only through its actions.',
+    'Use it for brief feedback on an event that just happened; use a toast.',
+  ],
+  accessibility: [
+    'A screen reader reads the kind word, the title, then the description '
+        'as one group; the icon is decorative.',
+    'An alert that appears after its screen opened is announced once; set '
+        '`announce` to false on a screen opened with no transition.',
+    'Tab reaches the link, the secondary action, the primary action, then '
+        'the close button, in the order the row draws them.',
+    'Each kind differs by icon shape and kind word as well as color.',
+    'After `onClose`, focus has already moved to the next control outside '
+        'the alert.',
+  ],
+);
+
+const meta = Meta(StratumInlineAlert.new, argsType: InlineAlertKnobs.new);
+
+final componentMeta = ComponentMeta(
+  name: 'Inline alert',
+  path: CatalogSection.feedback.label,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+final _customStyles = <Preset<StratumInlineAlertCustomStyle>>[
+  const Preset.none(),
+  Preset(
+    'Brand colors',
+    (context) => StratumInlineAlertCustomStyle(
+      background: context.theme.color.background.subtle.brand,
+      borderColor: context.theme.color.border.color.brand,
+      textColor: context.theme.color.text.color.brand,
+      iconColor: context.theme.color.icon.color.brand,
+    ),
+  ),
+  Preset(
+    'Primary text',
+    (context) => StratumInlineAlertCustomStyle(
+      textColor: context.theme.color.text.defaults.primary,
+    ),
+  ),
+];
+
+/// A fresh set of knobs: one per constructor param, in constructor order,
+/// then the helper knob.
+InlineAlertKnobsArgs _knobs() => InlineAlertKnobsArgs(
+  description: requiredPresetKnob('description', messageDescriptions),
+  title: presetKnob('title', messageTitles),
+  closeLabel: presetKnob('closeLabel', messageCloseLabels),
+  kindLabel: presetKnob('kindLabel', messageKindLabels),
+  primaryAction: presetKnob('primaryAction', messagePrimaryActions),
+  secondaryAction: presetKnob('secondaryAction', messageSecondaryActions),
+  link: presetKnob('link', messageLinks),
+  size: NullableEnumArg<WidgetSize>(null, name: 'size', values: messageSizes),
+  customWidth: presetKnob('customWidth', messageCustomWidths),
+  customHeight: presetKnob('customHeight', messageCustomHeights),
+  customStyle: presetKnob('customStyle', _customStyles),
+);
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+InlineAlertKnobsArgs _fixedKnobs() => InlineAlertKnobsArgs.fixed(
+  description: messageDescriptions.first,
+  title: messageTitles.first,
+  closeLabel: messageCloseLabels.first,
+  kindLabel: messageKindLabels.first,
+  primaryAction: messagePrimaryActions.first,
+  secondaryAction: messageSecondaryActions.first,
+  link: messageLinks.first,
+  customWidth: messageCustomWidths.first,
+  customHeight: messageCustomHeights.first,
+  customStyle: _customStyles.first,
+);
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumInlineAlert _frameChild(
+  BuildContext context,
+  InlineAlertKnobsArgs args,
+) => const StratumInlineAlert(description: 'Sync stopped', announce: false);
+
+/// An alert with the texts the stories share; every call sets `announce` to
+/// false, so the page never speaks.
+StratumInlineAlert _alert(
+  BuildContext context, {
+  FeedbackState? feedbackState,
+  StratumAlertAccent accent = StratumAlertAccent.light,
+  WidgetSize? size,
+  bool showIcon = true,
+  bool title = true,
+  SampleText description = SampleTexts.message,
+  bool primary = false,
+  bool secondary = false,
+  bool link = false,
+  bool closable = false,
+}) => StratumInlineAlert(
+  title: title ? SampleTexts.title.of(context) : null,
+  description: description.of(context),
+  announce: false,
+  showIcon: showIcon,
+  primaryAction: primary
+      ? quietAction(MessageTexts.viewDetails, context)
+      : null,
+  secondaryAction: secondary
+      ? quietAction(MessageTexts.dismiss, context)
+      : null,
+  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  accent: accent,
+  feedbackState: feedbackState,
+  size: size,
+  onClose: closable ? () {} : null,
+);
+
+/// The alert of the Accessibility scenarios: a short message with the link,
+/// the action, and the close button, so it fits a stage at 200% text.
+Widget _full(BuildContext context) => _alert(
+  context,
+  description: MessageTexts.short,
+  primary: true,
+  link: true,
+  closable: true,
+);
+
+const _kindCues = {
+  FeedbackState.info: SampleText(
+    th: 'ตัวอักษร i ในวงกลม',
+    en: 'A letter i in a circle',
+  ),
+  FeedbackState.negative: SampleText(
+    th: 'เครื่องหมายตกใจในสามเหลี่ยม',
+    en: 'An exclamation mark in a triangle',
+  ),
+  FeedbackState.warning: SampleText(
+    th: 'เครื่องหมายตกใจในสี่เหลี่ยมข้าวหลามตัด',
+    en: 'An exclamation mark in a diamond',
+  ),
+  FeedbackState.positive: SampleText(
+    th: 'เครื่องหมายถูกในวงกลม',
+    en: 'A check mark in a circle',
+  ),
+};
+
+const _kindNames = {
+  FeedbackState.info: SampleText(th: 'ข้อมูล', en: 'Info'),
+  FeedbackState.negative: SampleText(th: 'ผิดพลาด', en: 'Error'),
+  FeedbackState.warning: SampleText(th: 'คำเตือน', en: 'Warning'),
+  FeedbackState.positive: SampleText(th: 'สำเร็จ', en: 'Success'),
+};
+
+/// One state per kind, each with the icon shape that tells it apart without
+/// color.
+final _kindStates = [
+  for (final kind in FeedbackState.values)
+    AccessibilityState(
+      name: _kindNames[kind]!,
+      cue: _kindCues[kind]!,
+      build: (context) => _alert(context, feedbackState: kind),
+    ),
+];
+
+/// A cell's width: an inline alert fills its parent, so a wrapping row needs
+/// one.
+const _cellWidth = 340.0;
+
+/// The width that is too narrow for one row, so the alert reflows to two.
+const _narrowWidth = 240.0;
+
+VariantCell _cell(String caption, Widget alert, {double width = _cellWidth}) =>
+    VariantCell(
+      caption: caption,
+      child: SizedBox(width: width, child: alert),
+    );
+
+/// Every kind, accent, and size, the parts an alert can hold, and the two
+/// widths it draws in, one section per group.
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'feedbackState',
+      cells: [
+        for (final kind in FeedbackState.values)
+          _cell(kind.name, _alert(context, feedbackState: kind)),
+      ],
+    ),
+    VariantSection(
+      title: 'accent',
+      cells: [
+        for (final accent in StratumAlertAccent.values)
+          _cell(accent.name, _alert(context, accent: accent)),
+      ],
+    ),
+    VariantSection(
+      title: 'size',
+      cells: [
+        for (final size in messageSizes)
+          _cell(size.name, _alert(context, size: size, primary: true)),
+      ],
+    ),
+    VariantSection(
+      title: 'parts',
+      cells: [
+        _cell('no title', _alert(context, title: false)),
+        _cell('no icon', _alert(context, showIcon: false)),
+        _cell('primary action', _alert(context, primary: true)),
+        _cell('both actions', _alert(context, primary: true, secondary: true)),
+        _cell('link', _alert(context, link: true)),
+        _cell('closable', _alert(context, closable: true)),
+      ],
+    ),
+    VariantSection(
+      title: 'width',
+      cells: [
+        _cell('one row', _alert(context, primary: true, closable: true)),
+        _cell(
+          'two rows',
+          _alert(context, primary: true, closable: true),
+          width: _narrowWidth,
+        ),
+      ],
+    ),
+  ],
+);
+
+const _bankScenario = 'Banking - amount over the limit in a transfer form';
+const _shopScenario = 'E-commerce - item out of stock in the cart';
+const _chatScenario = 'Chat - message failed to send';
+
+const _transferHeading = SampleText(th: 'โอนเงิน', en: 'Transfer');
+const _amountPart = 'amount field';
+const _limitBody = SampleText(
+  th: 'จำนวนเงินเกินวงเงินต่อวัน ฿50,000',
+  en: 'The amount is over your ฿50,000 daily limit.',
+);
+const _useLimit = SampleText(th: 'ใช้วงเงิน', en: 'Use limit');
+
+const _cartHeading = SampleText(th: 'ตะกร้าสินค้า', en: 'Your cart');
+const _cartRow = SampleText(
+  th: 'ผ้าซิ่นไหมมัดหมี่ ฿1,250',
+  en: 'Silk mudmee skirt ฿1,250',
+);
+const _stockTitle = SampleText(th: 'เหลือ 1 ชิ้น', en: 'Only 1 left');
+const _stockBody = SampleText(
+  th: 'ลดจำนวนเพื่อสั่งซื้อต่อ',
+  en: 'Reduce the quantity to continue.',
+);
+const _cartTotal = SampleText(th: 'รวม ฿1,250', en: 'Total ฿1,250');
+
+const _chatName = SampleText(th: 'พี่แดง', en: 'Daeng');
+const _chatLine = SampleText(
+  th: 'ถึงร้านกี่โมงคะ',
+  en: 'What time do you get here?',
+);
+const _failedBody = SampleText(
+  th: 'ส่งข้อความไม่สำเร็จ',
+  en: 'The message did not send.',
+);
+const _resend = SampleText(th: 'ส่งอีกครั้ง', en: 'Resend');
+
+/// A screen of [heading] and the [body] widgets, the way a page shows them.
+Widget _screen(
+  BuildContext context, {
+  required SampleText heading,
+  required List<Widget> body,
+}) => ColumnLayout(
+  scroll: const Scroll(),
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [Text(heading.of(context)), ...body],
+);
+
+Widget _bankScene(BuildContext context) => _screen(
+  context,
+  heading: _transferHeading,
+  body: [
+    const StratumSlot(name: _amountPart, height: 48),
+    StratumInlineAlert(
+      feedbackState: FeedbackState.negative,
+      description: _limitBody.of(context),
+      announce: false,
+      primaryAction: quietAction(_useLimit, context),
+    ),
+  ],
+);
+
+Widget _shopScene(BuildContext context) => _screen(
+  context,
+  heading: _cartHeading,
+  body: [
+    Text(_cartRow.of(context)),
+    StratumInlineAlert(
+      feedbackState: FeedbackState.warning,
+      title: _stockTitle.of(context),
+      description: _stockBody.of(context),
+      announce: false,
+      accent: StratumAlertAccent.medium,
+      size: WidgetSize.small,
+    ),
+    Text(_cartTotal.of(context)),
+  ],
+);
+
+Widget _chatScene(BuildContext context) => _screen(
+  context,
+  heading: _chatName,
+  body: [
+    Text(_chatLine.of(context)),
+    StratumInlineAlert(
+      feedbackState: FeedbackState.negative,
+      description: _failedBody.of(context),
+      announce: false,
+      primaryAction: quietAction(_resend, context),
+      onClose: () {},
+    ),
+  ],
+);
+
+final $Playground = _Story(
+  args: _knobs(),
+  setup: playgroundSetup,
+  builder: (context, args) => StratumInlineAlert(
+    description: args.description.valueOf(context),
+    title: args.title.build(context),
+    closeLabel: args.closeLabel.build(context),
+    kindLabel: args.kindLabel.build(context),
+    announce: args.announce,
+    showIcon: args.showIcon,
+    primaryAction: args.primaryAction.build(context),
+    secondaryAction: args.secondaryAction.build(context),
+    link: args.link.build(context),
+    accent: args.accent,
+    feedbackState: args.feedbackState,
+    size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
+    themeMode: args.themeMode,
+    onClose: args.closable ? reportCallback(context, 'onClose') : null,
+    customStyle: args.customStyle.build(context),
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (context, _, _) => _variantsGrid(context),
+);
+
+final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(build: _full, states: _kindStates),
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: accessibilitySetup,
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _shopScenario, scene: _shopScene),
+    ExampleScenario(name: _chatScenario, scene: _chatScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

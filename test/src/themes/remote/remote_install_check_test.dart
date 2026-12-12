@@ -91,6 +91,26 @@ void main() {
       expect(result.values.palette.values.first, isA<PlainColor>());
     });
 
+    for (final (name, body) in [
+      ('has no logo key', 'assets:\n  loading: images/a.svg'),
+      ('has an empty logo', 'assets:\n  loading: images/a.svg\n  logo:'),
+    ]) {
+      test('a zip theme that $name still installs', () async {
+        final result = await _check(
+          remoteTheme(
+            'brand',
+            body: body,
+            schemaLine: r'$schema: stratum-theme/v2.6.0',
+            files: {
+              'images/a.svg': [1],
+            },
+          ),
+        );
+
+        expect(result.namedFiles, {'images/a.svg'});
+      });
+    }
+
     test('a checksum mismatch throws before a generation is '
         'taken', () async {
       var generations = 0;

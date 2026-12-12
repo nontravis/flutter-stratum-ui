@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart' show FeedbackState;
 
 import 'common/focus_builder.dart';
 import 'common/ink_well.dart';
@@ -19,6 +20,7 @@ import 'disclosure/accordion.dart';
 import 'display/avatar.dart';
 import 'display/shortcut.dart';
 import 'display/tag.dart';
+import 'feedback/alert_announce.dart';
 import 'feedback/loading_bar.dart';
 import 'feedback/loading_more.dart';
 import 'feedback/loading_spinner.dart';
@@ -118,6 +120,24 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const ShortcutFixture(),
   ),
   'display/tag': FixtureEntry(builder: (context) => const TagFixture()),
+  'feedback/alert_first': FixtureEntry(
+    builder: (context) => const AlertAnnounceFixture(showAtStart: true),
+  ),
+  'feedback/alert_later': FixtureEntry(
+    builder: (context) => const AlertAnnounceFixture(),
+  ),
+  'feedback/alert_later_info': FixtureEntry(
+    builder: (context) =>
+        const AlertAnnounceFixture(feedbackState: FeedbackState.info),
+  ),
+  'feedback/alert_later_error': FixtureEntry(
+    builder: (context) =>
+        const AlertAnnounceFixture(feedbackState: FeedbackState.negative),
+  ),
+  'feedback/alert_later_success': FixtureEntry(
+    builder: (context) =>
+        const AlertAnnounceFixture(feedbackState: FeedbackState.positive),
+  ),
   'feedback/loading_bar': FixtureEntry(
     builder: (context) => const LoadingBarFixture(),
   ),

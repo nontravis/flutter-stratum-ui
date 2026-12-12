@@ -778,6 +778,23 @@ shadow:
       );
     });
 
+    test('a v2.5 file setting assets.logo is unknown_key, a v2.6 file takes '
+        'it', () {
+      const refused = 'layer1 assets.logo: unknown key "logo" [unknown_key]';
+      expect(
+        problems(
+          _checkComponent([layerV25('assets:\n  logo: art/logo.svg')]).$2,
+        ),
+        [refused],
+      );
+      expect(
+        problems(
+          _checkComponent([layerV26('assets:\n  logo: art/logo.svg')]).$2,
+        ),
+        isEmpty,
+      );
+    });
+
     test('a v2.6 file takes component.disabled-grayscale', () {
       final (checked, errors) = _checkComponent([
         layerV26('component:\n  disabled-grayscale: true'),

@@ -706,6 +706,8 @@ the task. A bottom sheet or an overlay with no header takes `StratumCloseButton`
   when hovered and a darker one when pressed. The glyph is the X on iOS and Android and the text "ESC" on macOS, Windows, and Linux, chosen by the
   host platform, a browser included.
   `escLabel` replaces the built-in "ESC" text, which reads "ESC" in English and Thai; a screen reader never reads it.
+  `showEscHint` (default true) lets a host hide the hint: false draws the X on every platform, for a surface that binds
+  no Escape.
   A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button inert, and the dialog owns Escape, so
   the hint binds no key. `semanticLabel` is required, and an empty one, or an empty `escLabel`, asserts in debug builds.
   `customSize` (logical px, finite and above 0) sets the box side, `disabled` (half opacity, no input), `state` (forces
@@ -715,8 +717,8 @@ the task. A bottom sheet or an overlay with no header takes `StratumCloseButton`
 
 **Short example:** `StratumModalCloseButton(semanticLabel: 'Close settings', onPressed: <close the dialog>)`
 
-**Key props:** `semanticLabel`, `escLabel`, `size`, `customSize`, `disabled`, `state`, `themeMode`, `onPressed`, and
-`customStyle`, each described above.
+**Key props:** `semanticLabel`, `escLabel`, `showEscHint`, `size`, `customSize`, `disabled`, `state`, `themeMode`,
+`onPressed`, and `customStyle`, each described above.
 
 **Variants:** `size` (two) in the normal, hovered, and pressed states, with the X or the ESC text by platform.
 

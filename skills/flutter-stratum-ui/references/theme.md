@@ -215,6 +215,13 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumThemeFormatException` with `expected_opacity` at its path, and a third key under `opacity` is
   `unknown_key`. The package default reads `$schema: stratum-theme/v2.6.0`; this package reads `v2.0` to `v2.6`
   themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
+- **Asset slots** — `assets:` in `theme.yaml` names up to three files, each a relative path under the theme's folder:
+  `splash-screen`, `loading`, and `logo`; a slot left empty has no asset, and the app decides. A `.png`, `.jpg`,
+  `.jpeg`, `.webp`, or `.gif` file draws as an image, `.svg` as an svg, and `.json` or `.lottie` as a Lottie animation.
+  Show a slot with `StratumThemeAssetView.splashScreen`, `.loading`, or `.logo`. `logo` is the brand mark that the
+  brand state icon of `StratumStateSection` and `StratumEmptyStateSection` draws; an empty slot, or a file that fails
+  to load, keeps the built-in mark. A theme sets `logo` only under `$schema: stratum-theme/v2.6.0` or later, and an
+  earlier file that sets it is `unknown_key`.
 - **Border, shadow, and blur tokens** — `border`, `shadow`, and `blur` in `theme.yaml` (format
   `stratum-theme/v2.0.0`) set every border width, drop shadow, and background blur, and the package default carries
   the Figma values. Read them in `build`: `StratumTheme.of(context).border.md` (a `double`; `sm` 0.5, `md` 1, `lg`

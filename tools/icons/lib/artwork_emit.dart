@@ -46,6 +46,7 @@ String artworkClassName(ArtworkSet set) => switch (set) {
   ArtworkSet.social => 'StratumSocialMarks',
   ArtworkSet.wallet => 'StratumWalletMarks',
   ArtworkSet.store => 'StratumStoreBadges',
+  ArtworkSet.logo => 'StratumLogoMarks',
 };
 
 const _setDoc = {
@@ -55,6 +56,7 @@ const _setDoc = {
   ArtworkSet.social: 'The Figma social marks, one constant per mark layer.',
   ArtworkSet.wallet: 'The Figma wallet marks, one constant per mark layer.',
   ArtworkSet.store: 'The Figma store badges, one constant per badge layer.',
+  ArtworkSet.logo: 'The Figma Stratum logo, drawn in its own 40 by 40 frame.',
 };
 
 const _artworkImport =

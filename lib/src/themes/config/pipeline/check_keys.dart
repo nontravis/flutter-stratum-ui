@@ -226,6 +226,7 @@ final class _LayerCheck {
     'shadow.hover-light': 6,
     'shadow.hover-destructive': 6,
     'component.disabled-grayscale': 6,
+    'assets.logo': 6,
   };
 
   /// The first `$schema` minor that takes `inset` on a shadow layer.

@@ -17,6 +17,7 @@ class ModalCloseButtonKnobs {
   const ModalCloseButtonKnobs({
     this.semanticLabel = 'Close settings',
     required this.escLabel,
+    this.showEscHint = true,
     this.size,
     required this.customSize,
     this.state = FullWidgetState.normal,
@@ -28,6 +29,7 @@ class ModalCloseButtonKnobs {
 
   final String semanticLabel;
   final Preset<String> escLabel;
+  final bool showEscHint;
   final WidgetSize? size;
   final Preset<double> customSize;
   final FullWidgetState state;

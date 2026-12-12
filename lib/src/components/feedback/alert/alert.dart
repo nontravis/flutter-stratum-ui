@@ -1,0 +1,239 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/feedback/callout/callout.dart';
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/alert_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_announcer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_body.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_kind_label.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// Reports the standing status of a whole page or section, such as a stopped
+/// sync, until it is resolved or dismissed.
+///
+/// Also called: Banner. [feedbackState] picks the kind and its icon, `info`
+/// when null. A null [title] draws no headline, and [showIcon] false draws no
+/// icon.
+///
+/// ## Use when
+///
+/// - A status covers the page or a major section and users may need to act
+///   on it
+///
+/// ## Don't use when
+///
+/// - The status belongs to one row, record, or field; use
+///   [StratumInlineAlert] instead
+/// - The message is guidance to read before continuing; use [StratumCallout]
+///   instead
+class StratumAlert extends StratumStatelessWidget {
+  const new({
+    super.key,
+    required this.description,
+    this.title,
+    this.closeLabel,
+    this.kindLabel,
+    this.announce,
+    this.showIcon = true,
+    this.primaryAction,
+    this.secondaryAction,
+    this.link,
+    this.accent = StratumAlertAccent.light,
+    super.feedbackState,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    super.themeMode,
+    this.onClose,
+    this.customStyle,
+  }) : assert(description != '', 'A StratumAlert needs a description.'),
+       assert(title != '', 'A StratumAlert title must not be empty.'),
+       assert(
+         closeLabel != '',
+         'A StratumAlert closeLabel must not be empty; pass null for '
+         'the built-in label.',
+       ),
+       assert(
+         kindLabel != '',
+         'A StratumAlert kindLabel must not be empty; pass null for '
+         'the built-in label.',
+       );
+
+  /// The body text, one or two sentences.
+  final String description;
+
+  /// The headline, one short phrase; null draws none.
+  final String? title;
+
+  /// The close button's spoken name; null reads the built-in "Close" in the
+  /// language of the locale. Must not be empty: a debug build asserts.
+  final String? closeLabel;
+
+  /// The kind word a screen reader reads first, such as "Warning"; null reads
+  /// the built-in word in the language of the locale. Must not be empty: a
+  /// debug build asserts.
+  final String? kindLabel;
+
+  /// Whether a screen reader speaks the alert once, when it mounts.
+  ///
+  /// Null speaks only an alert that appears after its screen finished
+  /// opening. Pass false where that reads wrong: a screen opened with no
+  /// transition, a tab inside one route, the first screen after a splash
+  /// screen, a covered route, or a list row, which speaks each time it builds.
+  final bool? announce;
+
+  /// Whether the kind's icon is drawn before the text.
+  final bool showIcon;
+
+  /// The main action, a button; null draws none.
+  final StratumFeedbackAction? primaryAction;
+
+  /// The lesser action, a button beside the primary one; null draws none.
+  final StratumFeedbackAction? secondaryAction;
+
+  /// A link to more, drawn before the buttons; null draws none.
+  final StratumFeedbackLink? link;
+
+  /// How strongly the alert stands out.
+  final StratumAlertAccent accent;
+
+  /// Runs when the close button is pressed, after focus has moved to the
+  /// next control outside the widget, else the previous one; null draws no
+  /// close button. The widget never hides itself: the app removes it.
+  final VoidCallback? onClose;
+
+  /// The alert's own colors over the theme's, field by field.
+  final StratumAlertCustomStyle? customStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: themeMode);
+    final kind = feedbackState ?? FeedbackState.info;
+    final custom = customStyle;
+    final look = AlertLook.of(theme, kind, accent).recolored(
+      background: custom?.background,
+      borderColor: custom?.borderColor,
+      text: custom?.textColor,
+      icon: custom?.iconColor,
+    );
+    final box = resolveBoxSize(
+      context,
+      boxOf: (_) => 0,
+      steps: const [WidgetSize.medium],
+    );
+    final size = resolveDefaultSize(context);
+    final statusLabel = _statusLabel(context, kind);
+    return MessageAnnouncer(
+      message: statusLabel,
+      kind: kind,
+      announce: announce,
+      builder: (context, {required liveRegion}) => MessageBody(
+        title: title,
+        statusLabel: statusLabel,
+        statusIsLiveRegion: liveRegion,
+        description: description,
+        showIcon: showIcon,
+        icon: AlertLook.glyphOf(kind),
+        actions: _actionsOf(theme, look, size),
+        close: MessageCloseButton.maybe(
+          context,
+          onClose: onClose,
+          label: closeLabel,
+          look: look,
+          themeMode: themeMode,
+        ),
+        customWidth: box.width,
+        customHeight: box.height,
+        style: _styleOf(theme, look, size),
+      ),
+    );
+  }
+
+  /// The kind word, the title, and the description as one label.
+  String _statusLabel(BuildContext context, FeedbackState kind) => [
+    messageKindLabel(context, kind, kindLabel),
+    ?title,
+    description,
+  ].join(', ');
+
+  MessageActionRow? _actionsOf(
+    StratumTheme theme,
+    MessageLook look,
+    WidgetSize size,
+  ) => MessageActionRow.maybe(
+    primary: primaryAction,
+    secondary: secondaryAction,
+    link: link,
+    primaryStyle: StratumButtonStyle.shaded,
+    secondaryStyle: StratumButtonStyle.ghost,
+    order: MessageRowOrder.block,
+    size: size,
+    theme: theme,
+    themeMode: themeMode,
+    linkColor: accent == StratumAlertAccent.strong ? look.text : null,
+  );
+
+  /// The two Figma steps: [WidgetSize.small] and below draw the small one,
+  /// every other size the medium one.
+  static MessageBodyStyle _styleOf(
+    StratumTheme theme,
+    MessageLook look,
+    WidgetSize size,
+  ) {
+    final space = theme.space;
+    final metrics = StratumAlertMetrics.of(size);
+    if (size <= WidgetSize.small) {
+      return MessageBodyStyle(
+        look: look,
+        layout: MessageRowOrder.block,
+        minWidth: metrics.minWidth,
+        radius: theme.radius.sm,
+        padding: SpaceDirectional.insetOnly(
+          start: space.sm,
+          top: space.sm,
+          end: space.sm,
+          bottom: space.md,
+        ),
+        iconSize: space.md,
+        iconGap: space.xs2,
+        textGap: space.xs4,
+        actionsGap: space.sm,
+        title: StratumTextStyle.body.s12.semiBold,
+        description: StratumTextStyle.body.s12.regular,
+      );
+    }
+    return MessageBodyStyle(
+      look: look,
+      layout: MessageRowOrder.block,
+      minWidth: metrics.minWidth,
+      radius: theme.radius.md,
+      padding: SpaceDirectional.insetOnly(
+        start: space.lg,
+        top: space.lg,
+        end: space.lg,
+        bottom: space.xl,
+      ),
+      iconSize: space.xl,
+      iconGap: space.md,
+      textGap: space.xs4,
+      actionsGap: space.md,
+      title: StratumTextStyle.body.s14.semiBold,
+      description: StratumTextStyle.paragraph.s14.regular,
+    );
+  }
+}

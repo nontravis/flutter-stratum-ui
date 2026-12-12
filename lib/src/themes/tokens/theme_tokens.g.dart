@@ -2535,13 +2535,17 @@ final class StratumBufferingBarScalars {
 final class StratumAssetTokens {
   StratumAssetTokens.fromMap(Map<String, StratumThemeAsset> assets)
     : splashScreen = assets['splash-screen'],
-      loading = assets['loading'];
+      loading = assets['loading'],
+      logo = assets['logo'];
 
   /// `assets.splash-screen`; null when the slot is empty.
   final StratumThemeAsset? splashScreen;
 
   /// `assets.loading`; null when the slot is empty.
   final StratumThemeAsset? loading;
+
+  /// `assets.logo`; null when the slot is empty.
+  final StratumThemeAsset? logo;
 }
 
 /// The `opacity` tokens, each from 0 to 1.

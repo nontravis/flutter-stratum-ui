@@ -125,6 +125,9 @@ const _valueModelFiles = [
   'lib/src/components/common/model/chart/stratum_line_series.dart',
   'lib/src/components/common/model/chart/stratum_pie_slice.dart',
   'lib/src/components/common/model/divider/stratum_divider_addon.dart',
+  'lib/src/components/common/model/feedback_action/stratum_feedback_action.dart',
+  'lib/src/components/common/model/feedback_action/stratum_feedback_link.dart',
+  'lib/src/components/common/model/state_section/stratum_state_actions.dart',
   'lib/src/components/common/model/file/stratum_file_metrics.dart',
   'lib/src/components/common/model/step/stratum_steps_metrics.dart',
   'lib/src/components/common/model/field/stratum_field_frame_state.dart',
@@ -144,6 +147,18 @@ const _valueModelFiles = [
   'lib/src/components/common/model/tabs/stratum_tabs_metrics.dart',
   'lib/src/components/common/model/tree_view/stratum_tree_node.dart',
   'lib/src/components/common/model/tree_view/stratum_tree_view_metrics.dart',
+  'lib/src/components/common/model/alert/stratum_alert_custom_style.dart',
+  'lib/src/components/common/model/alert/stratum_alert_metrics.dart',
+  'lib/src/components/common/model/alert/stratum_inline_alert_custom_style.dart',
+  'lib/src/components/common/model/alert/stratum_inline_alert_metrics.dart',
+  'lib/src/components/common/model/callout/stratum_callout_custom_style.dart',
+  'lib/src/components/common/model/callout/stratum_callout_metrics.dart',
+  'lib/src/components/common/model/callout/stratum_inline_callout_custom_style.dart',
+  'lib/src/components/common/model/callout/stratum_inline_callout_metrics.dart',
+  'lib/src/components/common/model/state_section/stratum_state_section_custom_style.dart',
+  'lib/src/components/common/model/state_section/stratum_state_section_metrics.dart',
+  'lib/src/components/common/model/empty_state_section/stratum_empty_state_section_custom_style.dart',
+  'lib/src/components/common/model/empty_state_section/stratum_empty_state_section_metrics.dart',
 ];
 
 /// The generated file of [source]: `generated/<name>.freezed.dart` beside

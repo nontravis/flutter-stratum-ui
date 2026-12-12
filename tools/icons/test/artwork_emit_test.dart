@@ -98,6 +98,27 @@ void main() {
     }
   });
 
+  test('the logo set emits one constant under StratumLogoMarks', () {
+    final text = emitArtworkSet(
+      set: ArtworkSet.logo,
+      entries: const [
+        ArtworkEntry(
+          name: 'stratum-logo',
+          thaiName: 'โลโก้สตราตัม',
+          englishName: 'Stratum logo',
+          svg: _thailand,
+        ),
+      ],
+    );
+
+    expect(text, contains('abstract final class StratumLogoMarks {'));
+    expect(
+      text,
+      contains('static const StratumArtwork stratumLogo = StratumArtwork('),
+    );
+    expect(text, isNot(contains('byCode')));
+  });
+
   test('a code-less file writes no code line', () {
     final text = emitArtworkSet(
       set: ArtworkSet.bank,

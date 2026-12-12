@@ -588,5 +588,8 @@
     "mac-appstore-brand-primary",
     "mac-appstore-outline-plate",
     "mac-appstore-outline-primary"
+  ],
+  "logo": [
+    "stratum-logo"
   ]
 }

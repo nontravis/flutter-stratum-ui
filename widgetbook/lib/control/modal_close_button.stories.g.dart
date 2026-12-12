@@ -30,7 +30,8 @@ medium (36 px) step, with one look and no style. The glyph keeps the
 secondary icon color at rest and takes the primary one when hovered, on a
 light fill, and pressed, on a darker one. The glyph is the X on iOS and
 Android, and the "ESC" text on macOS, Windows, and Linux, by the host
-platform, a browser included. A tap, Enter, or Space runs [onPressed]; the
+platform, a browser included, unless [showEscHint] is false, which draws the
+X everywhere. A tap, Enter, or Space runs [onPressed]; the
 dialog owns Escape, so the "ESC" text is a hint with no key binding.
 
 ## Use when
@@ -87,6 +88,7 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
   ModalCloseButtonKnobsArgs({
     Arg<String>? semanticLabel,
     required Arg<Preset<String>> escLabel,
+    Arg<bool>? showEscHint,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
@@ -100,6 +102,11 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
          StringArg('Close settings'),
        )!,
        this.escLabelArg = $initArg('escLabel', escLabel, null)!,
+       this.showEscHintArg = $initArg(
+         'showEscHint',
+         showEscHint,
+         BoolArg(true),
+       )!,
        this.sizeArg = $initArg(
          'size',
          size,
@@ -126,6 +133,7 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
   ModalCloseButtonKnobsArgs.fixed({
     String semanticLabel = 'Close settings',
     required Preset<String> escLabel,
+    bool showEscHint = true,
     WidgetSize? size = null,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
@@ -139,6 +147,11 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
          null,
        )!,
        this.escLabelArg = $initArg('escLabel', Arg.fixed(escLabel), null)!,
+       this.showEscHintArg = $initArg(
+         'showEscHint',
+         Arg.fixed(showEscHint),
+         null,
+       )!,
        this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -167,6 +180,8 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
 
   final Arg<Preset<String>> escLabelArg;
 
+  final Arg<bool> showEscHintArg;
+
   final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customSizeArg;
@@ -184,6 +199,8 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
   String get semanticLabel => semanticLabelArg.value;
 
   Preset<String> get escLabel => escLabelArg.value;
+
+  bool get showEscHint => showEscHintArg.value;
 
   WidgetSize? get size => sizeArg?.value;
 
@@ -204,6 +221,7 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
   List<Arg?> get list => [
     semanticLabelArg,
     escLabelArg,
+    showEscHintArg,
     sizeArg,
     customSizeArg,
     stateArg,

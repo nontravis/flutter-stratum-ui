@@ -10,6 +10,7 @@ name: stratum-default
 assets:
   splash-screen:                 # empty: no asset; the app decides
   loading:
+  logo:
 
 space:
   10xl: 128

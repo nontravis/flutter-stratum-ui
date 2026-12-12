@@ -207,6 +207,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumModalCloseButton(
     semanticLabel: args.semanticLabel,
     escLabel: args.escLabel.build(context),
+    showEscHint: args.showEscHint,
     size: args.size,
     customSize: args.customSize.build(context),
     state: args.state,

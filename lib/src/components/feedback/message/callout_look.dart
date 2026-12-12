@@ -1,0 +1,48 @@
+import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The colors and border one callout draws for an accent; the callout and
+/// the inline callout share them.
+///
+/// The strong accent draws on the inverse surface tokens, so a dark theme
+/// flips it with no branch here.
+abstract final class CalloutLook {
+  /// The look for [accent] from the tokens of [theme].
+  ///
+  /// [strongBorder] false draws no border on the strong accent.
+  static MessageLook of(
+    StratumTheme theme,
+    StratumCalloutAccent accent, {
+    required bool strongBorder,
+  }) {
+    final c = theme.color;
+    final border = c.border.defaults.normal;
+    final softText = c.text.defaults.primary;
+    final softIcon = c.icon.defaults.primary;
+    return switch (accent) {
+      StratumCalloutAccent.light => MessageLook(
+        background: c.background.control.popover,
+        icon: softIcon,
+        text: softText,
+        border: Border.all(color: border, width: MessageLook.lightBorderWidth),
+      ),
+      StratumCalloutAccent.medium => MessageLook(
+        background: c.background.defaults.surface,
+        icon: softIcon,
+        text: softText,
+        border: Border.all(color: border, width: MessageLook.thinBorderWidth),
+      ),
+      StratumCalloutAccent.strong => MessageLook(
+        background: c.background.defaults.normalInverse,
+        icon: c.icon.defaults.primaryInverse,
+        text: c.text.defaults.primaryInverse,
+        closeIcon: c.icon.defaults.primaryInverse,
+        border: strongBorder
+            ? Border.all(color: border, width: MessageLook.thinBorderWidth)
+            : null,
+      ),
+    };
+  }
+}

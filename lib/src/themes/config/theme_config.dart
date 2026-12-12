@@ -27,8 +27,8 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
   const factory({
     required String name,
 
-    /// Each slot that names an asset (`splash-screen`, `loading`); an empty
-    /// slot has no entry.
+    /// Each slot that names an asset (`splash-screen`, `loading`, `logo`); an
+    /// empty slot has no entry.
     required Map<String, StratumThemeAsset> assets,
     required Map<String, StratumByWindowSize<StratumDimension>> space,
     required Map<String, StratumByWindowSize<StratumDimension>> radius,

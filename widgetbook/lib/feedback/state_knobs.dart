@@ -1,0 +1,134 @@
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../kit/callback_report.dart';
+import '../kit/custom_size_presets.dart';
+import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+
+/// The three sizes the Figma state sets draw.
+const stateSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
+
+/// The widths and heights the state pages offer, in px.
+final stateCustomWidths = customSizePresets(const [280.0, 360.0]);
+final stateCustomHeights = customSizePresets(const [240.0, 400.0]);
+
+const _nothingHere = SampleText(th: 'ยังไม่มีรายการ', en: 'Nothing here yet');
+const _addFirst = SampleText(
+  th: 'เพิ่มรายการแรกเพื่อเริ่มต้นใช้งาน',
+  en: 'Add your first item to get started.',
+);
+const _addItem = SampleText(th: 'เพิ่มรายการ', en: 'Add item');
+const _learnMore = SampleText(th: 'ดูวิธีใช้', en: 'See how it works');
+const _skipIt = SampleText(th: 'ไว้ทีหลัง', en: 'Not now');
+const _illustrationLabel = 'illustration';
+
+/// The titles the state pages offer.
+final stateTitles = <RequiredPreset<String>>[
+  RequiredPreset('Title', (context) => SampleTexts.title.of(context)),
+  RequiredPreset('Headline', (context) => _nothingHere.of(context)),
+];
+
+/// The descriptions the state pages offer.
+final stateDescriptions = <RequiredPreset<String>>[
+  RequiredPreset('Message', (context) => SampleTexts.message.of(context)),
+  RequiredPreset('Guidance', (context) => _addFirst.of(context)),
+];
+
+/// `None`, two Figma illustrations, and a slot for the app's own art.
+final stateIllustrations = <Preset<Widget>>[
+  const Preset.none(),
+  Preset(
+    'List is empty',
+    (context) => const StratumIllustration.decorative(
+      StratumIllustrationName.listIsEmpty,
+    ),
+  ),
+  Preset(
+    'Searching',
+    (context) =>
+        const StratumIllustration.decorative(StratumIllustrationName.searching),
+  ),
+  Preset('Slot', (context) => const StratumSlot(name: _illustrationLabel)),
+];
+
+/// `None`, then two colors that win over the kind's own.
+final stateIconColors = <Preset<Color>>[
+  const Preset.none(),
+  Preset('Brand', (context) => context.theme.color.icon.color.brand),
+  Preset('Pink', (context) => const Color(0xFFE91E63)),
+];
+
+StratumFeedbackAction _action(
+  BuildContext context,
+  SampleText label,
+  String name,
+) => StratumFeedbackAction(
+  label: label.of(context),
+  onPressed: reportCallback(context, name),
+);
+
+StratumStateActions _buttons(
+  BuildContext context, {
+  bool secondary = false,
+  bool tertiary = false,
+  StratumStateActionsPosition position = StratumStateActionsPosition.start,
+}) => StratumStateActions.buttons(
+  primary: _action(context, _addItem, 'primary'),
+  secondary: secondary ? _action(context, _learnMore, 'secondary') : null,
+  tertiary: tertiary ? _action(context, _skipIt, 'tertiary') : null,
+  position: position,
+);
+
+/// `None`, then buttons at each position and the caller's own widget; every
+/// button reports its slot.
+final stateActionPresets = <Preset<StratumStateActions>>[
+  const Preset.none(),
+  Preset('Primary', (context) => _buttons(context)),
+  Preset('Two buttons', (context) => _buttons(context, secondary: true)),
+  Preset(
+    'Three buttons',
+    (context) => _buttons(context, secondary: true, tertiary: true),
+  ),
+  for (final position in StratumStateActionsPosition.values)
+    if (position != StratumStateActionsPosition.start)
+      Preset(
+        'Two buttons, ${position.name}',
+        (context) => _buttons(context, secondary: true, position: position),
+      ),
+  Preset(
+    'Slot',
+    (context) => const StratumStateActions.slot(
+      StratumSlot(name: 'actions', height: 40),
+    ),
+  ),
+];
+
+/// A button row that does nothing, for a story with no callback report.
+StratumStateActions quietButtons({
+  required BuildContext context,
+  required SampleText primary,
+  SampleText? secondary,
+  StratumStateActionsPosition position = StratumStateActionsPosition.start,
+}) => StratumStateActions.buttons(
+  primary: StratumFeedbackAction(label: primary.of(context), onPressed: () {}),
+  secondary: secondary == null
+      ? null
+      : StratumFeedbackAction(label: secondary.of(context), onPressed: () {}),
+  position: position,
+);
+
+/// The sample texts the non-Playground stories draw.
+abstract final class StateTexts {
+  static const addItem = _addItem;
+  static const learnMore = _learnMore;
+  static const nothingHere = _nothingHere;
+  static const addFirst = _addFirst;
+}

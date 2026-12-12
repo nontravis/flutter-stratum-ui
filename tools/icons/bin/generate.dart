@@ -65,6 +65,7 @@ String _artworkPath(ArtworkSet set) => switch (set) {
   ArtworkSet.social => '$_brandArtworkDir/stratum_social_marks.g.dart',
   ArtworkSet.wallet => '$_brandArtworkDir/stratum_wallet_marks.g.dart',
   ArtworkSet.store => '$_storeBadgeDir/stratum_store_badges.g.dart',
+  ArtworkSet.logo => '$_brandArtworkDir/stratum_logo_marks.g.dart',
 };
 
 Future<void> main(List<String> args) async {
@@ -276,7 +277,10 @@ String? _codeOf(Map<String, Object?> codes, ArtworkSet set, String name) {
   final key = switch (set) {
     ArtworkSet.circle || ArtworkSet.rectangle => 'flags',
     ArtworkSet.bank => 'banks',
-    ArtworkSet.social || ArtworkSet.wallet || ArtworkSet.store => null,
+    ArtworkSet.social ||
+    ArtworkSet.wallet ||
+    ArtworkSet.store ||
+    ArtworkSet.logo => null,
   };
   if (key == null) return null;
   return (codes[key] as Map<String, Object?>? ?? {})[name] as String?;

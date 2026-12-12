@@ -303,6 +303,58 @@ void main() {
     expect(find.byType(SvgPicture), findsOneWidget);
   });
 
+  testWidgets("shows the theme's logo slot and its placeholder when the slot "
+      'is empty', (tester) async {
+    const view = StratumThemeAssetView.logo(placeholder: _placeholder);
+    await tester.pumpWidget(themedHost(view, theme: fakeTheme));
+    expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
+
+    await tester.pumpWidget(
+      themedHost(
+        view,
+        theme: fakeTheme.copyWith(
+          assets: StratumAssetTokens.fromMap({
+            'logo': const StratumThemeAsset(
+              kind: StratumAssetKind.svg,
+              path: 'themes/app/logo.svg',
+            ),
+          }),
+        ),
+      ),
+    );
+    expect(find.byType(SvgPicture), findsOneWidget);
+  });
+
+  for (final kind in StratumAssetKind.values) {
+    testWidgets(
+      'a logo file that fails to load shows the placeholder, not an error: '
+      '${kind.name}',
+      (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            const StratumThemeAssetView.logo(placeholder: _placeholder),
+            theme: fakeTheme.copyWith(
+              assets: StratumAssetTokens.fromMap({
+                'logo': StratumThemeAsset(
+                  kind: kind,
+                  path: 'themes/app/missing_logo.${kind.name}',
+                ),
+              }),
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('a theme switch shows the new theme asset', (tester) async {
     String assetName() =>
         ((_drawn(tester) as ResizeImage).imageProvider as AssetImage).assetName;

@@ -27,6 +27,7 @@ void main() {
       'artwork/social: folder missing',
       'artwork/wallet: folder missing',
       'artwork/store: folder missing',
+      'artwork/logo: folder missing',
     ]);
   });
 
@@ -46,6 +47,7 @@ void main() {
       'artwork/circle: folder missing',
       'artwork/rectangle: folder missing',
       'artwork/bank: folder missing',
+      'artwork/logo: folder missing',
     ]);
   });
 }

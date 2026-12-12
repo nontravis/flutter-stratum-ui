@@ -1,0 +1,629 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../common/fakes/fake_stratum_theme.dart';
+
+const _ringSides = 2;
+
+/// One theme of the package default set and the name a contrast-gap map
+/// keys it by.
+typedef BundledTheme = ({String name, StratumThemeData data});
+
+/// The bundled themes that exist, light first.
+List<BundledTheme> get bundledThemes =>
+    [
+          (name: 'light', data: defaultThemeSet.light),
+          (name: 'dark', data: defaultThemeSet.dark),
+          (name: 'highContrastLight', data: defaultThemeSet.highContrastLight),
+          (name: 'highContrastDark', data: defaultThemeSet.highContrastDark),
+        ]
+        .where((theme) => theme.data != null)
+        .map((theme) => (name: theme.name, data: theme.data!))
+        .toList();
+
+/// [child] on the page background of [theme], else [fakeTheme]: text
+/// contrast reads against the surface an app paints behind the message.
+Widget pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? fakeTheme;
+  return themedHost(
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
+  );
+}
+
+/// [child] under the package default theme set in [themeMode].
+Widget defaultSetHost(Widget child, {required ThemeMode themeMode}) =>
+    StratumThemeApplication(
+      themes: defaultThemeSet,
+      themeMode: themeMode,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: child),
+      ),
+    );
+
+/// The package default's dark theme data.
+StratumThemeData get darkTheme => defaultThemeSet.dark!;
+
+/// [child] under the package default's high-contrast light theme.
+Widget highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+/// The arguments of every [method] call the surface of [subject] paints.
+List<List<Object?>> paintCalls(
+  WidgetTester tester,
+  Finder subject,
+  Symbol method,
+) {
+  final calls = <List<Object?>>[];
+  expect(
+    tester.renderObject(subject),
+    paints..everything((called, arguments) {
+      if (called == method) calls.add(arguments);
+      return true;
+    }),
+  );
+  return calls;
+}
+
+Color _colorOf(List<Object?> call) => call.whereType<Paint>().single.color;
+
+/// The visible fill colors the surface of [subject] paints, in paint order.
+List<Color> fillColors(WidgetTester tester, Finder subject) =>
+    [for (final call in paintCalls(tester, subject, #drawRRect)) _colorOf(call)]
+        .where((color) => color.a > 0)
+        .toList();
+
+/// The color and width of each border ring the surface of [subject] paints.
+List<({Color color, double width})> borderRings(
+  WidgetTester tester,
+  Finder subject,
+) => [
+  for (final call in paintCalls(tester, subject, #drawDRRect))
+    (
+      color: _colorOf(call),
+      width:
+          ((call[0]! as RRect).width - (call[1]! as RRect).width) / _ringSides,
+    ),
+];
+
+TextStyle textStyleOf(WidgetTester tester, String text) =>
+    tester.widget<Text>(find.text(text)).style!;
+
+Color iconColorOf(WidgetTester tester) =>
+    tester.widget<Icon>(find.byType(Icon)).color!;
+
+/// The colors the surface, border, icon, and text of a message draw.
+typedef MessageColors = ({
+  Color fill,
+  Color? border,
+  double borderWidth,
+  Color icon,
+  Color text,
+});
+
+/// Checks the fill, border ring, icon, and text colors of the one message
+/// on screen against [colors].
+void expectMessageColors(
+  WidgetTester tester,
+  Finder subject,
+  MessageColors colors, {
+  required String title,
+  required String description,
+}) {
+  expect(fillColors(tester, subject), [isSameColorAs(colors.fill)]);
+  final rings = borderRings(tester, subject);
+  final border = colors.border;
+  if (border == null) {
+    expect(rings, isEmpty);
+  } else {
+    expect(rings, hasLength(1));
+    expect(rings.single.color, isSameColorAs(border));
+    expect(rings.single.width, colors.borderWidth);
+  }
+  expect(iconColorOf(tester), isSameColorAs(colors.icon));
+  expect(textStyleOf(tester, title).color, isSameColorAs(colors.text));
+  expect(textStyleOf(tester, description).color, isSameColorAs(colors.text));
+}
+
+/// The one color of [kind] among the four an alert palette holds.
+T byKind<T>(FeedbackState kind, T info, T negative, T warning, T positive) =>
+    switch (kind) {
+      FeedbackState.info => info,
+      FeedbackState.negative => negative,
+      FeedbackState.warning => warning,
+      FeedbackState.positive => positive,
+    };
+
+/// What an alert draws for [kind] and [accent], read from [fakeTheme].
+MessageColors expectedAlertColors(
+  FeedbackState kind,
+  StratumAlertAccent accent,
+) {
+  final c = fakeTheme.color;
+  final onWarning =
+      kind == FeedbackState.warning && accent == StratumAlertAccent.strong;
+  final softText = c.text.defaults.primary;
+  return switch (accent) {
+    StratumAlertAccent.light => (
+      fill: c.background.control.popover,
+      border: c.border.defaults.normal,
+      borderWidth: MessageLook.lightBorderWidth,
+      icon: byKind(
+        kind,
+        c.icon.color.blue,
+        c.icon.color.negative,
+        c.icon.color.warning,
+        c.icon.color.positive,
+      ),
+      text: softText,
+    ),
+    StratumAlertAccent.medium => (
+      fill: byKind(
+        kind,
+        c.background.subtle.blue,
+        c.background.subtle.negative,
+        c.background.subtle.warning,
+        c.background.subtle.positive,
+      ),
+      border: byKind(
+        kind,
+        c.border.subtle.blue,
+        c.border.subtle.negative,
+        c.border.subtle.warning,
+        c.border.subtle.positive,
+      ),
+      borderWidth: MessageLook.thinBorderWidth,
+      icon: byKind(
+        kind,
+        c.icon.color.blue,
+        c.icon.color.negative,
+        c.icon.color.warning,
+        c.icon.color.positive,
+      ),
+      text: softText,
+    ),
+    StratumAlertAccent.strong => (
+      fill: byKind(
+        kind,
+        c.background.color.blue,
+        c.background.color.negative,
+        c.background.color.warning,
+        c.background.color.positive,
+      ),
+      border: null,
+      borderWidth: 0,
+      icon: onWarning
+          ? c.icon.defaults.primary
+          : c.icon.defaults.primaryOnColor,
+      text: onWarning ? softText : c.text.defaults.primaryOnColor,
+    ),
+  };
+}
+
+/// Checks the text contrast of every variant in every bundled theme.
+///
+/// A variant listed in [figmaGaps] under a theme's name draws the Figma
+/// colors under the bar; it must fail the guideline there, so a pair listed
+/// without a real gap fails the test instead of hiding. Every other pair
+/// must pass it. A listed gap that names no bundled theme or no variant
+/// fails too.
+///
+/// A widget that reads its text as one merged node gives the default
+/// guideline no text to match, so it passes with nothing checked: such a
+/// widget passes [texts], the finder of the text widgets to check: large or
+/// bold text at the large-text bar, the rest at the regular one, as the
+/// default guideline sorts them.
+Future<void> expectContrastInBundledThemes<T>(
+  WidgetTester tester, {
+  required Iterable<T> variants,
+  required Widget Function(T variant) build,
+  required Map<String, Set<T>> figmaGaps,
+  Finder? texts,
+}) async {
+  final handle = tester.ensureSemantics();
+  var checkedGaps = 0;
+  for (final theme in bundledThemes) {
+    for (final variant in variants) {
+      await tester.pumpWidget(pageHost(build(variant), theme: theme.data));
+      await tester.pumpAndSettle();
+      final guideline = texts == null
+          ? textContrastGuideline
+          : _TextWidgetsContrast(texts);
+      final isGap = figmaGaps[theme.name]?.contains(variant) ?? false;
+      if (isGap) checkedGaps++;
+      await expectLater(
+        tester,
+        isGap ? doesNotMeetGuideline(guideline) : meetsGuideline(guideline),
+        reason: '${theme.name}: $variant',
+      );
+    }
+  }
+  handle.dispose();
+  expect(
+    checkedGaps,
+    figmaGaps.values.expand((variants) => variants).length,
+    reason: 'every listed gap names a bundled theme and a variant',
+  );
+}
+
+/// The contrast of the text widgets the finder finds, each judged at the bar
+/// of its own size and weight.
+class _TextWidgetsContrast extends AccessibilityGuideline {
+  new(Finder finder) : _regular = [], _large = [] {
+    for (final element in finder.evaluate()) {
+      final text = element.widget as Text;
+      final style = DefaultTextStyle.of(element).style.merge(text.style);
+      final isLarge =
+          (style.fontSize ?? 0) >=
+              MinimumTextContrastGuideline.kLargeTextMinimumSize ||
+          (style.fontWeight == FontWeight.bold &&
+              (style.fontSize ?? 0) >=
+                  MinimumTextContrastGuideline.kBoldTextMinimumSize);
+      (isLarge ? _large : _regular).add(find.byWidget(text));
+    }
+  }
+
+  final List<Finder> _regular;
+  final List<Finder> _large;
+
+  @override
+  String get description => 'Text widgets meet the contrast bars';
+
+  @override
+  FutureOr<Evaluation> evaluate(WidgetTester tester) async {
+    var result = const Evaluation.pass();
+    for (final finder in _regular) {
+      result += await CustomMinimumContrastGuideline(finder: finder)
+          .evaluate(tester);
+    }
+    for (final finder in _large) {
+      result += await CustomMinimumContrastGuideline(
+        finder: finder,
+        minimumRatio: MinimumTextContrastGuideline.kMinimumRatioLargeText,
+      ).evaluate(tester);
+    }
+    return result;
+  }
+}
+
+/// Every kind on each accent.
+final List<(FeedbackState, StratumAlertAccent)> alertKindsAndAccents = [
+  for (final kind in FeedbackState.values)
+    for (final accent in StratumAlertAccent.values) (kind, accent),
+];
+
+/// The kinds whose strong accent draws white or dark text under the 4.5:1
+/// bar in each bundled theme, by the theme's name: the Figma colors, kept as
+/// drawn.
+const Map<String, Set<(FeedbackState, StratumAlertAccent)>>
+alertFigmaContrastGaps = {
+  'light': {
+    (FeedbackState.info, StratumAlertAccent.strong),
+    (FeedbackState.negative, StratumAlertAccent.strong),
+    (FeedbackState.positive, StratumAlertAccent.strong),
+  },
+  'dark': {
+    (FeedbackState.warning, StratumAlertAccent.strong),
+    (FeedbackState.positive, StratumAlertAccent.strong),
+  },
+  'highContrastLight': {
+    (FeedbackState.info, StratumAlertAccent.strong),
+    (FeedbackState.negative, StratumAlertAccent.strong),
+    (FeedbackState.positive, StratumAlertAccent.strong),
+  },
+  'highContrastDark': {
+    (FeedbackState.warning, StratumAlertAccent.strong),
+    (FeedbackState.positive, StratumAlertAccent.strong),
+  },
+};
+
+/// The action labeled [label]; the link is found by its widget, since an
+/// external link splits its words around the mark.
+Finder _finderOf(String label) =>
+    label == _linkLabel ? find.byType(StratumLinkText) : find.text(label);
+
+enum _Alone { primaryAction, secondaryAction, link }
+
+const _primaryLabel = 'Retry';
+const _secondaryLabel = 'Dismiss';
+const _linkLabel = 'Learn more';
+
+/// One variant of a message widget, built with the actions a test passes,
+/// and the button looks its row draws.
+class MessageActionCase {
+  const new({
+    required this.name,
+    required this.build,
+    required this.primaryStyle,
+    required this.secondaryStyle,
+    required this.buttonSize,
+    required this.linkSize,
+    required this.gap,
+    this.linkColor,
+  });
+
+  final String name;
+  final Widget Function({
+    StratumFeedbackAction? primaryAction,
+    StratumFeedbackAction? secondaryAction,
+    StratumFeedbackLink? link,
+    ThemeMode? themeMode,
+  })
+  build;
+  final StratumButtonStyle primaryStyle;
+  final StratumButtonStyle secondaryStyle;
+  final WidgetSize buttonSize;
+  final WidgetSize linkSize;
+
+  /// The space between two actions of the row.
+  final double gap;
+
+  /// The color the link draws on the solid accent; null keeps the themed
+  /// link color.
+  final Color? linkColor;
+}
+
+/// The tests every message widget shares for its primary action, secondary
+/// action, and link, drawn in the [order] of its row.
+void messageActionTests({
+  required List<MessageActionCase> cases,
+  required MessageRowOrder order,
+}) {
+  final first = cases.first;
+  final taps = <String>[];
+  StratumFeedbackAction action(String label) =>
+      StratumFeedbackAction(label: label, onPressed: () => taps.add(label));
+  final link = StratumFeedbackLink(
+    label: _linkLabel,
+    onPressed: () => taps.add(_linkLabel),
+  );
+
+  tearDown(taps.clear);
+
+  for (final alone in _Alone.values) {
+    testWidgets('shows only the actions that are passed: ${alone.name} alone', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          first.build(
+            primaryAction: alone == _Alone.primaryAction
+                ? action(_primaryLabel)
+                : null,
+            secondaryAction: alone == _Alone.secondaryAction
+                ? action(_secondaryLabel)
+                : null,
+            link: alone == _Alone.link ? link : null,
+          ),
+        ),
+      );
+
+      expect(find.byType(MessageActionRow), findsOneWidget);
+      expect(
+        find.byType(StratumButton),
+        alone == _Alone.link ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.byType(StratumLinkText),
+        alone == _Alone.link ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
+  for (final variant in cases) {
+    testWidgets('draws each action in the button look of its slot: '
+        '${variant.name}', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          variant.build(
+            primaryAction: action(_primaryLabel),
+            secondaryAction: action(_secondaryLabel),
+            link: link,
+          ),
+        ),
+      );
+
+      final primary = tester.widget<StratumButton>(
+        find.widgetWithText(StratumButton, _primaryLabel),
+      );
+      final secondary = tester.widget<StratumButton>(
+        find.widgetWithText(StratumButton, _secondaryLabel),
+      );
+      expect(primary.style, variant.primaryStyle);
+      expect(secondary.style, variant.secondaryStyle);
+      expect(primary.size, variant.buttonSize);
+      expect(secondary.size, variant.buttonSize);
+    });
+  }
+
+  for (final variant in cases) {
+    testWidgets('draws the link size and color and the gap of the row: '
+        '${variant.name}', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          variant.build(
+            primaryAction: action(_primaryLabel),
+            secondaryAction: action(_secondaryLabel),
+            link: link,
+          ),
+        ),
+      );
+
+      final drawnLink = tester.widget<StratumLinkText>(
+        find.byType(StratumLinkText),
+      );
+      expect(drawnLink.size, variant.linkSize);
+      expect(drawnLink.customStyle?.color, variant.linkColor);
+      final primary = tester.getRect(
+        find.widgetWithText(StratumButton, _primaryLabel),
+      );
+      final secondary = tester.getRect(
+        find.widgetWithText(StratumButton, _secondaryLabel),
+      );
+      expect(switch (order) {
+        MessageRowOrder.block => secondary.left - primary.right,
+        MessageRowOrder.inline => primary.left - secondary.right,
+      }, variant.gap);
+    });
+  }
+
+  testWidgets('themeMode: draws the buttons and the link in the look of the '
+      "widget's own mode", (tester) async {
+    final inAppLink = StratumFeedbackLink(
+      label: _linkLabel,
+      onPressed: link.onPressed,
+      isExternal: false,
+    );
+    Future<({Color button, Color link})> colors() async {
+      await tester.pumpAndSettle();
+      return (
+        button: textStyleOf(tester, _secondaryLabel).color!,
+        link: textStyleOf(tester, _linkLabel).color!,
+      );
+    }
+
+    Widget build({ThemeMode? themeMode}) => first.build(
+      secondaryAction: action(_secondaryLabel),
+      link: inAppLink,
+      themeMode: themeMode,
+    );
+
+    await tester.pumpWidget(
+      defaultSetHost(build(), themeMode: ThemeMode.light),
+    );
+    final light = await colors();
+    await tester.pumpWidget(
+      defaultSetHost(
+        build(themeMode: ThemeMode.dark),
+        themeMode: ThemeMode.light,
+      ),
+    );
+    final widgetDark = await colors();
+    await tester.pumpWidget(defaultSetHost(build(), themeMode: ThemeMode.dark));
+    final appDark = await colors();
+
+    expect(widgetDark.button, isNot(isSameColorAs(light.button)));
+    expect(widgetDark.button, isSameColorAs(appDark.button));
+    expect(widgetDark.link, isNot(isSameColorAs(light.link)));
+    expect(widgetDark.link, isSameColorAs(appDark.link));
+  });
+
+  testWidgets(
+    'pointer and drag: runs the handler of the action that is pressed by a '
+    'tap',
+    (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          first.build(
+            primaryAction: action(_primaryLabel),
+            secondaryAction: action(_secondaryLabel),
+            link: link,
+          ),
+        ),
+      );
+
+      for (final label in [_secondaryLabel, _linkLabel, _primaryLabel]) {
+        await tester.tap(_finderOf(label));
+        await tester.pump();
+      }
+
+      expect(taps, [_secondaryLabel, _linkLabel, _primaryLabel]);
+    },
+  );
+
+  testWidgets('places the actions in the order of the row', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        first.build(
+          primaryAction: action(_primaryLabel),
+          secondaryAction: action(_secondaryLabel),
+          link: link,
+        ),
+      ),
+    );
+
+    final labels = [_linkLabel, _primaryLabel, _secondaryLabel]
+      ..sort(
+        (a, b) => tester
+            .getTopLeft(_finderOf(a))
+            .dx
+            .compareTo(tester.getTopLeft(_finderOf(b)).dx),
+      );
+
+    expect(labels, switch (order) {
+      MessageRowOrder.block => [_linkLabel, _primaryLabel, _secondaryLabel],
+      MessageRowOrder.inline => [_linkLabel, _secondaryLabel, _primaryLabel],
+    });
+  });
+}
+
+/// The part of a message that holds primary focus: a button's or a link's
+/// label, `close` for the close button, else null.
+String? focusedPart() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (context == null) return null;
+  String? part;
+  context.visitAncestorElements((element) {
+    part = switch (element.widget) {
+      StratumButton(:final label) => label,
+      StratumLinkText(:final text) => text,
+      StratumModalCloseButton() => 'close',
+      _ => null,
+    };
+    return part == null;
+  });
+  return part;
+}
+
+/// Presses Tab until [focusedPart] reads [part], at most [limit] times.
+Future<void> tabUntil(
+  WidgetTester tester,
+  String part, {
+  int limit = 10,
+}) async {
+  for (var i = 0; i < limit && focusedPart() != part; i++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+  }
+  expect(focusedPart(), part);
+}
+
+/// The [focusedPart] after each of [count] Tab presses.
+Future<List<String?>> tabStops(WidgetTester tester, int count) async {
+  final stops = <String?>[];
+  for (var i = 0; i < count; i++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    stops.add(focusedPart());
+  }
+  return stops;
+}
+
+/// [child] under an app that binds Tab, so a test can walk the focus order.
+Widget keyboardHost(Widget child) =>
+    MaterialApp(home: Material(child: themedHost(child)));

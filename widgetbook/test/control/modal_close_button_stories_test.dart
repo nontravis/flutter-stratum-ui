@@ -45,6 +45,7 @@ void main() {
         [
           'semanticLabel',
           'escLabel',
+          'showEscHint',
           'size',
           'customSize',
           'state',

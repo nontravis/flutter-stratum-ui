@@ -7,7 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart' show Lottie;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-enum _Slot { splashScreen, loading }
+enum _Slot { splashScreen, loading, logo }
 
 /// Shows an asset slot of the active theme by its kind: an image, an SVG, or
 /// a Lottie animation.
@@ -42,6 +42,15 @@ class StratumThemeAssetView extends StatelessWidget {
     this.fit,
   }) : _slot = _Slot.splashScreen;
 
+  /// The `logo` slot.
+  const new logo({
+    super.key,
+    this.placeholder = const SizedBox.shrink(),
+    this.width,
+    this.height,
+    this.fit,
+  }) : _slot = _Slot.logo;
+
   final _Slot _slot;
 
   /// Shown when the slot is empty or its file fails to load.
@@ -56,6 +65,7 @@ class StratumThemeAssetView extends StatelessWidget {
     final asset = switch (_slot) {
       _Slot.splashScreen => assets.splashScreen,
       _Slot.loading => assets.loading,
+      _Slot.logo => assets.logo,
     };
     if (asset == null) return placeholder;
     final bundle = themeAssetBundleOf(context);

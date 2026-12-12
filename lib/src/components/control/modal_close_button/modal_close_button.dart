@@ -25,7 +25,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// secondary icon color at rest and takes the primary one when hovered, on a
 /// light fill, and pressed, on a darker one. The glyph is the X on iOS and
 /// Android, and the "ESC" text on macOS, Windows, and Linux, by the host
-/// platform, a browser included. A tap, Enter, or Space runs [onPressed]; the
+/// platform, a browser included, unless [showEscHint] is false, which draws the
+/// X everywhere. A tap, Enter, or Space runs [onPressed]; the
 /// dialog owns Escape, so the "ESC" text is a hint with no key binding.
 ///
 /// ## Use when
@@ -57,6 +58,7 @@ class StratumModalCloseButton extends StratumStatefulWidget {
     super.key,
     required this.semanticLabel,
     this.escLabel,
+    this.showEscHint = true,
     super.size,
     double? customSize,
     super.state,
@@ -85,6 +87,11 @@ class StratumModalCloseButton extends StratumStatefulWidget {
   /// reader. Must not be empty: a debug build asserts.
   final String? escLabel;
 
+  /// Whether the "ESC" hint may draw where the host platform has an Escape
+  /// key; false draws the X on every platform. Pass false on a surface that
+  /// binds no Escape.
+  final bool showEscHint;
+
   /// Runs on a tap, Enter, or Space; null leaves the button inert.
   final VoidCallback? onPressed;
 
@@ -109,15 +116,17 @@ class _StratumModalCloseButtonState extends State<StratumModalCloseButton> {
   /// The "ESC" font size as a share of the glyph side.
   static const double _hintFontShare = 0.5;
 
-  /// Whether the host platform has an Escape key, so the hint shows.
-  bool get _showsHint => switch (defaultTargetPlatform) {
-    TargetPlatform.macOS ||
-    TargetPlatform.windows ||
-    TargetPlatform.linux => true,
-    TargetPlatform.iOS ||
-    TargetPlatform.android ||
-    TargetPlatform.fuchsia => false,
-  };
+  /// Whether the host platform has an Escape key and the host allows the hint.
+  bool get _showsHint =>
+      widget.showEscHint &&
+      switch (defaultTargetPlatform) {
+        TargetPlatform.macOS ||
+        TargetPlatform.windows ||
+        TargetPlatform.linux => true,
+        TargetPlatform.iOS ||
+        TargetPlatform.android ||
+        TargetPlatform.fuchsia => false,
+      };
 
   @override
   Widget build(BuildContext context) {

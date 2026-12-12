@@ -27,10 +27,16 @@ enum ArtworkSet {
 
   /// The app store badges, each drawn in its own width.
   store,
+
+  /// The Stratum logo.
+  logo,
 }
 
 /// The height every store badge is drawn at.
 const badgeHeight = 40.0;
+
+/// The side of the square the Stratum logo is drawn in.
+const logoSide = 40.0;
 
 /// The drawn frame a file of one artwork set holds.
 final class ArtworkFrame {
@@ -52,6 +58,7 @@ final class ArtworkFrame {
 /// The frame every file of [set] draws in.
 ArtworkFrame frameOf(ArtworkSet set) => switch (set) {
   ArtworkSet.store => const ArtworkFrame(height: badgeHeight),
+  ArtworkSet.logo => const ArtworkFrame(width: logoSide, height: logoSide),
   ArtworkSet.circle ||
   ArtworkSet.rectangle ||
   ArtworkSet.bank ||
@@ -86,7 +93,10 @@ final class ArtworkCodes {
       switch (set) {
         ArtworkSet.circle || ArtworkSet.rectangle => _flags.contains(name),
         ArtworkSet.bank => _banks.contains(name),
-        ArtworkSet.social || ArtworkSet.wallet || ArtworkSet.store => false,
+        ArtworkSet.social ||
+        ArtworkSet.wallet ||
+        ArtworkSet.store ||
+        ArtworkSet.logo => false,
       };
 }
 
@@ -112,6 +122,7 @@ final _rgbaAlpha = RegExp(
 final _storeStem = RegExp(
   r'^[a-z0-9]+(?:-[a-z0-9]+)*-(?:brand|outline)-(?:fixed|primary|plate)$',
 );
+const _logoStem = 'stratum-logo';
 const _socialBrands = [
   'apple',
   'facebook',
@@ -226,6 +237,7 @@ bool _hasKnownLayer(ArtworkSet set, String stem) => switch (set) {
   ArtworkSet.store => _storeStem.hasMatch(stem),
   ArtworkSet.social => _socialStem.hasMatch(stem),
   ArtworkSet.wallet => _walletStem.hasMatch(stem),
+  ArtworkSet.logo => stem == _logoStem,
   ArtworkSet.circle || ArtworkSet.rectangle || ArtworkSet.bank => true,
 };
 

@@ -263,6 +263,7 @@ void main() {
         'facebook-filled-wrong',
         'google-play-brand-wrong',
         'google-play',
+        'stratum-logo',
       ],
     });
 
@@ -286,6 +287,8 @@ void main() {
       expect(codes.knows(ArtworkSet.social, 'facebook'), isTrue);
       expect(codes.knows(ArtworkSet.wallet, 'coinbase-wallet'), isTrue);
       expect(codes.knows(ArtworkSet.store, 'google-play-brand-fixed'), isTrue);
+      expect(codes.knows(ArtworkSet.logo, 'stratum-logo'), isTrue);
+      expect(codes.knows(ArtworkSet.logo, 'thailand'), isFalse);
       expect(codes.knows(ArtworkSet.social, 'thailand'), isFalse);
       expect(codes.knows(ArtworkSet.wallet, 'thailand'), isFalse);
       expect(codes.knows(ArtworkSet.store, 'thailand'), isFalse);
@@ -299,6 +302,21 @@ void main() {
         problemsOf(ArtworkSet.store, 'google-play-brand-fixed', svg: _badge()),
         isEmpty,
       );
+    });
+
+    test('the logo set accepts its 40 by 40 file and refuses another size '
+        'or stem', () {
+      final logo =
+          '<svg width="40" height="40" viewBox="0 0 40 40"><path d="M0 0h40v40H0z"/></svg>';
+
+      expect(problemsOf(ArtworkSet.logo, 'stratum-logo', svg: logo), isEmpty);
+      expect(problemsOf(ArtworkSet.logo, 'stratum-logo'), [
+        'logo/stratum-logo.svg ${SourceRule.frameSize}',
+      ]);
+      expect(problemsOf(ArtworkSet.logo, 'stratum-mark', svg: logo), [
+        'logo/stratum-mark.svg ${SourceRule.layerSuffix}',
+        'logo/stratum-mark.svg ${SourceRule.unknownCode}',
+      ]);
     });
 
     test('an unknown layer suffix is refused', () {

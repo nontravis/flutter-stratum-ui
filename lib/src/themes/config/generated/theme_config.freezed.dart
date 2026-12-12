@@ -15,8 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StratumThemeConfig {
 
- String get name;/// Each slot that names an asset (`splash-screen`, `loading`); an empty
-/// slot has no entry.
+ String get name;/// Each slot that names an asset (`splash-screen`, `loading`, `logo`); an
+/// empty slot has no entry.
  Map<String, StratumThemeAsset> get assets; Map<String, StratumByWindowSize<StratumDimension>> get space; Map<String, StratumByWindowSize<StratumDimension>> get radius; Map<String, StratumByWindowSize<StratumDimension>> get layouts;/// Every shade by its path under `palette`: `brand.500`,
 /// `app.<ramp>.<shade>`. 297 entries for the package default.
  Map<String, Color> get palette; StratumColorSets get color; StratumTypography get typography;/// The merged `animation` group.
@@ -182,11 +182,11 @@ class _StratumThemeConfig implements StratumThemeConfig {
   
 
 @override final  String name;
-/// Each slot that names an asset (`splash-screen`, `loading`); an empty
-/// slot has no entry.
+/// Each slot that names an asset (`splash-screen`, `loading`, `logo`); an
+/// empty slot has no entry.
  final  Map<String, StratumThemeAsset> _assets;
-/// Each slot that names an asset (`splash-screen`, `loading`); an empty
-/// slot has no entry.
+/// Each slot that names an asset (`splash-screen`, `loading`, `logo`); an
+/// empty slot has no entry.
 @override Map<String, StratumThemeAsset> get assets {
   if (_assets is EqualUnmodifiableMapView) return _assets;
   // ignore: implicit_dynamic_type

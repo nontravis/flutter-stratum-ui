@@ -141,7 +141,8 @@ width: 240)` draws the same art for a screen reader to skip.
 **Accessibility:** Not interactive and not in the Tab order. It reads as an image with its `semanticLabel` in every look,
 the empty box and the art not yet parsed included; `StratumIllustration.decorative` adds no screen-reader node.
 
-**Related:** `StratumIllustrationName` names the art; `StratumThemeAssetView` shows a theme's animated asset slots.
+**Related:** `StratumIllustrationName` names the art; `StratumThemeAssetView` shows a theme's asset slots:
+`splashScreen`, `loading`, and `logo`.
 
 **Catalog path:** Display / Illustration
 

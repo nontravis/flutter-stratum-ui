@@ -1,7 +1,17 @@
+import 'package:stratum_ui_widgetbook/feedback/alert.stories.dart'
+    show StratumAlertComponent;
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart'
     show StratumBufferingBarComponent;
+import 'package:stratum_ui_widgetbook/feedback/callout.stories.dart'
+    show StratumCalloutComponent;
+import 'package:stratum_ui_widgetbook/feedback/empty_state_section.stories.dart'
+    show StratumEmptyStateSectionComponent;
 import 'package:stratum_ui_widgetbook/feedback/indeterminate_progress_bar.stories.dart'
     show StratumIndeterminateProgressBarComponent;
+import 'package:stratum_ui_widgetbook/feedback/inline_alert.stories.dart'
+    show StratumInlineAlertComponent;
+import 'package:stratum_ui_widgetbook/feedback/inline_callout.stories.dart'
+    show StratumInlineCalloutComponent;
 import 'package:stratum_ui_widgetbook/feedback/list_skeleton.stories.dart'
     show StratumListSkeletonComponent;
 import 'package:stratum_ui_widgetbook/feedback/loading_more.stories.dart'
@@ -22,6 +32,8 @@ import 'package:stratum_ui_widgetbook/feedback/spinner_indeterminate.stories.dar
     show StratumSpinnerIndeterminateComponent;
 import 'package:stratum_ui_widgetbook/feedback/square_skeleton.stories.dart'
     show StratumSquareSkeletonComponent;
+import 'package:stratum_ui_widgetbook/feedback/state_section.stories.dart'
+    show StratumStateSectionComponent;
 import 'package:stratum_ui_widgetbook/feedback/text_skeleton.stories.dart'
     show StratumTextSkeletonComponent;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart'
@@ -32,8 +44,13 @@ import 'package:widgetbook/widgetbook.dart' show Component;
 
 /// The Feedback pages of the catalog, in catalog order.
 final List<Component> feedbackPages = [
+  StratumAlertComponent,
   StratumBufferingBarComponent,
+  StratumCalloutComponent,
+  StratumEmptyStateSectionComponent,
   StratumIndeterminateProgressBarComponent,
+  StratumInlineAlertComponent,
+  StratumInlineCalloutComponent,
   StratumListSkeletonComponent,
   StratumLoadingMoreComponent,
   StratumOvalSkeletonComponent,
@@ -44,6 +61,7 @@ final List<Component> feedbackPages = [
   StratumSpinnerComponent,
   StratumSpinnerIndeterminateComponent,
   StratumSquareSkeletonComponent,
+  StratumStateSectionComponent,
   StratumTextSkeletonComponent,
   StratumToastHostComponent,
   StratumUpdateGateComponent,

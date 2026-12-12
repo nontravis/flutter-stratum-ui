@@ -36,7 +36,7 @@ Open only the reference your task needs.
 | Disclosure components | [references/disclosure.md](references/disclosure.md) |
 | Icons: `PhosphorIcons<Weight>`, the default icon look, `StratumArtworkImage` for flags and bank logos | [references/display.md](references/display.md) |
 | Display components | [references/display.md](references/display.md) |
-| Feedback components: Toast (Notices), Placeholder page, Update gate | [references/feedback.md](references/feedback.md) |
+| Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section | [references/feedback.md](references/feedback.md) |
 | Form components | [references/form.md](references/form.md) |
 | Navigation components | [references/navigation.md](references/navigation.md) |
 | Overlay components | [references/overlay.md](references/overlay.md) |
@@ -150,8 +150,11 @@ Open only the reference your task needs.
 
 | Class                             | Figma name                 | Status              |
 |-----------------------------------|----------------------------|---------------------|
-| `StratumAlert`                    | Alert                      | planned             |
-| `StratumCallout`                  | Callout                    | planned             |
+| `StratumAlert`                    | Alert                      | built               |
+| `StratumInlineAlert`              | Inline alert               | built               |
+| `StratumCallout`                  | Callout                    | built               |
+| `StratumInlineCallout`            | Inline callout             | built               |
+| `StratumEmptyStateSection`        | Empty state section        | built               |
 | `StratumSpinner`                  | Spinner                    | built               |
 | `StratumSpinnerIndeterminate`     | Spinner indeterminate      | built               |
 | `StratumProgressBar`              | Progress bar               | built               |
@@ -166,7 +169,7 @@ Open only the reference your task needs.
 | `StratumLoadingMore`              | Loading more               | built               |
 | `StratumModal`                    | Modal                      | planned             |
 | `StratumMarketingModal`           | Marketing modal            | planned             |
-| `StratumState`                    | State                      | planned             |
+| `StratumStateSection`             | State section              | built               |
 | `StratumToastHost`                | Toast                      | built, look pending |
 | `StratumPlaceholderPage`          | Placeholder page           | built               |
 | `StratumUpdateGate`               | Update gate                | built               |

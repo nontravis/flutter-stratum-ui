@@ -1,0 +1,372 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+import '../kit/variants_grid.dart';
+import '../shell/catalog_section.dart';
+import 'message_knobs.dart';
+import 'inline_callout_knobs.dart';
+
+part 'inline_callout.stories.g.dart';
+part 'inline_callout.stories.usage.g.dart';
+
+@UsageExample.show()
+Widget _example(BuildContext context) => StratumInlineCallout(
+  description: 'Rates may change before the transfer.',
+  link: StratumFeedbackLink(label: 'See rates', onPressed: () {}),
+);
+
+@UsageExample.show()
+Widget _closable(BuildContext context) => StratumInlineCallout(
+  accent: StratumCalloutAccent.medium,
+  title: 'Contains nuts',
+  description: 'Made in a kitchen that handles peanuts.',
+  onClose: () {},
+);
+
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=55948-96542',
+  ),
+  usage: _$usage,
+  dos: [
+    'Use it for a short note beside a row, record, or field that the '
+        'reader should take in.',
+    'Keep the message to a line or two; it reflows to two rows, the message '
+        'above the actions, when the row is too narrow.',
+    'Label each action with one to three words that start with a verb, '
+        'such as "See rates".',
+  ],
+  donts: [
+    'Use it for a message with several paragraphs; use the callout.',
+    'Report a status or the result of an event; use the inline alert.',
+    'Use it as a form field or give it a label; it joins the focus order '
+        'only through its actions.',
+  ],
+  accessibility: [
+    'A screen reader reads the title, then the description as one group; '
+        'the icon is decorative and the callout is not announced.',
+    'Tab reaches the link, the secondary action, the primary action, then '
+        'the close button, in the order the row draws them.',
+    'The title and description wrap at any text scale, and the row '
+        'reflows to two rows when it does not fit.',
+    'After `onClose`, focus has already moved to the next control outside '
+        'the callout.',
+  ],
+);
+
+const meta = Meta(StratumInlineCallout.new, argsType: InlineCalloutKnobs.new);
+
+final componentMeta = ComponentMeta(
+  name: 'Inline callout',
+  path: CatalogSection.feedback.label,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+final _customStyles = <Preset<StratumInlineCalloutCustomStyle>>[
+  const Preset.none(),
+  Preset(
+    'Brand colors',
+    (context) => StratumInlineCalloutCustomStyle(
+      background: context.theme.color.background.subtle.brand,
+      borderColor: context.theme.color.border.color.brand,
+      textColor: context.theme.color.text.color.brand,
+      iconColor: context.theme.color.icon.color.brand,
+    ),
+  ),
+  Preset(
+    'Primary text',
+    (context) => StratumInlineCalloutCustomStyle(
+      textColor: context.theme.color.text.defaults.primary,
+    ),
+  ),
+];
+
+/// A fresh set of knobs: one per constructor param, in constructor order,
+/// then the helper knob.
+InlineCalloutKnobsArgs _knobs() => InlineCalloutKnobsArgs(
+  description: requiredPresetKnob('description', messageDescriptions),
+  title: presetKnob('title', messageTitles),
+  closeLabel: presetKnob('closeLabel', messageCloseLabels),
+  primaryAction: presetKnob('primaryAction', messagePrimaryActions),
+  secondaryAction: presetKnob('secondaryAction', messageSecondaryActions),
+  link: presetKnob('link', messageLinks),
+  size: NullableEnumArg<WidgetSize>(null, name: 'size', values: messageSizes),
+  customWidth: presetKnob('customWidth', messageCustomWidths),
+  customHeight: presetKnob('customHeight', messageCustomHeights),
+  customStyle: presetKnob('customStyle', _customStyles),
+);
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+InlineCalloutKnobsArgs _fixedKnobs() => InlineCalloutKnobsArgs.fixed(
+  description: messageDescriptions.first,
+  title: messageTitles.first,
+  closeLabel: messageCloseLabels.first,
+  primaryAction: messagePrimaryActions.first,
+  secondaryAction: messageSecondaryActions.first,
+  link: messageLinks.first,
+  customWidth: messageCustomWidths.first,
+  customHeight: messageCustomHeights.first,
+  customStyle: _customStyles.first,
+);
+
+/// The page widget Widgetbook's builder must return; the frame stories show
+/// their own layout through `setup`, which drops this child.
+StratumInlineCallout _frameChild(
+  BuildContext context,
+  InlineCalloutKnobsArgs args,
+) => const StratumInlineCallout(description: 'Fees change');
+
+/// A callout with the texts the stories share.
+StratumInlineCallout _callout(
+  BuildContext context, {
+  StratumCalloutAccent accent = StratumCalloutAccent.light,
+  WidgetSize? size,
+  bool showIcon = true,
+  bool title = true,
+  SampleText description = SampleTexts.message,
+  bool primary = false,
+  bool secondary = false,
+  bool link = false,
+  bool closable = false,
+}) => StratumInlineCallout(
+  title: title ? SampleTexts.title.of(context) : null,
+  description: description.of(context),
+  showIcon: showIcon,
+  primaryAction: primary
+      ? quietAction(MessageTexts.viewDetails, context)
+      : null,
+  secondaryAction: secondary
+      ? quietAction(MessageTexts.dismiss, context)
+      : null,
+  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  accent: accent,
+  size: size,
+  onClose: closable ? () {} : null,
+);
+
+/// The callout of the Accessibility scenarios: a short message with the link,
+/// the action, and the close button, so it fits a stage at 200% text.
+Widget _full(BuildContext context) => _callout(
+  context,
+  description: MessageTexts.short,
+  primary: true,
+  link: true,
+  closable: true,
+);
+
+/// A cell's width: an inline callout fills its parent, so a wrapping row
+/// needs one.
+const _cellWidth = 340.0;
+
+/// The width that is too narrow for one row, so the callout reflows to two.
+const _narrowWidth = 240.0;
+
+VariantCell _cell(
+  String caption,
+  Widget callout, {
+  double width = _cellWidth,
+}) => VariantCell(
+  caption: caption,
+  child: SizedBox(width: width, child: callout),
+);
+
+/// Every accent and size, the parts a callout can hold, and the two widths it
+/// draws in, one section per group.
+Widget _variantsGrid(BuildContext context) => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'accent',
+      cells: [
+        for (final accent in StratumCalloutAccent.values)
+          _cell(accent.name, _callout(context, accent: accent)),
+      ],
+    ),
+    VariantSection(
+      title: 'size',
+      cells: [
+        for (final size in messageSizes)
+          _cell(size.name, _callout(context, size: size, primary: true)),
+      ],
+    ),
+    VariantSection(
+      title: 'parts',
+      cells: [
+        _cell('no title', _callout(context, title: false)),
+        _cell('no icon', _callout(context, showIcon: false)),
+        _cell('primary action', _callout(context, primary: true)),
+        _cell(
+          'both actions',
+          _callout(context, primary: true, secondary: true),
+        ),
+        _cell('link', _callout(context, link: true)),
+        _cell('closable', _callout(context, closable: true)),
+      ],
+    ),
+    VariantSection(
+      title: 'width',
+      cells: [
+        _cell('one row', _callout(context, primary: true, closable: true)),
+        _cell(
+          'two rows',
+          _callout(context, primary: true, closable: true),
+          width: _narrowWidth,
+        ),
+      ],
+    ),
+  ],
+);
+
+const _bankScenario = 'Banking - exchange rate beside an amount';
+const _foodScenario = 'Food delivery - allergen note on a dish';
+const _fitnessScenario = 'Fitness - tip beside a workout setting';
+
+const _exchangeHeading = SampleText(th: 'แลกเงินเยน', en: 'Exchange yen');
+const _exchangeAmount = SampleText(th: 'จำนวน ฿10,000', en: 'Amount ฿10,000');
+const _rateBody = SampleText(
+  th: 'อัตราแลกเปลี่ยนอาจเปลี่ยนก่อนโอนเสร็จ',
+  en: 'The rate may change before the transfer finishes.',
+);
+const _seeRates = SampleText(th: 'ดูอัตรา', en: 'See rates');
+
+const _dishName = SampleText(
+  th: 'ผัดไทยกุ้งสด ฿120',
+  en: 'Shrimp pad thai ฿120',
+);
+const _dishSide = SampleText(th: 'เพิ่มไข่ดาว ฿10', en: 'Add a fried egg ฿10');
+const _nutsTitle = SampleText(th: 'มีถั่วลิสง', en: 'Contains peanuts');
+const _nutsBody = SampleText(
+  th: 'ปรุงในครัวที่ใช้ถั่วลิสงร่วมกัน',
+  en: 'Cooked in a kitchen that handles peanuts.',
+);
+
+const _workoutHeading = SampleText(th: 'ตั้งค่าการวิ่ง', en: 'Run settings');
+const _workoutPace = SampleText(
+  th: 'ความเร็ว 6:00 นาที/กม.',
+  en: 'Pace 6:00 /km',
+);
+const _paceBody = SampleText(
+  th: 'เริ่มช้า ๆ 5 นาทีแรกเพื่ออบอุ่นร่างกาย',
+  en: 'Start slowly for the first 5 minutes to warm up.',
+);
+const _gotIt = SampleText(th: 'เข้าใจแล้ว', en: 'Got it');
+
+/// A screen of [heading] and [lines] around [callout], the way a page shows
+/// one.
+Widget _screen(
+  BuildContext context, {
+  required SampleText heading,
+  required List<SampleText> lines,
+  required Widget callout,
+}) => ColumnLayout(
+  scroll: const Scroll(),
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  gap: context.theme.space.sm,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    Text(heading.of(context)),
+    for (final line in lines) Text(line.of(context)),
+    callout,
+  ],
+);
+
+Widget _bankScene(BuildContext context) => _screen(
+  context,
+  heading: _exchangeHeading,
+  lines: const [_exchangeAmount],
+  callout: StratumInlineCallout(
+    description: _rateBody.of(context),
+    link: quietLink(_seeRates, context),
+  ),
+);
+
+Widget _foodScene(BuildContext context) => _screen(
+  context,
+  heading: _dishName,
+  lines: const [_dishSide],
+  callout: StratumInlineCallout(
+    title: _nutsTitle.of(context),
+    description: _nutsBody.of(context),
+    accent: StratumCalloutAccent.medium,
+    size: WidgetSize.small,
+  ),
+);
+
+Widget _fitnessScene(BuildContext context) => _screen(
+  context,
+  heading: _workoutHeading,
+  lines: const [_workoutPace],
+  callout: StratumInlineCallout(
+    description: _paceBody.of(context),
+    primaryAction: quietAction(_gotIt, context),
+    onClose: () {},
+  ),
+);
+
+final $Playground = _Story(
+  args: _knobs(),
+  setup: playgroundSetup,
+  builder: (context, args) => StratumInlineCallout(
+    description: args.description.valueOf(context),
+    title: args.title.build(context),
+    closeLabel: args.closeLabel.build(context),
+    showIcon: args.showIcon,
+    primaryAction: args.primaryAction.build(context),
+    secondaryAction: args.secondaryAction.build(context),
+    link: args.link.build(context),
+    accent: args.accent,
+    size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
+    themeMode: args.themeMode,
+    onClose: args.closable ? reportCallback(context, 'onClose') : null,
+    customStyle: args.customStyle.build(context),
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (context, _, _) => _variantsGrid(context),
+);
+
+final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(build: _full),
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: accessibilitySetup,
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _bankScenario, scene: _bankScene),
+    ExampleScenario(name: _foodScenario, scene: _foodScene),
+    ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);
