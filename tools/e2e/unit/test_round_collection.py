@@ -179,7 +179,7 @@ def _make_tree(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, *, ca
 
 
 def _collect(pytester: pytest.Pytester, *args: str) -> pytest.RunResult:
-    return run_sandbox(pytester, "e2e", INTEGRATION_ITEM, "--collect-only", "-q", *args)
+    return run_sandbox(pytester, "test_e2e", INTEGRATION_ITEM, "--collect-only", "-q", *args)
 
 
 def _ids(result: pytest.RunResult) -> list[str]:
@@ -440,7 +440,7 @@ def test_legacy_path_is_inert_without_target_or_mode(pytester: pytest.Pytester, 
     ids = _ids(result)
     assert "test_legs.py::test_android_plain" in ids
     assert not any("[" in item for item in ids if "test_legs.py" in item)
-    used = run_sandbox(pytester, "e2e/test_legs.py", "--fixtures-per-test", "--platform", "android")
+    used = run_sandbox(pytester, "test_e2e/test_legs.py", "--fixtures-per-test", "--platform", "android")
     assert "round_target" not in used.stdout.str()
 
 

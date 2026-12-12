@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-# The host VoiceOver leg (e2e/common/test_reorderable_list_view_layout.py) sends Mac2 no
+# The host VoiceOver leg (test_e2e/common/test_reorderable_list_view_layout.py) sends Mac2 no
 # command from `macos: activateApp` to its teardown quit, and Appium ends a session after 60 s
 # of silence by default, quitting the app (`skipAppKill` stays false). The leg's own bounds sum
 # to about 1825 s (unit/test_reorder_host_legs.py recomputes it from the live constants):

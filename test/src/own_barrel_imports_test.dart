@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 const _packagePrefix = 'package:flutter_stratum_ui/';
-const _allowListPath = 'tools/own_barrel_imports_allowed.txt';
+const _allowListPath = 'test/src/own_barrel_imports_allowed.txt';
 const _roots = ['lib', 'test', 'widgetbook/lib', 'widgetbook/test'];
 const _bundleDir = '.bundle';
 

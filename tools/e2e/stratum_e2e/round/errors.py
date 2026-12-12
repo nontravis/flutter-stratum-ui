@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 class CatalogError(ValueError):
-    """`e2e/targets.toml` or a round request names something the catalog cannot resolve."""
+    """`test_e2e/targets.toml` or a round request names something the catalog cannot resolve."""
 
 
 class RoundEnvError(RuntimeError):

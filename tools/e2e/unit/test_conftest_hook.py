@@ -40,14 +40,14 @@ def test_hook_skips_only_tests_dir(pytester: pytest.Pytester, monkeypatch: pytes
     """Under --platform android the e2e item marked android runs, the unmarked
     e2e item skips, and the unit/ item still runs."""
     _make_tree(pytester, monkeypatch)
-    result = run_sandbox(pytester, "tools/e2e/unit", "e2e", "--platform", "android")
+    result = run_sandbox(pytester, "tools/e2e/unit", "test_e2e", "--platform", "android")
     result.assert_outcomes(passed=2, skipped=1)
 
 
 def test_hook_skips_wrong_platform_in_tests_dir(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
     """Under --platform ios both e2e items skip; unit/ still runs."""
     _make_tree(pytester, monkeypatch)
-    result = run_sandbox(pytester, "tools/e2e/unit", "e2e", "--platform", "ios")
+    result = run_sandbox(pytester, "tools/e2e/unit", "test_e2e", "--platform", "ios")
     result.assert_outcomes(passed=1, skipped=2)
 
 
@@ -86,7 +86,7 @@ def test_a_replaced_marker_expression_skips_the_host_leg_without_the_opt_in(
 ) -> None:
     """`-m level2` replaces the addopts `not level2_host`; the hook still skips the host leg (no VoiceOver starts)."""
     _make_host_leg_tree(pytester, monkeypatch)
-    result = run_sandbox(pytester, "e2e/test_host_leg.py", "-m", "level2", "--platform", "macos", "-rs")
+    result = run_sandbox(pytester, "test_e2e/test_host_leg.py", "-m", "level2", "--platform", "macos", "-rs")
     result.assert_outcomes(passed=1, skipped=1)
     result.stdout.fnmatch_lines(["*level2_host runs only with --host-voiceover*"])
 
@@ -94,7 +94,7 @@ def test_a_replaced_marker_expression_skips_the_host_leg_without_the_opt_in(
 def test_the_opt_in_runs_the_host_leg(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
     _make_host_leg_tree(pytester, monkeypatch)
     result = run_sandbox(
-        pytester, "e2e/test_host_leg.py", "-m", "level2", "--platform", "macos", "--host-voiceover"
+        pytester, "test_e2e/test_host_leg.py", "-m", "level2", "--platform", "macos", "--host-voiceover"
     )
     result.assert_outcomes(passed=2)
 
@@ -103,7 +103,7 @@ def test_the_default_marker_expression_deselects_the_host_leg_even_with_the_opt_
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _make_host_leg_tree(pytester, monkeypatch)
-    result = run_sandbox(pytester, "e2e/test_host_leg.py", "--platform", "macos", "--host-voiceover")
+    result = run_sandbox(pytester, "test_e2e/test_host_leg.py", "--platform", "macos", "--host-voiceover")
     result.assert_outcomes(passed=1, deselected=1)
 
 
@@ -156,7 +156,7 @@ def test_dedicated_avd_skip_still_fires_with_baseline_hook(
     monkeypatch.setenv("STRATUM_E2E_LANE_DIR", str(pytester.path / "lanes"))
     result = run_sandbox(
         pytester,
-        "e2e/test_dedicated_only.py",
+        "test_e2e/test_dedicated_only.py",
         "-p",
         "no:cacheprovider",
         "--platform",
@@ -190,7 +190,7 @@ def test_an_item_marked_for_two_dedicated_avds_fails_collection(
     build_sandbox(pytester, monkeypatch)
     (suite_dir(pytester) / "test_two_avds.py").write_text(source)
 
-    result = run_sandbox(pytester, "e2e/test_two_avds.py", "-p", "no:cacheprovider", "--platform", "android")
+    result = run_sandbox(pytester, "test_e2e/test_two_avds.py", "-p", "no:cacheprovider", "--platform", "android")
 
     assert result.ret == pytest.ExitCode.USAGE_ERROR
     result.stderr.fnmatch_lines(["*test_marked_for_both is marked for more than one dedicated AVD*stylus_avd*"])
@@ -206,7 +206,7 @@ def test_an_avd_marker_without_android_fails_collection(
         f"import pytest\n\n@pytest.mark.ios\n@pytest.mark.{marker}\ndef test_marked_without_android(): pass\n"
     )
 
-    result = run_sandbox(pytester, "e2e/test_no_android.py", "-p", "no:cacheprovider", "--platform", "ios")
+    result = run_sandbox(pytester, "test_e2e/test_no_android.py", "-p", "no:cacheprovider", "--platform", "ios")
 
     assert result.ret == pytest.ExitCode.USAGE_ERROR
     result.stderr.fnmatch_lines([f"*test_marked_without_android is marked {marker} but not android*"])
@@ -219,7 +219,7 @@ def test_level2_without_android_still_collects(pytester: pytest.Pytester, monkey
         "import pytest\n\n@pytest.mark.ios\n@pytest.mark.level2\ndef test_level2_on_ios(): pass\n"
     )
 
-    result = run_sandbox(pytester, "e2e/test_level2_ios.py", "-p", "no:cacheprovider", "--collect-only")
+    result = run_sandbox(pytester, "test_e2e/test_level2_ios.py", "-p", "no:cacheprovider", "--collect-only")
 
     assert result.ret == pytest.ExitCode.OK
 
@@ -234,7 +234,7 @@ def test_baseline_folder_name_matches_round_segment(
     rounds = pytester.path / "rounds"
     monkeypatch.setenv("STRATUM_E2E_ROUNDS_DIR", str(rounds))
     monkeypatch.setenv("STRATUM_E2E_LANE_DIR", str(pytester.path / "lanes"))
-    result = run_sandbox(pytester, "e2e", "-p", "no:cacheprovider", "--target", long_target, "-p", "no:randomly")
+    result = run_sandbox(pytester, "test_e2e", "-p", "no:cacheprovider", "--target", long_target, "-p", "no:randomly")
     result.assert_outcomes(passed=1, failed=1, errors=1)
     baseline = list(rounds.rglob(BASELINE_NAME))
     assert len(baseline) == 1

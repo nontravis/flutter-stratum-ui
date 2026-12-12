@@ -33,7 +33,7 @@ test/src/own_barrel_imports_test.dart
 test/src/elek_path_readers_listed_test.dart
 test/tools/gen_default_theme_yaml_fake_test.dart
 
-# Tests that import a package barrel on purpose (tools/own_barrel_imports_allowed.txt); they reach the whole library.
+# Tests that import a package barrel on purpose (test/src/own_barrel_imports_allowed.txt); they reach the whole library.
 test/src/animations/public_api_test.dart
 test/src/components/common/common_exports_test.dart
 test/src/components/common/text_entry_guard_test.dart

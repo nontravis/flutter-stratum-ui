@@ -48,7 +48,7 @@ def test_rounds_root_is_repo_tmp_whatever_the_cwd(tmp_path: Path, monkeypatch: p
 
 
 def test_scope_root_matches_the_two_roots() -> None:
-    assert scope_root(REPO_ROOT / "e2e" / "common" / "test_x.py") == TESTS_DIR
+    assert scope_root(REPO_ROOT / "test_e2e" / "common" / "test_x.py") == TESTS_DIR
     assert scope_root(E2E_ROOT / "integration" / "test_integration.py") == INTEGRATION_ITEM_DIR
     assert scope_root(E2E_ROOT / "unit" / "test_paths.py") is None
 
@@ -69,7 +69,7 @@ def test_scope_matches_a_path_typed_in_other_case() -> None:
     typed = Path(str(REPO_ROOT).swapcase())
     if not typed.exists() or not typed.samefile(REPO_ROOT):
         pytest.skip("this volume is case-sensitive")
-    other_case = typed / "e2e" / "common" / "test_x.py"
+    other_case = typed / "test_e2e" / "common" / "test_x.py"
     integration = typed / "tools" / "e2e" / "integration" / "test_integration.py"
     assert in_round_scope(other_case)
     assert scope_key(other_case) == "common/test_x.py"
