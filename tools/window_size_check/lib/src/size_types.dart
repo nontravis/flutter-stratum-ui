@@ -1,4 +1,3 @@
-import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 
@@ -7,18 +6,6 @@ const String _windowSizeUri =
 
 const String _widgetSizeUri =
     'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-
-/// Whether the library under analysis sits under the package's
-/// `lib/src/components/`, the only tree the window-size rules cover.
-bool isComponentCode(RuleContext context) {
-  final root = context.package?.root;
-  if (root == null) return false;
-  final components = root
-      .getFolder('lib')
-      .getFolder('src')
-      .getFolder('components');
-  return components.contains(context.definingUnit.file.path);
-}
 
 /// Whether [element] is the `WindowSize` enum, matched by its declaring
 /// library so every import path and alias resolves to it.
