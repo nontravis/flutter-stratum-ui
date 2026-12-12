@@ -66,7 +66,7 @@ final class FakeWebviewAllController extends PlatformWebViewController {
   @override
   Future<Object> runJavaScriptReturningResult(String javaScript) {
     scripts.add(javaScript);
-    return scriptAnswer?.call() ?? Future.value(scriptResult);
+    return scriptAnswer?.call() ?? Future.syncValue(scriptResult);
   }
 
   @override

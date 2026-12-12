@@ -1342,8 +1342,14 @@ void main() {
 
   group('dispatchScriptAnswer', () {
     test('passes the dispatch script answer through', () async {
-      expect(await dispatchScriptAnswer(Future<Object>.value(true)), isTrue);
-      expect(await dispatchScriptAnswer(Future<Object>.value(false)), isFalse);
+      expect(
+        await dispatchScriptAnswer(Future<Object>.syncValue(true)),
+        isTrue,
+      );
+      expect(
+        await dispatchScriptAnswer(Future<Object>.syncValue(false)),
+        isFalse,
+      );
     });
 
     test('no answer within 5 seconds counts as none', () {
