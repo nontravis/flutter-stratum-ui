@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
@@ -405,36 +406,48 @@ class _StratumTreeViewState extends State<StratumTreeView> {
       controller: _scroll,
       focusable: false,
       slivers: [
-        // The list node must be the direct parent of each row's node, so the
-        // tree wraps no row in an index node of its own.
-        SliverSemantics(
-          role: SemanticsRole.list,
-          container: true,
-          sliver: TreeSliver<String>(
-            key: ObjectKey(_controller),
-            tree: _tree,
-            controller: _controller,
-            addSemanticIndexes: false,
-            toggleAnimationStyle: _slideStyleOf(context),
-            indentation: TreeSliverIndentationType.none,
-            treeRowExtentBuilder: (node, dimensions) =>
-                _byId[node.content]?.bottomCaption == null
-                ? _plainPitch
-                : _captionedPitch,
-            treeNodeBuilder: (context, node, animationStyle) => _buildRow(
-              context,
-              node,
-              step: step,
-              metrics: metrics,
-              plainExtent: plainExtent,
-              captionedExtent: captionedExtent,
-              levelCap: levelCap,
+        // Pads by the media padding above and below, as the layout scroll
+        // views do along their axis, so the last row clears a floating bar.
+        SliverPadding(
+          padding: _rowsInset(),
+          // The list node must be the direct parent of each row's node, so
+          // the tree wraps no row in an index node of its own.
+          sliver: ScrollAxisMediaConsumed(
+            axis: Axis.vertical,
+            child: SliverSemantics(
+              role: SemanticsRole.list,
+              container: true,
+              sliver: TreeSliver<String>(
+                key: ObjectKey(_controller),
+                tree: _tree,
+                controller: _controller,
+                addSemanticIndexes: false,
+                toggleAnimationStyle: _slideStyleOf(context),
+                indentation: TreeSliverIndentationType.none,
+                treeRowExtentBuilder: (node, dimensions) =>
+                    _byId[node.content]?.bottomCaption == null
+                    ? _plainPitch
+                    : _captionedPitch,
+                treeNodeBuilder: (context, node, animationStyle) => _buildRow(
+                  context,
+                  node,
+                  step: step,
+                  metrics: metrics,
+                  plainExtent: plainExtent,
+                  captionedExtent: captionedExtent,
+                  levelCap: levelCap,
+                ),
+              ),
             ),
           ),
         ),
       ],
     );
   }
+
+  /// The media padding above and below the rows, which the scroll view pads
+  /// them by and [_scrollTo] keeps a tracked row clear of.
+  EdgeInsets _rowsInset() => scrollAxisMediaPadding(context, Axis.vertical);
 
   /// The rows on screen in tree order: a row's children follow it while its
   /// id is in [StratumTreeView.expandedIds].
@@ -566,25 +579,41 @@ class _StratumTreeViewState extends State<StratumTreeView> {
   /// Scrolls the least that brings the row [id] fully into the viewport.
   void _scrollTo(List<VisibleRow> rows, String id) {
     if (!_scroll.hasClients) return;
-    var top = 0.0;
+    final inset = _rowsInset();
+    var top = inset.top;
     for (final row in rows) {
       final extent = _byId[row.id]?.bottomCaption == null
           ? _plainPitch
           : _captionedPitch;
       if (row.id == id) {
         final position = _scroll.position;
-        final target = top < position.pixels
-            ? top
-            : top + extent > position.pixels + position.viewportDimension
-            ? top + extent - position.viewportDimension
-            : position.pixels;
         _scroll.jumpTo(
-          target.clamp(position.minScrollExtent, position.maxScrollExtent),
+          _revealOffset(
+            top,
+            top + extent,
+            inset,
+            position,
+          ).clamp(position.minScrollExtent, position.maxScrollExtent),
         );
         return;
       }
       top += extent;
     }
+  }
+
+  /// The scroll offset nearest [position]'s that shows the row from [top] to
+  /// [bottom], both counted from the start of the scrolled content, whole
+  /// between the [inset] top and bottom of the viewport.
+  static double _revealOffset(
+    double top,
+    double bottom,
+    EdgeInsets inset,
+    ScrollPosition position,
+  ) {
+    final first = top - inset.top;
+    if (first < position.pixels) return first;
+    final last = bottom + inset.bottom - position.viewportDimension;
+    return math.max(position.pixels, last);
   }
 
   /// The slide of an open or close: the theme's `normal` level, a jump

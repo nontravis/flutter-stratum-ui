@@ -1918,6 +1918,28 @@ void main() {
       expect(tester.getSize(_rowOf('Documents')).width, 600);
     });
 
+    testWidgets('the rows pad by the media padding above and below, so the '
+        "last row ends clear of a page's floating bottom", (tester) async {
+      final nodes = thousand(null).take(40).toList();
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            padding: EdgeInsets.only(top: 10, bottom: 30),
+          ),
+          child: _tree(nodes: nodes, expandedIds: const {}, height: 320),
+        ),
+      );
+      final box = tester.getRect(find.byType(StratumTreeView));
+      expect(tester.getRect(_rowOf('Node 0')).top, box.top + 10);
+
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_rowOf('Node 39')).bottom, box.bottom - 30);
+    });
+
     testWidgets('with 1,000 nodes only the rows on screen build', (
       tester,
     ) async {
@@ -3150,6 +3172,38 @@ void main() {
 
       expect(find.text('Row 39'), findsOneWidget);
       expect(ringOf(tester, 'Row 39'), FullWidgetState.focused);
+    });
+
+    testWidgets('keyboard and focus: under a top and a bottom inset each '
+        'arrow down keeps the tracked row whole between the insets', (
+      tester,
+    ) async {
+      final many = [
+        for (var i = 0; i < 40; i++)
+          StratumTreeNode(id: 'n$i', label: 'Row $i'),
+      ];
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            padding: EdgeInsets.only(top: 47, bottom: 34),
+          ),
+          child: keyed(nodeList: many, expandedIds: const {}),
+        ),
+      );
+      final tree = tester.getRect(find.byType(StratumTreeView));
+      await press(tester, LogicalKeyboardKey.tab);
+
+      for (var i = 1; i < 40; i++) {
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        final row = tester.getRect(_rowOf('Row $i'));
+        expect(row.top, greaterThanOrEqualTo(tree.top + 47), reason: 'Row $i');
+        expect(
+          row.bottom,
+          lessThanOrEqualTo(tree.bottom - 34),
+          reason: 'Row $i',
+        );
+      }
     });
 
     testWidgets('keyboard and focus: a key held with Alt, Ctrl, or Meta is '

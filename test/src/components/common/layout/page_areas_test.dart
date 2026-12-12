@@ -88,6 +88,52 @@ void main() {
       expect(notified, 2);
     });
 
+    testWidgets('a page in a nested navigator is off stage under an open '
+        'root modal route, and a page inside that route is not', (
+      tester,
+    ) async {
+      final covered = PageAreasHandle();
+      final inside = PageAreasHandle();
+      addTearDown(covered.dispose);
+      addTearDown(inside.dispose);
+      late PageAreasController areas;
+      await tester.pumpWidget(
+        PageAreasRegistry(
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) {
+                areas = PageAreasRegistry.controllerOf(context)!;
+                return Navigator(
+                  onGenerateRoute: (_) => MaterialPageRoute<void>(
+                    builder: (_) => PageAreasProbe(
+                      handle: covered,
+                      child: const SizedBox(),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      expect(covered.isCurrent, isTrue);
+      final route = PageRouteBuilder<void>(
+        opaque: false,
+        pageBuilder: (_, _, _) =>
+            PageAreasProbe(handle: inside, child: const Text('over')),
+      );
+      final root = tester.state<NavigatorState>(find.byType(Navigator).first)
+        ..push(route);
+      await tester.pumpAndSettle();
+      areas.modalOpened(route);
+      expect(covered.isCurrent, isFalse);
+      expect(inside.isCurrent, isTrue);
+      areas.modalClosed(route);
+      expect(covered.isCurrent, isTrue);
+      root.pop();
+      await tester.pumpAndSettle();
+    });
+
     for (final (name, hide) in [
       (
         'TickerMode(enabled: false)',

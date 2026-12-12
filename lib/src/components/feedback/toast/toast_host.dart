@@ -859,21 +859,21 @@ class StratumToastHostState extends State<StratumToastHost> {
     final viewPadding = MediaQuery.viewPaddingOf(context);
     if (y < 0) return EdgeInsets.only(top: -viewPadding.top);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final bar = _barHeight(
-      _currentAreasOf(context),
-      MediaQuery.sizeOf(context),
-    );
+    final bar = _barHeight(_currentNestOf(context), MediaQuery.sizeOf(context));
     return EdgeInsets.only(
       bottom: math.max(keyboard, bar) - viewPadding.bottom,
     );
   }
 
-  /// How far the higher of the page's `footer` and `bottom` tops sits
-  /// above the screen bottom; zero with neither.
-  static double _barHeight(PageAreas? areas, Size size) {
+  /// How far the highest `footer` or floating `bottom` top of the pages in
+  /// [nest] sits above the screen bottom, the `bottom`'s gap under it
+  /// included; zero with none.
+  static double _barHeight(List<PageAreas> nest, Size size) {
     var bar = 0.0;
-    for (final top in [areas?.footerTop, areas?.bottomTop].nonNulls) {
-      bar = math.max(bar, size.height - top);
+    for (final areas in nest) {
+      for (final top in [areas.footerTop, areas.bottomTop].nonNulls) {
+        bar = math.max(bar, size.height - top);
+      }
     }
     return bar;
   }
@@ -887,6 +887,11 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// placing a notice against a covered page.
   static PageAreas? _currentAreasOf(BuildContext context) =>
       PageAreasRegistry.maybeOf(context)?.current()?.value;
+
+  /// The areas of the innermost registered page on the current route and
+  /// of every page on stage it nests in, read as [_currentAreasOf] reads.
+  static List<PageAreas> _currentNestOf(BuildContext context) =>
+      PageAreasRegistry.maybeOf(context)?.currentNest() ?? const [];
 
   /// The window's `viewPadding`, read from the host's own context outside
   /// `toastification`'s list, whose `MediaQuery.removePadding` zeroes it.
@@ -959,7 +964,10 @@ final class _FloatFrame {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final below = math.max(
       math.max(viewPadding.bottom, keyboard),
-      StratumToastHostState._barHeight(areas, size),
+      StratumToastHostState._barHeight(
+        StratumToastHostState._currentNestOf(context),
+        size,
+      ),
     );
     return _FloatFrame(
       left: left,

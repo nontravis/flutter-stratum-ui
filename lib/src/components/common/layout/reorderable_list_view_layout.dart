@@ -73,8 +73,9 @@ part 'reorder/reorder_slots.dart';
 /// A pointer path without dragging, such as "Move up" and "Move down" menu
 /// entries, is the job of the components built on this layout.
 ///
-/// The box, keyboard scrolling, and Tab stop work as on [ListViewLayout];
-/// plain arrows still scroll the list or move focus.
+/// The box, its padding plus the media padding along [scrollDirection],
+/// keyboard scrolling, and Tab stop work as on [ListViewLayout]; plain
+/// arrows still scroll the list or move focus.
 ///
 /// With an [itemsController], an item the app inserts into its data grows
 /// along the main axis and fades in, and an item it removes shrinks and
@@ -278,6 +279,7 @@ class ReorderableListViewLayout extends StatelessWidget {
       semanticsLabel: semanticsLabel,
       showScrollbar: showScrollbar,
       scrollFocusStyle: scrollFocusStyle,
+      padsMediaPadding: true,
       builder: (context, controller, padding) => _ReorderableBody(
         layout: this,
         controller: controller,

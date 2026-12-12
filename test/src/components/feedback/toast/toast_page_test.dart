@@ -112,6 +112,249 @@ void main() {
     expect(tester.getRect(_fill('Bot')).bottom, closeTo(bottomTop, 1));
   });
 
+  group('a floating page bottom', () {
+    final normal = fakeTheme.animation.normal.duration!;
+
+    /// The rest top of the box holding [label], the bottom slot's content.
+    double boxTop(WidgetTester tester, String label) => tester
+        .getRect(
+          find
+              .ancestor(
+                of: find.text(label),
+                matching: find.byType(ContainerLayout),
+              )
+              .first,
+        )
+        .top;
+
+    /// A page whose `bottom` follows [bottom], with a 'go' button that shows
+    /// [message] as a solid bottom notice.
+    Widget page(ValueNotifier<Widget?> bottom, String message, {Key? key}) =>
+        ValueListenableBuilder<Widget?>(
+          valueListenable: bottom,
+          builder: (context, bottom, _) => PageLayout(
+            key: key,
+            body: _button(
+              'go',
+              (c) => c.showToast(
+                message: message,
+                placement: const StratumToastPlacement.solid(
+                  StratumToastEdge.bottom,
+                ),
+              ),
+            ),
+            bottom: bottom,
+          ),
+        );
+
+    const bar = SizedBox(height: 72, child: Text('bar'));
+
+    /// Taps 'go' and runs the notice's own entry to its end, short of its
+    /// auto-close.
+    Future<void> showNotice(WidgetTester tester) async {
+      await tester.tap(find.text('go'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    testWidgets('a bottom float notice sits above the floating bottom', (
+      tester,
+    ) async {
+      _view(tester, _tablet);
+      await tester.pumpWidget(
+        _app(
+          PageLayout(
+            body: _button(
+              'go',
+              (c) => c.showToast(
+                message: 'Up',
+                placement: const StratumToastPlacement.float(
+                  StratumToastCorner.bottomStart,
+                ),
+              ),
+            ),
+            bottom: bar,
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      final lg = tester.element(find.text('Up')).theme.space.lg;
+      expect(
+        tester.getRect(_fill('Up')).bottom,
+        closeTo(boxTop(tester, 'bar') - lg, 1),
+      );
+    });
+
+    testWidgets("a bottom solid notice's bottom meets the floating bottom's "
+        'top', (tester) async {
+      _view(tester, _tablet);
+      await tester.pumpWidget(_app(page(ValueNotifier<Widget?>(bar), 'Met')));
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(_fill('Met')).bottom,
+        closeTo(boxTop(tester, 'bar'), 1),
+      );
+    });
+
+    testWidgets('notices move above bottom once its show motion ends', (
+      tester,
+    ) async {
+      _view(tester, _tablet);
+      final bottom = ValueNotifier<Widget?>(null);
+      addTearDown(bottom.dispose);
+      await tester.pumpWidget(_app(page(bottom, 'Rise')));
+      await showNotice(tester);
+      expect(tester.getRect(_fill('Rise')).bottom, closeTo(1000, 1));
+
+      bottom.value = bar;
+      await tester.pump();
+      await tester.pump(normal ~/ 2);
+      expect(tester.getRect(_fill('Rise')).bottom, closeTo(1000, 1));
+
+      await tester.pump(normal);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester.getRect(_fill('Rise')).bottom,
+        closeTo(boxTop(tester, 'bar'), 1),
+      );
+    });
+
+    testWidgets('notices move back down once its hide motion ends', (
+      tester,
+    ) async {
+      _view(tester, _tablet);
+      final bottom = ValueNotifier<Widget?>(bar);
+      addTearDown(bottom.dispose);
+      await tester.pumpWidget(_app(page(bottom, 'Fall')));
+      await showNotice(tester);
+      final above = tester.getRect(_fill('Fall')).bottom;
+      expect(above, lessThan(1000));
+
+      bottom.value = null;
+      await tester.pump();
+      await tester.pump(normal ~/ 2);
+      expect(tester.getRect(_fill('Fall')).bottom, closeTo(above, 1));
+
+      await tester.pump(normal);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getRect(_fill('Fall')).bottom, closeTo(1000, 1));
+    });
+
+    testWidgets('a bottom height change moves the notice with no slot '
+        'rebuild', (tester) async {
+      _view(tester, _tablet);
+      final height = ValueNotifier<double>(72);
+      addTearDown(height.dispose);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        _app(
+          page(
+            ValueNotifier<Widget?>(
+              ValueListenableBuilder<double>(
+                valueListenable: height,
+                builder: (context, h, _) =>
+                    SizedBox(height: h, child: const Text('bar')),
+              ),
+            ),
+            'Tall',
+            key: key,
+          ),
+        ),
+      );
+      await showNotice(tester);
+      final before = tester.getRect(_fill('Tall')).bottom;
+      var rebuilds = 0;
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget.key == key) rebuilds++;
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      height.value = 120;
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getRect(_fill('Tall')).bottom, closeTo(before - 48, 1));
+      expect(rebuilds, 0);
+    });
+
+    testWidgets('a page built with bottom places the notice above it from '
+        'the first notice', (tester) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(_app(page(ValueNotifier<Widget?>(bar), 'First')));
+      await showNotice(tester);
+      expect(
+        tester.getRect(_fill('First')).bottom,
+        closeTo(boxTop(tester, 'bar'), 1),
+      );
+    });
+
+    testWidgets('a nested page with its own bottom places the notice above '
+        'the inner bottom', (tester) async {
+      _view(tester, _tablet);
+      await tester.pumpWidget(
+        _app(
+          PageLayout(
+            bottom: const SizedBox(height: 60, child: Text('outer bar')),
+            body: PageLayout(
+              bottom: const SizedBox(height: 40, child: Text('inner bar')),
+              body: _button(
+                'go',
+                (c) => c.showToast(
+                  message: 'Nested',
+                  placement: const StratumToastPlacement.solid(
+                    StratumToastEdge.bottom,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(_fill('Nested')).bottom,
+        closeTo(boxTop(tester, 'inner bar'), 1),
+      );
+    });
+
+    for (final slot in ['bottom', 'footer']) {
+      testWidgets('a nested page with no bottom or footer of its own places '
+          "the notice above the outer page's $slot", (tester) async {
+        _view(tester, _tablet);
+        const bar = SizedBox(height: 60, child: Text('outer bar'));
+        final inner = PageLayout(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Nested',
+              placement: const StratumToastPlacement.solid(
+                StratumToastEdge.bottom,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpWidget(
+          _app(
+            slot == 'bottom'
+                ? PageLayout(bottom: bar, body: inner)
+                : PageLayout(footer: bar, body: inner),
+          ),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(_fill('Nested')).bottom,
+          closeTo(boxTop(tester, 'outer bar'), 1),
+        );
+      });
+    }
+  });
+
   testWidgets('a solid bottom notice sits above the higher of footer and '
       'keyboard', (tester) async {
     _view(tester, _phone);

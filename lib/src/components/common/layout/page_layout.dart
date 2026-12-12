@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -148,14 +148,15 @@ class PageLayoutController extends ChangeNotifier {
 /// top and bottom insets to its children, so a body list scrolls under the home
 /// indicator with its last item able to scroll clear. Children read the media
 /// insets with the page's share removed, so a nested page pads nothing twice.
-/// While the keyboard is open and
+/// [bottom] floats over the foot of [body]'s room, which runs down to
+/// [footer], and takes no layout space. While the keyboard is open and
 /// [resizeToAvoidKeyboard] holds, the page above [footer] ends at the
 /// keyboard's top, so [bottom] rides above it, and [footer] stays docked at the
 /// bottom edge under the keyboard.
 ///
 /// Where [inlinePanes] resolves no, below [WindowSize.tablet] by default,
 /// [left] and [right] are drawers that take no space, and the one column
-/// stacks [mainTop], [top], [tab], [body], and [bottom]:
+/// stacks [mainTop], [top], [tab], and [body], [bottom] over its foot:
 /// [PageLayoutController.openLeft] and
 /// [PageLayoutController.openRight] open them, a swipe from their screen
 /// edge opens them while [edgeSwipe] holds, and a tap on the scrim, a drag
@@ -265,7 +266,8 @@ class PageLayout extends StatefulWidget {
   /// The center column's slot that takes the room the others leave.
   final Widget? body;
 
-  /// The center column's slot below [body], above the keyboard.
+  /// The center column's slot that floats over the foot of [body], above
+  /// [footer] and the keyboard, and takes no layout space.
   final Widget? bottom;
 
   /// The end-side slot, under [mainTop].
@@ -438,6 +440,19 @@ class _PageLayoutState extends State<PageLayout>
   /// that a drag takes as a fling to that side, as Flutter's `Drawer`.
   static const double _flingVelocity = 365;
 
+  /// The widest [PageLayout.bottom] gets on a medium or larger window.
+  static const double _bottomMaxWidth = 480;
+
+  /// The gap under [PageLayout.bottom] on a medium or larger window.
+  static const double _bottomGap = 16;
+
+  /// The window sizes on which [PageLayout.bottom] floats apart from the
+  /// page's edges: tablet and up.
+  static const Responsive<bool> _floatsApartOn = Responsive(
+    false,
+    tablet: true,
+  );
+
   /// The controller the page made, while the app passes none.
   PageLayoutController? _ownController;
 
@@ -545,6 +560,7 @@ class _PageLayoutState extends State<PageLayout>
       ..addListener(_onControllerChanged);
     _leftSplit.addListener(() => _onSettled(PageDrawerSide.left));
     _rightSplit.addListener(() => _onSettled(PageDrawerSide.right));
+    FocusManager.instance.addListener(_onPrimaryFocus);
   }
 
   @override
@@ -578,6 +594,7 @@ class _PageLayoutState extends State<PageLayout>
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_onPrimaryFocus);
     _binding.dispose();
     _registryDispose();
     _handle.dispose();
@@ -585,6 +602,7 @@ class _PageLayoutState extends State<PageLayout>
     _ownController?.dispose();
     _drawer.dispose();
     _drawerView.dispose();
+    _bottomRoom.dispose();
     _pageBuilds.dispose();
     _drawerFocus.dispose();
     _slotsNode.dispose();
@@ -777,6 +795,7 @@ class _PageLayoutState extends State<PageLayout>
   Widget build(BuildContext context) {
     final theme = context.theme;
     final style = _style(context);
+    _underBottom = _UnderBottom.of(context);
     final look = (insets: _insets(context), textStyle: _textStyle(context));
     final keyboard = widget.resizeToAvoidKeyboard
         ? MediaQuery.viewInsetsOf(context).bottom
@@ -789,19 +808,24 @@ class _PageLayoutState extends State<PageLayout>
         ?_snack(style, look, keyboard),
       ],
     );
-    return PageAreasProbe(
-      // Above every other widget of the page, with no render object of
-      // its own, so a nested page's probe sits below this one's and the
-      // systemStyle switch remounts no probe.
-      handle: _handle,
-      child: widget.systemStyle == null
-          ? _page(style, look, theme, page)
-          : SystemStyleScope(
-              // Outermost, so the scope's sized look annotation covers both
-              // bars' points.
-              style: widget.systemStyle!,
-              child: _page(style, look, theme, page),
-            ),
+    return _UnderBottom(
+      // Hides an outer page's bottom from every slot but the body, which
+      // provides its own.
+      active: false,
+      child: PageAreasProbe(
+        // Above every other widget of the page, with no render object of
+        // its own, so a nested page's probe sits below this one's and the
+        // systemStyle switch remounts no probe.
+        handle: _handle,
+        child: widget.systemStyle == null
+            ? _page(style, look, theme, page)
+            : SystemStyleScope(
+                // Outermost, so the scope's sized look annotation covers both
+                // bars' points.
+                style: widget.systemStyle!,
+                child: _page(style, look, theme, page),
+              ),
+      ),
     );
   }
 
@@ -1337,6 +1361,377 @@ class _PageLayoutState extends State<PageLayout>
 
   // MARK: - Layout
 
+  Widget _reportedSlot(_Slot which, Widget child) => PageAreasReporter(
+    report: (rect) {
+      switch (which) {
+        case _Slot.body:
+          _writeAreas(
+            (areas) => PageAreas(
+              body: rect,
+              footerTop: areas?.footerTop,
+              bottomTop: areas?.bottomTop,
+              left: areas?.left,
+              snack: areas?.snack,
+            ),
+          );
+        case _Slot.footer:
+          _writeAreas(
+            (areas) => PageAreas(
+              body: areas?.body,
+              footerTop: rect.top,
+              bottomTop: areas?.bottomTop,
+              left: areas?.left,
+              snack: areas?.snack,
+            ),
+          );
+        case _Slot.left:
+          _writeAreas(
+            (areas) => PageAreas(
+              body: areas?.body,
+              footerTop: areas?.footerTop,
+              bottomTop: areas?.bottomTop,
+              left: rect,
+              snack: areas?.snack,
+            ),
+          );
+        case _Slot.header:
+        case _Slot.mainTop:
+        case _Slot.top:
+        case _Slot.tab:
+        case _Slot.bottom:
+        case _Slot.right:
+        case _Slot.snack:
+          break;
+      }
+    },
+    child: child,
+  );
+
+  /// Whether [PageLayout.bottom] floats apart from the page's edges: a medium
+  /// or larger window; a compact one spans the center column.
+  bool get _bottomFloatsApart => _floatsApartOn.resolve(_windowSize);
+
+  /// The room under the bottom slot's box in its layer: nothing on a compact
+  /// window, where the box pads its content by the inset itself; else
+  /// [_bottomGap], and the bottom inset too where no footer sits under it.
+  double _bottomOuterPadding(_SlotLook look) {
+    if (!_bottomFloatsApart) return 0;
+    return _bottomGap + (widget.footer == null ? look.insets.bottom : 0);
+  }
+
+  /// [style] for a floating bottom box: [_bottomMaxWidth] wide at most, and
+  /// that wide where the room allows; a Developer's narrower width stands.
+  WidgetStyle _bottomBoxStyle(WidgetStyle? style) {
+    final box = style ?? const WidgetStyle();
+    return box.copyWith(
+      width: math.min(box.width ?? _bottomMaxWidth, _bottomMaxWidth),
+      maxWidth: math.min(box.maxWidth ?? _bottomMaxWidth, _bottomMaxWidth),
+    );
+  }
+
+  /// [PageLayout.bottom] in its slot box: as wide as the room on a compact
+  /// window, [_bottomBoxStyle] on a medium or larger one.
+  Widget _bottomSlotBox(PageLayoutStyle style, _SlotLook look) {
+    final fill = _bottomFloatsApart
+        ? _bottomBoxStyle(style.bottom)
+        : style.bottom;
+    return _slotBox(_Slot.bottom, widget.bottom!, fill, look);
+  }
+
+  /// The box [_BottomFloat] last reported, in global coordinates, at its
+  /// rest place; null while no bottom is held.
+  Rect? _bottomRect;
+
+  /// Whether [PageLayout.bottom] has come to rest shown: set once its show
+  /// ends, cleared once its hide ends.
+  bool _bottomShown = false;
+
+  /// Whether a focus lift serves the box: it rests shown and no hide has
+  /// started, since a box on its way out covers nothing worth a scroll.
+  bool get _liftsAboveBottom => _bottomShown && widget.bottom != null;
+
+  /// Keeps the box's rest rect; once the box rests shown, settles on it.
+  void _onBottomReport(Rect rect) {
+    final old = _bottomRect;
+    _bottomRect = rect;
+    // The snack measures its room beside the box at its next paint.
+    if (rect.left != old?.left || rect.width != old?.width) {
+      _snackPair.follower?.markNeedsPaint();
+    }
+    if (_bottomShown) _onBottomSettled();
+  }
+
+  /// Takes [PageLayout.bottom]'s rest: true once it is shown, false once a
+  /// hide ends, which leaves no rect.
+  void _onBottomRest(bool shown) {
+    _bottomShown = shown;
+    if (!shown) _bottomRect = null;
+    _onBottomSettled();
+  }
+
+  /// The room under the box the last build asked for.
+  double _bottomPad = 0;
+
+  /// Whether this page sits in the body of a page whose `bottom` shows, whose
+  /// end room its media then holds as a bottom inset.
+  bool _underBottom = false;
+
+  /// Whether the page pads its bottom by the media's bottom inset: its flag,
+  /// or the end room an outer page's `bottom` keeps in the body.
+  bool get _safeBottom => widget.safeArea.bottom || _underBottom;
+
+  /// The end room the body keeps under [PageLayout.bottom]: from the body
+  /// room's bottom to the box's top while the box rests shown, else 0.
+  final _bottomRoom = ValueNotifier<double>(0);
+
+  /// Settles what depends on the bottom box's place: the body's end room and
+  /// the page's `bottomTop`, which a hide leaves at 0 and null, and a shown
+  /// box with no reported rect leaves as they were.
+  void _onBottomSettled() {
+    final rect = _bottomRect;
+    if (!_bottomShown) {
+      _setBottomRoom(0);
+      _writeBottomTop();
+    } else if (rect != null) {
+      _setBottomRoom(rect.height + _bottomPad);
+      _writeBottomTop();
+    }
+  }
+
+  /// Writes the bottom area's top into the page's areas, once the tree is
+  /// unlocked, since a zero-duration motion rests during build: the rest
+  /// rect's top while the box rests shown, else null.
+  void _writeBottomTop() => _deferRegistry(() {
+    if (!mounted) return;
+    final top = _bottomShown ? _bottomRect?.top : null;
+    if (_bottomShown && top == null) return;
+    _writeAreas(
+      (areas) => PageAreas(
+        body: areas?.body,
+        footerTop: areas?.footerTop,
+        bottomTop: top,
+        left: areas?.left,
+        snack: areas?.snack,
+      ),
+    );
+  });
+
+  /// Links [PageLayout.snack] to the bottom box's rest place while a box is
+  /// held, so the snack follows each move of the box in the same frame.
+  final _snackLink = LayerLink();
+
+  /// The snack's follower and the bottom box's leader while each is
+  /// attached: the snack measures its room beside the box, and repaints once
+  /// the box moves across.
+  final _snackPair = _SnackPair();
+
+  /// Marks the body room, so [_onPrimaryFocus] tells a focus inside the body.
+  final GlobalKey _bodyKey = GlobalKey();
+
+  /// The asks the next [_runLift] serves, in order; empty while none waits.
+  final _lifts = <_LiftAsk>[];
+
+  /// Lifts a newly focused body item clear of the box, since Tab's scroll to a
+  /// focus never reaches [_RenderBodyRoom.showOnScreen].
+  void _onPrimaryFocus() {
+    if (!_liftsAboveBottom) return;
+    final node = FocusManager.instance.primaryFocus;
+    final focus = node?.context;
+    final room = _bodyKey.currentContext;
+    if (node == null || focus == null || room == null) return;
+    var inBody = false;
+    focus.visitAncestorElements((ancestor) {
+      inBody = identical(ancestor, room);
+      return !inBody;
+    });
+    final item = inBody ? focus.findRenderObject() : null;
+    if (item != null) _requestLift(_LiftAsk(item, null, node));
+  }
+
+  /// Takes a [_RenderBodyRoom.showOnScreen] on [item], [rect] in its own
+  /// coordinates.
+  void _onBodyShown(RenderObject item, Rect? rect) =>
+      _requestLift(_LiftAsk(item, rect, null));
+
+  /// Queues [ask] to run after this frame.
+  void _requestLift(_LiftAsk ask) {
+    if (!_liftsAboveBottom) return;
+    final waiting = _lifts.isNotEmpty;
+    _lifts.add(ask);
+    if (waiting) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _runLifts())
+      ..ensureVisualUpdate();
+  }
+
+  /// Counts the drags that started on a vertical scroll view of the body, so
+  /// an ask parked on a running scroll sees a finger take over meanwhile.
+  int _drags = 0;
+
+  /// Drops every waiting ask once a finger starts scrolling the body
+  /// vertically, since a focus move lifts, a user scroll does not; a sideways
+  /// drag of a nested list leaves them.
+  bool _onBodyScrollStart(ScrollStartNotification notification) {
+    if (notification.dragDetails == null) return false;
+    if (notification.metrics.axis != Axis.vertical) return false;
+    _drags++;
+    _lifts.clear();
+    return false;
+  }
+
+  /// Serves the waiting asks in order until one scrolls, then asks again for
+  /// the rest, since that scroll leaves the layout they measure stale.
+  void _runLifts() {
+    final asks = [..._lifts];
+    _lifts.clear();
+    final scrolled = asks.indexWhere(_runLift);
+    if (scrolled < 0) return;
+    asks.skip(scrolled + 1).forEach(_requestLift);
+  }
+
+  /// Lifts [ask]'s item once its scroll view rests, since a reveal that still
+  /// runs moves the item to a place this frame cannot measure; true when it
+  /// scrolled the body.
+  bool _runLift(_LiftAsk ask) {
+    final item = ask.item;
+    final room = _bodyKey.currentContext;
+    if (!mounted || !item.attached || room == null) return false;
+    final focus = ask.focus;
+    if (focus != null && focus != FocusManager.instance.primaryFocus) {
+      return false;
+    }
+    final position = _verticalPositionOf(item, room);
+    if (position == null) return false;
+    if (position.userScrollDirection != ScrollDirection.idle) return false;
+    if (position.isScrollingNotifier.value) {
+      _liftWhenResting(position, ask);
+      return false;
+    }
+    return _liftAboveBottom(item, ask.rect ?? item.paintBounds, position);
+  }
+
+  /// Asks again for [ask] once [position] stops scrolling, unless a drag of
+  /// the body started meanwhile.
+  void _liftWhenResting(ScrollPosition position, _LiftAsk ask) {
+    final scrolling = position.isScrollingNotifier;
+    final drags = _drags;
+    late final VoidCallback onRest;
+    onRest = () {
+      if (scrolling.value) return;
+      scrolling.removeListener(onRest);
+      if (mounted && drags == _drags) _requestLift(ask);
+    };
+    scrolling.addListener(onRest);
+  }
+
+  /// The position of the innermost vertical scroll view in the body room that
+  /// holds [item]; null with none, or when a nested page that shows its own
+  /// `bottom` holds it, since that page lifts it above its bar, which sits
+  /// above this one.
+  ScrollPosition? _verticalPositionOf(RenderObject item, BuildContext room) {
+    final finder = _ItemScrollFinder(item);
+    room.visitChildElements(finder.visit);
+    return finder.nested ? null : finder.found;
+  }
+
+  /// Whether this page lifts [item] itself: it lifts above its `bottom` and
+  /// a vertical scroll view in its body holds the item.
+  bool _liftsItem(RenderObject item) {
+    final room = _bodyKey.currentContext;
+    return _liftsAboveBottom &&
+        room != null &&
+        _verticalPositionOf(item, room) != null;
+  }
+
+  /// Scrolls [position] by the part of [rect], in [item]'s coordinates, the
+  /// box covers, so the whole item shows above it: to a smaller offset in a
+  /// reversed view, where a larger one moves the content down; true when it
+  /// scrolled.
+  bool _liftAboveBottom(RenderObject item, Rect rect, ScrollPosition position) {
+    final view = position.context.notificationContext?.findRenderObject();
+    if (view is! RenderBox) return false;
+    final overlap = _coveredPart(item, rect, view);
+    if (overlap <= 0) return false;
+    final reversed = axisDirectionIsReversed(position.axisDirection);
+    final target = (position.pixels + (reversed ? -overlap : overlap)).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (target == position.pixels) return false;
+    _scrollTo(position, target);
+    return true;
+  }
+
+  /// How far the shown box covers [rect], in [item]'s coordinates, from its
+  /// bottom up, measured in [view]'s coordinates, whose unit a scroll pixel
+  /// keeps under a scaled ancestor; 0 or less when it covers none.
+  double _coveredPart(RenderObject item, Rect rect, RenderBox view) {
+    final bar = _bottomRect;
+    if (!_liftsAboveBottom || bar == null) return 0;
+    final itemRect = MatrixUtils.transformRect(item.getTransformTo(view), rect);
+    // The reported rect keeps the box's own size at its global origin.
+    final barRect = view.globalToLocal(bar.topLeft) & bar.size;
+    if (itemRect.right <= barRect.left || itemRect.left >= barRect.right) {
+      return 0;
+    }
+    return itemRect.bottom - barRect.top;
+  }
+
+  /// Moves [position] to [target] over the theme's `fast` level; jumps under
+  /// reduced motion or with no duration.
+  void _scrollTo(ScrollPosition position, double target) {
+    final motion = context.theme.animation.fast;
+    final duration = motion.duration ?? Duration.zero;
+    if (context.reducesMotion || duration == Duration.zero) {
+      position.jumpTo(target);
+      return;
+    }
+    unawaited(
+      position.animateTo(
+        target,
+        duration: duration,
+        curve: motion.curve ?? Curves.easeInOutSine,
+      ),
+    );
+  }
+
+  /// Sets the end room, after this frame's build and layout when called
+  /// from inside them, since a zero-duration motion rests during build.
+  void _setBottomRoom(double room) {
+    if (_bottomRoom.value == room) return;
+    if (SchedulerBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      _bottomRoom.value = room;
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onBottomSettled();
+    });
+  }
+
+  /// The layer over the body room that holds [PageLayout.bottom]: its slot
+  /// box inside a [_BottomFloat], as tall as its content, so the empty area
+  /// above it passes hits to the body. On a medium or larger window the box
+  /// is centered, [_bottomOuterPadding] above what sits under it.
+  Widget _bottomLayer(PageLayoutStyle style, _SlotLook look) {
+    final pad = _bottomOuterPadding(look);
+    if (pad != _bottomPad) {
+      _bottomPad = pad;
+      _onBottomSettled();
+    }
+    return _BottomFloat(
+      link: _snackLink,
+      pair: _snackPair,
+      report: _onBottomReport,
+      onRest: _onBottomRest,
+      room: _bottomPad,
+      crossAxisAlignment: _bottomFloatsApart
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.stretch,
+      child: widget.bottom == null ? null : _bottomSlotBox(style, look),
+    );
+  }
+
   /// The slots in the page geometry, a null slot and a drawer side left out,
   /// above a footer room at least [keyboard] tall: the page above the footer
   /// then ends at the keyboard's top while the footer stays docked at the
@@ -1345,73 +1740,25 @@ class _PageLayoutState extends State<PageLayout>
     final page = widget;
     Widget? slot(_Slot which, Widget? child, WidgetStyle? fill) =>
         child == null ? null : _slotBox(which, child, fill, look);
-    Widget reported(_Slot which, Widget child) => PageAreasReporter(
-      report: (rect) {
-        switch (which) {
-          case _Slot.body:
-            _writeAreas(
-              (areas) => PageAreas(
-                body: rect,
-                footerTop: areas?.footerTop,
-                bottomTop: areas?.bottomTop,
-                left: areas?.left,
-                snack: areas?.snack,
-              ),
-            );
-          case _Slot.footer:
-            _writeAreas(
-              (areas) => PageAreas(
-                body: areas?.body,
-                footerTop: rect.top,
-                bottomTop: areas?.bottomTop,
-                left: areas?.left,
-                snack: areas?.snack,
-              ),
-            );
-          case _Slot.bottom:
-            _writeAreas(
-              (areas) => PageAreas(
-                body: areas?.body,
-                footerTop: areas?.footerTop,
-                bottomTop: rect.top,
-                left: areas?.left,
-                snack: areas?.snack,
-              ),
-            );
-          case _Slot.left:
-            _writeAreas(
-              (areas) => PageAreas(
-                body: areas?.body,
-                footerTop: areas?.footerTop,
-                bottomTop: areas?.bottomTop,
-                left: rect,
-                snack: areas?.snack,
-              ),
-            );
-          case _Slot.header:
-          case _Slot.mainTop:
-          case _Slot.top:
-          case _Slot.tab:
-          case _Slot.right:
-          case _Slot.snack:
-            break;
-        }
-      },
-      child: child,
-    );
     final body = slot(_Slot.body, page.body, style.body);
-    final bottom = slot(_Slot.bottom, page.bottom, style.bottom);
     final center = ColumnLayout(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ?slot(_Slot.top, page.top, style.top),
         ?slot(_Slot.tab, page.tab, style.tab),
         Expanded(
-          child: body == null
-              ? const SizedBox.shrink()
-              : reported(_Slot.body, body),
+          child: StackLayout(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              if (body == null)
+                const SizedBox.shrink()
+              else
+                _reportedSlot(_Slot.body, body),
+              _bottomLayer(style, look),
+            ],
+          ),
         ),
-        ?((bottom == null) ? null : reported(_Slot.bottom, bottom)),
       ],
     );
     final left = slot(_Slot.left, _inlineLeft, style.left);
@@ -1440,7 +1787,7 @@ class _PageLayoutState extends State<PageLayout>
             PageDrawerSide.left,
             look: look,
             column: main,
-            pane: left == null ? null : reported(_Slot.left, left),
+            pane: left == null ? null : _reportedSlot(_Slot.left, left),
             order: _Slot.left,
           ),
         ),
@@ -1450,7 +1797,7 @@ class _PageLayoutState extends State<PageLayout>
           mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ?((footer == null) ? null : reported(_Slot.footer, footer)),
+            ?((footer == null) ? null : _reportedSlot(_Slot.footer, footer)),
           ],
         ),
       ],
@@ -1646,9 +1993,13 @@ class _PageLayoutState extends State<PageLayout>
       ..rightWidth = _decodeWidth(stored[_rightWidthName]) ?? _appDefaultRight;
   }
 
-  /// [PageLayout.snack] at the bottom center, above the bottom inset and
-  /// the keyboard the page makes room for and within the side insets;
-  /// null when there is none.
+  /// [PageLayout.snack] at the bottom center above the bottom inset and the
+  /// keyboard the page makes room for, within the side insets; null when
+  /// there is none. While `bottom` holds a box the snack follows the box's
+  /// rest place instead, centered directly above it and moved across only as
+  /// far as keeps it inside the side insets, through a compositing follower,
+  /// so a keyboard, height, or window change moves both in the same frame
+  /// with no build.
   Widget? _snack(PageLayoutStyle style, _SlotLook look, double keyboard) {
     final snack = widget.snack;
     if (snack == null) return null;
@@ -1662,7 +2013,11 @@ class _PageLayoutState extends State<PageLayout>
           bottom: math.max(insets.bottom, keyboard),
         ),
       ),
-      child: _slotBox(_Slot.snack, snack, style.snack, look),
+      child: _SnackFollower(
+        link: _snackLink,
+        pair: _snackPair,
+        child: _slotBox(_Slot.snack, snack, style.snack, look),
+      ),
     );
   }
 
@@ -1693,14 +2048,16 @@ class _PageLayoutState extends State<PageLayout>
   }
 
   /// The system insets the page pads by on each side from the start, 0 on
-  /// a side whose [PageLayout.safeArea] flag is false.
+  /// a side whose [PageLayout.safeArea] flag is false. A page in another
+  /// page's body under a shown `bottom` pads its bottom whatever its flag,
+  /// by the end room the body's media holds.
   EdgeInsetsDirectional _insets(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final safe = widget.safeArea;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return EdgeInsetsDirectional.only(
       top: safe.top ? padding.top : 0,
-      bottom: safe.bottom ? padding.bottom : 0,
+      bottom: _safeBottom ? padding.bottom : 0,
       start: safe.left ? (rtl ? padding.right : padding.left) : 0,
       end: safe.right ? (rtl ? padding.left : padding.right) : 0,
     );
@@ -1730,14 +2087,16 @@ class _PageLayoutState extends State<PageLayout>
       ),
       _Slot.body => (
         top: openTop && page.top == null && page.tab == null,
-        bottom: noFooter && page.bottom == null,
+        bottom: noFooter,
         start: noLeft,
         end: noRight,
       ),
-      // The body's room sits above bottom even when body is null.
+      // Floats over the body room, so it is never built in a pane or drawer;
+      // a medium or larger window floats it clear of the bottom edge, and the
+      // room under it holds the bottom inset.
       _Slot.bottom => (
         top: false,
-        bottom: noFooter,
+        bottom: noFooter && !_bottomFloatsApart,
         start: noLeft,
         end: noRight,
       ),
@@ -1775,25 +2134,36 @@ class _PageLayoutState extends State<PageLayout>
       end: touched.end ? pad.end : 0,
     );
     final box = fill ?? const WidgetStyle();
+    final media = _SlotMedia(
+      endRoom: isBody ? _bottomRoom : null,
+      keep: (
+        top: touched.top && (isBody || !safe.top),
+        bottom: touched.bottom && (isBody || !_safeBottom),
+        start: touched.start && !safe.left,
+        end: touched.end && !safe.right,
+      ),
+      removeKeyboard: widget.resizeToAvoidKeyboard,
+      child: Material(
+        type: MaterialType.transparency,
+        textStyle: look.textStyle,
+        child: child,
+      ),
+    );
     final slots = ContainerLayout(
       repaintBoundary: true,
       style: box.copyWith(
         padding: (box.padding ?? EdgeInsets.zero).add(padding),
       ),
-      child: _SlotMedia(
-        keep: (
-          top: touched.top && (isBody || !safe.top),
-          bottom: touched.bottom && (isBody || !safe.bottom),
-          start: touched.start && !safe.left,
-          end: touched.end && !safe.right,
-        ),
-        removeKeyboard: widget.resizeToAvoidKeyboard,
-        child: Material(
-          type: MaterialType.transparency,
-          textStyle: look.textStyle,
-          child: child,
-        ),
-      ),
+      child: isBody
+          ? NotificationListener<ScrollStartNotification>(
+              onNotification: _onBodyScrollStart,
+              child: _BodyRoom(
+                key: _bodyKey,
+                onShown: _onBodyShown,
+                child: media,
+              ),
+            )
+          : media,
     );
     return FocusTraversalOrder(
       order: NumericFocusOrder(slot.index + 1),
@@ -1803,6 +2173,88 @@ class _PageLayoutState extends State<PageLayout>
       // nothing.
       child: SystemBarFill(color: solidFillColor(box), child: slots),
     );
+  }
+}
+
+/// A body item to lift clear of the box: its [rect] in its own coordinates,
+/// or null for its whole paint bounds, and the [focus] that asked, which must
+/// still hold the primary focus, or null for a reveal.
+class _LiftAsk {
+  const new(this.item, this.rect, this.focus);
+
+  final RenderObject item;
+  final Rect? rect;
+  final FocusNode? focus;
+}
+
+/// Walks the elements whose render objects hold an item, so it reads no
+/// sibling subtree, and notes the innermost vertical scroll view among them
+/// and whether a nested page that shows a `bottom` lifts the item itself.
+class _ItemScrollFinder {
+  new(this._item) {
+    for (RenderObject? up = _item; up != null; up = up.parent) {
+      _chain.add(up);
+    }
+  }
+
+  final RenderObject _item;
+  final _chain = <RenderObject>{};
+
+  ScrollPosition? found;
+  bool nested = false;
+
+  /// Whether [element] holds the item.
+  bool visit(Element element) {
+    final render = element is RenderObjectElement ? element.renderObject : null;
+    if (render != null && !_chain.contains(render)) return false;
+    var holds = render != null;
+    element.visitChildren((child) => holds = visit(child) || holds);
+    final state = element is StatefulElement ? element.state : null;
+    if (!holds) return false;
+    nested |= state is _PageLayoutState && state._liftsItem(_item);
+    if (found == null && state is ScrollableState) {
+      final position = state.position;
+      if (position.axis == Axis.vertical) found = position;
+    }
+    return true;
+  }
+}
+
+/// Hears a screen reader's `showOnScreen` on a descendant of the body room,
+/// which the viewport inside has already served, and reports it to [onShown].
+class _BodyRoom extends SingleChildRenderObjectWidget {
+  const new({super.key, required this.onShown, required super.child});
+
+  final void Function(RenderObject descendant, Rect? rect) onShown;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBodyRoom(onShown);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBodyRoom renderObject) =>
+      renderObject.onShown = onShown;
+}
+
+class _RenderBodyRoom extends RenderProxyBox {
+  new(this.onShown);
+
+  void Function(RenderObject descendant, Rect? rect) onShown;
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {
+    super.showOnScreen(
+      descendant: descendant,
+      rect: rect,
+      duration: duration,
+      curve: curve,
+    );
+    if (descendant != null && descendant != this) onShown(descendant, rect);
   }
 }
 
@@ -1851,35 +2303,357 @@ class _DrawerReader extends StatelessWidget {
   );
 }
 
+/// Marks the body of a [PageLayout] whose `bottom` shows: a page nested in it
+/// reads the body's end room from its media, as a bottom inset.
+class _UnderBottom extends InheritedWidget {
+  const new({required this.active, required super.child});
+
+  final bool active;
+
+  /// Whether the nearest page body above [context] keeps an end room.
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_UnderBottom>()?.active ??
+      false;
+
+  @override
+  bool updateShouldNotify(_UnderBottom oldWidget) => active != oldWidget.active;
+}
+
 /// [child] under its context's media data with the padding of every side
 /// removed but the sides [keep] names, from the start, and with the keyboard's
 /// bottom view inset removed under [removeKeyboard], so a nested page pads and
 /// shrinks nothing twice.
+///
+/// With an [endRoom], the bottom padding is at least that room, which a
+/// scroll view in [child] pads by, and [child]'s nested pages read it as
+/// their own bottom inset; only [child] below the listener builds when it
+/// changes.
 class _SlotMedia extends StatelessWidget {
   const new({
     required this.keep,
     required this.removeKeyboard,
     required this.child,
+    this.endRoom,
   });
 
   final _Edges keep;
   final bool removeKeyboard;
+  final ValueListenable<double>? endRoom;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    return MediaQuery(
-      data: MediaQuery.of(context)
-          .removePadding(
-            removeLeft: !(rtl ? keep.end : keep.start),
-            removeTop: !keep.top,
-            removeRight: !(rtl ? keep.start : keep.end),
-            removeBottom: !keep.bottom,
-          )
-          .removeViewInsets(removeBottom: removeKeyboard),
-      child: child,
+    final data = MediaQuery.of(context)
+        .removePadding(
+          removeLeft: !(rtl ? keep.end : keep.start),
+          removeTop: !keep.top,
+          removeRight: !(rtl ? keep.start : keep.end),
+          removeBottom: !keep.bottom,
+        )
+        .removeViewInsets(removeBottom: removeKeyboard);
+    final room = endRoom;
+    if (room == null) return MediaQuery(data: data, child: child);
+    return _withEndRoom(room, data);
+  }
+
+  /// [child] under [data] with its bottom padding raised to [room]'s value.
+  Widget _withEndRoom(ValueListenable<double> room, MediaQueryData data) =>
+      ValueListenableBuilder<double>(
+        valueListenable: room,
+        child: child,
+        builder: (context, end, child) => _UnderBottom(
+          active: end > 0,
+          child: MediaQuery(
+            data: data.copyWith(
+              padding: data.padding.copyWith(
+                bottom: math.max(data.padding.bottom, end),
+              ),
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      );
+}
+
+/// [PageLayout.bottom]'s box with its show and hide motion: it slides up from
+/// its own height as it fades in, and down as it fades out, then leaves the
+/// tree; under reduced motion it only fades.
+///
+/// The slide is a paint transform inside the reporter, so the reported rect
+/// and the room the page keeps never animate. A child present at the first
+/// build rests at once. [onRest] gets true when a show ends, and once after
+/// the first frame for a child present at first build; it gets false when a
+/// hide ends. While hiding, the last child stays built but takes no focus,
+/// semantics, or pointer.
+class _BottomFloat extends StatefulWidget {
+  const new({
+    required this.child,
+    required this.link,
+    required this.pair,
+    required this.report,
+    required this.onRest,
+    required this.room,
+    required this.crossAxisAlignment,
+  });
+
+  /// The box to show, null to hide it.
+  final Widget? child;
+
+  /// Leads the snack to the box's rest place while a box is held.
+  final LayerLink link;
+
+  /// Holds the leader, so the snack finds the box it follows.
+  final _SnackPair pair;
+
+  /// Receives the box's rest rect, measured outside the slide.
+  final ValueChanged<Rect> report;
+
+  final ValueChanged<bool> onRest;
+
+  /// The room under the box, which holds still while the box slides.
+  final double room;
+
+  /// How the layer places the box across.
+  final CrossAxisAlignment crossAxisAlignment;
+
+  @override
+  State<_BottomFloat> createState() => _BottomFloatState();
+}
+
+class _BottomFloatState extends State<_BottomFloat>
+    with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController(
+    vsync: this,
+    value: widget.child == null ? 0 : 1,
+  )..addStatusListener(_onStatus);
+  late final _eased = CurvedAnimation(
+    parent: _motion,
+    curve: Curves.easeInOutSine,
+  );
+
+  late final Animation<Offset> _rise = _eased.drive(
+    Tween(begin: const Offset(0, 1), end: Offset.zero),
+  );
+
+  static const Animation<Offset> _still = AlwaysStoppedAnimation(Offset.zero);
+
+  /// The child on screen: the last one while a hide runs.
+  Widget? _held;
+
+  @override
+  void initState() {
+    super.initState();
+    _held = widget.child;
+    if (_held != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.child != null) widget.onRest(true);
+      });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final motion = context.theme.animation.normal;
+    final duration = motion.duration ?? Duration.zero;
+    _motion
+      ..duration = duration
+      ..reverseDuration = motion.reverseDuration ?? duration;
+    _eased.curve = motion.curve ?? Curves.easeInOutSine;
+  }
+
+  @override
+  void didUpdateWidget(_BottomFloat oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final child = widget.child;
+    if (child != null) _held = child;
+    if (child != null && oldWidget.child == null) _motion.forward();
+    if (child == null && oldWidget.child != null) _motion.reverse();
+  }
+
+  @override
+  void dispose() {
+    _eased.dispose();
+    _motion.dispose();
+    super.dispose();
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status.isCompleted) widget.onRest(true);
+    if (status.isDismissed && widget.child == null) {
+      setState(() => _held = null);
+      widget.onRest(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final held = _held;
+    if (held == null) return const SizedBox.shrink();
+    return ColumnLayout(
+      mainAxisAlignment: MainAxisAlignment.end,
+      crossAxisAlignment: widget.crossAxisAlignment,
+      children: [
+        PageAreasReporter(
+          report: widget.report,
+          child: _SnackLeader(
+            pair: widget.pair,
+            link: widget.link,
+            child: _slid(held),
+          ),
+        ),
+        if (widget.room > 0) SizedBox(height: widget.room),
+      ],
     );
+  }
+
+  /// [held] faded and slid by the motion, and shut to focus, semantics, and
+  /// pointer while it hides; under reduced motion it does not move.
+  Widget _slid(Widget held) {
+    final hiding = widget.child == null;
+    return ExcludeFocus(
+      excluding: hiding,
+      child: ExcludeSemantics(
+        excluding: hiding,
+        child: IgnorePointer(
+          ignoring: hiding,
+          child: FadeTransition(
+            opacity: _eased,
+            child: SlideTransition(
+              position: context.reducesMotion ? _still : _rise,
+              child: held,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The render objects of a page's snack follower and bottom box leader,
+/// each held only while attached, so a paint reads no element.
+class _SnackPair {
+  RenderBox? leader;
+  RenderBox? follower;
+}
+
+/// The bottom box's [CompositedTransformTarget], held in [pair] while
+/// attached.
+class _SnackLeader extends CompositedTransformTarget {
+  const new({required this.pair, required super.link, required super.child});
+
+  final _SnackPair pair;
+
+  @override
+  RenderLeaderLayer createRenderObject(BuildContext context) =>
+      _RenderSnackLeader(pair, link: link);
+}
+
+class _RenderSnackLeader extends RenderLeaderLayer {
+  new(this.pair, {required super.link});
+
+  final _SnackPair pair;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    pair.leader = this;
+  }
+
+  @override
+  void detach() {
+    if (identical(pair.leader, this)) pair.leader = null;
+    super.detach();
+  }
+}
+
+/// [PageLayout.snack]'s follower: while [link] has a leader, centered
+/// directly above it and moved across only as far as keeps it inside its
+/// parent, the page inside its side insets; unlinked, at its own place.
+class _SnackFollower extends CompositedTransformFollower {
+  const new({required super.link, required this.pair, required super.child})
+    : super(
+        targetAnchor: Alignment.topCenter,
+        followerAnchor: Alignment.bottomCenter,
+      );
+
+  final _SnackPair pair;
+
+  @override
+  RenderFollowerLayer createRenderObject(BuildContext context) =>
+      _RenderSnackFollower(pair, link: link);
+}
+
+class _RenderSnackFollower extends RenderFollowerLayer {
+  new(this.pair, {required super.link})
+    : super(
+        leaderAnchor: Alignment.topCenter,
+        followerAnchor: Alignment.bottomCenter,
+      );
+
+  final _SnackPair pair;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    pair.follower = this;
+  }
+
+  @override
+  void detach() {
+    if (identical(pair.follower, this)) pair.follower = null;
+    super.detach();
+  }
+
+  /// Paints as [RenderFollowerLayer] does, its linked place moved across by
+  /// [_shiftInside], read now, after this frame's layout.
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final leaderSize = link.leaderSize;
+    final linked = leaderSize == null
+        ? this.offset
+        : leaderAnchor.alongSize(leaderSize) -
+              followerAnchor.alongSize(size) +
+              this.offset +
+              Offset(_shiftInside(leaderSize), 0);
+    final follower = (layer ??= FollowerLayer(link: link))
+      ..link = link
+      ..showWhenUnlinked = showWhenUnlinked
+      ..linkedOffset = linked
+      ..unlinkedOffset = offset;
+    context.pushLayer(
+      follower,
+      _paintChild,
+      Offset.zero,
+      // The follower ends up wherever the leader is, so it culls nothing.
+      childPaintBounds: Rect.largest,
+    );
+  }
+
+  /// Paints the child alone, as [RenderProxyBox] does; the inherited paint
+  /// would push a second follower layer.
+  void _paintChild(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child != null) context.paintChild(child, offset);
+  }
+
+  /// How far across the linked child moves to stay inside the parent; 0
+  /// when it fits, or while no leader is attached.
+  double _shiftInside(Size leaderSize) {
+    final box = pair.leader;
+    final room = parent;
+    if (box == null || !box.hasSize || room is! RenderBox) return 0;
+    final origin = MatrixUtils.transformPoint(
+      box.getTransformTo(room),
+      Offset.zero,
+    );
+    final left =
+        origin.dx +
+        leaderAnchor.alongSize(leaderSize).dx -
+        followerAnchor.alongSize(size).dx;
+    final last = math.max(0.0, room.size.width - size.width);
+    return left.clamp(0.0, last) - left;
   }
 }
 

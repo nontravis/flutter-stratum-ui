@@ -13,7 +13,8 @@ import '../kit/preset.dart';
 import '../kit/slot_preset.dart';
 
 /// One field per `PageLayout` constructor param, the `argsType` of its
-/// stories; each slot param is a [SlotPreset].
+/// stories; each slot param is a [SlotPreset], except `bottom`, which offers
+/// fixed [Preset]s so every place of the floating slot can be tried.
 class PageLayoutKnobs {
   const PageLayoutKnobs({
     this.header = SlotPreset.slot,
@@ -22,7 +23,7 @@ class PageLayoutKnobs {
     this.top = SlotPreset.slot,
     this.tab = SlotPreset.slot,
     this.body = SlotPreset.slot,
-    this.bottom = SlotPreset.slot,
+    required this.bottom,
     this.right = SlotPreset.slot,
     this.footer = SlotPreset.slot,
     this.snack = SlotPreset.slot,
@@ -54,7 +55,7 @@ class PageLayoutKnobs {
   final SlotPreset top;
   final SlotPreset tab;
   final SlotPreset body;
-  final SlotPreset bottom;
+  final Preset<Widget> bottom;
   final SlotPreset right;
   final SlotPreset footer;
   final SlotPreset snack;

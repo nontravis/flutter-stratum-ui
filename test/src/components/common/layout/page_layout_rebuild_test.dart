@@ -47,6 +47,8 @@ Widget _page({
   Widget? right,
   required Widget body,
   Widget? footer,
+  Widget? bottom,
+  Widget? snack,
   PageLayoutController? controller,
   bool loading = false,
   bool keyboard = false,
@@ -58,6 +60,8 @@ Widget _page({
     right: right,
     body: body,
     footer: footer,
+    bottom: bottom,
+    snack: snack,
     controller: controller,
     loading: loading,
   );
@@ -363,6 +367,63 @@ void main() {
       // The app's own choice of scope: both slots it rebuilds build
       // again, since it passed a new widget for each.
       expect(counts, {'header': 1, 'body': 1});
+    });
+
+    testWidgets(
+      "changing bottom's height builds no slot the app passed again",
+      (tester) async {
+        _view(tester, const Size(390, 844));
+        final counts = <String, int>{};
+        final header = _Counter('header', counts);
+        final body = _Counter('body', counts);
+        final footer = _Counter('footer', counts);
+        Widget page(double height) => _page(
+          header: header,
+          body: body,
+          footer: footer,
+          bottom: SizedBox(height: height),
+        );
+        await tester.pumpWidget(page(72));
+        await tester.pumpAndSettle();
+        counts.clear();
+        await tester.pumpWidget(page(120));
+        await tester.pumpAndSettle();
+        expect(counts, isEmpty);
+      },
+    );
+
+    testWidgets('the snack slot the app passed is not built again when '
+        'bottom shows and hides', (tester) async {
+      _view(tester, const Size(390, 844));
+      const snack = SizedBox(key: Key('snack'), width: 100, height: 48);
+      Widget page({Widget? bottom}) =>
+          _page(body: const Text('body'), snack: snack, bottom: bottom);
+      Material slotBox() => tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.byKey(const Key('snack')),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      double snackBottom() =>
+          tester.getRect(find.byKey(const Key('snack'))).bottom;
+
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      final resting = snackBottom();
+
+      await tester.pumpWidget(page(bottom: const SizedBox(height: 72)));
+      final beforeShow = slotBox();
+      await tester.pumpAndSettle();
+      expect(snackBottom(), lessThan(resting));
+      expect(identical(slotBox(), beforeShow), isTrue);
+
+      await tester.pumpWidget(page());
+      final beforeHide = slotBox();
+      await tester.pumpAndSettle();
+      expect(snackBottom(), resting);
+      expect(identical(slotBox(), beforeHide), isTrue);
     });
   });
 }

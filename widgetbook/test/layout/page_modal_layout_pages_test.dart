@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -176,6 +177,7 @@ final _pages = <_Page>[
       'Food delivery - checkout with the pay bar': 'รวมทั้งหมด ฿140',
       'Chat - conversation with the message composer': 'ออเดอร์พร้อมรับแล้วค่ะ',
       'Banking - home with bottom navigation': 'ยอดเงินคงเหลือ ฿48,250',
+      'Shopping - order list with a floating checkout bar': 'คำสั่งซื้อของฉัน',
     },
   ),
   _Page(
@@ -227,6 +229,10 @@ Iterable<T> _layoutsAbove<T extends Widget>(WidgetTester tester) =>
 
 /// The slot placeholder named [name], hidden ones included.
 Finder _slot(String name) => find.text('❖ $name', skipOffstage: false);
+
+/// The slot box named [name].
+Finder _slotBox(String name) =>
+    find.ancestor(of: _slot(name), matching: find.byType(StratumSlot));
 
 /// Every slot placeholder painted on screen.
 Finder get _anySlot => find.textContaining('❖', skipOffstage: false);
@@ -387,6 +393,76 @@ void main() {
 
       expect(find.text('กดตัวกระตุ้นเพื่ออ่านเฟรมแรก'), findsNothing);
       expect(find.text('❖ left').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the floating checkout Example scene shows a notice from '
+        'its button', (tester) async {
+      await pageLayout.openExample(
+        tester,
+        'Shopping - order list with a floating checkout bar',
+      );
+
+      await tester.tap(find.text('แจ้งเตือนสถานะการจัดส่ง'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('พัสดุของคุณออกจากคลังแล้ว'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('the floating checkout Example scene scrolls its last order '
+        'row clear of the checkout bar', (tester) async {
+      await pageLayout.openExample(
+        tester,
+        'Shopping - order list with a floating checkout bar',
+      );
+      final lastRow = find.text('รายการสั่งซื้อ 12');
+      final body = find.ancestor(
+        of: lastRow,
+        matching: find.byType(Scrollable),
+      );
+      final position = tester.state<ScrollableState>(body.first).position;
+
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(lastRow).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.byType(StratumBottomActions)).top,
+        ),
+      );
+    });
+
+    testWidgets('PageLayout Playground floats bottom over the body', (
+      tester,
+    ) async {
+      await pageLayout.open(tester, pageLayout.playground);
+
+      final body = tester.getRect(_slotBox('body'));
+      final bottom = tester.getRect(_slotBox('bottom'));
+      expect(
+        tester.widget<StratumSlot>(_slotBox('bottom')).height,
+        120,
+        reason: 'the default block is 120 px tall',
+      );
+      expect(bottom.top, lessThan(body.bottom), reason: 'it overlaps the body');
+      expect(body.bottom, greaterThanOrEqualTo(bottom.bottom));
+
+      await pickKnob(tester, 'bottom', 'None');
+      expect(_slot('bottom'), findsNothing);
+      expect(_slot('body'), findsOneWidget);
+
+      await pickKnob(tester, 'bottom', 'Pill');
+      expect(_slot('bottom'), findsNothing);
+      expect(find.text('Back to top'), findsOneWidget);
+
+      await pickKnob(tester, 'bottom', 'Bottom actions');
+      expect(find.byType(StratumBottomActions), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

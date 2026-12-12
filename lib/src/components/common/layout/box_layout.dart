@@ -86,9 +86,11 @@ abstract class BoxLayout extends StatelessWidget {
 
   /// Scrolls the padding and content inside the box along
   /// [Scroll.direction], else [scrollDirection], while fill, border,
-  /// radius, and shadow stay in place. Null does not scroll. On web and
-  /// desktop a scrolling box is a Tab stop whose arrows, Page Up, Page
-  /// Down, Home, and End scroll it.
+  /// radius, and shadow stay in place; the media padding on both ends of
+  /// that axis pads the scrolled content outside the style's padding, as a
+  /// [ListView] with no padding of its own does. Null does not scroll. On
+  /// web and desktop a scrolling box is a Tab stop whose arrows, Page Up,
+  /// Page Down, Home, and End scroll it.
   final Scroll? scroll;
 
   @nonVirtual
@@ -280,9 +282,12 @@ abstract class BoxLayout extends StatelessWidget {
 
 /// The [SingleChildScrollView] of a scrolling box layout.
 ///
-/// With [Scroll.fillViewport], content shorter than a finite
-/// viewport stretches to it through a [LayoutBuilder]; in a parent that is
-/// unbounded along [axis] the content keeps its own size.
+/// The content pads both ends of [axis] by the media padding there, outside
+/// the box's own padding, and its children read none of that padding, as a
+/// [BoxScrollView] with no padding of its own does. With
+/// [Scroll.fillViewport], content shorter than a finite viewport stretches
+/// to it through a [LayoutBuilder]; in a parent that is unbounded along
+/// [axis] the content keeps its own size.
 class _BoxScrollView extends StatelessWidget {
   const new({
     required this.scroll,
@@ -315,7 +320,14 @@ class _BoxScrollView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!scroll.fillViewport) return _view(context, child);
+    final content = ScrollAxisMediaConsumed(
+      axis: axis,
+      child: Padding(
+        padding: scrollAxisMediaPadding(context, axis),
+        child: child,
+      ),
+    );
+    if (!scroll.fillViewport) return _view(context, content);
     return LayoutBuilder(
       builder: (context, constraints) {
         final extent = axis == Axis.vertical
@@ -328,7 +340,7 @@ class _BoxScrollView extends StatelessWidget {
             constraints: axis == Axis.vertical
                 ? BoxConstraints(minHeight: min)
                 : BoxConstraints(minWidth: min),
-            child: child,
+            child: content,
           ),
         );
       },

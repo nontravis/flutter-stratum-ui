@@ -25,7 +25,9 @@ final ListViewLayoutComponent =
 
 The box (fill, border, radius, and shadow) stays in place while the
 items scroll. `style.padding` becomes the list padding, so it scrolls
-with the items. Scroll behavior and physics come from
+with the items; the media padding on both ends of [scrollDirection] adds
+to it, as a [ListView] with no padding of its own pads by it, and the
+items read none of it. Scroll behavior and physics come from
 [resolveScrollBehavior]; [physics] applies on top of them. A [focusable]
 list, by default one on web or on macOS, Windows, or Linux, is a Tab
 stop whose arrows, Page Up, Page Down, Home, and End scroll it.''',

@@ -8,12 +8,14 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// Takes either [slivers] or [children]; [children] go into one lazy
 /// [SliverList]. The box (fill, border, radius, and shadow) stays in place
-/// while the content scrolls. In children mode `style.padding` becomes a
-/// [SliverPadding], so it scrolls with the content; with [slivers], wrap
-/// them in a [SliverPadding] yourself, because grouping several slivers
-/// changes how pinned headers behave. A [focusable] view, by default one
-/// on web or on macOS, Windows, or Linux, is a Tab stop whose arrows, Page
-/// Up, Page Down, Home, and End scroll it.
+/// while the content scrolls. In children mode `style.padding` plus the
+/// media padding on both ends of [scrollDirection] becomes a
+/// [SliverPadding], so it scrolls with the content, and the children read
+/// none of that media padding; with [slivers], wrap them in a
+/// [SliverPadding] or a [SliverSafeArea] yourself, because grouping several
+/// slivers changes how pinned headers behave. A [focusable] view, by default
+/// one on web or on macOS, Windows, or Linux, is a Tab stop whose arrows,
+/// Page Up, Page Down, Home, and End scroll it.
 class CustomScrollViewLayout extends StatelessWidget {
   const new({
     super.key,
@@ -80,6 +82,7 @@ class CustomScrollViewLayout extends StatelessWidget {
       semanticsLabel: semanticsLabel,
       showScrollbar: showScrollbar,
       scrollFocusStyle: scrollFocusStyle,
+      padsMediaPadding: slivers == null,
       builder: (context, controller, padding) => CustomScrollView(
         controller: controller,
         scrollDirection: scrollDirection,

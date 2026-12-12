@@ -7,6 +7,7 @@ import 'common/modal_layout.dart';
 import 'common/page_drawer.dart';
 import 'common/page_drawer_in_safe_area.dart';
 import 'common/page_layout.dart';
+import 'common/page_layout_bottom.dart';
 import 'common/page_layout_loading.dart';
 import 'common/reorderable_list_view_layout.dart';
 import 'common/select_background.dart';
@@ -84,6 +85,10 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   ),
   'common/page_layout': FixtureEntry(
     builder: (context) => const PageLayoutFixture(),
+    edgeToEdge: true,
+  ),
+  'common/page_layout_bottom': FixtureEntry(
+    builder: (context) => const PageLayoutBottomFixture(),
     edgeToEdge: true,
   ),
   'common/page_layout_loading': FixtureEntry(

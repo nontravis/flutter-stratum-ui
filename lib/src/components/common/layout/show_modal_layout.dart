@@ -6,6 +6,8 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
+    show PageAreasController, PageAreasRegistry;
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -91,6 +93,7 @@ Future<T?> showModalLayout<T>(
   final reverseDuration = motion.reverseDuration ?? duration;
   final curve = motion.curve ?? Curves.easeInOutSine;
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+  final pageAreas = PageAreasRegistry.controllerOf(context);
   if (shown == ModalLayoutType.modal) {
     return navigator.push(
       _ModalLayoutRoute<T>(
@@ -103,7 +106,7 @@ Future<T?> showModalLayout<T>(
         transitionDuration: duration,
         reverseTransitionDuration: reverseDuration,
         curve: curve,
-      ),
+      )..pageAreas = pageAreas,
     );
   }
   return navigator.push(
@@ -128,15 +131,44 @@ Future<T?> showModalLayout<T>(
         dismissOnTapOutside: dismissOnTapOutside,
         builder: builder,
       ),
-    ),
+    )..pageAreas = pageAreas,
   );
+}
+
+/// Tells the page-areas registry when its route is pushed, popped, and
+/// disposed, so a notice recomputes its margin against the screen while
+/// this route covers a page whose own route stays current.
+mixin _PageAreasWake<T> on ModalRoute<T> {
+  /// The registry above the opener; null with none.
+  PageAreasController? pageAreas;
+
+  @override
+  TickerFuture didPush() {
+    pageAreas?.modalOpened(this);
+    return super.didPush();
+  }
+
+  /// Forgets this route only once it pops, since a back that removes a
+  /// local history entry inside it leaves it open.
+  @override
+  bool didPop(T? result) {
+    final popped = super.didPop(result);
+    if (popped) pageAreas?.modalClosed(this);
+    return popped;
+  }
+
+  @override
+  void dispose() {
+    pageAreas?.modalClosed(this);
+    super.dispose();
+  }
 }
 
 /// The centered modal's route: a fade over the theme's `normal` level on
 /// its `standard` curve, the [Scrim] as its barrier, and the modal
 /// layout centered above the keyboard, the `4xl` space in from the top and
 /// bottom insets.
-class _ModalLayoutRoute<T> extends PopupRoute<T> {
+class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
   new({
     required this.builder,
     required this.label,
@@ -243,7 +275,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> {
 /// The package's swipe dismissal stays off: a drag never drives the route
 /// animation, and the sheet dismisses by settling on its hidden resting
 /// height through [_SnapPhysics] instead.
-class _SheetLayoutRoute<T> extends ModalSheetRoute<T> {
+class _SheetLayoutRoute<T> extends ModalSheetRoute<T> with _PageAreasWake<T> {
   new({
     required super.builder,
     required super.transitionDuration,

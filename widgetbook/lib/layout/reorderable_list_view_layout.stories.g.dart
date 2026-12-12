@@ -42,8 +42,9 @@ screen reader's move action, or a drop, and is revealed after the move.
 A pointer path without dragging, such as "Move up" and "Move down" menu
 entries, is the job of the components built on this layout.
 
-The box, keyboard scrolling, and Tab stop work as on [ListViewLayout];
-plain arrows still scroll the list or move focus.
+The box, its padding plus the media padding along [scrollDirection],
+keyboard scrolling, and Tab stop work as on [ListViewLayout]; plain
+arrows still scroll the list or move focus.
 
 With an [itemsController], an item the app inserts into its data grows
 along the main axis and fades in, and an item it removes shrinks and
