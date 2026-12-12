@@ -1,0 +1,960 @@
+import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/rendering.dart' show RenderParagraph, RenderProxyBox;
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _parentWidth = 360.0;
+const _label = 'API key';
+const _searchIcon = IconData(0xe001);
+const _copyIcon = IconData(0xe002);
+const _prefix = 'https://';
+const _suffix = 'kg';
+const _buttonLabel = 'Copy';
+
+const List<WidgetSize> _steps = [
+  WidgetSize.large,
+  WidgetSize.medium,
+  WidgetSize.small,
+];
+
+/// [child] in a parent [_parentWidth] px wide, under a theme, the overlay an
+/// editable text asks for, and the app's default Tab keys.
+Widget _host(
+  Widget child, {
+  double scale = 1,
+  TextDirection textDirection = TextDirection.ltr,
+}) => Shortcuts(
+  shortcuts: WidgetsApp.defaultShortcuts,
+  child: Actions(
+    actions: WidgetsApp.defaultActions,
+    child: FocusScope(
+      autofocus: true,
+      child: themedHost(
+        textDirection: textDirection,
+        Overlay.wrap(
+          child: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: Center(
+                child: SizedBox(width: _parentWidth, child: child),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+Finder get _subject => find.byType(StratumTextInput).first;
+Finder get _editable =>
+    find.descendant(of: _subject, matching: find.byType(EditableText));
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
+Finder get _button => find.byType(StratumButton);
+
+/// The surface a prefix or suffix [text] draws on.
+ContainerLayout _surface(WidgetTester tester, String text) => tester.widget(
+  find
+      .ancestor(of: find.text(text), matching: find.byType(ContainerLayout))
+      .first,
+);
+
+Rect _surfaceRect(WidgetTester tester, String text) => tester.getRect(
+  find
+      .ancestor(of: find.text(text), matching: find.byType(ContainerLayout))
+      .first,
+);
+
+/// The row that lays out the box parts, under the box's intrinsic height and
+/// its minimum height.
+RenderBox _row(WidgetTester tester) {
+  final intrinsic = tester.renderObject<RenderProxyBox>(
+    find.descendant(of: _subject, matching: find.byType(IntrinsicHeight)),
+  );
+  return (intrinsic.child! as RenderProxyBox).child!;
+}
+
+int _nodeCount(SemanticsNode node) {
+  var count = 1;
+  node.visitChildren((child) {
+    count += _nodeCount(child);
+    return true;
+  });
+  return count;
+}
+
+int _treeSize(WidgetTester tester) => _nodeCount(
+  tester.binding.renderViews.single.owner!.semanticsOwner!.rootSemanticsNode!,
+);
+
+/// Whether the focused node sits inside a widget of type [T].
+bool _focusIsIn<T extends Widget>() =>
+    FocusManager.instance.primaryFocus!.context!
+        .findAncestorWidgetOfExactType<T>() !=
+    null;
+
+void main() {
+  group('StratumTextInput items', () {
+    for (final step in _steps) {
+      final metrics = StratumTextInputMetrics.of(step);
+
+      testWidgets('size: a ${step.name} left icon draws its glyph at the '
+          'step and the value starts after its padding', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              leftItem: const StratumTextInputLeftItem.icon(icon: _searchIcon),
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final glyph = tester.getRect(find.byIcon(_searchIcon));
+        expect(glyph.size, Size.square(metrics.iconSize));
+        expect(glyph.left - box.left, metrics.leftIconPadding.start);
+        expect(
+          tester.getRect(_editable).left - glyph.right,
+          metrics.leftIconPadding.end,
+        );
+        expect(box.height, metrics.height);
+      });
+
+      testWidgets('size: a ${step.name} right icon draws its glyph at the '
+          'step with its padding to the box end', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              rightItem: const StratumTextInputRightItem.icon(icon: _copyIcon),
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final glyph = tester.getRect(find.byIcon(_copyIcon));
+        expect(glyph.size, Size.square(metrics.iconSize));
+        expect(box.right - glyph.right, metrics.rightIconPadding.end);
+        expect(
+          glyph.left - tester.getRect(_editable).right,
+          metrics.horizontalPadding + metrics.rightIconPadding.start,
+        );
+        expect(box.height, metrics.height);
+      });
+
+      testWidgets('size: a ${step.name} acting icon draws the same glyph '
+          'rect as a decorative one', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              leftItem: const StratumTextInputLeftItem.icon(icon: _searchIcon),
+            ),
+          ),
+        );
+        final decorative = tester.getRect(find.byIcon(_searchIcon));
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              leftItem: StratumTextInputLeftItem.icon(
+                icon: _searchIcon,
+                semanticLabel: 'Search',
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        expect(find.byType(StratumIconButton), findsOneWidget);
+        expect(tester.getRect(find.byIcon(_searchIcon)), decorative);
+        expect(tester.getRect(_box).height, metrics.height);
+      });
+
+      testWidgets('size: a ${step.name} prefix fills the box start and the '
+          'value starts its padding after it', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              leftItem: const StratumTextInputLeftItem.prefix(_prefix),
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final surface = _surfaceRect(tester, _prefix);
+        expect(surface.left, box.left);
+        expect(surface.height, box.height);
+        expect(
+          tester.getRect(_editable).left - surface.right,
+          metrics.affixPadding,
+        );
+        final text = tester.getRect(find.text(_prefix));
+        expect(text.left - surface.left, metrics.affixPadding);
+        expect(
+          tester.widget<Text>(find.text(_prefix)).style!.fontSize,
+          metrics.prefixTextStyle.build(tester.element(_editable)).fontSize,
+        );
+        expect(box.height, metrics.height);
+      });
+
+      testWidgets('size: a ${step.name} suffix fills the box end with its '
+          'text at the step', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              rightItem: const StratumTextInputRightItem.suffix(_suffix),
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final surface = _surfaceRect(tester, _suffix);
+        expect(surface.right, box.right);
+        expect(surface.height, box.height);
+        final text = tester.getRect(find.text(_suffix));
+        expect(surface.right - text.right, metrics.affixPadding);
+        expect(
+          tester.widget<Text>(find.text(_suffix)).style!.fontSize,
+          metrics.suffixTextStyle.build(tester.element(_editable)).fontSize,
+        );
+        expect(box.height, metrics.height);
+      });
+
+      testWidgets('size: a ${step.name} button draws at its height with its '
+          'padding to the box end, keeping the box height', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              rightItem: StratumTextInputRightItem.button(
+                label: _buttonLabel,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final button = tester.getRect(_button);
+        expect(button.height, metrics.buttonHeight);
+        expect(box.right - button.right, metrics.buttonPadding);
+        expect(box.height, metrics.height);
+        expect(find.text(_buttonLabel), findsOneWidget);
+        final drawn = tester.widget<StratumButton>(_button);
+        expect(drawn.style, StratumButtonStyle.shaded);
+        expect(
+          drawn.size,
+          step == WidgetSize.large ? WidgetSize.medium : WidgetSize.small,
+        );
+      });
+    }
+
+    for (final (size, step) in [
+      (WidgetSize.tiny, WidgetSize.small),
+      (WidgetSize.extraHuge, WidgetSize.large),
+    ]) {
+      testWidgets('size: a ${size.name} field rounds its prefix and button as '
+          'the ${step.name} step does', (tester) async {
+        Future<List<BorderRadiusGeometry?>> corners(WidgetSize at) async {
+          await tester.pumpWidget(
+            _host(
+              StratumTextInput(
+                size: at,
+                leftItem: const StratumTextInputLeftItem.prefix(_prefix),
+                rightItem: StratumTextInputRightItem.button(
+                  label: _buttonLabel,
+                  onPressed: () {},
+                ),
+              ),
+            ),
+          );
+          // The second box above the prefix text clips the surface to the
+          // box's corners.
+          final clip = tester
+              .widgetList<ContainerLayout>(
+                find.ancestor(
+                  of: find.text(_prefix),
+                  matching: find.byType(ContainerLayout),
+                ),
+              )
+              .elementAt(1);
+          return [
+            clip.style!.borderRadius,
+            tester.widget<StratumButton>(_button).customStyle!.borderRadius,
+          ];
+        }
+
+        expect(await corners(size), await corners(step));
+      });
+    }
+
+    testWidgets('empty: a field with no items draws no item on either side', (
+      tester,
+    ) async {
+      final metrics = StratumTextInputMetrics.of(WidgetSize.large);
+      await tester.pumpWidget(
+        _host(const StratumTextInput(size: WidgetSize.large)),
+      );
+      expect(find.byType(Icon), findsNothing);
+      expect(_button, findsNothing);
+      expect(
+        tester.getRect(_editable).left - tester.getRect(_box).left,
+        metrics.horizontalPadding,
+      );
+    });
+
+    testWidgets('rtl: under right-to-left text the left item draws at the '
+        'right and the right item at the left', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          textDirection: TextDirection.rtl,
+          StratumTextInput(
+            leftItem: const StratumTextInputLeftItem.icon(icon: _searchIcon),
+            rightItem: StratumTextInputRightItem.button(
+              label: _buttonLabel,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      final editor = tester.getRect(_editable);
+      expect(
+        tester.getRect(find.byIcon(_searchIcon)).left,
+        greaterThan(editor.right),
+      );
+      expect(tester.getRect(_button).right, lessThan(editor.left));
+    });
+
+    for (final (name, step, customHeight) in [
+      for (final step in _steps) (step.name, step, null),
+      ('a short custom height', WidgetSize.small, 24.0),
+    ]) {
+      testWidgets('target size: at $name every acting item target meets the '
+          'minimum target size', (tester) async {
+        final handle = tester.ensureSemantics();
+        for (final rightItem in [
+          StratumTextInputRightItem.button(
+            label: _buttonLabel,
+            onPressed: () {},
+          ),
+          StratumTextInputRightItem.icon(
+            icon: _copyIcon,
+            semanticLabel: 'Copy key',
+            onPressed: () {},
+          ),
+        ]) {
+          await tester.pumpWidget(
+            _host(
+              StratumTextInput(
+                size: step,
+                customHeight: customHeight,
+                rightItem: rightItem,
+                leftItem: StratumTextInputLeftItem.icon(
+                  icon: _searchIcon,
+                  semanticLabel: 'Search',
+                  onPressed: () {},
+                ),
+              ),
+            ),
+          );
+          await expectLater(
+            tester,
+            meetsGuideline(
+              const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+            ),
+          );
+        }
+        handle.dispose();
+      });
+    }
+
+    for (final step in _steps) {
+      testWidgets('target size: at ${step.name} a tap anywhere in an acting '
+          "icon's padded rect runs it", (tester) async {
+        var presses = 0;
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              rightItem: StratumTextInputRightItem.icon(
+                icon: _copyIcon,
+                semanticLabel: 'Copy key',
+                onPressed: () => presses++,
+              ),
+            ),
+          ),
+        );
+        final metrics = StratumTextInputMetrics.of(step);
+        final box = tester.getRect(_box);
+        // The padded rect's end top corner, inside by one px.
+        await tester.tapAt(box.topRight + const Offset(-1, 1));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(presses, 1);
+        final glyph = tester.getRect(find.byIcon(_copyIcon));
+        expect(
+          tester.getRect(find.byType(StratumIconButton)),
+          Rect.fromLTRB(
+            glyph.left - metrics.rightIconPadding.start,
+            box.top,
+            box.right,
+            box.bottom,
+          ),
+        );
+      });
+    }
+
+    for (final press in ['a long press', 'a right click']) {
+      testWidgets('press: $press on a button item leaves the field unfocused '
+          'with its caret and no menu, and a tap still runs it', (
+        tester,
+      ) async {
+        var presses = 0;
+        final controller = TextEditingController(text: 'hello world');
+        final focusNode = FocusNode();
+        addTearDown(controller.dispose);
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              controller: controller,
+              focusNode: focusNode,
+              rightItem: StratumTextInputRightItem.button(
+                label: _buttonLabel,
+                onPressed: () => presses++,
+              ),
+            ),
+          ),
+        );
+        final selection = controller.selection;
+        if (press == 'a long press') {
+          await tester.longPress(_button);
+        } else {
+          await tester.tap(_button, buttons: kSecondaryButton);
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(focusNode.hasFocus, isFalse);
+        expect(controller.selection, selection);
+        expect(
+          tester.state<EditableTextState>(_editable).selectionOverlay,
+          isNull,
+        );
+        presses = 0;
+        await tester.tap(_button);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(presses, 1);
+      });
+    }
+
+    for (final (name, field, part) in [
+      (
+        'prefix',
+        const StratumTextInput(
+          leftItem: StratumTextInputLeftItem.prefix(_prefix),
+        ),
+        find.text(_prefix),
+      ),
+      (
+        'suffix',
+        const StratumTextInput(
+          rightItem: StratumTextInputRightItem.suffix(_suffix),
+        ),
+        find.text(_suffix),
+      ),
+      (
+        'decorative left icon',
+        const StratumTextInput(
+          leftItem: StratumTextInputLeftItem.icon(icon: _searchIcon),
+        ),
+        find.byIcon(_searchIcon),
+      ),
+      (
+        'decorative right icon',
+        const StratumTextInput(
+          rightItem: StratumTextInputRightItem.icon(icon: _copyIcon),
+        ),
+        find.byIcon(_copyIcon),
+      ),
+    ]) {
+      testWidgets('press: a tap on a $name focuses the field', (tester) async {
+        await tester.pumpWidget(_host(field));
+        await tester.tap(part);
+        await tester.pump();
+        expect(
+          tester.state<EditableTextState>(_editable).widget.focusNode.hasFocus,
+          isTrue,
+        );
+      });
+    }
+
+    group('semantics', () {
+      testWidgets('a decorative icon adds no node', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(const StratumTextInput(label: _label)));
+        final without = _treeSize(tester);
+        await tester.pumpWidget(
+          _host(
+            const StratumTextInput(
+              label: _label,
+              leftItem: StratumTextInputLeftItem.icon(icon: _searchIcon),
+            ),
+          ),
+        );
+        expect(find.byIcon(_searchIcon), findsOneWidget);
+        expect(_treeSize(tester), without);
+        handle.dispose();
+      });
+
+      testWidgets('an icon that acts reads as a button with its name', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              label: _label,
+              rightItem: StratumTextInputRightItem.icon(
+                icon: _copyIcon,
+                semanticLabel: 'Copy key',
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Copy key')),
+          isSemantics(label: 'Copy key', isButton: true),
+        );
+        handle.dispose();
+      });
+
+      testWidgets('a button item reads as a button with its label', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              label: _label,
+              rightItem: StratumTextInputRightItem.button(
+                label: _buttonLabel,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(_buttonLabel)),
+          isSemantics(label: _buttonLabel, isButton: true),
+        );
+        handle.dispose();
+      });
+    });
+
+    group('tab', () {
+      testWidgets('Tab reaches the acting left icon, then the field, then the '
+          'right button, then leaves', (tester) async {
+        final before = FocusNode();
+        final field = FocusNode();
+        final after = FocusNode();
+        addTearDown(before.dispose);
+        addTearDown(field.dispose);
+        addTearDown(after.dispose);
+        await tester.pumpWidget(
+          _host(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                StratumTextInput(focusNode: before),
+                StratumTextInput(
+                  focusNode: field,
+                  leftItem: StratumTextInputLeftItem.icon(
+                    icon: _searchIcon,
+                    semanticLabel: 'Search',
+                    onPressed: () {},
+                  ),
+                  rightItem: StratumTextInputRightItem.button(
+                    label: _buttonLabel,
+                    onPressed: () {},
+                  ),
+                ),
+                StratumTextInput(focusNode: after),
+              ],
+            ),
+          ),
+        );
+        before.requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(_focusIsIn<StratumIconButton>(), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(field.hasFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(_focusIsIn<StratumButton>(), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(after.hasFocus, isTrue);
+      });
+
+      testWidgets(
+        'a decorative icon, a prefix, and a suffix take no Tab stop',
+        (tester) async {
+          final before = FocusNode();
+          final first = FocusNode();
+          final second = FocusNode();
+          final after = FocusNode();
+          for (final node in [before, first, second, after]) {
+            addTearDown(node.dispose);
+          }
+          await tester.pumpWidget(
+            _host(
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  StratumTextInput(focusNode: before),
+                  StratumTextInput(
+                    focusNode: first,
+                    leftItem: const StratumTextInputLeftItem.icon(
+                      icon: _searchIcon,
+                    ),
+                    rightItem: const StratumTextInputRightItem.suffix(_suffix),
+                  ),
+                  StratumTextInput(
+                    focusNode: second,
+                    leftItem: const StratumTextInputLeftItem.prefix(_prefix),
+                    rightItem: const StratumTextInputRightItem.icon(
+                      icon: _copyIcon,
+                    ),
+                  ),
+                  StratumTextInput(focusNode: after),
+                ],
+              ),
+            ),
+          );
+          before.requestFocus();
+          await tester.pump();
+          for (final next in [first, second, after]) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            expect(next.hasFocus, isTrue);
+          }
+        },
+      );
+    });
+
+    group('prefix and suffix', () {
+      for (final (name, scale, customHeight) in [
+        ('a 60 px custom height', 1.0, 60.0),
+        ('200% text', 2.0, null),
+      ]) {
+        testWidgets('at $name the prefix and suffix surfaces fill the box '
+            'height', (tester) async {
+          for (final (text, field) in [
+            (
+              _prefix,
+              StratumTextInput(
+                customHeight: customHeight,
+                leftItem: const StratumTextInputLeftItem.prefix(_prefix),
+              ),
+            ),
+            (
+              _suffix,
+              StratumTextInput(
+                customHeight: customHeight,
+                rightItem: const StratumTextInputRightItem.suffix(_suffix),
+              ),
+            ),
+          ]) {
+            await tester.pumpWidget(_host(scale: scale, field));
+            expect(tester.takeException(), isNull);
+            final box = tester.getRect(_box);
+            if (customHeight != null) expect(box.height, customHeight);
+            final surface = _surfaceRect(tester, text);
+            expect(surface.top, box.top);
+            expect(surface.bottom, box.bottom);
+            final editor = tester.getRect(_editable);
+            expect(editor.center.dy, moreOrLessEquals(box.center.dy));
+          }
+        });
+      }
+
+      testWidgets('in a narrow parent the prefix and suffix keep their width '
+          'and the value narrows first', (tester) async {
+        Widget field(double width) => _host(
+          StratumTextInput(
+            customWidth: width,
+            leftItem: const StratumTextInputLeftItem.prefix(_prefix),
+            rightItem: const StratumTextInputRightItem.suffix(_suffix),
+          ),
+        );
+        await tester.pumpWidget(field(_parentWidth));
+        final prefixWide = _surfaceRect(tester, _prefix).width;
+        final suffixWide = _surfaceRect(tester, _suffix).width;
+        final editorWide = tester.getRect(_editable).width;
+        await tester.pumpWidget(field(240));
+        expect(tester.takeException(), isNull);
+        expect(_surfaceRect(tester, _prefix).width, prefixWide);
+        expect(_surfaceRect(tester, _suffix).width, suffixWide);
+        expect(tester.getRect(_editable).width, lessThan(editorWide));
+      });
+
+      for (final direction in TextDirection.values) {
+        testWidgets('at 200% text in $_parentWidth px under ${direction.name} '
+            'the value runs out first, then the prefix shrinks with an '
+            'ellipsis while the suffix keeps its width', (tester) async {
+          Widget field({bool prefix = true, bool suffix = true}) => _host(
+            scale: 2,
+            textDirection: direction,
+            StratumTextInput(
+              leftItem: prefix
+                  ? const StratumTextInputLeftItem.prefix(_prefix)
+                  : null,
+              rightItem: suffix
+                  ? const StratumTextInputRightItem.suffix(_suffix)
+                  : null,
+            ),
+          );
+          await tester.pumpWidget(field(prefix: false));
+          final suffixAlone = _surfaceRect(tester, _suffix).width;
+          await tester.pumpWidget(field(suffix: false));
+          final prefixAlone = _surfaceRect(tester, _prefix).width;
+          await tester.pumpWidget(field());
+          expect(tester.takeException(), isNull);
+          expect(tester.getRect(_editable).width, 0);
+          expect(_surfaceRect(tester, _suffix).width, suffixAlone);
+          expect(_surfaceRect(tester, _prefix).width, lessThan(prefixAlone));
+          expect(
+            tester
+                .renderObject<RenderParagraph>(find.text(_prefix))
+                .didExceedMaxLines,
+            isTrue,
+          );
+          final box = tester.getRect(_box);
+          final prefixRect = _surfaceRect(tester, _prefix);
+          if (direction == TextDirection.ltr) {
+            expect(prefixRect.left, box.left);
+          } else {
+            expect(prefixRect.right, box.right);
+          }
+        });
+      }
+
+      testWidgets('a long prefix in a narrow field ellipsizes once the value '
+          'runs out of room and overflows nothing', (tester) async {
+        const long = 'https://a-long-host-name.example.com/';
+        await tester.pumpWidget(
+          _host(
+            const StratumTextInput(
+              customWidth: 160,
+              leftItem: StratumTextInputLeftItem.prefix(long),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(_editable).width, 0);
+        expect(
+          tester
+              .renderObject<RenderParagraph>(find.text(long))
+              .didExceedMaxLines,
+          isTrue,
+        );
+        expect(
+          _surfaceRect(tester, long).right,
+          lessThanOrEqualTo(tester.getRect(_box).right),
+        );
+      });
+
+      testWidgets('under right-to-left text a prefix draws its divider on its '
+          'left, facing the value', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            textDirection: TextDirection.rtl,
+            const StratumTextInput(
+              leftItem: StratumTextInputLeftItem.prefix(_prefix),
+            ),
+          ),
+        );
+        expect(
+          _surface(tester, _prefix).style!.border,
+          Border(
+            left: BorderSide(
+              color: fakeTheme.color.border.defaults.normal.withValues(
+                alpha: 0.1,
+              ),
+            ),
+          ),
+        );
+        expect(
+          _surfaceRect(tester, _prefix).left,
+          greaterThan(tester.getRect(_editable).right),
+        );
+      });
+
+      testWidgets('a prefix draws on the surface fill with the divider at '
+          'its end and the secondary text color at half', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumTextInput(
+              leftItem: StratumTextInputLeftItem.prefix(_prefix),
+            ),
+          ),
+        );
+        final style = _surface(tester, _prefix).style!;
+        final colors = fakeTheme.color;
+        expect(style.backgroundColor, colors.background.defaults.surfaceLight);
+        expect(
+          style.border,
+          Border(
+            right: BorderSide(
+              color: colors.border.defaults.normal.withValues(alpha: 0.1),
+            ),
+          ),
+        );
+        expect(
+          tester.widget<Text>(find.text(_prefix)).style!.color,
+          colors.text.defaults.secondary.withValues(alpha: 0.5),
+        );
+      });
+
+      testWidgets('a suffix draws on the surface fill with the divider at '
+          'its start and the secondary text color at half', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumTextInput(
+              rightItem: StratumTextInputRightItem.suffix(_suffix),
+            ),
+          ),
+        );
+        final style = _surface(tester, _suffix).style!;
+        final colors = fakeTheme.color;
+        expect(style.backgroundColor, colors.background.defaults.surfaceLight);
+        expect(
+          style.border,
+          Border(
+            left: BorderSide(
+              color: colors.border.defaults.normal.withValues(alpha: 0.1),
+            ),
+          ),
+        );
+        expect(
+          tester.widget<Text>(find.text(_suffix)).style!.color,
+          colors.text.defaults.secondary.withValues(alpha: 0.5),
+        );
+      });
+
+      testWidgets('an icon draws in the secondary icon color at half', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumTextInput(
+              leftItem: StratumTextInputLeftItem.icon(icon: _searchIcon),
+            ),
+          ),
+        );
+        expect(
+          tester.widget<Icon>(find.byIcon(_searchIcon)).color,
+          fakeTheme.color.icon.defaults.secondary.withValues(alpha: 0.5),
+        );
+      });
+    });
+
+    group('scale', () {
+      testWidgets('at 200% text on the small size, a left icon and a right '
+          'button overflow nothing and the value narrows first', (
+        tester,
+      ) async {
+        Widget field({required double scale}) => _host(
+          scale: scale,
+          StratumTextInput(
+            size: WidgetSize.small,
+            leftItem: const StratumTextInputLeftItem.icon(icon: _searchIcon),
+            rightItem: StratumTextInputRightItem.button(
+              label: _buttonLabel,
+              onPressed: () {},
+            ),
+          ),
+        );
+        await tester.pumpWidget(field(scale: 1));
+        final iconAtOne = tester.getRect(find.byIcon(_searchIcon)).width;
+        final buttonAtOne = tester.getRect(_button).width;
+        final editorAtOne = tester.getRect(_editable).width;
+        final labelAtOne = tester.getRect(find.text(_buttonLabel)).height;
+        await tester.pumpWidget(field(scale: 2));
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(find.byIcon(_searchIcon)).width, iconAtOne);
+        expect(
+          tester.getRect(_button).width,
+          greaterThanOrEqualTo(buttonAtOne),
+        );
+        expect(tester.getRect(_editable).width, lessThan(editorAtOne));
+        final button = tester.getRect(_button);
+        expect(button.bottom, lessThanOrEqualTo(tester.getRect(_box).bottom));
+        final label = tester.getRect(find.text(_buttonLabel));
+        expect(label.height, greaterThan(labelAtOne));
+        expect(label.top, greaterThanOrEqualTo(button.top));
+        expect(label.bottom, lessThanOrEqualTo(button.bottom));
+      });
+    });
+
+    group('row', () {
+      testWidgets('items that cannot shrink and are wider than the field '
+          'clip to the box and report the overflow in debug', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            scale: 2,
+            StratumTextInput(
+              customWidth: 160,
+              leftItem: const StratumTextInputLeftItem.icon(icon: _searchIcon),
+              rightItem: StratumTextInputRightItem.button(
+                label: _buttonLabel,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester.takeException(),
+          isA<FlutterError>().having(
+            (error) => error.toString(),
+            'message',
+            contains('overflowed by'),
+          ),
+        );
+        final row = _row(tester);
+        expect(row, paints..clipRect(rect: Offset.zero & row.size));
+      });
+
+      testWidgets('under a loose height the dry layout and the layout give '
+          'the same size', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumTextInput(
+              rightItem: StratumTextInputRightItem.suffix(_suffix),
+            ),
+          ),
+        );
+        final row = _row(tester);
+        final loose = BoxConstraints(maxWidth: row.size.width, maxHeight: 500);
+        final dry = row.getDryLayout(loose);
+        row.layout(loose, parentUsesSize: true);
+        expect(row.size, dry);
+      });
+    });
+  });
+}

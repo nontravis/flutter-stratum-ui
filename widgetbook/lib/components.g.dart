@@ -99,6 +99,7 @@ import 'package:stratum_ui_widgetbook/form/inline_editable_text.stories.dart' as
 import 'package:stratum_ui_widgetbook/form/number_input.stories.dart' as _stratum_ui_widgetbook_form_number_input_stories;
 import 'package:stratum_ui_widgetbook/form/stepper.stories.dart' as _stratum_ui_widgetbook_form_stepper_stories;
 import 'package:stratum_ui_widgetbook/form/text_area.stories.dart' as _stratum_ui_widgetbook_form_text_area_stories;
+import 'package:stratum_ui_widgetbook/form/text_input.stories.dart' as _stratum_ui_widgetbook_form_text_input_stories;
 import 'package:stratum_ui_widgetbook/foundation/tokens.stories.dart' as _stratum_ui_widgetbook_foundation_tokens_stories;
 import 'package:stratum_ui_widgetbook/foundation/widget_style.stories.dart' as _stratum_ui_widgetbook_foundation_widget_style_stories;
 import 'package:stratum_ui_widgetbook/layout/card_layout.stories.dart' as _stratum_ui_widgetbook_layout_card_layout_stories;
@@ -222,6 +223,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_form_number_input_stories.StratumNumberInputComponent,
   _stratum_ui_widgetbook_form_stepper_stories.StratumStepperComponent,
   _stratum_ui_widgetbook_form_text_area_stories.StratumTextAreaComponent,
+  _stratum_ui_widgetbook_form_text_input_stories.StratumTextInputComponent,
   _stratum_ui_widgetbook_foundation_tokens_stories.TokensPageComponent,
   _stratum_ui_widgetbook_foundation_widget_style_stories.ContainerLayoutComponent,
   _stratum_ui_widgetbook_layout_card_layout_stories.CardLayoutComponent,

@@ -1,6 +1,7 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 library;
 
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_stratum_ui/src/components/common/layout/box_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_overflow.dart';
@@ -175,17 +176,22 @@ class WrapLayout extends BoxLayout {
             overflowBuilder: overflowBuilder,
             children: children,
           )
-        : Wrap(
+        : _GapIntrinsicWidth(
             direction: direction,
-            alignment: alignment,
-            spacing: gap,
-            runSpacing: runGap ?? gap,
-            runAlignment: runAlignment,
-            crossAxisAlignment: crossAxisAlignment,
-            textDirection: textDirection,
-            verticalDirection: verticalDirection,
-            clipBehavior: clipBehavior,
-            children: children,
+            gap: gap,
+            count: children.length,
+            child: Wrap(
+              direction: direction,
+              alignment: alignment,
+              spacing: gap,
+              runSpacing: runGap ?? gap,
+              runAlignment: runAlignment,
+              crossAxisAlignment: crossAxisAlignment,
+              textDirection: textDirection,
+              verticalDirection: verticalDirection,
+              clipBehavior: clipBehavior,
+              children: children,
+            ),
           );
     final group = focusGroup;
     if (group == null) return wrap;
@@ -196,4 +202,53 @@ class WrapLayout extends BoxLayout {
       child: wrap,
     );
   }
+}
+
+/// Adds the [gap]s between [count] children to the max intrinsic width of a
+/// horizontal [child] wrap, so a parent that sizes the wrap by its intrinsic
+/// width leaves room for them.
+///
+/// WORKAROUND: `RenderWrap.computeMaxIntrinsicWidth` (rendering/wrap.dart)
+/// sums the child widths without the spacing; remove when RenderWrap's
+/// intrinsic width includes spacing.
+class _GapIntrinsicWidth extends SingleChildRenderObjectWidget {
+  const new({
+    required this.direction,
+    required this.gap,
+    required this.count,
+    required super.child,
+  });
+
+  final Axis direction;
+  final double gap;
+  final int count;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderGapIntrinsicWidth(_extra);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderGapIntrinsicWidth renderObject,
+  ) => renderObject.extra = _extra;
+
+  double get _extra =>
+      direction == Axis.horizontal && count > 1 ? gap * (count - 1) : 0;
+}
+
+class _RenderGapIntrinsicWidth extends RenderProxyBox {
+  new(this._extra);
+
+  double _extra;
+
+  set extra(double value) {
+    if (value == _extra) return;
+    _extra = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      super.computeMaxIntrinsicWidth(height) + _extra;
 }

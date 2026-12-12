@@ -467,6 +467,8 @@ const Map<String, String> cannotOffer = <String, String>{
   'StratumCombobox.displayStringForOption': 'a function of the option type',
   'StratumTextArea.controller': 'a controller object the story owns',
   'StratumTextArea.focusNode': 'a focus node object the story owns',
+  'StratumTextInput.controller': 'a controller object the story owns',
+  'StratumTextInput.focusNode': 'a focus node object the story owns',
 };
 
 /// One problem per page whose component is no class of [index], naming its

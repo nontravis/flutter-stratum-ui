@@ -8,6 +8,8 @@ import 'package:stratum_ui_widgetbook/form/stepper.stories.dart'
     show StratumStepperComponent;
 import 'package:stratum_ui_widgetbook/form/text_area.stories.dart'
     show StratumTextAreaComponent;
+import 'package:stratum_ui_widgetbook/form/text_input.stories.dart'
+    show StratumTextInputComponent;
 import 'package:widgetbook/widgetbook.dart' show Component;
 
 /// The Form pages of the catalog, in catalog order.
@@ -17,4 +19,5 @@ final List<Component> formPages = [
   StratumNumberInputComponent,
   StratumStepperComponent,
   StratumTextAreaComponent,
+  StratumTextInputComponent,
 ];

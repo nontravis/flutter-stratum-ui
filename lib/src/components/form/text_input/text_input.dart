@@ -1,0 +1,695 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
+import 'package:flutter/rendering.dart'
+    show
+        BoxHitTestResult,
+        ClipRectLayer,
+        ContainerBoxParentData,
+        ContainerRenderObjectMixin,
+        DebugOverflowIndicatorMixin,
+        LayerHandle,
+        RenderBoxContainerDefaultsMixin;
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled, StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
+import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+part 'text_input_row.dart';
+
+/// A single-line field for one free-form value, such as a name, an email, a
+/// URL, or a search query.
+///
+/// The field fills the width of its parent unless `customWidth` sets one, and
+/// `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
+/// box height and picks the largest step that fits it for the parts inside.
+/// The box sits in a [StratumFieldFrame], which draws the [label], the focus
+/// ring, and one status message or the [helperText]. Enter sends the value to
+/// [onSubmitted] and never adds a line.
+///
+/// ## Use when
+///
+/// - The answer is one open-ended line that needs no structure
+///
+/// ## Don't use when
+///
+/// - The value holds line breaks: use a text area
+/// - The value is picked from a list or is a number with a range
+///
+/// ## Accessibility
+///
+/// - A screen reader reads a text field with its [label], its value, and the
+///   status message or helper text as its hint
+/// - Tab reaches the field and shows the focus ring; Enter submits
+class StratumTextInput extends StratumStatefulWidget {
+  const new({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.placeholder,
+    this.label,
+    this.helperText,
+    this.errorText,
+    this.warningText,
+    this.successText,
+    this.isRequired = false,
+    this.isClearable = false,
+    this.leftItem,
+    this.rightItem,
+    this.shortcut,
+    this.keyboardType,
+    this.textInputAction,
+    this.obscureText = false,
+    this.autofillHints,
+    this.inputFormatters,
+    this.autofocus = false,
+    this.readOnly = false,
+    this.clearButtonLabel,
+    this.loadingLabel,
+    this.style = StratumFieldStyle.outline,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    super.disabled,
+    super.loading,
+    this.onChanged,
+    this.onSubmitted,
+    this.onCleared,
+  });
+
+  /// The text the field holds; null makes the field keep its own.
+  final TextEditingController? controller;
+
+  /// The field's focus; null makes the field keep its own.
+  final FocusNode? focusNode;
+
+  /// A hint of the format, shown while the value is empty; never a label.
+  final String? placeholder;
+
+  /// The name shown above the box and read as the field's name; null shows
+  /// none.
+  final String? label;
+
+  /// The hint shown below the box until a status message replaces it.
+  final String? helperText;
+
+  /// The error message; the most severe of the three messages is the one
+  /// shown.
+  final String? errorText;
+
+  /// The warning message.
+  final String? warningText;
+
+  /// The success message.
+  final String? successText;
+
+  /// Whether the field asks for a value.
+  final bool isRequired;
+
+  /// Whether a clear button shows while the enabled field holds a value.
+  final bool isClearable;
+
+  /// The icon or prefix before the value, at the start side; null draws none.
+  final StratumTextInputLeftItem? leftItem;
+
+  /// The icon, suffix, or button after the value, at the end side; null draws
+  /// none.
+  final StratumTextInputRightItem? rightItem;
+
+  /// The keys of the shortcut hint, drawn at the end of an empty field that
+  /// has no focus; the field binds none, so the app binds them. Null or empty
+  /// shows none.
+  final List<StratumKey>? shortcut;
+
+  /// The on-screen keyboard; null takes the text keyboard.
+  final TextInputType? keyboardType;
+
+  /// The on-screen keyboard's action key; null takes done.
+  final TextInputAction? textInputAction;
+
+  /// Whether the value shows as dots, as a password does.
+  final bool obscureText;
+
+  /// What the platform's autofill may offer, such as `AutofillHints.email`.
+  final Iterable<String>? autofillHints;
+
+  /// Rules applied to each edit before the field takes it.
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Whether the field takes focus when it first shows.
+  final bool autofocus;
+
+  /// Whether the value can be selected and copied but not edited.
+  final bool readOnly;
+
+  /// The clear button's name for a screen reader; null takes the built-in
+  /// "Clear".
+  final String? clearButtonLabel;
+
+  /// What a screen reader reads while the field loads; null takes the
+  /// built-in "Loading".
+  final String? loadingLabel;
+
+  /// How the box is filled and bordered.
+  final StratumFieldStyle style;
+
+  /// Called with the whole value after each edit.
+  final ValueChanged<String>? onChanged;
+
+  /// Called with the value when the user presses Enter or the keyboard's
+  /// action key.
+  final ValueChanged<String>? onSubmitted;
+
+  /// Called after the clear button empties the field.
+  final VoidCallback? onCleared;
+
+  @override
+  bool get dimsWhenDisabled => false;
+
+  @override
+  State<StratumTextInput> createState() => _StratumTextInputState();
+}
+
+class _StratumTextInputState extends State<StratumTextInput>
+    implements TextSelectionGestureDetectorBuilderDelegate {
+  static const _requiredMark = '\u2731';
+  static const _disabledOpacity = 0.5;
+  static const List<WidgetSize> _steps = [
+    WidgetSize.small,
+    WidgetSize.medium,
+    WidgetSize.large,
+  ];
+
+  @override
+  final editableTextKey = GlobalKey<EditableTextState>();
+
+  @override
+  bool get forcePressEnabled => false;
+
+  @override
+  bool get selectionEnabled => true;
+
+  late final TextSelectionGestureDetectorBuilder _gestures =
+      TextSelectionGestureDetectorBuilder(delegate: this);
+  TextEditingController? _ownController;
+  FocusNode? _ownFocusNode;
+  bool _showsSelectionHandles = false;
+
+  TextEditingController get _controller =>
+      widget.controller ?? (_ownController ??= TextEditingController());
+
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_ownFocusNode ??= FocusNode());
+
+  @override
+  void didUpdateWidget(StratumTextInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final dropped = oldWidget.controller;
+    if (dropped != null && widget.controller == null) {
+      final own = _ownController;
+      if (own == null) {
+        _ownController = TextEditingController.fromValue(dropped.value);
+      } else {
+        own.value = dropped.value;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _ownController?.dispose();
+    _ownFocusNode?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fit = widget.resolveBoxSize(
+      context,
+      boxOf: (step) => StratumTextInputMetrics.of(step).height,
+      steps: _steps,
+    );
+    final step = _drawnStep(fit.step);
+    final metrics = StratumTextInputMetrics.of(step);
+    // A parent that forces its width on the field still lets a custom width
+    // narrow it; a parent narrower than the custom width wins. With no custom
+    // width the box row fills the parent, and reports a parent of unbounded
+    // width.
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      heightFactor: 1,
+      child: SizedBox(
+        width: fit.width,
+        child: StratumFieldFrame(
+          label: widget.label,
+          helperText: widget.helperText,
+          errorText: widget.errorText,
+          warningText: widget.warningText,
+          successText: widget.successText,
+          style: widget.style,
+          size: step,
+          builder: (context, state) => _buildBox(
+            context,
+            state,
+            step,
+            metrics,
+            fit.height ?? metrics.height,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The drawn step nearest [size], as the metrics pick it, so every
+  /// size-to-token choice agrees with the metrics.
+  static WidgetSize _drawnStep(WidgetSize size) {
+    if (size <= WidgetSize.small) return WidgetSize.small;
+    if (size >= WidgetSize.large) return WidgetSize.large;
+    return WidgetSize.medium;
+  }
+
+  /// Whether a selection change by [cause] draws the selection handles: after
+  /// a touch or stylus gesture only, as the platform text fields decide.
+  bool _selectionHandlesShowFor(SelectionChangedCause? cause) {
+    if (!_gestures.shouldShowSelectionToolbar ||
+        !_gestures.shouldShowSelectionHandles) {
+      return false;
+    }
+    if (cause == SelectionChangedCause.keyboard) return false;
+    if (widget.readOnly && _controller.selection.isCollapsed) return false;
+    if (cause == SelectionChangedCause.longPress ||
+        cause == SelectionChangedCause.stylusHandwriting) {
+      return true;
+    }
+    return _controller.text.isNotEmpty;
+  }
+
+  void _onSelectionChanged(
+    TextSelection selection,
+    SelectionChangedCause? cause,
+  ) {
+    final shows = _selectionHandlesShowFor(cause);
+    if (shows == _showsSelectionHandles) return;
+    setState(() => _showsSelectionHandles = shows);
+  }
+
+  Widget _buildBox(
+    BuildContext context,
+    StratumFieldFrameState state,
+    WidgetSize step,
+    StratumTextInputMetrics metrics,
+    double height,
+  ) {
+    final padding = _verticalPadding(context, metrics, height);
+    final fast = state.animationStyle;
+    final leftItem = widget.leftItem;
+    final rightItem = widget.rightItem;
+    return ContainerLayout(
+      style: state.boxStyle.copyWith(
+        minHeight: height,
+        animationStyle: fast.copyWith(curve: Curves.easeInOutSine),
+      ),
+      // The row stretches each part to the box height, so a prefix or suffix
+      // surface fills a custom or text-grown box; the intrinsic height bounds
+      // the stretch.
+      child: IntrinsicHeight(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: height),
+          child: _BoxRow(
+            children: [
+              if (leftItem != null)
+                _RowSlot(
+                  part: leftItem is StratumTextInputLeftPrefix
+                      ? _RowPart.shrinkable
+                      : _RowPart.fixed,
+                  child: _selectableUnlessActs(
+                    leftItem,
+                    TextInputItem.left(leftItem, step: step, metrics: metrics),
+                  ),
+                ),
+              _RowSlot(
+                part: _RowPart.value,
+                child: _selectable(
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: leftItem == null ? metrics.horizontalPadding : 0,
+                      end: 0,
+                      top: padding,
+                      bottom: padding,
+                    ),
+                    child: _buildEditor(context, metrics),
+                  ),
+                ),
+              ),
+              _RowSlot(
+                part: _RowPart.fixed,
+                child: _buildTrailing(step, metrics),
+              ),
+              if (rightItem != null)
+                _RowSlot(
+                  part: rightItem is StratumTextInputRightSuffix
+                      ? _RowPart.shrinkable
+                      : _RowPart.fixed,
+                  child: _selectableUnlessActs(
+                    rightItem,
+                    TextInputItem.right(
+                      rightItem,
+                      step: step,
+                      metrics: metrics,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// [child] as a part that edits the value: a tap focuses the field and
+  /// places the caret, a long press or a right click selects, and the mouse
+  /// shows the text cursor. A part that acts on its own stays outside it, so
+  /// its presses never reach the field.
+  Widget _selectable(Widget child) => _gestures.buildGestureDetector(
+    behavior: HitTestBehavior.translucent,
+    child: MouseRegion(cursor: SystemMouseCursors.text, child: child),
+  );
+
+  /// The [item] part, selectable unless it runs an action of its own.
+  Widget _selectableUnlessActs(Object item, Widget child) {
+    final acts = switch (item) {
+      StratumTextInputLeftIcon(:final onPressed) => onPressed != null,
+      StratumTextInputRightIcon(:final onPressed) => onPressed != null,
+      StratumTextInputRightButton(:final onPressed) => onPressed != null,
+      _ => false,
+    };
+    return acts ? child : _selectable(child);
+  }
+
+  /// [child] centered on the row's height at its own width.
+  Widget _centered(Widget child) => Center(widthFactor: 1, child: child);
+
+  /// The space above and below one unscaled line in a box [height] high, so
+  /// the box grows with the scaled line instead of clipping it.
+  double _verticalPadding(
+    BuildContext context,
+    StratumTextInputMetrics metrics,
+    double height,
+  ) {
+    final line = metrics.textStyle
+        .copyWith(textScalerOverride: TextScaler.noScaling)
+        .build(context);
+    final room =
+        (min(height, metrics.height) - line.fontSize! * line.height!) / 2;
+    return max(0, room);
+  }
+
+  Widget _buildEditor(BuildContext context, StratumTextInputMetrics metrics) {
+    return StackLayout(
+      alignment: AlignmentDirectional.centerStart,
+      children: [
+        if (widget.placeholder != null) _buildPlaceholder(context, metrics),
+        Semantics(
+          isRequired: widget.isRequired ? true : null,
+          hint: _shortcutHint(context),
+          child: _buildEditableText(context, metrics),
+        ),
+      ],
+    );
+  }
+
+  /// The key names a screen reader reads as the field's shortcut, shown or
+  /// not; null with no keys.
+  String? _shortcutHint(BuildContext context) {
+    final keys = widget.shortcut;
+    if (keys == null || keys.isEmpty) return null;
+    final labels = builtInLabelsOf(context);
+    return keys.map((key) => key.spokenName(labels)).join(' ');
+  }
+
+  /// The color of the value, the placeholder, and the required mark: the
+  /// disabled look, else the one of a filled or an empty field. Under a
+  /// disabled ancestor that already fades the field, the ancestor's fade is
+  /// the only disabled look.
+  Color _foreground(BuildContext context, {required bool filled}) {
+    final colors = StratumTheme.of(context).color.text.defaults;
+    if (StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context)) {
+      return colors.tertiary.withValues(alpha: 0.25);
+    }
+    return filled
+        ? colors.primary.withValues(alpha: 0.8)
+        : colors.secondary.withValues(alpha: 0.5);
+  }
+
+  /// The end of the row, which follows the value. A loading field shows the
+  /// spinner. An empty field shows the shortcut hint while it has no focus,
+  /// then the required mark, if any. A filled one shows the clear button, if
+  /// allowed. Only this part rebuilds as the value or the focus changes.
+  Widget _buildTrailing(WidgetSize step, StratumTextInputMetrics metrics) {
+    final hasShortcut = widget.shortcut?.isNotEmpty ?? false;
+    if (widget.loading && !hasShortcut) {
+      return _selectable(_centered(_buildSpinner(metrics)));
+    }
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) {
+        final empty = value.text.isEmpty;
+        if (!empty && !widget.loading) {
+          return _buildFilledEnd(context, step, metrics);
+        }
+        if (!hasShortcut) {
+          return _selectable(_centered(_buildEmptyEnd(context, metrics)));
+        }
+        // One tree shape for every value and focus while loading, so the
+        // spinner keeps its state through the first keystroke.
+        return _selectable(
+          _centered(
+            ListenableBuilder(
+              listenable: _focusNode,
+              builder: (context, _) {
+                final showsKeys = empty && !_focusNode.hasFocus;
+                return RowLayout(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.loading) _buildSpinner(metrics),
+                    if (showsKeys) _buildShortcut(context, metrics),
+                    // The shortcut's own end padding stands in for the end
+                    // space.
+                    if (!widget.loading && (!showsKeys || widget.isRequired))
+                      _buildEmptyEnd(context, metrics),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// The end of an empty field: the required mark, else the space before the
+  /// box edge.
+  Widget _buildEmptyEnd(
+    BuildContext context,
+    StratumTextInputMetrics metrics,
+  ) => widget.isRequired
+      ? _buildRequiredMark(context, metrics)
+      : SizedBox(width: metrics.horizontalPadding);
+
+  /// The end of a filled field: the clear button, which acts on its own, else
+  /// the space before the box edge. The space around the button edits the
+  /// value; it sits behind the button, so a press on the button never
+  /// reaches the field.
+  Widget _buildFilledEnd(
+    BuildContext context,
+    WidgetSize step,
+    StratumTextInputMetrics metrics,
+  ) {
+    if (!widget.isClearable ||
+        widget.readOnly ||
+        StratumDisabledScope.of(context)) {
+      return _selectable(_centered(SizedBox(width: metrics.horizontalPadding)));
+    }
+    return StackLayout(
+      children: [
+        Positioned.fill(child: _selectable(const SizedBox.expand())),
+        _centered(_buildClearButton(context, step, metrics)),
+      ],
+    );
+  }
+
+  /// The keys as the subtle shortcut group at its smallest step, 16 px high at
+  /// every field step. A screen reader gets the keys from the field's hint, so
+  /// the group adds no node.
+  Widget _buildShortcut(BuildContext context, StratumTextInputMetrics metrics) {
+    return _fadeWhenDisabled(
+      context,
+      Padding(
+        padding: EdgeInsetsDirectional.only(end: metrics.shortcutEndPadding),
+        child: ExcludeSemantics(
+          child: StratumShortcutGroup(
+            keys: widget.shortcut!,
+            style: StratumShortcutStyle.subtle,
+            size: WidgetSize.small,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// [child] at the disabled opacity of a part the field draws itself, unless
+  /// an ancestor already fades the whole field.
+  Widget _fadeWhenDisabled(BuildContext context, Widget child) {
+    final fades =
+        StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
+    return fades ? Opacity(opacity: _disabledOpacity, child: child) : child;
+  }
+
+  Widget _buildClearButton(
+    BuildContext context,
+    WidgetSize step,
+    StratumTextInputMetrics metrics,
+  ) {
+    final label = widget.label;
+    final clearLabel =
+        widget.clearButtonLabel ?? builtInLabelsOf(context).clearLabel;
+    final space = StratumTheme.of(context).space;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        end: step == WidgetSize.small ? space.xs4 : space.xs3,
+      ),
+      child: ClearButton(
+        label: label == null || label.isEmpty
+            ? clearLabel
+            : '$clearLabel $label',
+        size: step,
+        side: metrics.clearSide,
+        glyphSize: metrics.clearGlyphSize,
+        onPressed: _clear,
+      ),
+    );
+  }
+
+  /// The spinner of a loading field. The field's node reads the busy words
+  /// after its label, so the arc adds no node and nothing is announced when it
+  /// comes or goes.
+  Widget _buildSpinner(StratumTextInputMetrics metrics) {
+    return Builder(
+      builder: (context) {
+        final busy =
+            widget.loadingLabel ?? builtInLabelsOf(context).loadingLabel;
+        final arc = Padding(
+          padding: EdgeInsetsDirectional.only(end: metrics.spinnerEndPadding),
+          child: StratumSpinnerIndeterminate(customSize: metrics.spinnerSize),
+        );
+        return Semantics(label: busy, child: _fadeWhenDisabled(context, arc));
+      },
+    );
+  }
+
+  /// Empties the field and keeps focus in it before the app hears of it, so
+  /// a focus move in [StratumTextInput.onCleared] wins.
+  void _clear() {
+    _focusNode.requestFocus();
+    _controller.clear();
+    widget.onChanged?.call('');
+    widget.onCleared?.call();
+  }
+
+  /// The mark that asks for a value, shown while the value is empty.
+  Widget _buildRequiredMark(
+    BuildContext context,
+    StratumTextInputMetrics metrics,
+  ) {
+    final color = _foreground(context, filled: false);
+    return ExcludeSemantics(
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          end: metrics.requiredMarkEndPadding,
+        ),
+        child: Text(
+          _requiredMark,
+          style: metrics.requiredMarkStyle
+              .build(context)
+              .copyWith(color: color),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceholder(
+    BuildContext context,
+    StratumTextInputMetrics metrics,
+  ) {
+    final color = _foreground(context, filled: false);
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) {
+        if (value.text.isNotEmpty) return const SizedBox.shrink();
+        return ExcludeSemantics(
+          child: Text(
+            widget.placeholder!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: metrics.textStyle.build(context).copyWith(color: color),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildEditableText(
+    BuildContext context,
+    StratumTextInputMetrics metrics,
+  ) {
+    final colors = StratumTheme.of(context).color;
+    return EditableText(
+      key: editableTextKey,
+      controller: _controller,
+      focusNode: _focusNode,
+      style: metrics.textStyle
+          .build(context)
+          .copyWith(color: _foreground(context, filled: true)),
+      cursorColor: colors.text.defaults.primary,
+      backgroundCursorColor: colors.text.defaults.tertiary,
+      selectionColor: colors.border.color.brand.withValues(alpha: 0.3),
+      selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
+      contextMenuBuilder: (context, editableTextState) =>
+          AdaptiveTextSelectionToolbar.editableText(
+            editableTextState: editableTextState,
+          ),
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction ?? TextInputAction.done,
+      obscureText: widget.obscureText,
+      autofillHints: widget.autofillHints,
+      inputFormatters: widget.inputFormatters,
+      autofocus: widget.autofocus,
+      readOnly: widget.readOnly,
+      rendererIgnoresPointer: true,
+      showSelectionHandles: _showsSelectionHandles,
+      onSelectionChanged: _onSelectionChanged,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+    );
+  }
+}

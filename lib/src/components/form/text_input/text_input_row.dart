@@ -1,0 +1,313 @@
+part of 'text_input.dart';
+
+/// How a part of the box row takes width.
+enum _RowPart {
+  /// Keeps its natural width.
+  fixed,
+
+  /// Takes the width the other parts leave.
+  value,
+
+  /// Keeps its natural width until the value has none left, then shrinks.
+  shrinkable,
+}
+
+/// Marks one child of [_BoxRow] with its [_RowPart].
+class _RowSlot extends ParentDataWidget<_BoxRowParentData> {
+  const new({required this.part, required super.child});
+
+  final _RowPart part;
+
+  @override
+  void applyParentData(RenderObject renderObject) {
+    final data = renderObject.parentData! as _BoxRowParentData;
+    if (data.part == part) return;
+    data.part = part;
+    renderObject.parent?.markNeedsLayout();
+  }
+
+  @override
+  Type get debugTypicalAncestorWidgetClass => _BoxRow;
+}
+
+class _BoxRowParentData extends ContainerBoxParentData<RenderBox> {
+  _RowPart part = _RowPart.fixed;
+}
+
+/// The box row: its parts in reading order, each stretched to the row
+/// height. The value narrows first; once it has no width left, the
+/// shrinkable parts give up width, the start one first. Parts that still do
+/// not fit clip at the row edge, marked in debug as a flex row marks them.
+class _BoxRow extends MultiChildRenderObjectWidget {
+  const new({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBoxRow(Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBoxRow renderObject) {
+    renderObject.textDirection = Directionality.of(context);
+  }
+}
+
+class _RenderBoxRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _BoxRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _BoxRowParentData>,
+        DebugOverflowIndicatorMixin {
+  new(this._textDirection);
+
+  final _clipRectLayer = LayerHandle<ClipRectLayer>();
+
+  /// How far the parts that cannot shrink reach past the row width.
+  double _overflow = 0;
+
+  bool get _hasOverflow => _overflow > precisionErrorTolerance;
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  // MARK: - Intrinsics
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _BoxRowParentData) {
+      child.parentData = _BoxRowParentData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _sum((child) => child.getMinIntrinsicWidth(height));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _sum((child) => child.getMaxIntrinsicWidth(height));
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _max((child) => child.getMinIntrinsicHeight(double.infinity));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _max((child) => child.getMaxIntrinsicHeight(double.infinity));
+
+  // MARK: - Layout
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final widths = _widths(constraints.maxWidth);
+    return Size(
+      _rowWidth(constraints, widths),
+      _rowHeight(constraints, widths),
+    );
+  }
+
+  @override
+  void performLayout() {
+    assert(() {
+      if (!constraints.hasBoundedWidth) _reportUnboundedWidth();
+      return true;
+    }(), 'reports a parent of unbounded width in debug builds');
+    final widths = _widths(constraints.maxWidth);
+    final height = _rowHeight(constraints, widths);
+    final width = _rowWidth(constraints, widths);
+    var offset = 0.0;
+    var index = 0;
+    var child = firstChild;
+    while (child != null) {
+      final childWidth = widths[index];
+      child.layout(
+        BoxConstraints.tightFor(width: childWidth, height: height),
+        parentUsesSize: true,
+      );
+      final x = _textDirection == TextDirection.ltr
+          ? offset
+          : width - offset - childWidth;
+      (child.parentData! as _BoxRowParentData).offset = Offset(x, 0);
+      offset += childWidth;
+      index++;
+      child = childAfter(child);
+    }
+    _overflow = max(0, offset - width);
+    size = Size(width, height);
+  }
+
+  /// The value's baseline: every part sits at the row top.
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) {
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (_partOf(child) == _RowPart.value) {
+        return child.getDistanceToActualBaseline(baseline);
+      }
+    }
+    return null;
+  }
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final widths = _widths(constraints.maxWidth);
+    final height = _rowHeight(constraints, widths);
+    var index = 0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (_partOf(child) == _RowPart.value) {
+        return child.getDryBaseline(
+          BoxConstraints.tightFor(width: widths[index], height: height),
+          baseline,
+        );
+      }
+      index++;
+    }
+    return null;
+  }
+
+  /// The width of each child in reading order.
+  List<double> _widths(double available) {
+    final widths = <double>[];
+    final parts = <_RowPart>[];
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      final part = _partOf(child);
+      parts.add(part);
+      widths.add(
+        part == _RowPart.value
+            ? 0
+            : child.getMaxIntrinsicWidth(double.infinity),
+      );
+    }
+    if (!available.isFinite) return widths;
+    final taken = widths.fold<double>(0, (sum, width) => sum + width);
+    final valueIndex = parts.indexOf(_RowPart.value);
+    if (taken <= available) {
+      if (valueIndex >= 0) widths[valueIndex] = available - taken;
+      return widths;
+    }
+    var excess = taken - available;
+    for (var i = 0; i < widths.length && excess > 0; i++) {
+      if (parts[i] != _RowPart.shrinkable) continue;
+      final cut = min(excess, widths[i]);
+      widths[i] -= cut;
+      excess -= cut;
+    }
+    return widths;
+  }
+
+  double _rowWidth(BoxConstraints constraints, List<double> widths) =>
+      constraints.maxWidth.isFinite
+      ? constraints.maxWidth
+      : constraints.constrainWidth(
+          widths.fold<double>(0, (sum, width) => sum + width),
+        );
+
+  /// The tight height, or else the tallest part at its width, so the dry
+  /// layout and the layout agree.
+  double _rowHeight(BoxConstraints constraints, List<double> widths) {
+    if (constraints.hasTightHeight) return constraints.maxHeight;
+    var tallest = 0.0;
+    var index = 0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      tallest = max(tallest, child.getMaxIntrinsicHeight(widths[index]));
+      index++;
+    }
+    return constraints.constrainHeight(tallest);
+  }
+
+  double _sum(double Function(RenderBox child) measure) {
+    var total = 0.0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      total += measure(child);
+    }
+    return total;
+  }
+
+  double _max(double Function(RenderBox child) measure) {
+    var tallest = 0.0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      tallest = max(tallest, measure(child));
+    }
+    return tallest;
+  }
+
+  _RowPart _partOf(RenderBox child) =>
+      (child.parentData! as _BoxRowParentData).part;
+
+  /// Reports a parent that gives the row no finite width; the value then
+  /// lays out at width 0.
+  void _reportUnboundedWidth() => FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: FlutterError.fromParts([
+        ErrorSummary('A StratumTextInput was given an unbounded width.'),
+        ErrorDescription(
+          'Its value takes the width its items leave, so the field needs a '
+          'finite width from its parent. A Row or a horizontal scroll view '
+          'gives none, and the value gets no width.',
+        ),
+        ErrorHint(
+          'Wrap the field in an Expanded or a SizedBox, or give it a '
+          'customWidth.',
+        ),
+      ]),
+      library: 'stratum_ui',
+    ),
+  );
+
+  // MARK: - Paint and hit test
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_hasOverflow) {
+      defaultPaint(context, offset);
+      return;
+    }
+    if (size.isEmpty) return;
+    _clipRectLayer.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      defaultPaint,
+      oldLayer: _clipRectLayer.layer,
+    );
+    assert(() {
+      paintOverflowIndicator(
+        context,
+        offset,
+        Offset.zero & size,
+        _textDirection == TextDirection.ltr
+            ? Rect.fromLTWH(0, 0, size.width + _overflow, 0)
+            : Rect.fromLTWH(-_overflow, 0, size.width + _overflow, 0),
+        overflowHints: [
+          ErrorDescription(
+            'The items of this StratumTextInput that cannot shrink are wider '
+            'than the field, so the field clips them at its end edge.',
+          ),
+          ErrorHint(
+            'Give the field more width, a smaller size, or fewer acting '
+            'items.',
+          ),
+        ],
+      );
+      return true;
+    }(), 'marks an overflow in debug builds');
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      _hasOverflow ? Offset.zero & size : null;
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void dispose() {
+    _clipRectLayer.layer = null;
+    super.dispose();
+  }
+}

@@ -128,6 +128,7 @@ class _StratumTextAreaState extends State<StratumTextArea>
   final _scroll = ScrollController();
   TextEditingController? _ownController;
   FocusNode? _ownFocusNode;
+  bool _showsSelectionHandles = false;
   late double _height = _startHeight;
   Matrix4 _dragToLocal = Matrix4.identity();
   double _dragStartLocal = 0;
@@ -258,8 +259,34 @@ class _StratumTextAreaState extends State<StratumTextArea>
       maxLines: null,
       expands: true,
       rendererIgnoresPointer: true,
+      showSelectionHandles: _showsSelectionHandles,
+      onSelectionChanged: _onSelectionChanged,
       onChanged: widget.onChanged,
     );
+  }
+
+  /// Whether a selection change by [cause] draws the selection handles: after
+  /// a touch or stylus gesture only, as the platform text fields decide.
+  bool _selectionHandlesShowFor(SelectionChangedCause? cause) {
+    if (!_gestures.shouldShowSelectionToolbar ||
+        !_gestures.shouldShowSelectionHandles) {
+      return false;
+    }
+    if (cause == SelectionChangedCause.keyboard) return false;
+    if (cause == SelectionChangedCause.longPress ||
+        cause == SelectionChangedCause.stylusHandwriting) {
+      return true;
+    }
+    return _controller.text.isNotEmpty;
+  }
+
+  void _onSelectionChanged(
+    TextSelection selection,
+    SelectionChangedCause? cause,
+  ) {
+    final shows = _selectionHandlesShowFor(cause);
+    if (shows == _showsSelectionHandles) return;
+    setState(() => _showsSelectionHandles = shows);
   }
 
   Widget _buildPlaceholder(

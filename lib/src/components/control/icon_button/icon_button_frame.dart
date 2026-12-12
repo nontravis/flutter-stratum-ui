@@ -52,6 +52,7 @@ class IconButtonFrame extends StatefulWidget {
     this.tapTargetSize = TapTargetSize.platform,
     this.disabledNode = false,
     this.focusNode,
+    this.canRequestFocus = true,
     this.loadingLabel,
     this.progress,
     this.busyForeground,
@@ -119,6 +120,10 @@ class IconButtonFrame extends StatefulWidget {
 
   /// The focus node of the tap surface.
   final FocusNode? focusNode;
+
+  /// Whether the tap surface takes keyboard focus; false drops it from the
+  /// Tab order and from the focusable semantics flag.
+  final bool canRequestFocus;
 
   /// Runs on a tap, Enter, or Space.
   final VoidCallback? onPressed;
@@ -287,6 +292,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         themeMode: host.themeMode,
         tapTargetSize: widget.tapTargetSize,
         focusNode: widget.focusNode,
+        canRequestFocus: widget.canRequestFocus,
         // A style that paints its own hover and press fill needs no overlay,
         // which would darken it twice, and a busy button shows neither.
         disabledPressAnimation: ownFill || loading,

@@ -142,6 +142,57 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.context, isNull);
     });
 
+    testWidgets('reads as a button that is not focusable, and Tab from the '
+        'field before it skips it', (tester) async {
+      final handle = tester.ensureSemantics();
+      final fieldFocus = FocusNode();
+      final nextFocus = FocusNode();
+      addTearDown(fieldFocus.dispose);
+      addTearDown(nextFocus.dispose);
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Focus(
+                    focusNode: fieldFocus,
+                    child: const SizedBox.square(dimension: 10),
+                  ),
+                  ClearButton(
+                    label: 'Clear',
+                    onPressed: () {},
+                    size: WidgetSize.large,
+                    side: 36,
+                    glyphSize: 24,
+                  ),
+                  Focus(
+                    focusNode: nextFocus,
+                    child: const SizedBox.square(dimension: 10),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      fieldFocus.requestFocus();
+      await tester.pump();
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Clear')),
+        isSemantics(label: 'Clear', isButton: true, isFocusable: false),
+      );
+      fieldFocus.nextFocus();
+      await tester.pump();
+      expect(nextFocus.hasPrimaryFocus, isTrue);
+      handle.dispose();
+    });
+
     testWidgets('a press dragged off the button does not call onPressed', (
       tester,
     ) async {

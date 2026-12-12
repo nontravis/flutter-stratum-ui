@@ -36,6 +36,26 @@ void main() {
       expect(find.byType(Wrap), findsOneWidget);
     });
 
+    testWidgets('a horizontal wrap reports its children and gaps as its '
+        'intrinsic width', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const IntrinsicWidth(
+            child: WrapLayout(
+              gap: 6,
+              children: [
+                SizedBox(width: 40, height: 20),
+                SizedBox(width: 40, height: 20),
+                SizedBox(width: 40, height: 20),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(Wrap)).width, 132);
+    });
+
     testWidgets('passes its style to AnimatedStyledBox', (tester) async {
       await tester.pumpWidget(
         _host(

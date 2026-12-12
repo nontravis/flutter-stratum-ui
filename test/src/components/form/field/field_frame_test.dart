@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -528,6 +530,167 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(_ringColor(tester).a, greaterThan(idle.a));
+    });
+  });
+
+  group('StratumFieldFrame look', () {
+    final shadedFill = _tokens.background.control.inputShaded;
+    final statusBorders = {
+      StratumFieldStatus.error: _tokens.border.color.negative,
+      StratumFieldStatus.warning: _tokens.border.color.warning,
+      StratumFieldStatus.success: _tokens.border.color.positive,
+    };
+    final statusFills = {
+      StratumFieldStatus.error: _tokens.background.subtle.negative,
+      StratumFieldStatus.warning: _tokens.background.subtle.warning,
+      StratumFieldStatus.success: _tokens.background.subtle.positive,
+    };
+
+    for (final style in StratumFieldStyle.values) {
+      testWidgets('hovered ${style.name}: the border takes the hover token', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(_frame(style: style)));
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(_box));
+        await tester.pumpAndSettle();
+        expect(_seen!.isHovered, isTrue);
+        expect(_seen!.borderColor, _tokens.border.defaults.hover);
+      });
+
+      testWidgets('focused ${style.name}: the border takes the active token', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(_frame(style: style)));
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        expect(_seen!.isFocused, isTrue);
+        expect(_seen!.borderColor, _tokens.border.defaults.active);
+      });
+    }
+
+    for (final status in StratumFieldStatus.values) {
+      testWidgets('shaded ${status.name}: keeps the shaded fill and takes the '
+          'status border', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            StratumFieldFrame(
+              style: StratumFieldStyle.shaded,
+              errorText: status == StratumFieldStatus.error ? _error : null,
+              warningText: status == StratumFieldStatus.warning
+                  ? _warning
+                  : null,
+              successText: status == StratumFieldStatus.success
+                  ? _success
+                  : null,
+              builder: (context, state) {
+                _seen = state;
+                return _Box(state: state);
+              },
+            ),
+          ),
+        );
+        expect(_seen!.fill, shadedFill);
+        expect(_seen!.borderColor, statusBorders[status]);
+      });
+
+      testWidgets('outline ${status.name}: takes the subtle status fill and '
+          'the status border', (tester) async {
+        await tester.pumpWidget(themedHost(_statusFrame(status)));
+        expect(_seen!.fill, statusFills[status]);
+        expect(_seen!.borderColor, statusBorders[status]);
+      });
+    }
+
+    testWidgets('disabled shaded: keeps the shaded border', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            dims: false,
+            child: _frame(style: StratumFieldStyle.shaded),
+          ),
+        ),
+      );
+      expect(_seen!.borderColor, _tokens.border.control.shaded);
+      expect(_seen!.fill, _tokens.background.control.inputDisabled);
+    });
+
+    for (final (size, type) in [
+      (WidgetSize.small, StratumTextStyle.body.s12.semiBold),
+      (WidgetSize.medium, StratumTextStyle.body.s14.semiBold),
+      (WidgetSize.large, StratumTextStyle.body.s14.semiBold),
+      (null, StratumTextStyle.body.s14.semiBold),
+    ]) {
+      testWidgets('label at size $size: draws the sized semi-bold type', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(_frame(size: size)));
+        final style = tester.widget<Text>(find.text(_label)).style!;
+        final expected = type.build(tester.element(find.text(_label)));
+        expect(style.fontSize, expected.fontSize);
+        expect(style.fontWeight, FontWeight.w600);
+      });
+    }
+
+    /// The product of every opacity above the text named [text].
+    double opacityAbove(WidgetTester tester, String text) {
+      var product = 1.0;
+      final layers = find.ancestor(
+        of: find.text(text),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity || widget is FadeTransition,
+        ),
+      );
+      for (final element in layers.evaluate()) {
+        final widget = element.widget;
+        product *= widget is Opacity
+            ? widget.opacity
+            : (widget as FadeTransition).opacity.value;
+      }
+      return product;
+    }
+
+    testWidgets('enabled: label and helper show at full opacity', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_frame(helper: _helper)));
+      expect(opacityAbove(tester, _label), 1);
+      expect(opacityAbove(tester, _helper), 1);
+    });
+
+    testWidgets('disabled: the label shows at 0.4 and the helper at 0.7', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            dims: false,
+            child: _frame(helper: _helper),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(opacityAbove(tester, _label), closeTo(0.4, 1e-9));
+      expect(opacityAbove(tester, _helper), closeTo(0.7, 1e-9));
+    });
+
+    testWidgets('disabled under a fading scope: the label and helper add no '
+        'fade of their own', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(disabled: true, child: _frame(helper: _helper)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final scopeFade = StratumThemeApplication.of(tester.element(_subject))
+          .opacity
+          .disabled;
+      expect(opacityAbove(tester, _label), closeTo(scopeFade, 1e-9));
+      expect(opacityAbove(tester, _helper), closeTo(scopeFade, 1e-9));
     });
   });
 

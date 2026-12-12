@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -983,5 +985,34 @@ void main() {
         SystemMouseCursors.basic,
       );
     });
+
+    testWidgets(
+      'selection: a long press on a filled field draws the selection handles',
+      (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          Localizations(
+            locale: const Locale('en'),
+            delegates: const [
+              DefaultWidgetsLocalizations.delegate,
+              DefaultMaterialLocalizations.delegate,
+              DefaultCupertinoLocalizations.delegate,
+            ],
+            child: _host(_area(controller: controller)),
+          ),
+        );
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        final overlay = tester
+            .state<EditableTextState>(_editable)
+            .selectionOverlay;
+        expect(overlay?.handlesAreVisible, isTrue);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
   });
 }

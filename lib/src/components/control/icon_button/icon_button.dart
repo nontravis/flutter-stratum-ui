@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart';
 
 /// Performs one action shown by a glyph alone, for dense surfaces where a
 /// text label would crowd the layout.
@@ -63,6 +64,7 @@ class StratumIconButton extends StratumStatefulWidget {
     required this.semanticLabel,
     this.loadingLabel,
     this.progress,
+    @internal this.canRequestFocus = true,
     this.style = StratumButtonStyle.filledBrand,
     super.size,
     this.customSize,
@@ -103,6 +105,11 @@ class StratumIconButton extends StratumStatefulWidget {
 
   /// The Figma look of the fill, border, and glyph colors.
   final StratumButtonStyle style;
+
+  /// Whether the button takes keyboard focus; the field's clear button
+  /// passes false so it is no Tab stop and reads as not focusable.
+  @internal
+  final bool canRequestFocus;
 
   /// The fraction the busy bar fills while [loading] is true, drawn clamped
   /// to 0 to 1; null or not a number keeps the spinner.
@@ -154,6 +161,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
       content: (context, foreground, glyphSide) =>
           Icon(widget.icon, size: glyphSide, color: foreground),
       onPressed: widget.onPressed,
+      canRequestFocus: widget.canRequestFocus,
       loadingLabel: widget.loadingLabel,
       progress: widget.progress,
       customStyle: widget.customStyle,

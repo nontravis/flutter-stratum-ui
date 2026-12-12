@@ -38,19 +38,18 @@ class ClearButton extends StatelessWidget {
     // dense field row on touch platforms.
     return SizedBox.square(
       dimension: side,
-      child: ExcludeFocus(
-        child: StratumIconButton(
-          icon: PhosphorIconsFill.xCircle,
-          semanticLabel: label,
-          style: StratumButtonStyle.ghost,
-          size: size,
-          onPressed: onPressed,
-          customStyle: StratumIconButtonCustomStyle(
-            side: side,
-            glyphSide: glyphSize,
-            padding: EdgeInsets.zero,
-            foreground: icon.tertiary,
-          ),
+      child: StratumIconButton(
+        icon: PhosphorIconsFill.xCircle,
+        semanticLabel: label,
+        style: StratumButtonStyle.ghost,
+        size: size,
+        canRequestFocus: false,
+        onPressed: onPressed,
+        customStyle: StratumIconButtonCustomStyle(
+          side: side,
+          glyphSide: glyphSize,
+          padding: EdgeInsets.zero,
+          foreground: icon.tertiary,
         ),
       ),
     );

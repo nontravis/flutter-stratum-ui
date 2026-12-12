@@ -26,7 +26,7 @@ StratumFieldFrame(
 **Key props:**
 
 - **`StratumFieldFrame`** — draws an optional `label`, the box your `builder` returns, then one status message or the
-  `helperText`. Pass `size` (a `WidgetSize`) when the field has steps: a small step rounds the box by the small radius. The frame adds no Tab stop and no tap target: focus and input belong to the box you build.
+  `helperText`. Pass `size` (a `WidgetSize`) when the field has steps: a small step rounds the box by the small radius and sets the label in the 12 point semi-bold type, and a larger step sets it in the 14 point one. The frame adds no Tab stop and no tap target: focus and input belong to the box you build.
 - **Status message** — `errorText`, `warningText`, and `successText` each show with a glyph (`⚠` or `✓`) beside the
   text and in the status color, never by color alone, and a null or empty text sets none. The message replaces the
   helper text. When more than one is set, the frame shows only the most severe: error, then warning, then success.
@@ -35,6 +35,10 @@ StratumFieldFrame(
   `animationStyle`. `boxStyle` bundles that look as a `WidgetStyle`; add your own size, padding, and content to it. It compares by value.
 - **Focus ring** — the frame draws it inside the box on any focus, by click, tap, or Tab. Disabled follows the
   `StratumDisabled` above the frame, which also keeps the box out of Tab order and refuses its taps.
+- **Look** — in both styles, hover and focus take the hover and active border, and a status takes its status border. A
+  status fills the box with the subtle status color in `outline`, and keeps the shaded fill in `shaded`. Disabled draws
+  the label at 0.4 and the helper text at 0.7, in place of the fade of a `StratumDisabled` above that dims its subtree: put
+  `dims: false` on it, or `dimsWhenDisabled` false on a component, to show them.
 - **Screen reader** — the frame is one node: the `label` is its name, the status message (else the helper text) is its
   hint, and the semantics of your box join it, so keep the box's `Semantics` out of `container: true`. A status message is
   announced once when it appears or changes, never for one already set when the field mounts. A change of look runs on the theme's `fast` level and jumps under reduced motion.
@@ -48,7 +52,7 @@ field set takes the same enum.
 
 **When to use and not:** Let the user type to filter a long list, such as countries or cities, and pick one option, or
 keep a value the list lacks. A short list the user only picks from takes the planned Dropdown, picked values that stay
-visible as removable tags take a tag dropdown, and a field with no predefined options takes the planned Text input.
+visible as removable tags take a tag dropdown, and a field with no predefined options takes Text input.
 
 - **`StratumCombobox<T>`** — a field you build the list of: `StratumCombobox<City>(label: 'City', placeholder:
   'Search cities', optionsBuilder: (query) => cities.where((c) => c.name.contains(query)), displayStringForOption: (c)
@@ -116,7 +120,7 @@ the spinner.
 ## Inline editable text
 
 **When to use and not:** Rename or edit one visible value where it is read, such as a board name or a record title,
-with no form or dialog. One field among others in a form takes the planned Text input, a value that needs several
+with no form or dialog. One field among others in a form takes Text input, a value that needs several
 lines takes Text area, and an edit that needs explicit save and cancel buttons has no Stratum component yet.
 
 - **`StratumInlineEditableText`** — a single line that reads as plain text until the user activates it:
@@ -173,7 +177,7 @@ The placeholder keeps the theme's secondary text color, 3.98:1 on the light page
 ## Number input
 
 **When to use and not:** Take a number the user types or steps, such as seats or an item count, with a minimum, a
-maximum, or a step. A number that is free text with no range or step, such as a phone number, takes the planned Text
+maximum, or a step. A number that is free text with no range or step, such as a phone number, takes Text
 input, and a value that only steps within a narrow fixed range and is never typed takes Stepper.
 
 - **`StratumNumberInput`** — a numeric field you hold the number of: `StratumNumberInput(label: 'Seats', value: seats,
@@ -307,7 +311,7 @@ motion, and a status message is announced when it appears.
 ## Text area
 
 **When to use and not:** Take open-ended prose of unknown length, such as a comment, a note, a bio, or a message, where
-the text may hold line breaks. One short line takes the planned Text input, and text that needs formatting takes the
+the text may hold line breaks. One short line takes Text input, and text that needs formatting takes the
 planned Rich text editor.
 
 - **`StratumTextArea`** — a multiline field: `StratumTextArea(label: 'Message', placeholder: 'Your message',
@@ -357,6 +361,85 @@ text.
 
 **Catalog path:** Form / Text area
 
+## Text input
+
+**When to use and not:** Take one open-ended line, such as a name, an email, a URL, or a search query. Text that may
+hold line breaks takes Text area, a value picked from a list takes Combobox, and a number with a range or step takes
+Number input.
+
+- **`StratumTextInput`** — a single-line field: `StratumTextInput(label: 'Email address', onChanged: save,
+  onSubmitted: send)`. It wraps itself in `StratumFieldFrame`, so `label`, `helperText`, `errorText`, `warningText`,
+  `successText`, and `style` work as that frame states. Pass `controller` and `focusNode` to own the text and the
+  focus; leave them null and the field keeps its own, and a `controller` you drop leaves its text in the field.
+- **Value** — `onChanged` hears the whole value after each edit. Enter, or the keyboard's action key, sends the value
+  to `onSubmitted` and never adds a line; `textInputAction` defaults to done. `keyboardType`, `obscureText`,
+  `autofillHints`, `inputFormatters`, `autofocus`, and `readOnly` pass to the editable text as Flutter's own field
+  takes them.
+- **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high), and the theme's default
+  applies when null; the box never draws shorter than its step. `customHeight` sets the box height and picks the
+  largest step that fits it for the text and the parts inside, so 36 px takes the 32 px step. The field fills the
+  width of its parent; `customWidth` (logical px, finite and above 0) sets it instead, and a narrower parent wins.
+  Give it a bounded width: inside a `RowLayout`, wrap it in `Expanded` or set `customWidth`.
+- **`StratumTextInputMetrics`** — `StratumTextInputMetrics.of(size)` holds the sizes the field draws: `height`,
+  `textStyle`, `horizontalPadding`, `clearSide`, `clearGlyphSize`, `spinnerSize`, `spinnerEndPadding`, `iconSize`, and
+  the item values `leftIconPadding`, `rightIconPadding`, `prefixTextStyle`, `suffixTextStyle`, `affixPadding`,
+  `dividerWidth`, `buttonPadding`, `buttonSize`, `buttonHeight`, and `buttonContentPadding`.
+- **Items** — `leftItem` takes a `StratumTextInputLeftItem` (`.icon(icon:, semanticLabel:, onPressed:)` or
+  `.prefix('https://')`) and `rightItem` a `StratumTextInputRightItem` (`.icon(...)`, `.suffix('kg')`, or
+  `.button(label: 'Copy', onPressed: copy)`); null draws none. Each side takes only its own kinds, so a suffix on the
+  left does not compile, and each item draws at the field's size step. An icon with no `onPressed` is decorative and
+  unread; with `onPressed` it is a ghost icon button that needs `semanticLabel` (an assert fails without one). A prefix
+  or suffix draws its text on the Figma surface with the divider facing the value. The left item sits at the start and
+  the right item at the end, so both swap under right-to-left text. Items keep their width and the value narrows
+  first; at larger text the button grows with its label. Read the item with a Dart `switch` on its case classes
+  (`StratumTextInputLeftIcon`, `StratumTextInputLeftPrefix`, `StratumTextInputRightIcon`, `StratumTextInputRightSuffix`,
+  `StratumTextInputRightButton`).
+- **Required** — `isRequired: true` reads the field as required and draws a ✱ at the end of the box while the value is
+  empty; a tap on the mark focuses the field, and a screen reader hears no extra node for it.
+- **Disabled** — `disabled: true` takes the field out of Tab order and refuses its pointer input; the box takes the
+  disabled fill, the value, placeholder, and mark take the tertiary text color at a quarter, and the frame fades the
+  label and the helper text by the Figma opacities instead of fading the whole field.
+- **Clear button** — `isClearable: true` shows a clear button while an enabled field holds a value, whether the user
+  typed it or your code set it on the `controller`. One press empties the value, keeps focus in the field, then calls
+  `onChanged('')` and `onCleared`. It takes no Tab stop (a keyboard user selects all and deletes) and reads "Clear" plus
+  the `label`; `clearButtonLabel` replaces "Clear". A read-only field shows no clear button.
+- **Loading** — `loading: true` draws a spinner at the end of the box in place of the clear button and the required
+  mark, whether or not the field holds a value; the field stays editable. The spinner adds no node: the field reads its
+  `label`, then "Loading" (`loadingLabel` replaces it), and announces nothing when loading starts or ends. A disabled
+  loading field draws the spinner at half opacity.
+- **Shortcut** — `shortcut: [StratumKey.command(), StratumKey.character('K')]` draws the keys as a subtle key-cap
+  group at the end of the box, while the field is empty and has no focus. It only shows the keys and binds none: bind
+  the key in your app's `Shortcuts` and `Actions` and call `focusNode.requestFocus()` from the action. A screen reader
+  reads the key names as the field's hint, shown or not. A disabled field draws the keys at half opacity.
+- **Needs an `Overlay`** — a text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
+  `Navigator` provides; a test host adds one with `Overlay.wrap`.
+
+**Short example:** `StratumTextInput(label: 'Email address', keyboardType: TextInputType.emailAddress, autofillHints:
+const [AutofillHints.email], errorText: emailError, onChanged: (text) => email = text)`
+
+**Key props:** `controller`, `focusNode`, `onChanged`, `onSubmitted`, `label`, `helperText`, `errorText`,
+`warningText`, `successText`, `style`, `size`, `disabled`, `customWidth`, `customHeight`, `isClearable`,
+`clearButtonLabel`, `loading`, `loadingLabel`, `onCleared`, `leftItem`, `rightItem`, and `shortcut`, each
+described above.
+
+**Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), `disabled`, and
+the left item (icon or prefix) and right item (icon, suffix, or button).
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** A screen reader reads a text field with its `label` as the name, its value, and the status message
+or helper text as the hint; a status message is announced once when it appears. Tab reaches the field and shows the
+focus ring, Enter submits, and Tab again leaves it. Tab follows the order the eye reads: an acting left icon, the
+field, then an acting right icon or the button; a decorative icon, a prefix, and a suffix take no Tab stop. An acting
+icon reads as a button named by its `semanticLabel`, and the button item by its label. A loading field reads its label, then "Loading", and the spinner
+stays out of the tree. Ring, fill, and status color changes jump under reduced motion.
+
+**Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumTextArea` takes several lines.
+
+**Catalog path:** Form / Text input
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
@@ -365,5 +448,4 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumDropdown` (Dropdown): planned
 - `StratumFileUploader` (File uploader): planned
 - `StratumRichTextEditor` (Rich text editor): planned
-- `StratumTextInput` (Text input): planned
 - `StratumTimeInput` (Time input): planned

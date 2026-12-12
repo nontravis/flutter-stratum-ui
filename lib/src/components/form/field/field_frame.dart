@@ -1,7 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
@@ -72,7 +72,8 @@ class StratumFieldFrame extends StatefulWidget {
   final StratumFieldStyle style;
 
   /// The size step of the field around the frame; a small step rounds the box
-  /// by the small radius, and a larger one, or null, by the medium radius.
+  /// by the small radius and sets the label in the 12 point type; a larger one,
+  /// or null, uses the medium radius and the 14 point type.
   final WidgetSize? size;
 
   /// Whether the frame draws the focus ring around the box; false leaves the
@@ -112,6 +113,9 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
   static const _insideRing = StratumFocusBorderStyle(
     placement: StratumFocusBorderPlacement.inside,
   );
+
+  static const _disabledLabelOpacity = 0.4;
+  static const _disabledHelperOpacity = 0.7;
 
   bool _announcePending = false;
 
@@ -157,24 +161,27 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     final fill = disabled
         ? colors.background.control.inputDisabled
         : switch (status) {
-            StratumFieldStatus.error => colors.background.subtle.negative,
-            StratumFieldStatus.warning => colors.background.subtle.warning,
-            StratumFieldStatus.success => colors.background.subtle.positive,
-            null =>
-              shaded
-                  ? colors.background.control.inputShaded
-                  : colors.background.control.inputOutlined,
+            StratumFieldStatus.error when !shaded =>
+              colors.background.subtle.negative,
+            StratumFieldStatus.warning when !shaded =>
+              colors.background.subtle.warning,
+            StratumFieldStatus.success when !shaded =>
+              colors.background.subtle.positive,
+            _ when shaded => colors.background.control.inputShaded,
+            _ => colors.background.control.inputOutlined,
           };
+    final restBorder = shaded
+        ? colors.border.control.shaded
+        : colors.border.defaults.normal;
     final border = disabled
-        ? colors.border.defaults.normal
+        ? restBorder
         : switch (status) {
             StratumFieldStatus.error => colors.border.color.negative,
             StratumFieldStatus.warning => colors.border.color.warning,
             StratumFieldStatus.success => colors.border.color.positive,
-            null when shaded => colors.border.control.shaded,
             null when focused => colors.border.defaults.active,
             null when hovered => colors.border.defaults.hover,
-            null => colors.border.defaults.normal,
+            null => restBorder,
           };
     final isFocused = focused && !disabled;
     final isHovered = hovered && !disabled;
@@ -220,13 +227,27 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     );
   }
 
+  /// Draws [child] at [opacity] while the field is disabled and no
+  /// disabled component above already fades it, so the part's own opacity
+  /// replaces that fade and never multiplies with it.
+  Widget _partFade(BuildContext context, double opacity, Widget child) {
+    final disabled = StratumDisabledScope.of(context);
+    if (!disabled || StratumDisabled.fadesOf(context)) return child;
+    return Opacity(opacity: opacity, child: child);
+  }
+
   Widget? _label(BuildContext context) {
     final label = widget.label;
     if (label == null) return null;
+    final small = widget.size != null && widget.size! <= WidgetSize.small;
+    final type = small
+        ? StratumTextStyle.body.s12.semiBold
+        : StratumTextStyle.body.s14.semiBold;
     return ExcludeSemantics(
-      child: Text(
-        label,
-        style: StratumTextStyle.body.s14.medium.build(context),
+      child: _partFade(
+        context,
+        _disabledLabelOpacity,
+        Text(label, style: type.build(context)),
       ),
     );
   }
@@ -237,9 +258,13 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
       final helper = widget.helperText;
       if (helper == null) return null;
       return ExcludeSemantics(
-        child: Text(
-          helper,
-          style: StratumTextStyle.body.s12.colorSecondary.build(context),
+        child: _partFade(
+          context,
+          _disabledHelperOpacity,
+          Text(
+            helper,
+            style: StratumTextStyle.body.s12.colorSecondary.build(context),
+          ),
         ),
       );
     }
