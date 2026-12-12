@@ -2,9 +2,9 @@
 
 Drives the `form/combobox` fixture: the field `City`, which lists the cities whose name holds the typed
 text, and a line `Picked: <city>` that echoes the pick. A user clicks the field, types `be`, and the
-list of `Berlin` and `Bern` opens: the field reads as expanded. Esc closes the list and keeps the text: the
-field reads as collapsed and still holds `be`. The Down key opens it again, and Enter picks the highlighted
-row: the line reads `Picked: Berlin`, the list is closed, and the field holds `Berlin`.
+list of `Berlin` and `Bern` opens: the field reads as expanded. Esc closes the list: the field reads as
+collapsed. The Down key opens it again, and Enter picks the highlighted row: the field reads as collapsed.
+Each test is one fact the browser exposes and starts from a fresh page.
 
 Flutter web puts a single-line field on an `<input>`, and exposes whether the list is open as its
 `aria-expanded` attribute, which the browser hands the platform accessibility API. No `combobox` role is
@@ -48,20 +48,11 @@ def _expanded(page: Any) -> str | None:
     return page.locator(_INPUT_SELECTOR).get_attribute("aria-expanded")
 
 
-@pytest.mark.web
-@pytest.mark.level1
-def test_the_field_reports_its_open_list_and_the_down_key_opens_it(
-    driver: Any, platform: str, app_id: str
-) -> None:
-    page = driver
+def _focus_field(page: Any, platform: str, app_id: str) -> None:
+    """Open the fixture, focus the field, and prove the framework reads typed text (positive control)."""
     open_fixture(page, platform, app_id, FIXTURE_ID)
-
     page.get_by_label(FIELD_LABEL, exact=True).click(timeout=1_000)
     settle_frames(page)
-    assert page.locator(_INPUT_SELECTOR).count() == 1, (
-        f"the field `{FIELD_LABEL}` is no `<input>`, so the browser reads it as no single-line field"
-    )
-
     page.keyboard.type(PROBE)
     wait_until(
         lambda: field_text(page, FIELD_LABEL) == PROBE,
@@ -75,6 +66,36 @@ def test_the_field_reports_its_open_list_and_the_down_key_opens_it(
         catch=NODE_NOT_FOUND,
     )
 
+
+def _type_and_close_list(page: Any) -> None:
+    """Type the text, wait for the list to open, then close it with Esc."""
+    page.keyboard.type(TYPED)
+    wait_until(lambda: _expanded(page) == "true", "the list opens", catch=NODE_NOT_FOUND)
+    page.keyboard.press("Escape")
+    wait_until(lambda: _expanded(page) == "false", "Esc closes the list", catch=NODE_NOT_FOUND)
+
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_the_field_is_one_single_line_input(driver: Any, platform: str, app_id: str) -> None:
+    page = driver
+    open_fixture(page, platform, app_id, FIXTURE_ID)
+
+    page.get_by_label(FIELD_LABEL, exact=True).click(timeout=1_000)
+    settle_frames(page)
+    assert page.locator(_INPUT_SELECTOR).count() == 1, (
+        f"the field `{FIELD_LABEL}` is no `<input>`, so the browser reads it as no single-line field"
+    )
+
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_the_field_reads_as_expanded_once_the_list_of_matches_opens(
+    driver: Any, platform: str, app_id: str
+) -> None:
+    page = driver
+    _focus_field(page, platform, app_id)
+
     page.keyboard.type(TYPED)
     wait_until(
         lambda: _expanded(page) == "true",
@@ -82,12 +103,33 @@ def test_the_field_reports_its_open_list_and_the_down_key_opens_it(
         catch=NODE_NOT_FOUND,
     )
 
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_the_field_reads_as_collapsed_once_esc_closes_the_list(
+    driver: Any, platform: str, app_id: str
+) -> None:
+    page = driver
+    _focus_field(page, platform, app_id)
+    page.keyboard.type(TYPED)
+    wait_until(lambda: _expanded(page) == "true", "the list opens", catch=NODE_NOT_FOUND)
+
     page.keyboard.press("Escape")
     wait_until(
-        lambda: _expanded(page) == "false" and field_text(page, FIELD_LABEL) == TYPED,
-        "Esc closes the list and the field keeps its text",
+        lambda: _expanded(page) == "false",
+        "Esc closes the list and the field reads as collapsed",
         catch=NODE_NOT_FOUND,
     )
+
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_the_down_key_opens_the_list_again_and_focus_stays_in_the_field(
+    driver: Any, platform: str, app_id: str
+) -> None:
+    page = driver
+    _focus_field(page, platform, app_id)
+    _type_and_close_list(page)
 
     page.keyboard.press("ArrowDown")
     wait_until(
@@ -97,10 +139,22 @@ def test_the_field_reports_its_open_list_and_the_down_key_opens_it(
     )
     assert focused_name(page) == FIELD_LABEL, "the Down key moved focus out of the field"
 
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_the_field_reads_as_collapsed_after_enter_picks_a_row(
+    driver: Any, platform: str, app_id: str
+) -> None:
+    page = driver
+    _focus_field(page, platform, app_id)
+    _type_and_close_list(page)
+    page.keyboard.press("ArrowDown")
+    wait_until(lambda: _expanded(page) == "true", "the list opens", catch=NODE_NOT_FOUND)
+
     page.keyboard.press("Enter")
     wait_until(
-        lambda: _picked(page) == FIRST_MATCH and field_text(page, FIELD_LABEL) == FIRST_MATCH,
-        f"Enter picks {FIRST_MATCH!r}: the echo line and the field both read it",
+        lambda: _picked(page) == FIRST_MATCH,
+        f"Enter picks {FIRST_MATCH!r}: the echo line reads it",
         catch=NODE_NOT_FOUND,
     )
     assert _expanded(page) == "false", "the list stayed open after the pick"

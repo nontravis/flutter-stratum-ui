@@ -296,6 +296,23 @@ Finder _ringOf(String text) => find
     )
     .first;
 
+/// The colors of the visible rings the row [text] paints; an idle row paints
+/// its ring fully transparent.
+List<Color> _rowRings(WidgetTester tester, String text) {
+  final rings = <Color>[];
+  expect(
+    tester.renderObject(_ringOf(text)),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        final color = arguments.whereType<Paint>().single.color;
+        if (color.a > 0) rings.add(color);
+      }
+      return true;
+    }),
+  );
+  return rings;
+}
+
 /// Whether the focus border of the row [text] shows its focused ring.
 bool _isHighlighted(WidgetTester tester, String text) =>
     tester.widget<StratumFocusBorder>(_ringOf(text)).state ==
@@ -1565,7 +1582,8 @@ void main() {
     });
 
     testWidgets('color-only meaning: each status shows a glyph and its text, '
-        'and the picked row a check mark, under high contrast', (tester) async {
+        'the picked row a check mark, and the highlighted row a painted ring, '
+        'under high contrast', (tester) async {
       for (final (text, glyph, error, warning, success) in [
         (_error, '⚠', _error, null, null),
         (_warning, '⚠', null, _warning, null),
@@ -1580,14 +1598,17 @@ void main() {
         expect(find.text(glyph), findsOneWidget);
         expect(find.text(text), findsOneWidget);
       }
-      await tester.pumpWidget(
-        _highContrastHost(
-          _controlled(initial: 'Bern', optionsBuilder: (_) => _cities),
-        ),
-      );
-      await tester.tap(_arrow);
-      await _frames(tester);
+      await tester.pumpWidget(_highContrastHost(_controlled(initial: 'Bern')));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await tester.pumpAndSettle();
       expect(_check, findsOneWidget);
+      expect(
+        find.descendant(of: _ringOf('Bern'), matching: _check),
+        findsOneWidget,
+      );
+      expect(_rowRings(tester, 'Berlin'), isNotEmpty);
+      expect(_rowRings(tester, 'Bern'), isEmpty);
     });
 
     testWidgets('pointer and drag: a tap on a row, the arrow button, or the '
@@ -1720,26 +1741,50 @@ void main() {
   });
 
   group('StratumCombobox pointer', () {
-    testWidgets('text cursor: the box padding around the text shows it', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_host(_combobox()));
+    testWidgets('mouse cursor: the box and its text show the text cursor, the '
+        'arrow button, the clear button, and a row show the plain ink well '
+        'cursor, and a disabled combobox shows the arrow on its box and text '
+        'and the forbidden cursor on both buttons', (tester) async {
+      final plain = await plainInkWellCursor(tester, _host);
+      await tester.pumpWidget(_host(_combobox(onCleared: () {})));
+      await _type(tester, 'be');
       final box = tester.getRect(_box);
+      for (final padding in [
+        box.topLeft + const Offset(3, 3),
+        Offset(box.left + 3, box.center.dy),
+        Offset(box.center.dx - 20, box.top + 3),
+        Offset(box.center.dx - 20, box.bottom - 3),
+        tester.getCenter(_editable),
+      ]) {
+        expect(await cursorAt(tester, padding), SystemMouseCursors.text);
+      }
+      expect(await cursorAt(tester, tester.getCenter(_arrow)), plain);
+      expect(await cursorAt(tester, tester.getCenter(_clear)), plain);
+      expect(await cursorAt(tester, tester.getCenter(_row('Berlin'))), plain);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _host(_combobox(value: 'Berlin', onCleared: () {}, disabled: true)),
+      );
+      await tester.pumpAndSettle();
+      final disabledBox = tester.getRect(_box);
+      for (final MapEntry(key: part, value: at) in {
+        'box padding': disabledBox.topLeft + const Offset(3, 3),
+        'text': tester.getCenter(_editable),
+      }.entries) {
+        expect(
+          await cursorAt(tester, at),
+          SystemMouseCursors.basic,
+          reason: 'disabled $part',
+        );
+      }
       expect(
-        await cursorAt(tester, box.topLeft + const Offset(3, 3)),
-        SystemMouseCursors.text,
+        await cursorAt(tester, tester.getCenter(_arrow)),
+        SystemMouseCursors.forbidden,
       );
       expect(
-        await cursorAt(tester, Offset(box.left + 3, box.center.dy)),
-        SystemMouseCursors.text,
-      );
-      expect(
-        await cursorAt(tester, Offset(box.center.dx - 20, box.top + 3)),
-        SystemMouseCursors.text,
-      );
-      expect(
-        await cursorAt(tester, Offset(box.center.dx - 20, box.bottom - 3)),
-        SystemMouseCursors.text,
+        await cursorAt(tester, tester.getCenter(_clear)),
+        SystemMouseCursors.forbidden,
       );
     });
 
@@ -1751,28 +1796,6 @@ void main() {
       expect(
         tester.state<EditableTextState>(_editable).widget.focusNode.hasFocus,
         isTrue,
-      );
-    });
-
-    testWidgets('inner buttons show a plain ink well cursor', (tester) async {
-      final plain = await plainInkWellCursor(tester, _host);
-      await tester.pumpWidget(
-        _host(_combobox(value: 'Berlin', onCleared: () {})),
-      );
-      expect(await cursorAt(tester, tester.getCenter(_arrow)), plain);
-      expect(await cursorAt(tester, tester.getCenter(_clear)), plain);
-    });
-
-    testWidgets('disabled box shows the basic cursor', (tester) async {
-      await tester.pumpWidget(_host(_combobox(disabled: true)));
-      final box = tester.getRect(_box);
-      expect(
-        await cursorAt(tester, box.topLeft + const Offset(3, 3)),
-        SystemMouseCursors.basic,
-      );
-      expect(
-        await cursorAt(tester, tester.getCenter(_editable)),
-        SystemMouseCursors.basic,
       );
     });
   });

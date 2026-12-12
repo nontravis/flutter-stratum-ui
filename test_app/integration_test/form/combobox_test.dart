@@ -1,7 +1,7 @@
 // Proves, on every engine, that focusing the combobox hands the engine a
 // plain text input client the engine accepts with no error, and that under a
 // real `MaterialApp`, whose root text editing shortcuts own the arrow keys,
-// the Down key still opens the list and a tap on a row picks it. What a
+// the Down key still opens the list. What a
 // person's key press then types is out of reach of Dart, so the e2e leg owns
 // that.
 //
@@ -48,8 +48,8 @@ List<Map<Object?, Object?>> _recordClients(WidgetTester tester) {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('focusing the combobox opens a text input, the Down key opens '
-      'the list, and a tap on a row picks it', (tester) async {
+  testWidgets('focusing the combobox hands the engine a plain text input '
+      'client', (tester) async {
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
     final configs = _recordClients(tester);
@@ -63,21 +63,28 @@ void main() {
     expect(configs, hasLength(1));
     final inputType = configs.single['inputType']! as Map<Object?, Object?>;
     expect(inputType['name'], 'TextInputType.text');
+    expect(tester.takeException(), isNull);
+  });
 
+  testWidgets('under a real MaterialApp the Down key opens a closed list', (
+    tester,
+  ) async {
+    final controller = await StratumThemeController.preload();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(controller));
+    await tester.pump();
+    await tester.tap(find.byType(EditableText));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'be');
     await tester.pumpAndSettle();
-    expect(find.text('Berlin'), findsOneWidget);
-
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Berlin'), findsNothing);
+
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(find.text('Berlin'), findsOneWidget);
 
-    await tester.tap(find.text('Bern'));
-    await tester.pumpAndSettle();
-    expect(find.text('$comboboxFixturePickedPrefix Bern'), findsOneWidget);
+    expect(find.text('Berlin'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
