@@ -39,6 +39,8 @@ analyzer:
     - tmp/**
     - android/**
     - "tools/e2e/unit/fixtures/**"
+    # An analyzer plugin package with its own options and dependencies.
+    - "tools/window_size_lints/**"
 
 linter:
   # The lint rules applied to this project can be customized in the
