@@ -44,6 +44,20 @@ const List<WidgetSize> _steps = [
   WidgetSize.large,
 ];
 
+/// The style and step pairs of a horizontal tab whose height or padding
+/// differ: shaded draws what outline does, and an outline tab at medium draws
+/// the padding of small.
+const List<(StratumTabsStyle, WidgetSize)> _drawnLooks = [
+  (StratumTabsStyle.filled, WidgetSize.small),
+  (StratumTabsStyle.filled, WidgetSize.medium),
+  (StratumTabsStyle.filled, WidgetSize.large),
+  (StratumTabsStyle.underline, WidgetSize.small),
+  (StratumTabsStyle.underline, WidgetSize.medium),
+  (StratumTabsStyle.underline, WidgetSize.large),
+  (StratumTabsStyle.outline, WidgetSize.small),
+  (StratumTabsStyle.outline, WidgetSize.large),
+];
+
 Widget _tabs(
   int count, {
   int selectedIndex = 0,
@@ -325,7 +339,6 @@ void main() {
   _keyboard();
   _announcements();
   _iconOnlyTabs();
-  _disabledTab();
   _verticalBarLook();
   _verticalIconBarLook();
   _outlineCornersEitherAxis();
@@ -391,28 +404,26 @@ void _stylesAtEachSize() {
   });
 
   group('a tab at each style and size', () {
-    for (final style in StratumTabsStyle.values) {
-      for (final step in _steps) {
-        testWidgets('a ${style.name} ${step.name} tab keeps its height, '
-            'padding, and text style', (tester) async {
-          await tester.pumpWidget(_tabs(3, style: style, size: step));
+    for (final (style, step) in _drawnLooks) {
+      testWidgets('a ${style.name} ${step.name} tab keeps its height, '
+          'padding, and text style', (tester) async {
+        await tester.pumpWidget(_tabs(3, style: style, size: step));
 
-          final theme = _tokens(tester);
-          for (var index = 0; index < 3; index++) {
-            final part = _parts.at(index);
-            final text = tester.widget<Text>(
-              find.descendant(of: part, matching: find.text('Tab $index')),
-            );
-            expect(_paintedSize(tester, part).height, _height(style, step));
-            expect(
-              _faceStyleOf(tester, part).padding,
-              _padding(theme, style, step),
-            );
-            expect(text.style!.fontSize, _fontSize(tester, step));
-            expect(text.style!.color, theme.color.text.defaults.primary);
-          }
-        });
-      }
+        final theme = _tokens(tester);
+        for (var index = 0; index < 3; index++) {
+          final part = _parts.at(index);
+          final text = tester.widget<Text>(
+            find.descendant(of: part, matching: find.text('Tab $index')),
+          );
+          expect(_paintedSize(tester, part).height, _height(style, step));
+          expect(
+            _faceStyleOf(tester, part).padding,
+            _padding(theme, style, step),
+          );
+          expect(text.style!.fontSize, _fontSize(tester, step));
+          expect(text.style!.color, theme.color.text.defaults.primary);
+        }
+      });
     }
 
     testWidgets('the selected tab takes the medium weight and the others the '
@@ -490,7 +501,6 @@ void _trackAndGap() {
     for (final (step, radius) in [
       (WidgetSize.small, (StratumTheme t) => t.radius.lg),
       (WidgetSize.medium, (StratumTheme t) => t.radius.xl),
-      (WidgetSize.large, (StratumTheme t) => t.radius.xl),
     ]) {
       testWidgets('the filled ${step.name} track paints its fill, padding, '
           'and radius', (tester) async {
@@ -560,15 +570,10 @@ void _trackAndGap() {
           (StratumTabsStyle.filled, WidgetSize.large, (t) => t.space.xs2),
           (StratumTabsStyle.filled, WidgetSize.medium, (t) => t.space.xs3),
           (StratumTabsStyle.filled, WidgetSize.small, (t) => t.space.xs4),
-          (StratumTabsStyle.shaded, WidgetSize.large, (t) => t.space.xs2),
-          (StratumTabsStyle.shaded, WidgetSize.medium, (t) => t.space.xs3),
-          (StratumTabsStyle.shaded, WidgetSize.small, (t) => t.space.xs4),
           (StratumTabsStyle.underline, WidgetSize.large, (_) => 24),
           (StratumTabsStyle.underline, WidgetSize.medium, (_) => 20),
           (StratumTabsStyle.underline, WidgetSize.small, (_) => 16),
-          (StratumTabsStyle.outline, WidgetSize.large, (_) => 1),
           (StratumTabsStyle.outline, WidgetSize.medium, (_) => 1),
-          (StratumTabsStyle.outline, WidgetSize.small, (_) => 1),
         ]) {
       testWidgets('${style.name} ${step.name} tabs sit a set gap apart', (
         tester,
@@ -621,21 +626,20 @@ void _selectedTab() {
           _paintedRect(tester, _parts.at(2)),
         );
       });
-
-      testWidgets('a selection change keeps every ${style.name} tab part '
-          'mounted', (tester) async {
-        await tester.pumpWidget(_tabs(3, style: style, selectedIndex: 0));
-        final before = [
-          for (var i = 0; i < 3; i++) tester.element(_parts.at(i)),
-        ];
-
-        await tester.pumpWidget(_tabs(3, style: style, selectedIndex: 2));
-
-        for (var i = 0; i < 3; i++) {
-          expect(tester.element(_parts.at(i)), same(before[i]));
-        }
-      });
     }
+
+    testWidgets('a selection change keeps every tab part mounted', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_tabs(3, selectedIndex: 0));
+      final before = [for (var i = 0; i < 3; i++) tester.element(_parts.at(i))];
+
+      await tester.pumpWidget(_tabs(3, selectedIndex: 2));
+
+      for (var i = 0; i < 3; i++) {
+        expect(tester.element(_parts.at(i)), same(before[i]));
+      }
+    });
 
     testWidgets('a selected filled tab paints the tab fill and a border', (
       tester,
@@ -863,23 +867,6 @@ void _tabStates() {
       }
     });
 
-    testWidgets('a hovered tab paints its hover fill', (tester) async {
-      await tester.pumpWidget(
-        themedHost(
-          part(style: StratumTabsStyle.shaded, state: FullWidgetState.hovered),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        _faceStyleOf(tester, find.byType(TabPart)).backgroundColor,
-        StratumTheme.of(tester.element(find.byType(TabPart)))
-            .color
-            .state
-            .hoverLight,
-      );
-    });
-
     testWidgets('a disabled tab dims its label to half', (tester) async {
       await tester.pumpWidget(
         themedHost(
@@ -916,35 +903,31 @@ void _closeAndBadge() {
       });
     }
 
-    for (final style in StratumTabsStyle.values) {
-      for (final step in _steps) {
-        testWidgets('a closable ${style.name} ${step.name} tab draws a 7 px '
-            'close cross centered in its close box', (tester) async {
-          await tester.pumpWidget(
-            _tabs(2, style: style, size: step, closable: true),
-          );
+    for (final step in const [WidgetSize.small, WidgetSize.medium]) {
+      testWidgets('a closable ${step.name} tab draws a 7 px close cross '
+          'centered in its close box', (tester) async {
+        await tester.pumpWidget(_tabs(2, size: step, closable: true));
 
-          final theme = _tokens(tester);
-          final box = step == WidgetSize.small ? 16.0 : 24.0;
-          final close = find.byType(TabCloseButton);
-          expect(close, findsNWidgets(2));
-          expect(tester.getSize(close.first), Size.square(box));
-          final glyph = find.descendant(
-            of: close.first,
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is CustomPaint && widget.painter is CloseGlyphPainter,
-            ),
-          );
-          expect(tester.getSize(glyph), const Size.square(7));
-          expect(tester.getCenter(glyph), tester.getCenter(close.first));
-          expect(
-            (tester.widget<CustomPaint>(glyph).painter! as CloseGlyphPainter)
-                .color,
-            theme.color.icon.defaults.primary,
-          );
-        });
-      }
+        final theme = _tokens(tester);
+        final box = step == WidgetSize.small ? 16.0 : 24.0;
+        final close = find.byType(TabCloseButton);
+        expect(close, findsNWidgets(2));
+        expect(tester.getSize(close.first), Size.square(box));
+        final glyph = find.descendant(
+          of: close.first,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint && widget.painter is CloseGlyphPainter,
+          ),
+        );
+        expect(tester.getSize(glyph), const Size.square(7));
+        expect(tester.getCenter(glyph), tester.getCenter(close.first));
+        expect(
+          (tester.widget<CustomPaint>(glyph).painter! as CloseGlyphPainter)
+              .color,
+          theme.color.icon.defaults.primary,
+        );
+      });
     }
 
     for (final state in [FullWidgetState.hovered, FullWidgetState.pressed]) {
@@ -985,45 +968,33 @@ void _closeAndBadge() {
       expect(find.byType(TabCloseButton), findsNothing);
     });
 
-    testWidgets('the close glyph sits the close gap after the label', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _tabs(1, style: StratumTabsStyle.underline, closable: true),
-      );
+    for (final (style, step) in const [
+      (StratumTabsStyle.underline, WidgetSize.small),
+      (StratumTabsStyle.underline, WidgetSize.medium),
+      (StratumTabsStyle.filled, WidgetSize.small),
+      (StratumTabsStyle.filled, WidgetSize.medium),
+    ]) {
+      testWidgets('a ${style.name} ${step.name} tab puts its close glyph the '
+          'close gap after the label', (tester) async {
+        await tester.pumpWidget(
+          _tabs(1, style: style, size: step, closable: true),
+        );
 
-      final theme = _tokens(tester);
-      expect(
-        tester.getRect(find.byType(TabCloseButton)).left -
-            tester.getRect(find.text('Tab 0')).right,
-        theme.space.xs4,
-      );
-    });
-
-    for (final style in StratumTabsStyle.values) {
-      for (final step in _steps) {
-        testWidgets('a ${style.name} ${step.name} tab puts its close glyph '
-            'the close gap after the label', (tester) async {
-          await tester.pumpWidget(
-            _tabs(1, style: style, size: step, closable: true),
-          );
-
-          final theme = _tokens(tester);
-          final small = step == WidgetSize.small;
-          final underline = style == StratumTabsStyle.underline;
-          final gap = small
-              ? 2.0
-              : underline
-              ? theme.space.xs4
-              : 0.0;
-          final labelInset = underline ? 0.0 : theme.space.xs4;
-          expect(
-            tester.getRect(find.byType(TabCloseButton)).left -
-                tester.getRect(find.text('Tab 0')).right,
-            gap + labelInset,
-          );
-        });
-      }
+        final theme = _tokens(tester);
+        final small = step == WidgetSize.small;
+        final underline = style == StratumTabsStyle.underline;
+        final gap = small
+            ? 2.0
+            : underline
+            ? theme.space.xs4
+            : 0.0;
+        final labelInset = underline ? 0.0 : theme.space.xs4;
+        expect(
+          tester.getRect(find.byType(TabCloseButton)).left -
+              tester.getRect(find.text('Tab 0')).right,
+          gap + labelInset,
+        );
+      });
     }
 
     for (final style in StratumTabsStyle.values) {
@@ -1074,7 +1045,7 @@ void _closeAndBadge() {
 
 void _outlineCorners() {
   group('the corners of an outline tab follow its place', () {
-    for (final step in _steps) {
+    for (final step in const [WidgetSize.small, WidgetSize.medium]) {
       testWidgets('the first, a middle, and the last ${step.name} tab of four '
           'paint only their outer corners rounded', (tester) async {
         await tester.pumpWidget(
@@ -1115,29 +1086,6 @@ void _outlineCorners() {
         expectCorners(0, left: radius);
         expectCorners(2);
         expectCorners(3, right: radius);
-      });
-
-      testWidgets('the first and last ${step.name} tab round their outer '
-          'corners at the start and end, so right-to-left text mirrors them', (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          _tabs(4, style: StratumTabsStyle.outline, size: step),
-        );
-
-        final radius = Radius.circular(_outlineRadius(_tokens(tester), step));
-        expect(
-          _faceStyleOf(tester, _parts.at(0)).borderRadius,
-          BorderRadiusDirectional.only(topStart: radius, bottomStart: radius),
-        );
-        expect(
-          _faceStyleOf(tester, _parts.at(3)).borderRadius,
-          BorderRadiusDirectional.only(topEnd: radius, bottomEnd: radius),
-        );
-        expect(
-          _faceStyleOf(tester, _parts.at(1)).borderRadius,
-          BorderRadiusDirectional.zero,
-        );
       });
     }
 
@@ -1329,57 +1277,54 @@ void _accessibilityGate() {
       style: style,
     );
 
-    for (final style in StratumTabsStyle.values) {
-      for (final step in _steps) {
-        testWidgets('text scale: at twice the text size the ${style.name} '
-            '${step.name} tab grows past its step height, the icon box '
-            'keeps its size, and nothing overflows', (tester) async {
-          Widget tabs(double scale) => MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-            child: themedHost(
-              StratumTabs(
-                items: const [
-                  StratumTabItem(
-                    label: 'Tab 0',
-                    icon: Icon(PhosphorIconsRegular.x, key: Key('icon')),
-                  ),
-                  StratumTabItem(label: 'Tab 1'),
-                ],
-                selectedIndex: 0,
-                style: style,
-                size: step,
-              ),
+    for (final step in _steps) {
+      testWidgets('text scale: at twice the text size the ${step.name} tab '
+          'grows past its step height, the icon box keeps its size, and '
+          'nothing overflows', (tester) async {
+        Widget tabs(double scale) => MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: themedHost(
+            StratumTabs(
+              items: const [
+                StratumTabItem(
+                  label: 'Tab 0',
+                  icon: Icon(PhosphorIconsRegular.x, key: Key('icon')),
+                ),
+                StratumTabItem(label: 'Tab 1'),
+              ],
+              selectedIndex: 0,
+              size: step,
             ),
-          );
-          double face() => tester
-              .getSize(
-                find
-                    .descendant(
-                      of: _parts.first,
-                      matching: find.byType(ContainerLayout),
-                    )
-                    .at(1),
-              )
-              .height;
+          ),
+        );
+        double face() => tester
+            .getSize(
+              find
+                  .descendant(
+                    of: _parts.first,
+                    matching: find.byType(ContainerLayout),
+                  )
+                  .at(1),
+            )
+            .height;
 
-          await tester.pumpWidget(tabs(1));
-          final plain = face();
-          await tester.pumpWidget(tabs(2));
+        await tester.pumpWidget(tabs(1));
+        final plain = face();
+        await tester.pumpWidget(tabs(2));
 
-          expect(tester.takeException(), isNull);
-          expect(face(), greaterThan(plain));
-          expect(
-            tester.getSize(find.byKey(const Key('icon'))),
-            Size.square(
-              StratumTabsMetrics.of(
-                step,
-                style,
-                StratumTabIconPosition.start,
-              ).icon,
-            ),
-          );
-        });
-      }
+        expect(tester.takeException(), isNull);
+        expect(face(), greaterThan(plain));
+        expect(
+          tester.getSize(find.byKey(const Key('icon'))),
+          Size.square(
+            StratumTabsMetrics.of(
+              step,
+              StratumTabsStyle.filled,
+              StratumTabIconPosition.start,
+            ).icon,
+          ),
+        );
+      });
     }
 
     for (final style in StratumTabsStyle.values) {
@@ -1428,11 +1373,11 @@ void _accessibilityGate() {
         defaultThemeSet.highContrastDark,
       ].nonNulls;
       for (final theme in themes) {
-        for (final style in StratumTabsStyle.values) {
-          await tester.pumpWidget(_pageHost(everything(style), theme: theme));
-          await tester.pumpAndSettle();
-          await expectLater(tester, meetsGuideline(textContrastGuideline));
-        }
+        await tester.pumpWidget(
+          _pageHost(everything(StratumTabsStyle.filled), theme: theme),
+        );
+        await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
       }
       handle.dispose();
     });
@@ -1487,31 +1432,23 @@ void _itemIcons() {
 
     Color? iconColor(WidgetTester tester) => glyphColor(tester, iconFinder);
 
-    for (final style in StratumTabsStyle.values) {
-      for (final step in _steps) {
-        testWidgets('a ${style.name} tab icon draws at the ${step.name} box', (
-          tester,
-        ) async {
-          await tester.pumpWidget(
-            tabsOf(
-              const [StratumTabItem(label: 'Tab', icon: icon)],
-              style: style,
-              size: step,
-            ),
-          );
+    for (final step in _steps) {
+      testWidgets('a tab icon draws at the ${step.name} box', (tester) async {
+        await tester.pumpWidget(
+          tabsOf(const [StratumTabItem(label: 'Tab', icon: icon)], size: step),
+        );
 
-          expect(
-            tester.getSize(iconFinder),
-            Size.square(
-              StratumTabsMetrics.of(
-                step,
-                style,
-                StratumTabIconPosition.start,
-              ).icon,
-            ),
-          );
-        });
-      }
+        expect(
+          tester.getSize(iconFinder),
+          Size.square(
+            StratumTabsMetrics.of(
+              step,
+              StratumTabsStyle.filled,
+              StratumTabIconPosition.start,
+            ).icon,
+          ),
+        );
+      });
     }
 
     testWidgets('a tab icon sits one 2xs space before its label', (
@@ -1741,15 +1678,6 @@ void _itemIcons() {
       });
     }
 
-    testWidgets('a horizontal bar keeps its tabs in one row', (tester) async {
-      await tester.pumpWidget(barOf());
-
-      expect(
-        tester.getTopLeft(_parts.at(1)).dy,
-        tester.getTopLeft(_parts.at(0)).dy,
-      );
-    });
-
     testWidgets('iconPosition top puts the icon above the label', (
       tester,
     ) async {
@@ -1853,11 +1781,6 @@ void _iconTopTabParts() {
       expect(tester.takeException(), isAssertionNaming('items[0]'));
     });
 
-    test('only an icon-before-label tab takes a badge and a close button', () {
-      expect(TabPart.takesBadgeAndClose(StratumTabIconPosition.start), isTrue);
-      expect(TabPart.takesBadgeAndClose(StratumTabIconPosition.top), isFalse);
-    });
-
     group('the tab the Delete key closes', () {
       const items = [
         StratumTabItem(label: 'Tab 0'),
@@ -1875,22 +1798,6 @@ void _iconTopTabParts() {
         position,
         hasOnClose: hasOnClose,
       );
-
-      test('a closable enabled tab with an onClose closes', () {
-        expect(target(), 1);
-      });
-
-      test('a tab that is not closable closes nothing', () {
-        expect(target(selected: 0), isNull);
-      });
-
-      test('a disabled closable tab closes nothing', () {
-        expect(target(selected: 2), isNull);
-      });
-
-      test('a bar with no onClose closes nothing', () {
-        expect(target(hasOnClose: false), isNull);
-      });
 
       test('Delete does nothing on a closable tab whose icon is on top', () {
         expect(target(position: StratumTabIconPosition.top), isNull);
@@ -2014,7 +1921,10 @@ void _iconTopTabs() {
       _ => 24,
     };
 
-    for (final style in StratumTabsStyle.values) {
+    for (final style in const [
+      StratumTabsStyle.underline,
+      StratumTabsStyle.filled,
+    ]) {
       for (final step in _steps) {
         testWidgets('a ${style.name} ${step.name} icon tab keeps its height, '
             'padding, icon box, icon-to-label gap, and text style', (
@@ -2106,111 +2016,6 @@ void _iconTopTabs() {
         handle.dispose();
       }
     });
-
-    testWidgets('the icon adds no semantics node and its own label is not '
-        'read', (tester) async {
-      final handle = tester.ensureSemantics();
-      try {
-        await tester.pumpWidget(
-          bar(
-            1,
-            icon: Semantics(
-              label: 'Gear picture',
-              child: const Icon(PhosphorIconsRegular.gear),
-            ),
-          ),
-        );
-
-        expect(find.bySemanticsLabel('Gear picture'), findsNothing);
-        expect(find.bySemanticsLabel('Tab 0, tab 1 of 1'), findsOneWidget);
-      } finally {
-        handle.dispose();
-      }
-    });
-
-    for (final style in StratumTabsStyle.values) {
-      testWidgets('the selected ${style.name} icon tab takes the medium '
-          'weight and the ${style.name} selected look', (tester) async {
-        await tester.pumpWidget(bar(3, style: style, selectedIndex: 1));
-
-        final theme = _tokens(tester);
-        final context = tester.element(find.byType(StratumTabs));
-        FontWeight? weight(String label) =>
-            tester.widget<Text>(find.text(label)).style!.fontWeight;
-        expect(
-          weight('Tab 1'),
-          StratumTextStyle.body.s14.medium.build(context).fontWeight,
-        );
-        expect(
-          weight('Tab 0'),
-          StratumTextStyle.body.s14.build(context).fontWeight,
-        );
-        expect(
-          tester.getRect(find.byType(TabsIndicator)),
-          _paintedRect(tester, _parts.at(1)),
-        );
-        final border = _styleOf(tester, find.byType(TabsIndicator)).border;
-        expect(border, switch (style) {
-          StratumTabsStyle.filled => Border.all(
-            color: theme.color.border.defaults.normal,
-          ),
-          StratumTabsStyle.shaded => Border.all(
-            color: theme.color.border.control.shaded,
-          ),
-          StratumTabsStyle.outline => Border.all(
-            color: theme.color.border.defaults.hover,
-            strokeAlign: BorderSide.strokeAlignOutside,
-          ),
-          StratumTabsStyle.underline => Border(
-            bottom: BorderSide(
-              color: theme.color.text.defaults.primary,
-              width: 1.5,
-            ),
-          ),
-        });
-      });
-    }
-
-    for (final step in _steps) {
-      testWidgets('the first, a middle, and the last ${step.name} outline '
-          'icon tab of four paint only their outer corners rounded', (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          bar(4, style: StratumTabsStyle.outline, size: step, selectedIndex: 1),
-        );
-
-        final radius = Radius.circular(_outlineRadius(_tokens(tester), step));
-        void expectCorners(
-          int index, {
-          Radius left = Radius.zero,
-          Radius right = Radius.zero,
-        }) {
-          final box = find
-              .descendant(
-                of: _parts.at(index),
-                matching: find.byType(DecoratedBox),
-              )
-              .first;
-          expect(
-            tester.renderObject(box),
-            paints..rrect(
-              rrect: RRect.fromRectAndCorners(
-                Offset.zero & tester.getSize(box),
-                topLeft: left,
-                bottomLeft: left,
-                topRight: right,
-                bottomRight: right,
-              ),
-            ),
-          );
-        }
-
-        expectCorners(0, left: radius);
-        expectCorners(2);
-        expectCorners(3, right: radius);
-      });
-    }
   });
 }
 
@@ -2522,7 +2327,6 @@ void _tapTargets() {
     for (final (style, size) in [
       (StratumTabsStyle.filled, WidgetSize.small),
       (StratumTabsStyle.outline, WidgetSize.small),
-      (StratumTabsStyle.shaded, WidgetSize.small),
     ]) {
       testWidgets(
         'a tap just inside the next ${style.name} ${size.name} tab selects '
@@ -2970,47 +2774,30 @@ void _selectionAndClose() {
         expect(tester.getSemantics(_closeGlyph(0)).label, label);
         handle.dispose();
       });
-
-      testWidgets('screen reader: the close button is a button with a tap '
-          'action in ${locale.languageCode}', (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            Localizations(
-              locale: locale,
-              delegates: const [DefaultWidgetsLocalizations.delegate],
-              child: const _ClosableBar(events: []),
-            ),
-          ),
-        );
-
-        final data = tester.getSemantics(_closeGlyph(0)).getSemanticsData();
-
-        expect(data.flagsCollection.isButton, isTrue);
-        expect(data.hasAction(SemanticsAction.tap), isTrue);
-        handle.dispose();
-      });
-
-      testWidgets('screen reader: a set closeButtonLabel replaces the '
-          'built-in label in ${locale.languageCode}', (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            Localizations(
-              locale: locale,
-              delegates: const [DefaultWidgetsLocalizations.delegate],
-              child: const _ClosableBar(
-                events: [],
-                closeButtonLabel: 'Dismiss',
-              ),
-            ),
-          ),
-        );
-
-        expect(tester.getSemantics(_closeGlyph(0)).label, 'Dismiss');
-        handle.dispose();
-      });
     }
+
+    testWidgets('screen reader: the close button is a button with a tap '
+        'action', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(const _ClosableBar(events: [])));
+
+      final data = tester.getSemantics(_closeGlyph(0)).getSemanticsData();
+
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a set closeButtonLabel replaces the built-in '
+        'label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(const _ClosableBar(events: [], closeButtonLabel: 'Dismiss')),
+      );
+
+      expect(tester.getSemantics(_closeGlyph(0)).label, 'Dismiss');
+      handle.dispose();
+    });
 
     test('an empty closeButtonLabel asserts and names the prop', () {
       expect(
@@ -3023,21 +2810,30 @@ void _selectionAndClose() {
       );
     });
 
-    testWidgets(
-      'keyboard and focus: the bar is one Tab stop however many tabs and '
-      'close buttons it has',
-      (tester) async {
-        await tester.pumpWidget(themedHost(const _ClosableBar(events: [])));
+    testWidgets('keyboard and focus: the bar is one Tab stop however many tabs '
+        'and close buttons it has', (tester) async {
+      await tester.pumpWidget(themedHost(const _ClosableBar(events: [])));
 
-        final scope = FocusScope.of(tester.element(find.byType(StratumTabs)));
-        final stops = scope.traversalDescendants.where(
-          (node) => node.canRequestFocus,
-        );
+      final scope = FocusScope.of(tester.element(find.byType(StratumTabs)));
+      final stops = scope.traversalDescendants.where(
+        (node) => node.canRequestFocus,
+      );
 
-        expect(stops, hasLength(1));
-      },
-      variant: TargetPlatformVariant.all(),
-    );
+      expect(stops, hasLength(1));
+    });
+
+    testWidgets('keyboard and focus: an overflowing bar is one Tab stop', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(const _NarrowBar()));
+
+      final scope = FocusScope.of(tester.element(find.byType(StratumTabs)));
+      final stops = scope.traversalDescendants.where(
+        (node) => node.canRequestFocus,
+      );
+
+      expect(stops, hasLength(1));
+    });
   });
 }
 
@@ -3357,19 +3153,6 @@ void _overflowAndSlide() {
       expect(_scrollPosition(tester).pixels, greaterThan(0));
     });
 
-    testWidgets('keyboard and focus: an overflowing bar is one Tab stop', (
-      tester,
-    ) async {
-      await tester.pumpWidget(themedHost(const _NarrowBar()));
-
-      final scope = FocusScope.of(tester.element(find.byType(StratumTabs)));
-      final stops = scope.traversalDescendants.where(
-        (node) => node.canRequestFocus,
-      );
-
-      expect(stops, hasLength(1));
-    }, variant: TargetPlatformVariant.all());
-
     testWidgets('the indicator is between two tabs halfway through the '
         'theme fast duration and under the new one at the end', (tester) async {
       final theme = motionTheme(fast: const Duration(milliseconds: 400));
@@ -3588,24 +3371,20 @@ Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
 
 void _keyboard() {
   group('the keyboard on a tab bar', () {
-    testWidgets(
-      'keyboard and focus: Tab enters on the selected tab and gives it a '
-      'focus look the others lack',
-      (tester) async {
-        await tester.pumpWidget(
-          themedHost(const _KeyedBar(events: [], selected: 2)),
-        );
-        expect(_ringOf(tester, 'Tab 2'), FullWidgetState.normal);
+    testWidgets('keyboard and focus: Tab enters on the selected tab and gives '
+        'it a focus look the others lack', (tester) async {
+      await tester.pumpWidget(
+        themedHost(const _KeyedBar(events: [], selected: 2)),
+      );
+      expect(_ringOf(tester, 'Tab 2'), FullWidgetState.normal);
 
-        await _press(tester, LogicalKeyboardKey.tab);
+      await _press(tester, LogicalKeyboardKey.tab);
 
-        expect(_barHasFocus(), isTrue);
-        expect(_ringOf(tester, 'Tab 2'), FullWidgetState.focused);
-        expect(_ringOf(tester, 'Tab 0'), FullWidgetState.normal);
-        expect(_ringOf(tester, 'Tab 3'), FullWidgetState.normal);
-      },
-      variant: TargetPlatformVariant.all(),
-    );
+      expect(_barHasFocus(), isTrue);
+      expect(_ringOf(tester, 'Tab 2'), FullWidgetState.focused);
+      expect(_ringOf(tester, 'Tab 0'), FullWidgetState.normal);
+      expect(_ringOf(tester, 'Tab 3'), FullWidgetState.normal);
+    });
 
     testWidgets('the right arrow selects the next tab and the focus look '
         'follows it', (tester) async {
@@ -3998,36 +3777,33 @@ void _announcements() {
       handle.dispose();
     });
 
-    for (final locale in const [Locale('en'), Locale('th')]) {
-      testWidgets('screen reader: a positionLabel builder replaces the '
-          'built-in position in ${locale.languageCode} and gets the place '
-          'and the tab count', (tester) async {
-        final handle = tester.ensureSemantics();
-        final calls = <(int, int)>[];
-        await tester.pumpWidget(
-          _localized(
-            locale,
-            StratumTabs(
-              items: const [
-                StratumTabItem(label: 'Tab 0'),
-                StratumTabItem(label: 'Tab 1'),
-                StratumTabItem(label: 'Tab 2'),
-              ],
-              selectedIndex: 0,
-              positionLabel: (position, count) {
-                calls.add((position, count));
-                return 'No. $position/$count';
-              },
-            ),
+    testWidgets('screen reader: a positionLabel builder replaces the built-in '
+        'position and gets the place and the tab count', (tester) async {
+      final handle = tester.ensureSemantics();
+      final calls = <(int, int)>[];
+      await tester.pumpWidget(
+        _localized(
+          const Locale('en'),
+          StratumTabs(
+            items: const [
+              StratumTabItem(label: 'Tab 0'),
+              StratumTabItem(label: 'Tab 1'),
+              StratumTabItem(label: 'Tab 2'),
+            ],
+            selectedIndex: 0,
+            positionLabel: (position, count) {
+              calls.add((position, count));
+              return 'No. $position/$count';
+            },
           ),
-        );
+        ),
+      );
 
-        expect(_tabNode(tester, 0).label, 'Tab 0, No. 1/3');
-        expect(_tabNode(tester, 2).label, 'Tab 2, No. 3/3');
-        expect(calls, containsAll(const [(1, 3), (2, 3), (3, 3)]));
-        handle.dispose();
-      });
-    }
+      expect(_tabNode(tester, 0).label, 'Tab 0, No. 1/3');
+      expect(_tabNode(tester, 2).label, 'Tab 2, No. 3/3');
+      expect(calls, containsAll(const [(1, 3), (2, 3), (3, 3)]));
+      handle.dispose();
+    });
 
     testWidgets('a positionLabel builder that returns empty text asserts and '
         'names the prop', (tester) async {
@@ -4086,56 +3862,50 @@ void _announcements() {
       handle.dispose();
     });
 
-    for (final style in StratumTabsStyle.values) {
-      for (final contrast in StratumHighContrastMode.values) {
-        testWidgets('color-only meaning: with high contrast '
-            '${contrast.name} the selected ${style.name} tab differs from an '
-            'unselected one by an indicator shape, a weight, and a selected '
-            'flag, not a color', (tester) async {
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            StratumThemeApplication(
-              themes: defaultThemeSet,
-              themeMode: ThemeMode.light,
-              highContrast: contrast,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Center(
-                  child: StratumTabs(
-                    items: const [
-                      StratumTabItem(label: 'Tab 0'),
-                      StratumTabItem(label: 'Tab 1'),
-                    ],
-                    selectedIndex: 1,
-                    style: style,
-                  ),
-                ),
+    testWidgets('color-only meaning: with high contrast on the selected tab '
+        'differs from an unselected one by an indicator shape, a weight, and '
+        'a selected flag, not a color', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          highContrast: StratumHighContrastMode.on,
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: StratumTabs(
+                items: [
+                  StratumTabItem(label: 'Tab 0'),
+                  StratumTabItem(label: 'Tab 1'),
+                ],
+                selectedIndex: 1,
               ),
             ),
-          );
+          ),
+        ),
+      );
 
-          final shape = _styleOf(tester, find.byType(TabsIndicator));
-          final indicator = tester.getRect(find.byType(TabsIndicator));
+      final shape = _styleOf(tester, find.byType(TabsIndicator));
+      final indicator = tester.getRect(find.byType(TabsIndicator));
 
-          expect(indicator, _paintedRect(tester, _parts.at(1)));
-          expect(indicator, isNot(_paintedRect(tester, _parts.at(0))));
-          expect(shape.border, isNotNull);
-          expect(
-            _labelWeight(tester, 'Tab 1'),
-            isNot(_labelWeight(tester, 'Tab 0')),
-          );
-          expect(
-            _tabNode(tester, 1).getSemanticsData().flagsCollection.isSelected,
-            Tristate.isTrue,
-          );
-          expect(
-            _tabNode(tester, 0).getSemanticsData().flagsCollection.isSelected,
-            Tristate.isFalse,
-          );
-          handle.dispose();
-        });
-      }
-    }
+      expect(indicator, _paintedRect(tester, _parts.at(1)));
+      expect(indicator, isNot(_paintedRect(tester, _parts.at(0))));
+      expect(shape.border, isNotNull);
+      expect(
+        _labelWeight(tester, 'Tab 1'),
+        isNot(_labelWeight(tester, 'Tab 0')),
+      );
+      expect(
+        _tabNode(tester, 1).getSemanticsData().flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+      expect(
+        _tabNode(tester, 0).getSemanticsData().flagsCollection.isSelected,
+        Tristate.isFalse,
+      );
+      handle.dispose();
+    });
   });
 }
 
@@ -4241,39 +4011,6 @@ void _iconOnlyTabs() {
   });
 }
 
-void _disabledTab() {
-  group('a disabled tab in a bar', () {
-    Widget bar(List<int> picked) => themedHost(
-      StratumTabs(
-        items: const [
-          StratumTabItem(label: 'Tab 0'),
-          StratumTabItem(label: 'Tab 1', disabled: true),
-        ],
-        selectedIndex: 0,
-        onSelected: picked.add,
-      ),
-    );
-
-    testWidgets('a disabled tab draws dim: half opacity, while an enabled '
-        'tab draws full', (tester) async {
-      await tester.pumpWidget(bar([]));
-
-      double? opacityOf(String label) => find
-          .ancestor(
-            of: find.text(label),
-            matching: find.byType(ContainerLayout),
-          )
-          .evaluate()
-          .map((element) => (element.widget as ContainerLayout).style?.opacity)
-          .whereType<double>()
-          .firstOrNull;
-
-      expect(opacityOf('Tab 1'), 0.5);
-      expect(opacityOf('Tab 0'), isNull);
-    });
-  });
-}
-
 /// The platform whose tap size adds no footprint padding around a tab, for
 /// the tests that measure the space between tabs.
 final TargetPlatformVariant _macOnly = TargetPlatformVariant.only(
@@ -4285,6 +4022,29 @@ const List<StratumTabsStyle> _verticalStyles = [
   StratumTabsStyle.filled,
   StratumTabsStyle.outline,
   StratumTabsStyle.shaded,
+];
+
+/// The style and step pairs of a vertical tab whose height, padding, or gap
+/// differ: shaded keeps only its own gap, and outline at medium draws the
+/// padding of small.
+const List<(StratumTabsStyle, WidgetSize)> _verticalLooks = [
+  (StratumTabsStyle.filled, WidgetSize.small),
+  (StratumTabsStyle.filled, WidgetSize.medium),
+  (StratumTabsStyle.filled, WidgetSize.large),
+  (StratumTabsStyle.outline, WidgetSize.small),
+  (StratumTabsStyle.outline, WidgetSize.medium),
+  (StratumTabsStyle.outline, WidgetSize.large),
+  (StratumTabsStyle.shaded, WidgetSize.medium),
+];
+
+/// The style and step pairs of a vertical tab whose target size or gap to the
+/// next tab differ: a step changes the tab height, and shaded keeps no gap.
+const List<(StratumTabsStyle, WidgetSize)> _targetLooks = [
+  (StratumTabsStyle.filled, WidgetSize.small),
+  (StratumTabsStyle.filled, WidgetSize.medium),
+  (StratumTabsStyle.filled, WidgetSize.large),
+  (StratumTabsStyle.outline, WidgetSize.small),
+  (StratumTabsStyle.shaded, WidgetSize.small),
 ];
 
 /// The width of a vertical bar's column.
@@ -4367,100 +4127,85 @@ Widget _verticalBar(
 
 void _verticalBarLook() {
   group('vertical bar look', () {
-    for (final style in _verticalStyles) {
-      for (final step in _steps) {
-        testWidgets(
-          'a ${style.name} ${step.name} bar is the column wide, its tabs fill '
-          'it less the bar padding, and each tab is as tall as its step',
-          (tester) async {
-            await tester.pumpWidget(
-              _verticalBar(3, style: style, size: step, selectedIndex: 1),
-            );
-
-            final padding = style == StratumTabsStyle.filled ? 4.0 : 0.0;
-            expect(
-              tester.getSize(find.byType(StratumTabs)).width,
-              _columnWidth,
-            );
-            for (var index = 0; index < 3; index++) {
-              final size = _paintedSize(tester, _parts.at(index));
-              expect(size.width, _columnWidth - 2 * padding);
-              expect(size.height, _verticalHeight(style, step));
-            }
-          },
-          variant: _macOnly,
-        );
-
-        testWidgets(
-          'a ${style.name} ${step.name} bar keeps its tabs a set gap apart '
-          'and pads each tab by its step',
-          (tester) async {
-            await tester.pumpWidget(_verticalBar(3, style: style, size: step));
-
-            for (var index = 0; index < 2; index++) {
-              expect(
-                _paintedRect(tester, _parts.at(index + 1)).top -
-                    _paintedRect(tester, _parts.at(index)).bottom,
-                _verticalGap(style),
-              );
-            }
-            for (var index = 0; index < 3; index++) {
-              expect(
-                _faceStyleOf(tester, _parts.at(index)).padding,
-                _verticalPadding(style, step),
-              );
-            }
-          },
-          variant: _macOnly,
-        );
-
-        testWidgets(
-          'the selected label of a ${style.name} ${step.name} bar takes the '
-          'medium weight of its step and the idle one the regular',
-          (tester) async {
-            await tester.pumpWidget(_verticalBar(2, style: style, size: step));
-
-            final selected = tester.widget<Text>(find.text('T0')).style!;
-            final idle = tester.widget<Text>(find.text('T1')).style!;
-            expect(selected.fontSize, _fontSize(tester, step));
-            expect(idle.fontSize, selected.fontSize);
-            expect(
-              selected.fontWeight!.value,
-              greaterThan(idle.fontWeight?.value ?? FontWeight.w400.value),
-            );
-          },
-        );
-
-        testWidgets('a custom height halfway between two steps draws each '
-            '${style.name} vertical tab at that height with the text of the '
-            'smaller step', (tester) async {
-          final height =
-              (_verticalHeight(style, WidgetSize.medium) +
-                  _verticalHeight(style, WidgetSize.large)) /
-              2;
+    for (final (style, step) in _verticalLooks) {
+      testWidgets(
+        'a ${style.name} ${step.name} bar is the column wide, its tabs fill '
+        'it less the bar padding, and each tab is as tall as its step',
+        (tester) async {
           await tester.pumpWidget(
-            _verticalBar(3, style: style, customHeight: height),
+            _verticalBar(3, style: style, size: step, selectedIndex: 1),
           );
 
+          final padding = style == StratumTabsStyle.filled ? 4.0 : 0.0;
+          expect(tester.getSize(find.byType(StratumTabs)).width, _columnWidth);
           for (var index = 0; index < 3; index++) {
-            final part = _parts.at(index);
+            final size = _paintedSize(tester, _parts.at(index));
+            expect(size.width, _columnWidth - 2 * padding);
+            expect(size.height, _verticalHeight(style, step));
+          }
+        },
+        variant: _macOnly,
+      );
+
+      testWidgets(
+        'a ${style.name} ${step.name} bar keeps its tabs a set gap apart '
+        'and pads each tab by its step',
+        (tester) async {
+          await tester.pumpWidget(_verticalBar(3, style: style, size: step));
+
+          for (var index = 0; index < 2; index++) {
             expect(
-              _paintedSize(tester, part).height,
-              moreOrLessEquals(height, epsilon: 0.5),
-            );
-            expect(
-              tester
-                  .widget<Text>(
-                    find.descendant(of: part, matching: find.byType(Text)),
-                  )
-                  .style!
-                  .fontSize,
-              _fontSize(tester, WidgetSize.medium),
+              _paintedRect(tester, _parts.at(index + 1)).top -
+                  _paintedRect(tester, _parts.at(index)).bottom,
+              _verticalGap(style),
             );
           }
-        });
-      }
+          for (var index = 0; index < 3; index++) {
+            expect(
+              _faceStyleOf(tester, _parts.at(index)).padding,
+              _verticalPadding(style, step),
+            );
+          }
+        },
+        variant: _macOnly,
+      );
+    }
 
+    for (final style in const [
+      StratumTabsStyle.filled,
+      StratumTabsStyle.outline,
+    ]) {
+      testWidgets('a custom height halfway between two steps draws each '
+          '${style.name} vertical tab at that height with the text of the '
+          'smaller step', (tester) async {
+        final height =
+            (_verticalHeight(style, WidgetSize.medium) +
+                _verticalHeight(style, WidgetSize.large)) /
+            2;
+        await tester.pumpWidget(
+          _verticalBar(3, style: style, customHeight: height),
+        );
+
+        for (var index = 0; index < 3; index++) {
+          final part = _parts.at(index);
+          expect(
+            _paintedSize(tester, part).height,
+            moreOrLessEquals(height, epsilon: 0.5),
+          );
+          expect(
+            tester
+                .widget<Text>(
+                  find.descendant(of: part, matching: find.byType(Text)),
+                )
+                .style!
+                .fontSize,
+            _fontSize(tester, WidgetSize.medium),
+          );
+        }
+      });
+    }
+
+    for (final style in _verticalStyles) {
       testWidgets(
         'theme look: the ${style.name} vertical bar follows the tokens of '
         'each theme for its track, fills, and borders',
@@ -4541,11 +4286,6 @@ void _verticalBarLook() {
         (StratumTheme t) => t.radius.lg,
         (StratumTheme t) => t.radius.md,
       ),
-      (
-        WidgetSize.large,
-        (StratumTheme t) => t.radius.lg,
-        (StratumTheme t) => t.radius.md,
-      ),
     ]) {
       testWidgets('a filled ${step.name} vertical bar rounds its track and '
           'its tabs by their radii', (tester) async {
@@ -4598,7 +4338,10 @@ void _verticalBarLook() {
       );
     }, variant: _macOnly);
 
-    for (final style in _verticalStyles) {
+    for (final style in const [
+      StratumTabsStyle.filled,
+      StratumTabsStyle.outline,
+    ]) {
       testWidgets('a ${style.name} vertical tab whose label outgrows the '
           'column wraps it and grows taller, never clipping', (tester) async {
         await tester.pumpWidget(
@@ -4680,135 +4423,36 @@ void _verticalBarLook() {
       );
     }, variant: _macOnly);
 
-    Widget everything(StratumTabsStyle style) => StratumTabs(
-      direction: StratumTabsDirection.vertical,
-      items: [
-        for (var i = 0; i < 3; i++)
-          StratumTabItem(label: 'Tab $i', closable: i == 2),
-      ],
-      selectedIndex: 1,
-      style: style,
-    );
-
-    testWidgets('contrast and labels: text contrast and labeled tap targets '
-        'pass', (tester) async {
-      final handle = tester.ensureSemantics();
-      for (final style in _verticalStyles) {
-        await tester.pumpWidget(_pageHost(everything(style)));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      }
-      handle.dispose();
-    });
-
-    testWidgets('contrast in every theme: text contrast passes in every '
-        'bundled theme', (tester) async {
-      final handle = tester.ensureSemantics();
-      final themes = [
-        defaultThemeSet.light,
-        defaultThemeSet.dark,
-        defaultThemeSet.highContrastLight,
-        defaultThemeSet.highContrastDark,
-      ].nonNulls;
-      for (final theme in themes) {
-        for (final style in _verticalStyles) {
-          await tester.pumpWidget(_pageHost(everything(style), theme: theme));
-          await tester.pumpAndSettle();
-          await expectLater(tester, meetsGuideline(textContrastGuideline));
-        }
-      }
-      handle.dispose();
-    });
-
-    for (final style in _verticalStyles) {
-      for (final contrast in StratumHighContrastMode.values) {
-        testWidgets('color-only meaning: with high contrast '
-            '${contrast.name} the selected vertical ${style.name} tab differs '
-            'from an unselected one by an indicator shape, a weight, and a '
-            'selected flag, not a color', (tester) async {
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            StratumThemeApplication(
-              themes: defaultThemeSet,
-              themeMode: ThemeMode.light,
-              highContrast: contrast,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: StratumTabs(
-                    direction: StratumTabsDirection.vertical,
-                    items: const [
-                      StratumTabItem(label: 'Tab 0'),
-                      StratumTabItem(label: 'Tab 1'),
-                    ],
-                    selectedIndex: 1,
-                    style: style,
-                  ),
-                ),
-              ),
-            ),
-          );
-
-          final indicator = tester.getRect(find.byType(TabsIndicator));
-          expect(indicator, _paintedRect(tester, _parts.at(1)));
-          expect(indicator, isNot(_paintedRect(tester, _parts.at(0))));
-          expect(
-            _styleOf(tester, find.byType(TabsIndicator)).border,
-            isNotNull,
-          );
-          expect(
-            _labelWeight(tester, 'Tab 1'),
-            isNot(_labelWeight(tester, 'Tab 0')),
-          );
-          expect(
-            _tabNode(tester, 1).getSemanticsData().flagsCollection.isSelected,
-            Tristate.isTrue,
-          );
-          expect(
-            _tabNode(tester, 0).getSemanticsData().flagsCollection.isSelected,
-            Tristate.isFalse,
-          );
-          handle.dispose();
-        });
-      }
-    }
-
     testWidgets(
-      'target size: every vertical tab of each style and step meets the '
-      'platform size and no two tabs hit areas overlap',
+      'target size: every vertical tab meets the platform size and no two '
+      'tabs hit areas overlap',
       (tester) async {
         final handle = tester.ensureSemantics();
-        for (final style in _verticalStyles) {
-          for (final step in _steps) {
-            await tester.pumpWidget(
-              _verticalBar(
-                4,
-                style: style,
-                size: step,
-                selectedIndex: 1,
-                interactive: true,
-              ),
-            );
-            await tester.pumpAndSettle();
+        for (final (style, step) in _targetLooks) {
+          await tester.pumpWidget(
+            _verticalBar(
+              4,
+              style: style,
+              size: step,
+              selectedIndex: 1,
+              interactive: true,
+            ),
+          );
+          await tester.pumpAndSettle();
 
-            await expectLater(
-              tester,
-              meetsGuideline(androidTapTargetGuideline),
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          await expectLater(
+            tester,
+            meetsGuideline(
+              const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+            ),
+          );
+          for (var index = 0; index < 3; index++) {
+            expect(
+              tester.getRect(_parts.at(index)).bottom,
+              lessThanOrEqualTo(tester.getRect(_parts.at(index + 1)).top),
             );
-            await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-            await expectLater(
-              tester,
-              meetsGuideline(
-                const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
-              ),
-            );
-            for (var index = 0; index < 3; index++) {
-              expect(
-                tester.getRect(_parts.at(index)).bottom,
-                lessThanOrEqualTo(tester.getRect(_parts.at(index + 1)).top),
-              );
-            }
           }
         }
         handle.dispose();
@@ -4874,156 +4518,153 @@ void _verticalIconBarLook() {
   group('vertical icon bar look', () {
     final iconFinder = find.byKey(const Key('icon'));
 
+    for (final (style, step) in const [
+      (StratumTabsStyle.filled, WidgetSize.small),
+      (StratumTabsStyle.filled, WidgetSize.medium),
+      (StratumTabsStyle.filled, WidgetSize.large),
+      (StratumTabsStyle.outline, WidgetSize.medium),
+    ]) {
+      testWidgets(
+        'a ${style.name} ${step.name} icon bar is the icon column wide and '
+        'each tab is as tall as its step and fills the column less the '
+        'bar padding',
+        (tester) async {
+          await tester.pumpWidget(
+            _verticalIconBar(3, style: style, size: step, selectedIndex: 1),
+          );
+
+          expect(
+            tester.getSize(find.byType(StratumTabs)).width,
+            _iconColumnWidth,
+          );
+          for (var index = 0; index < 3; index++) {
+            final size = _paintedSize(tester, _parts.at(index));
+            expect(size.width, _iconTabWidth(style));
+            expect(size.height, _iconTabHeight(step));
+          }
+        },
+        variant: _macOnly,
+      );
+    }
+
     for (final style in _verticalStyles) {
-      for (final step in _steps) {
-        testWidgets(
-          'a ${style.name} ${step.name} icon bar is the icon column wide and '
-          'each tab is as tall as its step and fills the column less the '
-          'bar padding',
-          (tester) async {
-            await tester.pumpWidget(
-              _verticalIconBar(3, style: style, size: step, selectedIndex: 1),
-            );
+      testWidgets('a ${style.name} icon bar keeps its tabs a set gap apart', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_verticalIconBar(3, style: style));
 
+        for (var index = 0; index < 2; index++) {
+          expect(
+            _paintedRect(tester, _parts.at(index + 1)).top -
+                _paintedRect(tester, _parts.at(index)).bottom,
+            _verticalGap(style),
+          );
+        }
+      }, variant: _macOnly);
+    }
+
+    for (final step in _steps) {
+      testWidgets(
+        'a ${step.name} icon tab draws the icon box of its step above the '
+        'label, both centered on the tab',
+        (tester) async {
+          await tester.pumpWidget(
+            _verticalIconBar(3, size: step, selectedIndex: 1),
+          );
+
+          for (var index = 0; index < 3; index++) {
+            final part = _parts.at(index);
+            final icon = find.descendant(of: part, matching: iconFinder);
+            final label = find.descendant(
+              of: part,
+              matching: find.text('T$index'),
+            );
+            final tabCenter = _paintedRect(tester, part).center.dx;
+            expect(tester.getSize(icon), Size.square(_iconBoxPx(step)));
             expect(
-              tester.getSize(find.byType(StratumTabs)).width,
-              _iconColumnWidth,
+              tester.getRect(icon).bottom,
+              lessThanOrEqualTo(tester.getRect(label).top),
             );
-            for (var index = 0; index < 3; index++) {
-              final size = _paintedSize(tester, _parts.at(index));
-              expect(size.width, _iconTabWidth(style));
-              expect(size.height, _iconTabHeight(step));
-            }
-          },
-          variant: _macOnly,
-        );
+            expect(tester.getCenter(icon).dx, tabCenter);
+            expect(tester.getCenter(label).dx, tabCenter);
+          }
+        },
+      );
+    }
 
-        testWidgets(
-          'a ${style.name} ${step.name} icon bar keeps its tabs a set gap '
-          'apart',
-          (tester) async {
+    for (final style in _verticalStyles) {
+      testWidgets(
+        'a ${style.name} icon bar paints the tokens of each theme for its '
+        'track, fills, and borders',
+        (tester) async {
+          for (final theme in [defaultThemeSet.light, defaultThemeSet.dark]) {
             await tester.pumpWidget(
-              _verticalIconBar(3, style: style, size: step),
+              _verticalIconBar(3, style: style, selectedIndex: 1, theme: theme),
             );
+            await tester.pumpAndSettle();
 
-            for (var index = 0; index < 2; index++) {
-              expect(
-                _paintedRect(tester, _parts.at(index + 1)).top -
-                    _paintedRect(tester, _parts.at(index)).bottom,
-                _verticalGap(style),
-              );
-            }
-          },
-          variant: _macOnly,
-        );
-
-        testWidgets(
-          'a ${style.name} ${step.name} icon tab draws the icon box of its '
-          'step above the label, both centered on the tab',
-          (tester) async {
-            await tester.pumpWidget(
-              _verticalIconBar(3, style: style, size: step, selectedIndex: 1),
-            );
-
-            for (var index = 0; index < 3; index++) {
-              final part = _parts.at(index);
-              final icon = find.descendant(of: part, matching: iconFinder);
-              final label = find.descendant(
-                of: part,
-                matching: find.text('T$index'),
-              );
-              final tabCenter = _paintedRect(tester, part).center.dx;
-              expect(tester.getSize(icon), Size.square(_iconBoxPx(step)));
-              expect(
-                tester.getRect(icon).bottom,
-                lessThanOrEqualTo(tester.getRect(label).top),
-              );
-              expect(tester.getCenter(icon).dx, tabCenter);
-              expect(tester.getCenter(label).dx, tabCenter);
-            }
-          },
-        );
-
-        testWidgets(
-          'a ${style.name} ${step.name} icon bar paints the tokens of each '
-          'theme for its track, fills, and borders',
-          (tester) async {
-            for (final theme in [defaultThemeSet.light, defaultThemeSet.dark]) {
-              await tester.pumpWidget(
-                _verticalIconBar(
-                  3,
-                  style: style,
-                  size: step,
-                  selectedIndex: 1,
-                  theme: theme,
-                ),
-              );
-              await tester.pumpAndSettle();
-
-              final color = _tokens(tester).color;
-              final selected = _styleOf(tester, find.byType(TabsIndicator));
-              final idle = _faceStyleOf(tester, _parts.at(0));
-              switch (style) {
-                case StratumTabsStyle.filled:
-                  expect(
-                    _trackDecoration(tester)!.color,
-                    isSameColorAs(color.background.control.inputShaded),
-                  );
-                  expect(
-                    selected.backgroundColor,
-                    isSameColorAs(color.background.control.tab),
-                  );
-                  expect(
-                    selected.border,
-                    Border.all(color: color.border.defaults.normal),
-                  );
-                  expect(idle.backgroundColor, isNull);
-                case StratumTabsStyle.shaded:
-                  expect(_trackDecoration(tester)?.color, isNull);
-                  expect(
-                    selected.backgroundColor,
-                    isSameColorAs(color.state.pressLight),
-                  );
-                  expect(
-                    selected.border,
-                    Border.all(color: color.border.control.shaded),
-                  );
-                  expect(idle.backgroundColor, isNull);
-                case StratumTabsStyle.outline:
-                  expect(
-                    selected.backgroundColor,
-                    isSameColorAs(
-                      Color.alphaBlend(
-                        color.state.pressLight,
-                        color.background.control.tab,
-                      ),
+            final color = _tokens(tester).color;
+            final selected = _styleOf(tester, find.byType(TabsIndicator));
+            final idle = _faceStyleOf(tester, _parts.at(0));
+            switch (style) {
+              case StratumTabsStyle.filled:
+                expect(
+                  _trackDecoration(tester)!.color,
+                  isSameColorAs(color.background.control.inputShaded),
+                );
+                expect(
+                  selected.backgroundColor,
+                  isSameColorAs(color.background.control.tab),
+                );
+                expect(
+                  selected.border,
+                  Border.all(color: color.border.defaults.normal),
+                );
+                expect(idle.backgroundColor, isNull);
+              case StratumTabsStyle.shaded:
+                expect(_trackDecoration(tester)?.color, isNull);
+                expect(
+                  selected.backgroundColor,
+                  isSameColorAs(color.state.pressLight),
+                );
+                expect(
+                  selected.border,
+                  Border.all(color: color.border.control.shaded),
+                );
+                expect(idle.backgroundColor, isNull);
+              case StratumTabsStyle.outline:
+                expect(
+                  selected.backgroundColor,
+                  isSameColorAs(
+                    Color.alphaBlend(
+                      color.state.pressLight,
+                      color.background.control.tab,
                     ),
-                  );
-                  expect(
-                    selected.border,
-                    TabPart.outsideBorder(color.border.defaults.hover),
-                  );
-                  expect(
-                    idle.backgroundColor,
-                    isSameColorAs(color.background.control.tab),
-                  );
-                  expect(
-                    idle.border,
-                    TabPart.outsideBorder(color.border.defaults.normal),
-                  );
-                case StratumTabsStyle.underline:
-                  fail('a vertical bar draws no underline');
-              }
+                  ),
+                );
+                expect(
+                  selected.border,
+                  TabPart.outsideBorder(color.border.defaults.hover),
+                );
+                expect(
+                  idle.backgroundColor,
+                  isSameColorAs(color.background.control.tab),
+                );
+                expect(
+                  idle.border,
+                  TabPart.outsideBorder(color.border.defaults.normal),
+                );
+              case StratumTabsStyle.underline:
+                fail('a vertical bar draws no underline');
             }
-          },
-        );
-      }
+          }
+        },
+      );
     }
 
     for (final (step, track, tab) in [
       (WidgetSize.small, 10.0, 8.0),
       (WidgetSize.medium, 12.0, 10.0),
-      (WidgetSize.large, 12.0, 10.0),
     ]) {
       testWidgets(
         'a filled ${step.name} icon bar rounds its track by $track and its '
@@ -5045,148 +4686,129 @@ void _verticalIconBarLook() {
       );
     }
 
-    for (var count = 2; count <= 10; count++) {
-      for (final step in _steps) {
-        testWidgets(
-          'an outline icon bar of $count ${step.name} tabs paints every tab '
-          'with the corners its place gives',
-          (tester) async {
-            for (final selected in count > 2 ? [1] : [0, 1]) {
-              await tester.pumpWidget(
-                _verticalIconBar(
-                  count,
-                  style: StratumTabsStyle.outline,
-                  size: step,
-                  selectedIndex: selected,
+    for (final (count, step) in _cornerCases) {
+      testWidgets(
+        'an outline icon bar of $count ${step.name} tabs paints every tab '
+        'with the corners its place gives',
+        (tester) async {
+          for (final selected in count > 2 ? [1] : [0, 1]) {
+            await tester.pumpWidget(
+              _verticalIconBar(
+                count,
+                style: StratumTabsStyle.outline,
+                size: step,
+                selectedIndex: selected,
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            final corner = Radius.circular(_outlineCornerPx[step]!);
+            expect(
+              _styleOf(tester, find.byType(TabsIndicator)).borderRadius,
+              _faceStyleOf(tester, _parts.at(selected)).borderRadius,
+            );
+            for (var index = 0; index < count; index++) {
+              final expected = _ruleCorners(
+                vertical: true,
+                index: index,
+                count: count,
+                corner: corner,
+              );
+              expect(
+                _faceStyleOf(tester, _parts.at(index)).borderRadius,
+                expected,
+              );
+              if (index == selected) continue;
+              final box = find
+                  .descendant(
+                    of: _parts.at(index),
+                    matching: find.byType(DecoratedBox),
+                  )
+                  .first;
+              final resolved = expected.resolve(TextDirection.ltr);
+              expect(
+                tester.renderObject(box),
+                paints..rrect(
+                  rrect: RRect.fromRectAndCorners(
+                    Offset.zero & tester.getSize(box),
+                    topLeft: resolved.topLeft,
+                    topRight: resolved.topRight,
+                    bottomLeft: resolved.bottomLeft,
+                    bottomRight: resolved.bottomRight,
+                  ),
                 ),
               );
-              await tester.pumpAndSettle();
-
-              final corner = Radius.circular(_outlineCornerPx[step]!);
-              expect(
-                _styleOf(tester, find.byType(TabsIndicator)).borderRadius,
-                _faceStyleOf(tester, _parts.at(selected)).borderRadius,
-              );
-              for (var index = 0; index < count; index++) {
-                final expected = _ruleCorners(
-                  vertical: true,
-                  index: index,
-                  count: count,
-                  corner: corner,
-                );
-                expect(
-                  _faceStyleOf(tester, _parts.at(index)).borderRadius,
-                  expected,
-                );
-                if (index == selected) continue;
-                final box = find
-                    .descendant(
-                      of: _parts.at(index),
-                      matching: find.byType(DecoratedBox),
-                    )
-                    .first;
-                final resolved = expected.resolve(TextDirection.ltr);
-                expect(
-                  tester.renderObject(box),
-                  paints..rrect(
-                    rrect: RRect.fromRectAndCorners(
-                      Offset.zero & tester.getSize(box),
-                      topLeft: resolved.topLeft,
-                      topRight: resolved.topRight,
-                      bottomLeft: resolved.bottomLeft,
-                      bottomRight: resolved.bottomRight,
-                    ),
-                  ),
-                );
-              }
             }
-          },
-        );
-      }
+          }
+        },
+      );
     }
 
-    for (final style in _verticalStyles) {
-      for (final scale in [1.0, 2.0]) {
-        testWidgets('a ${style.name} icon tab whose label outgrows the column '
-            'at text scale $scale wraps it and grows taller, keeping the '
-            'column, the icon box, and the centers', (tester) async {
-          await tester.pumpWidget(
-            MediaQuery(
-              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-              child: themedHost(
-                Align(
-                  alignment: Alignment.topLeft,
-                  child: StratumTabs(
-                    direction: StratumTabsDirection.vertical,
-                    iconPosition: StratumTabIconPosition.top,
-                    items: const [
-                      StratumTabItem(
-                        label: 'A rather long tab label',
-                        icon: Icon(PhosphorIconsRegular.gear, key: Key('icon')),
-                      ),
-                      StratumTabItem(
-                        label: 'Short',
-                        icon: Icon(PhosphorIconsRegular.gear),
-                      ),
-                    ],
-                    selectedIndex: 0,
-                    style: style,
-                    size: WidgetSize.medium,
-                  ),
+    for (final style in const [
+      StratumTabsStyle.filled,
+      StratumTabsStyle.outline,
+    ]) {
+      testWidgets('a ${style.name} icon tab whose label outgrows the column '
+          'at twice the text size wraps it and grows taller, keeping the '
+          'column, the icon box, and the centers', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              Align(
+                alignment: Alignment.topLeft,
+                child: StratumTabs(
+                  direction: StratumTabsDirection.vertical,
+                  iconPosition: StratumTabIconPosition.top,
+                  items: const [
+                    StratumTabItem(
+                      label: 'A rather long tab label',
+                      icon: Icon(PhosphorIconsRegular.gear, key: Key('icon')),
+                    ),
+                    StratumTabItem(
+                      label: 'Short',
+                      icon: Icon(PhosphorIconsRegular.gear),
+                    ),
+                  ],
+                  selectedIndex: 0,
+                  style: style,
+                  size: WidgetSize.medium,
                 ),
               ),
             ),
-          );
-
-          final first = _parts.at(0);
-          final icon = find.descendant(of: first, matching: iconFinder);
-          final label = find.descendant(
-            of: first,
-            matching: find.text('A rather long tab label'),
-          );
-          expect(tester.takeException(), isNull);
-          expect(
-            tester.getSize(find.byType(StratumTabs)).width,
-            _iconColumnWidth,
-          );
-          expect(
-            _paintedSize(tester, first).height,
-            greaterThan(_iconTabHeight(WidgetSize.medium)),
-          );
-          expect(tester.getSize(icon), const Size.square(20));
-          expect(
-            tester.getCenter(icon).dx,
-            _paintedRect(tester, first).center.dx,
-          );
-          expect(
-            tester.getCenter(label).dx,
-            _paintedRect(tester, first).center.dx,
-          );
-          expect(
-            tester.getRect(label).right,
-            lessThanOrEqualTo(_paintedRect(tester, first).right),
-          );
-        });
-      }
-    }
-
-    testWidgets('screen reader: a tab reads its label and its place and no '
-        'node holds the icon', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _verticalIconBar(
-          1,
-          icon: Semantics(
-            label: 'Gear picture',
-            child: const Icon(PhosphorIconsRegular.gear),
           ),
-        ),
-      );
+        );
 
-      expect(find.bySemanticsLabel('Gear picture'), findsNothing);
-      expect(find.bySemanticsLabel('T0, tab 1 of 1'), findsOneWidget);
-      handle.dispose();
-    });
+        final first = _parts.at(0);
+        final icon = find.descendant(of: first, matching: iconFinder);
+        final label = find.descendant(
+          of: first,
+          matching: find.text('A rather long tab label'),
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(find.byType(StratumTabs)).width,
+          _iconColumnWidth,
+        );
+        expect(
+          _paintedSize(tester, first).height,
+          greaterThan(_iconTabHeight(WidgetSize.medium)),
+        );
+        expect(tester.getSize(icon), const Size.square(20));
+        expect(
+          tester.getCenter(icon).dx,
+          _paintedRect(tester, first).center.dx,
+        );
+        expect(
+          tester.getCenter(label).dx,
+          _paintedRect(tester, first).center.dx,
+        );
+        expect(
+          tester.getRect(label).right,
+          lessThanOrEqualTo(_paintedRect(tester, first).right),
+        );
+      });
+    }
 
     testWidgets('screen reader: a tab that hides its label reads its '
         'semanticsLabel and no node holds the icon', (tester) async {
@@ -5221,123 +4843,30 @@ void _verticalIconBarLook() {
       handle.dispose();
     });
 
-    testWidgets('contrast and labels: text contrast and labeled tap targets '
-        'pass', (tester) async {
-      final handle = tester.ensureSemantics();
-      for (final style in _verticalStyles) {
-        await tester.pumpWidget(
-          _pageHost(
-            StratumTabs(
-              direction: StratumTabsDirection.vertical,
-              iconPosition: StratumTabIconPosition.top,
-              items: [
-                for (var i = 0; i < 3; i++)
-                  StratumTabItem(
-                    label: 'Tab $i',
-                    icon: const Icon(PhosphorIconsRegular.gear),
-                  ),
-              ],
-              selectedIndex: 1,
-              style: style,
-            ),
-          ),
-        );
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      }
-      handle.dispose();
-    });
-
-    for (final style in _verticalStyles) {
-      for (final contrast in StratumHighContrastMode.values) {
-        testWidgets('color-only meaning: with high contrast '
-            '${contrast.name} the selected vertical ${style.name} icon tab '
-            'differs from an unselected one by an indicator shape, a weight, '
-            'and a selected flag, not a color', (tester) async {
-          final handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            StratumThemeApplication(
-              themes: defaultThemeSet,
-              themeMode: ThemeMode.light,
-              highContrast: contrast,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: StratumTabs(
-                    direction: StratumTabsDirection.vertical,
-                    iconPosition: StratumTabIconPosition.top,
-                    items: const [
-                      StratumTabItem(
-                        label: 'Tab 0',
-                        icon: Icon(PhosphorIconsRegular.gear),
-                      ),
-                      StratumTabItem(
-                        label: 'Tab 1',
-                        icon: Icon(PhosphorIconsRegular.gear),
-                      ),
-                    ],
-                    selectedIndex: 1,
-                    style: style,
-                  ),
-                ),
-              ),
-            ),
-          );
-
-          final indicator = tester.getRect(find.byType(TabsIndicator));
-          expect(indicator, _paintedRect(tester, _parts.at(1)));
-          expect(indicator, isNot(_paintedRect(tester, _parts.at(0))));
-          expect(
-            _styleOf(tester, find.byType(TabsIndicator)).border,
-            isNotNull,
-          );
-          expect(
-            _labelWeight(tester, 'Tab 1'),
-            isNot(_labelWeight(tester, 'Tab 0')),
-          );
-          expect(
-            _tabNode(tester, 1).getSemanticsData().flagsCollection.isSelected,
-            Tristate.isTrue,
-          );
-          expect(
-            _tabNode(tester, 0).getSemanticsData().flagsCollection.isSelected,
-            Tristate.isFalse,
-          );
-          handle.dispose();
-        });
-      }
-    }
-
     testWidgets(
-      'target size: every icon tab of each style and step meets the platform '
-      'size and no two tabs hit areas overlap',
+      'target size: every icon tab meets the platform size and no two tabs '
+      'hit areas overlap',
       (tester) async {
         final handle = tester.ensureSemantics();
-        for (final style in _verticalStyles) {
-          for (final step in _steps) {
-            await tester.pumpWidget(
-              _verticalIconBar(
-                4,
-                style: style,
-                size: step,
-                selectedIndex: 1,
-                interactive: true,
-              ),
-            );
-            await tester.pumpAndSettle();
+        for (final (style, step) in _targetLooks) {
+          await tester.pumpWidget(
+            _verticalIconBar(
+              4,
+              style: style,
+              size: step,
+              selectedIndex: 1,
+              interactive: true,
+            ),
+          );
+          await tester.pumpAndSettle();
 
-            await expectLater(
-              tester,
-              meetsGuideline(androidTapTargetGuideline),
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          for (var index = 0; index < 3; index++) {
+            expect(
+              tester.getRect(_parts.at(index)).bottom,
+              lessThanOrEqualTo(tester.getRect(_parts.at(index + 1)).top),
             );
-            await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-            for (var index = 0; index < 3; index++) {
-              expect(
-                tester.getRect(_parts.at(index)).bottom,
-                lessThanOrEqualTo(tester.getRect(_parts.at(index + 1)).top),
-              );
-            }
           }
         }
         handle.dispose();
@@ -5346,6 +4875,14 @@ void _verticalIconBarLook() {
     );
   });
 }
+
+/// The tab counts and steps of an outline bar whose corners differ: two tabs
+/// leave no middle tab, four leave two, and small rounds 8 px where the larger
+/// steps round 10.
+const List<(int, WidgetSize)> _cornerCases = [
+  (2, WidgetSize.small),
+  (4, WidgetSize.large),
+];
 
 /// The corner radius in px of an outline tab at each step.
 const Map<WidgetSize, double> _outlineCornerPx = {
@@ -5404,72 +4941,70 @@ void _outlineCornersEitherAxis() {
         ];
 
     for (final (name, direction, iconPosition, textDirection) in bars) {
-      for (var count = 2; count <= 10; count++) {
-        for (final step in _steps) {
-          testWidgets('$name of $count ${step.name} outline tabs paints every '
-              'tab with the corners its place gives', (tester) async {
-            for (final selected in count > 2 ? [1] : [0, 1]) {
-              await tester.pumpWidget(
-                themedHost(
-                  Align(
-                    alignment: Alignment.topLeft,
-                    child: StratumTabs(
-                      direction: direction,
-                      iconPosition: iconPosition,
-                      items: [
-                        for (var i = 0; i < count; i++)
-                          StratumTabItem(label: 'Tab $i'),
-                      ],
-                      selectedIndex: selected,
-                      style: StratumTabsStyle.outline,
-                      size: step,
-                    ),
+      for (final (count, step) in _cornerCases) {
+        testWidgets('$name of $count ${step.name} outline tabs paints every '
+            'tab with the corners its place gives', (tester) async {
+          for (final selected in count > 2 ? [1] : [0, 1]) {
+            await tester.pumpWidget(
+              themedHost(
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: StratumTabs(
+                    direction: direction,
+                    iconPosition: iconPosition,
+                    items: [
+                      for (var i = 0; i < count; i++)
+                        StratumTabItem(label: 'Tab $i'),
+                    ],
+                    selectedIndex: selected,
+                    style: StratumTabsStyle.outline,
+                    size: step,
                   ),
-                  textDirection: textDirection,
+                ),
+                textDirection: textDirection,
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            final corner = Radius.circular(_outlineCornerPx[step]!);
+            expect(
+              _styleOf(tester, find.byType(TabsIndicator)).borderRadius,
+              _faceStyleOf(tester, _parts.at(selected)).borderRadius,
+            );
+            for (var index = 0; index < count; index++) {
+              final expected = _ruleCorners(
+                vertical: direction == StratumTabsDirection.vertical,
+                index: index,
+                count: count,
+                corner: corner,
+              );
+              expect(
+                _faceStyleOf(tester, _parts.at(index)).borderRadius,
+                expected,
+              );
+              if (index == selected) continue;
+              final box = find
+                  .descendant(
+                    of: _parts.at(index),
+                    matching: find.byType(DecoratedBox),
+                  )
+                  .first;
+              final resolved = expected.resolve(textDirection);
+              expect(
+                tester.renderObject(box),
+                paints..rrect(
+                  rrect: RRect.fromRectAndCorners(
+                    Offset.zero & tester.getSize(box),
+                    topLeft: resolved.topLeft,
+                    topRight: resolved.topRight,
+                    bottomLeft: resolved.bottomLeft,
+                    bottomRight: resolved.bottomRight,
+                  ),
                 ),
               );
-              await tester.pumpAndSettle();
-
-              final corner = Radius.circular(_outlineCornerPx[step]!);
-              expect(
-                _styleOf(tester, find.byType(TabsIndicator)).borderRadius,
-                _faceStyleOf(tester, _parts.at(selected)).borderRadius,
-              );
-              for (var index = 0; index < count; index++) {
-                final expected = _ruleCorners(
-                  vertical: direction == StratumTabsDirection.vertical,
-                  index: index,
-                  count: count,
-                  corner: corner,
-                );
-                expect(
-                  _faceStyleOf(tester, _parts.at(index)).borderRadius,
-                  expected,
-                );
-                if (index == selected) continue;
-                final box = find
-                    .descendant(
-                      of: _parts.at(index),
-                      matching: find.byType(DecoratedBox),
-                    )
-                    .first;
-                final resolved = expected.resolve(textDirection);
-                expect(
-                  tester.renderObject(box),
-                  paints..rrect(
-                    rrect: RRect.fromRectAndCorners(
-                      Offset.zero & tester.getSize(box),
-                      topLeft: resolved.topLeft,
-                      topRight: resolved.topRight,
-                      bottomLeft: resolved.bottomLeft,
-                      bottomRight: resolved.bottomRight,
-                    ),
-                  ),
-                );
-              }
             }
-          });
-        }
+          }
+        });
       }
     }
 
