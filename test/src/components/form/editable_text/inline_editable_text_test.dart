@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderEditable;
@@ -274,6 +276,18 @@ Widget _app(Widget home) => MaterialApp(
     child: child!,
   ),
   home: Scaffold(body: home),
+);
+
+/// [child] under the default English localizations the text selection menu
+/// reads its labels from.
+Widget _localized(Widget child) => Localizations(
+  locale: const Locale('en'),
+  delegates: const [
+    DefaultWidgetsLocalizations.delegate,
+    DefaultMaterialLocalizations.delegate,
+    DefaultCupertinoLocalizations.delegate,
+  ],
+  child: child,
 );
 
 void main() {
@@ -1385,5 +1399,132 @@ void main() {
         expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
       }
     });
+  });
+
+  group('StratumInlineEditableText touch handles', () {
+    const touch = TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    });
+
+    bool handlesShown(WidgetTester tester) =>
+        tester
+            .state<EditableTextState>(_editable)
+            .selectionOverlay
+            ?.handlesAreVisible ??
+        false;
+
+    bool showsHandles(WidgetTester tester) =>
+        tester.widget<EditableText>(_editable).showSelectionHandles;
+
+    Future<void> pumpEditing(WidgetTester tester) async {
+      await tester.pumpWidget(
+        _localized(
+          _keyboardHost(_field(text: 'hello world', onSubmitted: (_) {})),
+        ),
+      );
+      await tester.tap(_subject);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('selection: a long press on the text draws the handles', (
+      tester,
+    ) async {
+      await pumpEditing(tester);
+      await tester.longPress(_editable);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+    }, variant: touch);
+
+    testWidgets('selection: a tap on the text draws the handles', (
+      tester,
+    ) async {
+      await pumpEditing(tester);
+      await tester.tap(_editable);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+    }, variant: touch);
+
+    testWidgets('selection: a keyboard selection after a long press hides '
+        'the handles', (tester) async {
+      await pumpEditing(tester);
+      await tester.longPress(_editable);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
+    testWidgets('selection: a mouse drag selection draws no handles', (
+      tester,
+    ) async {
+      await pumpEditing(tester);
+      final start = tester.getTopLeft(_editable) + const Offset(2, 8);
+      final gesture = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await gesture.moveBy(const Offset(20, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<EditableTextState>(_editable).selectionOverlay,
+        isNotNull,
+      );
+      expect(
+        tester.widget<EditableText>(_editable).controller.selection.isCollapsed,
+        isFalse,
+      );
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
+    testWidgets('selection: editing again after a commit starts with the '
+        'handles hidden', (tester) async {
+      await pumpEditing(tester);
+      await tester.longPress(_editable);
+      await tester.pumpAndSettle();
+      expect(showsHandles(tester), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_editable, findsNothing);
+      await tester.tap(_subject);
+      await tester.pumpAndSettle();
+      expect(showsHandles(tester), isFalse);
+    }, variant: touch);
+
+    testWidgets('selection: a field disabled while editing leaves edit mode, '
+        'so no handles remain', (tester) async {
+      var disabled = false;
+      late StateSetter update;
+      await tester.pumpWidget(
+        _localized(
+          _keyboardHost(
+            StatefulBuilder(
+              builder: (context, setState) {
+                update = setState;
+                return _field(
+                  text: 'hello world',
+                  onSubmitted: (_) {},
+                  disabled: disabled,
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_subject);
+      await tester.pumpAndSettle();
+      await tester.longPress(_editable);
+      await tester.pumpAndSettle();
+      expect(showsHandles(tester), isTrue);
+      update(() => disabled = true);
+      await tester.pumpAndSettle();
+      expect(_editable, findsNothing);
+    }, variant: touch);
   });
 }

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -1123,5 +1125,133 @@ void main() {
         TargetPlatform.iOS,
       }),
     );
+
+    group('selection:', () {
+      const touch = TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      });
+
+      Widget localized(Widget child) => Localizations(
+        locale: const Locale('en'),
+        delegates: const [
+          DefaultWidgetsLocalizations.delegate,
+          DefaultMaterialLocalizations.delegate,
+          DefaultCupertinoLocalizations.delegate,
+        ],
+        child: _keyboardHost(child),
+      );
+
+      Future<void> pumpArea(WidgetTester tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(localized(_area(controller: controller)));
+      }
+
+      bool handlesShown(WidgetTester tester) =>
+          tester
+              .state<EditableTextState>(_editable)
+              .selectionOverlay
+              ?.handlesAreVisible ??
+          false;
+
+      testWidgets('selection: a tap on filled text draws the handles', (
+        tester,
+      ) async {
+        await pumpArea(tester);
+        await tester.tap(_editable);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isTrue);
+      }, variant: touch);
+
+      testWidgets('selection: a keyboard selection after a long press hides '
+          'the handles', (tester) async {
+        await pumpArea(tester);
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isTrue);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isFalse);
+      }, variant: touch);
+
+      testWidgets('selection: a mouse drag selection draws no handles', (
+        tester,
+      ) async {
+        await pumpArea(tester);
+        final start = tester.getTopLeft(_editable) + const Offset(2, 8);
+        final gesture = await tester.startGesture(
+          start,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await gesture.moveBy(const Offset(40, 0));
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(
+          tester.state<EditableTextState>(_editable).selectionOverlay,
+          isNotNull,
+        );
+        expect(
+          tester
+              .widget<EditableText>(_editable)
+              .controller
+              .selection
+              .isCollapsed,
+          isFalse,
+        );
+        expect(handlesShown(tester), isFalse);
+      }, variant: touch);
+
+      testWidgets('selection: an area that turns disabled after a long press '
+          'draws no handles', (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        Widget area({required bool disabled}) =>
+            localized(_area(controller: controller, disabled: disabled));
+        await tester.pumpWidget(area(disabled: false));
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isTrue);
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+        await tester.pumpWidget(area(disabled: true));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
+      }, variant: touch);
+
+      testWidgets('selection: an area under an ancestor that turns disabled '
+          'after a long press draws no handles', (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        Widget area({required bool disabled}) => localized(
+          StratumDisabledScope(
+            disabled: disabled,
+            child: _area(controller: controller),
+          ),
+        );
+        await tester.pumpWidget(area(disabled: false));
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+        await tester.pumpWidget(area(disabled: true));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
+      }, variant: touch);
+    });
   });
 }

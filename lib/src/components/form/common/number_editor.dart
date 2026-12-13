@@ -1,5 +1,8 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
@@ -82,18 +85,7 @@ class NumberEditor extends StatefulWidget {
 
 /// The state a parent's step buttons reach through a [GlobalKey].
 class NumberEditorState extends State<NumberEditor>
-    implements TextSelectionGestureDetectorBuilderDelegate {
-  @override
-  final editableTextKey = GlobalKey<EditableTextState>();
-
-  @override
-  bool get forcePressEnabled => false;
-
-  @override
-  bool get selectionEnabled => true;
-
-  late final TextSelectionGestureDetectorBuilder _gestures =
-      TextSelectionGestureDetectorBuilder(delegate: this);
+    with TouchSelectionHandles<NumberEditor> {
   late final _NumberTextController _controller = _NumberTextController(
     text: formatNumber(_shown),
   )..unit = widget.unit;
@@ -113,6 +105,15 @@ class NumberEditorState extends State<NumberEditor>
   num get _shown => clampToBounds(widget.value, widget.min, widget.max);
 
   bool get _isReadOnly => widget.onChanged == null;
+
+  @override
+  TextEditingController get selectionController => _controller;
+
+  @override
+  bool get isSelectionReadOnly => _isReadOnly;
+
+  @override
+  bool get isSelectionDisabled => StratumDisabledScope.of(context);
 
   bool get _canIncrease =>
       !_isReadOnly && (widget.max == null || _shown < widget.max!);
@@ -150,7 +151,7 @@ class NumberEditorState extends State<NumberEditor>
 
   @override
   Widget build(BuildContext context) {
-    return _gestures.buildGestureDetector(
+    return selectionGestures.buildGestureDetector(
       behavior: HitTestBehavior.translucent,
       child: MouseRegion(
         cursor: SystemMouseCursors.text,
@@ -272,6 +273,8 @@ class NumberEditorState extends State<NumberEditor>
       forceLine: widget.forceLine,
       readOnly: _isReadOnly,
       rendererIgnoresPointer: true,
+      showSelectionHandles: showsSelectionHandles,
+      onSelectionChanged: handleSelectionChanged,
       onChanged: _typed,
     );
   }
@@ -335,6 +338,7 @@ class NumberEditorState extends State<NumberEditor>
   /// parent that took the change shows as [next] in its next build and one
   /// that refused it never changes, so a refused number is never painted.
   void _apply(num next) {
+    setState(hideSelectionHandles);
     _isEditing = false;
     _report(next);
     _syncText();
@@ -359,6 +363,7 @@ class NumberEditorState extends State<NumberEditor>
   void _commit() {
     final number = parseNumber(_controller.text);
     if (number == null) {
+      setState(hideSelectionHandles);
       _isEditing = false;
       _syncText();
       return;
@@ -468,7 +473,15 @@ class _DeleteWhenEmptyAction extends Action<_DeleteWhenEmptyIntent> {
 /// The text of a number editor, whose screen-reader value reads the [unit]
 /// after the typed number while the shown text stays the number alone.
 class _NumberTextController extends TextEditingController {
-  new({super.text});
+  /// Starts with the caret at the end of [text], so a focus gain places no
+  /// new selection.
+  new({String text = ''})
+    : super.fromValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        ),
+      );
 
   /// What the number counts; null reads the number alone.
   String? unit;

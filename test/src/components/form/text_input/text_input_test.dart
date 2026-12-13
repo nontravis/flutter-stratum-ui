@@ -6,7 +6,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -1207,6 +1207,230 @@ void main() {
             .state<EditableTextState>(_editable)
             .selectionOverlay;
         expect(overlay?.handlesAreVisible, isTrue);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    group('selection:', () {
+      const touch = TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      });
+
+      Future<void> pumpField(
+        WidgetTester tester, {
+        String text = 'hello world',
+        bool readOnly = false,
+      }) async {
+        final controller = TextEditingController(text: text);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _localizedHost(
+            DefaultTextEditingShortcuts(
+              child: StratumTextInput(
+                controller: controller,
+                readOnly: readOnly,
+              ),
+            ),
+          ),
+        );
+      }
+
+      bool handlesShown(WidgetTester tester) =>
+          tester
+              .state<EditableTextState>(_editable)
+              .selectionOverlay
+              ?.handlesAreVisible ??
+          false;
+
+      EditableTextState editableState(WidgetTester tester) =>
+          tester.state<EditableTextState>(_editable);
+
+      testWidgets('selection: a tap on a filled field draws the handles', (
+        tester,
+      ) async {
+        await pumpField(tester);
+        await tester.tap(_editable);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isTrue);
+      }, variant: touch);
+
+      testWidgets('selection: a tap on an empty field draws no handles', (
+        tester,
+      ) async {
+        await pumpField(tester, text: '');
+        await tester.tap(_editable);
+        await tester.pumpAndSettle();
+        expect(editableState(tester).selectionOverlay, isNotNull);
+        expect(handlesShown(tester), isFalse);
+      }, variant: touch);
+
+      testWidgets('selection: a long press on an empty field draws the '
+          'handles', (tester) async {
+        await pumpField(tester, text: '');
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isTrue);
+      }, variant: touch);
+
+      testWidgets('selection: a tap with a stylus draws the handles', (
+        tester,
+      ) async {
+        await pumpField(tester);
+        await tester.tapAt(
+          tester.getCenter(_editable),
+          kind: PointerDeviceKind.stylus,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+      }, variant: touch);
+
+      testWidgets('selection: a keyboard selection after a long press hides '
+          'the handles', (tester) async {
+        await pumpField(tester);
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isTrue);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isFalse);
+      }, variant: touch);
+
+      testWidgets('selection: a mouse drag selection draws no handles', (
+        tester,
+      ) async {
+        await pumpField(tester);
+        final start = tester.getTopLeft(_editable) + const Offset(2, 8);
+        final gesture = await tester.startGesture(
+          start,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await gesture.moveBy(const Offset(40, 0));
+        await tester.pump();
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(editableState(tester).selectionOverlay, isNotNull);
+        expect(
+          tester
+              .widget<EditableText>(_editable)
+              .controller
+              .selection
+              .isCollapsed,
+          isFalse,
+        );
+        expect(handlesShown(tester), isFalse);
+      }, variant: touch);
+
+      testWidgets('selection: a tap on a read-only field draws no handles', (
+        tester,
+      ) async {
+        await pumpField(tester, readOnly: true);
+        await tester.tap(_editable);
+        await tester.pumpAndSettle();
+        expect(editableState(tester).selectionOverlay, isNotNull);
+        expect(handlesShown(tester), isFalse);
+      }, variant: touch);
+
+      testWidgets('selection: a long press on the text of a read-only field '
+          'still selects it', (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _localizedHost(
+            StratumTextInput(controller: controller, readOnly: true),
+          ),
+        );
+        await tester.longPressAt(
+          tester.getTopLeft(_editable) + const Offset(10, 8),
+        );
+        await tester.pumpAndSettle();
+        expect(controller.selection.textInside(controller.text), 'hello');
+        expect(handlesShown(tester), isTrue);
+      }, variant: touch);
+
+      testWidgets('selection: the clear button hides the handles a tap drew', (
+        tester,
+      ) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _localizedHost(
+            StratumTextInput(controller: controller, isClearable: true),
+          ),
+        );
+        await tester.tap(_editable);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+        await tester.tap(find.byType(ClearButton));
+        await tester.pumpAndSettle();
+        expect(controller.text, isEmpty);
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
+      }, variant: touch);
+
+      testWidgets('selection: a field that turns disabled after a long press '
+          'draws no handles', (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        Widget field({required bool disabled}) => _localizedHost(
+          StratumTextInput(controller: controller, disabled: disabled),
+        );
+        await tester.pumpWidget(field(disabled: false));
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isTrue);
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+        await tester.pumpWidget(field(disabled: true));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
+      }, variant: touch);
+    });
+
+    testWidgets(
+      'selection: a field under an ancestor that turns disabled '
+      'after a long press draws no handles',
+      (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        Widget field({required bool disabled}) => _localizedHost(
+          StratumDisabledScope(
+            disabled: disabled,
+            child: StratumTextInput(controller: controller),
+          ),
+        );
+        await tester.pumpWidget(field(disabled: false));
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+        await tester.pumpWidget(field(disabled: true));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
       },
       variant: const TargetPlatformVariant({
         TargetPlatform.android,

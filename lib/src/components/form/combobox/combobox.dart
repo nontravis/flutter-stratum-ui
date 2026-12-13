@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -25,6 +27,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placeme
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
@@ -187,7 +190,15 @@ class _Row<T extends Object> {
 
 /// A text controller that can tell its listeners to read the text again.
 class _ComboboxController extends TextEditingController {
-  new({super.text});
+  /// Starts with the caret at the end of [text], so a focus gain places no
+  /// new selection.
+  new({String text = ''})
+    : super.fromValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        ),
+      );
 
   /// Tells every listener to read the text again, with no change to it.
   void nudge() => notifyListeners();
@@ -257,27 +268,27 @@ class _GatedAction<I extends Intent> extends Action<I> {
 }
 
 class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
-    implements TextSelectionGestureDetectorBuilderDelegate {
+    with TouchSelectionHandles<StratumCombobox<T>> {
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
   ];
 
-  @override
-  final editableTextKey = GlobalKey<EditableTextState>();
-
-  @override
-  bool get forcePressEnabled => false;
-
-  @override
-  bool get selectionEnabled => true;
-
-  late final TextSelectionGestureDetectorBuilder _gestures =
-      TextSelectionGestureDetectorBuilder(delegate: this);
   late final _ComboboxController _controller = _ComboboxController(
     text: _textOf(widget.value),
   );
+
+  @override
+  TextEditingController get selectionController => _controller;
+
+  @override
+  bool get isSelectionReadOnly => false;
+
+  @override
+  bool get isSelectionDisabled =>
+      widget.disabled || StratumDisabledScope.of(context);
+
   final FocusNode _focusNode = FocusNode();
 
   /// Whether the list shows now.
@@ -575,6 +586,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     _askedText = widget.displayStringForOption(option);
     _answer = <_Row<T>>[];
     setState(() {
+      hideSelectionHandles();
       _isEditing = false;
       _picked = option;
     });
@@ -596,7 +608,10 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   void _clear() {
     _isEditing = false;
     _askedText = null;
-    if (_picked != null) setState(() => _picked = null);
+    setState(() {
+      hideSelectionHandles();
+      _picked = null;
+    });
     _controller.clear();
     widget.onChanged?.call('');
     widget.onCleared?.call();
@@ -849,7 +864,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     return RowLayout(
       children: [
         Expanded(
-          child: _gestures.buildGestureDetector(
+          child: selectionGestures.buildGestureDetector(
             behavior: HitTestBehavior.translucent,
             child: MouseRegion(
               cursor: SystemMouseCursors.text,
@@ -983,6 +998,8 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                 ),
             textInputAction: TextInputAction.done,
             rendererIgnoresPointer: true,
+            showSelectionHandles: showsSelectionHandles,
+            onSelectionChanged: handleSelectionChanged,
             onChanged: _handleTyped,
             onEditingComplete: _controller.clearComposing,
             onSubmitted: (_) => onSubmitted(),

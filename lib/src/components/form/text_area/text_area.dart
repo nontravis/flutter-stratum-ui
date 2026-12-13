@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart'
     show BoxParentData, RenderBox, RenderShiftedBox;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
@@ -10,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
@@ -111,25 +114,13 @@ class StratumTextArea extends StratumStatefulWidget {
 }
 
 class _StratumTextAreaState extends State<StratumTextArea>
-    implements TextSelectionGestureDetectorBuilderDelegate {
+    with TouchSelectionHandles<StratumTextArea> {
   static const StratumTextAreaMetrics _metrics =
       StratumTextAreaMetrics.standard;
 
-  @override
-  final editableTextKey = GlobalKey<EditableTextState>();
-
-  @override
-  bool get forcePressEnabled => false;
-
-  @override
-  bool get selectionEnabled => true;
-
-  late final TextSelectionGestureDetectorBuilder _gestures =
-      TextSelectionGestureDetectorBuilder(delegate: this);
   final _scroll = ScrollController();
   TextEditingController? _ownController;
   FocusNode? _ownFocusNode;
-  bool _showsSelectionHandles = false;
   late double _height = _startHeight;
   Matrix4 _dragToLocal = Matrix4.identity();
   double _dragStartLocal = 0;
@@ -142,6 +133,16 @@ class _StratumTextAreaState extends State<StratumTextArea>
 
   TextEditingController get _controller =>
       widget.controller ?? (_ownController ??= TextEditingController());
+
+  @override
+  TextEditingController get selectionController => _controller;
+
+  @override
+  bool get isSelectionReadOnly => false;
+
+  @override
+  bool get isSelectionDisabled =>
+      widget.disabled || StratumDisabledScope.of(context);
 
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownFocusNode ??= FocusNode());
@@ -212,7 +213,7 @@ class _StratumTextAreaState extends State<StratumTextArea>
       vertical: _metrics.verticalPadding,
     );
     final viewportHeight = boxHeight - 2 * _metrics.verticalPadding;
-    return _gestures.buildGestureDetector(
+    return selectionGestures.buildGestureDetector(
       behavior: HitTestBehavior.translucent,
       child: MouseRegion(
         cursor: SystemMouseCursors.text,
@@ -262,34 +263,10 @@ class _StratumTextAreaState extends State<StratumTextArea>
       maxLines: null,
       expands: true,
       rendererIgnoresPointer: true,
-      showSelectionHandles: _showsSelectionHandles,
-      onSelectionChanged: _onSelectionChanged,
+      showSelectionHandles: showsSelectionHandles,
+      onSelectionChanged: handleSelectionChanged,
       onChanged: widget.onChanged,
     );
-  }
-
-  /// Whether a selection change by [cause] draws the selection handles: after
-  /// a touch or stylus gesture only, as the platform text fields decide.
-  bool _selectionHandlesShowFor(SelectionChangedCause? cause) {
-    if (!_gestures.shouldShowSelectionToolbar ||
-        !_gestures.shouldShowSelectionHandles) {
-      return false;
-    }
-    if (cause == SelectionChangedCause.keyboard) return false;
-    if (cause == SelectionChangedCause.longPress ||
-        cause == SelectionChangedCause.stylusHandwriting) {
-      return true;
-    }
-    return _controller.text.isNotEmpty;
-  }
-
-  void _onSelectionChanged(
-    TextSelection selection,
-    SelectionChangedCause? cause,
-  ) {
-    final shows = _selectionHandlesShowFor(cause);
-    if (shows == _showsSelectionHandles) return;
-    setState(() => _showsSelectionHandles = shows);
   }
 
   Widget _buildPlaceholder(

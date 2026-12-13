@@ -1,6 +1,10 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -330,6 +334,18 @@ class _Plain {
 
   final String name;
 }
+
+/// [child] under the default English localizations the text selection menu
+/// reads its labels from.
+Widget _localized(Widget child) => Localizations(
+  locale: const Locale('en'),
+  delegates: const [
+    DefaultWidgetsLocalizations.delegate,
+    DefaultMaterialLocalizations.delegate,
+    DefaultCupertinoLocalizations.delegate,
+  ],
+  child: child,
+);
 
 void main() {
   group('StratumCombobox', () {
@@ -2281,5 +2297,175 @@ void main() {
         );
       }
     });
+  });
+
+  group('StratumCombobox touch handles', () {
+    const touch = TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    });
+
+    bool handlesShown(WidgetTester tester) =>
+        tester
+            .state<EditableTextState>(_editable)
+            .selectionOverlay
+            ?.handlesAreVisible ??
+        false;
+
+    Future<void> pumpCombobox(WidgetTester tester, {bool disabled = false}) =>
+        tester.pumpWidget(
+          _localized(
+            _keyboardHost(_combobox(value: 'Berlin', disabled: disabled)),
+          ),
+        );
+
+    testWidgets('selection: a tap on the text opens the list and draws the '
+        'handles', (tester) async {
+      await pumpCombobox(tester);
+      await tester.tap(_editable);
+      await tester.pumpAndSettle();
+      expect(_list, findsOneWidget);
+      expect(handlesShown(tester), isTrue);
+    }, variant: touch);
+
+    testWidgets('selection: a long press on the text draws the handles', (
+      tester,
+    ) async {
+      await pumpCombobox(tester);
+      await tester.longPress(_editable);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+    }, variant: touch);
+
+    testWidgets('selection: a keyboard selection after a long press hides '
+        'the handles', (tester) async {
+      await pumpCombobox(tester);
+      await tester.longPress(_editable);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
+    testWidgets('selection: a mouse drag selection draws no handles', (
+      tester,
+    ) async {
+      await pumpCombobox(tester);
+      final start = tester.getTopLeft(_editable) + const Offset(2, 8);
+      final gesture = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await gesture.moveBy(const Offset(20, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<EditableTextState>(_editable).selectionOverlay,
+        isNotNull,
+      );
+      expect(
+        tester.widget<EditableText>(_editable).controller.selection.isCollapsed,
+        isFalse,
+      );
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
+    testWidgets('selection: a tap on the arrow button draws no handles', (
+      tester,
+    ) async {
+      await pumpCombobox(tester);
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+      expect(_list, findsOneWidget);
+      expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
+    testWidgets('selection: the clear button after a tap on the text draws no '
+        'handles', (tester) async {
+      await tester.pumpWidget(
+        _localized(
+          _keyboardHost(
+            _controlled(
+              initial: 'Berlin',
+              onCleared: () {},
+              optionsBuilder: _allCities,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_editable);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+      await tester.tap(_clear);
+      await tester.pumpAndSettle();
+      expect(_text(tester), isEmpty);
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
+    testWidgets('selection: picking a row after a tap on the text draws no '
+        'handles', (tester) async {
+      await tester.pumpWidget(
+        _localized(
+          _keyboardHost(
+            _controlled(initial: 'Berlin', optionsBuilder: _allCities),
+          ),
+        ),
+      );
+      await tester.tap(_editable);
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+      await tester.tap(_row('Bern'));
+      await tester.pumpAndSettle();
+      expect(_text(tester), 'Bern');
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
+    testWidgets('selection: a combobox that turns disabled after a long '
+        'press draws no handles', (tester) async {
+      await pumpCombobox(tester);
+      await tester.longPress(_editable);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(_editable).showSelectionHandles,
+        isTrue,
+      );
+      await pumpCombobox(tester, disabled: true);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(_editable).showSelectionHandles,
+        isFalse,
+      );
+    }, variant: touch);
+
+    testWidgets('selection: a combobox under an ancestor that turns disabled '
+        'after a long press draws no handles', (tester) async {
+      Widget combobox({required bool disabled}) => _localized(
+        _keyboardHost(
+          StratumDisabledScope(
+            disabled: disabled,
+            child: _combobox(value: 'Berlin'),
+          ),
+        ),
+      );
+      await tester.pumpWidget(combobox(disabled: false));
+      await tester.longPress(_editable);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(_editable).showSelectionHandles,
+        isTrue,
+      );
+      await tester.pumpWidget(combobox(disabled: true));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(_editable).showSelectionHandles,
+        isFalse,
+      );
+    }, variant: touch);
   });
 }

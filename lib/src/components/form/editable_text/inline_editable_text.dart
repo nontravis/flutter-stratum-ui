@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
@@ -175,19 +176,7 @@ class _FitWidth extends StatelessWidget {
 }
 
 class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
-    implements TextSelectionGestureDetectorBuilderDelegate {
-  @override
-  final editableTextKey = GlobalKey<EditableTextState>();
-
-  @override
-  bool get forcePressEnabled => false;
-
-  @override
-  bool get selectionEnabled => true;
-
-  late final TextSelectionGestureDetectorBuilder _gestures =
-      TextSelectionGestureDetectorBuilder(delegate: this);
-
+    with TouchSelectionHandles<StratumInlineEditableText> {
   /// Made when editing first starts and kept until dispose.
   TextEditingController? _controller;
   FocusNode? _focusNode;
@@ -210,6 +199,16 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
   bool get _isReadOnly => widget.onSubmitted == null;
 
   @override
+  TextEditingController get selectionController => _controller!;
+
+  @override
+  bool get isSelectionReadOnly => _isReadOnly;
+
+  @override
+  bool get isSelectionDisabled =>
+      widget.disabled || StratumDisabledScope.of(context);
+
+  @override
   void initState() {
     super.initState();
     _viewNode.addListener(_handleViewFocusChange);
@@ -218,7 +217,10 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
   @override
   void didUpdateWidget(StratumInlineEditableText oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_isReadOnly && _isEditing) _isEditing = false;
+    if (_isReadOnly && _isEditing) {
+      hideSelectionHandles();
+      _isEditing = false;
+    }
   }
 
   @override
@@ -255,6 +257,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     _focusNode ??= FocusNode(debugLabel: 'StratumInlineEditableText')
       ..addListener(_handleFocusChange);
     setState(() {
+      hideSelectionHandles();
       _isEditing = true;
       _hasHadFocus = false;
       _refocusView = false;
@@ -287,6 +290,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     if (!_isEditing) return;
     final draft = _controller!.text;
     setState(() {
+      hideSelectionHandles();
       _isEditing = false;
       _refocusView = refocusView;
     });
@@ -458,7 +462,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
           ),
         },
         child: TextFieldTapRegion(
-          child: _gestures.buildGestureDetector(
+          child: selectionGestures.buildGestureDetector(
             behavior: HitTestBehavior.translucent,
             child: MouseRegion(
               cursor: SystemMouseCursors.text,
@@ -489,6 +493,8 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
                           textInputAction: TextInputAction.done,
                           maxLines: 1,
                           rendererIgnoresPointer: true,
+                          showSelectionHandles: showsSelectionHandles,
+                          onSelectionChanged: handleSelectionChanged,
                           onEditingComplete: () =>
                               _finish(isCommit: true, refocusView: true),
                         ),

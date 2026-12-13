@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
@@ -192,7 +193,7 @@ class StratumTextInput extends StratumStatefulWidget {
 }
 
 class _StratumTextInputState extends State<StratumTextInput>
-    implements TextSelectionGestureDetectorBuilderDelegate {
+    with TouchSelectionHandles<StratumTextInput> {
   static const _requiredMark = '\u2731';
   static const _disabledOpacity = 0.5;
   static const List<WidgetSize> _steps = [
@@ -201,23 +202,21 @@ class _StratumTextInputState extends State<StratumTextInput>
     WidgetSize.large,
   ];
 
-  @override
-  final editableTextKey = GlobalKey<EditableTextState>();
-
-  @override
-  bool get forcePressEnabled => false;
-
-  @override
-  bool get selectionEnabled => true;
-
-  late final TextSelectionGestureDetectorBuilder _gestures =
-      TextSelectionGestureDetectorBuilder(delegate: this);
   TextEditingController? _ownController;
   FocusNode? _ownFocusNode;
-  bool _showsSelectionHandles = false;
 
   TextEditingController get _controller =>
       widget.controller ?? (_ownController ??= TextEditingController());
+
+  @override
+  TextEditingController get selectionController => _controller;
+
+  @override
+  bool get isSelectionReadOnly => widget.readOnly;
+
+  @override
+  bool get isSelectionDisabled =>
+      widget.disabled || StratumDisabledScope.of(context);
 
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownFocusNode ??= FocusNode());
@@ -344,31 +343,6 @@ class _StratumTextInputState extends State<StratumTextInput>
     return WidgetSize.medium;
   }
 
-  /// Whether a selection change by [cause] draws the selection handles: after
-  /// a touch or stylus gesture only, as the platform text fields decide.
-  bool _selectionHandlesShowFor(SelectionChangedCause? cause) {
-    if (!_gestures.shouldShowSelectionToolbar ||
-        !_gestures.shouldShowSelectionHandles) {
-      return false;
-    }
-    if (cause == SelectionChangedCause.keyboard) return false;
-    if (widget.readOnly && _controller.selection.isCollapsed) return false;
-    if (cause == SelectionChangedCause.longPress ||
-        cause == SelectionChangedCause.stylusHandwriting) {
-      return true;
-    }
-    return _controller.text.isNotEmpty;
-  }
-
-  void _onSelectionChanged(
-    TextSelection selection,
-    SelectionChangedCause? cause,
-  ) {
-    final shows = _selectionHandlesShowFor(cause);
-    if (shows == _showsSelectionHandles) return;
-    setState(() => _showsSelectionHandles = shows);
-  }
-
   Widget _buildBox(
     BuildContext context,
     StratumFieldFrameState state,
@@ -474,7 +448,7 @@ class _StratumTextInputState extends State<StratumTextInput>
   /// places the caret, a long press or a right click selects, and the mouse
   /// shows the text cursor. A part that acts on its own stays outside it, so
   /// its presses never reach the field.
-  Widget _selectable(Widget child) => _gestures.buildGestureDetector(
+  Widget _selectable(Widget child) => selectionGestures.buildGestureDetector(
     behavior: HitTestBehavior.translucent,
     child: MouseRegion(cursor: SystemMouseCursors.text, child: child),
   );
@@ -677,6 +651,7 @@ class _StratumTextInputState extends State<StratumTextInput>
   void _clear() {
     _focusNode.requestFocus();
     _controller.clear();
+    setState(hideSelectionHandles);
     widget.onChanged?.call('');
     widget.onCleared?.call();
   }
@@ -748,8 +723,8 @@ class _StratumTextInputState extends State<StratumTextInput>
       // The box row clips the value at the border or the part beside it.
       clipBehavior: Clip.none,
       rendererIgnoresPointer: true,
-      showSelectionHandles: _showsSelectionHandles,
-      onSelectionChanged: _onSelectionChanged,
+      showSelectionHandles: showsSelectionHandles,
+      onSelectionChanged: handleSelectionChanged,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
     );
