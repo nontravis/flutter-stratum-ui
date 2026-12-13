@@ -299,8 +299,8 @@ beside `style`, which draws the box.
   ```
 - **`NestedScrollViewLayout`** — a collapsing header (`headerSliverBuilder`) above a `body` scroll view; it is never
   a Tab stop itself, only the body's scroll view is, and a desktop scrollbar needs `showScrollbar: false` when the
-  body is a `TabBarView`. Where a desktop scrollbar shows, it is the Stratum scrollbar (the SDK one with no Stratum
-  theme above).
+  body is a `TabBarView`. Where a desktop scrollbar shows, it is the Stratum scrollbar, on-scroll by default (the SDK
+  one with no Stratum theme above).
   Keyboard: the body's scroll keys act on one joined range, header extent then list extent — a key that would collapse
   past the header's end spills the remainder into the list, and Home/End expand or fully collapse the header.
 
@@ -453,8 +453,8 @@ beside `style`, which draws the box.
   top; a modal moves clear of the keyboard and keeps the theme's `4xl` space above and below it, inside the system
   insets, so a tall modal scrolls its body. A body list with `scrollBody: false` hands a drag past its top to the
   sheet. Every vertical list in a sheet with no `controller` of its own shares the sheet's scroll controller, on
-  desktop too, so give each extra list its own `controller`; two lists sharing it break the desktop scrollbar drag. Layout scroll views draw the Stratum scrollbar there (the SDK
-  one with no Stratum theme above).
+  desktop too, so give each extra list its own `controller`; two lists sharing it break the desktop scrollbar drag.
+  Layout scroll views draw the Stratum scrollbar there, on-scroll by default (the SDK one with no Stratum theme above).
   Any widget works in it, a `ListTile` included.
 - **`ModalLayout`** — the slot widget of every sheet and modal: `ModalLayout(top: title, tab: tabs, body: content)`
   shows an optional `top`, an optional `tab`, and the required `body`, in that order; a null slot shows nothing. The

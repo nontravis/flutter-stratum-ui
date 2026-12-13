@@ -1,7 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart' hide IterableFilter;
-import 'package:flutter/semantics.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -24,6 +25,9 @@ const _helper = 'Helper words';
 const _error = 'Error words';
 const _warning = 'Warning words';
 const _success = 'Success words';
+
+/// How long an on-scroll bar stays shown after the scroll stops.
+const _hideWait = Duration(milliseconds: 1200);
 
 final String _manyLines = List.generate(40, (i) => 'line $i').join('\n');
 
@@ -167,6 +171,32 @@ Color _ringColor(WidgetTester tester) {
   return color;
 }
 
+/// The thumb the text area's scrollbar paints with some opacity, or null when
+/// it paints none or paints it fully transparent.
+RRect? _shownThumb(WidgetTester tester) {
+  RRect? rrect;
+  var visible = false;
+  final pattern = paints
+    ..something((method, arguments) {
+      if (method != #drawRRect) return false;
+      rrect = arguments[0] as RRect;
+      visible = (arguments[1] as Paint).color.a > 0;
+      return true;
+    });
+  final bar = find
+      .descendant(
+        of: _subject,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.foregroundPainter is ScrollbarPainter,
+        ),
+      )
+      .first;
+  if (!(pattern as Matcher).matches(tester.renderObject(bar), {})) return null;
+  return visible ? rrect : null;
+}
+
 Color _inkOf(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style!.color!;
 
@@ -222,6 +252,52 @@ void main() {
         ),
       );
       expect(painted, findsOneWidget);
+    });
+
+    testWidgets(
+      'scrolling: the text area bar hides at rest and shows while its text '
+      'scrolls',
+      (tester) async {
+        await tester.pumpWidget(_host(_area()));
+        await tester.showKeyboard(_editable);
+        tester.testTextInput.enterText(_manyLines);
+        await tester.pumpAndSettle();
+        await tester.pump(_hideWait);
+        await tester.pumpAndSettle();
+        expect(_shownThumb(tester), isNull);
+
+        await tester.drag(_editable, const Offset(0, 100));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(_shownThumb(tester), isNotNull);
+
+        await tester.pump(_hideWait);
+        await tester.pumpAndSettle();
+        expect(_shownThumb(tester), isNull);
+      },
+    );
+
+    testWidgets('scrolling: a mouse below the painted track does not reveal '
+        'the hidden bar', (tester) async {
+      await tester.pumpWidget(_host(_area(isResizable: false)));
+      await tester.showKeyboard(_editable);
+      tester.testTextInput.enterText(_manyLines);
+      await tester.pumpAndSettle();
+      await tester.pump(_hideWait);
+      await tester.pumpAndSettle();
+      expect(_shownThumb(tester), isNull);
+
+      final box = tester.getRect(_box);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(Offset(box.right - 4, box.bottom - 4));
+      await tester.pumpAndSettle();
+      expect(_shownThumb(tester), isNull);
+
+      await mouse.moveTo(Offset(box.right - 4, box.top + 40));
+      await tester.pumpAndSettle();
+      expect(_shownThumb(tester), isNotNull);
     });
 
     testWidgets('scrolling: text that fits shows no scroll offset', (
@@ -355,7 +431,10 @@ void main() {
       await tester.pumpWidget(_host(_area()));
       await tester.showKeyboard(_editable);
       tester.testTextInput.enterText(_manyLines);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       final bar = find
           .descendant(
             of: _subject,
@@ -367,14 +446,17 @@ void main() {
           )
           .first;
       late RRect thumb;
+      late Color thumbColor;
       expect(
         tester.renderObject(bar),
         paints..something((method, arguments) {
           if (method != #drawRRect) return false;
           thumb = arguments[0] as RRect;
+          thumbColor = (arguments[1] as Paint).color;
           return true;
         }),
       );
+      expect(thumbColor.a, greaterThan(0));
       final thumbBottom = tester.getTopLeft(bar).dy + thumb.bottom;
       expect(thumbBottom, lessThanOrEqualTo(tester.getRect(_corner).top));
     });
@@ -965,6 +1047,29 @@ void main() {
         await cursorAt(tester, tester.getCenter(_corner)),
         SystemMouseCursors.resizeUpDown,
       );
+    });
+
+    testWidgets('mouse cursor: the bar strip shows the arrow while the text '
+        'shows the text cursor', (tester) async {
+      await tester.pumpWidget(_host(_area(isResizable: false)));
+      await tester.showKeyboard(_editable);
+      tester.testTextInput.enterText(_manyLines);
+      await tester.pumpAndSettle();
+      final box = tester.getRect(_box);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      MouseCursor cursorNow() =>
+          RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1)!;
+
+      await mouse.moveTo(Offset(box.right - 4, box.top + 40));
+      await tester.pumpAndSettle();
+      expect(_shownThumb(tester), isNotNull);
+      expect(cursorNow(), SystemMouseCursors.basic);
+
+      await mouse.moveTo(Offset(box.left + 20, box.top + 40));
+      await tester.pumpAndSettle();
+      expect(cursorNow(), SystemMouseCursors.text);
     });
 
     testWidgets('click in the box padding focuses the field', (tester) async {

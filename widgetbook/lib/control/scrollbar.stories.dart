@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -55,6 +56,12 @@ final _docs = CatalogDocs(
         'never follows the running platform.',
     'Give the scroll view a fixed height or width; the bar draws only while '
         'its content overflows.',
+    'Leave the mode unset for the default, on-scroll: the thumb shows while '
+        'the content scrolls and hides after it rests.',
+    'Set `visibility` to `always` for dense content that needs a handle at '
+        'once, such as a data table or terminal output.',
+    'Point at the edge to reveal a hidden bar with a mouse; a touch press on '
+        'a hidden bar reaches the content under it.',
   ],
   donts: [
     'Wrap a page that scrolls as a whole or a list that draws its own handle.',
@@ -69,8 +76,10 @@ final _docs = CatalogDocs(
         'view.',
     'Pressing the track scrolls one viewport; a Windows arrow button scrolls '
         'one step and repeats while held.',
-    'The thumb stays visible while content overflows and never fades, so '
-        'reduced motion changes nothing but the instant hover change.',
+    'On-scroll hides the thumb at rest, so the clipped edge is the cue that '
+        'content overflows; always mode keeps the thumb as that cue.',
+    'Reduced motion keeps the fades and the wait; only the hover and drag '
+        'change in thickness and color jumps.',
     'The 4 px thumb is under the 24 px target size; the keys and the track '
         'press scroll the same content.',
   ],
@@ -85,6 +94,14 @@ final componentMeta = ComponentMeta(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
   ),
+);
+
+const _alwaysVisible = StratumScrollbarStyle(
+  visibility: StratumScrollbarVisibility.always,
+);
+
+const _onScroll = StratumScrollbarStyle(
+  visibility: StratumScrollbarVisibility.onScroll,
 );
 
 const _itemWord = SampleText(th: 'รายการที่', en: 'Item');
@@ -112,10 +129,14 @@ class _BarDemo extends StatefulWidget {
     this.size,
     this.itemCount,
     this.itemBuilder,
+    this.style = _alwaysVisible,
   });
 
   final ScrollbarContent content;
   final StratumScrollbarLook look;
+
+  /// The bar's style; a still frame keeps its thumb at rest.
+  final StratumScrollbarStyle style;
 
   /// The scroll view's box; null takes the default of its axis.
   final Size? size;
@@ -154,6 +175,7 @@ class _BarDemoState extends State<_BarDemo> {
       child: StratumScrollbar(
         controller: _controller,
         look: widget.look,
+        customStyle: widget.style,
         child: ListViewLayout.builder(
           controller: _controller,
           scrollDirection: axis,
@@ -263,8 +285,9 @@ const _overflowName = SampleText(
   en: 'Content overflows',
 );
 const _fitsName = SampleText(th: 'เนื้อหาพอดีกรอบ', en: 'Content fits');
+const _onScrollName = SampleText(th: 'แสดงเมื่อเลื่อน', en: 'On scroll');
 
-/// The two looks the High contrast scenario names, with the cue that carries
+/// The states the High contrast scenario names, with the cue that carries
 /// each beside the color.
 final _contrastStates = [
   AccessibilityState(
@@ -282,6 +305,14 @@ final _contrastStates = [
       en: 'No thumb and no track',
     ),
     build: (context) => const _BarDemo(content: ScrollbarContent.fittingList),
+  ),
+  AccessibilityState(
+    name: _onScrollName,
+    cue: const SampleText(
+      th: 'วางเมาส์ที่ขอบหรือเลื่อนเพื่อแสดงแท่งเลื่อน',
+      en: 'Point at the edge or scroll to show the thumb',
+    ),
+    build: (context) => const _BarDemo(style: _onScroll),
   ),
 ];
 

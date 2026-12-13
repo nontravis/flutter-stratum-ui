@@ -321,8 +321,8 @@ planned Rich text editor.
   `successText`, and `style` work as that frame states. Pass `controller` and `focusNode` to own the text and the
   focus; leave them null and the field keeps its own, and a `controller` you drop leaves its text in the field.
   `placeholder` shows while the text is empty, as a noun phrase and
-  never in place of the label. Text taller than the box scrolls inside it under the Stratum scrollbar; the box never
-  grows by itself. Enter inserts a line break and never submits a form.
+  never in place of the label. Text taller than the box scrolls inside it under the Stratum scrollbar, which shows
+  while the text scrolls, with the arrow cursor over the bar; the box never grows by itself. Enter inserts a line break and never submits a form.
 - **Resizing** — the box starts 96 px tall, or at `customHeight` when that is taller, and the user drags the
   bottom-end corner to make it taller, never below 96 px and never past the room a bounded parent leaves. `isResizable: false` removes the corner, which a field in a
   list row wants so the row height stays put. The corner's hit box is 24 x 24 px around its 8 px glyph. No key resizes

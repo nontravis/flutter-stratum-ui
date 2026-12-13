@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 
 import '../kit/custom_size_presets.dart';
@@ -45,10 +46,22 @@ final scrollbarCustomWidthPresets = customSizePresets(const [12.0, 20.0]);
 /// bar length.
 final scrollbarCustomHeightPresets = customSizePresets(const [120.0, 160.0]);
 
-/// `None`, which keeps the look's own values, then three styles that set one
-/// field each.
+/// `None`, which keeps the look's own values and runs on-scroll, then the two
+/// modes and three styles that set one field each.
 final scrollbarCustomStylePresets = <Preset<StratumScrollbarStyle>>[
   const Preset.none(),
+  Preset(
+    'Always visible',
+    (context) => const StratumScrollbarStyle(
+      visibility: StratumScrollbarVisibility.always,
+    ),
+  ),
+  Preset(
+    'On scroll',
+    (context) => const StratumScrollbarStyle(
+      visibility: StratumScrollbarVisibility.onScroll,
+    ),
+  ),
   Preset(
     'Brand thumb',
     (context) =>

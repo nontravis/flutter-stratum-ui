@@ -23,19 +23,21 @@ final StratumScrollbarComponent =
       docsBuilder: componentMeta.docsBuilder,
       docComment: r'''Draws a scrollbar over the scroll view it wraps, in one of three looks.
 
-The thumb stays visible while the content overflows, with no fade, and
-darkens and thickens under the pointer. Pressing the track scrolls one
-viewport; the Windows look adds an arrow button at each end. Pass the
-scroll view's own [controller]; the scroll view's axis picks the bar's
-axis. `customWidth` sets the bar's thickness and `customHeight` its length
-along the scroll axis.
+By default the thumb and track show while the content scrolls and fade out
+after it rests; set `visibility` to `always` in `customStyle` to keep the
+thumb in view while the content overflows. A mouse over the bar's edge
+reveals it, and the thumb darkens and thickens under the pointer. Pressing
+the track scrolls one viewport; the Windows look adds an arrow button at
+each end. Pass the scroll view's own [controller]; the scroll view's axis
+picks the bar's axis. `customWidth` sets the bar's thickness and
+`customHeight` its length along the scroll axis.
 
 ## Use when
 
 - A sidebar, modal, code block, or log viewer has a fixed size and its
   content overflows
 - Dense content, such as a data table or terminal output, needs a handle
-  the user can find at once
+  the user can find at once; set `visibility` to `always`
 
 ## Don't use when
 
@@ -50,7 +52,10 @@ along the scroll axis.
   keys its own shortcuts map
 - Pressing the track scrolls one viewport and a Windows arrow button
   scrolls one step and repeats while held, so dragging is never required
-- Keeps its look when motion is reduced; the hover and drag change jumps''',
+- At rest the clipped edge is the cue that content overflows in on-scroll
+  mode, and the thumb is the cue in always mode
+- Keeps its fades and the wait when motion is reduced; only the hover and
+  drag change in thickness and color jumps''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

@@ -2039,8 +2039,10 @@ tap-target size. The symbol size keeps at any text scale, and only the label gro
 ## Scrollbar
 
 **When to use and not:** Show the scroll position of a panel of fixed size whose content overflows, such as a sidebar, a
-modal body, a code block, or a log viewer, with a handle the user finds at once. A page that scrolls as a whole, or a
-list that draws its own handle, takes none; a value the user sets on a range takes the planned Slider and range.
+modal body, a code block, or a log viewer, with a handle that shows while the content scrolls. Dense content that
+needs a handle at once, such as a data table or terminal output, sets `visibility` to `always`. A page that scrolls as a
+whole, or a list that draws its own handle, takes none; a value the user sets on a range takes the planned Slider and
+range.
 
 - **`StratumScrollbar`** — wrap a scroll view: `StratumScrollbar(controller: feedController, child:
   ListView.builder(controller: feedController, ...))`. `child` (the scroll view) is required; pass the scroll view's own
@@ -2050,22 +2052,37 @@ list that draws its own handle, takes none; a value the user sets on a range tak
   picks the bar's axis, and a vertical bar sits on the end side, the left, in a right-to-left app; a shortened
   horizontal bar sits at the start side, with each Windows arrow at its end of the track. `look` (a `StratumScrollbarLook`:
   `custom`, `macOs`, or `windows`; default `custom`) picks the Figma `os` variant; the running platform never picks it.
-  The thumb stays visible while the content overflows, with no fade, and nothing draws while the content fits. The
+  By default the thumb shows while the content scrolls and fades out after it rests, and nothing draws while the content
+  fits; `always` keeps the thumb visible while the content overflows. The
   thumb darkens and thickens under the pointer and darkens further while dragged, on the theme's `fast` level with
   `Curves.easeInOutSine`, and jumps under reduced motion. Pressing the track scrolls one viewport toward the press. The
   `windows` look adds an arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and
   the arrows keep their physical direction in a right-to-left app. `customWidth` (logical px, finite and above 0) sets
   the bar's thickness, which the thumb follows; `customHeight` sets the bar's length along the scroll axis, shorter than
-  the viewport; `customStyle` sets this bar's own look. The bar hides the scroll view's built-in scrollbar. It takes no
-  focus and adds no screen reader node.
+  the viewport; `customStyle` sets this bar's own look. The bar hides the scroll view's built-in scrollbar. A mouse over the
+  shown thumb, track, or Windows arrow shows the arrow cursor, even inside a text field. It takes no focus and adds no
+  screen reader node.
 - **`StratumScrollbarLook`** — `custom` is the Stratum bar: an 8 px bar with a 4 px thumb colored by the theme's
   `misc.scrollbar` token; `macOs` is a 15 px bar with an 11 px pill thumb and a hairline edge; `windows` is a 16 px bar
   with a filled track, a square thumb, and arrow buttons.
 - **`StratumScrollbarMetrics`** — `StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)` gives the sizes and colors a
   look draws: `barThickness`, `crossPadding`, `mainPadding`, `thumbThickness`, `hoverThumbThickness`, `thumbRadius`,
   and, for the Windows arrows, `buttonLength`, `arrowStep`, `arrowRepeatDelay`, and `arrowRepeatInterval`.
-- **`StratumScrollbarStyle`** — `StratumScrollbarStyle(thumbColor: color, trackColor: color, thumbRadius: 0)` sets this
-  bar's own thumb color, track fill, and thumb radius; each field left null keeps the look's value.
+- **`StratumScrollbarStyle`** — `StratumScrollbarStyle(thumbColor: color, trackColor: color, thumbRadius: 0,
+  visibility: StratumScrollbarVisibility.always)` sets this bar's own thumb color, track fill, thumb radius, and
+  visibility; a field left null takes the app-wide value below, then the look's, and a `visibility` null at both levels
+  runs the bar on-scroll.
+  Set the same fields app-wide under `StratumScrollbar` in `componentPartDefaults`
+  (`{StratumScrollbar: StratumScrollbarStyle(visibility: StratumScrollbarVisibility.always)}`): every bar, the ones
+  the layout scroll views draw included, follows it, and a bar's own `customStyle` wins field by field. A
+  `WidgetStyle` under `StratumScrollbar` in the styles map throws a `FlutterError`.
+- **`StratumScrollbarVisibility`** — `always` (set per bar with `StratumScrollbarStyle(visibility:
+  StratumScrollbarVisibility.always)`, or app-wide) keeps the thumb visible while the content overflows. `onScroll`, the
+  default, hides the bar at rest, shows it while the content scrolls by any input (drag, wheel, keys, track press, or
+  code), then fades it out after a 1200 ms wait; the fade-in runs on the theme's `fast` level and the fade-out on its
+  `slow` level, both with `Curves.easeInOutSine`. A scroll during the fade-out shows the bar again at once and restarts
+  the wait. A bar with no `visibility`, its own or app-wide, runs as `onScroll`; at rest the clipped edge is the cue
+  that content overflows, and in `always` mode the thumb is.
 
 **Short example:** `StratumScrollbar(controller: feedController, child: ListView.builder(controller: feedController,
 itemCount: 40, itemBuilder: <build one row>))`
@@ -2082,8 +2099,11 @@ itemCount: 40, itemBuilder: <build one row>))`
 the arrow keys, Page Up, Page Down, Home, and End scroll the focused scroll view. Pressing the track scrolls one
 viewport and a Windows arrow button scrolls one step and repeats while held, so dragging is never required. The 4 px
 custom thumb is under the 24 px target size and its color at rest is under 3:1 contrast on white, so the keys and the
-track press are the equivalent paths and the thumb darkens under the pointer. The thumb never fades, so reduced motion
-changes only the instant hover and drag change.
+track press are the equivalent paths and the thumb darkens under the pointer. Under reduced motion an on-scroll bar
+keeps the same fades and 1200 ms wait; only the hover and drag change in thickness and color jumps. In `onScroll` mode
+the clipped edge is the cue that content overflows at rest.
+A hidden `onScroll` bar lets touch and pen through to the content beneath (no track press, thumb drag, or arrow press
+acts); a mouse reveals it by hovering its strip, and the press then acts on the shown bar.
 
 **Related:** `StratumScrollbar` reads the theme's `misc.scrollbar` color; the scroll views of `layout.md` take their own
 scrollbar.

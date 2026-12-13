@@ -23,6 +23,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -471,11 +473,97 @@ void main() {
       expectStratumBarOnly();
     });
 
+    testWidgets('every layout scroll view follows the app-wide mode', (
+      tester,
+    ) async {
+      final controllers = [ScrollController(), ScrollController()];
+      addTearDown(() {
+        for (final controller in controllers) {
+          controller.dispose();
+        }
+      });
+      await tester.pumpWidget(
+        host(
+          StratumComponentDefaults(
+            styles: const {},
+            parts: const {
+              StratumScrollbar: StratumScrollbarStyle(
+                visibility: StratumScrollbarVisibility.always,
+              ),
+            },
+            child: Row(
+              children: [
+                Expanded(
+                  child: ListViewLayout.builder(
+                    controller: controllers[0],
+                    itemCount: 50,
+                    itemBuilder: (context, index) => const SizedBox(height: 80),
+                  ),
+                ),
+                Expanded(
+                  child: CustomScrollViewLayout(
+                    controller: controllers[1],
+                    children: const [SizedBox(height: 4000)],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final bars = find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.foregroundPainter is ScrollbarPainter,
+      );
+      expect(bars, findsNWidgets(2));
+      bool shown(int index) {
+        double? alpha;
+        final pattern = paints
+          ..something((method, arguments) {
+            if (method != #drawRRect) return false;
+            alpha = (arguments[1] as Paint).color.a;
+            return true;
+          });
+        return (pattern as Matcher).matches(
+              tester.renderObject(bars.at(index)),
+              {},
+            ) &&
+            alpha! > 0;
+      }
+
+      expect(shown(0), isTrue);
+      expect(shown(1), isTrue);
+    });
+
     testWidgets('a list with showScrollbar false draws none', (tester) async {
       await tester.pumpWidget(host(list(showScrollbar: false)));
 
       expect(find.byType(StratumScrollbar), findsNothing);
     });
+
+    testWidgets(
+      'showScrollbar false draws no bar under the always app-wide mode',
+      (tester) async {
+        await tester.pumpWidget(
+          host(
+            StratumComponentDefaults(
+              styles: const {},
+              parts: const {
+                StratumScrollbar: StratumScrollbarStyle(
+                  visibility: StratumScrollbarVisibility.always,
+                ),
+              },
+              child: list(showScrollbar: false),
+            ),
+          ),
+        );
+
+        expect(find.byType(StratumScrollbar), findsNothing);
+      },
+    );
 
     testWidgets('a list with a null showScrollbar draws none on android', (
       tester,
@@ -484,6 +572,22 @@ void main() {
 
       expect(find.byType(StratumScrollbar), findsNothing);
     });
+
+    for (final platform in [
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.fuchsia,
+    ]) {
+      testWidgets('a layout scroll view draws no bar on $platform, even with '
+          'showScrollbar true', (tester) async {
+        await tester.pumpWidget(
+          host(list(showScrollbar: true), platform: platform),
+        );
+
+        expect(find.byType(StratumScrollbar), findsNothing);
+        expect(find.byType(RawScrollbar), findsNothing);
+      });
+    }
 
     testWidgets('a horizontal list draws none on macOS', (tester) async {
       await tester.pumpWidget(host(list(axis: Axis.horizontal)));

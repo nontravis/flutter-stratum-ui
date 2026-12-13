@@ -1,8 +1,10 @@
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/control/scrollbar.stories.dart';
+import 'package:stratum_ui_widgetbook/control/scrollbar_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -39,6 +41,28 @@ void main() {
       );
     },
   );
+
+  testWidgets('the custom style knob offers both modes', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      Builder(
+        builder: (built) {
+          context = built;
+          return const SizedBox();
+        },
+      ),
+    );
+
+    final modes = {
+      for (final preset in scrollbarCustomStylePresets.where(
+        (preset) => const {'Always visible', 'On scroll'}.contains(preset.name),
+      ))
+        preset.name: preset.build(context)?.visibility,
+    };
+    expect(modes['Always visible'], StratumScrollbarVisibility.always);
+    expect(modes['On scroll'], StratumScrollbarVisibility.onScroll);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('the look knob picks the look the Playground bar draws', (
     tester,

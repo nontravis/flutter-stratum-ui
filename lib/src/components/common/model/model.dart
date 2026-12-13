@@ -114,6 +114,7 @@ export 'scroll_focus/scroll_focus_style.dart';
 export 'scrollbar/stratum_scrollbar_look.dart';
 export 'scrollbar/stratum_scrollbar_metrics.dart';
 export 'scrollbar/stratum_scrollbar_style.dart';
+export 'scrollbar/stratum_scrollbar_visibility.dart';
 export 'select_background/stratum_select_background_style.dart';
 export 'setting_layout_item/setting_layout_item_layout.dart';
 export 'setting_layout_item/setting_layout_item_style.dart';
