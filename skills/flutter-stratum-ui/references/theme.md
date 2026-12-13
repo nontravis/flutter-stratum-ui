@@ -54,6 +54,16 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   size. `animation.presence` (a `ShowTransition` name) and `animation.swap` (a `SwapTransition` name) read into
   `StratumAnimation.presence` and `.swap`; a `v2.1` or later file takes them, and a `v2.0` file that sets one is
   `unknown_key`.
+- **Chat curves and swipe springs** — `animation.curve` also holds `chat` (`cubic(0.199, 0.011, 0.279, 0.910)`),
+  `emphasizedOut` (`easeOutQuint`), `overshoot` (`cubic(0.34, 1.56, 0.64, 1)`), and `change` (`ease`), and
+  `animation.spring` holds `swipeSnap` (stiffness 1500, damping ratio 1, mass 1) and `swipeFill` (stiffness 400,
+  damping ratio 0.5, mass 1). Read them as `StratumTheme.of(context).animation.chat`, `.emphasizedOut`, `.overshoot`,
+  and `.change` (each a `Curve`) and `.swipeSnap` and `.swipeFill` (each a `SpringDescription`). A file that leaves
+  one out takes the default; a stiffness outside 50 to 10,000, a mass outside 0.1 to 10, a damping ratio outside 0.2
+  to 2, or any of them not a finite number is `expected_spring` at its path. A `cubic(a, b, c, d)` curve needs finite
+  values, `a` and `c` from 0 to 1 and `b` and `d` from -1 to 2, else `expected_curve`; `animation.reverseDuration` must
+  be a finite percent that keeps every level's reverse duration within 60,000 ms, else `expected_duration`. Only a
+  `v2.7` or later file takes the keys, and an earlier file that sets one is `unknown_key`.
 - **Before `preload`** — call `WidgetsFlutterBinding.ensureInitialized()` first: `preload` reads the asset manifest
   through `rootBundle`, which needs the binding. In a `testWidgets` test, the background parse runs on a real
   isolate, which the test's fake-async zone never finishes; run `preload`, or pump a tree rooted in
@@ -213,7 +223,7 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   default sets 0.5 for both, and an app theme may leave the group out. Read them as
   `StratumThemeApplication.of(context).opacity.disabled` and `.opacity.scrim`. A value outside 0 to 1 throws
   `StratumThemeFormatException` with `expected_opacity` at its path, and a third key under `opacity` is
-  `unknown_key`. The package default reads `$schema: stratum-theme/v2.6.0`; this package reads `v2.0` to `v2.6`
+  `unknown_key`. The package default reads `$schema: stratum-theme/v2.7.0`; this package reads `v2.0` to `v2.7`
   themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
 - **Asset slots** — `assets:` in `theme.yaml` names up to three files, each a relative path under the theme's folder:
   `splash-screen`, `loading`, and `logo`; a slot left empty has no asset, and the app decides. A `.png`, `.jpg`,
@@ -288,7 +298,7 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   color set lacks is an error (`alias_not_token` or `unknown_alias`). Roles merge key by key. Read the parsed paths,
   each prefixed with the folder of the file that set it, as `StratumThemeConfig.illustrationFiles`, a map of name to
   `StratumIllustrationFile.single` or `.pair`, and the roles as `StratumThemeConfig.illustrationRoles`.
-- **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.6.0`) holds `default-size`, a widget size name
+- **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.7.0`) holds `default-size`, a widget size name
   (`extra-tiny`, `tiny`, `small`, `medium`, `large`, `huge`, `extra-huge`) for every window size or a map of window
   sizes to names, `disabled-grayscale`, and four timing values. `disabled-grayscale` is a boolean, `false` in the package
   default and when absent: `true` draws every disabled `StratumDisabled` that sets no `grayscale` of its own in

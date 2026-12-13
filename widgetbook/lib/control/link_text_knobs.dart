@@ -18,6 +18,7 @@ class LinkTextKnobs {
     required this.text,
     this.isExternal = false,
     required this.externalLabel,
+    required this.semanticLabel,
     this.underlined = true,
     this.size,
     required this.customWidth,
@@ -32,6 +33,7 @@ class LinkTextKnobs {
   final RequiredPreset<String> text;
   final bool isExternal;
   final Preset<String> externalLabel;
+  final Preset<String> semanticLabel;
   final bool underlined;
   final WidgetSize? size;
   final Preset<double> customWidth;

@@ -343,6 +343,22 @@ void main() {
     });
   });
 
+  group('chat and comment labels', () {
+    test('th reads the Thai entry', () {
+      final labels = builtInLabelsFor(const Locale('th'));
+
+      expect(labels.sendLabel, 'ส่ง');
+      expect(labels.commentCountLabel(5), '5 ความคิดเห็น');
+    });
+
+    test('ja, a language the table lacks, reads the English entry', () {
+      final labels = builtInLabelsFor(const Locale('ja'));
+
+      expect(labels.sendLabel, 'Send');
+      expect(labels.commentCountLabel(1), '1 comment');
+    });
+  });
+
   group('brand button labels', () {
     const badgeEnglish = <String, String Function(StratumLabels)>{
       'Get it on Google Play': _googlePlay,

@@ -45,6 +45,7 @@ class LinkSurface extends StatefulWidget {
     required this.text,
     required this.isExternal,
     this.externalLabel,
+    this.semanticLabel,
     this.underlined = true,
     this.inlineStyle,
     this.width,
@@ -69,6 +70,10 @@ class LinkSurface extends StatefulWidget {
   /// What a screen reader reads after the text of an external link; null
   /// stands for the built-in label.
   final String? externalLabel;
+
+  /// What a screen reader reads in place of [text]; null reads [text]. An
+  /// external link still adds the external label after it.
+  final String? semanticLabel;
 
   /// Whether the words carry an underline in every state.
   final bool underlined;
@@ -307,10 +312,11 @@ class _LinkSurfaceState extends State<LinkSurface> {
   /// What a screen reader reads: the words, then the external label on its
   /// own line for an external link.
   String _label(BuildContext context) {
-    if (!widget.isExternal) return widget.text;
+    final words = widget.semanticLabel ?? widget.text;
+    if (!widget.isExternal) return words;
     final external =
         widget.externalLabel ?? builtInLabelsOf(context).externalLinkLabel;
-    return '${widget.text}\n$external';
+    return '$words\n$external';
   }
 
   /// A disabled link keeps the idle underline, whatever state is forced.
@@ -326,7 +332,12 @@ class _LinkSurfaceState extends State<LinkSurface> {
       _ when states.contains(WidgetState.hovered) => _hoveredUnderline,
       _ => _idleUnderline,
     };
-    return (text: text, underline: text.withValues(alpha: text.a * opacity));
+    return (
+      text: text,
+      underline:
+          widget.style?.underlineColor ??
+          text.withValues(alpha: text.a * opacity),
+    );
   }
 
   TextStyle _wordsStyle(BuildContext context, StratumLinkTextMetrics metrics) =>

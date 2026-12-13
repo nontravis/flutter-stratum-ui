@@ -35,6 +35,7 @@ void main() {
           'text',
           'isExternal',
           'externalLabel',
+          'semanticLabel',
           'underlined',
           'size',
           'customWidth',

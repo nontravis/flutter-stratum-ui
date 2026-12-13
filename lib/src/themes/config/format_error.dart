@@ -29,6 +29,7 @@ enum StratumThemeErrorCode {
   expectedBoolean,
   expectedWidgetSize,
   expectedPercent,
+  expectedSpring,
   // Typography
   emptyFonts,
   unknownFontKey,

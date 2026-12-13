@@ -21,8 +21,25 @@ abstract class StratumAnimationConfig with _$StratumAnimationConfig {
     /// `animation.reverseDuration` as a ratio: 0.64 for `64%`.
     required double reverseRatio,
 
-    /// `animation.curve`: `standard`, `enter`, `exit`.
+    /// `animation.curve`: `standard`, `enter`, `exit`, and the chat roles
+    /// `chat`, `emphasizedOut`, `overshoot`, and `change`.
     required Map<String, StratumCurve> curves,
+
+    /// `animation.spring`: `swipeSnap` and `swipeFill`. A config built by
+    /// hand that sets none holds the package default's two springs.
+    @Default(<String, StratumSpringConfig>{
+      'swipeSnap': StratumSpringConfig(
+        stiffness: 1500,
+        dampingRatio: 1,
+        mass: 1,
+      ),
+      'swipeFill': StratumSpringConfig(
+        stiffness: 400,
+        dampingRatio: 0.5,
+        mass: 1,
+      ),
+    })
+    Map<String, StratumSpringConfig> springs,
 
     /// `animation.transition`: window size name to page transition type
     /// name, one for each of `watch`, `mobile`, `tablet`, `desktop`, and
@@ -45,6 +62,23 @@ abstract class StratumAnimationConfig with _$StratumAnimationConfig {
   }) = _StratumAnimationConfig;
 }
 
+/// One `animation.spring.<name>` token: a spring as `theme.yaml` writes it,
+/// each value above 0. `StratumAnimation` builds the `SpringDescription`.
+@valueModel
+final class StratumSpringConfig with _$StratumSpringConfig {
+  const new({
+    required this.stiffness,
+    required this.dampingRatio,
+    required this.mass,
+  });
+
+  final double stiffness;
+
+  /// Unitless: 1 settles without a bounce, under 1 overshoots.
+  final double dampingRatio;
+  final double mass;
+}
+
 /// A curve as `theme.yaml` writes it: a `Curves` name or
 /// `cubic(a, b, c, d)`. `StratumCurveConvert` gives its Flutter
 /// `Curve`.
@@ -53,7 +87,8 @@ sealed class StratumCurve {
   const new();
 
   /// A name of [StratumNamedCurve.names], or `cubic(a, b, c, d)` with a
-  /// and c within 0 and 1; null for anything else.
+  /// and c within 0 and 1 and b and d within -1 and 2; null for anything
+  /// else.
   static StratumCurve? tryParse(String value) {
     if (StratumNamedCurve.names.contains(value)) {
       return StratumNamedCurve(value);
@@ -63,7 +98,7 @@ sealed class StratumCurve {
     final [a, b, c, d] = [
       for (var group = 1; group <= 4; group++) double.parse(match[group]!),
     ];
-    if (a < 0 || a > 1 || c < 0 || c > 1) return null;
+    if (StratumCubicCurve.refusalOf(a, b, c, d) != null) return null;
     return StratumCubicCurve(a, b, c, d);
   }
 }
@@ -142,6 +177,25 @@ final class StratumCubicCurve extends StratumCurve with _$StratumCubicCurve {
     r'\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*,'
     r'\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*\)$',
   );
+
+  /// Why `cubic(a, b, c, d)` is refused, as the start of an error message,
+  /// or null when it is valid: every value finite, a and c within 0 and 1,
+  /// which keeps Flutter's `Cubic` search finite, and b and d within -1 and
+  /// 2, wide enough for `Curves.easeInOutBack` and a bounce, narrow enough
+  /// that no value overflows a tween.
+  @internal
+  static String? refusalOf(double a, double b, double c, double d) {
+    if (![a, b, c, d].every((value) => value.isFinite)) {
+      return 'expected cubic values that are finite numbers';
+    }
+    if (a < 0 || a > 1 || c < 0 || c > 1) {
+      return 'expected cubic x values a and c within 0 and 1';
+    }
+    if (b < -1 || b > 2 || d < -1 || d > 2) {
+      return 'expected cubic y values b and d within -1 and 2';
+    }
+    return null;
+  }
 
   final double a;
   final double b;

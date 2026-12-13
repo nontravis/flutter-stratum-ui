@@ -842,6 +842,330 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Not rated'**
   String get ratingNotRatedLabel;
+
+  /// Yesterday label: the divider of a chat where the day changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterdayLabel;
+
+  /// Relative minutes ago: the time of a message or comment sent this many minutes ago.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String relativeMinutesAgo(int count);
+
+  /// Relative hours ago: the time of a message or comment sent this many hours ago.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hr ago'**
+  String relativeHoursAgo(int count);
+
+  /// Edited label: the word beside the time of an edited comment or message.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get editedLabel;
+
+  /// Message deleted label: the text that stands in place of a deleted message.
+  ///
+  /// In en, this message translates to:
+  /// **'Message deleted'**
+  String get messageDeletedLabel;
+
+  /// Send failed announcement: what a screen reader announces when a message fails to send.
+  ///
+  /// In en, this message translates to:
+  /// **'Message not sent. Retry'**
+  String get sendFailedAnnouncement;
+
+  /// New messages label: the text of a chat's unread pill, with the number of new messages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new message} other{{count} new messages}}'**
+  String newMessagesLabel(int count);
+
+  /// Incoming message label: what a screen reader announces for a message that arrives, with its sender and text.
+  ///
+  /// In en, this message translates to:
+  /// **'{sender}: {text}'**
+  String incomingMessageLabel(String sender, String text);
+
+  /// Comment count label: the header of a comment list, with the number of comments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 comment} other{{count} comments}}'**
+  String commentCountLabel(int count);
+
+  /// No comments label: the text of a comment list that holds no comment.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments yet'**
+  String get noCommentsLabel;
+
+  /// Comment posted announcement: what a screen reader announces when a comment posts.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment posted'**
+  String get commentPostedAnnouncement;
+
+  /// Show more replies label: the button that reveals the replies of a comment that are hidden, with their number.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count, plural, =1{1 more reply} other{{count} more replies}}'**
+  String showMoreRepliesLabel(int count);
+
+  /// Load more comments label: the button that loads the next comments of a comment list.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more comments'**
+  String get loadMoreCommentsLabel;
+
+  /// Reply to label: the name of a reply form's field, with the author the reply answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to {author}'**
+  String replyToLabel(String author);
+
+  /// Like comment label: the name of a comment's like button, with the comment's author and its number of likes.
+  ///
+  /// In en, this message translates to:
+  /// **'Like {author}\'s comment, {count, plural, =1{1 like} other{{count} likes}}'**
+  String likeCommentLabel(String author, int count);
+
+  /// Dislike comment label: the name of a comment's dislike button, with the comment's author and its number of dislikes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dislike {author}\'s comment, {count, plural, =1{1 dislike} other{{count} dislikes}}'**
+  String dislikeCommentLabel(String author, int count);
+
+  /// Highlighted label: the text label of a highlighted comment.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlighted'**
+  String get highlightedLabel;
+
+  /// Empty chat label: the text above the composer of a chat that holds no message.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get emptyChatLabel;
+
+  /// Post error text: the error text of a comment whose post failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t post your comment.'**
+  String get postErrorText;
+
+  /// Jump to latest label: the name of a chat's jump-to-latest button.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to latest'**
+  String get jumpToLatestLabel;
+
+  /// Typing label: the text of a chat's typing indicator, with the name of who types.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing'**
+  String typingLabel(String name);
+
+  /// Typing many label: the text of a chat's typing indicator when two or more people type, with their names.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} are typing'**
+  String typingManyLabel(String names);
+
+  /// Message options label: the name of the screen reader action and key that ask the app to open the menu of a chat message.
+  ///
+  /// In en, this message translates to:
+  /// **'Message options'**
+  String get messageOptionsLabel;
+
+  /// Original message label: the author a quote shows while the quoted chat message is not loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Original message'**
+  String get originalMessageLabel;
+
+  /// Sending status: the status text of an own message that is on its way.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get sendingStatus;
+
+  /// Sent status: the status text of an own message that reached the chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sentStatus;
+
+  /// Read status: the status text of an own message that the other side read.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get readStatus;
+
+  /// Discard label: the name of a failed message's discard button.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardLabel;
+
+  /// Reply label: the name of a message's Reply button and Reply action, and the text of a comment's Reply button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get replyLabel;
+
+  /// Stop label: the name the send button takes while a response streams.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stopLabel;
+
+  /// Copy label: the name of an assistant message's copy button and of a code block's copy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyLabel;
+
+  /// Regenerate label: the name of an assistant message's regenerate button.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate'**
+  String get regenerateLabel;
+
+  /// Alert note label: the title of a note alert in an assistant message.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get alertNoteLabel;
+
+  /// Alert tip label: the title of a tip alert in an assistant message.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip'**
+  String get alertTipLabel;
+
+  /// Alert important label: the title of an important alert in an assistant message.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get alertImportantLabel;
+
+  /// Alert warning label: the title of a warning alert in an assistant message.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get alertWarningLabel;
+
+  /// Alert caution label: the title of a caution alert in an assistant message.
+  ///
+  /// In en, this message translates to:
+  /// **'Caution'**
+  String get alertCautionLabel;
+
+  /// Edit label: the text of a comment's own Edit action.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editLabel;
+
+  /// Delete label: the text of a comment's own Delete action.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteLabel;
+
+  /// Save label: the text of the Save button of a comment's edit form.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveLabel;
+
+  /// Cancel label: the text of the Cancel button of a comment's forms.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelLabel;
+
+  /// Chat load error text: the error text of a chat whose first load failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the messages.'**
+  String get chatLoadErrorText;
+
+  /// Send label: the name of a chat composer's send button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get sendLabel;
+
+  /// Attach file label: the name of a chat composer's attach file button.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file'**
+  String get attachFileLabel;
+
+  /// Take photo label: the name of a chat composer's take photo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhotoLabel;
+
+  /// Add media label: the name of a chat composer's add media button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add media'**
+  String get addMediaLabel;
+
+  /// Add emoji label: the name of a chat composer's add emoji button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add emoji'**
+  String get addEmojiLabel;
+
+  /// Message field label: the name of a chat composer's field, with the name of the thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {thread}'**
+  String messageFieldLabel(String thread);
+
+  /// Message placeholder: the placeholder of a chat composer's field.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a message…'**
+  String get messagePlaceholder;
+
+  /// Comment placeholder: the placeholder of a top-level comment form.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a comment…'**
+  String get commentPlaceholder;
+
+  /// Reply placeholder: the placeholder of a reply form.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply…'**
+  String get replyPlaceholder;
+
+  /// Comment label: the text of a top-level comment form's button.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get commentLabel;
+
+  /// More images label: the name of a media attachment's overflow badge, with the number of images it hides.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more image} other{{count} more images}}'**
+  String moreImagesLabel(int count);
+
+  /// More files label: the name of a file attachment's overflow count, with the number of files it hides.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more file} other{{count} more files}}'**
+  String moreFilesLabel(int count);
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

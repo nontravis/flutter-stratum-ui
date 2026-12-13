@@ -1918,7 +1918,8 @@ takes a button; a move between top-level sections takes the navigation.
   off a link that has `onPressed`. A link inside `LinkifiedText` does the same.
   `text` is required; an empty `text` or an empty `externalLabel` asserts in debug builds. `isExternal` (default
   `false`) shows the icon and makes a screen reader read the text, then the built-in "opens in a new tab" (Thai
-  "เปิดในแท็บใหม่"), or `externalLabel` when it is not null. `underlined` (default `true`) false draws no underline in
+  "เปิดในแท็บใหม่"), or `externalLabel` when it is not null. `semanticLabel` (not empty) replaces the text a screen reader
+  reads, keeping the link role, focus, and tap; an external link still adds its label after it. `underlined` (default `true`) false draws no underline in
   any state. `size` takes `WidgetSize.medium` (14 px text, 16 px icon) or `WidgetSize.small` (12 px text, 12 px icon);
   any other explicit size asserts, and a theme default size the link lacks takes its nearest step. `customHeight` (logical
   px, finite and above 0) picks the larger of the two sizes whose line of words fits it, the small one when none does;
@@ -1954,12 +1955,12 @@ takes a button; a move between top-level sections takes the navigation.
   wraps inside its own box, and its icon stays with the last word, never alone on a line, with the underline running
   under the icon too. Under right to left text the icon mirrors.
 - **`StratumLinkTextStyle`** — `StratumLinkTextStyle(color: brand)` sets this link's own `color` (text, underline, and
-  icon); a field left null keeps the themed value, and the same type registered under `StratumLinkText` in
+  icon), and `underlineColor` draws the underline in that color as given in every state; a field left null keeps the themed value, and the same type registered under `StratumLinkText` in
   `componentPartDefaults` recolors every link.
 
 **Short example:** `StratumLinkText(text: 'Terms and conditions', onPressed: <open the terms page>)`
 
-**Key props:** `text`, `onPressed`, `isExternal`, `externalLabel`, `underlined`, `size`, `customWidth`, `customHeight`, `disabled`,
+**Key props:** `text`, `onPressed`, `isExternal`, `externalLabel`, `semanticLabel`, `underlined`, `size`, `customWidth`, `customHeight`, `disabled`,
 `state`, `customStyle`, each described above; for `LinkifiedText`: `text`, `onLinkPressed`, `isExternal`, `externalLabel`,
 `style`, `disabled`.
 
@@ -2035,6 +2036,601 @@ tap-target size. The symbol size keeps at any text scale, and only the label gro
 **Related:** `StratumEmojiRating` collects a feeling as faces; `StratumRatingStyle` names the three symbols.
 
 **Catalog path:** Control / Rating
+
+## Comment
+
+**When to use and not:** Show one posted comment or reply with its author, time, body, reactions, and a Reply action, in
+a list or a reply thread, or one highlighted comment in a notification preview. Writing a comment or a reply takes
+`StratumCommentForm`, and a whole comment section takes `StratumCommentsBlock`.
+
+- **`StratumComment`** — add `StratumComment(comment: <a StratumCommentData>, onLikePressed: <tell the app>,
+  onDislikePressed: <tell the app>, onReplyPressed: <open the reply form>)`. It draws the Figma Comment: a circle avatar
+  of the author, then the author's name, the time, the body, and a row of like, dislike, and Reply. It fills the width
+  its parent gives and keeps one piece of state, whether the body is open for editing: the counts and the filled icon of the user's own reaction follow `comment`, so the
+  app passes the changed `StratumCommentData` back after each press, with no optimistic change. `StratumCommentData` holds `id`, `author` (the
+  display name, never a username or an email), `body`, `time`, `avatar` (an `ImageProvider`, else the initials show),
+  `likeCount` and `dislikeCount` (0 shows as 0), `ownReaction` (`StratumCommentReaction.like` or `.dislike`, at most
+  one), `edited`, `highlighted`, `isOwn`, `replies`, and `hiddenReplyCount`. `level` (`StratumCommentLevel`: `first`,
+  `second`, `third`; `StratumCommentLevel.forDepth(depth)` counts the depth from 0: 0 is `first`, 1 `second`, 2 and deeper `third`) indents the comment from the
+  start by 0, 44, or 88 px, mirrored in right-to-left. The time shows in the device's local time zone, in the locale's month names and clock, such as
+  "February 19, 7:37 AM" or its Thai form, followed by "Edited" while `edited`; a highlighted comment adds a text label
+  under the time and a subtle brand fill behind the row. An own comment (`isOwn`) adds Edit and Delete beside Reply, each only when its callback is set. Delete runs `onDeletePressed` and shows no dialog, so the app asks for its own
+  confirmation. Edit shows only when `onEditSubmitted` is set: it turns the body into a multiline field named "Comment" that
+  holds the body and takes focus, and Save and Cancel replace the actions. Save is disabled while the trimmed text is blank or equals the trimmed body, and runs
+  `onEditSubmitted` with the new text as typed (the app trims it if it wants), and the app passes the comment back with `edited` set so "Edited" shows beside the
+  time; Cancel and Esc close the field and drop the typed text. Esc works from the field, Save, or Cancel, and all three return focus to Edit; a `StratumSliverCommentsBlock` keeps the comment built while its field is open. The field needs an
+  `Overlay` above the comment, which a `MaterialApp` or `WidgetsApp` gives. `replyToAuthor` names the author a reply answers: a screen reader reads "<author>, Reply to
+  <replyToAuthor>", and `replyToLabel`, a function of that author, replaces the built-in words. `customStyle` (a
+  `StratumCommentCustomStyle` with `authorColor`, `timeColor`, `bodyColor`, each null field keeping the theme's color)
+  recolors one comment's text. `showActions`, `showLike`, `showDislike`, and `showReply` (all true
+  by default) hide the whole action row or one action. `likeLabel` and `dislikeLabel` are functions of the author and
+  the count that replace the name a screen reader reads for each reaction button, such as "Like Jane Cooper's comment,
+  324 likes"; `replyLabel`, `editLabel`, `deleteLabel`, `saveLabel`, `cancelLabel`, `editFieldLabel` (the field's screen reader name), `editedLabel`, and `highlightLabel` replace the other built-in
+  texts, each not empty.
+
+**Short example:** `StratumComment(comment: StratumCommentData(id: '1', author: 'Jane Cooper', body: 'Great read.', time:
+DateTime.now()), onLikePressed: <tell the app>, onReplyPressed: <open the reply form>)`
+
+**Key props:** `comment`, `level`, `showActions`, `showLike`, `showDislike`, `showReply`, `likeLabel`, `dislikeLabel`,
+`replyToAuthor`, `replyLabel`, `editLabel`, `deleteLabel`, `saveLabel`, `cancelLabel`, `editFieldLabel`, `editedLabel`, `highlightLabel`, `replyToLabel`, `customStyle`, `onLikePressed`, `onDislikePressed`,
+`onReplyPressed`, `onEditSubmitted`, and `onDeletePressed`, each described above.
+
+**Variants:** `level` (three); comments with no reaction, a liked or a disliked one, highlighted, edited, and own; with
+and without each action.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The author reads as a heading, then the time, the body, and the actions. Like and dislike read as
+toggle buttons named by the author and the count, with their pressed state; Reply reads as a button, and a reply with `replyToAuthor` reads whom it answers after its author's name. Under high contrast the time draws in the primary text color. A pressed reaction
+shows a filled icon, and a highlighted comment shows a text label, so no meaning rests on color alone. Tab follows like,
+dislike, Reply, Edit, then Delete; every target keeps 44 by 44 points. In edit mode the field reads as a multiline text field
+named "Comment", and Tab moves from it to Save, then Cancel. The text and the action row wrap at any text
+scale, and the avatar keeps its size.
+
+**Related:** `StratumCircleAvatar`, `StratumIconButton`, and `StratumButton` draw its parts.
+
+**Catalog path:** Control / Comment
+
+## Comment form
+
+**When to use and not:** Let the current user write a new comment or a reply and post it, under a post or inside a
+reply thread. Showing or reading a comment already posted takes `StratumComment`, and a whole comment section takes
+`StratumCommentsBlock`.
+
+- **`StratumCommentForm`** — add `StratumCommentForm(onSubmitted: <post the text>, onCancelled: <close the form>)`. It
+  draws the Figma CommentForm: a circle avatar (`avatar`, an `ImageProvider`, else the person icon) beside a text field
+  that starts 96 px tall, grows with its text up to 8 lines, then scrolls inside, with the post button under it. It posts
+  nothing itself: `onSubmitted` gets the text as typed, and the app sets `loading` while the post is in flight, then ends
+  it in the same update that sets `errorText` on a failure. With no `errorText` the post counts as saved, so a form on its
+  own clears its field, announces `postedAnnouncement` (else "Comment posted"), and leaves focus where it was; a form
+  inside a `StratumCommentsBlock` stays silent, and the block announces (see `postedCommentPath`). The post button stays
+  disabled while the text is blank, and while `loading` a tap or a key does nothing, the field turns read only and reads
+  "Loading" after its name, and Retry is disabled. A failed post (a non-empty `errorText`) keeps the typed text, shows
+  the text under the field with a glyph, announces it once, and shows Retry beside the post button when `onSubmitted` is
+  set; Retry calls `onSubmitted` with the text as it stands, edits included, under the same guard as the post button. A
+  non-null `replyTo` (the author the reply answers) makes it a reply form: the reply placeholder and button text, a field
+  a screen reader reads as "Reply to <author>", a Cancel button, and a fade in when it opens. Closing a reply form drops
+  its text when the form keeps its own, and leaves it to the app when the app passes a `controller`. Enter adds a line;
+  Ctrl+Enter, or Cmd+Enter on macOS, posts; Esc closes a reply form through `onCancelled`. `onMentionQuery` gets the name
+  typed after an `@` that starts a word, made of letters, digits, underscore, dot, and hyphen ("ja" for "Hi @ja", "" for
+  a bare `@`), each time it changes (not when the mention ends: an app that shows a list passes a `controller` and closes the list from
+  its text and caret); the app shows its own list of matches, and with no callback `@` is plain text.
+  `placeholder`, `submitLabel`, `fieldLabel` (the name a screen reader reads for the field), `retryLabel`, `cancelLabel`,
+  and `postedAnnouncement` replace the built-in texts, each not empty; `fieldLabel` and `postedAnnouncement` never show.
+  `customStyle` (a `StratumCommentFormCustomStyle` with `submitButton` and `actionButtons`, each a
+  `StratumButtonCustomStyle`) restyles the post button, or Cancel and Retry. `disabled` and `loading` follow the base
+  props. It fills the width its parent gives, and needs an `Overlay` above it for the field's text selection menu.
+
+**Short example:** `StratumCommentForm(controller: draft, loading: posting, errorText: postError, onSubmitted: post)`; add `replyTo: 'Jane Cooper', onCancelled: closeForm` for a reply.
+
+**Key props:** `controller`, `avatar`, `replyTo`, `placeholder`, `submitLabel`, `fieldLabel`, `errorText`, `retryLabel`,
+`cancelLabel`, `postedAnnouncement`, `loading`, `disabled`, `onSubmitted`, `onCancelled`, `onMentionQuery`, and
+`customStyle`, each described above.
+
+**Variants:** a comment form or a reply form (`replyTo`), with typed text, a text that outgrows the box, posting, a
+failed post, and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The field reads as a multiline text field named "Comment", or "Reply to <author>" in a reply form,
+with the placeholder as its hint. Tab moves from the field to the post button, then Retry and Cancel; Enter adds a
+line, Ctrl+Enter or Cmd+Enter on macOS posts, and Esc closes a reply form. The post button stays disabled while the
+text is blank and reads Loading while `loading`, when the field is read only and reads Loading after its name. A failed post shows a glyph beside its text and is announced once, so
+no meaning rests on color alone. Under high contrast the post button draws as the neutral filled look. The avatar
+keeps its size at any text scale, the buttons wrap, and every target keeps 44 by 44 points. The brand post button's
+white label on the brand fill reads 3.76:1 in the default light theme, the Figma look.
+
+**Related:** `StratumCircleAvatar`, `StratumTextArea` in `form.md`, and `StratumButton` draw its parts;
+`StratumComment` draws a posted comment.
+
+**Catalog path:** Control / Comment form
+
+## Comments block
+
+**When to use and not:** Show the whole comment section of a post, article, or item detail page: the count, the comments
+with their replies, and the box to post. Only the box to write a comment takes `StratumCommentForm`, and only one posted
+comment takes `StratumComment`. It sits in the page's own scroll and never scrolls itself; a thread that grows by pages, or
+holds over about 50 comments, takes `StratumSliverCommentsBlock` in a `CustomScrollView`.
+
+- **`StratumCommentsBlock`** — add `StratumCommentsBlock(comments: <the thread>, form: <a StratumCommentForm>,
+  commentBuilder: <draw one comment>, onLoadMore: <load the next page>)`. It draws the Figma CommentsBlock as one column
+  at the width its parent gives: the count header, then each comment of `comments` followed by its replies, then the
+  Load more comments button, then `form`. Each `StratumCommentData` carries its own `replies`, oldest first, and the
+  block indents them from the start by 44 px a level, mirrored in right-to-left; a reply deeper than the third level
+  draws at the third. A comment that `comments` gains fades in, and shows at once under reduced motion. The header reads
+  the count of the comments and replies `comments` holds, or `totalCount` when the list holds only the first page, in
+  the right plural such as "1 comment" or "5 comments"; an empty list shows "No comments yet" in its place.
+  `commentBuilder` (a function of the context, the comment, its `StratumCommentLevel`, and the author it answers, null on the page) draws each comment; null draws
+  a read-only `StratumComment` with no action row, so an app returns its own `StratumComment` here with its callbacks, and
+  passes the fourth argument on as `replyToAuthor`. Each `StratumCommentData.id` needs to be unique only among its siblings (a debug build asserts it) and to stay the same while the comment is listed: a changed id is a new comment, which fades in and loses its edit state. `onLoadMore` shows the Load more comments button and runs on a tap, until `totalCount` is no more than the comments, replies, and hidden replies `comments` holds; `onLoadMoreReplies`
+  shows "Show N more replies" under each comment that has `hiddenReplyCount` above 0 and runs with that comment. A reply
+  form opens under a comment when `replyingToPath` names it (the ids from the page down to it, so a comment on the page
+  is a path of one id) and `replyFormBuilder` (a function of the context and the
+  comment) draws a `StratumCommentForm` with `replyTo`: focus moves into its field, and when the form closes with focus
+  inside, focus returns to the button that held it when the form was asked for. The sort control comes from the app: `sortControlBuilder` (a
+  function of the context, the current `StratumCommentSort` (`top`, `newest`, `oldest`) the `sort` prop names, and a pick
+  callback) draws it beside the count header and shows only with `onSortChanged`, which gets each pick; the app sorts
+  `comments` and passes them back. `countLabel` and `showMoreRepliesLabel` are functions of the count that replace the
+  built-in header and button text, and `emptyLabel` and `loadMoreLabel` replace the other two, each not empty.
+  `postedCommentPath` is the id path of the comment the app just saved: when it changes to a new non-null path the block
+  announces `postedAnnouncement` (else "Comment posted") once, even when the reply form closed in the same update; the
+  same path again announces nothing, and no form inside the block announces. `customStyle` (a
+  `StratumCommentsBlockCustomStyle` with `countColor` and `emptyColor`, each null field keeping the theme's color)
+  recolors the count header or the empty text. It needs an `Overlay` above it when `form` holds a
+  `StratumCommentForm`.
+
+**Short example:** `StratumCommentsBlock(comments: thread, totalCount: 128, form: StratumCommentForm(onSubmitted: post),
+commentBuilder: (context, comment, level, replyTo) => StratumComment(comment: comment, level: level, replyToAuthor: replyTo, onReplyPressed: <open the
+reply form>), onLoadMore: loadNextPage)`
+
+**Key props:** `comments`, `form`, `totalCount`, `sort`, `countLabel`, `emptyLabel`, `loadMoreLabel`,
+`showMoreRepliesLabel`, `replyingToPath`, `postedCommentPath`, `postedAnnouncement`, `commentBuilder`, `replyFormBuilder`, `sortControlBuilder`, `onSortChanged`,
+`onLoadMore`, `onLoadMoreReplies`, and `customStyle`, each described above.
+
+- **`StratumSliverCommentsBlock`** — the same props and rows as `StratumCommentsBlock`, as a sliver: add
+  `StratumSliverCommentsBlock(comments: thread, form: <a StratumCommentForm>, ...)` to the `slivers` of a
+  `CustomScrollView`. It builds only the rows on screen, so a long thread scrolls without building every comment. Tab
+  reaches only the rows that are built. The form and an open reply form stay built while scrolled off screen, so a
+  typed draft stays; an app that rebuilds the form should pass it a `controller` to keep the text. A
+  `StratumCommentsBlock` in an app's own lazy list is torn down when the whole block scrolls out of the list, which drops a
+  draft held by a form with no `controller`.
+
+**Variants:** a thread with a reply, three levels deep, and with hidden replies; an empty thread; loaded in pages; with a
+sort control; with a reply form open.
+
+**Slots:** `form`; `commentBuilder`, `replyFormBuilder`, and `sortControlBuilder` draw the comments, the reply form, and
+the sort control.
+
+**Responsive props:** —
+
+**Accessibility:** Tab follows the on-screen order: each comment from the top, its replies, then the form, and each part
+keeps its own keys. A reply form opens with focus in its field, and closing it returns focus to the button that
+opened it. The default comment reads whom each reply answers. A new comment fades in on the theme's motion and shows at once
+under reduced motion. The count header, the empty text, and every button read as text. The header and the controls wrap
+at any text scale, and every target keeps 44 by 44 points.
+
+**Related:** `StratumComment` draws each comment and `StratumCommentForm` the box to post; `StratumButton` draws the
+Load more comments and Show more replies buttons.
+
+**Catalog path:** Control / Comments block
+
+## Chat divider
+
+**When to use and not:** Mark where a day starts in a chat thread, with a short label and a thin line on each side. A
+section break outside a chat thread takes `StratumDivider`, and a thread with no grouping needs none.
+
+- **`StratumChatDivider`** — add `StratumChatDivider(day: <the day the messages below were sent>)`. It words the day
+  itself, the same way in every chat: "Today" when `day` falls on the same calendar day as `now`, "Yesterday" for the
+  day before, and otherwise a short date with the month name, such as "Dec 10, 2026" or "10 ธ.ค. 2569" in Thai. Both
+  days read in local time. `now` (null reads the clock) pins what today is, for a test or a screenshot. `label`
+  replaces the built-in word or date, such as "New chat" for a boundary that is not a day, and is not empty. The row
+  fills the width its parent gives, 40 px tall at the normal text size, with the label in a badge between two lines;
+  `showDivider` (true by default) false draws the label alone. `customStyle` (a `StratumChatDividerCustomStyle` with
+  `labelColor` and `lineColor`, each null field keeping the theme's color) recolors one divider.
+
+**Short example:** `StratumChatDivider(day: DateTime(2026, 12, 10))`
+
+**Key props:** `day`, `now`, `showDivider`, `label`, `customStyle`, each described above.
+
+**Variants:** today, yesterday, and an older date; the lines on and off; an own label.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The label reads as one node in reading order, so a screen reader announces where the day changes; the
+side lines add no node. A long label wraps in its badge at any text scale, and the row grows taller.
+
+**Related:** `StratumDivider` draws the side lines and `StratumBadge` the label.
+
+**Catalog path:** Control / Chat divider
+
+## Chat status
+
+**When to use and not:** Show how far a message the user sent has got, under its bubble: sending, sent, read, or failed
+with Retry and discard. A message the user received, or one a system actor sent, shows none.
+
+- **`StratumChatStatus`** — add `StratumChatStatus(status: StratumChatSendStatus.sent)` under the bubble of a sent
+  message. `status` (`StratumChatSendStatus.sending`, `sent`, `read`, or `failed`) is required and follows what the app
+  passes back: the status resends or removes nothing itself. Sending draws a spinner, sent one check, and read two
+  checks, each in the secondary icon color at the design's size (8.25 px wide for one, 11.75 px for two) inside a 16 px
+  box, 4 px in from its start edge. Failed draws a Retry button and a discard icon button in the destructive look, each
+  only when its callback is set:
+  `onRetryPressed` for Retry and `onDiscardPressed` for discard; a failed status with neither draws a failure icon.
+  `statusLabel` replaces the words a screen reader reads for sending, sent, and read; `retryLabel` and `discardLabel`
+  replace the button names; `failedAnnouncement` replaces "Message not sent. Retry". None is empty. The change between
+  two looks swaps the glyph over the theme's status motion, at once while the app reduces motion. `customStyle` (a
+  `StratumChatStatusCustomStyle` with `checkColor` and `failureIconColor`, each null field keeping the theme's color)
+  recolors one status; Retry, the discard button, and the spinner keep their own looks.
+
+**Short example:** `StratumChatStatus(status: StratumChatSendStatus.failed, onRetryPressed: resend, onDiscardPressed:
+remove)`
+
+**Key props:** `status`, `statusLabel`, `retryLabel`, `discardLabel`, `failedAnnouncement`, `onRetryPressed`,
+`onDiscardPressed`, `customStyle`, each described above.
+
+**Variants:** sending, sent, read, and failed; a failed status with Retry only, discard only, both, or neither.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Sending, sent, and read read as text in English or Thai; sent and read differ by one check against
+two, never by color. A change into failed announces "Message not sent. Retry" once and assertively, and a rebuild that
+stays failed announces nothing. Tab moves from Retry to discard, and Enter or Space presses the focused one; both keep
+a 44 by 44 target.
+
+**Related:** `StratumButton` draws Retry, `StratumIconButton` the discard button, and `StratumSpinnerIndeterminate` the
+spinner.
+
+**Catalog path:** Control / Chat status
+
+## Chat tools
+
+**When to use and not:** Build the control row of a chat message input: file, camera, media, and emoji tools, then the
+send button. A chat input placed in a product screen takes the chat message input instead.
+
+- **`StratumChatTools`** — add `StratumChatTools(canSend: composerHasText, onAttachFilePressed: pickFile,
+  onSendPressed: send)`. The row is dumb: it reads no field, so the composer passes `canSend`, and the composer owns the
+  rule for when a message can go. A tool shows only when its show flag (`showFile`, `showCamera`, `showMedia`,
+  `showEmoji`, each true by default) is on and its callback (`onAttachFilePressed`, `onTakePhotoPressed`,
+  `onAddMediaPressed`, `onAddEmojiPressed`) is set, so none is a dead control. The tools sit side by side at the start and send at the end edge. Send always shows: `canSend` false, or a
+  null `onSendPressed`, disables it. While `streaming` is true and `onStopPressed` is set, send becomes stop, pressing `onStopPressed`, and the
+  swap runs over the theme's send and stop motion, at once while the app reduces motion. `attachFileLabel`,
+  `takePhotoLabel`, `addMediaLabel`, `addEmojiLabel`, `sendLabel`, and `stopLabel` replace the built-in names; none is
+  empty. The tools draw the secondary icon color and send the paper plane at fill weight in the brand color, grey while it
+  cannot send; the media tool draws a square-framed picture. `disabled` fades the row to half, draws the tools in the
+  primary icon color, and runs no callback. `customStyle` (a `StratumChatToolsCustomStyle` with `toolColor`
+  and `sendColor`, each null field keeping the theme's color) recolors one row.
+
+**Short example:** `StratumChatTools(canSend: hasText, streaming: replying, onAddEmojiPressed: openEmoji,
+onSendPressed: send, onStopPressed: stop)`
+
+**Key props:** `showFile`, `showCamera`, `showMedia`, `showEmoji`, `canSend`, `streaming`, the six label props,
+`disabled`, the six callbacks, and `customStyle`, each described above.
+
+**Variants:** every tool, emoji only, no tools; send ready, send disabled, and stop while streaming; a disabled row.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Every control is icon-only, so each reads its label as a button name, in English or Thai. Tab moves
+across file, camera, media, emoji, and send, and Enter or Space presses the focused one; each grows to the platform's
+tap target minimum: 48 by 48 on Android, 44 by 44 on iOS, 24 by 24 on desktop and web.
+A disabled row and a disabled send read as disabled buttons with their labels. Under high contrast every icon draws at full primary strength.
+
+**Related:** `StratumIconButton` draws each control.
+
+**Catalog path:** Control / Chat tools
+
+## Chat message
+
+**When to use and not:** Show one sent or received message of a conversation, with its text, pictures, and files in one
+bubble. A system event such as "User joined" takes the inline alert, and the scrolling conversation takes the chat view.
+
+- **`StratumChatMessage`** — add `StratumChatMessage(sender: 'Anna', text: 'Hi', time: sentAt)`. `sender` is required and
+  a screen reader reads it first; `semanticsLabel` replaces it. An incoming message draws the `avatar` (a picture, else
+  the initials of `sender`; `showAvatar: false` keeps its room, so grouped messages line up) and a surface bubble whose
+  tail sits at its bottom start. An outgoing one (`outgoing: true`) draws no avatar and a blue bubble at the end edge,
+  tail at its bottom end, with white text. The tails and sides mirror in right-to-left. The bubble holds, from the top,
+  the `cover` (any widget, edge to edge), the `title` over a divider, the `above` slot, the text, the pictures, the files,
+  and the `actions` (a list of buttons). The text shows whole, never cut; `textBuilder` draws it in place of `text`, and
+  `below` sits under the bubble. `attachments` takes `StratumChatAttachment`s: the pictures show first, then the files.
+  A picture is a button only when `onMediaPressed` is set, and a file name a link only when `onFilePressed` is set; the
+  app opens them. `badge` puts a short word above the bubble.
+- **Time and status** — `time` reads "5 min ago" and "3 hr ago" for a day, then the short date and clock time of the
+  locale, in English or Thai; `now` sets the moment it counts from (null reads the clock) and `showTime: false` hides it.
+  `edited: true` adds the edited word and `deleted: true` replaces the text and attachments with the deleted word;
+  `editedLabel` and `deletedLabel` replace those words. An outgoing message draws `status` (a `StratumChatSendStatus`)
+  beside the time; Retry and the discard icon show only for a failed status with `onRetryPressed` or `onDiscardPressed`
+  set. `customStyle` (a `StratumChatMessageCustomStyle` with `bubbleColor`, `textColor`, and `timeColor`, each null field
+  keeping the theme's color) restyles one message and is the escape hatch of a contrast exception.
+- **Reply and menu** — `onReplyPressed` draws a Reply button (named by `replyLabel`) first in the action bar, adds the
+  screen reader's Reply action, and lets a swipe of the bubble toward the start edge start the reply; a deleted message
+  offers none. `onLongPress` and `onSecondaryTap` get the global position of the press or click on the bubble and draw no
+  menu; `onLongPress` also answers the screen reader's Message options action (`messageOptionsLabel` renames it) and Shift+F10
+  or the context-menu key with the centre of the bubble, and then makes the message a tab stop. A deleted message draws
+  nothing in `below`.
+
+**Short example:** `StratumChatMessage(sender: 'Anna', text: 'See you at nine', time: sentAt, outgoing: true, status:
+StratumChatSendStatus.sent)`
+
+**Key props:** `sender`, `avatar`, `title`, `text`, `textBuilder`, `attachments`, `time`, `now`, `status`, `badge`,
+`cover`, `actions`, `above`, `below`, `outgoing`, `edited`, `deleted`, `showAvatar`, `showTime`, `semanticsLabel`,
+`editedLabel`, `deletedLabel`, `replyLabel`, `messageOptionsLabel`, `onMediaPressed`, `onFilePressed`, `onRetryPressed`, `onDiscardPressed`,
+`onReplyPressed`, `onLongPress`, `onSecondaryTap`, `customStyle`, each described above.
+
+**Variants:** incoming and outgoing; the four statuses; title, cover, and actions; pictures and files; edited, deleted,
+and grouped; the custom looks.
+
+**Slots:** `cover`, `textBuilder`, `above`, `below`, and `actions`.
+
+**Responsive props:** —
+
+**Accessibility:** The message is one node that reads "sender: title. text" (`semanticsLabel` replaces that), and the
+pictures, files, actions, time, and status follow as its own nodes in that order, so each control stays reachable. Tab moves through the pictures, the file names, the actions, and Retry in reading order, and each keeps
+the platform's smallest tap target (48 px on Android, 44 px on iOS, 24 px on desktop and web). Under 200% text scale the
+text, the title, and the time wrap. A failed message shows the Retry text and an icon, never color alone. The outgoing
+bubble draws white text on the brand blue as the design does, 3.76:1 in the light theme and 5.25:1 in the dark theme;
+under high contrast a stronger blue lifts the light theme to 5.25:1.
+
+**Related:** `StratumCircleAvatar`, `StratumBadge`, `StratumMediaAttachment`, `StratumFileAttachment`,
+`StratumBottomActions`, and `StratumChatStatus` draw its parts; `StratumChatDivider` marks the days between messages.
+
+**Catalog path:** Control / Chat message
+
+## Chat message input
+
+**When to use and not:** Let the user write a message and attach files or images at the bottom of a chat thread. A
+thread that is read-only takes no composer; pass `disabled` or leave it out. Text that needs formatting takes a rich text
+editor.
+
+- **`StratumChatMessageInput`** — add `StratumChatMessageInput(thread: 'Support team', onSend: send,
+  onAttachFilePressed: pickFile)`. It takes the width its parent gives and sends nothing itself: `onSend` gets the text as
+  typed, then the composer clears the field and keeps focus in it, so the next message can follow at once. The field is a text
+  editor, in one box with the chips and the tools, that grows from one line to five, then scrolls inside, at once while
+  the app reduces motion.
+  `thread` names the field for a screen reader as "Message" and the thread; `fieldLabel` replaces that name and
+  `placeholder` the built-in "Send a message…". A tool shows only when its callback (`onAttachFilePressed`,
+  `onTakePhotoPressed`, `onAddMediaPressed`, `onAddEmojiPressed`) is set; a null `onSend` leaves send disabled. Send runs
+  when the field holds text that is not blank, or `uploads` holds a finished one, and no upload is still on its way;
+  `streaming` with `onStopPressed` set swaps send for stop, pressing `onStopPressed`.
+- **`uploads`** — pass a list of `StratumChatUpload(id:, name:, preview:, uploading:)`, one chip each. `uploading: true`
+  draws a spinner on the chip and keeps send off until it ends. `preview` is an `ImageProvider`; null shows the file
+  name. `onUploadRemoved` draws a remove button on each chip and gets the upload it removes; null draws none.
+- **Labels** — `attachFileLabel`, `takePhotoLabel`, `addMediaLabel`, `addEmojiLabel`, `sendLabel`, and `stopLabel` replace the
+  tool names; `removeUploadLabel` and `uploadingLabel` are functions of the file name that replace a chip's remove name
+  and its name while it uploads. None is empty.
+- **`errorText`** — a non-null text draws the error look with the text and a glyph under the field, and announces it.
+- **`above`** — a slot over the chips and the field, where a reply bar goes; `onCancelled` runs on Esc.
+- **`controller`, `focusNode`** — pass either to read the text or hold the focus; the composer keeps its own otherwise.
+- **`customStyle`** — a `StratumChatMessageInputCustomStyle` with `tools` (a `StratumChatToolsCustomStyle`) and
+  `chipSide`; each null field keeps the theme's value.
+
+**Short example:** `StratumChatMessageInput(thread: room.name, uploads: attached, errorText: failed ? 'Not sent' : null,
+onSend: send, onUploadRemoved: detach, onAddMediaPressed: pickMedia)`
+
+**Key props:** `thread`, `uploads`, `above`, `placeholder`, `fieldLabel`, `errorText`, `streaming`, `disabled`, the
+callbacks, `controller`, `focusNode`, and `customStyle`, each described above.
+
+**Variants:** empty, typed, grown to five lines, error, streaming, and disabled; chips finished, uploading, and with no
+picture; a reply bar in the above slot.
+
+**Slots:** `above`.
+
+**Responsive props:** —
+
+**Accessibility:** The field reads as a multiline text field named by the thread. Tab moves from the field to the
+tools, then to the chips. On a hardware keyboard Enter sends and Shift with Enter adds a line; a touch keyboard's Enter
+adds a line. Each chip reads its file name, with Loading after it while it uploads, and its remove button reads Remove
+and the name. Every control keeps the platform's tap target size.
+
+**Related:** `StratumTextArea` shares the field's editor, `StratumChatTools` the row under it, and `StratumImage` each chip.
+
+**Catalog path:** Control / Chat message input
+
+## Chat view
+
+**When to use and not:** Show one conversation on a screen: the messages in a list that opens at the newest one, and the
+composer under it. A single message takes the chat message, and replies under a post take the comments block. The view
+fetches, stores, and sends nothing: the app owns the messages and answers what the view asks.
+
+- **`StratumChatView`** — add `StratumChatView(messages: thread, currentUser: me, thread: room.name, onSend: send)`.
+  `messages` (a list of `StratumChatMessageData`, oldest first) and `currentUser` (a `StratumChatUser`) are required;
+  `currentUser`'s messages sit at the end edge and never count as unread. Message ids must be unique and never change
+  for one message, and a new list passed on each change makes the view compare by id: a message appended at the end
+  scrolls in, a longer list with older messages at the front keeps the reader's place, and any other change redraws
+  the list while the reader keeps their place. A new `thread` name starts the view over: it opens at the newest message and
+  drops the draft, the reply, and the unread count. The view fills the height its parent gives, with the composer at the bottom, and a conversation shorter
+  than the list sits at the bottom, next to the composer. The keyboard opening keeps the reader's place.
+- **Opening and following** — the list opens at the newest message and follows a message that arrives while it sits at
+  the bottom, and the reader's own message from anywhere. While the reader looks back it holds its place, and a pill
+  counts the messages from others in text ("3 new messages"); a tap on it jumps to the first unread message, at the top
+  of the list, and calls `onJumpToUnreadPressed` as the jump starts. A jump button returns to the newest message once the list sits more than one viewport above
+  it. `newMessagesLabel` (a function of the count) and `jumpToLatestLabel` replace their built-in words.
+- **Older messages** — `hasOlder: true` with `onLoadOlder` set calls it once when the reader reaches the top and shows a
+  spinner row until the app passes a longer `messages` list or sets `hasOlder` false. With `hasOlder` false nothing is
+  asked and no row shows.
+- **`firstLoad`** — a `StratumChatFirstLoad`: `loading` shows a skeleton of messages, `failed` shows `loadErrorText` and
+  a Retry button (named by `retryLabel`) only when `onLoadRetryPressed` is set, and `done` (the default) shows the
+  messages, or `emptyLabel` above the composer when there are none.
+- **Message callbacks** — `onRetryPressed` and `onDiscardPressed` get the failed message, and show their button only when
+  set; `onMediaPressed` and `onFilePressed` get the tapped attachment, and make a picture a button and a file name a
+  link only when set; the "+N" count of the attachments a message does not show stays plain text in the view, so the app
+  opens the whole set from an attachment that shows. `now` sets the moment each message's time and day label count from; null reads the clock and the
+  view words them again as a minute, an hour, or the day turns, while a passed `now` never refreshes by itself.
+- **Replies** — `onReply` turns on starting a reply: a Reply button in each message's action bar, a swipe of the bubble
+  toward the start edge (the mirror in right-to-left), and the screen reader's Reply action; none shows without it, nor
+  on a deleted message. A reply bar then shows the quoted message above the composer until Esc, its ×, or the send.
+  `onReply` fires with the quoted message when the reply is sent, right before `onSend`, so the app attaches the quote
+  to the message it makes; a dropped reply calls nothing, and the focus stays in the field. A message whose `replyTo`
+  names a loaded message shows a quote that jumps to it on a tap; one whose message is not loaded reads
+  `originalMessageLabel` ("Original message"), calls `onQuotedMessageRequested` with its id, and is plain without that
+  callback. `replyLabel`, `replyToLabel` (a function of the author), and `closeLabel` replace the Reply word, the bar's
+  first line, and the name of its ×.
+- **Reactions** — a message's `reactions` draw as chips under the bubble, the reader's own with a brand fill, a thicker
+  border, and bold text; none draw for no reactions or a deleted message. `onReactionPressed` gets the message and the
+  reaction and makes each chip a button; the app toggles it and passes the new list back, the one source of truth.
+- **Typing** — `typingUsers` shows "Anna is typing" under the list, naming each person, and nothing when empty;
+  `typingLabel` (a function of the names joined by commas) replaces the wording; two or more names read "are typing".
+  The line takes room under the list without moving a reader who looks back. Its three dots loop while anyone types,
+  so a widget test that sets `typingUsers` pumps a fixed duration: `pumpAndSettle` never settles.
+- **Edit and delete** — `editedLabel` and `deletedLabel` replace the edited and deleted words. `editing` puts a message
+  in edit mode: the composer loads its text, a send calls `onEditSubmitted` instead of `onSend`, and Esc clears the
+  composer and ends the edit inside the view, leaving the message as it was, and calls `onEditCancelled`; the app then
+  sets `editing` to null, and passing the message again after that null starts the edit again; the same message with no null in between does not. Starting a reply ends an edit the same way.
+  The view draws no Delete or Edit button: both belong in the app's own menu.
+- **AI assistant** — a `StratumChatMessageData` with `isAssistant: true` draws its `text` as markdown (headings, lists,
+  tables, quotes, alerts, code) in the theme's tokens, with Copy and Regenerate buttons in its action bar; any other
+  message keeps plain text and no bar. While `streaming` is true the text is revealed at the greater of 40 dp per
+  second and the hidden width over 1.05 s, on a linear curve, and shows at once under reduced motion or when the
+  message arrives whole. Any message that streams turns the send button into Stop; `onStopPressed` is called when it is
+  pressed, and with it null the send button stays. `onCopyPressed` and `onRegeneratePressed` get the message and show
+  their button only when set (Regenerate waits until `streaming` is false); the view never writes the clipboard, so the
+  app does. `onCodeCopyPressed` gets the code of a code block and draws that block's copy button only when set.
+  `onLinkOpened` gets the URL of a link: only an absolute http, https, or mailto URL is a link, and every other URL,
+  and every link while it is null, reads as plain text; an image is never fetched and reads as its alt text.
+  `stopLabel`, `copyLabel`, `regenerateLabel`, and `alertNoteLabel`, `alertTipLabel`, `alertImportantLabel`,
+  `alertWarningLabel`, `alertCautionLabel` replace the built-in words, in English or Thai. A message the reader scrolled
+  up from does not move while a streamed message grows.
+- **Message menu** — `onLongPress` and `onSecondaryTap` get the message and the global position of the press or click;
+  the view draws no menu, the app draws its own there. `onLongPress` also answers the screen reader's "Message options"
+  action (`messageOptionsLabel` renames it) and Shift+F10 or the context-menu key on a focused message, with the centre
+  of the bubble; each message is then a tab stop with a focus ring.
+- **Grouping and width** — consecutive messages of one sender within 5 minutes form a group with the avatar and time on
+  its last message, and a divider reads Today, Yesterday, or a short date where the day changes. A bubble hugs its text up
+  to 75% of the content width, and the content stays near 720 px wide and centred in a wide window. Place the view in a
+  screen, a sheet, or a side panel: it fills its parent, and the composer sits above the keyboard and the safe area that no
+  ancestor already consumed.
+- **Screen reader** — a message from another person is announced politely as "sender: text" when it arrives, never the
+  reader's own, and a send that turns failed is announced assertively as "Message not sent. Retry" (the plain failed word
+  when neither `onRetryPressed` nor `onDiscardPressed` is set), whether or not that message is built. Neither moves focus.
+- **`customStyle`** — a `StratumChatViewCustomStyle` with `textColor` (the empty text and the error text of a failed first
+  load), `pillStyle` (a `StratumButtonCustomStyle`), and `jumpButtonStyle` (a `StratumIconButtonCustomStyle`); each null
+  field keeps the theme's value. The messages and the composer keep their own looks.
+- **The composer** — `thread`, `uploads`, `errorText`, `placeholder`, `fieldLabel`, `onSend`, `onUploadRemoved`, and the four
+  tool callbacks (`onAttachFilePressed`, `onTakePhotoPressed`, `onAddMediaPressed`, `onAddEmojiPressed`) go to
+  `StratumChatMessageInput`; see Chat message input.
+
+**Short example:** `StratumChatView(messages: thread, currentUser: me, thread: room.name, hasOlder: more,
+onLoadOlder: loadOlder, onSend: send, onRetryPressed: resend)`
+
+**Key props:** `messages`, `currentUser`, `thread`, `typingUsers`, `editing`, `firstLoad`, `hasOlder`, `now`, the labels, the callbacks (`onStopPressed`, `onCopyPressed`, `onRegeneratePressed`, `onCodeCopyPressed`, and `onLinkOpened` for an assistant), and `customStyle`, each
+described above.
+
+**Variants:** loading, failed, and empty first load; a thread opened at the newest message; a failed send; a composer
+with an error.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Each message reads as one node, with its pictures, files, time, and status after it. The pill reads its
+count as text and the jump button reads "Jump to latest"; both are buttons that Tab reaches before the composer. The
+loading skeleton reads as one busy node, and a failed first load announces its error text. The list scrolls, jumps, and
+pops its buttons at once while the app reduces motion.
+
+**Related:** `StratumChatMessage` draws each message, `StratumChatMessageInput` the composer, `StratumChatMessageData`
+the data, and `StratumLoadingMore` the spinner row.
+
+**Catalog path:** Control / Chat view
+
+## File attachment
+
+**When to use and not:** List the non-image files attached to one chat message by name, such as a .zip, .pdf, or .docx.
+Images take the media attachment instead, and a user who must rename or delete files opens a file detail panel.
+
+- **`StratumFileAttachment`** — add `StratumFileAttachment(files: message.files, onFilePressed: openFile)`. `files` (a
+  non-empty list of `StratumChatAttachmentFile`) is required. The first `visible` files (default 2, at least 1) show
+  after a paperclip, each with its full name and extension; the count of the rest follows as "+ 3", with a space before
+  the number. A name is a link only when `onFilePressed` is set: a tap or Enter calls it with that file, and the app
+  opens the file. The count is a link only when `onOverflowPressed` is set. With no callback each reads as plain text, so
+  no link is a dead control. The count shows "+ 3" and reads "3 more files"; `moreFilesLabel` (a function of the hidden
+  number) replaces that text. `fileLabel` replaces the words a screen reader reads for a file, "Report.pdf, document"
+  in English or Thai by default. `customStyle` (a `StratumFileAttachmentCustomStyle` with `linkColor` and `iconColor`,
+  each null field keeping the theme's color) recolors one attachment. The row is 24 px tall, padded 8 px above and below,
+  12 px at the start and 16 px at the end, with 8 px between rows; a link row grows to the platform's smallest tap
+  target (48 px on Android, 44 px on iOS, 24 px on desktop and web).
+- **`StratumChatAttachment`** — the sealed model of one attachment of a chat message, read with a `switch`.
+  `StratumChatAttachment.file(id: 'a', name: 'Report.pdf', kind: StratumFileKind.docs)` is a
+  `StratumChatAttachmentFile`; `kind` picks the kind word when the extension names none. `StratumChatAttachment.media(id:,
+  image:, aspectRatio:, caption:, name:)` (`aspectRatio` finite and above 0, asserted in debug builds) is a `StratumChatAttachmentMedia`, a picture the message shows as a thumbnail.
+- **`StratumChatMessageData`** — one message of a chat list: `id`, `author` (a `StratumChatUser` with `id`, `name`, and
+  an optional `avatar` image), `time`, `text`, `status` (a `StratumChatSendStatus`), `attachments` (pictures and files),
+  `replyTo` (the id of the message it answers), `reactions` (a list of `StratumChatReaction` with `emoji`, `count`, and
+  `mine`), `editedAt`, `deleted`, `streaming`, and `isAssistant` (an AI assistant's message). `id` never changes while
+  the message lives; everything but `id`, `author`, and `time` is optional.
+
+**Short example:** `StratumFileAttachment(files: [StratumChatAttachmentFile(id: 'r', name: 'Report.pdf')], onFilePressed:
+open)`
+
+**Key props:** `files`, `visible`, `fileLabel`, `moreFilesLabel`, `onFilePressed`, `onOverflowPressed`, `customStyle`, each described
+above.
+
+**Variants:** one, two, and five files; names and count as links, names only, or plain text.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Each name reads as a link, "name, kind word", such as "Report.pdf, document", in English or Thai.
+Tab moves across the names and then the count in reading order, and Enter or a tap runs the callback with that file.
+Each link keeps the platform's smallest tap target (48 px on Android, 44 px on iOS, 24 px on desktop and web) around the
+drawn row. A name keeps its underline and the paperclip, so it never reads by color alone, and high contrast draws it at
+full strength.
+
+**Related:** `StratumLinkText` draws each name and the count, and `StratumFileKind` names the family of a file.
+
+**Catalog path:** Control / File attachment
+
+## Media attachment
+
+**When to use and not:** Preview the images attached to one chat message in a compact row. Documents and other files take
+the file attachment, and a user who must browse images at full size opens an image viewer from the tap.
+
+- **`StratumMediaAttachment`** — add `StratumMediaAttachment(media: message.pictures, onMediaPressed: open)`.
+  `media` (a non-empty list of `StratumChatAttachmentMedia`) is required. Each picture draws in a box reserved from its
+  `aspectRatio`, so nothing jumps when it loads: 125 px tall for one picture, 100 px for two or three, and 73 px for four
+  or more, or shorter when the parent is narrower than that box, so the box always keeps its ratio. The pictures sit 8 px
+  apart, wrapping 8 px below when the parent is too narrow. A picture that does not match the ratio is cropped to cover
+  the box and never overflows, and a load error draws the image's unavailable look in the same box. The first `visible`
+  pictures show (default 3, at least 1); the count of the rest follows as "+2", with no space, in a square tile as tall as the pictures, on the light
+  surface fill with the medium corner radius and a tertiary label. A picture is
+  a button only when `onMediaPressed` is set: a tap, Enter, or Space calls it with that `StratumChatAttachmentMedia`, and
+  the app opens the picture. The tile is a button only when `onOverflowPressed` is set. With no callback each reads as
+  an image or as text, so no control is dead. `moreImagesLabel` (a `String Function(int hidden)`) replaces the words a
+  screen reader reads for the tile, "2 more images" in English or Thai by default. `customStyle` (a
+  `StratumMediaAttachmentCustomStyle` with `picture`, a `StratumMediaStyle`, and `badge`, a `StratumChipStyle` for the tile's box and label color,
+  each null field keeping the theme's look) restyles one attachment.
+
+**Short example:** `StratumMediaAttachment(media: [StratumChatAttachmentMedia(id: 'a', image: photo, aspectRatio: 4 / 3,
+caption: 'Beach at dusk')], onMediaPressed: open)`
+
+**Key props:** `media`, `visible`, `moreImagesLabel`, `onMediaPressed`, `onOverflowPressed`, `customStyle`, each described
+above.
+
+**Variants:** one, two, three, and five pictures; pictures and tile as buttons, pictures only, or plain images.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Each picture reads its caption, else its file name, else the word "image", as alt text; a pressable one
+reads it as an image button. The tile shows "+2" and reads "2 more images". Tab moves across the pictures in reading
+order and then the tile, and Enter, Space, or a tap runs the callback. Each button keeps the platform's smallest tap
+target (48 px on Android, 44 px on iOS, 24 px on desktop and web), growing around a picture too narrow for it and around
+the tile. The tile carries the count as text, never by color alone, and its label draws in the primary text color
+under high contrast.
+
+**Related:** `StratumImage` draws each picture, and `StratumChatAttachment` is the model a
+message holds its pictures and files in.
+
+**Catalog path:** Control / Media attachment
 
 ## Scrollbar
 
@@ -2118,9 +2714,7 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumSearchButton` (SearchButton): planned
 - `StratumInfoButton` (InfoButton): planned
 - `StratumMoreButton` (MoreButton): planned
-- `StratumChat` (Chat): planned
 - `StratumColorPicker` (Color picker): planned
-- `StratumComment` (Comment): planned
 - `StratumMenu` (Menu): planned
 - `StratumSliderAndRange` (Slider and range): planned
 - `StratumVideoPlayer` (Video player): planned

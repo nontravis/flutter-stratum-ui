@@ -48,6 +48,10 @@ Widget _area({
   bool disabled = false,
   double? customWidth,
   double? customHeight,
+  int? minLines,
+  int? maxLines,
+  String? semanticLabel,
+  bool readOnly = false,
 }) => StratumTextArea(
   controller: controller,
   focusNode: focusNode,
@@ -63,6 +67,10 @@ Widget _area({
   disabled: disabled,
   customWidth: customWidth,
   customHeight: customHeight,
+  minLines: minLines,
+  maxLines: maxLines,
+  semanticLabel: semanticLabel,
+  readOnly: readOnly,
 );
 
 /// [child] centered under a theme, a text direction, and the overlay an
@@ -113,16 +121,18 @@ Widget _keyboardHost(Widget child) => _host(
   ),
 );
 
-/// [child] under the package default's high-contrast light theme.
-Widget _highContrastHost(Widget child) => StratumThemeApplication(
-  themes: defaultThemeSet,
-  themeMode: ThemeMode.light,
-  highContrast: StratumHighContrastMode.on,
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: Overlay.wrap(child: Center(child: child)),
-  ),
-);
+/// [child] under the package default's high-contrast light theme, or its dark
+/// one when [dark].
+Widget _highContrastHost(Widget child, {bool dark = false}) =>
+    StratumThemeApplication(
+      themes: defaultThemeSet,
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      highContrast: StratumHighContrastMode.on,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Overlay.wrap(child: Center(child: child)),
+      ),
+    );
 
 /// [child] on the page background of [theme], else [fakeTheme].
 Widget _pageHost(Widget child, {StratumThemeData? theme}) {
@@ -947,7 +957,8 @@ void main() {
     });
 
     testWidgets('contrast in every theme: the typed text reaches 4.5:1 and the '
-        'placeholder keeps its pinned shortfall', (tester) async {
+        'placeholder does in every theme but the light one, which keeps its '
+        'pinned shortfall', (tester) async {
       final themes = [
         ('light', defaultThemeSet.light),
         ('dark', defaultThemeSet.dark!),
@@ -957,11 +968,14 @@ void main() {
       final low = <String>[];
       for (final (name, theme) in themes) {
         final page = theme.color.background.defaults.normal;
+        Widget host(Widget child) => name.startsWith('highContrast')
+            ? _highContrastHost(
+                ColoredBox(color: page, child: child),
+                dark: name.endsWith('Dark'),
+              )
+            : _pageHost(child, theme: theme);
         await tester.pumpWidget(
-          _pageHost(
-            KeyedSubtree(key: ValueKey(name), child: _area()),
-            theme: theme,
-          ),
+          host(KeyedSubtree(key: ValueKey(name), child: _area())),
         );
         await tester.pumpAndSettle();
         final placeholder = _contrast(_inkOf(tester, _placeholder), page);
@@ -970,9 +984,7 @@ void main() {
         }
         final controller = TextEditingController(text: 'Typed words');
         addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _pageHost(_area(controller: controller), theme: theme),
-        );
+        await tester.pumpWidget(host(_area(controller: controller)));
         await tester.pumpAndSettle();
         final typed = tester.widget<EditableText>(_editable).style.color!;
         final ratio = _contrast(typed, page);
@@ -980,13 +992,10 @@ void main() {
           low.add('$name: typed ${ratio.toStringAsFixed(2)}:1');
         }
       }
-      // The placeholder takes Figma's `text.default.secondary`, which the
-      // theme keeps as drawn: 3.98:1 on the light page. Nothing else may
-      // fall short.
-      expect(low, [
-        'light: placeholder 3.98:1',
-        'highContrastLight: placeholder 3.98:1',
-      ]);
+      // The light placeholder takes Figma's `text.default.secondary`, which
+      // the theme keeps as drawn: 3.98:1 on the light page. Nothing else may
+      // fall short, high contrast included.
+      expect(low, ['light: placeholder 3.98:1']);
     });
 
     testWidgets('color-only meaning: each status shows a glyph and its text '
@@ -1252,6 +1261,276 @@ void main() {
           isFalse,
         );
       }, variant: touch);
+    });
+  });
+
+  group('StratumTextArea growth', () {
+    /// The box height of an empty growing area that starts at [lines] lines.
+    Future<double> startHeight(WidgetTester tester, int lines) async {
+      await tester.pumpWidget(_host(_area(minLines: lines, maxLines: lines)));
+      return _boxHeight(tester);
+    }
+
+    testWidgets('growth: a custom height is the least height of the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_area(customHeight: 96, minLines: 1, maxLines: 8)),
+      );
+      expect(_boxHeight(tester), 96);
+    });
+
+    testWidgets('growth: the box grows past its custom height once the text '
+        'needs more room', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _area(
+            controller: TextEditingController(text: _manyLines),
+            customHeight: 96,
+            minLines: 1,
+            maxLines: 8,
+          ),
+        ),
+      );
+      expect(_boxHeight(tester), greaterThan(96));
+    });
+
+    testWidgets('growth: a tap below the first line of a tall box focuses '
+        'the field', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _host(
+          _area(
+            label: null,
+            focusNode: focusNode,
+            customHeight: 140,
+            minLines: 1,
+            maxLines: 8,
+          ),
+        ),
+      );
+      final box = tester.getRect(_box.first);
+      await tester.tapAt(box.bottomLeft + const Offset(20, -20));
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('growth: the box grows by one line height for each added '
+        'line', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      final two = await startHeight(tester, 2);
+      final three = await startHeight(tester, 3);
+      await tester.pumpWidget(
+        _host(_area(controller: controller, minLines: 2, maxLines: 6)),
+      );
+      expect(_boxHeight(tester), two);
+      controller.text = 'a\nb\nc';
+      await tester.pump();
+      expect(_boxHeight(tester), three);
+    });
+
+    testWidgets('growth: the box stops at maxLines and the text scrolls '
+        'inside', (tester) async {
+      final five = await startHeight(tester, 5);
+      await tester.pumpWidget(
+        _host(
+          _area(
+            controller: TextEditingController(text: _manyLines),
+            minLines: 2,
+            maxLines: 5,
+          ),
+        ),
+      );
+      expect(_boxHeight(tester), five);
+      await tester.drag(_editable, const Offset(0, -80));
+      await tester.pump();
+      expect(_scrollOffset(tester), greaterThan(0));
+    });
+
+    testWidgets('growth: the box shrinks back when the text shrinks', (
+      tester,
+    ) async {
+      final controller = TextEditingController(text: 'a\nb\nc\nd\ne\nf');
+      addTearDown(controller.dispose);
+      final two = await startHeight(tester, 2);
+      await tester.pumpWidget(
+        _host(_area(controller: controller, minLines: 2, maxLines: 6)),
+      );
+      controller.clear();
+      await tester.pump();
+      expect(_boxHeight(tester), two);
+    });
+
+    testWidgets('growth: a minLines alone has no upper limit', (tester) async {
+      final controller = TextEditingController(text: _manyLines);
+      addTearDown(controller.dispose);
+      final two = await startHeight(tester, 2);
+      await tester.pumpWidget(
+        _host(
+          SingleChildScrollView(
+            child: _area(controller: controller, minLines: 2),
+          ),
+        ),
+      );
+      expect(_boxHeight(tester), greaterThan(two * 10));
+    });
+
+    testWidgets('growth: it draws no resize corner', (tester) async {
+      await tester.pumpWidget(_host(_area(minLines: 2, maxLines: 4)));
+      expect(_corner, findsNothing);
+    });
+
+    testWidgets('growth: the placeholder stays on the first line of a growing '
+        'box', (tester) async {
+      await tester.pumpWidget(_host(_area(minLines: 3, maxLines: 5)));
+      expect(find.text(_placeholder), findsOneWidget);
+      final box = tester.getRect(_box.first);
+      final hint = tester.getRect(find.text(_placeholder));
+      expect(hint.top - box.top, lessThan(24));
+    });
+
+    testWidgets('growth: a line count below 1 or a maxLines below minLines '
+        'asserts', (tester) async {
+      expect(() => StratumTextArea(minLines: 0), throwsAssertionError);
+      expect(() => StratumTextArea(maxLines: 0), throwsAssertionError);
+      expect(
+        () => StratumTextArea(minLines: 4, maxLines: 2),
+        throwsAssertionError,
+      );
+    });
+
+    for (final (source, app, platform) in [
+      ('no', false, false),
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      testWidgets('reduced motion: with $source reduced motion one frame '
+          'after a typed line the box already has the grown height', (
+        tester,
+      ) async {
+        if (platform) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: app),
+            child: _host(_area(controller: controller, minLines: 1)),
+          ),
+        );
+        final before = _boxHeight(tester);
+        controller.text = 'a\nb\nc';
+        await tester.pump();
+        final settled = _boxHeight(tester);
+        expect(settled, greaterThan(before));
+        await tester.pumpAndSettle();
+        expect(_boxHeight(tester), settled);
+      });
+    }
+
+    testWidgets('screen reader: a semantic label names the field with no '
+        'visible label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(_area(label: null, semanticLabel: 'Reply to Jane Cooper')),
+      );
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: 'Reply to Jane Cooper',
+          hint: _placeholder,
+          isTextField: true,
+          isMultiline: true,
+        ),
+      );
+      expect(find.text('Reply to Jane Cooper'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the visible label stays the name when a '
+        'semantic label is set too', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(_area(semanticLabel: 'Reply to Jane Cooper')),
+      );
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          hint: _placeholder,
+          isTextField: true,
+          isMultiline: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: an empty semantic label asserts', (
+      tester,
+    ) async {
+      expect(() => StratumTextArea(semanticLabel: ''), throwsAssertionError);
+    });
+  });
+
+  group('StratumTextArea read only', () {
+    testWidgets('read only: the field keeps its text, opens no text input, and '
+        'stays focusable', (tester) async {
+      final controller = TextEditingController(text: 'Kept text');
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _host(
+          _area(controller: controller, focusNode: focusNode, readOnly: true),
+        ),
+      );
+      await tester.tap(_editable);
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+      expect(tester.testTextInput.hasAnyClients, isFalse);
+      expect(controller.text, 'Kept text');
+    });
+
+    testWidgets('read only: a screen reader reads a read-only text field', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController(text: 'Kept text');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(_area(controller: controller, readOnly: true)),
+      );
+      expect(
+        tester.getSemantics(_editable),
+        isSemantics(
+          label: _label,
+          value: 'Kept text',
+          isTextField: true,
+          isMultiline: true,
+          isReadOnly: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('read only: turning it off makes the field editable again', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_area(readOnly: true)));
+      await tester.tap(_editable);
+      await tester.pump();
+      expect(tester.testTextInput.hasAnyClients, isFalse);
+      await tester.pumpWidget(_host(_area()));
+      await tester.tap(_editable);
+      await tester.pump();
+      expect(tester.testTextInput.hasAnyClients, isTrue);
     });
   });
 }

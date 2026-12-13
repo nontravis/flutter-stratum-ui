@@ -227,6 +227,11 @@ final class _LayerCheck {
     'shadow.hover-destructive': 6,
     'component.disabled-grayscale': 6,
     'assets.logo': 6,
+    'animation.curve.chat': 7,
+    'animation.curve.emphasizedOut': 7,
+    'animation.curve.overshoot': 7,
+    'animation.curve.change': 7,
+    'animation.spring': 7,
   };
 
   /// The first `$schema` minor that takes `inset` on a shadow layer.

@@ -1,0 +1,165 @@
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_user.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/conversation_motion.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The words that join the names of several people who type.
+const String _nameJoiner = ', ';
+
+/// How many dots the indicator draws.
+const int _dotCount = 3;
+
+/// The side of one dot in logical px.
+const double _dotSide = 4;
+
+/// The share of a loop by which each dot trails the one before it.
+const double _dotLag = 0.15;
+
+/// The opacity a dot dims to at the low point of its loop, and at rest under
+/// reduced motion.
+const double _dotDim = 0.3;
+
+/// Names who is typing in a thread, as "Anna is typing", after three dots
+/// that loop; it draws nothing while [users] is empty.
+///
+/// Several names read together, such as "Anna, Ben are typing". The dots loop
+/// every 0.7 s in linear steps and stand still under reduced motion.
+///
+/// ## Accessibility
+///
+/// - The text is a polite live region, so a screen reader reads it when it
+///   appears and keeps the focus where it is
+/// - The dots are decoration and carry no semantics
+class StratumChatTypingIndicator extends StratumStatelessWidget {
+  const new({super.key, required this.users, this.label});
+
+  /// Who is typing; empty draws nothing.
+  final List<StratumChatUser> users;
+
+  /// The text, given the names of everyone who types joined by commas; null
+  /// reads the built-in "{names} is typing", or "{names} are typing" for two
+  /// or more.
+  final String Function(String names)? label;
+
+  @override
+  Widget build(BuildContext context) {
+    if (users.isEmpty) return const SizedBox.shrink();
+    final theme = StratumTheme.of(context);
+    final names = users.map((user) => user.name).join(_nameJoiner);
+    final labels = builtInLabelsOf(context);
+    final text =
+        (label ??
+        (users.length > 1 ? labels.typingManyLabel : labels.typingLabel))(
+          names,
+        );
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: RowLayout(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        gap: theme.space.xs2,
+        children: [
+          ExcludeSemantics(
+            child: _TypingDots(color: theme.color.text.defaults.primary),
+          ),
+          Text(
+            text,
+            style: StratumTextStyle.body.s12.regular.colorPrimary.build(
+              context,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Three dots that dim and light in turn, one loop per typing-dots cycle.
+class _TypingDots extends StatefulWidget {
+  const new({required this.color});
+
+  final Color color;
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _loop = AnimationController(vsync: this);
+  bool _still = false;
+  Curve _curve = Curves.linear;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final motion = conversationMotion(context, ConversationMoment.typingDots);
+    final cycle = motion.duration;
+    _curve = motion.curve;
+    _still = cycle == Duration.zero;
+    if (_still) {
+      _loop.stop();
+    } else {
+      _loop.duration = cycle;
+      if (!_loop.isAnimating) _loop.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _loop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    return RepaintBoundary(
+      child: RowLayout(
+        mainAxisSize: MainAxisSize.min,
+        gap: theme.space.xs5,
+        children: [
+          for (var index = 0; index < _dotCount; index++)
+            FadeTransition(
+              key: ValueKey('typing-dot-$index'),
+              opacity: _still
+                  ? const AlwaysStoppedAnimation(_dotDim)
+                  : _loop.drive(_DotOpacity(index, _curve)),
+              child: ContainerLayout(
+                style: WidgetStyle(
+                  width: _dotSide,
+                  height: _dotSide,
+                  backgroundColor: widget.color,
+                  borderRadius: BorderRadius.circular(_dotSide),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The opacity of dot [index] over one loop: it climbs from [_dotDim] to 1 in
+/// the first half and falls back in the second, each dot a little behind the
+/// one before it, and [curve] shapes each half.
+class _DotOpacity extends Animatable<double> {
+  const new(this.index, this.curve);
+
+  final int index;
+  final Curve curve;
+
+  @override
+  double transform(double t) {
+    final phase = (t - index * _dotLag) % 1;
+    final rise = curve.transform(phase < 0.5 ? phase * 2 : (1 - phase) * 2);
+    return _dotDim + (1 - _dotDim) * rise;
+  }
+}

@@ -25,11 +25,15 @@ final StratumTextAreaComponent =
 a message.
 
 Text that overflows the box scrolls inside it under the Stratum scrollbar;
-the box never grows by itself. The user drags the bottom-end corner to make
-the box taller, never below 96 px, and a Developer can turn that off with
-[isResizable]. Enter inserts a line break and never submits a form. The box
-sits in a [StratumFieldFrame], which draws the [label], the focus ring, and
-one status message or the [helperText]. `customWidth` sets the width of the
+by default the box never grows by itself. The user drags the bottom-end
+corner to make the box taller, never below 96 px, and a Developer can turn
+that off with [isResizable]. A Developer who sets [minLines] or
+[maxLines] makes the box grow with its text instead, from [minLines] lines
+up to [maxLines] lines, and then the text scrolls inside; such a box draws
+no resize corner, and `customHeight` is the least height of the box. Enter
+inserts a line break and never submits a form. The box sits in a
+[StratumFieldFrame], which draws the [label], the focus ring, and one
+status message or the [helperText]. `customWidth` sets the width of the
 whole field and `customHeight` the starting height of the box; a changed
 `customHeight` replaces a height the user dragged.
 
@@ -48,10 +52,14 @@ whole field and `customHeight` the starting height of the box; a changed
 - A screen reader reads a multiline text field with its [label], its text,
   and whether it is enabled or focused; the helper text or status message
   is its hint
+- A [semanticLabel] names the field for a screen reader when no [label]
+  shows; a shown [label] stays the name
 - Tab reaches the field and shows the focus ring, and Tab again leaves it;
   no key resizes the box, so the text stays reachable by scrolling
 - The resize corner's hit box is at least 24 x 24 px around its 8 px glyph,
   and the glyph is hidden from a screen reader
+- A [readOnly] field keeps its focus and text, takes no edit, and reads as
+  read only
 - A disabled field takes no focus and no pointer input
 - Ring, fill, and status color changes jump when motion is reduced; the
   resize drag never animates''',
@@ -86,6 +94,10 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     required Arg<Preset<String>> errorText,
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
+    Arg<String?>? semanticLabel,
+    Arg<int?>? minLines,
+    Arg<int?>? maxLines,
+    Arg<bool>? readOnly,
     Arg<bool>? isResizable,
     Arg<StratumFieldStyle>? style,
     required Arg<Preset<double>> customWidth,
@@ -97,6 +109,14 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
        this.errorTextArg = $initArg('errorText', errorText, null)!,
        this.warningTextArg = $initArg('warningText', warningText, null)!,
        this.successTextArg = $initArg('successText', successText, null)!,
+       this.semanticLabelArg = $initArg(
+         'semanticLabel',
+         semanticLabel,
+         NullableStringArg(null),
+       )!,
+       this.minLinesArg = $initArg('minLines', minLines, NullableIntArg(null))!,
+       this.maxLinesArg = $initArg('maxLines', maxLines, NullableIntArg(null))!,
+       this.readOnlyArg = $initArg('readOnly', readOnly, BoolArg(false))!,
        this.isResizableArg = $initArg(
          'isResizable',
          isResizable,
@@ -121,6 +141,10 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     required Preset<String> errorText,
     required Preset<String> warningText,
     required Preset<String> successText,
+    String? semanticLabel = null,
+    int? minLines = null,
+    int? maxLines = null,
+    bool readOnly = false,
     bool isResizable = true,
     StratumFieldStyle style = StratumFieldStyle.outline,
     required Preset<double> customWidth,
@@ -148,6 +172,22 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
          Arg.fixed(successText),
          null,
        )!,
+       this.semanticLabelArg = $initArg(
+         'semanticLabel',
+         semanticLabel == null ? null : Arg.fixed(semanticLabel),
+         null,
+       ),
+       this.minLinesArg = $initArg(
+         'minLines',
+         minLines == null ? null : Arg.fixed(minLines),
+         null,
+       ),
+       this.maxLinesArg = $initArg(
+         'maxLines',
+         maxLines == null ? null : Arg.fixed(maxLines),
+         null,
+       ),
+       this.readOnlyArg = $initArg('readOnly', Arg.fixed(readOnly), null)!,
        this.isResizableArg = $initArg(
          'isResizable',
          Arg.fixed(isResizable),
@@ -178,6 +218,14 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
 
   final Arg<Preset<String>> successTextArg;
 
+  final Arg<String?>? semanticLabelArg;
+
+  final Arg<int?>? minLinesArg;
+
+  final Arg<int?>? maxLinesArg;
+
+  final Arg<bool> readOnlyArg;
+
   final Arg<bool> isResizableArg;
 
   final Arg<StratumFieldStyle> styleArg;
@@ -200,6 +248,14 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
 
   Preset<String> get successText => successTextArg.value;
 
+  String? get semanticLabel => semanticLabelArg?.value;
+
+  int? get minLines => minLinesArg?.value;
+
+  int? get maxLines => maxLinesArg?.value;
+
+  bool get readOnly => readOnlyArg.value;
+
   bool get isResizable => isResizableArg.value;
 
   StratumFieldStyle get style => styleArg.value;
@@ -218,6 +274,10 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     errorTextArg,
     warningTextArg,
     successTextArg,
+    semanticLabelArg,
+    minLinesArg,
+    maxLinesArg,
+    readOnlyArg,
     isResizableArg,
     styleArg,
     customWidthArg,

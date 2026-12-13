@@ -1,3 +1,4 @@
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' show Component;
 
@@ -46,9 +47,21 @@ final _loopingPages = <String>{
   '${CatalogFolder.chartAndGraphs}/Pie chart',
 };
 
+/// The catalog pages whose High contrast scenario alone draws a loading look
+/// that loops on purpose beside the other states it names (the chat view's
+/// first-load skeleton, the comment form's posting spinner); every other
+/// scenario of theirs still comes to rest.
+final _loopingHighContrastPages = <String>{
+  '${CatalogSection.control.label}/Chat view',
+  '${CatalogSection.control.label}/Comment form',
+};
+
 /// Whether the component of the catalog page at [path] animates without end
-/// on purpose.
-bool loopsOnPurpose(String path) => _loopingPages.contains(path);
+/// on purpose in its Accessibility [scenario].
+bool loopsOnPurpose(String path, String scenario) =>
+    _loopingPages.contains(path) ||
+    (scenario == StoryNames.highContrast &&
+        _loopingHighContrastPages.contains(path));
 
 /// Whether [component] sits under the Foundation section, which has no story
 /// set.

@@ -17,6 +17,8 @@ test/src/components/common/deprecated_aliases_test.dart
 test/src/components/display/avatar_group/avatar_group_exports_test.dart
 test/src/components/common/base/base_props_source_test.dart
 test/src/components/common/base/custom_size_policy_test.dart
+test/src/components/control/chat/markdown/chat_markdown_imports_test.dart
+test/src/components/control/chat/view/chat_imports_test.dart
 test/src/components/display/chart_graph/chart_imports_test.dart
 test/src/components/display/chart_graph/fl_chart_adapter_test.dart
 test/src/themes/flutter_free_imports_test.dart

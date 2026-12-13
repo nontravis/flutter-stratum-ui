@@ -33,6 +33,15 @@
 - `StratumDisabled` gains `grayscale`: true draws a disabled subtree in gray as well as faded; null follows the theme.
 - The theme schema moves to v2.6 and adds `component.disabled-grayscale` (default `false`) to gray every disabled
   component app-wide.
+- The theme schema moves to v2.7 and adds the chat curves `animation.curve.chat`, `emphasizedOut`, `overshoot`, and
+  `change` (defaults `cubic(0.199, 0.011, 0.279, 0.910)`, `easeOutQuint`, `cubic(0.34, 1.56, 0.64, 1)`, `ease`) and the
+  springs `animation.spring.swipeSnap` (stiffness 1500, damping ratio 1, mass 1) and `swipeFill` (400, 0.5, 1). Read
+  them as `StratumAnimation.chat`, `.emphasizedOut`, `.overshoot`, `.change`, `.swipeSnap`, and `.swipeFill`; a spring
+  value outside stiffness 50 to 10,000, mass 0.1 to 10, or damping ratio 0.2 to 2, or one that is not a finite number, is
+  `expected_spring`; a `cubic` curve's `b` and `d` must lie from -1 to 2, and `animation.reverseDuration` may not make
+  a level's reverse run past 60,000 ms. New public surface: `StratumSpringConfig`,
+  `StratumAnimationConfig.springs`, the `StratumAnimation` fields `chatCurve`, `emphasizedOutCurve`, `overshootCurve`,
+  `changeCurve`, `swipeSnapSpring`, and `swipeFillSpring`, and the six getters above.
 - A disabled component nested in another disabled one now fades once instead of twice.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.

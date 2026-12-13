@@ -67,6 +67,9 @@ String _layerV26(String body) => '\$schema: stratum-theme/v2.6.0\n$body';
 /// The errors stages 1 to 5 report for one layer of [body].
 List<String> _problems(String body) => problems(_read([layer(body)]).$2);
 
+/// The errors stages 1 to 5 report for one `v2.7` layer of [body].
+List<String> _problemsV27(String body) => problems(_read([layerV27(body)]).$2);
+
 /// A base whose `space` also holds `page-space: <value>`.
 String _baseWithPageSpace(String value) =>
     baseYaml.replaceFirst('space:\n', 'space:\n  page-space: $value\n');
@@ -1062,8 +1065,102 @@ typography:
         'standard': const StratumNamedCurve('easeInOutSine'),
         'enter': const StratumNamedCurve('easeOut'),
         'exit': const StratumNamedCurve('easeIn'),
+        'chat': const StratumCubicCurve(0.199, 0.011, 0.279, 0.910),
+        'emphasizedOut': const StratumNamedCurve('easeOutQuint'),
+        'overshoot': const StratumCubicCurve(0.34, 1.56, 0.64, 1),
+        'change': const StratumNamedCurve('ease'),
       });
       expect(config.animation.curves['standard']!.curve, Curves.easeInOutSine);
+    });
+
+    for (final (role, value, expected) in <(String, String, StratumCurve)>[
+      ('chat', 'easeOutCubic', const StratumNamedCurve('easeOutCubic')),
+      (
+        'emphasizedOut',
+        '"cubic(0.2, 0, 0, 1)"',
+        const StratumCubicCurve(0.2, 0, 0, 1),
+      ),
+      (
+        'overshoot',
+        '"cubic(0.3, 2, 0.6, 1)"',
+        const StratumCubicCurve(0.3, 2, 0.6, 1),
+      ),
+      ('change', 'linear', const StratumNamedCurve('linear')),
+    ]) {
+      test('a v2.7 file sets the $role chat curve and keeps the other '
+          'curves', () {
+        final (config, errors) = _read([
+          layerV27('animation:\n  curve:\n    $role: $value'),
+        ]);
+
+        expect(problems(errors), isEmpty);
+        expect(config.animation.curves[role], expected);
+        expect(config.animation.curves, hasLength(7));
+      });
+    }
+
+    test('reads the swipe springs of the package default', () {
+      final (config, errors) = _read([]);
+
+      expect(problems(errors), isEmpty);
+      expect(config.animation.springs, {
+        'swipeSnap': const StratumSpringConfig(
+          stiffness: 1500,
+          dampingRatio: 1,
+          mass: 1,
+        ),
+        'swipeFill': const StratumSpringConfig(
+          stiffness: 400,
+          dampingRatio: 0.5,
+          mass: 1,
+        ),
+      });
+    });
+
+    for (final (name, field, value, expected)
+        in <(String, String, num, double)>[
+          ('swipeSnap', 'stiffness', 900, 900),
+          ('swipeSnap', 'dampingRatio', 0.8, 0.8),
+          ('swipeFill', 'mass', 2, 2),
+          ('swipeFill', 'stiffness', 350.5, 350.5),
+        ]) {
+      test('a v2.7 file sets $name.$field alone and keeps the rest of both '
+          'springs', () {
+        final (config, errors) = _read([
+          layerV27('animation:\n  spring:\n    $name:\n      $field: $value'),
+        ]);
+        final (defaults, _) = _read([]);
+
+        expect(problems(errors), isEmpty);
+        final spring = config.animation.springs[name]!;
+        expect(
+          {
+            'stiffness': spring.stiffness,
+            'dampingRatio': spring.dampingRatio,
+            'mass': spring.mass,
+          }[field],
+          expected,
+        );
+        expect(config.animation.springs.keys, defaults.animation.springs.keys);
+        final other = name == 'swipeSnap' ? 'swipeFill' : 'swipeSnap';
+        expect(
+          config.animation.springs[other],
+          defaults.animation.springs[other],
+        );
+      });
+    }
+
+    test('a config built by hand without springs holds the two default '
+        'springs', () {
+      final (config, _) = _read([]);
+      final byHand = StratumAnimationConfig(
+        durations: config.animation.durations,
+        defaultLevel: 'fast',
+        reverseRatio: 0.64,
+        curves: config.animation.curves,
+      );
+
+      expect(byHand.springs, config.animation.springs);
     });
 
     test('a layer that changes fast alone keeps the other levels', () {
@@ -1198,6 +1295,10 @@ typography:
         'standard': const StratumCubicCurve(0.37, 0, 0.63, 1),
         'enter': const StratumCubicCurve(0.4, 0, 0.2, 1),
         'exit': const StratumCubicCurve(0.5, -0.28, 0.5, 1.2),
+        'chat': const StratumCubicCurve(0.199, 0.011, 0.279, 0.910),
+        'emphasizedOut': const StratumNamedCurve('easeOutQuint'),
+        'overshoot': const StratumCubicCurve(0.34, 1.56, 0.64, 1),
+        'change': const StratumNamedCurve('ease'),
       });
       final standard = config.animation.curves['standard']!;
       expect(standard.curve, isA<Cubic>());
@@ -1306,6 +1407,191 @@ typography:
         expect(_problems(body), [expected]);
       });
     }
+
+    // Each field's bounds, then the nearest value just outside each.
+    const springRanges = <String, (num, num, String, String)>{
+      'stiffness': (50, 10000, '49.9', '10000.1'),
+      'dampingRatio': (0.2, 2, '0.19', '2.1'),
+      'mass': (0.1, 10, '0.09', '10.1'),
+    };
+    final hugeNumber = '9' * 400;
+    for (final spring in const ['swipeSnap', 'swipeFill']) {
+      for (final MapEntry(key: field, value: (min, max, below, above))
+          in springRanges.entries) {
+        for (final (value, shown) in <(String, String)>[
+          ('${min / 2}', '${min / 2}'),
+          (below, below),
+          (above, above),
+          ('0', '0'),
+          ('-1', '-1'),
+          ('${max * 2}', '${max * 2}'),
+          ('.inf', 'Infinity'),
+          ('-.inf', '-Infinity'),
+          ('.nan', 'NaN'),
+          ('"stiff"', '"stiff"'),
+        ]) {
+          test('a $spring $field of $shown records expected_spring at its '
+              'path', () {
+            final (_, errors) = _read([
+              layerV27(
+                'animation:\n  spring:\n    $spring:\n      $field: $value',
+              ),
+            ]);
+
+            final expected =
+                'layer1 animation.spring.$spring.$field: expected a number '
+                'from $min to $max, got $shown [expected_spring]';
+            expect(problems(errors), [expected]);
+          });
+        }
+
+        test('a $spring $field of 400 digits records expected_spring at its '
+            'path', () {
+          final (_, errors) = _read([
+            layerV27(
+              'animation:\n  spring:\n    $spring:\n      $field: '
+              '$hugeNumber',
+            ),
+          ]);
+
+          expect(problems(errors), [
+            predicate<String>(
+              (problem) =>
+                  problem.startsWith(
+                    'layer1 animation.spring.$spring.$field: expected a '
+                    'number from $min to $max, got ',
+                  ) &&
+                  problem.endsWith('[expected_spring]'),
+            ),
+          ]);
+        });
+
+        for (final edge in [min, max]) {
+          test('a $spring $field of the bound $edge reads', () {
+            final (config, errors) = _read([
+              layerV27(
+                'animation:\n  spring:\n    $spring:\n      $field: $edge',
+              ),
+            ]);
+
+            expect(problems(errors), isEmpty);
+            expect(config.animation.springs[spring], isNotNull);
+          });
+        }
+      }
+    }
+
+    for (final (name, value, shown) in <(String, String, String)>[
+      (
+        'a b above 2',
+        '"cubic(0.5, 2.01, 0.5, 1)"',
+        '"cubic(0.5, 2.01, 0.5, 1)"',
+      ),
+      (
+        'a d above 2',
+        '"cubic(0.5, 0, 0.5, 2.01)"',
+        '"cubic(0.5, 0, 0.5, 2.01)"',
+      ),
+      (
+        'a b below -1',
+        '"cubic(0.5, -1.01, 0.5, 1)"',
+        '"cubic(0.5, -1.01, 0.5, 1)"',
+      ),
+      (
+        'a d below -1',
+        '"cubic(0.5, 0, 0.5, -1.01)"',
+        '"cubic(0.5, 0, 0.5, -1.01)"',
+      ),
+    ]) {
+      test('reports $name as expected_curve', () {
+        final expected =
+            'layer1 animation.curve.overshoot: expected cubic y values b and '
+            'd within -1 and 2, got $shown [expected_curve]';
+        expect(_problemsV27('animation:\n  curve:\n    overshoot: $value'), [
+          expected,
+        ]);
+      });
+    }
+
+    for (final (name, value) in <(String, String)>[
+      ('a 400-digit b', '"cubic(0.5, 1${'0' * 400}, 0.5, 1)"'),
+      ('a 400-digit d', '"cubic(0.5, 0, 0.5, 1${'0' * 400})"'),
+      ('a 400-digit a', '"cubic(1${'0' * 400}, 0, 0.5, 1)"'),
+    ]) {
+      test('reports $name as expected_curve', () {
+        expect(_problemsV27('animation:\n  curve:\n    chat: $value'), [
+          predicate<String>(
+            (problem) =>
+                problem.startsWith('layer1 animation.curve.chat: expected ') &&
+                problem.endsWith('[expected_curve]'),
+          ),
+        ]);
+      });
+    }
+
+    for (final value in ['-1', '2']) {
+      test('a cubic b and d of the bound $value reads', () {
+        final (config, errors) = _read([
+          layerV27(
+            'animation:\n  curve:\n    overshoot: "cubic(0.5, $value, 0.5, '
+            '$value)"',
+          ),
+        ]);
+
+        expect(problems(errors), isEmpty);
+        expect(config.animation.curves['overshoot'], isNotNull);
+      });
+    }
+
+    for (final (name, value) in <(String, String)>[
+      ('a percent of 400 digits', '${'9' * 400}%'),
+      ('a percent that makes the longest level run past 60,000 ms', '10001%'),
+    ]) {
+      test('animation.reverseDuration with $name records expected_duration '
+          'at its path', () {
+        final (_, errors) = _read([
+          layer('animation:\n  reverseDuration: "$value"'),
+        ]);
+
+        expect(problems(errors), [
+          predicate<String>(
+            (problem) =>
+                problem.startsWith('layer1 animation.reverseDuration: ') &&
+                problem.endsWith('[expected_duration]'),
+          ),
+        ]);
+      });
+    }
+
+    test('animation.reverseDuration of 10000% keeps the longest level at '
+        '60,000 ms and reads', () {
+      final (config, errors) = _read([
+        layer('animation:\n  reverseDuration: "10000%"'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(config.animation.reverseRatio, 100);
+    });
+
+    test(
+      'animation.reverseDuration follows the longest level a layer sets',
+      () {
+        final (_, errors) = _read([
+          layerV27(
+            'animation:\n  duration:\n    macro: 60000\n'
+            '  reverseDuration: 101%',
+          ),
+        ]);
+
+        expect(problems(errors), [
+          predicate<String>(
+            (problem) =>
+                problem.startsWith('layer1 animation.reverseDuration: ') &&
+                problem.endsWith('[expected_duration]'),
+          ),
+        ]);
+      },
+    );
 
     for (final (value, shown) in [
       ('7', '7'),

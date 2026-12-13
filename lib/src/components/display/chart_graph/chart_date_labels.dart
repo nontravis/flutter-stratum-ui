@@ -1,37 +1,17 @@
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/date_words.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
-/// The years the Buddhist era runs ahead of the Gregorian one.
-const int _buddhistEraOffset = 543;
-
-/// The language that counts years in the Buddhist era.
-const String _buddhistEraLanguage = 'th';
-
-/// The fallback locale of a date format.
-const String _fallbackLocale = 'en';
-
-/// Loads the date tables once; a no-op when an app loaded them before.
-final Future<void> _dateData = initializeDateFormatting();
+/// The language whose weekday names carry a prefix the today node drops.
+const String _thaiLanguage = 'th';
 
 /// Returns a function that words a date as day, short month, and year in
-/// [locale]'s format.
-///
-/// Thai counts the year in the Buddhist era, such as "1 มี.ค. 2569"; every
-/// other language keeps the Gregorian year. A locale the date data lacks
-/// reads English. The date format is built once, so a caller wording many
-/// dates builds it once.
+/// [locale]'s format, as `shortDateFormatter` does.
 ///
 /// Internal: no barrel exports this file.
-String Function(DateTime date) chartDateFormatter(Locale locale) {
-  final tag = _dateTagOf(locale);
-  if (locale.languageCode.toLowerCase() != _buddhistEraLanguage) {
-    return DateFormat.yMMMd(tag).format;
-  }
-  final format = DateFormat.MMMd(tag);
-  return (date) => '${format.format(date)} ${date.year + _buddhistEraOffset}';
-}
+String Function(DateTime date) chartDateFormatter(Locale locale) =>
+    shortDateFormatter(locale);
 
 /// Returns a function that words a date as [chartDateFormatter] does, then
 /// the time of day in [locale]'s format.
@@ -39,7 +19,7 @@ String Function(DateTime date) chartDateFormatter(Locale locale) {
 /// Internal: no barrel exports this file.
 String Function(DateTime date) chartDateTimeFormatter(Locale locale) {
   final day = chartDateFormatter(locale);
-  final time = DateFormat.jm(_dateTagOf(locale));
+  final time = DateFormat.jm(dateTagOf(locale));
   return (date) => '${day(date)} ${time.format(date)}';
 }
 
@@ -65,8 +45,8 @@ const String _thaiDayJoiner = 'ที่';
 ///
 /// Internal: no barrel exports this file.
 String chartWeekdayDayLabel(DateTime date, Locale locale) {
-  final tag = _dateTagOf(locale);
-  if (locale.languageCode.toLowerCase() != _buddhistEraLanguage) {
+  final tag = dateTagOf(locale);
+  if (locale.languageCode.toLowerCase() != _thaiLanguage) {
     return DateFormat('E d', tag).format(date);
   }
   final weekday = DateFormat.EEEE(tag).format(date);
@@ -74,17 +54,6 @@ String chartWeekdayDayLabel(DateTime date, Locale locale) {
       ? weekday.substring(_thaiWeekdayPrefix.length)
       : weekday;
   return '$bare$_thaiDayJoiner ${DateFormat.d(tag).format(date)}';
-}
-
-/// The date-format tag of [locale]: itself when the date data holds it, else
-/// English; loads the date tables on first use.
-String _dateTagOf(Locale locale) {
-  unawaited(_dateData);
-  return Intl.verifiedLocale(
-    locale.toString(),
-    DateFormat.localeExists,
-    onFailure: (_) => _fallbackLocale,
-  )!;
 }
 
 /// The first and last date a chart labels under its plot.

@@ -117,14 +117,33 @@ class StratumThemeApplication
       ThemeMode.system =>
         MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark,
     };
-    final highContrast = switch (application.highContrast) {
-      StratumHighContrastMode.on => true,
-      StratumHighContrastMode.off => false,
-      StratumHighContrastMode.system =>
-        MediaQuery.maybeHighContrastOf(context) ?? false,
-    };
-    return application.themes.pick(dark: dark, highContrast: highContrast);
+    return application.themes.pick(
+      dark: dark,
+      highContrast: _highContrastOf(context, application.highContrast),
+    );
   }
+
+  /// Whether high contrast is asked for: the application's [highContrast]
+  /// mode, where `system` reads `MediaQuery.maybeHighContrastOf`; with no
+  /// application above [context], the platform's setting. Off with no media
+  /// query. A theme set with no high-contrast data still draws its normal
+  /// data, so this reports the request, not the data in use.
+  static bool isHighContrast(BuildContext context) => _highContrastOf(
+    context,
+    context
+        .dependOnInheritedWidgetOfExactType<StratumThemeApplication>()
+        ?.highContrast,
+  );
+
+  static bool _highContrastOf(
+    BuildContext context,
+    StratumHighContrastMode? mode,
+  ) => switch (mode) {
+    StratumHighContrastMode.on => true,
+    StratumHighContrastMode.off => false,
+    StratumHighContrastMode.system ||
+    null => MediaQuery.maybeHighContrastOf(context) ?? false,
+  };
 
   /// A new application with every parameter of the nearest one around
   /// [child], its controller included; [child] unchanged when none is

@@ -322,7 +322,16 @@ planned Rich text editor.
   focus; leave them null and the field keeps its own, and a `controller` you drop leaves its text in the field.
   `placeholder` shows while the text is empty, as a noun phrase and
   never in place of the label. Text taller than the box scrolls inside it under the Stratum scrollbar, which shows
-  while the text scrolls, with the arrow cursor over the bar; the box never grows by itself. Enter inserts a line break and never submits a form.
+  while the text scrolls, with the arrow cursor over the bar; by default the box never grows by itself. Enter inserts a
+  line break and never submits a form.
+- **Growing with the text** — `minLines` or `maxLines` (each at least 1, `minLines` no more than `maxLines`) makes the
+  box grow with its text, from `minLines` lines (one when only `maxLines` is set) up to `maxLines` lines (no limit when
+  only `minLines` is set), then the text scrolls inside. Such a box draws no resize corner and takes `customHeight` as
+  its least height. Both null keep the fixed, resizable box.
+- **Read only** — `readOnly: true` keeps the field focusable with its text, takes no edit, shows no caret, and reads as
+  read only to a screen reader.
+- **Name with no visible label** — `semanticLabel` (not empty) is the name a screen reader reads for a field that shows
+  no `label`, such as "Reply to Jane Cooper"; a `label` that shows stays the name.
 - **Resizing** — the box starts 96 px tall, or at `customHeight` when that is taller, and the user drags the
   bottom-end corner to make it taller, never below 96 px and never past the room a bounded parent leaves. `isResizable: false` removes the corner, which a field in a
   list row wants so the row height stays put. The corner's hit box is 24 x 24 px around its 8 px glyph. No key resizes
@@ -341,7 +350,7 @@ planned Rich text editor.
 tried', errorText: messageError, onChanged: (text) => draft = text)`
 
 **Key props:** `controller`, `focusNode`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
-`successText`, `style`, `isResizable`, `disabled`, `customWidth`, and `customHeight`, each described above.
+`successText`, `semanticLabel`, `minLines`, `maxLines`, `readOnly`, `style`, `isResizable`, `disabled`, `customWidth`, and `customHeight`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), the status message (error, warning, or success), `isResizable`, and
 `disabled`.
@@ -356,7 +365,7 @@ field and shows the focus ring, and Tab again leaves it, so the field never trap
 resize: the text stays reachable by scrolling, and `isResizable: false` removes the corner drag. The corner glyph is
 hidden from a screen reader. Ring, fill, and status color changes jump under reduced motion, and the resize drag never
 animates. The placeholder keeps the theme's secondary text color, 3.98:1 on the light page, so the label carries the
-name.
+name; under high contrast it draws in the primary text color and reaches 4.5:1.
 
 **Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumScrollbar` in `control.md` scrolls the
 text.

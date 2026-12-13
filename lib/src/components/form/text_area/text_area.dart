@@ -1,22 +1,17 @@
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/rendering.dart'
     show BoxParentData, RenderBox, RenderShiftedBox;
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
-import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
-import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_area/text_area_editor.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -24,11 +19,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// a message.
 ///
 /// Text that overflows the box scrolls inside it under the Stratum scrollbar;
-/// the box never grows by itself. The user drags the bottom-end corner to make
-/// the box taller, never below 96 px, and a Developer can turn that off with
-/// [isResizable]. Enter inserts a line break and never submits a form. The box
-/// sits in a [StratumFieldFrame], which draws the [label], the focus ring, and
-/// one status message or the [helperText]. `customWidth` sets the width of the
+/// by default the box never grows by itself. The user drags the bottom-end
+/// corner to make the box taller, never below 96 px, and a Developer can turn
+/// that off with [isResizable]. A Developer who sets [minLines] or
+/// [maxLines] makes the box grow with its text instead, from [minLines] lines
+/// up to [maxLines] lines, and then the text scrolls inside; such a box draws
+/// no resize corner, and `customHeight` is the least height of the box. Enter
+/// inserts a line break and never submits a form. The box sits in a
+/// [StratumFieldFrame], which draws the [label], the focus ring, and one
+/// status message or the [helperText]. `customWidth` sets the width of the
 /// whole field and `customHeight` the starting height of the box; a changed
 /// `customHeight` replaces a height the user dragged.
 ///
@@ -47,10 +46,14 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - A screen reader reads a multiline text field with its [label], its text,
 ///   and whether it is enabled or focused; the helper text or status message
 ///   is its hint
+/// - A [semanticLabel] names the field for a screen reader when no [label]
+///   shows; a shown [label] stays the name
 /// - Tab reaches the field and shows the focus ring, and Tab again leaves it;
 ///   no key resizes the box, so the text stays reachable by scrolling
 /// - The resize corner's hit box is at least 24 x 24 px around its 8 px glyph,
 ///   and the glyph is hidden from a screen reader
+/// - A [readOnly] field keeps its focus and text, takes no edit, and reads as
+///   read only
 /// - A disabled field takes no focus and no pointer input
 /// - Ring, fill, and status color changes jump when motion is reduced; the
 ///   resize drag never animates
@@ -65,13 +68,26 @@ class StratumTextArea extends StratumStatefulWidget {
     this.errorText,
     this.warningText,
     this.successText,
+    this.semanticLabel,
+    this.minLines,
+    this.maxLines,
+    this.readOnly = false,
     this.isResizable = true,
     this.style = StratumFieldStyle.outline,
     super.customWidth,
     super.customHeight,
     super.disabled,
     this.onChanged,
-  });
+  }) : assert(minLines == null || minLines > 0, _lineCountMessage),
+       assert(maxLines == null || maxLines > 0, _lineCountMessage),
+       assert(
+         minLines == null || maxLines == null || minLines <= maxLines,
+         'StratumTextArea.minLines must not exceed maxLines.',
+       ),
+       assert(
+         semanticLabel != '',
+         'StratumTextArea.semanticLabel must not be empty; pass null for none.',
+       );
 
   /// The text the field holds; null makes the field keep its own.
   final TextEditingController? controller;
@@ -90,6 +106,11 @@ class StratumTextArea extends StratumStatefulWidget {
   /// none.
   final String? label;
 
+  /// The name a screen reader reads for the field when [label] is null, so a
+  /// field with no visible label still has a name; a [label] that shows stays
+  /// the name. Must not be empty.
+  final String? semanticLabel;
+
   /// The hint shown below the box until a status message replaces it.
   final String? helperText;
 
@@ -103,22 +124,39 @@ class StratumTextArea extends StratumStatefulWidget {
   /// The success message.
   final String? successText;
 
+  /// How many lines tall the box starts and stays at least; null with a
+  /// [maxLines] starts at one line. Setting it makes the box grow with its
+  /// text. Must be at least 1 and no more than [maxLines].
+  final int? minLines;
+
+  /// How many lines tall the box grows with its text before the text scrolls
+  /// inside; null with a [minLines] grows without limit. Setting it makes the
+  /// box grow with its text. Must be at least 1.
+  final int? maxLines;
+
+  /// Whether the text is fixed: the field keeps its focus and text, takes no
+  /// edit, shows no caret, and a screen reader reads it as read only.
+  final bool readOnly;
+
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
 
-  /// Whether the user can drag the bottom-end corner to make the box taller.
+  /// Whether the user can drag the bottom-end corner to make the box taller;
+  /// a box that grows with its text, through [minLines] or [maxLines], never
+  /// shows the corner.
   final bool isResizable;
 
   @override
   State<StratumTextArea> createState() => _StratumTextAreaState();
 }
 
-class _StratumTextAreaState extends State<StratumTextArea>
-    with TouchSelectionHandles<StratumTextArea> {
+const String _lineCountMessage =
+    'StratumTextArea.minLines and maxLines must each be null or at least 1.';
+
+class _StratumTextAreaState extends State<StratumTextArea> {
   static const StratumTextAreaMetrics _metrics =
       StratumTextAreaMetrics.standard;
 
-  final _scroll = ScrollController();
   TextEditingController? _ownController;
   FocusNode? _ownFocusNode;
   late double _height = _startHeight;
@@ -134,18 +172,10 @@ class _StratumTextAreaState extends State<StratumTextArea>
   TextEditingController get _controller =>
       widget.controller ?? (_ownController ??= TextEditingController());
 
-  @override
-  TextEditingController get selectionController => _controller;
-
-  @override
-  bool get isSelectionReadOnly => false;
-
-  @override
-  bool get isSelectionDisabled =>
-      widget.disabled || StratumDisabledScope.of(context);
-
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownFocusNode ??= FocusNode());
+
+  bool get _grows => widget.minLines != null || widget.maxLines != null;
 
   double get _startHeight =>
       math.max(widget.customHeight ?? _metrics.minHeight, _metrics.minHeight);
@@ -167,7 +197,6 @@ class _StratumTextAreaState extends State<StratumTextArea>
 
   @override
   void dispose() {
-    _scroll.dispose();
     _ownController?.dispose();
     _ownFocusNode?.dispose();
     super.dispose();
@@ -192,6 +221,22 @@ class _StratumTextAreaState extends State<StratumTextArea>
   }
 
   Widget _buildBox(BuildContext context, StratumFieldFrameState state) {
+    if (_grows) {
+      return ConstrainedBox(
+        constraints: BoxConstraints(minHeight: widget.customHeight ?? 0),
+        child: FieldCursorRegion(
+          child: ContainerLayout(
+            style: state.boxStyle,
+            child: LayoutBuilder(
+              builder: (context, constraints) => ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.minHeight),
+                child: _buildContent(context, double.infinity),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       height: _height,
       child: FieldCursorRegion(
@@ -207,94 +252,23 @@ class _StratumTextAreaState extends State<StratumTextArea>
   }
 
   Widget _buildContent(BuildContext context, double boxHeight) {
-    final theme = StratumTheme.of(context);
-    final textPadding = EdgeInsetsDirectional.symmetric(
-      horizontal: _metrics.horizontalPadding,
-      vertical: _metrics.verticalPadding,
-    );
     final viewportHeight = boxHeight - 2 * _metrics.verticalPadding;
-    return selectionGestures.buildGestureDetector(
-      behavior: HitTestBehavior.translucent,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.text,
-        child: StackLayout(
-          fit: StackFit.expand,
-          children: [
-            StratumScrollbar(
-              controller: _scroll,
-              customHeight: widget.isResizable
-                  ? math.max(1, viewportHeight - _metrics.cornerHitSize)
-                  : null,
-              child: Padding(
-                padding: textPadding,
-                child: _buildEditor(context, theme),
-              ),
-            ),
-            _buildPlaceholder(context, textPadding),
-            if (widget.isResizable) _buildCorner(theme),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEditor(BuildContext context, StratumTheme theme) {
-    final colors = theme.color;
-    return EditableText(
-      key: editableTextKey,
+    final hasCorner = widget.isResizable && !_grows;
+    return StratumTextAreaEditor(
       controller: _controller,
       focusNode: _focusNode,
-      scrollController: _scroll,
-      // EditableText draws the ambient scrollbar on a multiline field whatever
-      // an ancestor chose; the one Stratum bar above is the only one.
-      scrollBehavior: ScrollConfiguration.of(context)
-          .copyWith(scrollbars: false, overscroll: false),
-      style: StratumTextStyle.paragraph.s14.build(context),
-      cursorColor: colors.text.defaults.primary,
-      backgroundCursorColor: colors.text.defaults.tertiary,
-      selectionColor: colors.border.color.brand.withValues(alpha: 0.3),
-      selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
-      contextMenuBuilder: (context, editableTextState) =>
-          AdaptiveTextSelectionToolbar.editableText(
-            editableTextState: editableTextState,
-          ),
-      keyboardType: TextInputType.multiline,
-      textInputAction: TextInputAction.newline,
-      maxLines: null,
-      expands: true,
-      rendererIgnoresPointer: true,
-      showSelectionHandles: showsSelectionHandles,
-      onSelectionChanged: handleSelectionChanged,
+      placeholder: widget.placeholder,
+      semanticLabel: widget.label == null ? widget.semanticLabel : null,
+      textStyle: StratumTextStyle.paragraph.s14,
+      minLines: widget.minLines,
+      maxLines: _grows ? widget.maxLines : null,
+      expands: !_grows,
+      readOnly: widget.readOnly,
+      scrollbarHeight: hasCorner
+          ? math.max(1, viewportHeight - _metrics.cornerHitSize)
+          : null,
+      corner: hasCorner ? _buildCorner(StratumTheme.of(context)) : null,
       onChanged: widget.onChanged,
-    );
-  }
-
-  Widget _buildPlaceholder(
-    BuildContext context,
-    EdgeInsetsGeometry textPadding,
-  ) {
-    final placeholder = widget.placeholder;
-    if (placeholder == null) return const SizedBox.shrink();
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: _controller,
-      builder: (context, value, _) {
-        if (value.text.isNotEmpty) return const SizedBox.shrink();
-        return IgnorePointer(
-          child: Semantics(
-            hint: placeholder,
-            excludeSemantics: true,
-            child: Padding(
-              padding: textPadding,
-              child: Text(
-                placeholder,
-                style: StratumTextStyle.paragraph.s14.colorSecondary.build(
-                  context,
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 

@@ -14,11 +14,18 @@ abstract class StratumLinkTextStyle with _$StratumLinkTextStyle {
   const factory({
     /// The color of the text, the underline, and the icon in every state.
     Color? color,
+
+    /// The color of the underline in every state, drawn as given; null keeps
+    /// the underline of [color] at the theme's idle, hover, and press
+    /// strengths.
+    Color? underlineColor,
   }) = _StratumLinkTextStyle;
 
   const new _();
 
   /// This style with every field it leaves null taken from [base].
-  StratumLinkTextStyle over(StratumLinkTextStyle? base) =>
-      StratumLinkTextStyle(color: color ?? base?.color);
+  StratumLinkTextStyle over(StratumLinkTextStyle? base) => StratumLinkTextStyle(
+    color: color ?? base?.color,
+    underlineColor: underlineColor ?? base?.underlineColor,
+  );
 }

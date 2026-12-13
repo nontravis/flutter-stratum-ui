@@ -57,7 +57,7 @@ void accessibilityScenariosMatrix(List<Component> pages) {
       await tester.pump(noticeCloseTime);
 
       expect(error, isNull);
-      if (!loopsOnPurpose(page.fullPath)) {
+      if (!loopsOnPurpose(page.fullPath, accessibilityCase.scenario)) {
         expect(isBusy, isFalse, reason: 'a frame is still scheduled');
       }
     });

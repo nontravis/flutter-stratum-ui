@@ -81,6 +81,7 @@ const Set<String> _nonWidgetBases = <String>{
   'ChangeNotifier',
   'ValueNotifier',
   'FocusNode',
+  'ScrollController',
   'TransformationController',
   'Intent',
   'Action',
@@ -400,6 +401,14 @@ const Map<String, (String helper, String callback)> helperKnobs =
       'StratumVideo': ('removable', 'onRemove'),
       'StratumCombobox': ('clearable', 'onCleared'),
       'StratumStepper': ('removable', 'onRemovePressed'),
+      'StratumChatStatus': ('retryable', 'onRetryPressed'),
+      'StratumFileAttachment': ('pressable', 'onFilePressed'),
+      'StratumMediaAttachment': ('pressable', 'onMediaPressed'),
+      'StratumChatMessage': ('pressable', 'onFilePressed'),
+      'StratumChatMessageInput': ('removable', 'onUploadRemoved'),
+      'StratumChatView': ('pressable', 'onFilePressed'),
+      'StratumComment': ('editable', 'onEditSubmitted'),
+      'StratumCommentsBlock': ('loadable', 'onLoadMore'),
       'StratumRating': ('selectable', 'onChanged'),
       'StratumEmojiRating': ('selectable', 'onChanged'),
     };
@@ -479,6 +488,9 @@ const Map<String, String> cannotOffer = <String, String>{
   'StratumTextArea.focusNode': 'a focus node object the story owns',
   'StratumTextInput.controller': 'a controller object the story owns',
   'StratumTextInput.focusNode': 'a focus node object the story owns',
+  'StratumCommentForm.controller': 'a controller object the story owns',
+  'StratumChatMessageInput.controller': 'a controller object the story owns',
+  'StratumChatMessageInput.focusNode': 'a focus node object the story owns',
 };
 
 /// One problem per page whose component is no class of [index], naming its

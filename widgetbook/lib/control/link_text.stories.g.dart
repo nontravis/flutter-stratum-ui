@@ -88,6 +88,7 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
     required Arg<RequiredPreset<String>> text,
     Arg<bool>? isExternal,
     required Arg<Preset<String>> externalLabel,
+    required Arg<Preset<String>> semanticLabel,
     Arg<bool>? underlined,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -100,6 +101,7 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
   }) : this.textArg = $initArg('text', text, null)!,
        this.isExternalArg = $initArg('isExternal', isExternal, BoolArg(false))!,
        this.externalLabelArg = $initArg('externalLabel', externalLabel, null)!,
+       this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.underlinedArg = $initArg('underlined', underlined, BoolArg(true))!,
        this.sizeArg = $initArg(
          'size',
@@ -129,6 +131,7 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
     required RequiredPreset<String> text,
     bool isExternal = false,
     required Preset<String> externalLabel,
+    required Preset<String> semanticLabel,
     bool underlined = true,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -147,6 +150,11 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
        this.externalLabelArg = $initArg(
          'externalLabel',
          Arg.fixed(externalLabel),
+         null,
+       )!,
+       this.semanticLabelArg = $initArg(
+         'semanticLabel',
+         Arg.fixed(semanticLabel),
          null,
        )!,
        this.underlinedArg = $initArg(
@@ -189,6 +197,8 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
 
   final Arg<Preset<String>> externalLabelArg;
 
+  final Arg<Preset<String>> semanticLabelArg;
+
   final Arg<bool> underlinedArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -213,6 +223,8 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
 
   Preset<String> get externalLabel => externalLabelArg.value;
 
+  Preset<String> get semanticLabel => semanticLabelArg.value;
+
   bool get underlined => underlinedArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -236,6 +248,7 @@ class LinkTextKnobsArgs extends StoryArgs<StratumLinkText> {
     textArg,
     isExternalArg,
     externalLabelArg,
+    semanticLabelArg,
     underlinedArg,
     sizeArg,
     customWidthArg,

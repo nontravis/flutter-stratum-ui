@@ -17,6 +17,10 @@ class TextAreaKnobs {
     required this.errorText,
     required this.warningText,
     required this.successText,
+    this.semanticLabel,
+    this.minLines,
+    this.maxLines,
+    this.readOnly = false,
     this.isResizable = true,
     this.style = StratumFieldStyle.outline,
     required this.customWidth,
@@ -30,6 +34,10 @@ class TextAreaKnobs {
   final Preset<String> errorText;
   final Preset<String> warningText;
   final Preset<String> successText;
+  final String? semanticLabel;
+  final int? minLines;
+  final int? maxLines;
+  final bool readOnly;
   final bool isResizable;
   final StratumFieldStyle style;
   final Preset<double> customWidth;

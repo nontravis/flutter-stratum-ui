@@ -56,6 +56,7 @@ class StratumLinkText extends StratumStatelessWidget {
     required this.text,
     this.isExternal = false,
     this.externalLabel,
+    this.semanticLabel,
     this.underlined = true,
     super.size,
     super.customWidth,
@@ -75,6 +76,11 @@ class StratumLinkText extends StratumStatelessWidget {
          externalLabel != '',
          'StratumLinkText.externalLabel must not be empty; pass null for the '
          'built-in label.',
+       ),
+       assert(
+         semanticLabel != '',
+         'StratumLinkText.semanticLabel must not be empty; pass null to read '
+         'the text.',
        );
 
   /// The words of the link. Must not be empty: a debug build asserts.
@@ -91,6 +97,12 @@ class StratumLinkText extends StratumStatelessWidget {
   /// stands for the built-in label. Never shows on screen. Must not be
   /// empty: a debug build asserts.
   final String? externalLabel;
+
+  /// What a screen reader reads in place of [text]; null reads [text]. The
+  /// link keeps its role, focus, and tap, and an external link still adds
+  /// its external label. Never shows on screen. Must not be empty: a debug
+  /// build asserts.
+  final String? semanticLabel;
 
   /// Whether the words carry an underline in every state.
   final bool underlined;
@@ -145,6 +157,7 @@ class StratumLinkText extends StratumStatelessWidget {
         onPressed: onPressed,
         isExternal: isExternal,
         externalLabel: externalLabel,
+        semanticLabel: semanticLabel,
         underlined: underlined,
         width: width == null || !isExternal
             ? width

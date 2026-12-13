@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/theme_transitions.dart';
@@ -55,8 +56,43 @@ StratumAnimationConfig _config({
     'standard': standard,
     'enter': const StratumNamedCurve('easeOut'),
     'exit': const StratumNamedCurve('easeIn'),
+    ..._chatCurves,
   },
 );
+
+/// The package default's four chat curves.
+const _chatCurves = <String, StratumCurve>{
+  'chat': StratumCubicCurve(0.199, 0.011, 0.279, 0.910),
+  'emphasizedOut': StratumNamedCurve('easeOutQuint'),
+  'overshoot': StratumCubicCurve(0.34, 1.56, 0.64, 1),
+  'change': StratumNamedCurve('ease'),
+};
+
+/// The control points of [curve], which Flutter's `Cubic` compares by
+/// identity.
+(double, double, double, double) _points(Curve curve) {
+  final cubic = curve as Cubic;
+  return (cubic.a, cubic.b, cubic.c, cubic.d);
+}
+
+/// The mass, stiffness, and damping of [spring].
+(double, double, double) _physics(SpringDescription spring) =>
+    (spring.mass, spring.stiffness, spring.damping);
+
+/// What the default damping ratio [ratio] gives for [mass] and [stiffness].
+double _damping(double ratio, double mass, double stiffness) =>
+    ratio * 2 * math.sqrt(mass * stiffness);
+
+/// The package default's four chat curves and two swipe springs, read from
+/// [animation].
+void _expectChatMotion(StratumAnimation animation) {
+  expect(_points(animation.chat), (0.199, 0.011, 0.279, 0.910));
+  expect(animation.emphasizedOut, Curves.easeOutQuint);
+  expect(_points(animation.overshoot), (0.34, 1.56, 0.64, 1.0));
+  expect(animation.change, Curves.ease);
+  expect(_physics(animation.swipeSnap), (1, 1500, _damping(1, 1, 1500)));
+  expect(_physics(animation.swipeFill), (1, 400, _damping(0.5, 1, 400)));
+}
 
 void main() {
   group('StratumAnimation.fromConfig', () {
@@ -219,6 +255,120 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('StratumAnimation chat motion', () {
+    test('fromConfig carries the four chat curves and the two swipe '
+        'springs', () {
+      _expectChatMotion(StratumAnimation.fromConfig(_config()));
+    });
+
+    test('fromConfig takes the springs the config names', () {
+      final animation = StratumAnimation.fromConfig(
+        _config().copyWith(
+          springs: const {
+            'swipeSnap': StratumSpringConfig(
+              stiffness: 900,
+              dampingRatio: 0.8,
+              mass: 2,
+            ),
+            'swipeFill': StratumSpringConfig(
+              stiffness: 200,
+              dampingRatio: 0.3,
+              mass: 0.5,
+            ),
+          },
+        ),
+      );
+
+      expect(_physics(animation.swipeSnap), (2, 900, _damping(0.8, 2, 900)));
+      expect(_physics(animation.swipeFill), (
+        0.5,
+        200,
+        _damping(0.3, 0.5, 200),
+      ));
+    });
+
+    for (final role in _chatCurves.keys) {
+      test('a config without the $role curve throws an ArgumentError', () {
+        final curves = {..._config().curves}..remove(role);
+
+        expect(
+          () => StratumAnimation.fromConfig(_config().copyWith(curves: curves)),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    for (final name in const ['swipeSnap', 'swipeFill']) {
+      test('a config without the $name spring throws an ArgumentError', () {
+        final springs = {..._config().springs}..remove(name);
+
+        expect(
+          () =>
+              StratumAnimation.fromConfig(_config().copyWith(springs: springs)),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    test('packageDefault carries the four chat curves and the two swipe '
+        'springs', () {
+      _expectChatMotion(StratumAnimation.packageDefault);
+    });
+
+    test('the default theme file gives the same chat motion as '
+        'packageDefault', () {
+      _expectChatMotion(
+        StratumAnimation.fromConfig(_defaultConfig().animation),
+      );
+    });
+
+    test('a hand-built animation takes the default chat motion', () {
+      const style = AnimationStyle(duration: Duration(milliseconds: 100));
+      const levels = StratumMotionLevels(
+        micro: style,
+        veryFast: style,
+        fast: style,
+        normal: style,
+        slow: style,
+        verySlow: style,
+        macro: style,
+      );
+      const animation = StratumAnimation(
+        micro: style,
+        veryFast: style,
+        fast: style,
+        normal: style,
+        slow: style,
+        verySlow: style,
+        macro: style,
+        appear: levels,
+        defaultLevel: StratumMotionLevel.fast,
+      );
+
+      _expectChatMotion(animation);
+    });
+
+    test('two animations that differ only in a swipe spring are not '
+        'equal', () {
+      final base = StratumAnimation.fromConfig(_config());
+      final other = StratumAnimation.fromConfig(
+        _config().copyWith(
+          springs: {
+            ..._config().springs,
+            'swipeFill': const StratumSpringConfig(
+              stiffness: 401,
+              dampingRatio: 0.5,
+              mass: 1,
+            ),
+          },
+        ),
+      );
+
+      expect(other, isNot(base));
+      expect(StratumAnimation.fromConfig(_config()), base);
     });
   });
 

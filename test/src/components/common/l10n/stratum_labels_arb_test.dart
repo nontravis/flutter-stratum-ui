@@ -30,6 +30,11 @@ const _placeholders = <String, Object>{
   'index': 2,
   'target': 'guests',
   'name': 'Apple',
+  'names': 'Apple and Pear',
+  'sender': 'Jane',
+  'text': 'Hello',
+  'author': 'Jane Cooper',
+  'thread': 'Support team',
 };
 
 /// Each built-in string kind's ARB key and the generated getter that
@@ -220,6 +225,80 @@ final _getters = <String, String Function(StratumLabels)>{
   'ratingFaceSmilingLabel': (labels) => labels.ratingFaceSmilingLabel,
   'ratingFaceGrinningLabel': (labels) => labels.ratingFaceGrinningLabel,
   'ratingNotRatedLabel': (labels) => labels.ratingNotRatedLabel,
+  'yesterdayLabel': (labels) => labels.yesterdayLabel,
+  'relativeMinutesAgo': (labels) =>
+      labels.relativeMinutesAgo(_placeholders['count']! as int),
+  'relativeHoursAgo': (labels) =>
+      labels.relativeHoursAgo(_placeholders['count']! as int),
+  'editedLabel': (labels) => labels.editedLabel,
+  'messageDeletedLabel': (labels) => labels.messageDeletedLabel,
+  'sendFailedAnnouncement': (labels) => labels.sendFailedAnnouncement,
+  'newMessagesLabel': (labels) =>
+      labels.newMessagesLabel(_placeholders['count']! as int),
+  'incomingMessageLabel': (labels) => labels.incomingMessageLabel(
+    _placeholders['sender']! as String,
+    _placeholders['text']! as String,
+  ),
+  'commentCountLabel': (labels) =>
+      labels.commentCountLabel(_placeholders['count']! as int),
+  'noCommentsLabel': (labels) => labels.noCommentsLabel,
+  'commentPostedAnnouncement': (labels) => labels.commentPostedAnnouncement,
+  'showMoreRepliesLabel': (labels) =>
+      labels.showMoreRepliesLabel(_placeholders['count']! as int),
+  'loadMoreCommentsLabel': (labels) => labels.loadMoreCommentsLabel,
+  'replyToLabel': (labels) =>
+      labels.replyToLabel(_placeholders['author']! as String),
+  'likeCommentLabel': (labels) => labels.likeCommentLabel(
+    _placeholders['author']! as String,
+    _placeholders['count']! as int,
+  ),
+  'dislikeCommentLabel': (labels) => labels.dislikeCommentLabel(
+    _placeholders['author']! as String,
+    _placeholders['count']! as int,
+  ),
+  'highlightedLabel': (labels) => labels.highlightedLabel,
+  'emptyChatLabel': (labels) => labels.emptyChatLabel,
+  'postErrorText': (labels) => labels.postErrorText,
+  'jumpToLatestLabel': (labels) => labels.jumpToLatestLabel,
+  'typingLabel': (labels) =>
+      labels.typingLabel(_placeholders['name']! as String),
+  'typingManyLabel': (labels) =>
+      labels.typingManyLabel(_placeholders['names']! as String),
+  'messageOptionsLabel': (labels) => labels.messageOptionsLabel,
+  'originalMessageLabel': (labels) => labels.originalMessageLabel,
+  'sendingStatus': (labels) => labels.sendingStatus,
+  'sentStatus': (labels) => labels.sentStatus,
+  'readStatus': (labels) => labels.readStatus,
+  'discardLabel': (labels) => labels.discardLabel,
+  'replyLabel': (labels) => labels.replyLabel,
+  'stopLabel': (labels) => labels.stopLabel,
+  'copyLabel': (labels) => labels.copyLabel,
+  'regenerateLabel': (labels) => labels.regenerateLabel,
+  'alertNoteLabel': (labels) => labels.alertNoteLabel,
+  'alertTipLabel': (labels) => labels.alertTipLabel,
+  'alertImportantLabel': (labels) => labels.alertImportantLabel,
+  'alertWarningLabel': (labels) => labels.alertWarningLabel,
+  'alertCautionLabel': (labels) => labels.alertCautionLabel,
+  'editLabel': (labels) => labels.editLabel,
+  'deleteLabel': (labels) => labels.deleteLabel,
+  'saveLabel': (labels) => labels.saveLabel,
+  'cancelLabel': (labels) => labels.cancelLabel,
+  'chatLoadErrorText': (labels) => labels.chatLoadErrorText,
+  'sendLabel': (labels) => labels.sendLabel,
+  'attachFileLabel': (labels) => labels.attachFileLabel,
+  'takePhotoLabel': (labels) => labels.takePhotoLabel,
+  'addMediaLabel': (labels) => labels.addMediaLabel,
+  'addEmojiLabel': (labels) => labels.addEmojiLabel,
+  'messageFieldLabel': (labels) =>
+      labels.messageFieldLabel(_placeholders['thread']! as String),
+  'messagePlaceholder': (labels) => labels.messagePlaceholder,
+  'commentPlaceholder': (labels) => labels.commentPlaceholder,
+  'replyPlaceholder': (labels) => labels.replyPlaceholder,
+  'commentLabel': (labels) => labels.commentLabel,
+  'moreImagesLabel': (labels) =>
+      labels.moreImagesLabel(_placeholders['count']! as int),
+  'moreFilesLabel': (labels) =>
+      labels.moreFilesLabel(_placeholders['count']! as int),
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -268,10 +347,201 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 121 built-in string kinds', () {
+  test('the table holds exactly the 175 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(121));
+    expect(_getters, hasLength(175));
   });
+
+  test('the chat status words read in English and Thai', () {
+    final en = lookupStratumLabels(const Locale('en'));
+    final th = lookupStratumLabels(const Locale('th'));
+    expect(
+      [en.sendingStatus, en.sentStatus, en.readStatus],
+      ['Sending', 'Sent', 'Read'],
+    );
+    expect(
+      [th.sendingStatus, th.sentStatus, th.readStatus],
+      ['กำลังส่ง', 'ส่งแล้ว', 'อ่านแล้ว'],
+    );
+    expect(en.yesterdayLabel, 'Yesterday');
+    expect(th.yesterdayLabel, 'เมื่อวาน');
+    expect(en.editedLabel, 'Edited');
+    expect(th.editedLabel, 'แก้ไขแล้ว');
+    expect(en.messageDeletedLabel, 'Message deleted');
+    expect(th.messageDeletedLabel, 'ข้อความถูกลบแล้ว');
+    expect(en.sendFailedAnnouncement, 'Message not sent. Retry');
+    expect(th.sendFailedAnnouncement, 'ส่งข้อความไม่สำเร็จ ลองอีกครั้ง');
+    expect(en.emptyChatLabel, 'No messages yet');
+    expect(th.emptyChatLabel, 'ยังไม่มีข้อความ');
+    expect(en.jumpToLatestLabel, 'Jump to latest');
+    expect(th.jumpToLatestLabel, 'ไปที่ข้อความล่าสุด');
+    expect(en.chatLoadErrorText, "Couldn't load the messages.");
+    expect(th.chatLoadErrorText, 'โหลดข้อความไม่สำเร็จ');
+  });
+
+  test('the comment words and reaction labels read in English and Thai', () {
+    final en = lookupStratumLabels(const Locale('en'));
+    final th = lookupStratumLabels(const Locale('th'));
+    expect(en.noCommentsLabel, 'No comments yet');
+    expect(th.noCommentsLabel, 'ยังไม่มีความคิดเห็น');
+    expect(en.commentPostedAnnouncement, 'Comment posted');
+    expect(th.commentPostedAnnouncement, 'โพสต์ความคิดเห็นแล้ว');
+    expect(en.loadMoreCommentsLabel, 'Load more comments');
+    expect(th.loadMoreCommentsLabel, 'โหลดความคิดเห็นเพิ่มเติม');
+    expect(en.highlightedLabel, 'Highlighted');
+    expect(th.highlightedLabel, 'ไฮไลต์');
+    expect(en.postErrorText, "Couldn't post your comment.");
+    expect(th.postErrorText, 'โพสต์ความคิดเห็นไม่สำเร็จ');
+    expect(en.replyToLabel('Jane Cooper'), 'Reply to Jane Cooper');
+    expect(th.replyToLabel('Jane Cooper'), 'ตอบกลับ Jane Cooper');
+    expect(
+      en.likeCommentLabel('Jane Cooper', 324),
+      "Like Jane Cooper's comment, 324 likes",
+    );
+    expect(
+      en.likeCommentLabel('Jane Cooper', 1),
+      "Like Jane Cooper's comment, 1 like",
+    );
+    expect(
+      th.likeCommentLabel('Jane Cooper', 324),
+      'ถูกใจความคิดเห็นของ Jane Cooper, 324 ถูกใจ',
+    );
+    expect(
+      en.dislikeCommentLabel('Jane Cooper', 12),
+      "Dislike Jane Cooper's comment, 12 dislikes",
+    );
+    expect(
+      en.dislikeCommentLabel('Jane Cooper', 1),
+      "Dislike Jane Cooper's comment, 1 dislike",
+    );
+    expect(
+      th.dislikeCommentLabel('Jane Cooper', 12),
+      'ไม่ถูกใจความคิดเห็นของ Jane Cooper, 12 ไม่ถูกใจ',
+    );
+  });
+
+  test('the composer labels read in English and Thai', () {
+    final en = lookupStratumLabels(const Locale('en'));
+    final th = lookupStratumLabels(const Locale('th'));
+    expect(
+      [
+        en.discardLabel,
+        en.replyLabel,
+        en.stopLabel,
+        en.copyLabel,
+        en.regenerateLabel,
+        en.editLabel,
+        en.deleteLabel,
+        en.saveLabel,
+        en.cancelLabel,
+        en.sendLabel,
+        en.attachFileLabel,
+        en.takePhotoLabel,
+        en.addMediaLabel,
+        en.addEmojiLabel,
+        en.commentLabel,
+      ],
+      [
+        'Discard',
+        'Reply',
+        'Stop',
+        'Copy',
+        'Regenerate',
+        'Edit',
+        'Delete',
+        'Save',
+        'Cancel',
+        'Send',
+        'Attach file',
+        'Take photo',
+        'Add media',
+        'Add emoji',
+        'Comment',
+      ],
+    );
+    expect(
+      [
+        th.discardLabel,
+        th.replyLabel,
+        th.stopLabel,
+        th.copyLabel,
+        th.regenerateLabel,
+        th.editLabel,
+        th.deleteLabel,
+        th.saveLabel,
+        th.cancelLabel,
+        th.sendLabel,
+        th.attachFileLabel,
+        th.takePhotoLabel,
+        th.addMediaLabel,
+        th.addEmojiLabel,
+        th.commentLabel,
+      ],
+      [
+        'ทิ้ง',
+        'ตอบกลับ',
+        'หยุด',
+        'คัดลอก',
+        'สร้างใหม่',
+        'แก้ไข',
+        'ลบ',
+        'บันทึก',
+        'ยกเลิก',
+        'ส่ง',
+        'แนบไฟล์',
+        'ถ่ายรูป',
+        'เพิ่มสื่อ',
+        'เพิ่มอีโมจิ',
+        'แสดงความคิดเห็น',
+      ],
+    );
+    expect(en.messageFieldLabel('Support team'), 'Message Support team');
+    expect(th.messageFieldLabel('Support team'), 'ส่งข้อความถึง Support team');
+    expect(en.messagePlaceholder, 'Send a message…');
+    expect(th.messagePlaceholder, 'ส่งข้อความ…');
+    expect(en.commentPlaceholder, 'Write a comment…');
+    expect(th.commentPlaceholder, 'เขียนความคิดเห็น…');
+    expect(en.replyPlaceholder, 'Write a reply…');
+    expect(th.replyPlaceholder, 'เขียนคำตอบกลับ…');
+  });
+
+  test('the chat and comment phrases read one and many in English', () {
+    final en = lookupStratumLabels(const Locale('en'));
+    expect(en.newMessagesLabel(1), '1 new message');
+    expect(en.newMessagesLabel(3), '3 new messages');
+    expect(en.commentCountLabel(1), '1 comment');
+    expect(en.commentCountLabel(5), '5 comments');
+    expect(en.showMoreRepliesLabel(1), 'Show 1 more reply');
+    expect(en.showMoreRepliesLabel(3), 'Show 3 more replies');
+    expect(en.moreImagesLabel(1), '1 more image');
+    expect(en.moreImagesLabel(2), '2 more images');
+    expect(en.moreFilesLabel(1), '1 more file');
+    expect(en.moreFilesLabel(3), '3 more files');
+    expect(en.relativeMinutesAgo(5), '5 min ago');
+    expect(en.relativeHoursAgo(2), '2 hr ago');
+    expect(en.typingLabel('Jane'), 'Jane is typing');
+    expect(en.typingManyLabel('Jane, Sam'), 'Jane, Sam are typing');
+    expect(en.incomingMessageLabel('Jane', 'Hello'), 'Jane: Hello');
+  });
+
+  test(
+    'the chat and comment phrases read the same form for any count in Thai',
+    () {
+      final th = lookupStratumLabels(const Locale('th'));
+      expect(th.newMessagesLabel(1), 'ข้อความใหม่ 1 ข้อความ');
+      expect(th.newMessagesLabel(3), 'ข้อความใหม่ 3 ข้อความ');
+      expect(th.commentCountLabel(1), '1 ความคิดเห็น');
+      expect(th.commentCountLabel(5), '5 ความคิดเห็น');
+      expect(th.showMoreRepliesLabel(3), 'ดูการตอบกลับอีก 3 รายการ');
+      expect(th.moreImagesLabel(2), 'รูปภาพอีก 2 รูป');
+      expect(th.moreFilesLabel(3), 'ไฟล์อีก 3 ไฟล์');
+      expect(th.relativeMinutesAgo(5), '5 นาทีที่แล้ว');
+      expect(th.relativeHoursAgo(2), '2 ชั่วโมงที่แล้ว');
+      expect(th.typingLabel('Jane'), 'Jane กำลังพิมพ์');
+      expect(th.typingManyLabel('Jane, Sam'), 'Jane, Sam กำลังพิมพ์');
+      expect(th.incomingMessageLabel('Jane', 'Hello'), 'Jane: Hello');
+    },
+  );
 
   test('the theme toggle label and three mode names stand in both tables', () {
     for (final key in [

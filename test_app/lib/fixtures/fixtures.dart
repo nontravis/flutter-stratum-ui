@@ -15,6 +15,8 @@ import 'common/select_background.dart';
 import 'common/splash_screen.dart';
 import 'common/split_layout.dart';
 import 'common/web_view.dart';
+import 'control/chat_message_input.dart';
+import 'control/comment.dart';
 import 'control/toggle.dart';
 import 'disclosure/accordion.dart';
 import 'display/avatar.dart';
@@ -111,6 +113,10 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const SplitLayoutFixture(),
   ),
   'common/web_view': FixtureEntry(builder: (context) => const WebViewFixture()),
+  'control/chat_message_input': FixtureEntry(
+    builder: (context) => const ChatMessageInputFixture(),
+  ),
+  'control/comment': FixtureEntry(builder: (context) => const CommentFixture()),
   'control/toggle': FixtureEntry(builder: (context) => const ToggleFixture()),
   'disclosure/accordion': FixtureEntry(
     builder: (context) => const AccordionFixture(),

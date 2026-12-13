@@ -36,9 +36,14 @@ void main() {
     final package = File('../pubspec.yaml').readAsStringSync();
     expect(package, isNot(contains('stratum_ui_widgetbook')));
     expect(_dependencyNames(package).where(_isWidgetbook), isEmpty);
+    // gpt_markdown is the chat message renderer, a settled dependency.
     expect(
-      _dependencyNames(package)
-          .where((name) => name.contains('markdown') && name != 'markdown'),
+      _dependencyNames(package).where(
+        (name) =>
+            name.contains('markdown') &&
+            name != 'markdown' &&
+            name != 'gpt_markdown',
+      ),
       isEmpty,
     );
     expect(_dependencyNames(package), isNot(contains('syntax_highlight')));

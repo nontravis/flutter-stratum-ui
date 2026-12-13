@@ -33,6 +33,12 @@ const schemaLineV26 = r'$schema: stratum-theme/v2.6.0';
 /// A layer file like [layer], with the `v2.6` `$schema` line.
 String layerV26(String body) => '$schemaLineV26\n$body';
 
+/// The `$schema` line of a file that takes the `v2.7` keys.
+const schemaLineV27 = r'$schema: stratum-theme/v2.7.0';
+
+/// A layer file like [layer], with the `v2.7` `$schema` line.
+String layerV27(String body) => '$schemaLineV27\n$body';
+
 /// The small package default most config tests parse over. Line 2 is
 /// `name: base`.
 const baseYaml = r'''
@@ -127,6 +133,13 @@ animation:
     standard: easeInOutSine
     enter: easeOut
     exit: easeIn
+    chat: "cubic(0.199, 0.011, 0.279, 0.910)"
+    emphasizedOut: easeOutQuint
+    overshoot: "cubic(0.34, 1.56, 0.64, 1)"
+    change: ease
+  spring:
+    swipeSnap: { stiffness: 1500, dampingRatio: 1, mass: 1 }
+    swipeFill: { stiffness: 400, dampingRatio: 0.5, mass: 1 }
   presence: sizeAndFade
   swap: crossFade
 opacity:

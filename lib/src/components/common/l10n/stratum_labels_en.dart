@@ -486,4 +486,236 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get ratingNotRatedLabel => 'Not rated';
+
+  @override
+  String get yesterdayLabel => 'Yesterday';
+
+  @override
+  String relativeMinutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String relativeHoursAgo(int count) {
+    return '$count hr ago';
+  }
+
+  @override
+  String get editedLabel => 'Edited';
+
+  @override
+  String get messageDeletedLabel => 'Message deleted';
+
+  @override
+  String get sendFailedAnnouncement => 'Message not sent. Retry';
+
+  @override
+  String newMessagesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new messages',
+      one: '1 new message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String incomingMessageLabel(String sender, String text) {
+    return '$sender: $text';
+  }
+
+  @override
+  String commentCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comments',
+      one: '1 comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noCommentsLabel => 'No comments yet';
+
+  @override
+  String get commentPostedAnnouncement => 'Comment posted';
+
+  @override
+  String showMoreRepliesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more replies',
+      one: '1 more reply',
+    );
+    return 'Show $_temp0';
+  }
+
+  @override
+  String get loadMoreCommentsLabel => 'Load more comments';
+
+  @override
+  String replyToLabel(String author) {
+    return 'Reply to $author';
+  }
+
+  @override
+  String likeCommentLabel(String author, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count likes',
+      one: '1 like',
+    );
+    return 'Like $author\'s comment, $_temp0';
+  }
+
+  @override
+  String dislikeCommentLabel(String author, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dislikes',
+      one: '1 dislike',
+    );
+    return 'Dislike $author\'s comment, $_temp0';
+  }
+
+  @override
+  String get highlightedLabel => 'Highlighted';
+
+  @override
+  String get emptyChatLabel => 'No messages yet';
+
+  @override
+  String get postErrorText => 'Couldn\'t post your comment.';
+
+  @override
+  String get jumpToLatestLabel => 'Jump to latest';
+
+  @override
+  String typingLabel(String name) {
+    return '$name is typing';
+  }
+
+  @override
+  String typingManyLabel(String names) {
+    return '$names are typing';
+  }
+
+  @override
+  String get messageOptionsLabel => 'Message options';
+
+  @override
+  String get originalMessageLabel => 'Original message';
+
+  @override
+  String get sendingStatus => 'Sending';
+
+  @override
+  String get sentStatus => 'Sent';
+
+  @override
+  String get readStatus => 'Read';
+
+  @override
+  String get discardLabel => 'Discard';
+
+  @override
+  String get replyLabel => 'Reply';
+
+  @override
+  String get stopLabel => 'Stop';
+
+  @override
+  String get copyLabel => 'Copy';
+
+  @override
+  String get regenerateLabel => 'Regenerate';
+
+  @override
+  String get alertNoteLabel => 'Note';
+
+  @override
+  String get alertTipLabel => 'Tip';
+
+  @override
+  String get alertImportantLabel => 'Important';
+
+  @override
+  String get alertWarningLabel => 'Warning';
+
+  @override
+  String get alertCautionLabel => 'Caution';
+
+  @override
+  String get editLabel => 'Edit';
+
+  @override
+  String get deleteLabel => 'Delete';
+
+  @override
+  String get saveLabel => 'Save';
+
+  @override
+  String get cancelLabel => 'Cancel';
+
+  @override
+  String get chatLoadErrorText => 'Couldn\'t load the messages.';
+
+  @override
+  String get sendLabel => 'Send';
+
+  @override
+  String get attachFileLabel => 'Attach file';
+
+  @override
+  String get takePhotoLabel => 'Take photo';
+
+  @override
+  String get addMediaLabel => 'Add media';
+
+  @override
+  String get addEmojiLabel => 'Add emoji';
+
+  @override
+  String messageFieldLabel(String thread) {
+    return 'Message $thread';
+  }
+
+  @override
+  String get messagePlaceholder => 'Send a message…';
+
+  @override
+  String get commentPlaceholder => 'Write a comment…';
+
+  @override
+  String get replyPlaceholder => 'Write a reply…';
+
+  @override
+  String get commentLabel => 'Comment';
+
+  @override
+  String moreImagesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more images',
+      one: '1 more image',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moreFilesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more files',
+      one: '1 more file',
+    );
+    return '$_temp0';
+  }
 }

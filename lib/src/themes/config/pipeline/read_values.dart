@@ -25,6 +25,21 @@ import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart'
 /// or leave a ticker repainting with no visible motion.
 const double _maxDurationMilliseconds = 60000;
 
+/// The range of a spring's stiffness, a theme file's `animation.spring`
+/// value: 50 is Android's very-low and 10,000 its high stiffness. Outside it
+/// a spring settles too slowly or overflows `SpringDescription`'s damping.
+const num _minStiffness = 50;
+const num _maxStiffness = 10000;
+
+/// The range of a spring's mass.
+const num _minMass = 0.1;
+const num _maxMass = 10;
+
+/// The range of a spring's damping ratio: under 0.2 it rings for tens of
+/// seconds, over 2 its slow root crawls.
+const num _minDampingRatio = 0.2;
+const num _maxDampingRatio = 2;
+
 /// The shortest non-zero duration of a component's looping motion, in
 /// milliseconds: a faster sweep or cycle flickers instead of moving.
 const double _minLoopMilliseconds = 300;
@@ -657,6 +672,9 @@ final class _Read {
     final curve = node == null
         ? null
         : _reader.map(node['curve'], 'animation.curve');
+    final spring = node == null
+        ? null
+        : _reader.map(node['spring'], 'animation.spring');
     final transition = node == null
         ? null
         : _reader.map(node['transition'], 'animation.transition');
@@ -666,12 +684,16 @@ final class _Read {
               const <String>[])
         if (key != 'default' && key != 'transition') key,
     ];
+    final durations = _durations(duration, levels);
     return StratumAnimationConfig(
-      durations: frozenMap(_durations(duration, levels)),
+      durations: frozenMap(durations),
       defaultLevel: _defaultLevel(duration, levels),
       transitionLevel: _transitionLevel(duration, levels),
-      reverseRatio: node == null ? 0 : _reverseRatio(node['reverseDuration']),
+      reverseRatio: node == null
+          ? 0
+          : _reverseRatio(node['reverseDuration'], durations),
       curves: frozenMap(_curves(curve)),
+      springs: frozenMap(_springs(spring)),
       transitions: frozenMap(_transitions(transition)),
       presence: _contentTransition(
         node,
@@ -757,15 +779,35 @@ final class _Read {
     return _defaultTransitionLevel;
   }
 
-  double _reverseRatio(Object? value) {
+  /// `animation.reverseDuration` as a ratio: a finite percent of 0% or more
+  /// that keeps the longest of [durations] within [_maxDurationMilliseconds]
+  /// when reversed; reported as `expected_duration` otherwise.
+  double _reverseRatio(Object? value, Map<String, Duration> durations) {
     final match = value is String ? _percent.firstMatch(value) : null;
-    if (match != null) return double.parse(match[1]!) / 100;
-    _reader.report(
-      StratumThemeErrorCode.expectedDuration,
-      'animation.reverseDuration',
-      'expected "N%" of 0% or more, got ${ThemeReader.show(value)}',
+    final ratio = match == null ? null : double.parse(match[1]!) / 100;
+    if (ratio == null || !ratio.isFinite) {
+      _reader.report(
+        StratumThemeErrorCode.expectedDuration,
+        'animation.reverseDuration',
+        'expected "N%" of 0% or more, got ${ThemeReader.show(value)}',
+      );
+      return 0;
+    }
+    final longest = durations.values.fold<Duration>(
+      Duration.zero,
+      (longest, duration) => duration > longest ? duration : longest,
     );
-    return 0;
+    if (longest.inMicroseconds / 1000 * ratio > _maxDurationMilliseconds) {
+      _reader.report(
+        StratumThemeErrorCode.expectedDuration,
+        'animation.reverseDuration',
+        'expected "N%" that keeps every level within '
+            '$_maxDurationMilliseconds ms reversed, got '
+            '${ThemeReader.show(value)}',
+      );
+      return 0;
+    }
+    return ratio;
   }
 
   Map<String, StratumCurve> _curves(Map<String, Object?>? node) {
@@ -782,11 +824,77 @@ final class _Read {
         StratumThemeErrorCode.expectedCurve,
         'animation.curve.$key',
         value is String && StratumCubicCurve.pattern.hasMatch(value)
-            ? 'expected cubic x values a and c within 0 and 1, got $shown'
+            ? _cubicMessage(value, shown)
             : 'expected a Curves name or "cubic(a, b, c, d)", got $shown',
       );
     }
     return curves;
+  }
+
+  /// Why [value], a `cubic(a, b, c, d)` form, is refused.
+  static String _cubicMessage(String value, String shown) {
+    final match = StratumCubicCurve.pattern.firstMatch(value)!;
+    final [a, b, c, d] = [
+      for (var group = 1; group <= 4; group++) double.parse(match[group]!),
+    ];
+    final reason = StratumCubicCurve.refusalOf(a, b, c, d);
+    return '$reason, got $shown';
+  }
+
+  /// `animation.spring`: each spring the merged tree holds, the package
+  /// default's two, with a stiffness, damping ratio, and mass in range. A
+  /// spring with an invalid value is reported and left out.
+  Map<String, StratumSpringConfig> _springs(Map<String, Object?>? node) {
+    final springs = <String, StratumSpringConfig>{};
+    for (final MapEntry(:key, :value)
+        in (node ?? const <String, Object?>{}).entries) {
+      final path = 'animation.spring.$key';
+      final fields = _reader.map(value, path);
+      if (fields == null) continue;
+      final stiffness = _springValue(
+        fields['stiffness'],
+        '$path.stiffness',
+        _minStiffness,
+        _maxStiffness,
+      );
+      final dampingRatio = _springValue(
+        fields['dampingRatio'],
+        '$path.dampingRatio',
+        _minDampingRatio,
+        _maxDampingRatio,
+      );
+      final mass = _springValue(
+        fields['mass'],
+        '$path.mass',
+        _minMass,
+        _maxMass,
+      );
+      if (stiffness == null || dampingRatio == null || mass == null) continue;
+      springs[key] = StratumSpringConfig(
+        stiffness: stiffness,
+        dampingRatio: dampingRatio,
+        mass: mass,
+      );
+    }
+    return springs;
+  }
+
+  /// [value] as a finite number from [min] to [max], checked before the
+  /// spring is built; reported as `expected_spring` otherwise.
+  double? _springValue(Object? value, String path, num min, num max) {
+    if (value is num && value.isFinite && value >= min && value <= max) {
+      return value.toDouble();
+    }
+    if (value == null) {
+      _reader.report(StratumThemeErrorCode.required, path, 'required');
+      return null;
+    }
+    _reader.report(
+      StratumThemeErrorCode.expectedSpring,
+      path,
+      'expected a number from $min to $max, got ${ThemeReader.show(value)}',
+    );
+    return null;
   }
 
   /// `animation.transition`: each window size the

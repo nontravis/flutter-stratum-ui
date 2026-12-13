@@ -16,7 +16,10 @@ T _$identity<T>(T value) => value;
 mixin _$StratumLinkTextStyle {
 
 /// The color of the text, the underline, and the icon in every state.
- Color? get color;
+ Color? get color;/// The color of the underline in every state, drawn as given; null keeps
+/// the underline of [color] at the theme's idle, hover, and press
+/// strengths.
+ Color? get underlineColor;
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,20 +31,20 @@ $StratumLinkTextStyleCopyWith<StratumLinkTextStyle> get copyWith => _$StratumLin
 @override
 bool operator ==(Object other) {
   final _this = this as StratumLinkTextStyle;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumLinkTextStyle&&(identical(other.color, _this.color) || other.color == _this.color));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumLinkTextStyle&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.underlineColor, _this.underlineColor) || other.underlineColor == _this.underlineColor));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumLinkTextStyle;
-  return Object.hash(runtimeType,_this.color);
+  return Object.hash(runtimeType,_this.color,_this.underlineColor);
 }
 
 @override
 String toString() {
   final _this = this as StratumLinkTextStyle;
-  return 'StratumLinkTextStyle(color: ${_this.color})';
+  return 'StratumLinkTextStyle(color: ${_this.color}, underlineColor: ${_this.underlineColor})';
 }
 
 
@@ -52,7 +55,7 @@ abstract mixin class $StratumLinkTextStyleCopyWith<$Res>  {
   factory $StratumLinkTextStyleCopyWith(StratumLinkTextStyle value, $Res Function(StratumLinkTextStyle) _then) = _$StratumLinkTextStyleCopyWithImpl;
 @useResult
 $Res call({
- Color? color
+ Color? color, Color? underlineColor
 });
 
 
@@ -69,9 +72,10 @@ class _$StratumLinkTextStyleCopyWithImpl<$Res>
 
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? color = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? color = freezed,Object? underlineColor = freezed,}) {
   return _then(StratumLinkTextStyle(
 color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as Color?,underlineColor: freezed == underlineColor ? _self.underlineColor : underlineColor // ignore: cast_nullable_to_non_nullable
 as Color?,
   ));
 }
@@ -84,11 +88,15 @@ as Color?,
 
 
 class _StratumLinkTextStyle extends StratumLinkTextStyle {
-  const _StratumLinkTextStyle({this.color}): super._();
+  const _StratumLinkTextStyle({this.color, this.underlineColor}): super._();
   
 
 /// The color of the text, the underline, and the icon in every state.
 @override final  Color? color;
+/// The color of the underline in every state, drawn as given; null keeps
+/// the underline of [color] at the theme's idle, hover, and press
+/// strengths.
+@override final  Color? underlineColor;
 
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -100,18 +108,18 @@ _$StratumLinkTextStyleCopyWith<_StratumLinkTextStyle> get copyWith => __$Stratum
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumLinkTextStyle&&(identical(other.color, color) || other.color == color));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumLinkTextStyle&&(identical(other.color, color) || other.color == color)&&(identical(other.underlineColor, underlineColor) || other.underlineColor == underlineColor));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,color);
+    return Object.hash(runtimeType,color,underlineColor);
 }
 
 @override
 String toString() {
-    return 'StratumLinkTextStyle(color: $color)';
+    return 'StratumLinkTextStyle(color: $color, underlineColor: $underlineColor)';
 }
 
 
@@ -122,7 +130,7 @@ abstract mixin class _$StratumLinkTextStyleCopyWith<$Res> implements $StratumLin
   factory _$StratumLinkTextStyleCopyWith(_StratumLinkTextStyle value, $Res Function(_StratumLinkTextStyle) _then) = __$StratumLinkTextStyleCopyWithImpl;
 @override @useResult
 $Res call({
- Color? color
+ Color? color, Color? underlineColor
 });
 
 
@@ -139,9 +147,10 @@ class __$StratumLinkTextStyleCopyWithImpl<$Res>
 
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? color = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? color = freezed,Object? underlineColor = freezed,}) {
   return _then(_StratumLinkTextStyle(
 color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as Color?,underlineColor: freezed == underlineColor ? _self.underlineColor : underlineColor // ignore: cast_nullable_to_non_nullable
 as Color?,
   ));
 }

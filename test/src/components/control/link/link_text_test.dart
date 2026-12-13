@@ -48,6 +48,7 @@ Widget _widget({
   VoidCallback? onPressed = _noop,
   bool? isExternal,
   String? externalLabel,
+  String? semanticLabel,
   bool underlined = true,
   WidgetSize? size,
   double? customWidth,
@@ -60,6 +61,7 @@ Widget _widget({
   onPressed: onPressed,
   isExternal: isExternal ?? false,
   externalLabel: externalLabel,
+  semanticLabel: semanticLabel,
   underlined: underlined,
   size: size,
   customWidth: customWidth,
@@ -1287,6 +1289,73 @@ void main() {
       expect(box.width, lessThanOrEqualTo(100));
       expect(box.height, tester.getSize(find.byType(Text)).height);
       expect(box.height, greaterThan(20 * 1.2));
+    });
+  });
+
+  group('StratumLinkText semanticLabel and underlineColor', () {
+    testWidgets('semanticLabel replaces the read label and keeps the link '
+        'node, its focus action, and its tap', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget(semanticLabel: 'Read me')));
+      final node = tester.getSemantics(find.bySemanticsLabel('Read me'));
+      expect(
+        node,
+        matchesSemantics(
+          label: 'Read me',
+          isLink: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
+      );
+      expect(find.bySemanticsLabel(_text), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('semanticLabel comes before the external label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _widget(isExternal: true, externalLabel: 'x', semanticLabel: 'Read'),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(RegExp('^Read'))).label,
+        'Read\nx',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('underlineColor draws the underline as given in every state, '
+        'and the words keep the color', (tester) async {
+      const own = Color(0xFF123456);
+      const style = StratumLinkTextStyle(
+        color: Color(0xFF654321),
+        underlineColor: own,
+      );
+      for (final state in [FullWidgetState.normal, FullWidgetState.pressed]) {
+        await tester.pumpWidget(
+          themedHost(_widget(customStyle: style, state: state)),
+        );
+        await tester.pumpAndSettle();
+        expect(_underline(tester), isSameColorAs(own), reason: '$state');
+        expect(_foreground(tester), isSameColorAs(const Color(0xFF654321)));
+      }
+    });
+
+    testWidgets('a null underlineColor keeps the underline at the idle '
+        'strength of the text color', (tester) async {
+      const text = Color(0xFF654321);
+      await tester.pumpWidget(
+        themedHost(
+          _widget(customStyle: const StratumLinkTextStyle(color: text)),
+        ),
+      );
+      expect(_underline(tester)!.a, closeTo(text.a * 0.2, 0.01));
     });
   });
 }

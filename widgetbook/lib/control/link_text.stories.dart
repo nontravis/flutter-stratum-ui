@@ -97,6 +97,16 @@ final _texts = <RequiredPreset<String>>[
   RequiredPreset('Long', (context) => SampleTexts.message.of(context)),
 ];
 
+const _readLabel = SampleText(
+  th: 'อ่านข้อกำหนดและเงื่อนไข',
+  en: 'Read the terms and conditions',
+);
+
+final _semanticLabels = <Preset<String>>[
+  const Preset.none(),
+  Preset('Read the terms', (context) => _readLabel.of(context)),
+];
+
 final _externalLabels = <Preset<String>>[
   const Preset.none(),
   Preset('Sample', (context) => _opensLabel.of(context)),
@@ -115,6 +125,7 @@ final _customStyles = <Preset<StratumLinkTextStyle>>[
 LinkTextKnobsArgs _knobs() => LinkTextKnobsArgs(
   text: requiredPresetKnob('text', _texts),
   externalLabel: presetKnob('externalLabel', _externalLabels),
+  semanticLabel: presetKnob('semanticLabel', _semanticLabels),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: _linkSizes),
   customWidth: presetKnob('customWidth', linkTextCustomWidthPresets),
   customHeight: presetKnob('customHeight', linkTextCustomHeightPresets),
@@ -135,6 +146,7 @@ LinkTextKnobsArgs _knobs() => LinkTextKnobsArgs(
 LinkTextKnobsArgs _fixedKnobs() => LinkTextKnobsArgs.fixed(
   text: _texts.first,
   externalLabel: _externalLabels.first,
+  semanticLabel: _semanticLabels.first,
   customWidth: linkTextCustomWidthPresets.first,
   customHeight: linkTextCustomHeightPresets.first,
   metrics: linkTextMetricsPresets.first,
@@ -244,6 +256,7 @@ final $Playground = _Story(
     onPressed: reportCallback(context, 'onPressed'),
     isExternal: args.isExternal,
     externalLabel: args.externalLabel.build(context),
+    semanticLabel: args.semanticLabel.build(context),
     underlined: args.underlined,
     size: args.size,
     customWidth: args.customWidth.build(context),

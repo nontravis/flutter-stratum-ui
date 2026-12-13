@@ -129,8 +129,12 @@ class _AreaDemo extends StatefulWidget {
     this.success,
     this.customWidth,
     this.customHeight,
+    this.minLines,
+    this.maxLines,
   });
 
+  final int? minLines;
+  final int? maxLines;
   final String text;
   final StratumFieldStyle style;
   final bool isResizable;
@@ -169,6 +173,8 @@ class _AreaDemoState extends State<_AreaDemo> {
     disabled: widget.disabled,
     customWidth: widget.customWidth,
     customHeight: widget.customHeight,
+    minLines: widget.minLines,
+    maxLines: widget.maxLines,
   );
 }
 
@@ -297,6 +303,10 @@ Widget _variantsGrid() => VariantsGrid(
           caption: 'width 200',
           child: _AreaDemo(customWidth: 200),
         ),
+        VariantCell(
+          caption: 'grows with its text, 2 to 6 lines',
+          child: _AreaDemo(text: _longText.en, minLines: 2, maxLines: 6),
+        ),
       ],
     ),
   ],
@@ -399,6 +409,10 @@ final $Playground = _Story(
     errorText: args.errorText.build(context),
     warningText: args.warningText.build(context),
     successText: args.successText.build(context),
+    semanticLabel: args.semanticLabel,
+    minLines: args.minLines,
+    maxLines: args.maxLines,
+    readOnly: args.readOnly,
     style: args.style,
     isResizable: args.isResizable,
     disabled: args.disabled,

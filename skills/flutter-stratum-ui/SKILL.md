@@ -79,7 +79,14 @@ Open only the reference your task needs.
 | `StratumSearchButton`        | SearchButton        | planned |
 | `StratumInfoButton`          | InfoButton          | planned |
 | `StratumMoreButton`          | MoreButton          | planned |
-| `StratumChat`                | Chat                | planned |
+| `StratumChatDivider`         | ChatDivider         | built   |
+| `StratumChatMessage`         | ChatMessage         | built   |
+| `StratumChatMessageInput`    | ChatMessageInput    | built   |
+| `StratumChatStatus`          | ChatStatus          | built   |
+| `StratumChatTools`           | ChatTools           | built   |
+| `StratumChatView`            | Chat view           | built   |
+| `StratumFileAttachment`      | FileAttachment      | built   |
+| `StratumMediaAttachment`     | MediaAttachment     | built   |
 | `StratumCheckbox`            | Checkbox            | built   |
 | `StratumLeftCheckbox`        | LeftCheckbox        | built   |
 | `StratumRightCheckbox`       | RightCheckbox       | built   |
@@ -87,7 +94,9 @@ Open only the reference your task needs.
 | `StratumCheckboxTile`        | CheckboxTile        | built   |
 | `StratumCheckboxGroup`       | CheckboxGroup       | built   |
 | `StratumColorPicker`         | Color picker        | planned |
-| `StratumComment`             | Comment             | planned |
+| `StratumComment`             | Comment             | built   |
+| `StratumCommentForm`         | CommentForm         | built   |
+| `StratumCommentsBlock`       | CommentsBlock       | built   |
 | `StratumEmojiRating`         | EmojiRating         | built   |
 | `StratumLinkText`            | Link                | built   |
 | `StratumMenu`                | Menu                | planned |

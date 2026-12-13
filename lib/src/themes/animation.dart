@@ -86,6 +86,44 @@ class const StratumAnimation({
 
   /// The transition of swapped content, `animation.swap`.
   final SwapTransition swap = SwapTransition.crossFade,
+
+  /// `animation.curve.chat`, read through [chat].
+  final StratumCurve chatCurve = const StratumCubicCurve(
+    0.199,
+    0.011,
+    0.279,
+    0.910,
+  ),
+
+  /// `animation.curve.emphasizedOut`, read through [emphasizedOut].
+  final StratumCurve emphasizedOutCurve = const StratumNamedCurve(
+    'easeOutQuint',
+  ),
+
+  /// `animation.curve.overshoot`, read through [overshoot].
+  final StratumCurve overshootCurve = const StratumCubicCurve(
+    0.34,
+    1.56,
+    0.64,
+    1,
+  ),
+
+  /// `animation.curve.change`, read through [change].
+  final StratumCurve changeCurve = const StratumNamedCurve('ease'),
+
+  /// `animation.spring.swipeSnap`, read through [swipeSnap].
+  final StratumSpringConfig swipeSnapSpring = const StratumSpringConfig(
+    stiffness: 1500,
+    dampingRatio: 1,
+    mass: 1,
+  ),
+
+  /// `animation.spring.swipeFill`, read through [swipeFill].
+  final StratumSpringConfig swipeFillSpring = const StratumSpringConfig(
+    stiffness: 400,
+    dampingRatio: 0.5,
+    mass: 1,
+  ),
 }) extends StratumMotionLevels with _$StratumAnimation {
   /// Each level: forward the level's duration, reverse that duration times
   /// `reverseRatio` rounded to whole microseconds, both on the `standard`
@@ -94,14 +132,21 @@ class const StratumAnimation({
   /// curve role, or a window size's transition, or names an unknown default
   /// or transition level, transition type, or content transition.
   factory fromConfig(StratumAnimationConfig config) {
-    Curve curve(String role) =>
-        (config.curves[role] ??
-                (throw ArgumentError.value(
-                  role,
-                  'role',
-                  'no curve for this role in the animation config',
-                )))
-            .curve;
+    StratumCurve curveOf(String role) =>
+        config.curves[role] ??
+        (throw ArgumentError.value(
+          role,
+          'role',
+          'no curve for this role in the animation config',
+        ));
+    Curve curve(String role) => curveOf(role).curve;
+    StratumSpringConfig spring(String name) =>
+        config.springs[name] ??
+        (throw ArgumentError.value(
+          name,
+          'spring',
+          'no spring of this name in the animation config',
+        ));
     final standard = curve('standard');
     final enter = curve('enter');
     final exit = curve('exit');
@@ -190,6 +235,12 @@ class const StratumAnimation({
         'show transition',
       ),
       swap: named(config.swap, SwapTransition.values, 'swap transition'),
+      chatCurve: curveOf('chat'),
+      emphasizedOutCurve: curveOf('emphasizedOut'),
+      overshootCurve: curveOf('overshoot'),
+      changeCurve: curveOf('change'),
+      swipeSnapSpring: spring('swipeSnap'),
+      swipeFillSpring: spring('swipeFill'),
     );
   }
 
@@ -301,4 +352,29 @@ class const StratumAnimation({
 
   /// The `transition` level: `verySlow` in the package default.
   AnimationStyle get transitionStyle => this[transitionLevel];
+
+  /// The `chat` curve of Chat and Comment motion.
+  Curve get chat => chatCurve.curve;
+
+  /// The `emphasizedOut` curve of chat motion.
+  Curve get emphasizedOut => emphasizedOutCurve.curve;
+
+  /// The `overshoot` curve of chat motion.
+  Curve get overshoot => overshootCurve.curve;
+
+  /// The `change` curve of chat motion.
+  Curve get change => changeCurve.curve;
+
+  /// The `swipeSnap` spring.
+  SpringDescription get swipeSnap => _spring(swipeSnapSpring);
+
+  /// The `swipeFill` spring.
+  SpringDescription get swipeFill => _spring(swipeFillSpring);
+
+  static SpringDescription _spring(StratumSpringConfig spring) =>
+      SpringDescription.withDampingRatio(
+        mass: spring.mass,
+        stiffness: spring.stiffness,
+        ratio: spring.dampingRatio,
+      );
 }

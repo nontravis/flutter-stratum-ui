@@ -17,6 +17,7 @@ const _mobileStage = Size(390, 844);
 /// The pages whose component is a whole screen or an overlay host, so its
 /// Playground fills the stage; every other page's component hugs its content.
 final _fillPagePaths = {
+  '${CatalogSection.control.label}/Chat view',
   '${CatalogSection.feedback.label}/Update gate',
   '${CatalogSection.feedback.label}/Placeholder page',
   '${CatalogSection.feedback.label}/Toast',

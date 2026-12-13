@@ -63,6 +63,9 @@ String _layerV25(String body) => '\$schema: stratum-theme/v2.5.0\n$body';
 /// A layer file with the `v2.6` `$schema` line.
 String _layerV26(String body) => '\$schema: stratum-theme/v2.6.0\n$body';
 
+/// A layer file with the `v2.7` `$schema` line.
+String _layerV27(String body) => '\$schema: stratum-theme/v2.7.0\n$body';
+
 /// One inner layer of a hover level.
 const _bevel =
     '    - {x: 0, y: -2, blur: 0, spread: 0, color: "#000000", inset: true}\n';
@@ -353,6 +356,45 @@ void main() {
       expect(shadow, contains('hover'));
       expect(((shadow['2']! as List).single as Map)['inset'], isTrue);
     });
+  });
+
+  group('checkThemeKeys the v2.7 chat curves and swipe springs', () {
+    const keys = {
+      'animation.curve.chat': 'animation:\n  curve:\n    chat: ease',
+      'animation.curve.emphasizedOut':
+          'animation:\n  curve:\n    emphasizedOut: easeOut',
+      'animation.curve.overshoot':
+          'animation:\n  curve:\n    overshoot: easeOut',
+      'animation.curve.change': 'animation:\n  curve:\n    change: easeOut',
+      'animation.spring':
+          'animation:\n  spring:\n    swipeSnap:\n      stiffness: 900',
+    };
+
+    for (final MapEntry(key: path, value: body) in keys.entries) {
+      final name = path.split('.').last;
+      test('a v2.6 file setting $path is unknown_key at its path', () {
+        final (checked, errors) = _check([_layerV26(body)]);
+
+        expect(problems(errors), [
+          'layer1 $path: unknown key "$name" [unknown_key]',
+        ]);
+        var parent = checked.files.last.tree as Map;
+        for (final segment in path.split('.')..removeLast()) {
+          parent = parent[segment]! as Map;
+        }
+        expect(parent, isNot(contains(name)));
+      });
+
+      test('a v2.7 file takes $path', () {
+        final (checked, errors) = _check([_layerV27(body)]);
+
+        expect(problems(errors), isEmpty);
+        expect(
+          checked.files.last.tree['animation'],
+          isA<Map<String, Object?>>(),
+        );
+      });
+    }
   });
 
   group('checkThemeKeys the v2.4 duration keys', () {

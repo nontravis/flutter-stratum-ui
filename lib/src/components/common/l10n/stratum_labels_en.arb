@@ -604,5 +604,266 @@
   "ratingNotRatedLabel": "Not rated",
   "@ratingNotRatedLabel": {
     "description": "Rating not rated label: what a screen reader reads for an emoji rating that only shows and has no face picked."
+  },
+  "yesterdayLabel": "Yesterday",
+  "@yesterdayLabel": {
+    "description": "Yesterday label: the divider of a chat where the day changes."
+  },
+  "relativeMinutesAgo": "{count} min ago",
+  "@relativeMinutesAgo": {
+    "description": "Relative minutes ago: the time of a message or comment sent this many minutes ago.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "relativeHoursAgo": "{count} hr ago",
+  "@relativeHoursAgo": {
+    "description": "Relative hours ago: the time of a message or comment sent this many hours ago.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "editedLabel": "Edited",
+  "@editedLabel": {
+    "description": "Edited label: the word beside the time of an edited comment or message."
+  },
+  "messageDeletedLabel": "Message deleted",
+  "@messageDeletedLabel": {
+    "description": "Message deleted label: the text that stands in place of a deleted message."
+  },
+  "sendFailedAnnouncement": "Message not sent. Retry",
+  "@sendFailedAnnouncement": {
+    "description": "Send failed announcement: what a screen reader announces when a message fails to send."
+  },
+  "newMessagesLabel": "{count, plural, =1{1 new message} other{{count} new messages}}",
+  "@newMessagesLabel": {
+    "description": "New messages label: the text of a chat's unread pill, with the number of new messages.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "incomingMessageLabel": "{sender}: {text}",
+  "@incomingMessageLabel": {
+    "description": "Incoming message label: what a screen reader announces for a message that arrives, with its sender and text.",
+    "placeholders": {
+      "sender": {"type": "String"},
+      "text": {"type": "String"}
+    }
+  },
+  "commentCountLabel": "{count, plural, =1{1 comment} other{{count} comments}}",
+  "@commentCountLabel": {
+    "description": "Comment count label: the header of a comment list, with the number of comments.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noCommentsLabel": "No comments yet",
+  "@noCommentsLabel": {
+    "description": "No comments label: the text of a comment list that holds no comment."
+  },
+  "commentPostedAnnouncement": "Comment posted",
+  "@commentPostedAnnouncement": {
+    "description": "Comment posted announcement: what a screen reader announces when a comment posts."
+  },
+  "showMoreRepliesLabel": "Show {count, plural, =1{1 more reply} other{{count} more replies}}",
+  "@showMoreRepliesLabel": {
+    "description": "Show more replies label: the button that reveals the replies of a comment that are hidden, with their number.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "loadMoreCommentsLabel": "Load more comments",
+  "@loadMoreCommentsLabel": {
+    "description": "Load more comments label: the button that loads the next comments of a comment list."
+  },
+  "replyToLabel": "Reply to {author}",
+  "@replyToLabel": {
+    "description": "Reply to label: the name of a reply form's field, with the author the reply answers.",
+    "placeholders": {
+      "author": {"type": "String"}
+    }
+  },
+  "likeCommentLabel": "Like {author}'s comment, {count, plural, =1{1 like} other{{count} likes}}",
+  "@likeCommentLabel": {
+    "description": "Like comment label: the name of a comment's like button, with the comment's author and its number of likes.",
+    "placeholders": {
+      "author": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "dislikeCommentLabel": "Dislike {author}'s comment, {count, plural, =1{1 dislike} other{{count} dislikes}}",
+  "@dislikeCommentLabel": {
+    "description": "Dislike comment label: the name of a comment's dislike button, with the comment's author and its number of dislikes.",
+    "placeholders": {
+      "author": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "highlightedLabel": "Highlighted",
+  "@highlightedLabel": {
+    "description": "Highlighted label: the text label of a highlighted comment."
+  },
+  "emptyChatLabel": "No messages yet",
+  "@emptyChatLabel": {
+    "description": "Empty chat label: the text above the composer of a chat that holds no message."
+  },
+  "postErrorText": "Couldn't post your comment.",
+  "@postErrorText": {
+    "description": "Post error text: the error text of a comment whose post failed."
+  },
+  "jumpToLatestLabel": "Jump to latest",
+  "@jumpToLatestLabel": {
+    "description": "Jump to latest label: the name of a chat's jump-to-latest button."
+  },
+  "typingLabel": "{name} is typing",
+  "@typingLabel": {
+    "description": "Typing label: the text of a chat's typing indicator, with the name of who types.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "typingManyLabel": "{names} are typing",
+  "@typingManyLabel": {
+    "description": "Typing many label: the text of a chat's typing indicator when two or more people type, with their names.",
+    "placeholders": {
+      "names": {"type": "String"}
+    }
+  },
+  "messageOptionsLabel": "Message options",
+  "@messageOptionsLabel": {
+    "description": "Message options label: the name of the screen reader action and key that ask the app to open the menu of a chat message."
+  },
+  "originalMessageLabel": "Original message",
+  "@originalMessageLabel": {
+    "description": "Original message label: the author a quote shows while the quoted chat message is not loaded."
+  },
+  "sendingStatus": "Sending",
+  "@sendingStatus": {
+    "description": "Sending status: the status text of an own message that is on its way."
+  },
+  "sentStatus": "Sent",
+  "@sentStatus": {
+    "description": "Sent status: the status text of an own message that reached the chat."
+  },
+  "readStatus": "Read",
+  "@readStatus": {
+    "description": "Read status: the status text of an own message that the other side read."
+  },
+  "discardLabel": "Discard",
+  "@discardLabel": {
+    "description": "Discard label: the name of a failed message's discard button."
+  },
+  "replyLabel": "Reply",
+  "@replyLabel": {
+    "description": "Reply label: the name of a message's Reply button and Reply action, and the text of a comment's Reply button."
+  },
+  "stopLabel": "Stop",
+  "@stopLabel": {
+    "description": "Stop label: the name the send button takes while a response streams."
+  },
+  "copyLabel": "Copy",
+  "@copyLabel": {
+    "description": "Copy label: the name of an assistant message's copy button and of a code block's copy button."
+  },
+  "regenerateLabel": "Regenerate",
+  "@regenerateLabel": {
+    "description": "Regenerate label: the name of an assistant message's regenerate button."
+  },
+  "alertNoteLabel": "Note",
+  "@alertNoteLabel": {
+    "description": "Alert note label: the title of a note alert in an assistant message."
+  },
+  "alertTipLabel": "Tip",
+  "@alertTipLabel": {
+    "description": "Alert tip label: the title of a tip alert in an assistant message."
+  },
+  "alertImportantLabel": "Important",
+  "@alertImportantLabel": {
+    "description": "Alert important label: the title of an important alert in an assistant message."
+  },
+  "alertWarningLabel": "Warning",
+  "@alertWarningLabel": {
+    "description": "Alert warning label: the title of a warning alert in an assistant message."
+  },
+  "alertCautionLabel": "Caution",
+  "@alertCautionLabel": {
+    "description": "Alert caution label: the title of a caution alert in an assistant message."
+  },
+  "editLabel": "Edit",
+  "@editLabel": {
+    "description": "Edit label: the text of a comment's own Edit action."
+  },
+  "deleteLabel": "Delete",
+  "@deleteLabel": {
+    "description": "Delete label: the text of a comment's own Delete action."
+  },
+  "saveLabel": "Save",
+  "@saveLabel": {
+    "description": "Save label: the text of the Save button of a comment's edit form."
+  },
+  "cancelLabel": "Cancel",
+  "@cancelLabel": {
+    "description": "Cancel label: the text of the Cancel button of a comment's forms."
+  },
+  "chatLoadErrorText": "Couldn't load the messages.",
+  "@chatLoadErrorText": {
+    "description": "Chat load error text: the error text of a chat whose first load failed."
+  },
+  "sendLabel": "Send",
+  "@sendLabel": {
+    "description": "Send label: the name of a chat composer's send button."
+  },
+  "attachFileLabel": "Attach file",
+  "@attachFileLabel": {
+    "description": "Attach file label: the name of a chat composer's attach file button."
+  },
+  "takePhotoLabel": "Take photo",
+  "@takePhotoLabel": {
+    "description": "Take photo label: the name of a chat composer's take photo button."
+  },
+  "addMediaLabel": "Add media",
+  "@addMediaLabel": {
+    "description": "Add media label: the name of a chat composer's add media button."
+  },
+  "addEmojiLabel": "Add emoji",
+  "@addEmojiLabel": {
+    "description": "Add emoji label: the name of a chat composer's add emoji button."
+  },
+  "messageFieldLabel": "Message {thread}",
+  "@messageFieldLabel": {
+    "description": "Message field label: the name of a chat composer's field, with the name of the thread.",
+    "placeholders": {
+      "thread": {"type": "String"}
+    }
+  },
+  "messagePlaceholder": "Send a message…",
+  "@messagePlaceholder": {
+    "description": "Message placeholder: the placeholder of a chat composer's field."
+  },
+  "commentPlaceholder": "Write a comment…",
+  "@commentPlaceholder": {
+    "description": "Comment placeholder: the placeholder of a top-level comment form."
+  },
+  "replyPlaceholder": "Write a reply…",
+  "@replyPlaceholder": {
+    "description": "Reply placeholder: the placeholder of a reply form."
+  },
+  "commentLabel": "Comment",
+  "@commentLabel": {
+    "description": "Comment label: the text of a top-level comment form's button."
+  },
+  "moreImagesLabel": "{count, plural, =1{1 more image} other{{count} more images}}",
+  "@moreImagesLabel": {
+    "description": "More images label: the name of a media attachment's overflow badge, with the number of images it hides.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "moreFilesLabel": "{count, plural, =1{1 more file} other{{count} more files}}",
+  "@moreFilesLabel": {
+    "description": "More files label: the name of a file attachment's overflow count, with the number of files it hides.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
   }
 }

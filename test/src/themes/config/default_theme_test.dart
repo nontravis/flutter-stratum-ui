@@ -80,9 +80,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.6.0, an empty illustrations.files, and '
+  test('the default theme declares v2.7.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.6.0';
+    const declared = 'stratum-theme/v2.7.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -617,6 +617,37 @@ void main() {
     }
   });
 
+  test('the default theme holds the four chat curves and the two swipe '
+      'springs', () {
+    final document = loadYaml(text) as YamlMap;
+    final animation = document['animation'] as YamlMap;
+    final curve = animation['curve'] as YamlMap;
+    final spring = animation['spring'] as YamlMap;
+
+    expect(
+      {
+        for (final role in ['chat', 'emphasizedOut', 'overshoot', 'change'])
+          role: curve[role],
+      },
+      {
+        'chat': 'cubic(0.199, 0.011, 0.279, 0.910)',
+        'emphasizedOut': 'easeOutQuint',
+        'overshoot': 'cubic(0.34, 1.56, 0.64, 1)',
+        'change': 'ease',
+      },
+    );
+    expect(
+      {
+        for (final name in ['swipeSnap', 'swipeFill'])
+          name: Map<Object?, Object?>.of(spring[name] as YamlMap),
+      },
+      {
+        'swipeSnap': {'stiffness': 1500, 'dampingRatio': 1, 'mass': 1},
+        'swipeFill': {'stiffness': 400, 'dampingRatio': 0.5, 'mass': 1},
+      },
+    );
+  });
+
   test('the animation group reads its durations, curves, and transitions', () {
     expect(
       config.animation,
@@ -637,6 +668,22 @@ void main() {
           'standard': StratumNamedCurve('easeInOutSine'),
           'enter': StratumNamedCurve('easeOut'),
           'exit': StratumNamedCurve('easeIn'),
+          'chat': StratumCubicCurve(0.199, 0.011, 0.279, 0.910),
+          'emphasizedOut': StratumNamedCurve('easeOutQuint'),
+          'overshoot': StratumCubicCurve(0.34, 1.56, 0.64, 1),
+          'change': StratumNamedCurve('ease'),
+        },
+        springs: {
+          'swipeSnap': StratumSpringConfig(
+            stiffness: 1500,
+            dampingRatio: 1,
+            mass: 1,
+          ),
+          'swipeFill': StratumSpringConfig(
+            stiffness: 400,
+            dampingRatio: 0.5,
+            mass: 1,
+          ),
         },
         transitions: {
           'watch': 'platform',

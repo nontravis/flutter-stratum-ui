@@ -471,4 +471,229 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get ratingNotRatedLabel => 'ยังไม่ได้ให้คะแนน';
+
+  @override
+  String get yesterdayLabel => 'เมื่อวาน';
+
+  @override
+  String relativeMinutesAgo(int count) {
+    return '$count นาทีที่แล้ว';
+  }
+
+  @override
+  String relativeHoursAgo(int count) {
+    return '$count ชั่วโมงที่แล้ว';
+  }
+
+  @override
+  String get editedLabel => 'แก้ไขแล้ว';
+
+  @override
+  String get messageDeletedLabel => 'ข้อความถูกลบแล้ว';
+
+  @override
+  String get sendFailedAnnouncement => 'ส่งข้อความไม่สำเร็จ ลองอีกครั้ง';
+
+  @override
+  String newMessagesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ข้อความใหม่ $count ข้อความ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String incomingMessageLabel(String sender, String text) {
+    return '$sender: $text';
+  }
+
+  @override
+  String commentCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ความคิดเห็น',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noCommentsLabel => 'ยังไม่มีความคิดเห็น';
+
+  @override
+  String get commentPostedAnnouncement => 'โพสต์ความคิดเห็นแล้ว';
+
+  @override
+  String showMoreRepliesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ดูการตอบกลับอีก $count รายการ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loadMoreCommentsLabel => 'โหลดความคิดเห็นเพิ่มเติม';
+
+  @override
+  String replyToLabel(String author) {
+    return 'ตอบกลับ $author';
+  }
+
+  @override
+  String likeCommentLabel(String author, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ถูกใจ',
+    );
+    return 'ถูกใจความคิดเห็นของ $author, $_temp0';
+  }
+
+  @override
+  String dislikeCommentLabel(String author, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ไม่ถูกใจ',
+    );
+    return 'ไม่ถูกใจความคิดเห็นของ $author, $_temp0';
+  }
+
+  @override
+  String get highlightedLabel => 'ไฮไลต์';
+
+  @override
+  String get emptyChatLabel => 'ยังไม่มีข้อความ';
+
+  @override
+  String get postErrorText => 'โพสต์ความคิดเห็นไม่สำเร็จ';
+
+  @override
+  String get jumpToLatestLabel => 'ไปที่ข้อความล่าสุด';
+
+  @override
+  String typingLabel(String name) {
+    return '$name กำลังพิมพ์';
+  }
+
+  @override
+  String typingManyLabel(String names) {
+    return '$names กำลังพิมพ์';
+  }
+
+  @override
+  String get messageOptionsLabel => 'ตัวเลือกข้อความ';
+
+  @override
+  String get originalMessageLabel => 'ข้อความต้นฉบับ';
+
+  @override
+  String get sendingStatus => 'กำลังส่ง';
+
+  @override
+  String get sentStatus => 'ส่งแล้ว';
+
+  @override
+  String get readStatus => 'อ่านแล้ว';
+
+  @override
+  String get discardLabel => 'ทิ้ง';
+
+  @override
+  String get replyLabel => 'ตอบกลับ';
+
+  @override
+  String get stopLabel => 'หยุด';
+
+  @override
+  String get copyLabel => 'คัดลอก';
+
+  @override
+  String get regenerateLabel => 'สร้างใหม่';
+
+  @override
+  String get alertNoteLabel => 'หมายเหตุ';
+
+  @override
+  String get alertTipLabel => 'เคล็ดลับ';
+
+  @override
+  String get alertImportantLabel => 'สำคัญ';
+
+  @override
+  String get alertWarningLabel => 'คำเตือน';
+
+  @override
+  String get alertCautionLabel => 'ระวัง';
+
+  @override
+  String get editLabel => 'แก้ไข';
+
+  @override
+  String get deleteLabel => 'ลบ';
+
+  @override
+  String get saveLabel => 'บันทึก';
+
+  @override
+  String get cancelLabel => 'ยกเลิก';
+
+  @override
+  String get chatLoadErrorText => 'โหลดข้อความไม่สำเร็จ';
+
+  @override
+  String get sendLabel => 'ส่ง';
+
+  @override
+  String get attachFileLabel => 'แนบไฟล์';
+
+  @override
+  String get takePhotoLabel => 'ถ่ายรูป';
+
+  @override
+  String get addMediaLabel => 'เพิ่มสื่อ';
+
+  @override
+  String get addEmojiLabel => 'เพิ่มอีโมจิ';
+
+  @override
+  String messageFieldLabel(String thread) {
+    return 'ส่งข้อความถึง $thread';
+  }
+
+  @override
+  String get messagePlaceholder => 'ส่งข้อความ…';
+
+  @override
+  String get commentPlaceholder => 'เขียนความคิดเห็น…';
+
+  @override
+  String get replyPlaceholder => 'เขียนคำตอบกลับ…';
+
+  @override
+  String get commentLabel => 'แสดงความคิดเห็น';
+
+  @override
+  String moreImagesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'รูปภาพอีก $count รูป',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moreFilesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ไฟล์อีก $count ไฟล์',
+    );
+    return '$_temp0';
+  }
 }
