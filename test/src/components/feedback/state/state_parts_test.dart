@@ -10,11 +10,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/state_section/str
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_artwork_image.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/empty_state_section.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_wrap.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_section.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -29,6 +31,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../message_look_helpers.dart';
+import 'painted_art_helpers.dart';
 
 const _title = 'Nothing found';
 const _description = 'Try another word or clear the filter.';
@@ -110,6 +113,30 @@ final Map<String, _Build> _sections = {
   'StratumStateSection': _state,
 };
 
+/// The state widgets built with no center value set.
+final Map<String, Widget Function(StratumStateActions)> _withoutCenter = {
+  'StratumEmptyStateSection': (actions) => StratumEmptyStateSection(
+    title: _title,
+    description: _description,
+    actions: actions,
+  ),
+  'StratumStateSection': (actions) => StratumStateSection(
+    title: _title,
+    description: _description,
+    type: StratumStateSectionType.icon,
+    actions: actions,
+  ),
+};
+
+/// Each position with whether it draws tertiary first (the reversed order).
+const List<(StratumStateActionsPosition, bool)> _positionOrders = [
+  (StratumStateActionsPosition.start, false),
+  (StratumStateActionsPosition.end, true),
+  (StratumStateActionsPosition.center, true),
+  (StratumStateActionsPosition.fullWidth, true),
+  (StratumStateActionsPosition.fullWidthStacked, false),
+];
+
 const List<WidgetSize> _steps = [
   WidgetSize.large,
   WidgetSize.medium,
@@ -117,6 +144,25 @@ const List<WidgetSize> _steps = [
 ];
 
 Finder get _stateIcon => find.byType(StateIcon);
+
+/// The square's fill and the ring's color, read from the decorations because
+/// the recording paint context cannot record the tinted placeholder logo.
+({Color fill, Color ring}) _squareColors(WidgetTester tester) {
+  final boxes = tester.widgetList<DecoratedBox>(
+    find.descendant(of: _stateIcon, matching: find.byType(DecoratedBox)),
+  );
+  final fill = boxes.firstWhere(
+    (box) => box.position == DecorationPosition.background,
+  );
+  final ring = boxes.firstWhere(
+    (box) => box.position == DecorationPosition.foreground,
+  );
+  return (
+    fill: (fill.decoration as StyleDecoration).color!,
+    ring: ((ring.decoration as BoxDecoration).border! as Border).top.color,
+  );
+}
+
 Finder get _actionRow => find.byType(StateActionRow);
 Finder get _logo => find.byWidgetPredicate(
   (widget) =>
@@ -245,6 +291,48 @@ _looks(_Accent accent) => accent == _Accent.strong
         tertiary: StratumButtonStyle.ghost,
       );
 
+const ValueKey<String> _wrapKey = ValueKey('wrap');
+const ValueKey<String> _graphicKey = ValueKey('graphic');
+const ValueKey<String> _contentKey = ValueKey('content');
+const double _graphicSide = 40;
+const double _contentHeight = 50;
+
+/// A [StateWrap] of a 40 px square graphic and a 50 px tall content, in a
+/// parent [width] wide.
+Widget _wrap({
+  required double width,
+  double gap = 24,
+  double contentMinWidth = 280,
+  double graphicMinWidth = 0,
+  bool center = false,
+  TextDirection textDirection = TextDirection.ltr,
+}) => Directionality(
+  textDirection: textDirection,
+  child: Align(
+    alignment: Alignment.topLeft,
+    child: SizedBox(
+      width: width,
+      child: StateWrap(
+        key: _wrapKey,
+        gap: gap,
+        contentMinWidth: contentMinWidth,
+        graphicMinWidth: graphicMinWidth,
+        center: center,
+        graphic: const SizedBox.square(
+          key: _graphicKey,
+          dimension: _graphicSide,
+        ),
+        content: const SizedBox(key: _contentKey, height: _contentHeight),
+      ),
+    ),
+  ),
+);
+
+Rect _rectOf(WidgetTester tester, Key key) {
+  final origin = tester.getTopLeft(find.byKey(_wrapKey));
+  return tester.getRect(find.byKey(key)).shift(-origin);
+}
+
 void main() {
   for (final MapEntry(key: name, value: build) in _sections.entries) {
     group(name, () {
@@ -254,10 +342,9 @@ void main() {
           await tester.pumpWidget(themedHost(build(kind: kind)));
 
           final look = _look(kind);
-          expect(fillColors(tester, _stateIcon), [
-            isSameColorAs(look.ring),
-            isSameColorAs(look.fill),
-          ]);
+          final colors = _squareColors(tester);
+          expect(colors.fill, isSameColorAs(look.fill));
+          expect(colors.ring, isSameColorAs(look.ring));
           final glyph = look.glyph;
           if (glyph == null) {
             expect(_logo, findsOneWidget);
@@ -271,6 +358,67 @@ void main() {
           }
         });
       }
+
+      for (final kind in StratumStateKind.values) {
+        testWidgets('draws the ring as an 8 px outside stroke around an '
+            'inner corner of 16: ${kind.name}', (tester) async {
+          await tester.pumpWidget(themedHost(build(kind: kind)));
+
+          final boxes = tester
+              .widgetList<DecoratedBox>(
+                find.descendant(
+                  of: _stateIcon,
+                  matching: find.byType(DecoratedBox),
+                ),
+              )
+              .toList();
+          final foreground = boxes.firstWhere(
+            (box) => box.position == DecorationPosition.foreground,
+          );
+          final decoration = foreground.decoration as BoxDecoration;
+          final border = decoration.border! as Border;
+          for (final side in [
+            border.top,
+            border.right,
+            border.bottom,
+            border.left,
+          ]) {
+            expect(side.width, 8);
+            expect(side.strokeAlign, BorderSide.strokeAlignOutside);
+            expect(side.color, isSameColorAs(_look(kind).ring));
+          }
+          expect(decoration.borderRadius, BorderRadius.circular(16));
+          for (final box in boxes.where(
+            (box) => box.position == DecorationPosition.background,
+          )) {
+            final shadows = switch (box.decoration) {
+              final BoxDecoration d => d.boxShadow,
+              _ => null,
+            };
+            expect(shadows ?? const [], isEmpty);
+          }
+          expect(tester.getSize(_stateIcon), const Size(40, 40));
+        });
+      }
+
+      testWidgets('draws a custom ring color at alpha 0.2 as an outside '
+          'stroke', (tester) async {
+        const custom = Color(0xFF123456);
+        await tester.pumpWidget(themedHost(build(color: custom)));
+
+        final foreground = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: _stateIcon,
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .firstWhere((box) => box.position == DecorationPosition.foreground);
+        final border =
+            (foreground.decoration as BoxDecoration).border! as Border;
+        expect(border.top.color, isSameColorAs(custom.withValues(alpha: 0.2)));
+        expect(border.top.strokeAlign, BorderSide.strokeAlignOutside);
+      });
 
       testWidgets("shows the theme's logo for the brand kind, and a passed "
           'mark wins', (tester) async {
@@ -301,6 +449,69 @@ void main() {
         expect(_logo, findsNothing);
       });
 
+      testWidgets('draws the placeholder brand mark in the full brand color', (
+        tester,
+      ) async {
+        final pixels = await pixelsOnPage(
+          tester,
+          themedHost(build(kind: StratumStateKind.brand)),
+        );
+
+        final square = fakeTheme.color.background.defaults.surface;
+        expect(
+          pixels.strongestIn(tester.getRect(_logo), backdrop: square),
+          isPaintedAs(fakeTheme.color.icon.color.brand, backdrop: square),
+        );
+      });
+
+      testWidgets('draws the placeholder brand mark in the inverse icon color '
+          'under a custom color', (tester) async {
+        const custom = Color(0xFF123456);
+        final pixels = await pixelsOnPage(
+          tester,
+          themedHost(build(kind: StratumStateKind.brand, color: custom)),
+        );
+
+        expect(
+          pixels.strongestIn(tester.getRect(_logo), backdrop: custom),
+          isPaintedAs(
+            fakeTheme.color.icon.defaults.primaryInverse,
+            backdrop: custom,
+          ),
+        );
+      });
+
+      testWidgets("keeps a passed brand mark and the theme's logo in their "
+          'own colors', (tester) async {
+        const brand = StratumStateKind.brand;
+        await tester.pumpWidget(
+          themedHost(build(kind: brand), theme: _themeWithLogo),
+        );
+        expect(find.byType(SvgPicture), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.byType(SvgPicture),
+            matching: find.byType(ColorFiltered),
+          ),
+          findsNothing,
+        );
+
+        await tester.pumpWidget(
+          themedHost(
+            build(kind: brand, brandMark: _brandMark),
+            theme: _themeWithLogo,
+          ),
+        );
+        expect(find.byKey(const ValueKey('brand-mark')), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.byKey(const ValueKey('brand-mark')),
+            matching: find.byType(ColorFiltered),
+          ),
+          findsNothing,
+        );
+      });
+
       for (final kind in [
         StratumStateKind.negative,
         StratumStateKind.search,
@@ -311,9 +522,9 @@ void main() {
           const custom = Color(0xFF123456);
           await tester.pumpWidget(themedHost(build(kind: kind, color: custom)));
 
-          final colors = fillColors(tester, _stateIcon);
-          expect(colors.last, isSameColorAs(custom));
-          expect(colors.first, isSameColorAs(custom.withValues(alpha: 0.2)));
+          final colors = _squareColors(tester);
+          expect(colors.fill, isSameColorAs(custom));
+          expect(colors.ring, isSameColorAs(custom.withValues(alpha: 0.2)));
           final glyph = _look(kind).glyph;
           if (glyph == null) {
             expect(_logo, findsOneWidget);
@@ -478,10 +689,84 @@ void main() {
             );
           });
 
-          testWidgets('places the buttons at the start with no position', (
+          testWidgets('centers the section when no center value is set', (
             tester,
           ) async {
-            await tester.pumpWidget(themedHost(build(actions: _buttons())));
+            await tester.pumpWidget(
+              themedHost(_withoutCenter[name]!(_buttons())),
+            );
+
+            expect(
+              tester.getRect(_actionRow).top,
+              greaterThanOrEqualTo(tester.getRect(_stateIcon).bottom),
+            );
+            expect(
+              tester.getRect(find.text(_title)).center.dx,
+              tester.getRect(_section(name)).center.dx,
+            );
+          });
+
+          for (final (position, size, gap) in [
+            (StratumStateActionsPosition.start, WidgetSize.small, 12.0),
+            (StratumStateActionsPosition.start, WidgetSize.medium, 16.0),
+            (StratumStateActionsPosition.fullWidth, WidgetSize.small, 12.0),
+          ]) {
+            testWidgets('sits the buttons $gap apart at the ${size.name} step: '
+                '${position.name}', (tester) async {
+              await tester.pumpWidget(
+                themedHost(
+                  build(
+                    size: size,
+                    actions: _buttons(position: position, secondary: false),
+                  ),
+                ),
+              );
+
+              final rects = [
+                tester.getRect(_button(_retry)),
+                tester.getRect(_button(_back)),
+              ]..sort((a, b) => a.left.compareTo(b.left));
+              expect(rects.last.left - rects.first.right, gap);
+            });
+          }
+
+          testWidgets('places the buttons at the start with no position when '
+              'center is false', (tester) async {
+            await tester.pumpWidget(
+              themedHost(build(actions: _buttons(), center: false)),
+            );
+
+            final row = tester.getRect(_actionRow);
+            expect(tester.getRect(_button(_retry)).left, row.left);
+            expect(tester.getRect(_button(_back)).right, lessThan(row.right));
+          });
+
+          testWidgets('places the buttons at the center with no position in a '
+              'centered section', (tester) async {
+            await tester.pumpWidget(
+              themedHost(build(actions: _buttons(), center: true)),
+            );
+
+            final row = tester.getRect(_actionRow);
+            final first = tester.getRect(_button(_back));
+            final last = tester.getRect(_button(_retry));
+            expect(first.left, greaterThan(row.left));
+            expect((first.left + last.right) / 2, closeTo(row.center.dx, 0.5));
+          });
+
+          testWidgets('keeps a passed position in a centered section', (
+            tester,
+          ) async {
+            await tester.pumpWidget(
+              themedHost(
+                build(
+                  actions: _buttons(
+                    position: StratumStateActionsPosition.start,
+                  ),
+                  center: true,
+                ),
+              ),
+            );
 
             final row = tester.getRect(_actionRow);
             expect(tester.getRect(_button(_retry)).left, row.left);
@@ -498,8 +783,8 @@ void main() {
             );
 
             final row = tester.getRect(_actionRow);
-            expect(tester.getRect(_button(_back)).right, row.right);
-            expect(tester.getRect(_button(_retry)).left, greaterThan(row.left));
+            expect(tester.getRect(_button(_retry)).right, row.right);
+            expect(tester.getRect(_button(_back)).left, greaterThan(row.left));
           });
 
           testWidgets('places the buttons at the center', (tester) async {
@@ -514,8 +799,8 @@ void main() {
             );
 
             final row = tester.getRect(_actionRow);
-            final first = tester.getRect(_button(_retry));
-            final last = tester.getRect(_button(_back));
+            final first = tester.getRect(_button(_back));
+            final last = tester.getRect(_button(_retry));
             expect((first.left + last.right) / 2, closeTo(row.center.dx, 0.5));
           });
 
@@ -534,8 +819,8 @@ void main() {
             );
 
             final row = tester.getRect(_actionRow);
-            final first = tester.getRect(_button(_retry));
-            final second = tester.getRect(_button(_dismiss));
+            final first = tester.getRect(_button(_dismiss));
+            final second = tester.getRect(_button(_retry));
             expect(first.left, row.left);
             expect(second.right, row.right);
             expect(first.width, second.width);
@@ -554,6 +839,31 @@ void main() {
             );
             expect(tester.getRect(_button(_retry)).width, row.width);
           });
+
+          for (final (position, drawnReversed) in _positionOrders) {
+            final order = drawnReversed
+                ? 'tertiary, secondary, then primary'
+                : 'primary, secondary, then tertiary';
+            testWidgets('draws $order at ${position.name}', (tester) async {
+              await tester.pumpWidget(
+                themedHost(build(actions: _buttons(position: position))),
+              );
+
+              final retry = tester.getRect(_button(_retry));
+              final dismiss = tester.getRect(_button(_dismiss));
+              final back = tester.getRect(_button(_back));
+              if (position == StratumStateActionsPosition.fullWidthStacked) {
+                expect(retry.top, lessThan(dismiss.top));
+                expect(dismiss.top, lessThan(back.top));
+              } else if (drawnReversed) {
+                expect(back.left, lessThan(dismiss.left));
+                expect(dismiss.left, lessThan(retry.left));
+              } else {
+                expect(retry.left, lessThan(dismiss.left));
+                expect(dismiss.left, lessThan(back.left));
+              }
+            });
+          }
 
           testWidgets('stacks the buttons across the full width, primary on '
               'top', (tester) async {
@@ -652,6 +962,25 @@ void main() {
             },
           );
 
+          for (final (position, drawnReversed) in _positionOrders) {
+            testWidgets(
+              'keyboard and focus: Tab reaches the actions in drawn order at '
+              '${position.name}',
+              (tester) async {
+                await tester.pumpWidget(
+                  keyboardHost(build(actions: _buttons(position: position))),
+                );
+
+                expect(
+                  await tabStops(tester, 3),
+                  drawnReversed
+                      ? [_back, _dismiss, _retry]
+                      : [_retry, _dismiss, _back],
+                );
+              },
+            );
+          }
+
           for (final (name, key) in [
             ('Enter', LogicalKeyboardKey.enter),
             ('Space', LogicalKeyboardKey.space),
@@ -729,4 +1058,119 @@ void main() {
       });
     });
   }
+  group('StateWrap', () {
+    testWidgets('StateWrap stacks the content under the graphic below the '
+        'least width', (tester) async {
+      await tester.pumpWidget(_wrap(width: 280));
+
+      final content = _rectOf(tester, _contentKey);
+      expect(_rectOf(tester, _graphicKey).topLeft, Offset.zero);
+      expect(content.top, _graphicSide + 24);
+      expect(content.left, 0);
+      expect(content.width, 280);
+    });
+
+    testWidgets('StateWrap sets the content beside the graphic once it fits', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrap(width: 400));
+
+      final graphic = _rectOf(tester, _graphicKey);
+      final content = _rectOf(tester, _contentKey);
+      expect(content.left, 64);
+      expect(content.width, 336);
+      expect(content.top, graphic.top);
+    });
+
+    testWidgets('StateWrap raises the graphic to its least width', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrap(width: 403, graphicMinWidth: 100));
+      expect(_rectOf(tester, _contentKey).top, greaterThan(0));
+
+      await tester.pumpWidget(_wrap(width: 404, graphicMinWidth: 100));
+      final content = _rectOf(tester, _contentKey);
+      expect(_rectOf(tester, _graphicKey).width, 100);
+      expect(content.top, 0);
+      expect(content.left, 124);
+    });
+
+    testWidgets('StateWrap shares a centered row between both slots', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(width: 600, center: true, graphicMinWidth: 256, gap: 20),
+      );
+
+      final graphic = _rectOf(tester, _graphicKey);
+      final content = _rectOf(tester, _contentKey);
+      expect(graphic.center.dx, 290 / 2);
+      expect(content.left, 310);
+      expect(content.width, 290);
+      expect(graphic.center.dy, content.center.dy);
+    });
+
+    testWidgets('StateWrap answers intrinsic height inside IntrinsicHeight', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 280,
+              child: IntrinsicHeight(child: _wrap(width: 280)),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byKey(_wrapKey)).height,
+        _graphicSide + 24 + _contentHeight,
+      );
+    });
+
+    testWidgets('StateWrap answers a finite intrinsic height at infinite width '
+        'on the centered path', (tester) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 600,
+              child: StateWrap(
+                key: _wrapKey,
+                gap: 24,
+                contentMinWidth: 280,
+                graphicMinWidth: 256,
+                center: true,
+                graphic: const SizedBox.square(dimension: _graphicSide),
+                content: const Text('Nothing here, try again.'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final height = tester
+          .renderObject<RenderBox>(find.byKey(_wrapKey))
+          .getMaxIntrinsicHeight(double.infinity);
+
+      expect(tester.takeException(), isNull);
+      expect(height.isFinite, isTrue);
+    });
+
+    testWidgets('StateWrap mirrors under right-to-left text', (tester) async {
+      await tester.pumpWidget(
+        _wrap(width: 400, textDirection: TextDirection.rtl),
+      );
+
+      expect(_rectOf(tester, _graphicKey).right, 400);
+      expect(_rectOf(tester, _contentKey).right, 400 - 64);
+    });
+  });
 }

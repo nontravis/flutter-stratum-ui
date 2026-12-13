@@ -11,7 +11,11 @@ void main() {
   const back = StratumFeedbackAction(label: 'Go back', onPressed: _noop);
 
   test('an action set holds buttons with a position, or one widget', () {
-    const buttons = StratumStateActions.buttons(primary: retry, tertiary: back);
+    const buttons = StratumStateActions.buttons(
+      primary: retry,
+      tertiary: back,
+      position: StratumStateActionsPosition.end,
+    );
     const slot = StratumStateActions.slot(SizedBox());
 
     expect(
@@ -23,7 +27,7 @@ void main() {
           .having(
             (it) => it.position,
             'position',
-            StratumStateActionsPosition.start,
+            StratumStateActionsPosition.end,
           ),
     );
     expect(
@@ -32,6 +36,19 @@ void main() {
         (it) => it.child,
         'child',
         isA<SizedBox>(),
+      ),
+    );
+  });
+
+  test('leaves the position null when none is set', () {
+    const buttons = StratumStateActions.buttons(primary: retry);
+
+    expect(
+      buttons,
+      isA<StratumStateButtons>().having(
+        (it) => it.position,
+        'position',
+        isNull,
       ),
     );
   });

@@ -79,7 +79,7 @@ class EmptyStateSectionKnobsArgs extends StoryArgs<StratumEmptyStateSection> {
     required Arg<Preset<StratumEmptyStateSectionCustomStyle>> customStyle,
   }) : this.titleArg = $initArg('title', title, null)!,
        this.descriptionArg = $initArg('description', description, null)!,
-       this.centerArg = $initArg('center', center, BoolArg(false))!,
+       this.centerArg = $initArg('center', center, BoolArg(true))!,
        this.accentArg = $initArg(
          'accent',
          accent,
@@ -92,7 +92,7 @@ class EmptyStateSectionKnobsArgs extends StoryArgs<StratumEmptyStateSection> {
          'stateKind',
          stateKind,
          EnumArg<StratumStateKind>(
-           StratumStateKind.positive,
+           StratumStateKind.brand,
            values: StratumStateKind.values,
          ),
        )!,
@@ -124,10 +124,10 @@ class EmptyStateSectionKnobsArgs extends StoryArgs<StratumEmptyStateSection> {
   EmptyStateSectionKnobsArgs.fixed({
     required RequiredPreset<String> title,
     required RequiredPreset<String> description,
-    bool center = false,
+    bool center = true,
     StratumEmptyStateSectionAccent accent =
         StratumEmptyStateSectionAccent.strong,
-    StratumStateKind stateKind = StratumStateKind.positive,
+    StratumStateKind stateKind = StratumStateKind.brand,
     required Preset<Color> stateIconColor,
     SlotPreset brandMark = SlotPreset.none,
     required Preset<StratumStateActions> actions,

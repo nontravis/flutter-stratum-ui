@@ -1,13 +1,16 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_text_row.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -15,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/rendered_pixels.dart';
 import '../message_announce_helpers.dart';
 import '../message_look_helpers.dart';
 
@@ -35,6 +39,47 @@ const Map<FeedbackState, IconData> _kindGlyphs = {
 };
 
 Finder get _subject => find.byType(StratumInlineAlert);
+
+/// The most a channel of a flat fill drifts, as a 0 to 1 fraction: 2 of 255.
+const double _flatChannelGap = 2 / 255;
+
+/// [alert] 900 wide on a white page with a 24 px margin, so a backdrop read
+/// past the alert's edge shows as white.
+Widget _onWhitePage(Widget alert) => defaultSetHost(
+  ColoredBox(
+    color: const Color(0xFFFFFFFF),
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: SizedBox(width: 900, child: alert),
+    ),
+  ),
+  themeMode: ThemeMode.light,
+);
+
+/// A strong alert of [size] with a primary and a ghost secondary button.
+StratumInlineAlert _strongWithGhost(WidgetSize size) => StratumInlineAlert(
+  title: 'Title',
+  description: 'Text',
+  accent: StratumAlertAccent.strong,
+  size: size,
+  primaryAction: const StratumFeedbackAction(label: _retry, onPressed: _noop),
+  secondaryAction: const StratumFeedbackAction(
+    label: _dismiss,
+    onPressed: _noop,
+  ),
+);
+
+/// The ghost secondary button of [_strongWithGhost].
+Finder get _ghost => find.ancestor(
+  of: find.text(_dismiss),
+  matching: find.byType(StratumButton),
+);
+
+Color _pixelAt(RenderedPixels pixels, int x, int y) {
+  final i = (y * pixels.width + x) * 4;
+  final rgba = pixels.rgba;
+  return Color.fromARGB(rgba[i + 3], rgba[i], rgba[i + 1], rgba[i + 2]);
+}
 
 Widget _alert({
   FeedbackState? kind,
@@ -194,10 +239,12 @@ void main() {
         final box = tester.getRect(_subject);
         final icon = tester.getRect(find.byType(Icon));
         final text = tester.getRect(
-          find.ancestor(
-            of: find.text(_description),
-            matching: find.byType(WrapLayout),
-          ),
+          find
+              .ancestor(
+                of: find.text(_description),
+                matching: find.byType(MessageTextRow),
+              )
+              .first,
         );
         final title = tester.getRect(find.text(_title));
         final description = tester.getRect(find.text(_description));
@@ -216,11 +263,13 @@ void main() {
         expect(text.left - icon.right, step.iconGap);
         expect(
           tester
-              .widget<WrapLayout>(
-                find.ancestor(
-                  of: find.text(_description),
-                  matching: find.byType(WrapLayout),
-                ),
+              .widget<MessageTextRow>(
+                find
+                    .ancestor(
+                      of: find.text(_description),
+                      matching: find.byType(MessageTextRow),
+                    )
+                    .first,
               )
               .crossAxisAlignment,
           step.textAlignment,
@@ -294,6 +343,39 @@ void main() {
       expect(fillColors(tester, _subject).single, isNot(isSameColorAs(light)));
     });
 
+    Widget withButtons(FeedbackState kind, StratumAlertAccent accent) =>
+        StratumInlineAlert(
+          title: _title,
+          description: _description,
+          feedbackState: kind,
+          accent: accent,
+          primaryAction: const StratumFeedbackAction(
+            label: _retry,
+            onPressed: _noop,
+          ),
+          secondaryAction: const StratumFeedbackAction(
+            label: _dismiss,
+            onPressed: _noop,
+          ),
+        );
+
+    testWidgets(
+      'theme look: a medium inline alert draws its buttons in the light '
+      'theme',
+      (tester) async {
+        await tester.pumpWidget(
+          defaultSetHost(
+            withButtons(FeedbackState.info, StratumAlertAccent.medium),
+            themeMode: ThemeMode.light,
+          ),
+        );
+
+        final expected = defaultThemeSet.light.color.text.defaults.primary;
+        expect(textStyleOf(tester, _retry).color, isSameColorAs(expected));
+        expect(textStyleOf(tester, _dismiss).color, isSameColorAs(expected));
+      },
+    );
+
     testWidgets('color-only meaning: each kind shows its own glyph under high '
         'contrast', (tester) async {
       for (final kind in FeedbackState.values) {
@@ -347,13 +429,97 @@ void main() {
 
           expect(find.byType(MessageActionRow), findsNothing);
           final text = tester.getRect(
-            find.ancestor(
-              of: find.text(_description),
-              matching: find.byType(WrapLayout),
-            ),
+            find
+                .ancestor(
+                  of: find.text(_description),
+                  matching: find.byType(MessageTextRow),
+                )
+                .first,
           );
           expect(tester.getRect(_subject).right - text.right, step.paddingEnd);
         },
+      );
+    }
+
+    for (final (size, rowHeight) in [
+      (WidgetSize.medium, 48.0),
+      (WidgetSize.small, 40.0),
+    ]) {
+      testWidgets(
+        'paints the ghost button flat at the minimum row height: ${size.name}',
+        (tester) async {
+          tester.view.physicalSize = const Size(1000, 200);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final pixels = await renderPixels(
+            tester,
+            _onWhitePage(_strongWithGhost(size)),
+          );
+          expect(tester.getSize(_subject).height, rowHeight);
+
+          final ghost = tester.getRect(_ghost);
+          final x = ghost.left.round() + 2;
+          final center = _pixelAt(pixels, x, ghost.center.dy.round());
+          for (var y = ghost.top.round(); y < ghost.bottom.round(); y++) {
+            expect(
+              _pixelAt(pixels, x, y),
+              isSameColorAs(center, threshold: _flatChannelGap),
+              reason: 'y $y',
+            );
+          }
+        },
+        // A desktop target keeps the button at its drawn height, so the row
+        // sits at its least height.
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'paints the hovered ghost button flat at the minimum row height: '
+        '${size.name}',
+        (tester) async {
+          tester.view.physicalSize = const Size(1000, 200);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final boundary = GlobalKey();
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: boundary,
+              child: _onWhitePage(_strongWithGhost(size)),
+            ),
+          );
+          await tester.pump();
+          expect(tester.getSize(_subject).height, rowHeight);
+          final ghost = tester.getRect(_ghost);
+          // Inside the button's side padding: clear of its rounded corners
+          // and of its label.
+          final x = tester.getRect(find.text(_dismiss)).left.round() - 2;
+          final centerY = ghost.center.dy.round();
+          final rest = await pixelsOf(tester, find.byKey(boundary));
+
+          final gesture = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await gesture.addPointer(location: Offset.zero);
+          addTearDown(gesture.removePointer);
+          await gesture.moveTo(ghost.center);
+          await tester.pumpAndSettle();
+          final pixels = await pixelsOf(tester, find.byKey(boundary));
+
+          final center = _pixelAt(pixels, x, centerY);
+          expect(
+            center,
+            isNot(isSameColorAs(_pixelAt(rest, x, centerY))),
+            reason: 'the hover fill shows',
+          );
+          for (var y = ghost.top.round(); y < ghost.bottom.round(); y++) {
+            expect(
+              _pixelAt(pixels, x, y),
+              isSameColorAs(center, threshold: _flatChannelGap),
+              reason: 'y $y',
+            );
+          }
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
     }
   });
@@ -425,6 +591,106 @@ void main() {
         },
       );
     }
+  });
+
+  group('two rows', () {
+    for (final (size, height) in [
+      (WidgetSize.medium, 84.0),
+      (WidgetSize.small, 76.0),
+    ]) {
+      testWidgets(
+        'grows to the two-row height of one text line and one action row at '
+        'a width of 320: ${size.name}',
+        (tester) async {
+          await tester.pumpWidget(themedHost(_twoRows(size: size)));
+
+          expect(
+            tester.getTopLeft(find.byType(MessageActionRow)).dy,
+            greaterThanOrEqualTo(tester.getBottomLeft(find.text(_short)).dy),
+          );
+          expect(tester.getSize(_subject).height, height);
+        },
+        // A desktop target keeps the buttons at their drawn height.
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
+
+    testWidgets(
+      'holds the icon and the close button at the top of the first row',
+      (tester) async {
+        await tester.pumpWidget(themedHost(_twoRows(size: WidgetSize.medium)));
+
+        final firstRowCenter =
+            tester.getRect(_subject).top + _medium.paddingTop + _lineHeight / 2;
+        expect(tester.getCenter(find.byType(Icon).first).dy, firstRowCenter);
+        expect(
+          tester.getCenter(find.byType(StratumModalCloseButton)).dy,
+          firstRowCenter,
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+  });
+
+  testWidgets(
+    'centers the actions beside the text on the whole text group, keeping '
+    'the icon and the close button at the top, once the description drops '
+    'under the title',
+    (tester) async {
+      final word = 'W' * 12;
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 560,
+            child: StratumInlineAlert(
+              title: _title,
+              description: word,
+              primaryAction: const StratumFeedbackAction(
+                label: _retry,
+                onPressed: _noop,
+              ),
+              secondaryAction: const StratumFeedbackAction(
+                label: 'Undo',
+                onPressed: _noop,
+              ),
+              onClose: _noop,
+            ),
+          ),
+        ),
+      );
+
+      final top = tester.getRect(_subject).top + _medium.paddingTop;
+      final text = tester.getRect(find.byType(MessageTextRow));
+      final actions = tester.getRect(find.byType(MessageActionRow));
+      expect(tester.getTopLeft(find.text(word)).dy, greaterThan(top));
+      expect(actions.left, greaterThan(text.right));
+      expect(actions.top, top + (text.height - actions.height) / 2);
+      expect(
+        tester.getCenter(find.byType(Icon).first).dy,
+        top + _lineHeight / 2,
+      );
+      expect(
+        tester.getCenter(find.byType(StratumModalCloseButton)).dy,
+        top + _lineHeight / 2,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  group('two rows', () {
+    testWidgets('wraps a long description to more lines and never cuts it '
+        'short', (tester) async {
+      const long =
+          'The file was not uploaded, so the changes are still waiting on '
+          'this device until the connection comes back.';
+      await tester.pumpWidget(themedHost(_twoRows()));
+      final oneLine = tester.getSize(find.text(_short)).height;
+      await tester.pumpWidget(themedHost(_twoRows(description: long)));
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(long));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(tester.getSize(find.text(long)).height, greaterThan(oneLine * 2));
+    });
   });
 
   testWidgets('custom style: a set background shows and the unset colors keep '
@@ -519,12 +785,39 @@ void main() {
   });
 }
 
+/// A description that keeps to one line at a width of 320.
+const _short = 'Not saved.';
+
+/// The height of the first row's boxes: the icon's, the text's, and the
+/// close button's.
+const _lineHeight = 32.0;
+
+/// A 320 px wide alert of [size] whose buttons do not fit beside its text
+/// and fit on one row under it.
+Widget _twoRows({
+  WidgetSize size = WidgetSize.medium,
+  String description = _short,
+}) => SizedBox(
+  width: 320,
+  child: StratumInlineAlert(
+    description: description,
+    size: size,
+    primaryAction: const StratumFeedbackAction(label: _retry, onPressed: _noop),
+    secondaryAction: const StratumFeedbackAction(
+      label: 'Undo',
+      onPressed: _noop,
+    ),
+    onClose: _noop,
+  ),
+);
+
 /// One size step: radius, height, side paddings, icon, gaps, and text size
 /// in logical pixels.
 class _Step {
   const new({
     required this.radius,
     required this.height,
+    required this.paddingTop,
     required this.paddingStart,
     required this.paddingEnd,
     required this.icon,
@@ -537,11 +830,12 @@ class _Step {
 
   final double radius;
   final double height;
+  final double paddingTop;
   final double paddingStart;
   final double paddingEnd;
   final double icon;
   final double iconGap;
-  final WrapCrossAlignment textAlignment;
+  final CrossAxisAlignment textAlignment;
   final double textGap;
   final StratumTextStyle title;
   final StratumTextStyle description;
@@ -550,11 +844,12 @@ class _Step {
 final _medium = _Step(
   radius: 10,
   height: 48,
+  paddingTop: 8,
   paddingStart: 16,
   paddingEnd: 12,
   icon: 24,
   iconGap: 12,
-  textAlignment: WrapCrossAlignment.center,
+  textAlignment: CrossAxisAlignment.center,
   textGap: 8,
   title: StratumTextStyle.body.s14.semiBold,
   description: StratumTextStyle.body.s14.regular,
@@ -562,12 +857,13 @@ final _medium = _Step(
 
 final _small = _Step(
   radius: 8,
-  height: 32,
+  height: 40,
+  paddingTop: 4,
   paddingStart: 12,
   paddingEnd: 12,
   icon: 16,
   iconGap: 8,
-  textAlignment: WrapCrossAlignment.start,
+  textAlignment: CrossAxisAlignment.start,
   textGap: 8,
   title: StratumTextStyle.body.s12.semiBold,
   description: StratumTextStyle.body.s12.regular,

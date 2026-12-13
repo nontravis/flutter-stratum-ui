@@ -3,13 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_reflow.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_text_row.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The size-step values of one message widget, which [MessageBody] draws
@@ -27,8 +27,11 @@ class MessageBodyStyle {
     required this.layout,
     required this.minWidth,
     this.minHeight,
-    this.textRowAlignment = WrapCrossAlignment.start,
+    this.textRowAlignment = CrossAxisAlignment.start,
     this.actionsGap = 0,
+    this.closeGap = 0,
+    this.lineHeight = 0,
+    this.textLeastWidth = 0,
   });
 
   final MessageLook look;
@@ -55,16 +58,28 @@ class MessageBodyStyle {
   /// Where the actions sit: under the text in a [MessageRowOrder.block]
   /// surface, which draws the description under the title, or at the end of
   /// the row in a [MessageRowOrder.inline] one, which draws the title and the
-  /// description across one wrapping line.
+  /// description side by side.
   final MessageRowOrder layout;
 
-  /// How the title and the description align across one wrapping line; used
-  /// by an inline surface only.
-  final WrapCrossAlignment textRowAlignment;
+  /// How the title and the description align across their row; used by an
+  /// inline surface only.
+  final CrossAxisAlignment textRowAlignment;
 
-  /// The space between the text and the action row under it; used by a block
-  /// surface only, since an inline one spaces its actions by [iconGap].
+  /// The space between the text and the action row under it, in a block
+  /// surface and once an inline one moves its actions under the text.
   final double actionsGap;
+
+  /// The space between the icon and text group and the close button; used by
+  /// a block surface only.
+  final double closeGap;
+
+  /// The height of the icon's box and the text's least height; used by an
+  /// inline surface only.
+  final double lineHeight;
+
+  /// The least width the text keeps beside the actions; used by an inline
+  /// surface only.
+  final double textLeastWidth;
 }
 
 /// The surface and body of one message widget: an optional icon beside an
@@ -144,10 +159,14 @@ class MessageBody extends StatelessWidget {
             order: const NumericFocusOrder(_actionsFocusOrder),
             child: actions,
           );
-    final texts = [
-      if (title != null) Text(title, style: titleStyle.build(context)),
-      Text(description, style: descriptionStyle.build(context)),
-    ];
+    final titleText = title == null
+        ? null
+        : Text(title, style: titleStyle.build(context));
+    final descriptionText = Text(
+      description,
+      style: descriptionStyle.build(context),
+    );
+    final texts = [?titleText, descriptionText];
     final close = this.close;
     final orderedClose = close == null
         ? null
@@ -180,39 +199,93 @@ class MessageBody extends StatelessWidget {
             borderRadius: BorderRadius.circular(style.radius),
           ),
           child: isInline
-              ? MessageReflow(
-                  gap: style.iconGap,
-                  minHeight: _rowMinHeightOf(style, customHeight),
-                  message: RowLayout(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    gap: style.iconGap,
-                    children: [
-                      ?iconWidget,
-                      Expanded(
-                        child: _status(
-                          WrapLayout(
+              ? _inlineRow(
+                  icon: iconWidget,
+                  text: _status(
+                    titleText == null
+                        ? descriptionText
+                        : MessageTextRow(
                             gap: style.textGap,
                             crossAxisAlignment: style.textRowAlignment,
-                            children: texts,
+                            title: titleText,
+                            description: descriptionText,
                           ),
-                        ),
-                      ),
-                    ],
                   ),
                   actions: orderedActions,
                   close: orderedClose,
                 )
               : RowLayout(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  gap: style.iconGap,
+                  gap: style.closeGap,
                   children: [
-                    ?iconWidget,
-                    Expanded(child: _textColumn(texts, orderedActions)),
+                    Expanded(
+                      child: RowLayout(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        gap: style.iconGap,
+                        children: [
+                          ?iconWidget,
+                          Expanded(child: _textColumn(texts, orderedActions)),
+                        ],
+                      ),
+                    ),
                     ?orderedClose,
                   ],
                 ),
         ),
       ),
+    );
+  }
+
+  /// The inline row: the icon and the text, with the close button at the end
+  /// of the first row; the actions move alone under the text, from its start
+  /// edge, once they do not fit beside it.
+  Widget _inlineRow({
+    required Widget? icon,
+    required Widget text,
+    required Widget? actions,
+    required Widget? close,
+  }) {
+    assert(
+      style.lineHeight > 0,
+      'An inline MessageBodyStyle needs a lineHeight above 0.',
+    );
+    assert(
+      style.textLeastWidth > 0,
+      'An inline MessageBodyStyle needs a textLeastWidth above 0.',
+    );
+    final lineHeight = style.lineHeight;
+    return MessageReflow(
+      gap: style.iconGap,
+      minHeight: _rowMinHeightOf(style, customHeight),
+      actionsWrap: MessageActionsWrap(
+        inset: icon == null ? 0 : style.iconSize + style.iconGap,
+        textLeastWidth: style.textLeastWidth,
+        lineHeight: lineHeight,
+        runGap: style.actionsGap,
+      ),
+      message: RowLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: style.iconGap,
+        children: [
+          if (icon != null)
+            SizedBox(
+              height: lineHeight,
+              child: Center(child: icon),
+            ),
+          Expanded(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: lineHeight),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                heightFactor: 1,
+                child: text,
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: actions,
+      close: close,
     );
   }
 

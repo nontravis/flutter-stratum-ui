@@ -432,16 +432,16 @@ void main() {
       });
     }
 
-    for (final (label, state, disabled, loading, progress) in [
-      ('normal', FullWidgetState.normal, false, false, null),
-      ('hovered', FullWidgetState.hovered, false, false, null),
-      ('pressed', FullWidgetState.pressed, false, false, null),
-      ('disabled', FullWidgetState.normal, true, false, null),
-      ('loading', FullWidgetState.normal, false, true, null),
-      ('progress', FullWidgetState.normal, false, true, 0.5),
+    for (final (label, state, disabled, loading, progress, blurs) in [
+      ('normal', FullWidgetState.normal, false, false, null, false),
+      ('hovered', FullWidgetState.hovered, false, false, null, true),
+      ('pressed', FullWidgetState.pressed, false, false, null, true),
+      ('disabled', FullWidgetState.normal, true, false, null, false),
+      ('loading', FullWidgetState.normal, false, true, null, false),
+      ('progress', FullWidgetState.normal, false, true, 0.5, false),
     ]) {
       testWidgets('a ghost button blurs what sits behind it with the theme '
-          'blur level 3 while $label', (tester) async {
+          'blur level 3 only while it paints a fill: $label', (tester) async {
         await tester.pumpWidget(
           themedHost(
             _widget(
@@ -453,8 +453,11 @@ void main() {
             ),
           ),
         );
-        await tester.pump();
-        expect(_backdropFilters(tester), [fakeTheme.blur.level3.blur]);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          _backdropFilters(tester),
+          blurs ? [fakeTheme.blur.level3.blur] : isEmpty,
+        );
       });
     }
 

@@ -4,9 +4,11 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_asset_bundle.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 
@@ -77,7 +79,8 @@ class _StratumIllustrationState extends State<StratumIllustration> {
   @override
   Widget build(BuildContext context) {
     final data = context.themeData();
-    final ref = _artFor(data);
+    final tint = IllustrationTint.maybeOf(context);
+    final ref = _artFor(data, isTinted: tint != null);
     if (ref != null && _needsParse(ref)) _prepare(context, ref);
     if (ref == null || IllustrationArtCache.failed(ref.key, ref.roles)) {
       if (kDebugMode) _reportMissing(data, ref);
@@ -87,17 +90,23 @@ class _StratumIllustrationState extends State<StratumIllustration> {
     final size = _sizeOf(ref.key);
     if (size == null) return _emptyBox();
     final art = IllustrationArtCache.art(ref.key, ref.roles);
-    return _read(
-      ContainerLayout(
-        style: WidgetStyle(width: widget.width, height: widget.height),
-        fit: BoxFit.contain,
-        child: SizedBox.fromSize(
-          size: size,
-          child: CustomPaint(
-            painter: _ArtPainter(ref, art?.picture, _handleMissingArt),
-          ),
+    final box = ContainerLayout(
+      style: WidgetStyle(width: widget.width, height: widget.height),
+      fit: BoxFit.contain,
+      child: SizedBox.fromSize(
+        size: size,
+        child: CustomPaint(
+          painter: _ArtPainter(ref, art?.picture, _handleMissingArt),
         ),
       ),
+    );
+    return _read(
+      tint == null
+          ? box
+          : ColorFiltered(
+              colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
+              child: box,
+            ),
     );
   }
 
@@ -152,20 +161,25 @@ class _StratumIllustrationState extends State<StratumIllustration> {
   }
 
   /// The art of the active color set: a one-file illustration in the set's
-  /// role colors, a pair's half by the set's brightness unmapped.
-  IllustrationArtEntry? _artFor(StratumThemeData data) =>
-      switch (data.illustrationFiles[widget.name.key]) {
-        StratumSingleIllustrationFile(:final path) => (
-          key: path,
-          roles: data.illustrationRoles,
-        ),
-        // Null roles: a pair's file draws unmapped.
-        StratumPairIllustrationFile(:final light, :final dark) => (
-          key: data.themeMode == ThemeMode.dark ? dark : light,
-          roles: null,
-        ),
-        null => null,
-      };
+  /// role colors, or opaque under a tint, and a pair's half by the set's
+  /// brightness unmapped.
+  IllustrationArtEntry? _artFor(
+    StratumThemeData data, {
+    required bool isTinted,
+  }) => switch (data.illustrationFiles[widget.name.key]) {
+    StratumSingleIllustrationFile(:final path) => (
+      key: path,
+      roles: isTinted
+          ? StratumIllustrationRoles.opaque
+          : data.illustrationRoles,
+    ),
+    // Null roles: a pair's file draws unmapped.
+    StratumPairIllustrationFile(:final light, :final dark) => (
+      key: data.themeMode == ThemeMode.dark ? dark : light,
+      roles: null,
+    ),
+    null => null,
+  };
 
   /// Whether [ref] is neither parsed nor failed. The cache can drop art at
   /// any time, so a build asks again rather than remembering.

@@ -107,12 +107,19 @@ const _link = StratumFeedbackLink(
   isExternal: false,
 );
 
-/// The order the controls read in: the link, then the two buttons, then the
-/// close button; an inline row draws the secondary button before the primary.
+/// The order the controls read in: a block row reads the primary button, the
+/// secondary button, the link, then the close button; an inline row reads the
+/// link, the secondary button, the primary button, then the close button.
 List<Object> _controlOrder({required bool isInline}) => [
-  contains(_learnMore),
-  contains(isInline ? _dismiss : _retry),
-  contains(isInline ? _retry : _dismiss),
+  if (isInline) ...[
+    contains(_learnMore),
+    contains(_dismiss),
+    contains(_retry),
+  ] else ...[
+    contains(_retry),
+    contains(_dismiss),
+    contains(_learnMore),
+  ],
   'Close',
 ];
 

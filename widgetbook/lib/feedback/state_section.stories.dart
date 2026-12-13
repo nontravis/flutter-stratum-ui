@@ -22,7 +22,6 @@ import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
-import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
@@ -34,7 +33,7 @@ import 'state_knobs.dart';
 part 'state_section.stories.g.dart';
 part 'state_section.stories.usage.g.dart';
 
-@UsageExample.show(fill: true)
+@UsageExample.show()
 Widget _example(BuildContext context) => StratumStateSection(
   title: 'Your cart is empty',
   description: 'Add something you like and it shows up here.',
@@ -47,7 +46,7 @@ Widget _example(BuildContext context) => StratumStateSection(
   ),
 );
 
-@UsageExample.show(fill: true)
+@UsageExample.show()
 Widget _failed(BuildContext context) => StratumStateSection(
   title: 'Could not load transactions',
   description: 'Check your connection and try again.',
@@ -82,8 +81,10 @@ final _docs = CatalogDocs(
   accessibility: [
     'A screen reader reads the title as a heading, then the description; '
         'the illustration and the state icon are decorative.',
-    'Tab reaches the primary action, the secondary action, then the '
-        'tertiary one, in that order; a slot you pass keeps its own focus.',
+    'At the start or full width stacked, Tab reaches the primary, '
+        'secondary, then tertiary action; centered, at the end, or full '
+        'width, it reaches tertiary, secondary, then primary; a slot you '
+        'pass keeps its own focus.',
     'The title and description wrap at any text scale, and the section grows '
         'taller to hold them.',
     'Each state kind differs by icon shape as well as color.',
@@ -121,10 +122,18 @@ final _customStyles = <Preset<StratumStateSectionCustomStyle>>[
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 StateSectionKnobsArgs _knobs() => StateSectionKnobsArgs(
-  title: requiredPresetKnob('title', stateTitles),
-  description: requiredPresetKnob('description', stateDescriptions),
+  title: RequiredPresetArg(
+    nothingFoundTitle,
+    name: 'title',
+    values: stateTitles,
+  ),
+  description: RequiredPresetArg(
+    perfectWorldDescription,
+    name: 'description',
+    values: stateDescriptions,
+  ),
   illustration: PresetArg(
-    stateIllustrations[1],
+    noMessagesIllustration,
     name: 'illustration',
     values: stateIllustrations,
   ),
@@ -134,7 +143,11 @@ StateSectionKnobsArgs _knobs() => StateSectionKnobsArgs(
     values: SlotPreset.values,
   ),
   stateIconColor: presetKnob('stateIconColor', stateIconColors),
-  actions: presetKnob('actions', stateActionPresets),
+  actions: PresetArg(
+    shortButtonsAction,
+    name: 'actions',
+    values: stateActionPresets,
+  ),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: stateSizes),
   customWidth: presetKnob('customWidth', stateCustomWidths),
   customHeight: presetKnob('customHeight', stateCustomHeights),
@@ -196,7 +209,7 @@ StratumStateSection _state(
 StratumStateActions _quiet(
   BuildContext context, {
   bool secondary = false,
-  StratumStateActionsPosition position = StratumStateActionsPosition.start,
+  StratumStateActionsPosition? position,
 }) => quietButtons(
   context: context,
   primary: StateTexts.addItem,
@@ -418,7 +431,7 @@ Widget _foodScene(BuildContext context) => _screen(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: stateRingPlaygroundSetup,
   builder: (context, args) => StratumStateSection(
     title: args.title.valueOf(context),
     description: args.description.valueOf(context),

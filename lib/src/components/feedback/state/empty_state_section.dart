@@ -4,7 +4,6 @@ library;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/empty_state_section/stratum_empty_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/empty_state_section/stratum_empty_state_section_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/empty_state_section/stratum_empty_state_section_metrics.dart';
@@ -14,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_wrap.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -38,9 +38,9 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
     super.key,
     required this.title,
     required this.description,
-    this.center = false,
+    this.center = true,
     this.accent = StratumEmptyStateSectionAccent.strong,
-    this.stateKind = StratumStateKind.positive,
+    this.stateKind = StratumStateKind.brand,
     this.stateIconColor,
     this.brandMark,
     this.actions,
@@ -63,6 +63,8 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
 
   /// Whether the icon sits above the text and both center, instead of the
   /// icon sitting before the text.
+  ///
+  /// Also seats actions with no position at the center. Defaults to true.
   final bool center;
 
   /// How strongly the section stands out.
@@ -115,6 +117,7 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
     final isStrong = accent == StratumEmptyStateSectionAccent.strong;
     final actionRow = StateActionRow.maybe(
       actions: actions,
+      center: center,
       isStrong: isStrong,
       size: box.step,
       theme: theme,
@@ -147,13 +150,11 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
                   content,
                 ],
               )
-            : RowLayout(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            : StateWrap(
+                graphic: graphic,
+                content: content,
                 gap: step.gap(theme, accent),
-                children: [
-                  graphic,
-                  Expanded(child: content),
-                ],
+                contentMinWidth: metrics.minWidth,
               ),
       ),
     );
@@ -228,8 +229,11 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
         ),
       StratumEmptyStateSectionAccent.medium ||
       StratumEmptyStateSectionAccent.strong => StateLogo(
-        size: side,
         brandMark: brandMark,
+        placeholderColor: accent == StratumEmptyStateSectionAccent.strong
+            ? theme.color.icon.color.brand
+            : theme.color.icon.defaults.secondary,
+        size: side,
       ),
     };
   }

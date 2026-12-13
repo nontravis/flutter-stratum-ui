@@ -5,7 +5,6 @@ library;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
@@ -14,8 +13,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/state_section/str
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_wrap.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -43,7 +45,7 @@ class StratumStateSection extends StratumStatelessWidget {
     required this.title,
     required this.description,
     this.illustration,
-    this.center = false,
+    this.center = true,
     this.accent = StratumStateSectionAccent.strong,
     this.stateKind = StratumStateKind.positive,
     this.stateIconColor,
@@ -66,12 +68,19 @@ class StratumStateSection extends StratumStatelessWidget {
   final String description;
 
   /// The artwork drawn when [type] is [StratumStateSectionType.illustration];
-  /// ignored for the icon type. It is drawn in a box that sets its size, and
-  /// tints the icons inside it. Null draws no graphic.
+  /// ignored for the icon type. It is drawn in a box that sets its size. A
+  /// [StratumIllustration], also one wrapped in another widget, draws in the
+  /// accent's icon color; any other widget keeps its own colors. Null draws no
+  /// graphic.
   final Widget? illustration;
 
   /// Whether the graphic sits above the text and both center, instead of the
   /// graphic sitting before the text.
+  ///
+  /// A centered strong illustration sits beside the text, both centered, once
+  /// the text keeps its least width there.
+  ///
+  /// Also seats actions with no position at the center. Defaults to true.
   final bool center;
 
   /// Whether the graphic is the [illustration] or an icon.
@@ -126,6 +135,7 @@ class StratumStateSection extends StratumStatelessWidget {
     final isStrong = accent == StratumStateSectionAccent.strong;
     final actionRow = StateActionRow.maybe(
       actions: actions,
+      center: center,
       isStrong: isStrong,
       size: box.step,
       theme: theme,
@@ -150,28 +160,50 @@ class StratumStateSection extends StratumStatelessWidget {
         ),
         child: graphic == null
             ? content
-            : center
-            ? ColumnLayout(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            : _arrange(
+                graphic,
+                content,
                 gap: step.gap(theme, type, accent),
-                children: [
-                  if (type == StratumStateSectionType.illustration)
-                    graphic
-                  else
-                    Center(child: graphic),
-                  content,
-                ],
-              )
-            : RowLayout(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                gap: step.gap(theme, type, accent),
-                children: [
-                  graphic,
-                  Expanded(child: content),
-                ],
+                metrics: metrics,
+                step: step,
               ),
       ),
+    );
+  }
+
+  /// The graphic and [content]: beside each other while the text keeps its
+  /// least width, else the graphic above; centered, only a strong
+  /// illustration sits beside. Beside, an illustration above the small step
+  /// and the text center on each other, and every other graphic sits at the
+  /// top with the text.
+  Widget _arrange(
+    Widget graphic,
+    Widget content, {
+    required double gap,
+    required StratumStateSectionMetrics metrics,
+    required _Step step,
+  }) {
+    final isIllustration = type == StratumStateSectionType.illustration;
+    if (!center ||
+        (isIllustration && accent == StratumStateSectionAccent.strong)) {
+      return StateWrap(
+        graphic: graphic,
+        content: content,
+        gap: gap,
+        contentMinWidth: metrics.minWidth,
+        center: center,
+        centerVertically: isIllustration && step != _Step.small,
+        graphicMinWidth: center ? metrics.illustrationWidth : 0,
+      );
+    }
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      gap: gap,
+      children: [
+        if (isIllustration) graphic else Center(child: graphic),
+        content,
+      ],
     );
   }
 
@@ -187,11 +219,10 @@ class StratumStateSection extends StratumStatelessWidget {
   Color _iconColor(StratumTheme theme) {
     final icon = theme.color.icon.defaults;
     return customStyle?.iconColor ??
-        switch ((type, accent)) {
-          (_, StratumStateSectionAccent.light) => icon.tertiary,
-          (StratumStateSectionType.icon, StratumStateSectionAccent.medium) =>
-            icon.secondary,
-          _ => icon.primary,
+        switch (accent) {
+          StratumStateSectionAccent.light => icon.tertiary,
+          StratumStateSectionAccent.medium => icon.secondary,
+          StratumStateSectionAccent.strong => icon.primary,
         };
   }
 
@@ -261,15 +292,13 @@ class StratumStateSection extends StratumStatelessWidget {
   ) {
     final artwork = illustration;
     if (artwork == null) return null;
+    final box = SizedBox(
+      width: center ? null : metrics.illustrationWidth,
+      height: metrics.illustrationHeight,
+      child: artwork,
+    );
     return ExcludeSemantics(
-      child: IconTheme.merge(
-        data: IconThemeData(color: _iconColor(theme)),
-        child: SizedBox(
-          width: center ? null : metrics.illustrationWidth,
-          height: metrics.illustrationHeight,
-          child: artwork,
-        ),
-      ),
+      child: IllustrationTint(color: _iconColor(theme), child: box),
     );
   }
 }

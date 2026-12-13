@@ -146,7 +146,7 @@ class StratumInlineAlert extends StratumStatelessWidget {
         description: description,
         showIcon: showIcon,
         icon: AlertLook.glyphOf(kind),
-        actions: _actionsOf(theme, look, size),
+        actions: _actionsOf(theme, look, size, kind),
         close: MessageCloseButton.maybe(
           context,
           onClose: onClose,
@@ -172,18 +172,35 @@ class StratumInlineAlert extends StratumStatelessWidget {
     StratumTheme theme,
     MessageLook look,
     WidgetSize size,
-  ) => MessageActionRow.maybe(
-    primary: primaryAction,
-    secondary: secondaryAction,
-    link: link,
-    primaryStyle: StratumButtonStyle.shaded,
-    secondaryStyle: StratumButtonStyle.ghost,
-    order: MessageRowOrder.inline,
-    size: size,
-    theme: theme,
-    themeMode: themeMode,
-    linkColor: accent == StratumAlertAccent.strong ? look.text : null,
-  );
+    FeedbackState kind,
+  ) {
+    final buttonMode = _buttonModeOf(kind);
+    return MessageActionRow.maybe(
+      primary: primaryAction,
+      secondary: secondaryAction,
+      link: link,
+      primaryStyle: StratumButtonStyle.shaded,
+      secondaryStyle: StratumButtonStyle.ghost,
+      order: MessageRowOrder.inline,
+      size: size,
+      theme: theme,
+      themeMode: themeMode,
+      primaryThemeMode: buttonMode,
+      secondaryThemeMode: buttonMode,
+      linkColor: accent == StratumAlertAccent.strong ? look.text : null,
+    );
+  }
+
+  /// A strong alert draws its buttons in the dark mode, except on the warning
+  /// kind, whose yellow fill keeps the light one.
+  ThemeMode? _buttonModeOf(FeedbackState kind) {
+    if (accent != StratumAlertAccent.strong) return themeMode;
+    return kind == FeedbackState.warning ? ThemeMode.light : ThemeMode.dark;
+  }
+
+  /// The least width the text keeps beside the actions before they move under
+  /// it, in logical px; Figma binds it to no token.
+  static const double _textLeastWidth = 120;
 
   /// The two Figma steps: [WidgetSize.small] and below draw the small one,
   /// every other size the medium one.
@@ -204,12 +221,15 @@ class StratumInlineAlert extends StratumStatelessWidget {
           horizontal: space.sm,
           vertical: space.xs4,
         ),
-        minHeight: space.xl3,
+        minHeight: space.xl4,
         iconSize: space.md,
         iconGap: space.xs2,
         textGap: space.xs2,
         title: StratumTextStyle.body.s12.semiBold,
         description: StratumTextStyle.body.s12.regular,
+        lineHeight: space.xl3,
+        textLeastWidth: _textLeastWidth,
+        actionsGap: space.xs4,
       );
     }
     return MessageBodyStyle(
@@ -229,7 +249,10 @@ class StratumInlineAlert extends StratumStatelessWidget {
       textGap: space.xs2,
       title: StratumTextStyle.body.s14.semiBold,
       description: StratumTextStyle.body.s14.regular,
-      textRowAlignment: WrapCrossAlignment.center,
+      textRowAlignment: CrossAxisAlignment.center,
+      lineHeight: space.xl3,
+      textLeastWidth: _textLeastWidth,
+      actionsGap: space.xs4,
     );
   }
 }

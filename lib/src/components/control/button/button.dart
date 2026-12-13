@@ -242,6 +242,8 @@ class _StratumButtonState extends State<StratumButton>
     final iconSide = custom?.iconSide ?? metrics.iconSide;
     final belowSmallestStep =
         (fit.height ?? double.infinity) < stepMetrics.height;
+    final background =
+        custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
     return ContainerLayout(
       style: WidgetStyle(
         width: fit.width,
@@ -262,9 +264,13 @@ class _StratumButtonState extends State<StratumButton>
         borderRadius:
             custom?.borderRadius ??
             BorderRadius.circular(_radiusOf(tokens, step)),
-        backgroundColor:
-            custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
-        backgroundBlur: widget.style == StratumButtonStyle.ghost
+        backgroundColor: background,
+        // The Figma hovered ghost Button binds no blur under its hover fill,
+        // unlike its rest and pressed frames; a custom fill never changes.
+        backgroundBlur:
+            widget.style == StratumButtonStyle.ghost &&
+                !(hovered && ownFill) &&
+                ghostBlursBehind(background)
             ? theme.blur.level3
             : null,
         dropShadow: hovered ? look.hoverBevel : const [],

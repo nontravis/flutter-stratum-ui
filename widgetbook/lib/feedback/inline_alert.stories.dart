@@ -55,8 +55,9 @@ final _docs = CatalogDocs(
   dos: [
     'Use it for the status of one row, record, or field, beside or under '
         'what it reports on.',
-    'Keep the message to a line or two; it reflows to two rows, the message '
-        'above the actions, when the row is too narrow.',
+    'Keep the message to a line or two; it reflows to two rows, the actions '
+        'under the text and the close button at the end of the first row, '
+        'when the row is too narrow.',
     'Label each action with one to three words that start with a verb, '
         'such as "Retry".',
   ],
@@ -178,6 +179,37 @@ StratumInlineAlert _alert(
   onClose: closable ? () {} : null,
 );
 
+/// A message with every part on and the default texts of the Figma frame;
+/// each flag turns one part off.
+StratumInlineAlert _figmaAlert(
+  BuildContext context, {
+  FeedbackState? feedbackState,
+  StratumAlertAccent accent = StratumAlertAccent.light,
+  WidgetSize? size,
+  bool showIcon = true,
+  bool title = true,
+  bool primary = true,
+  bool secondary = true,
+  bool link = true,
+  bool closable = true,
+}) => StratumInlineAlert(
+  title: title ? inlineFigmaText.title.of(context) : null,
+  description: inlineFigmaText.description.of(context),
+  announce: false,
+  showIcon: showIcon,
+  primaryAction: primary
+      ? quietAction(MessageTexts.viewDetails, context)
+      : null,
+  secondaryAction: secondary
+      ? quietAction(MessageTexts.dismiss, context)
+      : null,
+  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  accent: accent,
+  feedbackState: feedbackState,
+  size: size,
+  onClose: closable ? () {} : null,
+);
+
 /// The alert of the Accessibility scenarios: a short message with the link,
 /// the action, and the close button, so it fits a stage at 200% text.
 Widget _full(BuildContext context) => _alert(
@@ -225,18 +257,21 @@ final _kindStates = [
     ),
 ];
 
-/// A cell's width: an inline alert fills its parent, so a wrapping row needs
-/// one.
-const _cellWidth = 340.0;
+/// The width of the Figma message frame, which each cell draws at.
+const _figmaFrameWidth = 560.0;
 
-/// The width that is too narrow for one row, so the alert reflows to two.
-const _narrowWidth = 240.0;
+/// The width that is too narrow for one row, so the alert reflows to two:
+/// the Figma frame of the two-row alert.
+const _narrowWidth = 320.0;
 
-VariantCell _cell(String caption, Widget alert, {double width = _cellWidth}) =>
-    VariantCell(
-      caption: caption,
-      child: SizedBox(width: width, child: alert),
-    );
+VariantCell _cell(
+  String caption,
+  Widget alert, {
+  double width = _figmaFrameWidth,
+}) => VariantCell(
+  caption: caption,
+  child: SizedBox(width: width, child: alert),
+);
 
 /// Every kind, accent, and size, the parts an alert can hold, and the two
 /// widths it draws in, one section per group.
@@ -246,43 +281,39 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       title: 'feedbackState',
       cells: [
         for (final kind in FeedbackState.values)
-          _cell(kind.name, _alert(context, feedbackState: kind)),
+          _cell(kind.name, _figmaAlert(context, feedbackState: kind)),
       ],
     ),
     VariantSection(
       title: 'accent',
       cells: [
         for (final accent in StratumAlertAccent.values)
-          _cell(accent.name, _alert(context, accent: accent)),
+          _cell(accent.name, _figmaAlert(context, accent: accent)),
       ],
     ),
     VariantSection(
       title: 'size',
       cells: [
         for (final size in messageSizes)
-          _cell(size.name, _alert(context, size: size, primary: true)),
+          _cell(size.name, _figmaAlert(context, size: size)),
       ],
     ),
     VariantSection(
       title: 'parts',
       cells: [
-        _cell('no title', _alert(context, title: false)),
-        _cell('no icon', _alert(context, showIcon: false)),
-        _cell('primary action', _alert(context, primary: true)),
-        _cell('both actions', _alert(context, primary: true, secondary: true)),
-        _cell('link', _alert(context, link: true)),
-        _cell('closable', _alert(context, closable: true)),
+        _cell('no title', _figmaAlert(context, title: false)),
+        _cell('no icon', _figmaAlert(context, showIcon: false)),
+        _cell('no primary action', _figmaAlert(context, primary: false)),
+        _cell('no secondary action', _figmaAlert(context, secondary: false)),
+        _cell('no link', _figmaAlert(context, link: false)),
+        _cell('not closable', _figmaAlert(context, closable: false)),
       ],
     ),
     VariantSection(
       title: 'width',
       cells: [
-        _cell('one row', _alert(context, primary: true, closable: true)),
-        _cell(
-          'two rows',
-          _alert(context, primary: true, closable: true),
-          width: _narrowWidth,
-        ),
+        _cell('one row', _figmaAlert(context)),
+        _cell('two rows', _figmaAlert(context), width: _narrowWidth),
       ],
     ),
   ],

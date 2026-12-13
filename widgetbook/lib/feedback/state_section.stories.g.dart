@@ -84,7 +84,7 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
   }) : this.titleArg = $initArg('title', title, null)!,
        this.descriptionArg = $initArg('description', description, null)!,
        this.illustrationArg = $initArg('illustration', illustration, null)!,
-       this.centerArg = $initArg('center', center, BoolArg(false))!,
+       this.centerArg = $initArg('center', center, BoolArg(true))!,
        this.accentArg = $initArg(
          'accent',
          accent,
@@ -138,7 +138,7 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
     required RequiredPreset<String> title,
     required RequiredPreset<String> description,
     required Preset<Widget> illustration,
-    bool center = false,
+    bool center = true,
     StratumStateSectionAccent accent = StratumStateSectionAccent.strong,
     StratumStateKind stateKind = StratumStateKind.positive,
     required Preset<Color> stateIconColor,

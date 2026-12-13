@@ -19,7 +19,6 @@ import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
-import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
@@ -70,8 +69,10 @@ final _docs = CatalogDocs(
   accessibility: [
     'A screen reader reads the title, then the description; the icon is '
         'decorative.',
-    'Tab reaches the primary action, the secondary action, then the '
-        'tertiary one, in that order; the section takes no focus of its own.',
+    'At the start or full width stacked, Tab reaches the primary, '
+        'secondary, then tertiary action; centered, at the end, or full '
+        'width, it reaches tertiary, secondary, then primary; the section '
+        'takes no focus of its own.',
     'The title and description wrap inside the container and at any text '
         'scale.',
     'Each state kind differs by icon shape as well as color.',
@@ -112,15 +113,23 @@ final _customStyles = <Preset<StratumEmptyStateSectionCustomStyle>>[
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
 EmptyStateSectionKnobsArgs _knobs() => EmptyStateSectionKnobsArgs(
-  title: requiredPresetKnob('title', stateTitles),
-  description: requiredPresetKnob('description', stateDescriptions),
+  title: RequiredPresetArg(noContentTitle, name: 'title', values: stateTitles),
+  description: RequiredPresetArg(
+    emptyInboxDescription,
+    name: 'description',
+    values: stateDescriptions,
+  ),
   stateIconColor: presetKnob('stateIconColor', stateIconColors),
   brandMark: EnumArg<SlotPreset>(
     SlotPreset.none,
     name: 'brandMark',
     values: SlotPreset.values,
   ),
-  actions: presetKnob('actions', stateActionPresets),
+  actions: PresetArg(
+    shortButtonsAction,
+    name: 'actions',
+    values: stateActionPresets,
+  ),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: stateSizes),
   customWidth: presetKnob('customWidth', stateCustomWidths),
   customHeight: presetKnob('customHeight', stateCustomHeights),
@@ -152,7 +161,7 @@ StratumEmptyStateSection _frameChild(
 StratumEmptyStateSection _state(
   BuildContext context, {
   StratumEmptyStateSectionAccent accent = StratumEmptyStateSectionAccent.strong,
-  StratumStateKind stateKind = StratumStateKind.positive,
+  StratumStateKind stateKind = StratumStateKind.brand,
   WidgetSize? size,
   bool center = false,
   SampleText title = SampleTexts.title,
@@ -171,7 +180,7 @@ StratumEmptyStateSection _state(
 StratumStateActions _quiet(
   BuildContext context, {
   bool secondary = false,
-  StratumStateActionsPosition position = StratumStateActionsPosition.start,
+  StratumStateActionsPosition? position,
 }) => quietButtons(
   context: context,
   primary: StateTexts.addItem,
@@ -368,7 +377,7 @@ Widget _storageScene(BuildContext context) => _panel(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: stateRingPlaygroundSetup,
   builder: (context, args) => StratumEmptyStateSection(
     title: args.title.valueOf(context),
     description: args.description.valueOf(context),

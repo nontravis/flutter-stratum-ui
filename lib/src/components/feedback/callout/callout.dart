@@ -84,7 +84,7 @@ class StratumCallout extends StratumStatelessWidget {
   /// The lesser action, a button beside the primary one; null draws none.
   final StratumFeedbackAction? secondaryAction;
 
-  /// A link to more, drawn before the buttons; null draws none.
+  /// A link to more, drawn after the buttons; null draws none.
   final StratumFeedbackLink? link;
 
   /// How strongly the callout stands out.
@@ -149,6 +149,9 @@ class StratumCallout extends StratumStatelessWidget {
     size: size,
     theme: theme,
     themeMode: themeMode,
+    secondaryThemeMode: accent == StratumCalloutAccent.strong
+        ? ThemeMode.dark
+        : themeMode,
     linkColor: accent == StratumCalloutAccent.strong ? look.text : null,
   );
 
@@ -177,6 +180,7 @@ class StratumCallout extends StratumStatelessWidget {
         iconGap: space.xs2,
         textGap: space.xs4,
         actionsGap: space.sm,
+        closeGap: space.md,
         title: StratumTextStyle.body.s12.semiBold,
         description: StratumTextStyle.body.s12.regular,
       );
@@ -196,6 +200,7 @@ class StratumCallout extends StratumStatelessWidget {
       iconGap: space.md,
       textGap: space.xs4,
       actionsGap: space.md,
+      closeGap: space.md,
       title: StratumTextStyle.body.s14.semiBold,
       description: StratumTextStyle.paragraph.s14.regular,
     );

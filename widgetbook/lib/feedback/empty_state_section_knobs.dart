@@ -14,9 +14,9 @@ class EmptyStateSectionKnobs {
   const EmptyStateSectionKnobs({
     required this.title,
     required this.description,
-    this.center = false,
+    this.center = true,
     this.accent = StratumEmptyStateSectionAccent.strong,
-    this.stateKind = StratumStateKind.positive,
+    this.stateKind = StratumStateKind.brand,
     required this.stateIconColor,
     this.brandMark = SlotPreset.none,
     required this.actions,

@@ -15,8 +15,10 @@ sealed class StratumStateActions with _$StratumStateActions {
     StratumFeedbackAction? primary,
     StratumFeedbackAction? secondary,
     StratumFeedbackAction? tertiary,
-    @Default(StratumStateActionsPosition.start)
-    StratumStateActionsPosition position,
+
+    /// Null seats the buttons at the center of a centered section, else at
+    /// the start.
+    StratumStateActionsPosition? position,
   }) = StratumStateButtons;
 
   /// The caller's [child] in place of the buttons, unwrapped; it keeps its

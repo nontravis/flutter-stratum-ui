@@ -173,7 +173,7 @@ List<SourceProblem> checkArtworkSources({
       if (_unsupportedElement.hasMatch(svg)) {
         problems.add(SourceProblem(label, SourceRule.unsupportedElement));
       }
-      if (_tintedLayer.hasMatch(name)) {
+      if (set == ArtworkSet.logo || _tintedLayer.hasMatch(name)) {
         final faded = _fadedAttribute(svg);
         if (faded != null) {
           problems.add(

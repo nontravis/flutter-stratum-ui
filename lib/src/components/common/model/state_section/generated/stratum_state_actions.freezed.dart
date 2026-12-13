@@ -47,13 +47,15 @@ $StratumStateActionsCopyWith(StratumStateActions _, $Res Function(StratumStateAc
 
 
 class StratumStateButtons implements StratumStateActions {
-  const StratumStateButtons({this.primary, this.secondary, this.tertiary, this.position = StratumStateActionsPosition.start});
+  const StratumStateButtons({this.primary, this.secondary, this.tertiary, this.position});
   
 
  final  StratumFeedbackAction? primary;
  final  StratumFeedbackAction? secondary;
  final  StratumFeedbackAction? tertiary;
-@JsonKey() final  StratumStateActionsPosition position;
+/// Null seats the buttons at the center of a centered section, else at
+/// the start.
+ final  StratumStateActionsPosition? position;
 
 /// Create a copy of StratumStateActions
 /// with the given fields replaced by the non-null parameter values.
@@ -87,7 +89,7 @@ abstract mixin class $StratumStateButtonsCopyWith<$Res> implements $StratumState
   factory $StratumStateButtonsCopyWith(StratumStateButtons value, $Res Function(StratumStateButtons) _then) = _$StratumStateButtonsCopyWithImpl;
 @useResult
 $Res call({
- StratumFeedbackAction? primary, StratumFeedbackAction? secondary, StratumFeedbackAction? tertiary, StratumStateActionsPosition position
+ StratumFeedbackAction? primary, StratumFeedbackAction? secondary, StratumFeedbackAction? tertiary, StratumStateActionsPosition? position
 });
 
 
@@ -104,13 +106,13 @@ class _$StratumStateButtonsCopyWithImpl<$Res>
 
 /// Create a copy of StratumStateActions
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? primary = freezed,Object? secondary = freezed,Object? tertiary = freezed,Object? position = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? primary = freezed,Object? secondary = freezed,Object? tertiary = freezed,Object? position = freezed,}) {
   return _then(StratumStateButtons(
 primary: freezed == primary ? _self.primary : primary // ignore: cast_nullable_to_non_nullable
 as StratumFeedbackAction?,secondary: freezed == secondary ? _self.secondary : secondary // ignore: cast_nullable_to_non_nullable
 as StratumFeedbackAction?,tertiary: freezed == tertiary ? _self.tertiary : tertiary // ignore: cast_nullable_to_non_nullable
-as StratumFeedbackAction?,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
-as StratumStateActionsPosition,
+as StratumFeedbackAction?,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as StratumStateActionsPosition?,
   ));
 }
 

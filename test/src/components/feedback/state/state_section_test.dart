@@ -1,19 +1,27 @@
 import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
+import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_section.dart';
+import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../themes/remote/remote_fakes.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/rendered_pixels.dart';
 import '../message_look_helpers.dart';
+import 'painted_art_helpers.dart';
 
 const _title = 'Nothing found';
 const _description = 'Try another word or clear the filter.';
@@ -44,6 +52,67 @@ const _contrastBar = 4.5;
 const _darkThemes = {'dark', 'highContrastDark'};
 const ValueKey<String> _illustrationKey = ValueKey('illustration');
 
+const _artKey = 'art.svg';
+const _artSize = Size(64, 48);
+
+/// Role colors that each carry their own alpha, as a theme's text-based ink
+/// does.
+const _artRoles = StratumIllustrationRoles(
+  ink: Color(0xCC112233),
+  accent: Color(0x99D81B60),
+  fill: Color(0x66E3F2FD),
+);
+
+/// A 64 by 48 art: an ink block with a second ink block over its top right,
+/// then an accent band and a fill band.
+const _artSvg = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="64" height="48">
+  <rect width="32" height="48" fill="#000000"/>
+  <rect x="16" width="16" height="24" fill="#000000"/>
+  <rect x="32" width="16" height="48" fill="#FF00FF"/>
+  <rect x="48" width="16" height="48" fill="#00FFFF"/>
+</svg>''';
+
+/// One point inside each part of [_artSvg], in its 64 by 48 units, by name.
+const Map<String, Offset> _artParts = {
+  'ink': Offset(8, 36),
+  'ink over ink': Offset(24, 12),
+  'accent': Offset(40, 24),
+  'fill': Offset(56, 24),
+};
+
+/// Serves [_artSvg] under [_artKey] and nothing else.
+class _ArtBundle extends RemoteFakeBundle {
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async =>
+      key == _artKey ? _artSvg : super.loadString(key, cache: cache);
+}
+
+/// Hosts [child] in a theme whose `done` illustration is the test art, with
+/// the art parsed ahead.
+Future<Widget> _artHost(WidgetTester tester, Widget child) async {
+  final bundle = _ArtBundle();
+  await tester.runAsync(
+    () => IllustrationArtCache.prepare(bundle, [
+      (key: _artKey, roles: _artRoles),
+    ]),
+  );
+  addTearDown(IllustrationArtCache.reset);
+  return DefaultAssetBundle(
+    bundle: bundle,
+    child: themedHost(
+      child,
+      theme: fakeTheme.copyWith(
+        illustrationRoles: _artRoles,
+        illustrationFiles: {
+          StratumIllustrationName.done.key:
+              const StratumIllustrationFile.single(_artKey),
+        },
+      ),
+    ),
+  );
+}
+
 /// The WCAG contrast ratio of [text] drawn over [background].
 double _contrastOf(Color text, Color background) {
   final drawn = Color.alphaBlend(text, background).computeLuminance();
@@ -62,19 +131,6 @@ Color _textColorIn(StratumThemeData theme, StratumStateSectionAccent accent) {
   };
 }
 
-/// Reports the icon color its ancestors hand down.
-class _IconColorProbe extends StatelessWidget {
-  const new({required this.onColor}) : super(key: _illustrationKey);
-
-  final ValueChanged<Color?> onColor;
-
-  @override
-  Widget build(BuildContext context) {
-    onColor(IconTheme.of(context).color);
-    return const SizedBox.expand();
-  }
-}
-
 /// The semantics nodes directly under [node], in reading order.
 List<SemanticsNode> _childrenOf(SemanticsNode node) {
   final children = <SemanticsNode>[];
@@ -83,6 +139,38 @@ List<SemanticsNode> _childrenOf(SemanticsNode node) {
     return true;
   });
   return children;
+}
+
+/// Expects every part of the drawn [_artSvg] to paint [token] at full strength.
+void _expectArtIn(WidgetTester tester, RenderedPixels pixels, Color token) {
+  final art = tester.getRect(
+    find.descendant(
+      of: find.byType(StratumIllustration),
+      matching: find.byType(CustomPaint),
+    ),
+  );
+  for (final MapEntry(key: part, value: point) in _artParts.entries) {
+    final at =
+        art.topLeft +
+        Offset(
+          point.dx / _artSize.width * art.width,
+          point.dy / _artSize.height * art.height,
+        );
+    expect(pixels.colorAt(at), isPaintedAs(token), reason: part);
+  }
+}
+
+/// The filter of the nearest [ColorFiltered] above [of], or null when none sits
+/// inside the section.
+ColorFilter? _tintOf(WidgetTester tester, Finder of) {
+  final tint = find.ancestor(
+    of: of,
+    matching: find.byType(ColorFiltered),
+    matchRoot: false,
+  );
+  final inside = find.descendant(of: _subject, matching: tint);
+  if (inside.evaluate().isEmpty) return null;
+  return tester.widget<ColorFiltered>(inside.first).colorFilter;
 }
 
 Finder get _subject => find.byType(StratumStateSection);
@@ -132,8 +220,7 @@ Widget _section({
   };
   final graphic = switch ((type, accent)) {
     (_, StratumStateSectionAccent.light) => c.icon.defaults.tertiary,
-    (StratumStateSectionType.icon, StratumStateSectionAccent.medium) =>
-      c.icon.defaults.secondary,
+    (_, StratumStateSectionAccent.medium) => c.icon.defaults.secondary,
     (StratumStateSectionType.icon, StratumStateSectionAccent.strong) =>
       small ? c.icon.defaults.primary : null,
     _ => c.icon.defaults.primary,
@@ -204,6 +291,29 @@ double _textInset(
   return bare ? 0 : 2;
 }
 
+/// The least width of [size].
+double _leastWidth(WidgetSize size) => size == WidgetSize.large ? 280 : 216;
+
+/// Whether a centered section of [type] and [accent] seats its graphic beside
+/// its text once both fit.
+bool _seatsBeside(
+  StratumStateSectionType type,
+  StratumStateSectionAccent accent,
+) =>
+    type == StratumStateSectionType.illustration &&
+    accent == StratumStateSectionAccent.strong;
+
+/// The least width at which a centered strong illustration sits beside its
+/// text: the illustration, the gap, and the least width of [size].
+double _besideWidth(WidgetSize size) =>
+    _illustrationBox(size).width +
+    _gap(
+      StratumStateSectionType.illustration,
+      StratumStateSectionAccent.strong,
+      size,
+    ) +
+    _leastWidth(size);
+
 /// The graphic [type], [accent], and [size] draw, as a finder.
 Finder _graphicOf(
   StratumStateSectionType type,
@@ -250,17 +360,8 @@ void main() {
       for (final accent in _accents) {
         testWidgets('draws the colors of each accent: ${type.name} '
             '${accent.name}', (tester) async {
-          Color? illustrationColor;
           await tester.pumpWidget(
-            themedHost(
-              _section(
-                type: type,
-                accent: accent,
-                illustration: _IconColorProbe(
-                  onColor: (color) => illustrationColor = color,
-                ),
-              ),
-            ),
+            themedHost(_section(type: type, accent: accent)),
           );
 
           final expected = _expectedColors(type, accent);
@@ -273,13 +374,110 @@ void main() {
             isSameColorAs(expected.text),
           );
           final graphic = expected.graphic;
-          if (type == StratumStateSectionType.illustration) {
-            expect(illustrationColor, isSameColorAs(graphic!));
-          } else if (graphic != null) {
+          if (type == StratumStateSectionType.icon && graphic != null) {
             expect(iconColorOf(tester), isSameColorAs(graphic));
           }
         });
       }
+    }
+
+    for (final accent in _accents) {
+      testWidgets("draws the illustration in the accent's full icon token: "
+          '${accent.name}', (tester) async {
+        final pixels = await pixelsOnPage(
+          tester,
+          await _artHost(
+            tester,
+            _section(
+              accent: accent,
+              size: WidgetSize.medium,
+              illustration: const StratumIllustration.decorative(
+                StratumIllustrationName.done,
+              ),
+            ),
+          ),
+        );
+
+        final token = _expectedColors(
+          StratumStateSectionType.illustration,
+          accent,
+        ).graphic!;
+        _expectArtIn(tester, pixels, token);
+      });
+    }
+
+    testWidgets(
+      "draws an illustration wrapped in another widget in the accent's "
+      'full icon token',
+      (tester) async {
+        const accent = StratumStateSectionAccent.strong;
+        final pixels = await pixelsOnPage(
+          tester,
+          await _artHost(
+            tester,
+            _section(
+              accent: accent,
+              size: WidgetSize.medium,
+              illustration: const Padding(
+                padding: EdgeInsets.all(4),
+                child: StratumIllustration.decorative(
+                  StratumIllustrationName.done,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final token = _expectedColors(
+          StratumStateSectionType.illustration,
+          accent,
+        ).graphic!;
+        _expectArtIn(tester, pixels, token);
+      },
+    );
+
+    testWidgets("a custom icon color wins over the accent's tint", (
+      tester,
+    ) async {
+      const icon = Color(0x80336699);
+      final pixels = await pixelsOnPage(
+        tester,
+        await _artHost(
+          tester,
+          const StratumStateSection(
+            title: _title,
+            description: _description,
+            accent: StratumStateSectionAccent.light,
+            illustration: StratumIllustration.decorative(
+              StratumIllustrationName.done,
+            ),
+            customStyle: StratumStateSectionCustomStyle(iconColor: icon),
+          ),
+        ),
+      );
+
+      _expectArtIn(tester, pixels, icon);
+    });
+
+    for (final accent in _accents) {
+      testWidgets("keeps the colors of a Developer's own illustration widget: "
+          '${accent.name}', (tester) async {
+        const own = Color(0xFFAA5500);
+        await tester.pumpWidget(
+          themedHost(
+            _section(
+              accent: accent,
+              illustration: const ColoredBox(key: _illustrationKey, color: own),
+            ),
+          ),
+        );
+
+        expect(_tintOf(tester, _illustration), isNull);
+        expect(
+          tester.widget<ColoredBox>(_illustration).color,
+          isSameColorAs(own),
+        );
+      });
     }
 
     testWidgets('draws the strong small icon in the primary icon color', (
@@ -308,9 +506,12 @@ void main() {
 
       final c = fakeTheme.color;
       expect(fillColors(tester, _stateIcon), [
-        isSameColorAs(c.background.subtle.positive),
         isSameColorAs(c.icon.color.positive),
       ]);
+      expect(
+        borderRings(tester, _stateIcon).single.color,
+        isSameColorAs(c.background.subtle.positive),
+      );
       expect(
         iconColorOf(tester),
         isSameColorAs(c.icon.defaults.primaryInverse),
@@ -371,6 +572,7 @@ void main() {
     for (final type in _types) {
       for (final accent in _accents) {
         for (final size in _sizes) {
+          if (_seatsBeside(type, accent)) continue;
           testWidgets('stacks the graphic above the text when centered: '
               '${type.name} ${accent.name} ${size.name}', (tester) async {
             await tester.pumpWidget(
@@ -419,16 +621,221 @@ void main() {
       );
     });
 
+    for (final size in _sizes) {
+      testWidgets('sets a centered strong illustration beside its text once '
+          'both fit: ${size.name}', (tester) async {
+        Widget section(double width) => themedHost(
+          SizedBox(
+            width: width,
+            child: _section(
+              size: size,
+              center: true,
+              illustration: SizedBox(
+                key: _illustrationKey,
+                width: _illustrationBox(size).width,
+              ),
+            ),
+          ),
+        );
+        final gap = _gap(
+          StratumStateSectionType.illustration,
+          StratumStateSectionAccent.strong,
+          size,
+        );
+        final inset = _textInset(
+          StratumStateSectionType.illustration,
+          StratumStateSectionAccent.strong,
+          size,
+          true,
+        );
+
+        await tester.pumpWidget(section(600));
+        final box = tester.getRect(_subject);
+        final graphic = tester.getRect(_illustration);
+        final title = tester.getRect(find.text(_title));
+        final slot = (600 - gap) / 2;
+        expect(graphic.width, _illustrationBox(size).width);
+        expect(graphic.center.dx - box.left, slot / 2);
+        expect(graphic.center.dy, box.center.dy);
+        expect(title.left - inset - box.left, slot + gap);
+        expect(title.width, 600 - gap - slot - 2 * inset);
+        expect(
+          tester.widget<Text>(find.text(_title)).textAlign,
+          TextAlign.center,
+        );
+
+        await tester.pumpWidget(section(_besideWidth(size)));
+        expect(
+          tester.getRect(find.text(_title)).top,
+          lessThan(tester.getRect(_illustration).bottom),
+        );
+
+        await tester.pumpWidget(section(_besideWidth(size) - 1));
+        expect(
+          tester.getRect(find.text(_title)).top -
+              tester.getRect(_illustration).bottom,
+          gap,
+        );
+      });
+
+      testWidgets('stacks a centered strong illustration at its least width: '
+          '${size.name}', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              width: _leastWidth(size),
+              child: _section(size: size, center: true),
+            ),
+          ),
+        );
+
+        final box = tester.getRect(_subject);
+        final graphic = tester.getRect(_illustration);
+        final title = tester.getRect(find.text(_title));
+        expect(graphic.center.dx, box.center.dx);
+        expect(title.center.dx, box.center.dx);
+        expect(
+          title.top - graphic.bottom,
+          _gap(
+            StratumStateSectionType.illustration,
+            StratumStateSectionAccent.strong,
+            size,
+          ),
+        );
+      });
+    }
+
+    for (final (name, artwork) in [
+      (
+        'built on a LayoutBuilder',
+        LayoutBuilder(
+          key: _illustrationKey,
+          builder: (context, constraints) => const SizedBox.expand(),
+        ),
+      ),
+      ('wider than its box', const SizedBox(key: _illustrationKey, width: 400)),
+    ]) {
+      testWidgets('sizes a centered strong illustration by its box, never by '
+          'its artwork: $name', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              width: 600,
+              child: _section(
+                size: WidgetSize.large,
+                center: true,
+                illustration: artwork,
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        final title = tester.getRect(find.text(_title));
+        expect(title.top, lessThan(tester.getRect(_illustration).bottom));
+        expect(title.left - 2 - tester.getRect(_subject).left, 310);
+      });
+    }
+
+    for (final width in [600.0, 280.0]) {
+      testWidgets('answers intrinsic height for a centered strong illustration '
+          'inside IntrinsicHeight: $width', (tester) async {
+        Widget section({required bool intrinsic}) {
+          final child = _section(
+            size: WidgetSize.large,
+            center: true,
+            illustration: LayoutBuilder(
+              key: _illustrationKey,
+              builder: (context, constraints) => const SizedBox.expand(),
+            ),
+          );
+          return themedHost(
+            SizedBox(
+              width: width,
+              child: intrinsic ? IntrinsicHeight(child: child) : child,
+            ),
+          );
+        }
+
+        await tester.pumpWidget(section(intrinsic: false));
+        final plain = tester.getSize(_subject).height;
+        await tester.pumpWidget(section(intrinsic: true));
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_subject).height, plain);
+      });
+    }
+
     testWidgets('lays the graphic beside the text when not centered: both at '
         'the start edge', (tester) async {
-      await tester.pumpWidget(themedHost(_section()));
+      await tester.pumpWidget(
+        themedHost(SizedBox(width: 600, child: _section())),
+      );
 
       final box = tester.getRect(_subject);
       expect(tester.getRect(_illustration).left, box.left);
-      expect(tester.getRect(_illustration).top, box.top);
-      expect(tester.getRect(find.text(_title)).top, box.top);
       expect(tester.widget<Text>(find.text(_title)).textAlign, TextAlign.start);
     });
+
+    for (final (size, length, description) in [
+      (WidgetSize.large, 'short', _description),
+      (WidgetSize.medium, 'long', _description * 8),
+    ]) {
+      testWidgets(
+        'centers an illustration and the text on each other beside each '
+        'other: ${size.name}, $length text',
+        (tester) async {
+          await tester.pumpWidget(
+            themedHost(
+              SizedBox(
+                width: 600,
+                child: _section(size: size, description: description),
+              ),
+            ),
+          );
+
+          final row = tester.getRect(_subject);
+          final graphic = tester.getRect(_illustration);
+          final text = tester
+              .getRect(find.text(_title))
+              .expandToInclude(tester.getRect(find.text(description)));
+          expect(graphic.top - row.top, (row.height - graphic.height) / 2);
+          expect(text.top - row.top, (row.height - text.height) / 2);
+          expect(graphic.top == row.top || text.top == row.top, isTrue);
+        },
+      );
+    }
+
+    for (final (type, size) in [
+      (StratumStateSectionType.illustration, WidgetSize.small),
+      (StratumStateSectionType.icon, WidgetSize.large),
+    ]) {
+      testWidgets(
+        'keeps the graphic and the text at the top beside each other: '
+        '${type.name} ${size.name}',
+        (tester) async {
+          await tester.pumpWidget(
+            themedHost(
+              SizedBox(
+                width: 600,
+                child: _section(type: type, size: size),
+              ),
+            ),
+          );
+
+          final top = tester.getRect(_subject).top;
+          expect(
+            tester
+                .getRect(
+                  _graphicOf(type, StratumStateSectionAccent.strong, size),
+                )
+                .top,
+            top,
+          );
+          expect(tester.getRect(find.text(_title)).top, top);
+        },
+      );
+    }
 
     for (final (size, minWidth) in [
       (WidgetSize.large, 280.0),
@@ -450,6 +857,33 @@ void main() {
 
         expect(tester.getSize(_subject).width, minWidth);
       });
+    }
+
+    for (final type in _types) {
+      for (final accent in _accents) {
+        for (final size in _sizes) {
+          testWidgets('wraps the text under the graphic at the least width: '
+              '${type.name} ${accent.name} ${size.name}', (tester) async {
+            final width = _leastWidth(size);
+            await tester.pumpWidget(
+              themedHost(
+                SizedBox(
+                  width: width,
+                  child: _section(type: type, accent: accent, size: size),
+                ),
+              ),
+            );
+
+            final graphic = tester.getRect(_graphicOf(type, accent, size));
+            final title = tester.getRect(find.text(_title));
+            final inset = _textInset(type, accent, size, false);
+            expect(graphic.top, tester.getRect(_subject).top);
+            expect(title.top - graphic.bottom, _gap(type, accent, size));
+            expect(title.width, width - 2 * inset);
+            expect(graphic.left, tester.getRect(_subject).left);
+          });
+        }
+      }
     }
 
     testWidgets("takes its parent's width and adds height for longer text", (
@@ -682,6 +1116,36 @@ void main() {
                 : Size.square(
                     _iconSide(StratumStateSectionAccent.strong, size),
                   ),
+          );
+        });
+      }
+    }
+
+    for (final type in _types) {
+      for (final size in _sizes) {
+        testWidgets('wraps the text under the graphic at text scale 2 with no '
+            'overflow: ${type.name} ${size.name}', (tester) async {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: themedHost(
+                SingleChildScrollView(
+                  child: SizedBox(
+                    width: _leastWidth(size),
+                    child: _section(type: type, size: size),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          final graphic = tester.getRect(
+            _graphicOf(type, StratumStateSectionAccent.strong, size),
+          );
+          expect(
+            tester.getRect(find.text(_title)).top,
+            greaterThan(graphic.bottom),
           );
         });
       }

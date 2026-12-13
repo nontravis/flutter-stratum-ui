@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart'
     show RenderCustomPaint, RenderRepaintBoundary;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/themes/config/illustration_file.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
@@ -788,6 +789,35 @@ void main() {
         shot.at(_inkAt.$1, _inkAt.$2),
         _rgba(controller.themes.light.illustrationRoles.ink),
       );
+    });
+
+    testWidgets('tinted art shows on the first frame after preload, in the '
+        'tint alone', (tester) async {
+      const tint = Color(0xFF336699);
+      final controller = await preloadFrom(
+        tester,
+        _ArtBundle(
+          themes: {
+            'brand':
+                '$_schemaV22\nillustrations:\n  files:\n'
+                '    success: art/mark.svg',
+          },
+          art: {'assets/themes/brand/art/mark.svg': _wide},
+        ),
+        initial: 'brand',
+      );
+
+      await tester.pumpWidget(
+        _host(
+          IllustrationTint(color: tint, child: _illustration()),
+          controller: controller,
+        ),
+      );
+      final shot = await _draw(tester);
+
+      for (final (x, y) in [_inkAt, _accentAt, _fillAt]) {
+        expect(shot.at(x, y), _rgba(tint));
+      }
     });
 
     testWidgets('switch while a high-contrast parse is pending shows the new '

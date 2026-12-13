@@ -449,15 +449,18 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
     final tierFill = pressed
         ? look.pressFill
         : (hovered ? look.hoverFill : null);
+    final background =
+        custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
     return ContainerLayout(
       style: WidgetStyle(
         minHeight: minHeight,
         padding: padding,
         border: border,
         borderRadius: radius,
-        backgroundColor:
-            custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
-        backgroundBlur: widget.style == StratumButtonStyle.ghost
+        backgroundColor: background,
+        backgroundBlur:
+            widget.style == StratumButtonStyle.ghost &&
+                ghostBlursBehind(background)
             ? theme.blur.level3
             : null,
         dropShadow: hovered ? look.hoverBevel : const [],

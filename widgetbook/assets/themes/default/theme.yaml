@@ -7,4 +7,5 @@ illustrations:
     list-is-empty: illustrations/flat.svg
     done: illustrations/multi_color.svg
     searching: illustrations/flat.svg
+    no-messages: illustrations/flat.svg
     pair: { light: illustrations/pair_light.svg, dark: illustrations/pair_dark.svg }

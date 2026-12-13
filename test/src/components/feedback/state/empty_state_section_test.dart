@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../message_look_helpers.dart';
+import 'painted_art_helpers.dart';
 
 const _title = 'No files yet';
 const _description = 'Files you add show up here.';
@@ -145,6 +146,28 @@ _Graphic _graphicKind(StratumEmptyStateSectionAccent accent, WidgetSize size) =>
         size == WidgetSize.small ? _Graphic.logo : _Graphic.stateIcon,
     };
 
+/// A section layout and the parent width that makes it; [isBeside] marks the
+/// width that holds the graphic before the text at every size.
+class _Layout {
+  const new(
+    this.name, {
+    required this.center,
+    required this.width,
+    this.isBeside = false,
+  });
+
+  final String name;
+  final bool center;
+  final double width;
+  final bool isBeside;
+}
+
+const List<_Layout> _layouts = [
+  _Layout('beside', center: false, width: 400, isBeside: true),
+  _Layout('narrow', center: false, width: 320),
+  _Layout('centered', center: true, width: 320),
+];
+
 Finder _graphicOf(StratumEmptyStateSectionAccent accent, WidgetSize size) =>
     _finderOf(_graphicKind(accent, size));
 
@@ -163,6 +186,9 @@ double _gap(StratumEmptyStateSectionAccent accent, WidgetSize size) =>
       WidgetSize.large => 16,
       _ => 12,
     };
+
+/// The least width of [size].
+double _leastWidth(WidgetSize size) => size == WidgetSize.large ? 280 : 216;
 
 StratumTextStyle _titleRecipe(
   StratumEmptyStateSectionAccent accent,
@@ -206,9 +232,12 @@ void main() {
 
       final c = fakeTheme.color;
       expect(fillColors(tester, _stateIcon), [
-        isSameColorAs(c.background.subtle.positive),
         isSameColorAs(c.icon.color.positive),
       ]);
+      expect(
+        borderRings(tester, _stateIcon).single.color,
+        isSameColorAs(c.background.subtle.positive),
+      );
       expect(
         iconColorOf(tester),
         isSameColorAs(c.icon.defaults.primaryInverse),
@@ -221,6 +250,24 @@ void main() {
         findsOneWidget,
       );
       expect(tester.getSize(_stateIcon), const Size.square(StateIcon.side));
+    });
+
+    testWidgets('draws the brand kind state icon when no kind is set: the '
+        'logo in the brand color', (tester) async {
+      final pixels = await pixelsOnPage(
+        tester,
+        themedHost(
+          const StratumEmptyStateSection(
+            title: _title,
+            description: _description,
+          ),
+        ),
+      );
+
+      expect(
+        pixels.strongestIn(tester.getRect(_logo)),
+        isPaintedAs(fakeTheme.color.icon.color.brand),
+      );
     });
 
     for (final accent in _accents) {
@@ -273,13 +320,38 @@ void main() {
       });
     }
 
-    for (final center in [false, true]) {
+    for (final accent in _accents) {
+      for (final size in _sizes) {
+        testWidgets('wraps the text under the graphic at the least width: '
+            '${accent.name} ${size.name}', (tester) async {
+          final width = _leastWidth(size);
+          await tester.pumpWidget(
+            themedHost(
+              SizedBox(
+                width: width,
+                child: _section(accent: accent, size: size),
+              ),
+            ),
+          );
+
+          final graphic = tester.getRect(_graphicOf(accent, size));
+          final title = tester.getRect(find.text(_title));
+          final inset = accent == StratumEmptyStateSectionAccent.light ? 0 : 2;
+          expect(title.top - graphic.bottom, _gap(accent, size));
+          expect(title.width, width - 2 * inset);
+          expect(graphic.left, tester.getRect(_subject).left);
+        });
+      }
+    }
+
+    for (final layout in _layouts) {
       testWidgets("takes its parent's width and adds height for longer text: "
-          '${center ? 'centered' : 'beside'}', (tester) async {
+          '${layout.name}', (tester) async {
+        final width = layout.width;
         Widget inParent(String description) => themedHost(
           SizedBox(
-            width: 320,
-            child: _section(description: description, center: center),
+            width: width,
+            child: _section(description: description, center: layout.center),
           ),
         );
 
@@ -288,9 +360,15 @@ void main() {
         await tester.pumpWidget(inParent(_description * 6));
         final long = tester.getSize(_subject);
 
-        expect(short.width, 320);
-        expect(long.width, 320);
+        expect(short.width, width);
+        expect(long.width, width);
         expect(long.height, greaterThan(short.height));
+        await tester.pumpWidget(inParent(_description));
+        final graphic = tester.getRect(
+          _graphicOf(StratumEmptyStateSectionAccent.strong, WidgetSize.large),
+        );
+        final title = tester.getRect(find.text(_title));
+        if (layout.isBeside) expect(title.left, greaterThan(graphic.right));
       });
     }
 
@@ -343,7 +421,9 @@ void main() {
 
     testWidgets('draws the start layout: the icon before the text, both at '
         'the start edge', (tester) async {
-      await tester.pumpWidget(themedHost(_section()));
+      await tester.pumpWidget(
+        themedHost(SizedBox(width: 400, child: _section())),
+      );
 
       final box = tester.getRect(_subject);
       final graphic = tester.getRect(_stateIcon);
@@ -430,6 +510,58 @@ void main() {
         expect(_logo, findsNothing);
       });
     }
+
+    for (final (accent, size, color) in [
+      (
+        StratumEmptyStateSectionAccent.strong,
+        WidgetSize.small,
+        fakeTheme.color.icon.color.brand,
+      ),
+      (
+        StratumEmptyStateSectionAccent.medium,
+        WidgetSize.medium,
+        fakeTheme.color.icon.defaults.secondary,
+      ),
+    ]) {
+      testWidgets('draws the standalone placeholder logo in the full '
+          "accent's token: ${accent.name}", (tester) async {
+        final pixels = await pixelsOnPage(
+          tester,
+          themedHost(_section(accent: accent, size: size)),
+        );
+
+        expect(pixels.strongestIn(tester.getRect(_logo)), isPaintedAs(color));
+      });
+    }
+
+    testWidgets("keeps the theme's logo and a passed mark untinted in the "
+        'standalone logo part', (tester) async {
+      const accent = StratumEmptyStateSectionAccent.medium;
+      await tester.pumpWidget(
+        themedHost(_section(accent: accent), theme: themeWithLogo),
+      );
+      expect(
+        find.ancestor(
+          of: find.byType(SvgPicture),
+          matching: find.byType(ColorFiltered),
+        ),
+        findsNothing,
+      );
+
+      await tester.pumpWidget(
+        themedHost(
+          _section(accent: accent, brandMark: mark),
+          theme: themeWithLogo,
+        ),
+      );
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('brand-mark')),
+          matching: find.byType(ColorFiltered),
+        ),
+        findsNothing,
+      );
+    });
 
     testWidgets('keeps the logo, not a state icon, wherever the state icon '
         'does not show', (tester) async {
@@ -550,20 +682,20 @@ void main() {
     });
 
     for (final size in _sizes) {
-      for (final center in [false, true]) {
-        testWidgets('text scale: a long description at twice the text size in '
-            'a 320 px parent shows no overflow: ${size.name} '
-            '${center ? 'centered' : 'beside'}', (tester) async {
+      for (final layout in _layouts) {
+        testWidgets('text scale: a long description at twice the text size '
+            'shows no overflow: ${size.name} '
+            '${layout.name}', (tester) async {
           await tester.pumpWidget(
             MediaQuery(
               data: const MediaQueryData(textScaler: TextScaler.linear(2)),
               child: themedHost(
                 SingleChildScrollView(
                   child: SizedBox(
-                    width: 320,
+                    width: layout.width,
                     child: _section(
                       size: size,
-                      center: center,
+                      center: layout.center,
                       description: _description * 6,
                     ),
                   ),
@@ -573,8 +705,45 @@ void main() {
           );
 
           expect(tester.takeException(), isNull);
+          if (layout.isBeside) {
+            final graphic = tester.getRect(
+              _graphicOf(StratumEmptyStateSectionAccent.strong, size),
+            );
+            expect(
+              tester.getRect(find.text(_title)).left,
+              greaterThan(graphic.right),
+            );
+          }
         });
       }
+    }
+
+    for (final size in _sizes) {
+      testWidgets('wraps the text under the graphic at text scale 2 with no '
+          'overflow: ${size.name}', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              SingleChildScrollView(
+                child: SizedBox(
+                  width: _leastWidth(size),
+                  child: _section(size: size),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        final graphic = tester.getRect(
+          _graphicOf(StratumEmptyStateSectionAccent.strong, size),
+        );
+        expect(
+          tester.getRect(find.text(_title)).top,
+          greaterThan(graphic.bottom),
+        );
+      });
     }
 
     testWidgets('text scale: twice the text size at a custom width wraps the '

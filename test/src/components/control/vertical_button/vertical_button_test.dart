@@ -977,14 +977,25 @@ void main() {
       );
     });
 
-    testWidgets('a ghost button blurs what sits behind it with the theme '
-        'blur level 3', (tester) async {
-      await tester.pumpWidget(
-        themedHost(_widget(style: StratumButtonStyle.ghost)),
-      );
-      await tester.pump();
-      expect(_backdropFilters(tester), [fakeTheme.blur.level3.blur]);
-    });
+    for (final (state, blurs) in [
+      (FullWidgetState.normal, false),
+      (FullWidgetState.hovered, true),
+      (FullWidgetState.pressed, true),
+    ]) {
+      testWidgets('a ghost button blurs what sits behind it with the theme '
+          'blur level 3 only while it paints a fill: ${state.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(_widget(style: StratumButtonStyle.ghost, state: state)),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          _backdropFilters(tester),
+          blurs ? [fakeTheme.blur.level3.blur] : isEmpty,
+        );
+      });
+    }
 
     for (final style in StratumButtonStyle.values.where(
       (style) => style != StratumButtonStyle.ghost,

@@ -16,7 +16,7 @@ class StateSectionKnobs {
     required this.title,
     required this.description,
     required this.illustration,
-    this.center = false,
+    this.center = true,
     this.accent = StratumStateSectionAccent.strong,
     this.stateKind = StratumStateKind.positive,
     required this.stateIconColor,

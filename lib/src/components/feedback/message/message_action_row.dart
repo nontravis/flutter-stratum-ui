@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The order a message widget places its actions in, which its keyboard
 /// order follows.
 enum MessageRowOrder {
-  /// The link, the primary action, then the secondary action.
+  /// The primary action, the secondary action, then the link.
   block,
 
   /// The link, the secondary action, then the primary action.
@@ -33,6 +33,8 @@ class MessageActionRow extends StatelessWidget {
     required this.order,
     required this.gap,
     required this.themeMode,
+    required this.primaryThemeMode,
+    required this.secondaryThemeMode,
     required this.linkColor,
   });
 
@@ -43,6 +45,10 @@ class MessageActionRow extends StatelessWidget {
   /// the small step, every other size the medium one. A [MessageRowOrder.block]
   /// row draws its buttons at that step, a [MessageRowOrder.inline] row small
   /// ones.
+  ///
+  /// [themeMode] is the link's mode; [primaryThemeMode] and
+  /// [secondaryThemeMode] draw their button in another mode, and null keeps
+  /// [themeMode].
   static MessageActionRow? maybe({
     StratumFeedbackAction? primary,
     StratumFeedbackAction? secondary,
@@ -53,6 +59,8 @@ class MessageActionRow extends StatelessWidget {
     required WidgetSize size,
     required StratumTheme theme,
     ThemeMode? themeMode,
+    ThemeMode? primaryThemeMode,
+    ThemeMode? secondaryThemeMode,
     Color? linkColor,
   }) {
     if (primary == null && secondary == null && link == null) return null;
@@ -73,6 +81,8 @@ class MessageActionRow extends StatelessWidget {
       order: order,
       gap: step == WidgetSize.small ? theme.space.xs2 : theme.space.sm,
       themeMode: themeMode,
+      primaryThemeMode: primaryThemeMode ?? themeMode,
+      secondaryThemeMode: secondaryThemeMode ?? themeMode,
       linkColor: linkColor,
     );
   }
@@ -92,50 +102,62 @@ class MessageActionRow extends StatelessWidget {
   /// The theme mode of the message widget; null follows the app's.
   final ThemeMode? themeMode;
 
+  /// The theme mode of the primary button; null follows the app's.
+  final ThemeMode? primaryThemeMode;
+
+  /// The theme mode of the secondary button; null follows the app's.
+  final ThemeMode? secondaryThemeMode;
+
   /// The link color; null keeps the themed link color.
   final Color? linkColor;
 
   @override
   Widget build(BuildContext context) {
-    final link = this.link;
-    final linkColor = this.linkColor;
     final primary = this.primary;
     final secondary = this.secondary;
     final buttons = [
-      if (primary != null) _button(primary, primaryStyle),
-      if (secondary != null) _button(secondary, secondaryStyle),
+      if (primary != null) _button(primary, primaryStyle, primaryThemeMode),
+      if (secondary != null)
+        _button(secondary, secondaryStyle, secondaryThemeMode),
     ];
+    final linkWidget = _link();
     return WrapLayout(
       gap: gap,
       runGap: gap,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (link != null)
-          StratumLinkText(
-            text: link.label,
-            onPressed: link.onPressed,
-            isExternal: link.isExternal,
-            externalLabel: link.externalLabel,
-            size: linkSize,
-            themeMode: themeMode,
-            customStyle: linkColor == null
-                ? null
-                : StratumLinkTextStyle(color: linkColor),
-          ),
-        ...switch (order) {
-          MessageRowOrder.block => buttons,
-          MessageRowOrder.inline => buttons.reversed,
-        },
-      ],
+      children: switch (order) {
+        MessageRowOrder.block => [...buttons, ?linkWidget],
+        MessageRowOrder.inline => [?linkWidget, ...buttons.reversed],
+      },
     );
   }
 
-  Widget _button(StratumFeedbackAction action, StratumButtonStyle style) =>
-      StratumButton(
-        label: action.label,
-        onPressed: action.onPressed,
-        style: style,
-        size: buttonSize,
-        themeMode: themeMode,
-      );
+  Widget? _link() {
+    final link = this.link;
+    if (link == null) return null;
+    final linkColor = this.linkColor;
+    return StratumLinkText(
+      text: link.label,
+      onPressed: link.onPressed,
+      isExternal: link.isExternal,
+      externalLabel: link.externalLabel,
+      size: linkSize,
+      themeMode: themeMode,
+      customStyle: linkColor == null
+          ? null
+          : StratumLinkTextStyle(color: linkColor),
+    );
+  }
+
+  Widget _button(
+    StratumFeedbackAction action,
+    StratumButtonStyle style,
+    ThemeMode? mode,
+  ) => StratumButton(
+    label: action.label,
+    onPressed: action.onPressed,
+    style: style,
+    size: buttonSize,
+    themeMode: mode,
+  );
 }

@@ -30,7 +30,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The Figma icon-button body that [StratumIconButton] and the small buttons
 /// built on it share: the box, its look, hover and press tracking, forced
 /// states, busy mark, bevel, and motion, around a `content` the caller draws.
-/// A look with no fill and no border, the ghost one, draws its backdrop blur.
+/// A look with no fill and no border, the ghost one, draws its backdrop blur
+/// while it paints a fill.
 ///
 /// Package-internal: the host widget owns the disabled wrapper, so the frame
 /// reads `size`, `state`, `disabled`, `loading`, and `themeMode` from [host].
@@ -257,6 +258,8 @@ class _IconButtonFrameState extends State<IconButtonFrame>
     final tierFill = pressed
         ? tiers.pressFill
         : (hovered ? tiers.hoverFill : null);
+    final background =
+        custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
     final foreground =
         custom?.foreground ??
         (isActive
@@ -272,9 +275,11 @@ class _IconButtonFrameState extends State<IconButtonFrame>
             custom?.borderRadius ??
             widget.borderRadius ??
             BorderRadius.circular(_radiusOf(tokens, step)),
-        backgroundColor:
-            custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
-        backgroundBlur: widget.look.fill == null && widget.look.border == null
+        backgroundColor: background,
+        backgroundBlur:
+            widget.look.fill == null &&
+                widget.look.border == null &&
+                ghostBlursBehind(background)
             ? theme.blur.level3
             : null,
         dropShadow: hovered ? tiers.hoverBevel : const [],

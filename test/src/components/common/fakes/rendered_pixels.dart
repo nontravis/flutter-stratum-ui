@@ -42,8 +42,14 @@ Future<RenderedPixels> renderPixels(
   final key = GlobalKey();
   await tester.pumpWidget(RepaintBoundary(key: key, child: widget));
   await tester.pump(after);
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
-  final image = (await tester.runAsync(boundary.toImage))!;
+  return pixelsOf(tester, find.byKey(key));
+}
+
+/// Reads the pixels of the [RepaintBoundary] [boundary] finds as it paints
+/// now, at the test's pixel ratio of 1.
+Future<RenderedPixels> pixelsOf(WidgetTester tester, Finder boundary) async {
+  final renderObject = tester.renderObject<RenderRepaintBoundary>(boundary);
+  final image = (await tester.runAsync(renderObject.toImage))!;
   final data = (await tester.runAsync(image.toByteData))!;
   final pixels = RenderedPixels(
     image.width,

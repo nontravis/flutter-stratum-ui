@@ -749,28 +749,28 @@ they arrive. The arc stops on a still frame under reduced motion, and the row ke
 resolved or dismissed. A status of one row, record, or field takes `StratumInlineAlert`, and guidance to read before
 continuing takes `StratumCallout`.
 
-- **`StratumAlert`** —
-  `StratumAlert(feedbackState: FeedbackState.negative, title: 'Sync stopped', description: 'The last sync did not finish.')`.
-  `description` is required. `title` is optional: null draws no headline. `showIcon` (default true) draws the kind's
-  icon before the text: info, warning, warning diamond, or check circle for `info`, `negative`, `warning`, and
-  `positive`. `feedbackState` picks the kind, `info` when null. `accent` is a `StratumAlertAccent` (`light` by default,
-  `medium`, `strong`): `light` is a plain popover surface with a faint border, `medium` a tinted surface with a thin
-  border in the kind's color, `strong` the kind's solid color with no border. Each kind draws its own filled icon shape,
-  so the kind never rests on color alone. `primaryAction` and `secondaryAction` are a
-  `StratumFeedbackAction(label:, onPressed:)` each, drawn as a shaded and a ghost button under the text, and `link` is a
-  `StratumFeedbackLink(label:, onPressed:)` drawn before them; each is null by default and draws no row and no gap when
-  none is passed. A link is external by default: it draws the external mark and speaks "opens in a new tab"; pass
-  `isExternal: false` for a link inside the app, and `externalLabel:` to replace the spoken words. `onClose` draws a
-  close button at the end of the first row; null draws none. A press moves focus to the next control outside the alert
+- **`StratumAlert`** — `StratumAlert(feedbackState: FeedbackState.negative, title: 'Sync stopped', description: 'The
+  last sync did not finish.')`. `description` is required. `title` is optional: null draws no headline. `showIcon`
+  (default true) draws the kind's icon before the text: info, warning, warning diamond, or check circle for `info`,
+  `negative`, `warning`, and `positive`. `feedbackState` picks the kind, `info` when null. `accent` is a
+  `StratumAlertAccent` (`light` by default, `medium`, `strong`): `light` is a plain popover surface with a faint border,
+  `medium` a tinted surface with a thin border in the kind's color, `strong` the kind's solid color with no border. Each
+  kind draws its own filled icon shape, so the kind never rests on color alone. `primaryAction` and `secondaryAction`
+  are a `StratumFeedbackAction(label:, onPressed:)` each, drawn as a shaded and a ghost button under the text, and
+  `link` is a `StratumFeedbackLink(label:, onPressed:)` drawn after them; each is null by default and draws no row and
+  no gap when none is passed. A link is external by default: it draws the external mark and speaks "opens in a new tab";
+  pass `isExternal: false` for a link inside the app, and `externalLabel:` to replace the spoken words. `onClose` draws
+  a close button at the end of the first row; null draws none. A press moves focus to the next control outside the alert
   (the previous one when nothing follows), then calls `onClose`; the alert never hides itself, so the app removes it.
-  `closeLabel` replaces the button's spoken "Close", which the button also shows as its tooltip. `size` takes `WidgetSize.medium` (default) or `WidgetSize.small`,
-  which sets the radius, padding, icon, button, and text size. The alert takes `customWidth` when set, else the parent's
-  width, raises a `customWidth` below the least width of its size to it (280 px at `medium`, 180 px at `small`; a
-  narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it taller;
-  `customHeight` is a least height and never clips the text.
-  At or above its least width it never clips or overflows; a tight parent narrower than the least width may overflow.
-  It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `themeMode` draws
-  the look of that mode instead of the app's. `customStyle` is a `StratumAlertCustomStyle` (`background`, `borderColor`,
+  `closeLabel` replaces the button's spoken "Close", which the button also shows as its tooltip. `size` takes
+  `WidgetSize.medium` (default) or `WidgetSize.small`, which sets the radius, padding, icon, button, and text size. The
+  alert takes `customWidth` when set, else the parent's width, raises a `customWidth` below the least width of its size
+  to it (280 px at `medium`, 180 px at `small`; a narrower parent still wins), and hugs its text, so longer text or a
+  larger text scale makes it taller; `customHeight` is a least height and never clips the text. At or above its least
+  width it never clips or overflows; a tight parent narrower than the least width may overflow. It needs a bounded
+  width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `themeMode` draws the look of that
+  mode instead of the app's, except that the buttons of a `strong` alert always draw in the dark theme mode (a `warning`
+  one always draws them in the light mode). `customStyle` is a `StratumAlertCustomStyle` (`background`, `borderColor`,
   `textColor`, `iconColor`) that lays your colors over the look of the kind and accent, field by field: a null field
   keeps the themed color, a style with no border draws none, and `iconColor` also colors the close button's X. A screen
   reader reads the alert as one status: the kind word, the title, then the description, with the icon hidden;
@@ -808,18 +808,21 @@ section takes `StratumAlert`.
   close button comes last. The link is external by default, as on `StratumAlert` (`isExternal: false`,
   `externalLabel:`); `onClose` and `closeLabel` act as on `StratumAlert`, and so does the reading: one status of the
   kind word, the title, and the description, with `kindLabel` replacing the kind word; the announcement rule and
-  `announce` also act as on `StratumAlert`: a row a lazy list builds speaks each time, so a list of inline alerts
-  takes `announce: false`. It draws the same kinds and accents as `StratumAlert` in a compact row: the
-  title and description share one line and wrap only when they do not fit, and `size` takes `WidgetSize.medium`
-  (default, at least 48 px tall) or `WidgetSize.small` (at least 32 px). The row takes `customWidth` when set, else the
-  parent's width, and raises a `customWidth` below the least width of its size to it (280 px at `medium`, 220 px at
-  `small`; a narrower parent still wins); `customHeight` is a least height above the size's. It keeps one row while
-  the text and the whole action group fit it; when they do not, the actions and the close button move under the text
-  together, the actions at the start and the close button at the end, so a narrow parent or a large text scale makes it
-  taller and never clips or overflows at or above its least width.
-  A tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a horizontal
-  scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineAlertCustomStyle` (`background`,
-  `borderColor`, `textColor`, `iconColor`) that acts as `StratumAlert`'s does.
+  `announce` also act as on `StratumAlert`: a row a lazy list builds speaks each time, so a list of inline alerts takes
+  `announce: false`. It draws the same kinds and accents as `StratumAlert` in a compact row: the title keeps its
+  one-line width and the description wraps beside it, never cut short, the title stacking over the description, 8 px
+  above it, when they do not fit side by side, and `size` takes `WidgetSize.medium` (default, at least 48 px tall) or
+  `WidgetSize.small` (at least 40 px). The row takes `customWidth` when set, else the parent's width, and raises a
+  `customWidth` below the least width of its size to it (280 px at `medium`, 220 px at `small`; a narrower parent still
+  wins); `customHeight` is a least height above the size's. The icon and the close button sit at the top of the first
+  row, each centered in a 32 px box, and the text is at least 32 px tall, centered in it. It keeps one row, wrapping the
+  text, while the text keeps 120 px, or its longest word when wider, beside the actions, which center on the text; when
+  it does not, only the actions move under the text, 4 px below it and from its start edge, while the close button keeps
+  the end of the first row, so a narrow parent or a large text scale makes it taller and never clips or overflows at or
+  above its least width. A tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row`
+  or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineAlertCustomStyle`
+  (`background`, `borderColor`, `textColor`, `iconColor`) that acts as `StratumAlert`'s does. The buttons of a `strong`
+  row draw in the dark theme mode as on `StratumAlert`, a `warning` one in the light mode.
 
 - **`StratumInlineAlertMetrics`** — `StratumInlineAlertMetrics.of(size)` holds the least width the row draws:
   `minWidth`, 280 px at `medium` and above and 220 px at `small` and below.
@@ -837,31 +840,29 @@ section takes `StratumAlert`.
 **When to use and not:** Show context the reader must take in before continuing, such as a policy change. A system
 status takes `StratumAlert`, and a message that fits on one line with no body text takes `StratumInlineCallout`.
 
-- **`StratumCallout`** —
-  `StratumCallout(title: 'New terms apply', description: 'The terms change on the first of the month.')`. `description`
-  is required. `title` is optional: null draws no headline. `showIcon` (default true) draws the info icon before the
-  text. `accent` is a `StratumCalloutAccent` (`light` by default, `medium`, `strong`): `light` is a plain popover
-  surface with a 1 px faint border, `medium` the page surface with a thin border, and `strong` the inverse surface (it
-  flips in a dark theme) with inverse text and icon. It has no `feedbackState`: a callout has one kind and one info
-  icon. `primaryAction` and `secondaryAction` are a `StratumFeedbackAction(label:, onPressed:)` each, drawn as a filled
-  brand button and an outline button (a filled one on `strong`) under the text, and `link` is a
-  `StratumFeedbackLink(label:, onPressed:)` drawn before them; each is null by default and draws no row and no gap when
-  none is passed. A link is external by default: it draws the external mark and speaks "opens in a new tab"; pass
-  `isExternal: false` for a link inside the app, and `externalLabel:` to replace the spoken words. `onClose` draws a
-  close button at the end of the first row; null draws none. A press moves focus to the next control outside the callout
-  (the previous one when nothing follows), then calls `onClose`; the callout never hides itself, so the app removes it.
-  `closeLabel` replaces the button's spoken "Close". `size` takes `WidgetSize.medium` (default) or `WidgetSize.small`,
-  which sets the radius, padding, icon, button, and text size. The callout takes `customWidth` when set, else the
-  parent's width, raises a `customWidth` below the least width of its size to it (280 px at `medium`, 180 px at
-  `small`; a narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it taller;
-  `customHeight` is a least height and never clips the text.
-  At or above its least width it never clips or overflows; a tight parent narrower than the least width may overflow.
-  It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `themeMode` draws
-  the look of that mode instead of the app's. `customStyle` is a `StratumCalloutCustomStyle` (`background`,
-  `borderColor`, `textColor`, `iconColor`) that lays your colors over the look of the accent, field by field: a null
-  field keeps the themed color, a style with no border draws none, and `iconColor` also colors the close button's X. A
-  screen reader reads the callout as one group: the title, then the description, with the icon hidden; the actions and
-  the close button stay their own nodes in it.
+- **`StratumCallout`** — `StratumCallout(title: 'New terms apply', description: 'The terms change on the first of the
+  month.')`. `description` is required. `title` is optional: null draws no headline. `showIcon` (default true) draws the
+  info icon before the text. `accent` is a `StratumCalloutAccent` (`light` by default, `medium`, `strong`): `light` is a
+  plain popover surface with a 1 px faint border, `medium` the page surface with a thin border, and `strong` the inverse
+  surface (it flips in a dark theme) with inverse text and icon. It has no `feedbackState`: a callout has one kind and
+  one info icon. `primaryAction` and `secondaryAction` are a `StratumFeedbackAction(label:, onPressed:)` each, drawn as
+  a filled brand button and an outline button (a filled one on `strong`, drawn in the dark theme mode) under the text,
+  and `link` is a `StratumFeedbackLink(label:, onPressed:)` drawn after them; each is null by default and draws no row
+  and no gap when none is passed. A link is external by default: it draws the external mark and speaks "opens in a new
+  tab"; pass `isExternal: false` for a link inside the app, and `externalLabel:` to replace the spoken words. `onClose`
+  draws a close button at the end of the first row; null draws none. A press moves focus to the next control outside the
+  callout (the previous one when nothing follows), then calls `onClose`; the callout never hides itself, so the app
+  removes it. `closeLabel` replaces the button's spoken "Close". `size` takes `WidgetSize.medium` (default) or
+  `WidgetSize.small`, which sets the radius, padding, icon, button, and text size. The callout takes `customWidth` when
+  set, else the parent's width, raises a `customWidth` below the least width of its size to it (280 px at `medium`, 180
+  px at `small`; a narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it
+  taller; `customHeight` is a least height and never clips the text. At or above its least width it never clips or
+  overflows; a tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a
+  horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `themeMode` draws the look of that mode instead of the
+  app's. `customStyle` is a `StratumCalloutCustomStyle` (`background`, `borderColor`, `textColor`, `iconColor`) that
+  lays your colors over the look of the accent, field by field: a null field keeps the themed color, a style with no
+  border draws none, and `iconColor` also colors the close button's X. A screen reader reads the callout as one group:
+  the title, then the description, with the icon hidden; the actions and the close button stay their own nodes in it.
 
 - **`StratumCalloutMetrics`** — `StratumCalloutMetrics.of(size)` holds the least width the callout draws: `minWidth`,
   280 px at `medium` and above and 180 px at `small` and below.
@@ -885,18 +886,15 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
   `onClose`, `closeLabel`, and the shared base props. The actions sit at the end of the row, link first, then the
   secondary and the primary button, both small, and the close button comes last. The link is external by default, as on
   `StratumCallout` (`isExternal: false`, `externalLabel:`); `onClose`, `closeLabel`, and the reading (one group of the
-  title then the description, icon hidden) act as on `StratumCallout`. It
-  draws the same accents as `StratumCallout` in a compact row, except that `strong` has no border: the title and
-  description share one line and wrap only when they do not fit, and `size` takes `WidgetSize.medium` (default, at least
-  48 px tall) or `WidgetSize.small` (at least 40 px). The row takes `customWidth` when set, else the parent's width, and
-  raises a `customWidth` below the least width of its size to it (280 px at `medium`, 220 px at `small`; a narrower
-  parent still wins); `customHeight` is a least height above the size's. It keeps one row while the text and the
-  whole action group fit it; when they do not, the actions and the close button move under the text together, the
-  actions at the start and the close button at the end, so a narrow parent or a large text scale makes it taller and
-  never clips or overflows at or above its least width.
-  A tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a horizontal
-  scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineCalloutCustomStyle` (`background`,
-  `borderColor`, `textColor`, `iconColor`) that acts as `StratumCallout`'s does.
+  title then the description, icon hidden) act as on `StratumCallout`, and so does the `strong` secondary button's dark
+  theme mode. It draws the same accents as `StratumCallout` in a compact row, except that `strong` has no border, and
+  lays out as `StratumInlineAlert` does: the same title and description wrapping, `size` steps (`WidgetSize.medium`,
+  default, at least 48 px tall, or `WidgetSize.small`, at least 40 px), least widths, `customWidth` and `customHeight`,
+  icon and close button at the top, and reflow, where only the actions move under the text and the close button keeps
+  the end of the first row. Its own side paddings differ: 12 px each side at `medium`, 12 px start and 8 px end at
+  `small`. A tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a
+  horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineCalloutCustomStyle`
+  (`background`, `borderColor`, `textColor`, `iconColor`) that acts as `StratumCallout`'s does.
 
 - **`StratumInlineCalloutMetrics`** — `StratumInlineCalloutMetrics.of(size)` holds the least width the row draws:
   `minWidth`, 280 px at `medium` and above and 220 px at `small` and below.
@@ -914,24 +912,31 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
 description, and optional actions. A panel, list, sidebar, or modal body that has nothing to show takes
 `StratumEmptyStateSection`, and content that is still loading takes `StratumListSkeleton`.
 
-- **`StratumStateSection`** —
-  `StratumStateSection(title: 'Nothing found', description: 'Try another word.', illustration: art)` draws the
-  `illustration` for `type: StratumStateSectionType.illustration` (the default) or an icon for
-  `StratumStateSectionType.icon`; `accent` is a `StratumStateSectionAccent` (`strong` by default, `medium`, `light`);
-  `center` stacks the graphic above the text. The `light` text, and the `medium` text in the light themes, is drawn
-  below the contrast bar, as Figma draws it. The section takes `customWidth` when set, else its parent's width, raises a
-  `customWidth` below the least width of its size to it (a narrower parent still wins), and hugs its text, so longer
-  text or a larger text scale makes it taller; only the graphic keeps its size. `customHeight` is a least height: it
-  picks the size step and never clips the text. It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in
-  `Expanded` or a `SizedBox`. A screen reader finds one group: the title as a heading node, then the description as its
-  own node. The graphic, an illustration or an icon, has no node, so the title carries the message; the section
-  announces nothing on its own. `stateKind` (`StratumStateKind`, `positive` by default), `stateIconColor`, `brandMark`,
-  and `actions` (`StratumStateActions.buttons(...)` or `.slot(widget)`, null for no row) work as in
-  `StratumEmptyStateSection`; the kind shows only where the state icon does: `type: StratumStateSectionType.icon` at the
-  `strong` accent and the `large` and `medium` sizes. The `brand` kind shows `brandMark`, else the theme's `logo` slot,
-  else the Stratum logo. `customStyle` is a `StratumStateSectionCustomStyle` (`titleColor`, `descriptionColor`,
-  `iconColor`) that lays your colors over the accent's, field by field; `iconColor` colors the icon graphic and the
-  icons inside the illustration, never the state icon, which takes `stateIconColor`.
+- **`StratumStateSection`** — `StratumStateSection(title: 'Nothing found', description: 'Try another word.',
+  illustration: art)` draws the `illustration` for `type: StratumStateSectionType.illustration` (the default) or an icon
+  for `StratumStateSectionType.icon`; `accent` is a `StratumStateSectionAccent` (`strong` by default, `medium`,
+  `light`); `center` (true by default) stacks the graphic above the text and centers both, except a `strong`
+  illustration, which sits beside the text, both centered, once the text keeps the least width of its size there;
+  `center: false` draws the graphic before the text at the start edge, an illustration at `medium` and `large` centered
+  on the text vertically and every other graphic at the top with it, and moves the text under the graphic, at the full
+  width, when the text cannot keep the least width of its size beside the graphic. The `light` text, and the `medium`
+  text in the light themes, is drawn below the contrast bar, as Figma draws it. The section takes `customWidth` when
+  set, else its parent's width, raises a `customWidth` below the least width of its size to it (a narrower parent still
+  wins), and hugs its text, so longer text or a larger text scale makes it taller; only the graphic keeps its size.
+  `customHeight` is a least height: it picks the size step and never clips the text. It needs a bounded width: in a
+  `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. A screen reader finds one group: the title as a
+  heading node, then the description as its own node. The graphic, an illustration or an icon, has no node, so the title
+  carries the message; the section announces nothing on its own. A `StratumIllustration`, also one wrapped in another
+  widget, draws in the accent's icon color; any other widget you pass as `illustration` keeps its own colors.
+  `stateKind` (`StratumStateKind`, `positive` by default), `stateIconColor`, `brandMark`, and `actions`
+  (`StratumStateActions.buttons(...)` or `.slot(widget)`, null for no row) work as in `StratumEmptyStateSection`,
+  drawing and tabbing tertiary, secondary, then primary at `end`, `center`, and `fullWidth`; the kind shows only where
+  the state icon does: `type: StratumStateSectionType.icon` at the `strong` accent and the `large` and `medium` sizes.
+  The `brand` kind shows `brandMark`, else the theme's `logo` slot, else the Stratum logo; only the Stratum logo draws
+  in `icon.color.brand` (the inverse icon color under `stateIconColor`), while `brandMark` and the theme's logo keep
+  their own colors. `customStyle` is a `StratumStateSectionCustomStyle` (`titleColor`, `descriptionColor`, `iconColor`)
+  that lays your colors over the accent's, field by field; `iconColor` colors the icon graphic and a
+  `StratumIllustration`, never the state icon, which takes `stateIconColor`.
 
 - **`StratumStateSectionMetrics`** — `StratumStateSectionMetrics.of(size, type:, accent:)` holds the lengths a step
   draws: `minWidth`, `height` (which a custom height picks the step by), `iconSide`, `illustrationWidth`,
@@ -950,33 +955,39 @@ description, and optional actions. A panel, list, sidebar, or modal body that ha
 that name what is missing. An empty, error, or success state that fills a page or main section takes a state section,
 and content that is still loading takes `StratumListSkeleton`.
 
-- **`StratumEmptyStateSection`** —
-  `StratumEmptyStateSection(title: 'No files yet', description: 'Files you add show up here.')`. `title` and
-  `description` are required and not empty. `accent` is a `StratumEmptyStateSectionAccent` (`strong` by default,
-  `medium`, `light`): `strong` draws a state icon with full-strength text, `medium` the Stratum logo with softer text,
-  and `light` a faint magnifier with faint text; the `light` text is drawn below the contrast bar in every theme, and
-  the `medium` text below it in the light themes, as Figma draws them. The `strong` accent draws the state icon at
-  `large` and `medium` and the logo at `small`. `center` false (default) draws the icon before the text at the start
-  edge, `center` true draws the icon above the text with both centered. `size` takes `WidgetSize.large`,
-  `WidgetSize.medium`, or `WidgetSize.small`, which sets the icon side, the gap, the text styles, and the least width
-  (280, 216, and 216 px). The section takes `customWidth` when set, else the parent's width (a tight parent still wins),
-  and hugs its text, so longer text or a larger text scale makes it taller and only the graphic keeps its size;
-  `customHeight` is a least height that also picks the size step and never clips the text. It needs a bounded width: in
-  a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `themeMode` is the shared base prop. The icon,
-  logo, and state icon are hidden from a screen reader; the title reads as a heading before the description in one
-  group. It takes no focus itself. `stateKind` is a `StratumStateKind` (`positive` by default, `info`, `warning`,
-  `negative`, `search`, `brand`) that picks the mark and colors of the state icon, drawn where the state icon shows
-  (`strong` at `large` and `medium`); `stateIconColor` replaces the kind's colors and keeps its mark. Wherever the
-  section draws the logo (the `brand` kind's state icon, and the logo of `medium` and of `strong` at `small`) it shows
-  `brandMark` if passed, else the theme's `logo` slot, else the Stratum logo. `actions` is null by default and draws no
-  row; `StratumStateActions.buttons(primary:, secondary:, tertiary:, position:)` takes `StratumFeedbackAction`s and a
-  `StratumStateActionsPosition` (`start` by default, `end`, `center`, `fullWidth` sharing the width, `fullWidthStacked`
-  with the primary on top), and `StratumStateActions.slot(widget)` shows your widget in place of the buttons. Each
+- **`StratumEmptyStateSection`** — `StratumEmptyStateSection(title: 'No files yet', description:
+  'Files you add show up here.')`. `title` and `description` are required and not empty. `accent` is a `StratumEmptyStateSectionAccent`
+  (`strong` by default, `medium`, `light`): `strong` draws a state icon with full-strength text, `medium` the Stratum
+  logo with softer text, and `light` a faint magnifier with faint text; the `light` text is drawn below the contrast bar
+  in every theme, and the `medium` text below it in the light themes, as Figma draws them. The `strong` accent draws the
+  state icon at `large` and `medium` and the logo at `small`. `center` true (default) draws the icon above the text with
+  both centered, `center` false draws the icon before the text at the start edge, and moves the text under the icon, at
+  the full width, when the text cannot keep the least width of its size beside the icon. `size` takes
+  `WidgetSize.large`, `WidgetSize.medium`, or `WidgetSize.small`, which sets the icon side, the gap, the text styles,
+  and the least width (280, 216, and 216 px). The section takes `customWidth` when set, else the parent's width (a tight
+  parent still wins), and hugs its text, so longer text or a larger text scale makes it taller and only the graphic
+  keeps its size; `customHeight` is a least height that also picks the size step and never clips the text. It needs a
+  bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `themeMode` is the shared
+  base prop. The icon, logo, and state icon are hidden from a screen reader; the title reads as a heading before the
+  description in one group. It takes no focus itself. `stateKind` is a `StratumStateKind` (`brand` by default,
+  `positive`, `info`, `warning`, `negative`, `search`) that picks the mark and colors of the state icon, drawn where
+  the state icon shows (`strong` at `large` and `medium`); `stateIconColor` replaces the kind's colors and keeps its
+  mark.
+  The state icon's ring draws 8 px past the section's top and start edges, so a clipping parent must leave that room.
+  Wherever the section draws the logo (the `brand` kind's state icon, and the logo of `medium` and of `strong` at
+  `small`) it shows `brandMark` if passed, else the theme's `logo` slot, else the Stratum logo; only the Stratum logo is
+  tinted, in `icon.color.brand` at `strong` and the `brand` kind (the inverse icon color under `stateIconColor`) and in
+  `icon.default.secondary` at `medium`, while `brandMark` and the theme's logo keep their own colors. `actions` is null
+  by default and draws no row; `StratumStateActions.buttons(primary:, secondary:, tertiary:, position:)` takes
+  `StratumFeedbackAction`s and a `StratumStateActionsPosition` (`start`, `end`, `center`, `fullWidth` sharing the width,
+  `fullWidthStacked` with the primary on top; with no `position`, the buttons sit at the center of a centered section
+  and at the start otherwise), and `StratumStateActions.slot(widget)` shows your widget in place of the buttons. Each
   button's look follows its slot and the accent (`strong`: filled brand, outline, ghost; `medium` and `light`: outline,
-  ghost, ghost) and its size follows the section's; Tab reaches primary, secondary, then tertiary. `customStyle` is a
-  `StratumEmptyStateSectionCustomStyle` (`titleColor`, `descriptionColor`, `iconColor`) that lays your colors over the
-  accent's, field by field; `iconColor` colors the `light` accent's magnifier only, since the state icon takes
-  `stateIconColor` and the logo has its own colors.
+  ghost, ghost) and its size follows the section's; the row draws tertiary, secondary, then primary at `end`, `center`,
+  and `fullWidth`, and primary first at `start` and `fullWidthStacked`, and Tab reaches them in drawn order.
+  `customStyle` is a `StratumEmptyStateSectionCustomStyle` (`titleColor`, `descriptionColor`, `iconColor`) that lays
+  your colors over the accent's, field by field; `iconColor` colors the `light` accent's magnifier only, since the state
+  icon takes `stateIconColor` and the logo has its own colors.
 
 - **`StratumEmptyStateSectionMetrics`** — `StratumEmptyStateSectionMetrics.of(size, accent:)` holds the lengths a step
   draws: `minWidth`, `height` (which a custom height picks the step by), `iconSide`, and `textGap`.

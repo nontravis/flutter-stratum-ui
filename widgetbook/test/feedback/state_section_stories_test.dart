@@ -1,3 +1,8 @@
+import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
+import 'package:stratum_ui_widgetbook/kit/playground_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
@@ -28,6 +33,10 @@ Story _story(String name) =>
 
 const _mobile = {
   'viewport': {'name': 'mobile'},
+};
+
+const _watch = {
+  'viewport': {'name': 'watch'},
 };
 
 void main() {
@@ -231,5 +240,93 @@ void main() {
         .firstWhere((arg) => arg.name == 'size');
 
     expect((knob as NullableEnumArg<WidgetSize>).values, stateSizes);
+  });
+
+  test('the center knob starts on', () {
+    final knob = _story(StoryNames.playground).args.safeList
+        .firstWhere((arg) => arg.name == 'center');
+
+    expect((knob as BoolArg).initialValue, isTrue);
+  });
+
+  testWidgets('offers the least width of the medium and small sizes as a '
+      'width preset', (tester) async {
+    await openStory<StratumStateSection>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'customWidth': '216'},
+      toolbar: _mobile,
+      catalog: _catalog,
+    );
+
+    expect(
+      tester
+          .widget<StratumStateSection>(find.byType(StratumStateSection))
+          .customWidth,
+      216,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('opens the Playground with the primary and secondary buttons', (
+    tester,
+  ) async {
+    await openStory<StratumStateSection>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      toolbar: _mobile,
+      catalog: _catalog,
+    );
+
+    expect(find.byType(StratumButton), findsNWidgets(2));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('opens the Playground on the default texts and the no-messages '
+      'illustration', (tester) async {
+    await openStory<StratumStateSection>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      toolbar: _mobile,
+      catalog: _catalog,
+    );
+
+    final section = tester.widget<StratumStateSection>(
+      find.byType(StratumStateSection),
+    );
+    expect(section.title, 'Nothing found');
+    expect(
+      section.description,
+      'In a perfect world, content stays brief. Yet, when more words are '
+      'essential, it unfolds like this.',
+    );
+    expect(
+      tester.widget<StratumIllustration>(find.byType(StratumIllustration)).name,
+      StratumIllustrationName.noMessages,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('shows the whole state icon ring in the Playground', (
+    tester,
+  ) async {
+    await openStory<StratumStateSection>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'customWidth': '216', 'type': 'icon'},
+      toolbar: _watch,
+      catalog: _catalog,
+    );
+
+    // The watch stage is shorter than the section, so layout reports an
+    // overflow; the ring is the only thing this test reads.
+    tester.takeException();
+    final ring = tester.getRect(find.byType(StateIcon)).inflate(8);
+    final frame = tester.getRect(find.byType(PlaygroundFrame));
+    expect(ring.left, greaterThanOrEqualTo(frame.left));
+    expect(ring.top, greaterThanOrEqualTo(frame.top));
+    expect(ring.right, lessThanOrEqualTo(frame.right));
+    expect(ring.bottom, lessThanOrEqualTo(frame.bottom));
+    await tester.pumpWidget(const SizedBox());
   });
 }

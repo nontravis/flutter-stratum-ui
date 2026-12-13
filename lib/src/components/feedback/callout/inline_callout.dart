@@ -144,8 +144,15 @@ class StratumInlineCallout extends StratumStatelessWidget {
     size: size,
     theme: theme,
     themeMode: themeMode,
+    secondaryThemeMode: accent == StratumCalloutAccent.strong
+        ? ThemeMode.dark
+        : themeMode,
     linkColor: accent == StratumCalloutAccent.strong ? look.text : null,
   );
+
+  /// The least width the text keeps beside the actions before they move under
+  /// it, in logical px; Figma binds it to no token.
+  static const double _textLeastWidth = 120;
 
   /// The two Figma steps: [WidgetSize.small] and below draw the small one,
   /// every other size the medium one.
@@ -174,6 +181,9 @@ class StratumInlineCallout extends StratumStatelessWidget {
         textGap: space.xs2,
         title: StratumTextStyle.body.s12.semiBold,
         description: StratumTextStyle.body.s12.regular,
+        lineHeight: space.xl3,
+        textLeastWidth: _textLeastWidth,
+        actionsGap: space.xs4,
       );
     }
     return MessageBodyStyle(
@@ -193,7 +203,10 @@ class StratumInlineCallout extends StratumStatelessWidget {
       textGap: space.xs2,
       title: StratumTextStyle.body.s14.semiBold,
       description: StratumTextStyle.body.s14.regular,
-      textRowAlignment: WrapCrossAlignment.center,
+      textRowAlignment: CrossAxisAlignment.center,
+      lineHeight: space.xl3,
+      textLeastWidth: _textLeastWidth,
+      actionsGap: space.xs4,
     );
   }
 }

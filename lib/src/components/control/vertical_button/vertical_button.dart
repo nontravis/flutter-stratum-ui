@@ -216,6 +216,8 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
     final tierFill = pressed
         ? look.pressFill
         : (hovered ? look.hoverFill : null);
+    final background =
+        custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
     final iconSide = custom?.iconSide ?? metrics.iconSide;
     final horizontal =
         metrics.horizontalPadding ?? _horizontalSpaceOf(tokens, step);
@@ -240,9 +242,10 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
         borderRadius:
             custom?.borderRadius ??
             BorderRadius.circular(_radiusOf(tokens, step)),
-        backgroundColor:
-            custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
-        backgroundBlur: widget.style == StratumButtonStyle.ghost
+        backgroundColor: background,
+        backgroundBlur:
+            widget.style == StratumButtonStyle.ghost &&
+                ghostBlursBehind(background)
             ? theme.blur.level3
             : null,
         dropShadow: hovered ? look.hoverBevel : const [],

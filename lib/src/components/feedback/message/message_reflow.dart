@@ -17,11 +17,9 @@ const double _kFitSlack = 0.01;
 /// The row of one inline message widget: the message, then the actions and
 /// the close button at the end.
 ///
-/// The message keeps its row while it and the whole trailing group fit the
-/// width at their natural sizes. Otherwise the message takes the full width
-/// and the actions and the close button move under it as one group, the
-/// actions at the start and the close button at the end, so the group never
-/// splits button by button. It measures the children themselves, so the tap
+/// The actions stay beside the message while they fit, and otherwise move
+/// alone under the text, as [actionsWrap] sets; the close button keeps the
+/// end of the first row. It measures the children themselves, so the tap
 /// target, the text scale, and bold text count, and it answers every
 /// intrinsic and dry layout query, so it sits in an `IntrinsicHeight`.
 ///
@@ -35,6 +33,7 @@ class MessageReflow extends StatelessWidget {
     this.close,
     required this.gap,
     this.minHeight = 0,
+    required this.actionsWrap,
   });
 
   /// The icon and the text.
@@ -46,13 +45,15 @@ class MessageReflow extends StatelessWidget {
   /// The close button; null draws none.
   final Widget? close;
 
-  /// The space between the message and the actions, between the actions and
-  /// the close button, and, once they stack, between the message and the
-  /// group under it.
+  /// The space between the message and the actions, and between the actions
+  /// or the message and the close button.
   final double gap;
 
-  /// The least height of the row; the parts center inside it.
+  /// The least height of the row; the parts sit at its top.
   final double minHeight;
+
+  /// How the actions move under the text once they do not fit beside it.
+  final MessageActionsWrap actionsWrap;
 
   @override
   Widget build(BuildContext context) => _ReflowRow(
@@ -60,9 +61,53 @@ class MessageReflow extends StatelessWidget {
     hasClose: close != null,
     gap: gap,
     minHeight: minHeight,
+    actionsWrap: actionsWrap,
     textDirection: Directionality.of(context),
     children: [message, ?actions, ?close],
   );
+}
+
+/// How a [MessageReflow] moves its actions under the text, while the close
+/// button keeps the end of the first row.
+///
+/// The actions stay beside the text while the text keeps [textLeastWidth]
+/// beside them; otherwise they move [runGap] under the text, from its start
+/// edge. The message's first [lineHeight] and the close button share one
+/// center line, at the top, and actions beside the text center on the whole
+/// message; a taller tap target lowers that line to keep them aligned.
+@immutable
+class MessageActionsWrap {
+  const new({
+    required this.inset,
+    required this.textLeastWidth,
+    required this.lineHeight,
+    required this.runGap,
+  });
+
+  /// The distance from the row's start edge to the text's, where the actions
+  /// start once they move under the text.
+  final double inset;
+
+  /// The least width the text keeps beside the actions.
+  final double textLeastWidth;
+
+  /// The height of the message's first line box: its icon box and its
+  /// shortest text box.
+  final double lineHeight;
+
+  /// The space between the text and the actions under it.
+  final double runGap;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MessageActionsWrap &&
+      other.inset == inset &&
+      other.textLeastWidth == textLeastWidth &&
+      other.lineHeight == lineHeight &&
+      other.runGap == runGap;
+
+  @override
+  int get hashCode => Object.hash(inset, textLeastWidth, lineHeight, runGap);
 }
 
 class _ReflowRow extends MultiChildRenderObjectWidget {
@@ -71,6 +116,7 @@ class _ReflowRow extends MultiChildRenderObjectWidget {
     required this.hasClose,
     required this.gap,
     required this.minHeight,
+    required this.actionsWrap,
     required this.textDirection,
     required super.children,
   });
@@ -79,6 +125,7 @@ class _ReflowRow extends MultiChildRenderObjectWidget {
   final bool hasClose;
   final double gap;
   final double minHeight;
+  final MessageActionsWrap actionsWrap;
   final TextDirection textDirection;
 
   @override
@@ -87,6 +134,7 @@ class _ReflowRow extends MultiChildRenderObjectWidget {
     hasClose: hasClose,
     gap: gap,
     minHeight: minHeight,
+    actionsWrap: actionsWrap,
     textDirection: textDirection,
   );
 
@@ -97,6 +145,7 @@ class _ReflowRow extends MultiChildRenderObjectWidget {
       ..hasClose = hasClose
       ..gap = gap
       ..minHeight = minHeight
+      ..actionsWrap = actionsWrap
       ..textDirection = textDirection;
   }
 }
@@ -137,11 +186,13 @@ class _RenderReflow extends RenderBox
     required bool hasClose,
     required double gap,
     required double minHeight,
+    required MessageActionsWrap actionsWrap,
     required TextDirection textDirection,
   }) : _hasActions = hasActions,
        _hasClose = hasClose,
        _gap = gap,
        _minHeight = minHeight,
+       _actionsWrap = actionsWrap,
        _textDirection = textDirection;
 
   bool _hasActions;
@@ -172,6 +223,13 @@ class _RenderReflow extends RenderBox
     markNeedsLayout();
   }
 
+  MessageActionsWrap _actionsWrap;
+  set actionsWrap(MessageActionsWrap value) {
+    if (_actionsWrap == value) return;
+    _actionsWrap = value;
+    markNeedsLayout();
+  }
+
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (_textDirection == value) return;
@@ -194,68 +252,67 @@ class _RenderReflow extends RenderBox
     return parts;
   }
 
+  /// The actions move under the text from its start edge once they do not
+  /// fit beside it; the icon and the close button stay at the top, and
+  /// actions beside the text center on it.
   _Fit _fit(
     BoxConstraints constraints,
     Size Function(RenderBox child, BoxConstraints constraints) measure,
   ) {
+    final wrap = _actionsWrap;
     final parts = _parts;
     final message = parts.first;
     final actions = _hasActions ? parts[1] : null;
     final close = _hasClose ? parts.last : null;
     final width = constraints.maxWidth;
     final natural = BoxConstraints(maxHeight: constraints.maxHeight);
+    final closeSize = close == null ? null : measure(close, natural);
+    final closeSlot = closeSize == null ? 0.0 : _gap + closeSize.width;
     var actionsConstraints = natural;
     var actionsSize = actions == null ? null : measure(actions, natural);
-    final closeSize = close == null ? null : measure(close, natural);
-    final trailing = [actionsSize, closeSize].nonNulls;
-    final trailingWidth = trailing.fold(
-      0.0,
-      (sum, size) => sum + _gap + size.width,
+    final besideWidth = actionsSize == null ? 0.0 : _gap + actionsSize.width;
+    final messageLeast = math.max(
+      message.getMinIntrinsicWidth(constraints.maxHeight),
+      wrap.inset + wrap.textLeastWidth,
     );
     final stacked =
-        trailing.isNotEmpty &&
-        message.getMaxIntrinsicWidth(double.infinity) + trailingWidth >
-            width + _kFitSlack;
-    final messageWidth = stacked ? width : math.max(0.0, width - trailingWidth);
+        actions != null &&
+        messageLeast + besideWidth + closeSlot > width + _kFitSlack;
+    final messageWidth = math.max(
+      0.0,
+      width - closeSlot - (stacked ? 0 : besideWidth),
+    );
     final messageConstraints = BoxConstraints.tightFor(width: messageWidth)
         .enforce(BoxConstraints(maxHeight: constraints.maxHeight));
     final messageSize = measure(message, messageConstraints);
-    if (stacked && actions != null) {
-      final room = width - (closeSize == null ? 0 : closeSize.width + _gap);
+    if (stacked) {
       actionsConstraints = BoxConstraints(
-        maxWidth: math.max(0, room),
+        maxWidth: math.max(0, width - wrap.inset - closeSlot),
         maxHeight: constraints.maxHeight,
       );
       actionsSize = measure(actions, actionsConstraints);
     }
-    final groupHeight = [
-      actionsSize,
-      closeSize,
-    ].nonNulls.fold(0.0, (tallest, size) => math.max(tallest, size.height));
-    final contentHeight = !stacked
-        ? math.max(messageSize.height, groupHeight)
-        : messageSize.height + _gap + groupHeight;
+    final firstRow = [
+      wrap.lineHeight,
+      ?closeSize?.height,
+      if (!stacked) ?actionsSize?.height,
+    ].reduce(math.max);
+    double centered(Size part) => (firstRow - part.height) / 2;
+    final messageTop =
+        (firstRow - math.min(messageSize.height, wrap.lineHeight)) / 2;
+    final textBottom = messageTop + messageSize.height;
+    final actionsHeight = actionsSize?.height ?? 0;
+    final actionsTop = stacked
+        ? textBottom + wrap.runGap
+        : math.max(0.0, messageTop + (messageSize.height - actionsHeight) / 2);
+    final contentHeight = [
+      firstRow,
+      textBottom,
+      actionsTop + actionsHeight,
+    ].reduce(math.max);
     final size = constraints.constrain(
       Size(width, math.max(contentHeight, _minHeight)),
     );
-    final top = (size.height - contentHeight) / 2;
-    double centered(Size part, double within, double from) =>
-        from + (within - part.height) / 2;
-    final messageTop = stacked ? top : centered(messageSize, size.height, 0);
-    final groupTop = stacked
-        ? top + messageSize.height + _gap
-        : centered(Size(0, groupHeight), size.height, 0);
-    final actionsStart = stacked ? 0.0 : messageWidth + _gap;
-    final offsets = [
-      Offset(0, messageTop),
-      if (actionsSize != null)
-        Offset(actionsStart, centered(actionsSize, groupHeight, groupTop)),
-      if (closeSize != null)
-        Offset(
-          width - closeSize.width,
-          centered(closeSize, groupHeight, groupTop),
-        ),
-    ];
     return _Fit(
       size: size,
       constraints: [
@@ -263,7 +320,13 @@ class _RenderReflow extends RenderBox
         if (actions != null) actionsConstraints,
         if (close != null) natural,
       ],
-      offsets: offsets,
+      offsets: [
+        Offset(0, messageTop),
+        if (actionsSize != null)
+          Offset(stacked ? wrap.inset : messageWidth + _gap, actionsTop),
+        if (closeSize != null)
+          Offset(width - closeSize.width, centered(closeSize)),
+      ],
     );
   }
 
@@ -299,15 +362,19 @@ class _RenderReflow extends RenderBox
   @override
   double computeMaxIntrinsicHeight(double width) => _heightAt(width);
 
+  /// The message or the actions under the text, whichever is wider, then the
+  /// close button.
   @override
   double computeMinIntrinsicWidth(double height) {
     final parts = _parts;
-    final trailing = parts.skip(1);
-    final group = trailing.fold(
-      0.0,
-      (sum, child) => sum + _gap + child.getMinIntrinsicWidth(height),
-    );
-    return math.max(parts.first.getMinIntrinsicWidth(height), group - _gap);
+    final actionsLeast = _hasActions
+        ? _actionsWrap.inset + parts[1].getMinIntrinsicWidth(height)
+        : 0.0;
+    final closeSlot = _hasClose
+        ? _gap + parts.last.getMinIntrinsicWidth(height)
+        : 0.0;
+    return math.max(parts.first.getMinIntrinsicWidth(height), actionsLeast) +
+        closeSlot;
   }
 
   @override

@@ -21,6 +21,14 @@ class StratumIllustrationRoles with _$StratumIllustrationRoles {
   /// The color of an illustration's large filled shapes.
   final Color fill;
 
+  /// Opaque roles, which draw an illustration's shape alone, so a tint over it
+  /// keeps the tint's own alpha.
+  static const opaque = StratumIllustrationRoles(
+    ink: Color(0xFF000000),
+    accent: Color(0xFF000000),
+    fill: Color(0xFF000000),
+  );
+
   /// Fully transparent roles, for theme data built with none.
   static const none = StratumIllustrationRoles(
     ink: Color(0x00000000),

@@ -5,6 +5,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
@@ -24,6 +26,7 @@ const _title = 'Sync stopped';
 // Narrow enough that the description wraps and the actions sit well below
 // the close button.
 const _narrow = 280.0;
+const _figmaFrame = 560.0;
 const _learnMore = 'Learn more';
 const _retry = 'Retry';
 const _dismiss = 'Dismiss';
@@ -282,6 +285,36 @@ void main() {
       expect(fillColors(tester, _subject).single, isNot(isSameColorAs(light)));
     });
 
+    Widget withButtons(FeedbackState kind, StratumAlertAccent accent) =>
+        StratumAlert(
+          title: _title,
+          description: _description,
+          feedbackState: kind,
+          accent: accent,
+          primaryAction: const StratumFeedbackAction(
+            label: _retry,
+            onPressed: _noop,
+          ),
+          secondaryAction: const StratumFeedbackAction(
+            label: _dismiss,
+            onPressed: _noop,
+          ),
+        );
+
+    testWidgets('theme look: a medium alert draws its buttons in the light '
+        'theme', (tester) async {
+      await tester.pumpWidget(
+        defaultSetHost(
+          withButtons(FeedbackState.info, StratumAlertAccent.medium),
+          themeMode: ThemeMode.light,
+        ),
+      );
+
+      final expected = defaultThemeSet.light.color.text.defaults.primary;
+      expect(textStyleOf(tester, _retry).color, isSameColorAs(expected));
+      expect(textStyleOf(tester, _dismiss).color, isSameColorAs(expected));
+    });
+
     testWidgets('color-only meaning: each kind shows its own glyph under high '
         'contrast', (tester) async {
       for (final kind in FeedbackState.values) {
@@ -344,9 +377,47 @@ void main() {
     }
   });
 
+  testWidgets(
+    'draws the primary button, the secondary button, then the link in the '
+    'block row',
+    (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const SizedBox(
+            width: _figmaFrame,
+            child: StratumAlert(
+              title: _title,
+              description: _description,
+              link: StratumFeedbackLink(
+                label: _learnMore,
+                onPressed: _noop,
+                isExternal: false,
+              ),
+              primaryAction: StratumFeedbackAction(
+                label: _retry,
+                onPressed: _noop,
+              ),
+              secondaryAction: StratumFeedbackAction(
+                label: _dismiss,
+                onPressed: _noop,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      double left(Finder finder) => tester.getTopLeft(finder).dx;
+      final primary = left(find.widgetWithText(StratumButton, _retry));
+      final secondary = left(find.widgetWithText(StratumButton, _dismiss));
+      final link = left(find.byType(StratumLinkText));
+      expect(primary, lessThan(secondary));
+      expect(secondary, lessThan(link));
+    },
+  );
+
   group('close', () {
     testWidgets(
-      'keyboard and focus: Tab visits the link, the buttons, then the close '
+      'keyboard and focus: Tab visits the buttons, the link, then the close '
       'button',
       (tester) async {
         await tester.pumpWidget(
@@ -375,9 +446,9 @@ void main() {
         );
 
         expect(await tabStops(tester, 4), [
-          _learnMore,
           _retry,
           _dismiss,
+          _learnMore,
           'close',
         ]);
       },
@@ -405,6 +476,33 @@ void main() {
           final close = tester.getRect(find.byType(StratumModalCloseButton));
           expect(close.right, surface.right - step.padding.right);
           expect(close.top, surface.top + step.padding.top);
+        },
+      );
+    }
+
+    for (final size in [WidgetSize.medium, WidgetSize.small]) {
+      testWidgets(
+        'spaces the close button from the text by the outer gap: ${size.name}',
+        (tester) async {
+          await tester.pumpWidget(
+            themedHost(
+              StratumAlert(
+                title: _title,
+                description: _description,
+                size: size,
+                onClose: _noop,
+              ),
+            ),
+          );
+
+          final text = tester.getRect(
+            find.ancestor(
+              of: find.text(_description),
+              matching: find.byType(ColumnLayout),
+            ),
+          );
+          final close = tester.getRect(find.byType(StratumModalCloseButton));
+          expect(close.left - text.right, 16);
         },
       );
     }

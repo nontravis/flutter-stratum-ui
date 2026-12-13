@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/feedback/alert.stories.dart';
+import 'package:stratum_ui_widgetbook/feedback/message_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/do_dont_doc_block.dart';
@@ -26,6 +27,10 @@ Story _story(String name) =>
 
 const _mobile = {
   'viewport': {'name': 'mobile'},
+};
+
+const _desktop = {
+  'viewport': {'name': 'desktop'},
 };
 
 void main() {
@@ -135,6 +140,61 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'the Variants story draws each kind and accent at the Figma frame '
+    'width with every part on',
+    (tester) async {
+      await openStory<StratumAlert>(
+        tester,
+        '${_page.fullPath}/${StoryNames.variants}',
+        toolbar: _desktop,
+        catalog: _catalog,
+      );
+
+      final alerts = tester
+          .widgetList<StratumAlert>(find.byType(StratumAlert))
+          .toList();
+
+      void expectFigmaCell(
+        Iterable<StratumAlert> cells, {
+        required String reason,
+      }) {
+        final full = cells.where(
+          (alert) =>
+              alert.size == null &&
+              alert.title == blockFigmaText.title.en &&
+              alert.description == blockFigmaText.description.en &&
+              alert.primaryAction != null &&
+              alert.secondaryAction != null &&
+              alert.link != null &&
+              alert.onClose != null,
+        );
+        expect(full, isNotEmpty, reason: reason);
+        expect(
+          tester.getSize(find.byWidget(full.first)).width,
+          560,
+          reason: reason,
+        );
+      }
+
+      for (final kind in FeedbackState.values) {
+        expectFigmaCell(
+          alerts.where((alert) => alert.feedbackState == kind),
+          reason: kind.name,
+        );
+      }
+      for (final accent in StratumAlertAccent.values) {
+        expectFigmaCell(
+          alerts.where(
+            (alert) => alert.accent == accent && alert.feedbackState == null,
+          ),
+          reason: accent.name,
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   test('the Accessibility story holds the nine scenarios', () {
     expect([

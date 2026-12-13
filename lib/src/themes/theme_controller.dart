@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/themes/config/theme_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/font_data.dart';
 import 'package:flutter_stratum_ui/src/themes/illustration/illustration_art_cache.dart';
+import 'package:flutter_stratum_ui/src/themes/illustration/illustration_roles.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_bundle.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart';
@@ -581,12 +582,13 @@ class StratumThemeController extends ChangeNotifier {
   }
 
   /// The art entries one color set of theme data draws: each single file
-  /// in the set's role colors, each pair half unmapped.
+  /// in the set's role colors and opaque for a tint, each pair half unmapped.
   static List<IllustrationArtEntry> _artOf(StratumThemeData data) => [
     for (final file in data.illustrationFiles.values)
       ...switch (file) {
         StratumSingleIllustrationFile(:final path) => [
           (key: path, roles: data.illustrationRoles),
+          (key: path, roles: StratumIllustrationRoles.opaque),
         ],
         StratumPairIllustrationFile(:final light, :final dark) => [
           (key: light, roles: null),

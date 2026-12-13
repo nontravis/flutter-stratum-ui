@@ -106,7 +106,7 @@ class StratumAlert extends StratumStatelessWidget {
   /// The lesser action, a button beside the primary one; null draws none.
   final StratumFeedbackAction? secondaryAction;
 
-  /// A link to more, drawn before the buttons; null draws none.
+  /// A link to more, drawn after the buttons; null draws none.
   final StratumFeedbackLink? link;
 
   /// How strongly the alert stands out.
@@ -149,7 +149,7 @@ class StratumAlert extends StratumStatelessWidget {
         description: description,
         showIcon: showIcon,
         icon: AlertLook.glyphOf(kind),
-        actions: _actionsOf(theme, look, size),
+        actions: _actionsOf(theme, look, size, kind),
         close: MessageCloseButton.maybe(
           context,
           onClose: onClose,
@@ -175,18 +175,31 @@ class StratumAlert extends StratumStatelessWidget {
     StratumTheme theme,
     MessageLook look,
     WidgetSize size,
-  ) => MessageActionRow.maybe(
-    primary: primaryAction,
-    secondary: secondaryAction,
-    link: link,
-    primaryStyle: StratumButtonStyle.shaded,
-    secondaryStyle: StratumButtonStyle.ghost,
-    order: MessageRowOrder.block,
-    size: size,
-    theme: theme,
-    themeMode: themeMode,
-    linkColor: accent == StratumAlertAccent.strong ? look.text : null,
-  );
+    FeedbackState kind,
+  ) {
+    final buttonMode = _buttonModeOf(kind);
+    return MessageActionRow.maybe(
+      primary: primaryAction,
+      secondary: secondaryAction,
+      link: link,
+      primaryStyle: StratumButtonStyle.shaded,
+      secondaryStyle: StratumButtonStyle.ghost,
+      order: MessageRowOrder.block,
+      size: size,
+      theme: theme,
+      themeMode: themeMode,
+      primaryThemeMode: buttonMode,
+      secondaryThemeMode: buttonMode,
+      linkColor: accent == StratumAlertAccent.strong ? look.text : null,
+    );
+  }
+
+  /// A strong alert draws its buttons in the dark mode, except on the warning
+  /// kind, whose yellow fill keeps the light one.
+  ThemeMode? _buttonModeOf(FeedbackState kind) {
+    if (accent != StratumAlertAccent.strong) return themeMode;
+    return kind == FeedbackState.warning ? ThemeMode.light : ThemeMode.dark;
+  }
 
   /// The two Figma steps: [WidgetSize.small] and below draw the small one,
   /// every other size the medium one.
@@ -213,6 +226,7 @@ class StratumAlert extends StratumStatelessWidget {
         iconGap: space.xs2,
         textGap: space.xs4,
         actionsGap: space.sm,
+        closeGap: space.md,
         title: StratumTextStyle.body.s12.semiBold,
         description: StratumTextStyle.body.s12.regular,
       );
@@ -232,6 +246,7 @@ class StratumAlert extends StratumStatelessWidget {
       iconGap: space.md,
       textGap: space.xs4,
       actionsGap: space.md,
+      closeGap: space.md,
       title: StratumTextStyle.body.s14.semiBold,
       description: StratumTextStyle.paragraph.s14.regular,
     );

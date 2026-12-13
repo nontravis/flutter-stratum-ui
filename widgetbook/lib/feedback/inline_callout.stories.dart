@@ -52,8 +52,9 @@ final _docs = CatalogDocs(
   dos: [
     'Use it for a short note beside a row, record, or field that the '
         'reader should take in.',
-    'Keep the message to a line or two; it reflows to two rows, the message '
-        'above the actions, when the row is too narrow.',
+    'Keep the message to a line or two; it reflows to two rows, the actions '
+        'under the text and the close button at the end of the first row, '
+        'when the row is too narrow.',
     'Label each action with one to three words that start with a verb, '
         'such as "See rates".',
   ],
@@ -168,6 +169,34 @@ StratumInlineCallout _callout(
   onClose: closable ? () {} : null,
 );
 
+/// A message with every part on and the default texts of the Figma frame;
+/// each flag turns one part off.
+StratumInlineCallout _figmaCallout(
+  BuildContext context, {
+  StratumCalloutAccent accent = StratumCalloutAccent.light,
+  WidgetSize? size,
+  bool showIcon = true,
+  bool title = true,
+  bool primary = true,
+  bool secondary = true,
+  bool link = true,
+  bool closable = true,
+}) => StratumInlineCallout(
+  title: title ? inlineFigmaText.title.of(context) : null,
+  description: inlineFigmaText.description.of(context),
+  showIcon: showIcon,
+  primaryAction: primary
+      ? quietAction(MessageTexts.viewDetails, context)
+      : null,
+  secondaryAction: secondary
+      ? quietAction(MessageTexts.dismiss, context)
+      : null,
+  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  accent: accent,
+  size: size,
+  onClose: closable ? () {} : null,
+);
+
 /// The callout of the Accessibility scenarios: a short message with the link,
 /// the action, and the close button, so it fits a stage at 200% text.
 Widget _full(BuildContext context) => _callout(
@@ -178,17 +207,17 @@ Widget _full(BuildContext context) => _callout(
   closable: true,
 );
 
-/// A cell's width: an inline callout fills its parent, so a wrapping row
-/// needs one.
-const _cellWidth = 340.0;
+/// The width of the Figma message frame, which each cell draws at.
+const _figmaFrameWidth = 560.0;
 
-/// The width that is too narrow for one row, so the callout reflows to two.
-const _narrowWidth = 240.0;
+/// The width that is too narrow for one row, so the callout reflows to two:
+/// the Figma frame of the two-row callout.
+const _narrowWidth = 320.0;
 
 VariantCell _cell(
   String caption,
   Widget callout, {
-  double width = _cellWidth,
+  double width = _figmaFrameWidth,
 }) => VariantCell(
   caption: caption,
   child: SizedBox(width: width, child: callout),
@@ -202,39 +231,32 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       title: 'accent',
       cells: [
         for (final accent in StratumCalloutAccent.values)
-          _cell(accent.name, _callout(context, accent: accent)),
+          _cell(accent.name, _figmaCallout(context, accent: accent)),
       ],
     ),
     VariantSection(
       title: 'size',
       cells: [
         for (final size in messageSizes)
-          _cell(size.name, _callout(context, size: size, primary: true)),
+          _cell(size.name, _figmaCallout(context, size: size)),
       ],
     ),
     VariantSection(
       title: 'parts',
       cells: [
-        _cell('no title', _callout(context, title: false)),
-        _cell('no icon', _callout(context, showIcon: false)),
-        _cell('primary action', _callout(context, primary: true)),
-        _cell(
-          'both actions',
-          _callout(context, primary: true, secondary: true),
-        ),
-        _cell('link', _callout(context, link: true)),
-        _cell('closable', _callout(context, closable: true)),
+        _cell('no title', _figmaCallout(context, title: false)),
+        _cell('no icon', _figmaCallout(context, showIcon: false)),
+        _cell('no primary action', _figmaCallout(context, primary: false)),
+        _cell('no secondary action', _figmaCallout(context, secondary: false)),
+        _cell('no link', _figmaCallout(context, link: false)),
+        _cell('not closable', _figmaCallout(context, closable: false)),
       ],
     ),
     VariantSection(
       title: 'width',
       cells: [
-        _cell('one row', _callout(context, primary: true, closable: true)),
-        _cell(
-          'two rows',
-          _callout(context, primary: true, closable: true),
-          width: _narrowWidth,
-        ),
+        _cell('one row', _figmaCallout(context)),
+        _cell('two rows', _figmaCallout(context), width: _narrowWidth),
       ],
     ),
   ],

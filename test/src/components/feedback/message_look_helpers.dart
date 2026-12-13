@@ -576,7 +576,7 @@ void messageActionTests({
       );
 
     expect(labels, switch (order) {
-      MessageRowOrder.block => [_linkLabel, _primaryLabel, _secondaryLabel],
+      MessageRowOrder.block => [_primaryLabel, _secondaryLabel, _linkLabel],
       MessageRowOrder.inline => [_linkLabel, _secondaryLabel, _primaryLabel],
     });
   });

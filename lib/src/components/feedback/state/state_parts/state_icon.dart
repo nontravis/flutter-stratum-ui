@@ -57,14 +57,13 @@ class StateIcon extends StatelessWidget {
           alignment: Alignment.center,
           backgroundColor: fill,
           borderRadius: BorderRadius.circular(_radius),
-          dropShadow: [
-            BoxShadow(
-              color:
-                  color?.withValues(alpha: _customRingAlpha) ??
-                  _ring(theme.color),
-              spreadRadius: _ringWidth,
-            ),
-          ],
+          border: Border.all(
+            color:
+                color?.withValues(alpha: _customRingAlpha) ??
+                _ring(theme.color),
+            width: _ringWidth,
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
         ),
         child: _mark(theme.color),
       ),
@@ -117,21 +116,36 @@ class StateIcon extends StatelessWidget {
         color: color == null ? c.icon.defaults.primary : inverse,
         size: _searchGlyph,
       ),
-      StratumStateKind.brand => StateLogo(size: side, brandMark: brandMark),
+      StratumStateKind.brand => StateLogo(
+        brandMark: brandMark,
+        placeholderColor: color == null ? c.icon.color.brand : inverse,
+        size: side,
+      ),
     };
   }
 }
 
 /// The logo a state section draws wherever Figma draws its Logo: the
 /// instance's [brandMark], else the theme's `logo` slot, else the Figma Logo.
+///
+/// Only the Figma Logo placeholder takes [placeholderColor]; a passed mark and
+/// the theme's logo keep their own colors.
 class StateLogo extends StatelessWidget {
-  const new({super.key, this.brandMark, required this.size});
+  const new({
+    super.key,
+    this.brandMark,
+    required this.placeholderColor,
+    required this.size,
+  });
 
   /// The side of the square the logo draws in.
   final double size;
 
   /// This instance's mark; null draws the theme's logo.
   final Widget? brandMark;
+
+  /// The color the placeholder logo draws in, at the color's own alpha.
+  final Color placeholderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -144,9 +158,16 @@ class StateLogo extends StatelessWidget {
             StratumThemeAssetView.logo(
               width: size,
               height: size,
-              placeholder: StratumArtworkImage.decorative(
-                StratumLogoMarks.stratumLogo,
-                size: size,
+              // The placeholder art paints opaque, so the tint keeps its alpha.
+              placeholder: ColorFiltered(
+                colorFilter: ColorFilter.mode(
+                  placeholderColor,
+                  BlendMode.srcIn,
+                ),
+                child: StratumArtworkImage.decorative(
+                  StratumLogoMarks.stratumLogo,
+                  size: size,
+                ),
               ),
             ),
       ),

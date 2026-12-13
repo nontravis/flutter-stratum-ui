@@ -15,11 +15,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// position, or the caller's one widget.
 ///
 /// Each button's look follows its slot and the section's accent, and its size
-/// the section's step. A row for no actions is never built, so the section
-/// draws neither the row nor the gap above it.
+/// the section's step. Buttons sit `space.sm` apart at the small step and
+/// `space.md` otherwise. The row draws and tabs tertiary, secondary, then
+/// primary at the end, center, and full width, and primary first at the start
+/// and in the full-width stack. A row for no actions is never built, so the
+/// section draws neither the row nor the gap above it.
 class StateActionRow extends StatelessWidget {
   const new _({
     required this.actions,
+    required this.center,
     required this.isStrong,
     required this.size,
     required this.theme,
@@ -30,9 +34,11 @@ class StateActionRow extends StatelessWidget {
   /// or buttons with no action passed.
   ///
   /// [size] is the section's step, [WidgetSize.small], [WidgetSize.medium], or
-  /// [WidgetSize.large]. [isStrong] is true for the strong accent.
+  /// [WidgetSize.large]. [isStrong] is true for the strong accent. [center] is
+  /// the section's center value, which seats buttons with no position.
   static StateActionRow? maybe({
     required StratumStateActions? actions,
+    required bool center,
     required bool isStrong,
     required WidgetSize size,
     required StratumTheme theme,
@@ -48,6 +54,7 @@ class StateActionRow extends StatelessWidget {
     }
     return StateActionRow._(
       actions: actions,
+      center: center,
       isStrong: isStrong,
       size: size,
       theme: theme,
@@ -67,6 +74,7 @@ class StateActionRow extends StatelessWidget {
       theme.space.xs2;
 
   final StratumStateActions actions;
+  final bool center;
   final bool isStrong;
   final WidgetSize size;
   final StratumTheme theme;
@@ -95,27 +103,39 @@ class StateActionRow extends StatelessWidget {
       if (actions.tertiary case final action?)
         _button(action, StratumButtonStyle.ghost),
     ];
-    final gap = theme.space.md;
-    return switch (actions.position) {
+    final gap = size == WidgetSize.small ? theme.space.sm : theme.space.md;
+    final position =
+        actions.position ??
+        (center
+            ? StratumStateActionsPosition.center
+            : StratumStateActionsPosition.start);
+    final ordered = switch (position) {
+      StratumStateActionsPosition.start ||
+      StratumStateActionsPosition.fullWidthStacked => buttons,
+      StratumStateActionsPosition.end ||
+      StratumStateActionsPosition.center ||
+      StratumStateActionsPosition.fullWidth => buttons.reversed.toList(),
+    };
+    return switch (position) {
       StratumStateActionsPosition.start => _wrap(
-        buttons,
+        ordered,
         WrapAlignment.start,
         gap,
       ),
-      StratumStateActionsPosition.end => _wrap(buttons, WrapAlignment.end, gap),
+      StratumStateActionsPosition.end => _wrap(ordered, WrapAlignment.end, gap),
       StratumStateActionsPosition.center => _wrap(
-        buttons,
+        ordered,
         WrapAlignment.center,
         gap,
       ),
       StratumStateActionsPosition.fullWidth => RowLayout(
         gap: gap,
-        children: [for (final button in buttons) Expanded(child: button)],
+        children: [for (final button in ordered) Expanded(child: button)],
       ),
       StratumStateActionsPosition.fullWidthStacked => ColumnLayout(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         gap: theme.space.sm,
-        children: buttons,
+        children: ordered,
       ),
     };
   }

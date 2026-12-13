@@ -101,6 +101,13 @@ StratumButtonLook buttonLookOf(StratumButtonStyle style, StratumTheme theme) {
   return (rest: icon.defaults.secondary, active: icon.defaults.primary);
 }
 
+/// Whether a ghost blurs what sits behind it while it paints [background].
+///
+/// Figma blurs a backdrop only behind a fill with some opacity, so an idle
+/// ghost, which paints none, blurs nothing.
+bool ghostBlursBehind(Color? background) =>
+    background != null && background.a > 0;
+
 /// A look whose hover and press tiers lie over [fill], or alone over none.
 StratumButtonLook _tiered({
   required Color? fill,

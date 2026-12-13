@@ -437,7 +437,10 @@ void main() {
 
     testWidgets('a part rounds its outer corners only, the previous part on '
         'its start side and the next part on its end side', (tester) async {
-      await tester.pumpWidget(themedHost(_widget()));
+      // An idle ghost paints no box, so the outline style shows the corners.
+      await tester.pumpWidget(
+        themedHost(_widget(style: StratumButtonStyle.outline)),
+      );
       final radius = Radius.circular(
         StratumTheme.of(tester.element(_subject)).radius.md,
       );
@@ -656,7 +659,10 @@ void main() {
     testWidgets('under right-to-left text each part rounds the corners of '
         'its outer side', (tester) async {
       await tester.pumpWidget(
-        themedHost(_widget(), textDirection: TextDirection.rtl),
+        themedHost(
+          _widget(style: StratumButtonStyle.outline),
+          textDirection: TextDirection.rtl,
+        ),
       );
       final radius = Radius.circular(
         StratumTheme.of(tester.element(_subject)).radius.md,
@@ -1600,6 +1606,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _widget(
+              style: StratumButtonStyle.outline,
               customStyle: const StratumIconButtonCustomStyle(
                 glyphSide: 12,
                 borderRadius: BorderRadius.all(Radius.circular(3)),

@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
@@ -9,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/control/modal_close_button/mod
 import 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_text_row.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,10 +152,12 @@ void main() {
         final box = tester.getRect(_subject);
         final icon = tester.getRect(find.byType(Icon));
         final text = tester.getRect(
-          find.ancestor(
-            of: find.text(_description),
-            matching: find.byType(WrapLayout),
-          ),
+          find
+              .ancestor(
+                of: find.text(_description),
+                matching: find.byType(MessageTextRow),
+              )
+              .first,
         );
         final title = tester.getRect(find.text(_title));
         final description = tester.getRect(find.text(_description));
@@ -174,11 +176,13 @@ void main() {
         expect(text.left - icon.right, step.iconGap);
         expect(
           tester
-              .widget<WrapLayout>(
-                find.ancestor(
-                  of: find.text(_description),
-                  matching: find.byType(WrapLayout),
-                ),
+              .widget<MessageTextRow>(
+                find
+                    .ancestor(
+                      of: find.text(_description),
+                      matching: find.byType(MessageTextRow),
+                    )
+                    .first,
               )
               .crossAxisAlignment,
           step.textAlignment,
@@ -236,6 +240,38 @@ void main() {
         isSameColorAs(darkTheme.color.background.control.popover),
       );
     });
+
+    Widget withButtons(StratumCalloutAccent accent) => StratumInlineCallout(
+      title: _title,
+      description: _description,
+      accent: accent,
+      primaryAction: const StratumFeedbackAction(
+        label: _retry,
+        onPressed: _noop,
+      ),
+      secondaryAction: const StratumFeedbackAction(
+        label: _dismiss,
+        onPressed: _noop,
+      ),
+    );
+
+    testWidgets(
+      'theme look: a medium inline callout draws its secondary button in the '
+      'light theme',
+      (tester) async {
+        await tester.pumpWidget(
+          defaultSetHost(
+            withButtons(StratumCalloutAccent.medium),
+            themeMode: ThemeMode.light,
+          ),
+        );
+
+        expect(
+          textStyleOf(tester, _dismiss).color,
+          isSameColorAs(defaultThemeSet.light.color.text.defaults.primary),
+        );
+      },
+    );
 
     testWidgets('theme look: the surface follows the theme', (tester) async {
       await tester.pumpWidget(
@@ -295,10 +331,12 @@ void main() {
 
           expect(find.byType(MessageActionRow), findsNothing);
           final text = tester.getRect(
-            find.ancestor(
-              of: find.text(_description),
-              matching: find.byType(WrapLayout),
-            ),
+            find
+                .ancestor(
+                  of: find.text(_description),
+                  matching: find.byType(MessageTextRow),
+                )
+                .first,
           );
           expect(tester.getRect(_subject).right - text.right, step.paddingEnd);
         },
@@ -374,6 +412,90 @@ void main() {
       );
     }
   });
+
+  group('two rows', () {
+    for (final (size, height) in [
+      (WidgetSize.medium, 84.0),
+      (WidgetSize.small, 76.0),
+    ]) {
+      testWidgets(
+        'grows to the two-row height of one text line and one action row at '
+        'a width of 320: ${size.name}',
+        (tester) async {
+          await tester.pumpWidget(themedHost(_twoRows(size: size)));
+
+          expect(
+            tester.getTopLeft(find.byType(MessageActionRow)).dy,
+            greaterThanOrEqualTo(tester.getBottomLeft(find.text(_short)).dy),
+          );
+          expect(tester.getSize(_subject).height, height);
+        },
+        // A desktop target keeps the buttons at their drawn height.
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
+
+    testWidgets(
+      'holds the icon and the close button at the top of the first row',
+      (tester) async {
+        await tester.pumpWidget(themedHost(_twoRows(size: WidgetSize.medium)));
+
+        final firstRowCenter =
+            tester.getRect(_subject).top + _medium.paddingTop + _lineHeight / 2;
+        expect(tester.getCenter(find.byType(Icon).first).dy, firstRowCenter);
+        expect(
+          tester.getCenter(find.byType(StratumModalCloseButton)).dy,
+          firstRowCenter,
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+  });
+
+  testWidgets(
+    'centers the actions beside the text on the whole text group, keeping '
+    'the icon and the close button at the top, once the description drops '
+    'under the title',
+    (tester) async {
+      final word = 'W' * 12;
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 560,
+            child: StratumInlineCallout(
+              title: _title,
+              description: word,
+              primaryAction: const StratumFeedbackAction(
+                label: _retry,
+                onPressed: _noop,
+              ),
+              secondaryAction: const StratumFeedbackAction(
+                label: 'Undo',
+                onPressed: _noop,
+              ),
+              onClose: _noop,
+            ),
+          ),
+        ),
+      );
+
+      final top = tester.getRect(_subject).top + _medium.paddingTop;
+      final text = tester.getRect(find.byType(MessageTextRow));
+      final actions = tester.getRect(find.byType(MessageActionRow));
+      expect(tester.getTopLeft(find.text(word)).dy, greaterThan(top));
+      expect(actions.left, greaterThan(text.right));
+      expect(actions.top, top + (text.height - actions.height) / 2);
+      expect(
+        tester.getCenter(find.byType(Icon).first).dy,
+        top + _lineHeight / 2,
+      );
+      expect(
+        tester.getCenter(find.byType(StratumModalCloseButton)).dy,
+        top + _lineHeight / 2,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets('custom style: a set background shows and the unset colors keep '
       'the theme look', (tester) async {
@@ -461,12 +583,36 @@ void main() {
   });
 }
 
+/// A description that keeps to one line at a width of 320.
+const _short = 'Not saved.';
+
+/// The height of the first row's boxes: the icon's, the text's, and the
+/// close button's.
+const _lineHeight = 32.0;
+
+/// A 320 px wide callout of [size] whose buttons do not fit beside its text
+/// and fit on one row under it.
+Widget _twoRows({WidgetSize size = WidgetSize.medium}) => SizedBox(
+  width: 320,
+  child: StratumInlineCallout(
+    description: _short,
+    size: size,
+    primaryAction: const StratumFeedbackAction(label: _retry, onPressed: _noop),
+    secondaryAction: const StratumFeedbackAction(
+      label: 'Undo',
+      onPressed: _noop,
+    ),
+    onClose: _noop,
+  ),
+);
+
 /// One size step: radius, height, side paddings, icon, gaps, and text size
 /// in logical pixels.
 class _Step {
   const new({
     required this.radius,
     required this.height,
+    required this.paddingTop,
     required this.paddingStart,
     required this.paddingEnd,
     required this.icon,
@@ -479,11 +625,12 @@ class _Step {
 
   final double radius;
   final double height;
+  final double paddingTop;
   final double paddingStart;
   final double paddingEnd;
   final double icon;
   final double iconGap;
-  final WrapCrossAlignment textAlignment;
+  final CrossAxisAlignment textAlignment;
   final double textGap;
   final StratumTextStyle title;
   final StratumTextStyle description;
@@ -492,11 +639,12 @@ class _Step {
 final _medium = _Step(
   radius: 10,
   height: 48,
+  paddingTop: 8,
   paddingStart: 12,
   paddingEnd: 12,
   icon: 24,
   iconGap: 12,
-  textAlignment: WrapCrossAlignment.center,
+  textAlignment: CrossAxisAlignment.center,
   textGap: 8,
   title: StratumTextStyle.body.s14.semiBold,
   description: StratumTextStyle.body.s14.regular,
@@ -505,11 +653,12 @@ final _medium = _Step(
 final _small = _Step(
   radius: 8,
   height: 40,
+  paddingTop: 4,
   paddingStart: 12,
   paddingEnd: 8,
   icon: 16,
   iconGap: 8,
-  textAlignment: WrapCrossAlignment.start,
+  textAlignment: CrossAxisAlignment.start,
   textGap: 8,
   title: StratumTextStyle.body.s12.semiBold,
   description: StratumTextStyle.body.s12.regular,

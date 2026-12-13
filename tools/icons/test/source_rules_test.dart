@@ -592,6 +592,24 @@ void main() {
       );
     });
 
+    test('the logo, always drawn tinted, is refused when faded and passes '
+        'when opaque', () {
+      const stem = 'stratum-logo';
+
+      expect(
+        artworkProblems(
+          [ArtworkSet.logo],
+          svgOf('40x40', '<path fill="#000" fill-opacity="0.5" d="M0 0z"/>'),
+          stem: stem,
+        ),
+        ['logo/$stem.svg (fill-opacity) ${SourceRule.layerOpacity}'],
+      );
+      expect(
+        artworkProblems([ArtworkSet.logo], svgOf('40x40'), stem: stem),
+        isEmpty,
+      );
+    });
+
     test('a store badge that is not wider than tall is refused', () {
       expect(
         artworkProblems(

@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/control/modal_close_button/mod
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_reflow.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -18,6 +19,10 @@ const _longDescription =
     'still waiting to be sent. Check the connection and try again. '
     'The last sync did not finish, so the changes made on this device are '
     'still waiting to be sent. Check the connection and try again.';
+const _title = 'Sync failed';
+// Short words, so the title keeps its width beside the description.
+const _shortWords =
+    'Try it now, then sync it all and try it a few more times to be sure.';
 const _learnMore = 'Learn more';
 const _retry = 'Retry';
 const _dismiss = 'Dismiss';
@@ -26,8 +31,10 @@ void _noop() {}
 
 typedef _Build = Widget Function({
   required String description,
+  String? title,
   WidgetSize? size,
   bool onlyPrimary,
+  bool withActions,
   VoidCallback? onClose,
   double? customWidth,
   double? customHeight,
@@ -35,25 +42,30 @@ typedef _Build = Widget Function({
 
 Widget _inlineAlert({
   required String description,
+  String? title,
   WidgetSize? size,
   bool onlyPrimary = false,
+  bool withActions = true,
   VoidCallback? onClose,
   double? customWidth,
   double? customHeight,
 }) => StratumInlineAlert(
   description: description,
+  title: title,
   size: size,
   customWidth: customWidth,
   customHeight: customHeight,
-  link: onlyPrimary
+  link: onlyPrimary || !withActions
       ? null
       : const StratumFeedbackLink(
           label: _learnMore,
           onPressed: _noop,
           isExternal: false,
         ),
-  primaryAction: const StratumFeedbackAction(label: _retry, onPressed: _noop),
-  secondaryAction: onlyPrimary
+  primaryAction: withActions
+      ? const StratumFeedbackAction(label: _retry, onPressed: _noop)
+      : null,
+  secondaryAction: onlyPrimary || !withActions
       ? null
       : const StratumFeedbackAction(label: _dismiss, onPressed: _noop),
   onClose: onClose,
@@ -61,25 +73,30 @@ Widget _inlineAlert({
 
 Widget _inlineCallout({
   required String description,
+  String? title,
   WidgetSize? size,
   bool onlyPrimary = false,
+  bool withActions = true,
   VoidCallback? onClose,
   double? customWidth,
   double? customHeight,
 }) => StratumInlineCallout(
   description: description,
+  title: title,
   size: size,
   customWidth: customWidth,
   customHeight: customHeight,
-  link: onlyPrimary
+  link: onlyPrimary || !withActions
       ? null
       : const StratumFeedbackLink(
           label: _learnMore,
           onPressed: _noop,
           isExternal: false,
         ),
-  primaryAction: const StratumFeedbackAction(label: _retry, onPressed: _noop),
-  secondaryAction: onlyPrimary
+  primaryAction: withActions
+      ? const StratumFeedbackAction(label: _retry, onPressed: _noop)
+      : null,
+  secondaryAction: onlyPrimary || !withActions
       ? null
       : const StratumFeedbackAction(label: _dismiss, onPressed: _noop),
   onClose: onClose,
@@ -99,6 +116,7 @@ final Map<String, _Case> _widgets = {
 };
 
 const _endPadding = 12.0;
+const _textGap = 8.0;
 
 Widget _inParent(
   Widget child, {
@@ -121,19 +139,95 @@ Finder get _retryButton => find.widgetWithText(StratumButton, _retry);
 double _centerOf(WidgetTester tester, Finder finder) =>
     tester.getRect(finder).center.dy;
 
+/// What one inline row is made of, in logical pixels.
+typedef _Parts = ({double messageLeast, double trailing, double padding});
+
+/// Measures a row's message least width, its trailing group, and the surface
+/// padding around the row, on a wide parent so nothing wraps or stacks.
+Future<_Parts> _measure(
+  WidgetTester tester,
+  _Case widget, {
+  required String description,
+  WidgetSize? size,
+  double scale = 1,
+}) async {
+  await tester.pumpWidget(
+    _inParent(
+      widget.build(description: 'Hi', size: size, onClose: _noop),
+      width: 1600,
+      scale: scale,
+    ),
+  );
+  final reflow = tester.renderObject<RenderBox>(find.byType(MessageReflow));
+  RenderBox? message;
+  reflow.visitChildren((child) => message ??= child as RenderBox);
+  final trailing = reflow.size.width - message!.size.width;
+  final padding = tester.getSize(widget.subject).width - reflow.size.width;
+  await tester.pumpWidget(
+    _inParent(
+      widget.build(description: description, size: size, withActions: false),
+      width: 1600,
+      scale: scale,
+    ),
+  );
+  final messageLeast = tester
+      .renderObject<RenderBox>(find.byType(MessageReflow))
+      .getMinIntrinsicWidth(double.infinity);
+  return (messageLeast: messageLeast, trailing: trailing, padding: padding);
+}
+
+/// A parent width that leaves [slack] more (or, negative, less) than the
+/// message's least width and the trailing group need side by side.
+double _widthBeside(_Parts parts, double slack) =>
+    parts.padding + parts.messageLeast + parts.trailing + slack;
+
 void main() {
-  for (final MapEntry(key: name, value: (:build, :subject))
-      in _widgets.entries) {
+  for (final MapEntry(key: name, value: widget) in _widgets.entries) {
+    final (:build, :subject) = widget;
     group(name, () {
       for (final size in [WidgetSize.medium, WidgetSize.small]) {
         testWidgets(
           'puts the actions under the message when the row does not fit: '
           '${size.name}',
           (tester) async {
+            final parts = await _measure(
+              tester,
+              widget,
+              description: _description,
+              size: size,
+            );
             await tester.pumpWidget(
               _inParent(
-                build(description: _description, size: size),
-                width: 320,
+                build(description: _description, size: size, onClose: _noop),
+                width: _widthBeside(parts, -20),
+              ),
+            );
+
+            expect(tester.takeException(), isNull);
+            expect(
+              tester.getTopLeft(_retryButton).dy,
+              greaterThanOrEqualTo(
+                tester.getBottomLeft(find.text(_description)).dy,
+              ),
+            );
+          },
+        );
+
+        testWidgets(
+          'puts the actions under the message at twice the text size in a '
+          'parent that fits them beside it at the normal size: ${size.name}',
+          (tester) async {
+            final parts = await _measure(
+              tester,
+              widget,
+              description: _description,
+              size: size,
+            );
+            await tester.pumpWidget(
+              _inParent(
+                build(description: _description, size: size, onClose: _noop),
+                width: _widthBeside(parts, 40),
+                scale: 2,
               ),
             );
 
@@ -147,23 +241,197 @@ void main() {
         );
 
         testWidgets(
-          'puts the actions under the message at twice the text size in a '
-          'wide parent: ${size.name}',
+          'keeps the title and the description on one row, the description '
+          'wrapping beside the title: ${size.name}',
+          (tester) async {
+            Widget row(double width) => _inParent(
+              build(
+                description: _shortWords,
+                title: _title,
+                size: size,
+                withActions: false,
+                onClose: _noop,
+              ),
+              width: width,
+            );
+            await tester.pumpWidget(row(1600));
+            final oneLine = tester.getRect(find.text(_title)).height;
+            await tester.pumpWidget(row(390));
+
+            final title = tester.getRect(find.text(_title));
+            final description = tester.getRect(find.text(_shortWords));
+            expect(title.height, oneLine);
+            expect(description.top, lessThan(title.bottom));
+            expect(description.left, title.right + _textGap);
+            expect(description.height, greaterThan(title.height * 1.5));
+            expect(tester.takeException(), isNull);
+          },
+        );
+
+        testWidgets(
+          'mirrors the title beside the description in right-to-left text: '
+          '${size.name}',
           (tester) async {
             await tester.pumpWidget(
               _inParent(
-                build(description: _description, size: size),
-                width: 800,
-                scale: 2,
+                build(
+                  description: _shortWords,
+                  title: _title,
+                  size: size,
+                  withActions: false,
+                  onClose: _noop,
+                ),
+                width: 390,
+                textDirection: TextDirection.rtl,
               ),
             );
 
-            expect(
-              tester.getTopLeft(_retryButton).dy,
-              greaterThanOrEqualTo(
-                tester.getBottomLeft(find.text(_description)).dy,
+            final title = tester.getRect(find.text(_title));
+            final description = tester.getRect(find.text(_shortWords));
+            expect(title.left - description.right, _textGap);
+            expect(description.top, lessThan(title.bottom));
+          },
+        );
+
+        testWidgets(
+          'stacks a title too wide to sit beside the description, which keeps '
+          'its longest word, and wraps the title in the full width: '
+          '${size.name}',
+          (tester) async {
+            const longTitle =
+                'Synchronising your changes with the server failed again';
+            await tester.pumpWidget(
+              _inParent(
+                build(
+                  description: _longDescription,
+                  title: longTitle,
+                  size: size,
+                  withActions: false,
+                  onClose: _noop,
+                ),
+                width: 360,
               ),
             );
+
+            final title = tester.getRect(find.text(longTitle));
+            final description = tester.getRect(find.text(_longDescription));
+            expect(description.top, greaterThanOrEqualTo(title.bottom));
+            expect(description.left, title.left);
+            expect(title.width, description.width);
+            expect(tester.takeException(), isNull);
+          },
+        );
+
+        testWidgets(
+          'puts the title over the description when their least widths do '
+          'not fit side by side, leaving the title its width: ${size.name}',
+          (tester) async {
+            final word = 'W' * 40;
+            await tester.pumpWidget(
+              _inParent(
+                build(
+                  description: word,
+                  title: _title,
+                  size: size,
+                  withActions: false,
+                  onClose: _noop,
+                ),
+                width: 360,
+              ),
+            );
+
+            final title = tester.getRect(find.text(_title));
+            final description = tester.getRect(find.text(word));
+            expect(title.width, greaterThan(0));
+            expect(description.top, greaterThanOrEqualTo(title.bottom));
+            expect(description.left, title.left);
+            expect(tester.takeException(), isNull);
+          },
+        );
+
+        testWidgets(
+          'keeps the close button at the end of the message row when the '
+          'message wraps: ${size.name}',
+          (tester) async {
+            await tester.pumpWidget(
+              _inParent(
+                build(
+                  description: _longDescription,
+                  size: size,
+                  withActions: false,
+                  onClose: _noop,
+                ),
+                width: 390,
+              ),
+            );
+
+            final close = tester.getRect(find.byType(StratumModalCloseButton));
+            final text = tester.getRect(find.text(_longDescription));
+            expect(
+              text.height,
+              greaterThan(tester.getSize(subject).height / 3),
+            );
+            expect(close.top, lessThan(text.bottom));
+            expect(
+              close.right,
+              tester.getRect(find.byType(MessageReflow)).right,
+            );
+          },
+        );
+
+        testWidgets(
+          'keeps the close button at the end of the message row under '
+          'right-to-left text: ${size.name}',
+          (tester) async {
+            await tester.pumpWidget(
+              _inParent(
+                build(
+                  description: _longDescription,
+                  size: size,
+                  withActions: false,
+                  onClose: _noop,
+                ),
+                width: 390,
+                textDirection: TextDirection.rtl,
+              ),
+            );
+
+            final close = tester.getRect(find.byType(StratumModalCloseButton));
+            final text = tester.getRect(find.text(_longDescription));
+            expect(close.top, lessThan(text.bottom));
+            expect(close.left, tester.getRect(find.byType(MessageReflow)).left);
+          },
+        );
+
+        testWidgets(
+          'keeps the actions and the close button beside a wrapping message '
+          'while they fit beside its longest word: ${size.name}',
+          (tester) async {
+            final parts = await _measure(
+              tester,
+              widget,
+              description: _longDescription,
+              size: size,
+            );
+            await tester.pumpWidget(
+              _inParent(
+                build(
+                  description: _longDescription,
+                  size: size,
+                  onClose: _noop,
+                ),
+                width: _widthBeside(parts, 40),
+              ),
+            );
+
+            final text = tester.getRect(find.text(_longDescription));
+            expect(tester.takeException(), isNull);
+            expect(
+              text.height,
+              greaterThan(tester.getSize(subject).height / 3),
+            );
+            expect(_centerOf(tester, _retryButton), greaterThan(text.top));
+            expect(_centerOf(tester, _retryButton), lessThan(text.bottom));
           },
         );
 
@@ -185,31 +453,6 @@ void main() {
           );
         });
       }
-
-      testWidgets('moves the actions and the close button down together, '
-          'the close button at the end edge', (tester) async {
-        await tester.pumpWidget(
-          _inParent(
-            build(description: _description, onClose: _noop),
-            width: 320,
-          ),
-        );
-
-        final close = find.byType(StratumModalCloseButton);
-        expect(
-          tester.getTopLeft(close).dy,
-          greaterThanOrEqualTo(
-            tester.getBottomLeft(find.text(_description)).dy,
-          ),
-        );
-        final actions = tester.getRect(find.byType(MessageActionRow));
-        expect(_centerOf(tester, close), greaterThan(actions.top));
-        expect(_centerOf(tester, close), lessThan(actions.bottom));
-        expect(
-          tester.getRect(close).right,
-          tester.getRect(subject).right - _endPadding,
-        );
-      });
 
       for (final stacked in [false, true]) {
         testWidgets(
@@ -362,6 +605,91 @@ void main() {
           expect(tester.getSize(subject).height, greaterThan(100));
         },
       );
+
+      for (final textDirection in TextDirection.values) {
+        testWidgets(
+          'keeps the close button at the end of the first row and moves only '
+          'the actions under the text start once the row is too narrow: '
+          '${textDirection.name}',
+          (tester) async {
+            await tester.pumpWidget(
+              _inParent(
+                build(description: _description, onClose: _noop),
+                width: 320,
+                textDirection: textDirection,
+              ),
+            );
+
+            final reflow = tester.getRect(find.byType(MessageReflow));
+            final close = tester.getRect(find.byType(StratumModalCloseButton));
+            final text = tester.getRect(find.text(_description));
+            final actions = tester.getRect(find.byType(MessageActionRow));
+            expect(actions.top, greaterThanOrEqualTo(text.bottom));
+            expect(close.bottom, lessThanOrEqualTo(actions.top));
+            switch (textDirection) {
+              case TextDirection.ltr:
+                expect(close.right, reflow.right);
+                expect(actions.left, text.left);
+              case TextDirection.rtl:
+                expect(close.left, reflow.left);
+                expect(actions.right, text.right);
+            }
+          },
+        );
+      }
+
+      testWidgets('answers its own height inside an IntrinsicHeight once the '
+          'actions move under the text', (tester) async {
+        Widget at({required bool intrinsic}) {
+          final message = build(description: _description, onClose: _noop);
+          return _inParent(
+            intrinsic ? IntrinsicHeight(child: message) : message,
+            width: 320,
+          );
+        }
+
+        await tester.pumpWidget(at(intrinsic: false));
+        final height = tester.getSize(subject).height;
+        await tester.pumpWidget(at(intrinsic: true));
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(subject).height, height);
+      });
+
+      for (final slack in [-1.0, 1.0]) {
+        testWidgets(
+          'keeps the actions beside the text while the text keeps its least '
+          'width of 120: ${slack < 0 ? 'one px short' : 'one px to spare'}',
+          (tester) async {
+            Widget at(double width) => _inParent(
+              build(description: _description, onClose: _noop),
+              width: width,
+            );
+            await tester.pumpWidget(at(1600));
+            final reflow = tester.renderObject<RenderBox>(
+              find.byType(MessageReflow),
+            );
+            RenderBox? message;
+            reflow.visitChildren((child) => message ??= child as RenderBox);
+            final trailing = reflow.size.width - message!.size.width;
+            final padding = tester.getSize(subject).width - reflow.size.width;
+            final inset =
+                tester.getRect(find.text(_description)).left -
+                tester.getRect(find.byType(MessageReflow)).left;
+            await tester.pumpWidget(
+              at(padding + inset + 120 + trailing + slack),
+            );
+
+            final text = tester.getRect(find.text(_description));
+            final retryTop = tester.getTopLeft(_retryButton).dy;
+            if (slack < 0) {
+              expect(retryTop, greaterThanOrEqualTo(text.bottom));
+            } else {
+              expect(retryTop, lessThan(text.bottom));
+            }
+          },
+        );
+      }
     });
   }
 }
