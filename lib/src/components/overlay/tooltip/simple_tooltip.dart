@@ -14,9 +14,6 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The tail's width where it leaves the bubble, from the Figma set.
 const double _tailWidth = 10;
 
-/// How far the tail reaches out of the bubble, from the Figma set.
-const double _tailHeight = 5;
-
 /// The widest the bubble grows before its text wraps onto further lines.
 const double _maxWidth = 240;
 
@@ -96,7 +93,7 @@ class StratumSimpleTooltip extends StratumStatelessWidget {
     final shape = OverlayBubbleBorder(
       radius: BorderRadius.circular(theme.radius.sm),
       tailWidth: _tailWidth,
-      tailHeight: _tailHeight,
+      tailHeight: simpleTooltipTailHeight,
       tailSide: tailSide,
       tailOffset: tailOffset,
       side: BorderSide(

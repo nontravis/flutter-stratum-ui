@@ -261,9 +261,8 @@ void main() {
       });
     }
 
-    _test('stacks the full look 16 px apart with a 12 px button row', (
-      tester,
-    ) async {
+    _test('stacks the full look 16 px apart with a 12 px button row and 8 px '
+        'between wrapped rows', (tester) async {
       await tester.pumpWidget(_themeHost(_widget()));
       final theme = _theme(tester);
       final shell = tester.getRect(_subject);
@@ -281,7 +280,7 @@ void main() {
       expect(secondary.left - primary.right, theme.space.sm);
       // Three buttons are 311 px wide, so the third wraps under the first.
       final tertiary = tester.getRect(_tertiaryButton);
-      expect(tertiary.top - primary.bottom, theme.space.sm);
+      expect(tertiary.top - primary.bottom, theme.space.xs2);
       expect(shell.bottom - tertiary.bottom, theme.space.md);
     });
 

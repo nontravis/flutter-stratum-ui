@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_control
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +38,7 @@ AnchoredOverlay _anchored(
   OverlayKind kind = OverlayKind.tooltip,
   OverlayChildBuilder builder = _bubble,
   VoidCallback? onEscape,
+  Widget? child,
 }) => AnchoredOverlay(
   controller: controller,
   side: side,
@@ -44,7 +46,7 @@ AnchoredOverlay _anchored(
   gap: _gap,
   overlayBuilder: builder,
   onEscape: onEscape,
-  child: _trigger(),
+  child: child ?? _trigger(),
 );
 
 Widget _app(Widget home, {ThemeMode mode = ThemeMode.light}) => WidgetsApp(
@@ -308,6 +310,66 @@ void main() {
         expect(tester.getTopLeft(_bubbleFinder), expected.origin);
         expect(controller.isOpen, isTrue);
       }
+    });
+  });
+
+  group('tap target', () {
+    const grown = Size(48, 48);
+
+    testWidgets('a trigger grown to its tap target places the bubble the gap '
+        'from the box it draws', (tester) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: _anchored(
+              controller,
+              child: TapTargetPadding(minSize: grown, child: _trigger()),
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pump();
+
+      expect(tester.getSize(find.byType(TapTargetPadding)), const Size(60, 48));
+      expect(
+        tester.getTopLeft(_bubbleFinder),
+        _expected(tester, StratumOverlaySide.bottom).origin,
+      );
+    });
+
+    testWidgets('a tap target inside a larger trigger leaves the bubble the '
+        'gap from the whole trigger', (tester) async {
+      _view(tester, _phone);
+      const wholeKey = Key('whole');
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: _anchored(
+              controller,
+              child: SizedBox(
+                key: wholeKey,
+                width: 200,
+                height: 100,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: TapTargetPadding(minSize: grown, child: _trigger()),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pump();
+
+      expect(
+        tester.getTopLeft(_bubbleFinder).dy,
+        tester.getRect(find.byKey(wholeKey)).bottom + _gap,
+      );
     });
   });
 

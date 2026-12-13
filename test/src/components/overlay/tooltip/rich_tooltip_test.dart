@@ -340,7 +340,7 @@ void main() {
       final row = tester.getRect(_primaryButton);
       final beside = tester.getRect(_secondaryButton);
       expect(beside.top, row.top);
-      expect(beside.left - row.right, theme.space.md);
+      expect(beside.left - row.right, theme.space.sm);
 
       await tester.pumpWidget(host(400, TextDirection.rtl));
       final bubble = tester.getRect(_subject);
@@ -471,6 +471,24 @@ void main() {
       expect(tester.getSize(_subject).width, _figmaWidth);
       await tester.pumpWidget(_themeHost(_widget(customWidth: 260)));
       expect(tester.getSize(_subject).width, 260);
+    });
+
+    testWidgets('the action row keeps 12 px between buttons and 8 px '
+        'between wrapped rows', (tester) async {
+      await tester.pumpWidget(
+        _themeHost(_widget(image: false, customWidth: 400)),
+      );
+      final theme = _theme(tester);
+      final first = tester.getRect(_primaryButton);
+      final second = tester.getRect(_secondaryButton);
+      expect(second.top, first.top);
+      expect(second.left - first.right, theme.space.sm);
+
+      await tester.pumpWidget(_themeHost(_widget(image: false)));
+      final wrappedFirst = tester.getRect(_primaryButton);
+      final wrappedSecond = tester.getRect(_secondaryButton);
+      expect(wrappedSecond.top, greaterThan(wrappedFirst.top));
+      expect(wrappedSecond.top - wrappedFirst.bottom, theme.space.xs2);
     });
 
     for (final side in StratumOverlaySide.values) {

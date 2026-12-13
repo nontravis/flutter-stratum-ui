@@ -201,16 +201,20 @@ void main() {
     });
 
     for (final side in StratumOverlaySide.values) {
-      testWidgets('opens the bubble on the ${side.name} side at its gap to '
-          'the trigger', (tester) async {
-        await tester.pumpWidget(
-          _app(_container(_glyph(), side: side, controller: controller)),
-        );
-        await _open(tester, controller);
+      testWidgets(
+        'opens the bubble on the ${side.name} side with its body 8 px '
+        'and its tail tip 3 px from the trigger',
+        (tester) async {
+          await tester.pumpWidget(
+            _app(_container(_glyph(), side: side, controller: controller)),
+          );
+          await _open(tester, controller);
 
-        final gap = StratumTheme.of(tester.element(_trigger)).space.xs2;
-        expect(_distance(tester, side), moreOrLessEquals(gap));
-      });
+          const tailHeight = 5;
+          expect(_distance(tester, side), moreOrLessEquals(3));
+          expect(_distance(tester, side) + tailHeight, moreOrLessEquals(8));
+        },
+      );
     }
 
     testWidgets('without a side or touch trigger the bubble sits above and a '

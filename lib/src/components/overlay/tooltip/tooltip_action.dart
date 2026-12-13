@@ -40,8 +40,8 @@ class TooltipAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     return WrapLayout(
-      gap: theme.space.md,
-      runGap: theme.space.md,
+      gap: theme.space.sm,
+      runGap: theme.space.xs2,
       children: [
         ?_button(context, primaryLabel, onPrimaryPressed),
         ?_button(context, secondaryLabel, onSecondaryPressed),

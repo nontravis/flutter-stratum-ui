@@ -69,8 +69,9 @@ final popoverContainerTriggerLabelPresets = <RequiredPreset<String>>[
   RequiredPreset('Share', (context) => PopoverContainerTexts.share.of(context)),
 ];
 
-/// The panel: text with two buttons, a title and a body alone, then buttons
-/// with no title, which the trigger's name then names.
+/// The panel: text with two buttons, a title and a body alone, two buttons
+/// that keep it open, then buttons with no title, which the trigger's name
+/// then names.
 final popoverContainerPopoverPresets = <RequiredPreset<StratumPopover>>[
   RequiredPreset(
     'Text and two buttons',
@@ -88,6 +89,18 @@ final popoverContainerPopoverPresets = <RequiredPreset<StratumPopover>>[
     (context) => StratumPopover(
       title: PopoverTexts.title.of(context),
       description: PopoverTexts.description.of(context),
+    ),
+  ),
+  RequiredPreset(
+    'Buttons keep it open',
+    (context) => StratumPopover(
+      title: PopoverTexts.title.of(context),
+      primaryLabel: PopoverTexts.primary.of(context),
+      secondaryLabel: PopoverTexts.secondary.of(context),
+      primaryClosesPopover: false,
+      secondaryClosesPopover: false,
+      onPrimaryPressed: _noop,
+      onSecondaryPressed: _noop,
     ),
   ),
   RequiredPreset(

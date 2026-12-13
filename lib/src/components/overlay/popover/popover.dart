@@ -25,7 +25,8 @@ const double _figmaWidth = 340;
 ///
 /// Also called: Panel, Flyout. The popover only draws; it places and opens
 /// nothing. A button closes the container popover it sits in, then runs its
-/// callback, and does no more on its own. Its width is the Figma width, or
+/// callback, unless its `...ClosesPopover` flag is false, and does no more on
+/// its own. Its width is the Figma width, or
 /// [customWidth] when set. The compact [type] draws the [content] slot alone
 /// and ignores every other part. A [tailSide] draws the pointing tail on that
 /// side; a container passes the side and offset its overlay reports.
@@ -70,6 +71,9 @@ class StratumPopover extends StratumStatelessWidget {
     this.primaryLabel,
     this.secondaryLabel,
     this.tertiaryLabel,
+    this.primaryClosesPopover = true,
+    this.secondaryClosesPopover = true,
+    this.tertiaryClosesPopover = true,
     this.tailSide,
     this.tailOffset = 0.5,
     this.type = StratumPopoverType.full,
@@ -117,6 +121,15 @@ class StratumPopover extends StratumStatelessWidget {
   ///
   /// Only the full look draws it.
   final String? tertiaryLabel;
+
+  /// Whether the first button closes the popover before it runs its callback.
+  final bool primaryClosesPopover;
+
+  /// Whether the second button closes the popover before it runs its callback.
+  final bool secondaryClosesPopover;
+
+  /// Whether the third button closes the popover before it runs its callback.
+  final bool tertiaryClosesPopover;
 
   /// The side of the popover the tail points out of; null draws no tail.
   ///
@@ -266,37 +279,41 @@ class StratumPopover extends StratumStatelessWidget {
 
   Widget _buttons(BuildContext context, StratumTheme theme) => WrapLayout(
     gap: theme.space.sm,
-    runGap: theme.space.sm,
+    runGap: theme.space.xs2,
     children: [
       ?_button(
         context,
         primaryLabel,
         StratumButtonStyle.filledBrand,
         onPrimaryPressed,
+        primaryClosesPopover,
       ),
       ?_button(
         context,
         secondaryLabel,
         StratumButtonStyle.shaded,
         onSecondaryPressed,
+        secondaryClosesPopover,
       ),
       ?_button(
         context,
         tertiaryLabel,
         StratumButtonStyle.ghost,
         onTertiaryPressed,
+        tertiaryClosesPopover,
       ),
     ],
   );
 
-  /// A button that closes the popover this one sits in, then runs
-  /// [onPressed], so a handler that pops the route is not refused by the open
-  /// popover; with no [onPressed] it stays disabled.
+  /// A button that closes the popover this one sits in when [closes], then
+  /// runs [onPressed], so a handler that pops the route is not refused by the
+  /// open popover; with no [onPressed] it stays disabled.
   Widget? _button(
     BuildContext context,
     String? label,
     StratumButtonStyle style,
     VoidCallback? onPressed,
+    bool closes,
   ) {
     if (!_isShown(label)) return null;
     return StratumButton(
@@ -306,7 +323,7 @@ class StratumPopover extends StratumStatelessWidget {
       onPressed: onPressed == null
           ? null
           : () {
-              StratumPopoverScope.maybeOf(context)?.close();
+              if (closes) StratumPopoverScope.maybeOf(context)?.close();
               onPressed();
             },
     );

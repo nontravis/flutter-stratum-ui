@@ -27,7 +27,8 @@ a link, a slot of the caller's own, and up to three buttons, on a
 
 Also called: Panel, Flyout. The popover only draws; it places and opens
 nothing. A button closes the container popover it sits in, then runs its
-callback, and does no more on its own. Its width is the Figma width, or
+callback, unless its `...ClosesPopover` flag is false, and does no more on
+its own. Its width is the Figma width, or
 [customWidth] when set. The compact [type] draws the [content] slot alone
 and ignores every other part. A [tailSide] draws the pointing tail on that
 side; a container passes the side and offset its overlay reports.
@@ -94,6 +95,9 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
     required Arg<Preset<String>> primaryLabel,
     required Arg<Preset<String>> secondaryLabel,
     required Arg<Preset<String>> tertiaryLabel,
+    Arg<bool>? primaryClosesPopover,
+    Arg<bool>? secondaryClosesPopover,
+    Arg<bool>? tertiaryClosesPopover,
     Arg<StratumOverlaySide?>? tailSide,
     Arg<double>? tailOffset,
     Arg<StratumPopoverType>? type,
@@ -115,6 +119,21 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
          null,
        )!,
        this.tertiaryLabelArg = $initArg('tertiaryLabel', tertiaryLabel, null)!,
+       this.primaryClosesPopoverArg = $initArg(
+         'primaryClosesPopover',
+         primaryClosesPopover,
+         BoolArg(true),
+       )!,
+       this.secondaryClosesPopoverArg = $initArg(
+         'secondaryClosesPopover',
+         secondaryClosesPopover,
+         BoolArg(true),
+       )!,
+       this.tertiaryClosesPopoverArg = $initArg(
+         'tertiaryClosesPopover',
+         tertiaryClosesPopover,
+         BoolArg(true),
+       )!,
        this.tailSideArg = $initArg(
          'tailSide',
          tailSide,
@@ -148,6 +167,9 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
     required Preset<String> primaryLabel,
     required Preset<String> secondaryLabel,
     required Preset<String> tertiaryLabel,
+    bool primaryClosesPopover = true,
+    bool secondaryClosesPopover = true,
+    bool tertiaryClosesPopover = true,
     StratumOverlaySide? tailSide = null,
     double tailOffset = 0.5,
     StratumPopoverType type = StratumPopoverType.full,
@@ -175,6 +197,21 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
        this.tertiaryLabelArg = $initArg(
          'tertiaryLabel',
          Arg.fixed(tertiaryLabel),
+         null,
+       )!,
+       this.primaryClosesPopoverArg = $initArg(
+         'primaryClosesPopover',
+         Arg.fixed(primaryClosesPopover),
+         null,
+       )!,
+       this.secondaryClosesPopoverArg = $initArg(
+         'secondaryClosesPopover',
+         Arg.fixed(secondaryClosesPopover),
+         null,
+       )!,
+       this.tertiaryClosesPopoverArg = $initArg(
+         'tertiaryClosesPopover',
+         Arg.fixed(tertiaryClosesPopover),
          null,
        )!,
        this.tailSideArg = $initArg(
@@ -215,6 +252,12 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
 
   final Arg<Preset<String>> tertiaryLabelArg;
 
+  final Arg<bool> primaryClosesPopoverArg;
+
+  final Arg<bool> secondaryClosesPopoverArg;
+
+  final Arg<bool> tertiaryClosesPopoverArg;
+
   final Arg<StratumOverlaySide?>? tailSideArg;
 
   final Arg<double> tailOffsetArg;
@@ -241,6 +284,12 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
 
   Preset<String> get tertiaryLabel => tertiaryLabelArg.value;
 
+  bool get primaryClosesPopover => primaryClosesPopoverArg.value;
+
+  bool get secondaryClosesPopover => secondaryClosesPopoverArg.value;
+
+  bool get tertiaryClosesPopover => tertiaryClosesPopoverArg.value;
+
   StratumOverlaySide? get tailSide => tailSideArg?.value;
 
   double get tailOffset => tailOffsetArg.value;
@@ -261,6 +310,9 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
     primaryLabelArg,
     secondaryLabelArg,
     tertiaryLabelArg,
+    primaryClosesPopoverArg,
+    secondaryClosesPopoverArg,
+    tertiaryClosesPopoverArg,
     tailSideArg,
     tailOffsetArg,
     typeArg,

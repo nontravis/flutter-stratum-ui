@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_o
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 
@@ -53,7 +54,8 @@ class StratumRichTooltipContainer extends StratumStatefulWidget {
 
   /// The preferred side of [child], flipped when it does not fit.
   ///
-  /// Defaults to above; the bubble sits the theme's `space.xs2` from [child].
+  /// Defaults to above; the bubble's body sits the theme's `space.sm` from
+  /// [child], and its tail fills that gap.
   final StratumOverlaySide side;
 
   /// The touch gesture that opens the tooltip.
@@ -150,7 +152,7 @@ class _StratumRichTooltipContainerState
     return TooltipTrigger(
       controller: _controller,
       side: widget.side,
-      gap: context.theme.space.xs2,
+      gap: context.theme.space.sm - richTooltipTailHeight,
       triggerLabel: widget.triggerLabel,
       description: hasActions ? null : _hintText,
       isEnabled: _hasContent,

@@ -1028,6 +1028,60 @@ void main() {
       });
     }
 
+    for (final (label, press) in [
+      ('primary', 0),
+      ('secondary', 1),
+      ('tertiary', 2),
+    ]) {
+      testWidgets('the $label button set to keep the popover open runs its '
+          'callback once, leaves it open, and keeps focus on the button, '
+          'while the other buttons still close it', (tester) async {
+        final log = <String>[];
+        void run(String name) => log.add('$name ${controller.isOpen}');
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: StratumPopover(
+                title: _title,
+                primaryLabel: _primary,
+                secondaryLabel: _secondary,
+                tertiaryLabel: _tertiary,
+                primaryClosesPopover: press != 0,
+                secondaryClosesPopover: press != 1,
+                tertiaryClosesPopover: press != 2,
+                onPrimaryPressed: () => run('primary'),
+                onSecondaryPressed: () => run('secondary'),
+                onTertiaryPressed: () => run('tertiary'),
+              ),
+              controller: controller,
+            ),
+          ),
+        );
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        final kept = _button([_primary, _secondary, _tertiary][press]);
+        for (var i = 0; i < press; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        expect(log, ['$label true']);
+        expect(controller.isOpen, isTrue);
+        expect(_hasFocusIn(kept), isTrue);
+
+        final other = _button(
+          [_primary, _secondary, _tertiary][(press + 1) % 3],
+        );
+        await tester.tap(other);
+        await tester.pumpAndSettle();
+
+        expect(controller.isOpen, isFalse);
+      });
+    }
+
     testWidgets('a button with no callback leaves the popover open', (
       tester,
     ) async {
@@ -1616,16 +1670,17 @@ void main() {
     });
 
     for (final side in StratumOverlaySide.values) {
-      testWidgets('opens the popover on the ${side.name} side at its gap to '
-          'the trigger', (tester) async {
+      testWidgets('opens the popover on the ${side.name} side with its body '
+          '12 px and its tail tip 4 px from the trigger', (tester) async {
         await tester.pumpWidget(
           _app(_container(_glyph(), side: side, controller: controller)),
         );
         controller.open();
         await tester.pumpAndSettle();
 
-        final gap = StratumTheme.of(tester.element(_trigger)).space.xs2;
-        expect(_distance(tester, side), moreOrLessEquals(gap));
+        const tailHeight = 8;
+        expect(_distance(tester, side), moreOrLessEquals(4));
+        expect(_distance(tester, side) + tailHeight, moreOrLessEquals(12));
       });
 
       testWidgets('draws the tail out of the edge facing the trigger when '

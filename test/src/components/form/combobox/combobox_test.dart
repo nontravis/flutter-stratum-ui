@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.d
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -1204,7 +1207,10 @@ void main() {
       await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
       await tester.tap(_arrow);
       await _frames(tester);
-      expect(tester.getSize(_list).width, tester.getSize(_box).width);
+      expect(
+        tester.getSize(find.byType(StratumBasePopover)).width,
+        tester.getSize(_box).width,
+      );
     });
   });
 
@@ -1265,6 +1271,40 @@ void main() {
         tester.getRect(popover()).bottom,
         lessThanOrEqualTo(tester.getRect(_box).top),
       );
+    });
+
+    testWidgets('list: the first and last row and the scrollbar sit 8 px '
+        'inside the popup surface on every side', (tester) async {
+      final many = [for (var i = 0; i < 40; i++) 'City $i'];
+      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => many)));
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+
+      final surface = tester.getRect(popover());
+      final list = tester.getRect(_list);
+      final gap = StratumTheme.of(tester.element(popover())).space.xs2;
+      expect(list.left - surface.left, gap);
+      expect(surface.right - list.right, gap);
+      expect(list.top - surface.top, gap);
+      expect(surface.bottom - list.bottom, gap);
+      expect(
+        tester.getRect(find.text('City 0')).top,
+        greaterThanOrEqualTo(list.top),
+      );
+      expect(surface.height, lessThanOrEqualTo(240));
+    });
+
+    testWidgets('list: a short list is inset 8 px too, and its popup grows by '
+        '16 px', (tester) async {
+      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+
+      final surface = tester.getRect(popover());
+      final list = tester.getRect(_list);
+      final gap = StratumTheme.of(tester.element(popover())).space.xs2;
+      expect(list.top - surface.top, gap);
+      expect(surface.bottom - list.bottom, gap);
     });
 
     testWidgets('list: the popup stays 8 px inside the screen edge', (
@@ -2140,6 +2180,106 @@ void main() {
       await _type(tester, 'be');
 
       expect(Theme.of(tester.element(_row('Berlin'))).primaryColor, marker);
+    });
+  });
+
+  group('the open list rows', () {
+    // The painted fills that `_ringOf(text)` draws, as their rounded boxes.
+    List<RRect> fillOf(WidgetTester tester, String text, Color color) {
+      final shapes = <RRect>[];
+      final boxes = find.descendant(
+        of: _ringOf(text),
+        matching: find.byWidgetPredicate(
+          (w) => w is DecoratedBox && w.decoration is StyleDecoration,
+        ),
+      );
+      for (final box in tester.widgetList<DecoratedBox>(boxes)) {
+        final decoration = box.decoration as StyleDecoration;
+        if (decoration.color != color) continue;
+        expect(
+          tester.renderObject(find.byWidget(box)),
+          paints..everything((method, arguments) {
+            final paint = arguments.whereType<Paint>().firstOrNull;
+            if (paint?.color.toARGB32() != color.toARGB32()) return true;
+            if (method == #drawRRect) {
+              shapes.add(arguments.whereType<RRect>().single);
+            } else if (method == #drawRect) {
+              shapes.add(
+                RRect.fromRectAndRadius(
+                  arguments.whereType<Rect>().single,
+                  Radius.zero,
+                ),
+              );
+            }
+            return true;
+          }),
+        );
+      }
+      return shapes;
+    }
+
+    testWidgets('the highlighted row paints its fill as a rounded box with '
+        'the field radius on every corner', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'b');
+
+      final radius = tester
+          .widget<StratumFocusBorder>(_ringOf('Berlin'))
+          .borderRadius!
+          .resolve(TextDirection.ltr);
+      expect(radius.topLeft.x, greaterThan(0));
+      final shapes = fillOf(tester, 'Berlin', fakeHover);
+      expect(shapes, hasLength(1));
+      for (final corner in [
+        shapes.single.tlRadius,
+        shapes.single.trRadius,
+        shapes.single.blRadius,
+        shapes.single.brRadius,
+      ]) {
+        expect(corner, radius.topLeft);
+      }
+    });
+
+    testWidgets('the scrollbar of a scrolling list under macOS never covers '
+        'a row', (tester) async {
+      final many = [for (var i = 0; i < 40; i++) 'City $i'];
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => many)));
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+
+      final thumbs = <RRect>[];
+      final bar = tester.renderObject<RenderBox>(
+        find.descendant(
+          of: _list,
+          matching: find.byWidgetPredicate((w) => w is RawScrollbar),
+        ),
+      );
+      expect(
+        bar,
+        paints..everything((method, arguments) {
+          if (method == #drawRRect) {
+            thumbs.add(arguments.whereType<RRect>().single);
+          }
+          return true;
+        }),
+      );
+      expect(thumbs, isNotEmpty);
+      // The bar paints over its list, so the thumb is the last rounded box.
+      final thumb = thumbs.last.outerRect.shift(bar.localToGlobal(Offset.zero));
+      final rows = find.descendant(
+        of: _list,
+        matching: find.byType(StratumInkWell),
+      );
+      expect(rows, findsWidgets);
+      for (final row in rows.evaluate()) {
+        expect(
+          tester.getRect(find.byElementPredicate((e) => e == row)).right,
+          lessThanOrEqualTo(thumb.left),
+        );
+      }
     });
   });
 }

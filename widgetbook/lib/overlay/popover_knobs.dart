@@ -27,6 +27,9 @@ class PopoverKnobs {
     required this.primaryLabel,
     required this.secondaryLabel,
     required this.tertiaryLabel,
+    this.primaryClosesPopover = true,
+    this.secondaryClosesPopover = true,
+    this.tertiaryClosesPopover = true,
     this.tailSide,
     this.tailOffset = 0.5,
     this.type = StratumPopoverType.full,
@@ -42,6 +45,9 @@ class PopoverKnobs {
   final Preset<String> primaryLabel;
   final Preset<String> secondaryLabel;
   final Preset<String> tertiaryLabel;
+  final bool primaryClosesPopover;
+  final bool secondaryClosesPopover;
+  final bool tertiaryClosesPopover;
   final StratumOverlaySide? tailSide;
   final double tailOffset;
   final StratumPopoverType type;

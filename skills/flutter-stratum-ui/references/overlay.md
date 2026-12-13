@@ -60,12 +60,15 @@ StratumPopover(
 ```
 
 **Key props:** `title`, `description`, `image`, `link`, `content`, `primaryLabel`, `secondaryLabel`, `tertiaryLabel`,
-`tailSide`, `tailOffset`, `type`, `customWidth`, `themeMode`, `onPrimaryPressed`, `onSecondaryPressed`, `onTertiaryPressed`.
+`tailSide`, `tailOffset`, `type`, `primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`,
+`customWidth`, `themeMode`, `onPrimaryPressed`, `onSecondaryPressed`, `onTertiaryPressed`.
 
 - **`title`, `description`, and the three labels** — a null or empty value draws nothing for that part.
 - **`image`** — a `StratumImage` you build with its own semantic label.
 - **`link`** — a `StratumLinkText` you build; it keeps its own tap and accessibility.
 - **`content`** — a slot of your own widget under the text.
+- **`primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`** — each defaults to `true`: a pressed
+  button closes the popover, then runs its callback. Set one to `false` to run the callback and keep the popover open.
 - **`tailSide`, `tailOffset`** — the side the pointing tail leaves and where it sits along that edge, as on
   `StratumBasePopover`; a container passes both, so set them only when you place a popover yourself.
 - **`type`** — `StratumPopoverType.full` (default) draws every part; `compact` draws the `content` slot alone.

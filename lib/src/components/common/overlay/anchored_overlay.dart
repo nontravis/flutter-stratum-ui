@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placeme
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 
 /// Builds the content of an overlay once its [side] of the trigger and the
 /// [arrowOffset] of its pointer along the edge facing the trigger are known.
@@ -58,7 +59,8 @@ class AnchoredOverlay extends StatefulWidget {
 
   final OverlayKind kind;
 
-  /// The distance between [child] and the overlay.
+  /// The distance between the box [child] draws and the overlay; a tap target
+  /// grown past that box adds nothing.
   final double gap;
 
   /// Called after Escape closed this overlay.
@@ -190,9 +192,11 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
       return const SizedBox.shrink();
     }
     final screen = Offset.zero & info.overlaySize;
+    // The overlay points at the box the trigger draws, never at the tap
+    // target it grows for touch.
     final trigger = MatrixUtils.transformRect(
       info.childPaintTransform,
-      Offset.zero & info.childSize,
+      drawnRectOf(this.context.findRenderObject()! as RenderBox),
     );
     if (widget.kind == OverlayKind.tooltip && !trigger.overlaps(screen)) {
       _closeAfterFrame();

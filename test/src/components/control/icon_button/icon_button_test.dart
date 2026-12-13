@@ -362,6 +362,10 @@ Future<TestGesture> _hover(WidgetTester tester) async {
 
 Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
 
+/// The box the button draws, inside the tap target it grows.
+Finder get _drawnBox =>
+    find.descendant(of: _subject, matching: find.byType(DecoratedBox)).first;
+
 /// The tooltip bubble's [text] drawn, else nothing.
 Finder _bubbleText(String text) =>
     find.descendant(of: _tooltipBubble, matching: find.text(text));
@@ -2241,6 +2245,64 @@ void main() {
       );
       expect(_tooltipBubble, findsOneWidget);
       expect(_bubbleText(_label), findsOneWidget);
+    });
+
+    for (final (platform, customSize, atTop) in [
+      (TargetPlatform.android, null, false),
+      (TargetPlatform.iOS, null, false),
+      (TargetPlatform.macOS, 20.0, false),
+      (TargetPlatform.android, null, true),
+    ]) {
+      final where = atTop ? 'below' : 'above';
+      testWidgets('the tail tip sits 3 px from the drawn button, not '
+          'from its grown tap target, $where it on ${platform.name}', (
+        tester,
+      ) async {
+        await _withTargetPlatform(platform, () async {
+          final button = _widget(customSize: customSize);
+          await tester.pumpWidget(
+            _overlayHost(
+              atTop
+                  ? Align(alignment: Alignment.topCenter, child: button)
+                  : button,
+            ),
+          );
+          await _restOnButton(tester);
+
+          final drawn = tester.getRect(_drawnBox);
+          final bubble = tester.getRect(_tooltipBubble);
+          expect(drawn.size, isNot(tester.getSize(_subject)));
+          expect(
+            atTop ? bubble.top - drawn.bottom : drawn.top - bubble.bottom,
+            moreOrLessEquals(3),
+          );
+        });
+      });
+    }
+
+    testWidgets('a hover and a long press on the grown tap target past the '
+        'drawn button open the tooltip', (tester) async {
+      await tester.pumpWidget(_overlayHost(_widget()));
+      final outside = tester.getRect(_subject).topLeft + const Offset(1, 1);
+      expect(tester.getRect(_drawnBox).contains(outside), isFalse);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(outside);
+      await tester.pump(tooltipHoverDelay + const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      expect(_bubbleText(_label), findsOneWidget);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(_tooltipBubble, findsNothing);
+
+      final finger = await tester.startGesture(outside);
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      expect(_bubbleText(_label), findsOneWidget);
+      await finger.up();
     });
 
     testWidgets('a disabled button shows its tooltip on hover', (tester) async {

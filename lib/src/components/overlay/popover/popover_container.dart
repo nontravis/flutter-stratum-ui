@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_p
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_region_name.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 
@@ -53,7 +54,8 @@ class StratumPopoverContainer extends StratumStatefulWidget {
 
   /// The preferred side of [child], flipped when it does not fit.
   ///
-  /// Defaults to below; the popover sits the theme's `space.xs2` from [child].
+  /// Defaults to below; the popover's body sits the theme's `space.sm` from
+  /// [child], and its tail fills that gap.
   final StratumOverlaySide side;
 
   /// The touch gesture that opens the popover.
@@ -96,6 +98,9 @@ class _StratumPopoverContainerState extends State<StratumPopoverContainer> {
         tailSide: _towardTrigger(side),
         tailOffset: arrowOffset,
         type: popover.type,
+        primaryClosesPopover: popover.primaryClosesPopover,
+        secondaryClosesPopover: popover.secondaryClosesPopover,
+        tertiaryClosesPopover: popover.tertiaryClosesPopover,
         customWidth: popover.customWidth,
         themeMode: popover.themeMode ?? widget.themeMode,
         onPrimaryPressed: popover.onPrimaryPressed,
@@ -116,7 +121,7 @@ class _StratumPopoverContainerState extends State<StratumPopoverContainer> {
     return PopoverTrigger(
       controller: widget.controller,
       side: widget.side,
-      gap: context.theme.space.xs2,
+      gap: context.theme.space.sm - popoverTailHeight,
       title: popover.type == StratumPopoverType.compact ? null : popover.title,
       triggerLabel: widget.triggerLabel,
       touchTrigger: widget.touchTrigger,

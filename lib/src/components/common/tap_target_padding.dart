@@ -26,6 +26,31 @@ class TapTargetPadding extends SingleChildRenderObjectWidget {
   }
 }
 
+/// The part of [box] that paints, in [box]'s space: the child of a
+/// [RenderTapTargetPadding] that spans all of [box], else all of [box].
+///
+/// Walks down single children that fill [box] in place, so a padding around
+/// only part of [box] leaves the whole box.
+Rect drawnRectOf(RenderBox box) {
+  RenderObject node = box;
+  while (node is RenderObjectWithChildMixin<RenderBox>) {
+    final child = node.child;
+    if (child == null || !child.hasSize) break;
+    if (node is RenderTapTargetPadding) {
+      return (child.parentData! as BoxParentData).offset & child.size;
+    }
+    if (child.size != box.size || !_paintsInPlace(node, child)) break;
+    node = child;
+  }
+  return Offset.zero & box.size;
+}
+
+bool _paintsInPlace(RenderObject parent, RenderObject child) {
+  final transform = Matrix4.identity();
+  parent.applyPaintTransform(child, transform);
+  return transform.isIdentity();
+}
+
 /// Lays [child] out at `constraints.constrain(max(child, minimumSize))`,
 /// centers it, and falls a hit outside it through to its center.
 class RenderTapTargetPadding extends RenderShiftedBox {

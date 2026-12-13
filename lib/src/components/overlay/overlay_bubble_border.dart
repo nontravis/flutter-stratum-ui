@@ -4,6 +4,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 
+/// How far a simple tooltip's tail reaches out of its bubble, from the Figma
+/// set.
+@internal
+const double simpleTooltipTailHeight = 5;
+
+/// How far a rich tooltip's tail reaches out of its bubble, from the Figma set.
+@internal
+const double richTooltipTailHeight = 6;
+
+/// How far a popover's tail reaches out of its shell, from the Figma set.
+@internal
+const double popoverTailHeight = 8;
+
 /// The outline of an overlay bubble: a rounded rectangle with an optional
 /// pointing tail on one side, drawn as one path so the fill, the stroke, and
 /// the shadow follow the tail with no seam.

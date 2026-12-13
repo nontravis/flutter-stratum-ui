@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/combobox/stratum_combobox_metrics.dart';
@@ -16,6 +17,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
@@ -1198,8 +1201,12 @@ class _PopupLayout extends SingleChildLayoutDelegate {
       oldDelegate.gap != gap;
 }
 
-/// The popup: the rows on the popover surface, as tall as the rows need up to
-/// the popup's tallest, with the rows built as they scroll into view.
+/// The popup: the rows on the popover surface, inset by the theme's `space.xs2`
+/// on every side, as tall as the rows need up to the popup's tallest, with the
+/// rows built as they scroll into view.
+///
+/// Where the platform draws a scrollbar over the list, the rows stop short of
+/// its bar, so the bar never covers a row.
 class _PopupBody<T extends Object> extends StatelessWidget {
   const new({
     required this.rows,
@@ -1231,10 +1238,16 @@ class _PopupBody<T extends Object> extends StatelessWidget {
       child: StratumBasePopover(
         child: ContainerLayout(
           style: WidgetStyle(
+            padding: EdgeInsets.all(theme.space.xs2),
             borderRadius: BorderRadius.circular(theme.radius.xl3),
             clipBehavior: Clip.antiAlias,
           ),
           child: ListViewLayout.builder(
+            style: WidgetStyle(
+              padding: EdgeInsetsDirectional.only(
+                end: _scrollbarGutter(context),
+              ),
+            ),
             shrinkWrap: true,
             primary: false,
             focusable: false,
@@ -1248,6 +1261,20 @@ class _PopupBody<T extends Object> extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// The width the list's scrollbar takes at the end of the list, or 0 where
+  /// the platform draws none.
+  double _scrollbarGutter(BuildContext context) {
+    final drawsScrollbar = switch (resolveScrollBehavior(context)
+        .getPlatform(context)) {
+      TargetPlatform.linux ||
+      TargetPlatform.macOS ||
+      TargetPlatform.windows => true,
+      _ => false,
+    };
+    if (!drawsScrollbar) return 0;
+    return StratumScrollbarMetrics.of(StratumScrollbarLook.custom).barThickness;
   }
 
   Widget _buildRow(
@@ -1335,6 +1362,7 @@ class _OptionRow extends StatelessWidget {
               horizontal: metrics.horizontalPadding,
             ),
             backgroundColor: isHighlighted ? theme.color.state.hover : null,
+            borderRadius: borderRadius,
           ),
           child: RowLayout(
             gap: metrics.gap,

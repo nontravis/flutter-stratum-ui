@@ -9,9 +9,6 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The tail's width where it leaves the shell, from the Figma set.
 const double _tailWidth = 18;
 
-/// How far the tail reaches out of the shell, from the Figma set.
-const double _tailHeight = 8;
-
 /// Draws the floating shell and pointing tail behind a popover, around a
 /// [child] of the caller's own.
 ///
@@ -75,7 +72,7 @@ class StratumBasePopover extends StratumStatelessWidget {
     final shape = OverlayBubbleBorder(
       radius: BorderRadius.circular(theme.radius.xl3),
       tailWidth: _tailWidth,
-      tailHeight: _tailHeight,
+      tailHeight: popoverTailHeight,
       tailSide: tailSide,
       tailOffset: tailOffset,
       side: BorderSide(
