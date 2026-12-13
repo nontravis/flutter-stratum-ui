@@ -46,6 +46,7 @@ void main() {
           'lightModeLabel',
           'darkModeLabel',
           'systemModeLabel',
+          'tooltip',
           'style',
           'size',
           'customSize',

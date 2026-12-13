@@ -50,7 +50,9 @@ import 'package:meta/meta.dart';
 /// - Reads [semanticLabel] as the name of its one button node, with its
 ///   enabled, disabled, and focused states; give the exact action, such as
 ///   "Delete comment", since no text shows
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+///   or a long press, even while disabled or [loading]; [tooltip] replaces
+///   the text, and an empty one shows none
 /// - Keeps its drawn size at any text scale, since it holds no text
 /// - While [loading], keeps its place, size, focus, and Tab stop but runs
 ///   nothing on a tap, Enter, or Space; reads the name, then [loadingLabel]
@@ -64,6 +66,7 @@ class StratumIconButton extends StratumStatefulWidget {
     required this.semanticLabel,
     this.loadingLabel,
     this.progress,
+    this.tooltip,
     @internal this.canRequestFocus = true,
     this.style = StratumButtonStyle.filledBrand,
     super.size,
@@ -115,6 +118,10 @@ class StratumIconButton extends StratumStatefulWidget {
   /// to 0 to 1; null or not a number keeps the spinner.
   final double? progress;
 
+  /// The text the tooltip shows in place of [semanticLabel], read after the
+  /// name; null shows the name, and an empty text turns the tooltip off.
+  final String? tooltip;
+
   /// Runs on a tap, Enter, or Space; null leaves the button inert.
   final VoidCallback? onPressed;
 
@@ -157,6 +164,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
       metricsOf: StratumIconButtonMetrics.of,
       metrics: widget.metrics,
       semanticLabel: widget.semanticLabel,
+      tooltip: widget.tooltip,
       look: look,
       content: (context, foreground, glyphSide) =>
           Icon(widget.icon, size: glyphSide, color: foreground),

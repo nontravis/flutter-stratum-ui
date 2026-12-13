@@ -51,8 +51,12 @@ final _docs = CatalogDocs(
   accessibility: [
     'A screen reader reads the semantic label as the name of one button '
         'node, with its enabled, disabled, and focused states.',
+    'A pointer rest, keyboard focus, or a long press shows the name as a '
+        'tooltip, even while disabled; a set tooltip text replaces it and '
+        'reads after the name, and an empty one shows none.',
     'Tab reaches the button; Enter and Space run the action; the focus ring '
-        'draws outside the button. The surface it sits in owns Escape.',
+        'draws outside the button. The surface it sits in owns Escape, and '
+        'while the tooltip shows the first Escape closes only the tooltip.',
     'The target grows to the platform minimum around the drawn size, and '
         'the glyph keeps its side at any text scale.',
     'The hover and press change jumps when motion is reduced.',
@@ -89,8 +93,22 @@ const _closeFilters = SampleText(th: 'ปิดตัวกรอง', en: 'Clos
 const _closeViewer = SampleText(th: 'ปิดตัวแสดงรูป', en: 'Close photo viewer');
 const _closeReceipt = SampleText(th: 'ปิดใบเสร็จ', en: 'Close receipt');
 
+const _tooltipDetail = SampleText(
+  th: 'ปิดแผงตัวกรอง',
+  en: 'Dismiss the filter panel',
+);
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the tooltip off.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 CloseButtonKnobsArgs _knobs() => CloseButtonKnobsArgs(
+  tooltip: presetKnob('tooltip', _tooltips),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
     name: 'style',
@@ -112,6 +130,7 @@ CloseButtonKnobsArgs _knobs() => CloseButtonKnobsArgs(
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 CloseButtonKnobsArgs _fixedKnobs() => CloseButtonKnobsArgs.fixed(
+  tooltip: _tooltips.first,
   customSize: closeButtonCustomSizePresets.first,
   customStyle: closeButtonCustomStylePresets.first,
   metrics: closeButtonMetricsPresets.first,
@@ -201,6 +220,7 @@ final $Playground = _Story(
     semanticLabel: args.semanticLabel,
     showLeadingSpace: args.showLeadingSpace,
     showTrailingSpace: args.showTrailingSpace,
+    tooltip: args.tooltip.build(context),
     style: args.style,
     customSize: args.customSize.build(context),
     state: args.state,

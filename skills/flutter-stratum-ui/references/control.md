@@ -75,13 +75,15 @@ dismisses an overlay takes `StratumCloseButton` or `StratumModalCloseButton`.
   `customStyle` and `metrics` (a `StratumIconButtonCustomStyle` and `StratumIconButtonMetrics` of the arrow-alone
   layout; its `foreground` replaces the arrow color), and `titleCustomStyle` and `titleMetrics` (a
   `StratumButtonCustomStyle` and `StratumButtonMetrics` of the other layout; its `foreground` replaces the arrow and the
-  title color) are its other parameters.
+  title color) are its other parameters. The arrow-alone layout shows `semanticLabel` as its tooltip with no change from
+  you; `tooltip` (a `String`) shows a text of its own in place of it, read after the name, and an empty `tooltip` shows
+  none. The arrow-and-title layout shows no tooltip.
 
 **Short example:**
 `StratumBackButton(semanticLabel: 'Back to cart', previousTitle: 'Cart', onPressed: <go back>)`
 
-**Key props:** `semanticLabel`, `previousTitle`, `style`, `customSize`, `disabled`, `state`, `themeMode`, `onPressed`,
-`customStyle`, and `titleCustomStyle`, each described above.
+**Key props:** `semanticLabel`, `previousTitle`, `tooltip`, `style`, `customSize`, `disabled`, `state`, `themeMode`,
+`onPressed`, `customStyle`, and `titleCustomStyle`, each described above.
 
 **Variants:** `style` (three) in the arrow-alone and the arrow-and-title layouts.
 
@@ -90,11 +92,13 @@ dismisses an overlay takes `StratumCloseButton` or `StratumModalCloseButton`.
 **Responsive props:** The layout follows the component's `windowSize`, else the nearest size: the arrow alone on
 `watch` and `mobile`, the arrow and title from `tablet` up when `previousTitle` is set.
 
-**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states in both layouts:
-name the destination, such as "Back to cart". Tab reaches it, Enter and Space run it, and the focus ring draws outside
-the button. A long title wraps at a larger text size and never ends in an ellipsis; the arrow keeps its side. The target
-grows to the platform minimum around the drawn size. It shows no tooltip yet. The hover and press change jumps under
-reduced motion.
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states in both
+layouts: name the destination, such as "Back to cart". Tab reaches it, Enter and Space run it, and the focus ring
+draws outside the button; it binds no Escape, and while the arrow-alone tooltip shows the first Escape closes only the
+tooltip. A long title wraps at a larger text size and never ends in an ellipsis; the arrow keeps its side. The target
+grows to the platform minimum around the drawn size. Its arrow-alone layout shows its name, or `tooltip`, as a tooltip
+on a pointer rest, keyboard focus, or a long press, even while disabled; a screen reader reads the name once, then a
+`tooltip` text. The titled layout shows none. The hover and press change jumps under reduced motion.
 
 **Related:** `StratumIconButton` shares its arrow-alone box and looks; `StratumButton` draws its arrow-and-title layout;
 `StratumCloseButton` exits a surface.
@@ -121,13 +125,15 @@ paged view, or a calendar. A return to the previous step of a flow takes `Stratu
   asserts in debug builds. It takes no `size`; `customSize` (logical px, finite and above 0) sets each part's side,
   `disabled` (half opacity on both parts, no input), `state` (forces the hovered or pressed look on both parts for a
   preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`, applied to each part), and `metrics` (a
-  `StratumIconButtonMetrics`) are its other parameters.
+  `StratumIconButtonMetrics`) are its other parameters. Each part shows its label as its own tooltip with no change from
+  you; `previousTooltip` and `nextTooltip` (each a `String`) show a text of their own in place of that part's label,
+  read after its name, and an empty one turns only that part's tooltip off.
 
 **Short example:** `StratumBackForwardButton(previousSemanticLabel: 'Previous month', nextSemanticLabel: 'Next month',
 onPreviousPressed: <show the previous month>, onNextPressed: <show the next month>)`
 
-**Key props:** `previousSemanticLabel`, `nextSemanticLabel`, `onPreviousPressed`, `onNextPressed`, `style`,
-`customSize`, `disabled`, `state`, `themeMode`, and `customStyle`, each described above.
+**Key props:** `previousSemanticLabel`, `nextSemanticLabel`, `previousTooltip`, `nextTooltip`, `onPreviousPressed`,
+`onNextPressed`, `style`, `customSize`, `disabled`, `state`, `themeMode`, and `customStyle`, each described above.
 
 **Variants:** `style` (three) in the normal, hovered, and pressed states, and with each end blocked.
 
@@ -139,8 +145,10 @@ onPreviousPressed: <show the previous month>, onNextPressed: <show the next mont
 goes, such as "Previous month", since no text shows. Tab reaches previous then next, Enter and Space run the focused
 part, and the focus ring draws outside it; a blocked part stays announced as unavailable and takes no Tab stop. Each
 part's target grows to the platform minimum away from the other part, so a tap in a drawn box always runs that part.
-The glyphs keep their side at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced
-motion.
+The glyphs keep their side at any text scale. Each part shows its name, or its own tooltip text, as a tooltip on a
+pointer rest, keyboard focus, or a long press, even while blocked, one tooltip at a time; a screen reader reads each
+name once, then a tooltip text. It binds no Escape, and while a tooltip shows the first Escape closes only the tooltip.
+The hover and press change jumps under reduced motion.
 
 **Related:** `StratumBackButton` returns one step; `StratumIconButton` shares each part's box and looks.
 
@@ -305,12 +313,14 @@ removes an item and its data is a delete, not a close.
   `semanticLabel` is required, and an empty one asserts in debug builds. It takes no `size`; `customSize` (logical px,
   finite and above 0) sets the box side, `disabled` (half opacity, no input), `state` (forces the hovered or pressed
   look for a preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the
-  glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters.
+  glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters. The button shows `semanticLabel`
+  as its tooltip with no change from you; `tooltip` (a `String`) shows a text of its own in place of it, read after the
+  name, and an empty `tooltip` shows none.
 
 **Short example:** `StratumCloseButton(semanticLabel: 'Close filters', onPressed: <close the filters>)`
 
-**Key props:** `semanticLabel`, `style`, `showLeadingSpace`, `showTrailingSpace`, `customSize`, `disabled`, `state`,
-`themeMode`, `onPressed`, and `customStyle`, each described above.
+**Key props:** `semanticLabel`, `style`, `showLeadingSpace`, `showTrailingSpace`, `tooltip`, `customSize`, `disabled`,
+`state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
 
 **Variants:** `style` (four) in the normal, hovered, and pressed states.
 
@@ -320,8 +330,10 @@ removes an item and its data is a delete, not a close.
 
 **Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name what it
 closes, such as "Close filters", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws
-outside the button; it binds no Escape. The target grows to the platform minimum around the drawn size, and the glyph
-keeps its side at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced motion.
+outside the button; it binds no Escape, and while its tooltip shows the first Escape closes only the tooltip. The target
+grows to the platform minimum around the drawn size, and the glyph keeps its side at any text scale. It shows its name,
+or `tooltip`, as a tooltip on a pointer rest, keyboard focus, or a long press, even while disabled; a screen reader
+reads the name once, then a `tooltip` text. The hover and press change jumps under reduced motion.
 
 **Related:** `StratumIconButton` shares its box and looks; `StratumCloseDrawerButton` collapses a side drawer.
 
@@ -343,12 +355,14 @@ overlay takes `StratumCloseButton`.
   `onPressed` leaves the button inert, and the drawer owns Escape. `semanticLabel` is required, and an empty one asserts
   in debug builds. It takes no `size`; `customSize` (logical px, finite and above 0) sets the box side, `disabled`
   (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`, `customStyle` (a
-  `StratumIconButtonCustomStyle`), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters.
+  `StratumIconButtonCustomStyle`), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters. The button
+  shows `semanticLabel` as its tooltip with no change from you; `tooltip` (a `String`) shows a text of its own in place
+  of it, read after the name, and an empty `tooltip` shows none.
 
 **Short example:** `StratumCloseDrawerButton(semanticLabel: 'Collapse filters', onPressed: <collapse the drawer>)`
 
-**Key props:** `semanticLabel`, `edge`, `style`, `customSize`, `disabled`, `state`, `themeMode`, `onPressed`, and
-`customStyle`, each described above.
+**Key props:** `semanticLabel`, `edge`, `tooltip`, `style`, `customSize`, `disabled`, `state`, `themeMode`, `onPressed`,
+and `customStyle`, each described above.
 
 **Variants:** `style` (three) and `edge` (two) in the normal, hovered, and pressed states.
 
@@ -356,10 +370,12 @@ overlay takes `StratumCloseButton`.
 
 **Responsive props:** —
 
-**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the drawer,
-such as "Collapse filters", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws outside
-the button; it binds no Escape. The target grows to the platform minimum around the drawn size, and the glyph keeps its
-side at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced motion.
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the
+drawer, such as "Collapse filters", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring
+draws outside the button; it binds no Escape, and while its tooltip shows the first Escape closes only the tooltip. The
+target grows to the platform minimum around the drawn size, and the glyph keeps its side at any text scale. It shows its
+name, or `tooltip`, as a tooltip on a pointer rest, keyboard focus, or a long press, even while disabled; a screen
+reader reads the name once, then a `tooltip` text. The hover and press change jumps under reduced motion.
 
 **Related:** `StratumCloseButton` closes a floating surface; `StratumIconButton` shares its box and looks.
 
@@ -458,13 +474,15 @@ delete that is the main action of a screen or dialog takes `StratumButton`.
   one asserts in debug builds. It takes no `size`; `customSize` (logical px, finite and above 0) sets the box side,
   `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`,
   `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the glyph color), and `metrics` (a
-  `StratumIconButtonMetrics`) are its other parameters.
+  `StratumIconButtonMetrics`) are its other parameters. The button shows `semanticLabel` as its tooltip with no change
+  from you; `tooltip` (a `String`) shows a text of its own in place of it, read after the name, and an empty `tooltip`
+  shows none.
 
 **Short example:**
 `StratumDeleteButton(semanticLabel: 'Delete comment', onPressed: <delete the comment>)`
 
-**Key props:** `semanticLabel`, `type`, `style`, `showLeadingSpace`, `showTrailingSpace`, `customSize`, `disabled`,
-`state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
+**Key props:** `semanticLabel`, `type`, `style`, `showLeadingSpace`, `showTrailingSpace`, `tooltip`, `customSize`,
+`disabled`, `state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
 
 **Variants:** `type` (two) and `style` (four) in the normal, hovered, and pressed states.
 
@@ -476,7 +494,8 @@ delete that is the main action of a screen or dialog takes `StratumButton`.
 it deletes, such as "Delete comment", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring
 draws outside the button. Follow the delete with an Undo or a confirmation when the item cannot be recreated easily.
 The target grows to the platform minimum around the drawn size, and the glyph keeps its side at any text scale. It
-shows no tooltip yet. The hover and press change jumps under reduced motion.
+shows its name, or `tooltip`, as a tooltip on a pointer rest, keyboard focus, or a long press, even while disabled; a
+screen reader reads the name once, then a `tooltip` text. The hover and press change jumps under reduced motion.
 
 **Related:** `StratumIconButton` shares its box and looks; `StratumCloseButton` exits a surface.
 
@@ -505,13 +524,14 @@ standard glyph action such as edit or share takes `StratumIconButton`, and an ac
   theme's), `customSize` (logical px, finite and above 0; sets the box side), `state` (forces the hovered or pressed
   look for a preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` does not
   reach the emoji), `metrics` (a `StratumIconButtonMetrics`), `spinnerMetrics`, and `progressBarMetrics` are its other
-  parameters.
+  parameters. The button shows `semanticLabel` as its tooltip with no change from you; `tooltip` (a `String`) shows a
+  text of its own in place of it, read after the name, and an empty `tooltip` shows none.
 
 **Short example:**
 `StratumEmojiButton(emoji: '👍', semanticLabel: 'React with thumbs up', onPressed: <send the reaction>)`
 
 **Key props:** `emoji`, `semanticLabel`, `style`, `size`, `customSize`, `disabled`, `state`, `loading`, `progress`,
-`themeMode`, `onPressed`, and `customStyle`, each described above.
+`tooltip`, `themeMode`, `onPressed`, and `customStyle`, each described above.
 
 **Variants:** `style` (three) at `size` small, medium, and large; normal, hovered, pressed, disabled, loading, and
 progress.
@@ -521,10 +541,12 @@ progress.
 **Responsive props:** —
 
 **Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states, and the emoji
-adds no node: name the reaction, since the emoji is hidden from a screen reader. Tab reaches it, Enter and Space run it,
-and the focus ring draws outside the button. The target grows to the platform minimum around the drawn size. While
+adds no node: name the reaction, since the emoji is hidden from a screen reader. Tab reaches it, Enter and Space run
+it, and the focus ring draws outside the button. The target grows to the platform minimum around the drawn size. While
 `loading` it reads the name, then the loading label, or the percent while `progress` shows, and ignores taps and keys.
-It shows no tooltip yet. The hover and press change jumps under reduced motion, and the spinner stops on a still frame.
+It shows its name, or `tooltip`, as a tooltip on a pointer rest, keyboard focus, or a long press, even while disabled or
+loading; a screen reader reads the name once, then a `tooltip` text. The hover and press change jumps under reduced
+motion, and the spinner stops on a still frame.
 
 **Related:** `StratumIconButton` shares its box, looks, and busy mark.
 
@@ -603,14 +625,16 @@ applied criteria stay visible after the panel closes. An action that reorders th
   required, and an empty one asserts in debug builds. `size` (a `WidgetSize`, default the theme's), `customSize`
   (logical px; sets the box side), `state` (forces the hovered or pressed look for a preview), `themeMode`,
   `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the rest, the active, and the hovered
-  glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters. The button opens nothing
-  itself: `onPressed` show the filter panel.
+  glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters. The button shows
+  `semanticLabel`, never the count, as its tooltip with no change from you; `tooltip` (a `String`) shows a text of its
+  own in place of it, read after the name, and an empty `tooltip` shows none. The button opens nothing itself:
+  `onPressed` show the filter panel.
 
 **Short example:**
 `StratumFilterButton(semanticLabel: 'Filters', count: 3, onPressed: <show the filter panel>)`
 
 **Key props:** `semanticLabel`, `count`, `style`, `size`, `customSize`, `showLeadingSpace`, `showTrailingSpace`,
-`disabled`, `state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
+`tooltip`, `disabled`, `state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
 
 **Variants:** `style` (three) at `size` small, medium, and large, with and without a count; normal, hovered, pressed,
 and disabled.
@@ -623,8 +647,9 @@ and disabled.
 above 0 as its value; the counter adds no node, and the glyph adds none. Name the panel, such as "Filters"; the number
 reaches the screen reader as the value, so leave it out of the label. Tab reaches it, Enter and Space run it, and the
 focus ring draws outside the button. The target grows to the platform minimum around the drawn size, and the glyph and
-counter keep their size at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced
-motion.
+counter keep their size at any text scale. It shows its name, or `tooltip`, never the count, as a tooltip on a pointer
+rest, keyboard focus, or a long press, even while disabled; a screen reader reads the name, then the count, with the
+tooltip open. The hover and press change jumps under reduced motion.
 
 **Related:** `StratumSortButton` shares its body; `StratumIconButton` shares its box and looks; `StratumCounter` draws
 the count.
@@ -653,8 +678,10 @@ could be misread, takes `StratumButton`.
   `customStyle.side` wins over it, and it wins over `size`; the tap area still grows to the platform minimum),
   `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `loading`,
   `loadingLabel`, `themeMode` (a `ThemeMode`; forces the light or dark look, hover and press overlay included, over the
-  app's, null follows it), `progress`, `customStyle`, `metrics`, `spinnerMetrics`, and `progressBarMetrics` are its
-  other parameters. The corner radius of every step and the padding of the `small`, `medium`, and `large` steps follow the
+  app's, null follows it), `progress`, `tooltip`, `customStyle`, `metrics`, `spinnerMetrics`, and `progressBarMetrics`
+  are its other parameters. The button shows `semanticLabel` as its tooltip with no change from you; `tooltip` (a
+  `String`) shows a text of its own in place of it, read after the name, and an empty `tooltip` shows none. The corner
+  radius of every step and the padding of the `small`, `medium`, and `large` steps follow the
   theme's `radius` and `space` tokens, while the `huge` step's padding is 14 px; a null `padding` takes that design padding and 0 draws none; `metrics` (a `StratumIconButtonMetrics`, from `StratumIconButtonMetrics.of(size)` and
   `copyWith`) sets this button's own `side`, `glyphSide`, and `padding` over its step's, `customSize` sets the box over
   it, and `customStyle` wins over both.
@@ -674,7 +701,7 @@ could be misread, takes `StratumButton`.
 **Short example:** `StratumIconButton(icon: PhosphorIconsRegular.trash, semanticLabel: 'Delete comment', onPressed: <delete the comment>)`
 
 **Key props:** `icon`, `semanticLabel`, `style`, `size`, `customSize`, `disabled`, `state`, `loading`, `progress`,
-`themeMode`, `onPressed`, and `customStyle`, each described above.
+`tooltip`, `themeMode`, `onPressed`, and `customStyle`, each described above.
 
 **Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and progress.
 
@@ -682,12 +709,13 @@ could be misread, takes `StratumButton`.
 
 **Responsive props:** —
 
-**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the exact
-action, since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws outside the button. The
-target grows to the platform minimum around the drawn size, and the glyph keeps its side at any text scale. While
-`loading` it reads the name, then the built-in loading label, or the percent while `progress` shows, and ignores taps
-and keys. It shows no tooltip yet. The hover and press change jumps under reduced motion, and the spinner stops on a
-still frame.
+**Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the
+exact action, since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws outside the
+button. The target grows to the platform minimum around the drawn size, and the glyph keeps its side at any text
+scale. While `loading` it reads the name, then the built-in loading label, or the percent while `progress` shows, and
+ignores taps and keys. It shows its name, or `tooltip`, as a tooltip on a pointer rest, keyboard focus, or a long
+press, even while disabled or loading; a screen reader reads the name once, then a `tooltip` text. The hover and press
+change jumps under reduced motion, and the spinner stops on a still frame.
 
 **Related:** `StratumInkWell` is its tap surface; `StratumFocusBorder` draws its ring.
 
@@ -713,12 +741,13 @@ the task. A bottom sheet or an overlay with no header takes `StratumCloseButton`
   `customSize` (logical px, finite and above 0) sets the box side, `disabled` (half opacity, no input), `state` (forces
   the hovered or pressed look for a preview), `themeMode`, `customStyle` (a `StratumModalCloseButtonCustomStyle`; its
   `foreground` replaces the glyph and the ESC text color), and `metrics` (a `StratumModalCloseButtonMetrics`) are its
-  other parameters.
+  other parameters. The button shows `semanticLabel` as its tooltip with no change from you; `tooltip` (a `String`)
+  shows a text of its own in place of it, read after the name, and an empty `tooltip` shows none.
 
 **Short example:** `StratumModalCloseButton(semanticLabel: 'Close settings', onPressed: <close the dialog>)`
 
-**Key props:** `semanticLabel`, `escLabel`, `showEscHint`, `size`, `customSize`, `disabled`, `state`, `themeMode`,
-`onPressed`, and `customStyle`, each described above.
+**Key props:** `semanticLabel`, `escLabel`, `tooltip`, `showEscHint`, `size`, `customSize`, `disabled`, `state`,
+`themeMode`, `onPressed`, and `customStyle`, each described above.
 
 **Variants:** `size` (two) in the normal, hovered, and pressed states, with the X or the ESC text by platform.
 
@@ -727,10 +756,12 @@ the task. A bottom sheet or an overlay with no header takes `StratumCloseButton`
 **Responsive props:** —
 
 **Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states: name the
-dialog, such as "Close settings", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring draws
-outside the button; it binds no Escape. The target grows to the platform minimum around the drawn size, and the glyph
-and the ESC text keep their size at any text scale. The glyph meets 3:1 against the page in the four bundled themes.
-It shows no tooltip yet. The hover and press change jumps under reduced motion.
+dialog, such as "Close settings", since no text shows. Tab reaches it, Enter and Space run it, and the focus ring
+draws outside the button; it binds no Escape, and while its tooltip shows the first Escape closes only the tooltip. The
+target grows to the platform minimum around the drawn size, and the glyph and the ESC text keep their size at any text
+scale. The glyph meets 3:1 against the page in the four bundled themes. It shows its name, or `tooltip`, as a tooltip
+on a pointer rest, keyboard focus, or a long press, even while disabled; the ESC text adds no node. The hover and press
+change jumps under reduced motion.
 
 **Related:** `StratumCloseButton` closes a sheet or an overlay; `StratumIconButton` shares its frame.
 
@@ -827,13 +858,15 @@ so the chosen order stays visible after the options close. An action that narrow
   `WidgetSize`, default the theme's), `customSize` (logical px; sets the box side), `state` (forces the hovered or
   pressed look for a preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces
   the rest, the active, and the hovered glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other
-  parameters. The button opens nothing itself: `onPressed` show the sort options.
+  parameters. The button shows `semanticLabel`, never the count, as its tooltip with no change from you; `tooltip` (a
+  `String`) shows a text of its own in place of it, read after the name, and an empty `tooltip` shows none. The button
+  opens nothing itself: `onPressed` show the sort options.
 
 **Short example:**
 `StratumSortButton(semanticLabel: 'Sort, newest first', count: 3, onPressed: <show the sort options>)`
 
 **Key props:** `semanticLabel`, `count`, `style`, `size`, `customSize`, `showLeadingSpace`, `showTrailingSpace`,
-`disabled`, `state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
+`tooltip`, `disabled`, `state`, `themeMode`, `onPressed`, and `customStyle`, each described above.
 
 **Variants:** `style` (three) at `size` small, medium, and large, with and without a count; normal, hovered, pressed,
 and disabled.
@@ -845,8 +878,10 @@ and disabled.
 **Accessibility:** One button node reads `semanticLabel` with its enabled, disabled, and focused states, and a `count`
 above 0 as its value; the counter adds no node, and the glyph adds none. Name the current order, such as "Sort, newest
 first", since the marker alone does not say which order is on. Tab reaches it, Enter and Space run it, and the focus
-ring draws outside the button. The target grows to the platform minimum around the drawn size, and the glyph and counter
-keep their size at any text scale. It shows no tooltip yet. The hover and press change jumps under reduced motion.
+ring draws outside the button. The target grows to the platform minimum around the drawn size, and the glyph and
+counter keep their size at any text scale. It shows its name, or `tooltip`, never the count, as a tooltip on a pointer
+rest, keyboard focus, or a long press, even while disabled; a screen reader reads the name, then the count, with the
+tooltip open. The hover and press change jumps under reduced motion.
 
 **Related:** `StratumFilterButton` shares its body; `StratumIconButton` shares its box and looks; `StratumCounter` draws
 the count.
@@ -952,13 +987,15 @@ change that lasts one view has no Stratum component.
   current mode as its value: "Light", "Dark", or "System" ("สว่าง", "มืด", "ตามระบบ"). `semanticLabel` replaces the
   label, and `lightModeLabel`, `darkModeLabel`, and `systemModeLabel` each replace the name of their own mode alone;
   a null one reads the built-in entry, and an empty one asserts in debug builds.
+- **Tooltip:** the button shows the label, never the mode, as its tooltip with no change from you; `tooltip` (a
+  `String`) shows a text of its own in place of it, read after the name, and an empty `tooltip` shows none.
 
 **Short example:**
 `StatefulBuilder(builder: (context, setState) => StratumThemeToggleButton(mode: mode, onChanged: (next) =>
 setState(() => mode = next)))`
 
-**Key props:** `mode`, `onChanged`, `semanticLabel`, `lightModeLabel`, `darkModeLabel`, `systemModeLabel`, `style`,
-`size`, `customSize`, `disabled`, `state`, `themeMode`, `customStyle`, and `metrics`, each described above.
+**Key props:** `mode`, `onChanged`, `semanticLabel`, `lightModeLabel`, `darkModeLabel`, `systemModeLabel`, `tooltip`,
+`style`, `size`, `customSize`, `disabled`, `state`, `themeMode`, `customStyle`, and `metrics`, each described above.
 
 **Variants:** `style` (three) at `size` small, medium, and large, in each of the three modes; normal, hovered, pressed,
 and disabled.
@@ -969,9 +1006,11 @@ and disabled.
 
 **Accessibility:** One button node reads the label and the current mode name as its value, with its enabled, disabled,
 and focused states; the glyph adds no node. Each mode shows by the shape of its glyph, never by color alone. Tab
-reaches it, Enter and Space change the mode, and the focus ring draws outside the button; it binds no Escape. The
-target grows to the platform minimum around the drawn size, and the glyph keeps its size at any text scale. It shows no
-tooltip yet.
+reaches it, Enter and Space change the mode, and the focus ring draws outside the button; it binds no Escape, and while
+its tooltip shows the first Escape closes only the tooltip. The target grows to the platform minimum around the drawn
+size, and the glyph keeps its size at any text scale. It shows its name, never the mode, or `tooltip`, as a tooltip on a
+pointer rest, keyboard focus, or a long press, even while disabled; a screen reader reads the name once, with the mode as
+its value, and a `tooltip` text after it.
 
 **Related:** `StratumIconButton` shares its box and looks; a toggle, not yet built, takes a choice between two modes.
 

@@ -1,0 +1,213 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:meta/meta.dart';
+
+/// What an overlay is, which decides what its opening closes.
+@internal
+enum OverlayKind {
+  /// A hint beside a control; one shows at a time.
+  tooltip,
+
+  /// A panel the user works in; it closes any open tooltip.
+  popover,
+}
+
+/// An overlay the [OverlayRegistry] can close.
+@internal
+abstract interface class OverlayParticipant {
+  OverlayKind get kind;
+
+  /// The controller that opens and closes the overlay.
+  StratumOverlayController get controller;
+
+  /// The element the overlay is hosted in; an overlay opened by a control
+  /// inside this one's content sits below it.
+  BuildContext get context;
+
+  /// Whether the overlay sits on the route the user is looking at.
+  bool get isOnCurrentRoute;
+
+  /// Closes the overlay because another one took its place.
+  void dismiss();
+
+  /// Closes the overlay because the user pressed Escape.
+  void dismissByEscape();
+}
+
+/// The open overlays, oldest first, shared by every tooltip and popover.
+///
+/// It keeps one tooltip open at a time, closes tooltips when a popover opens,
+/// keeps one popover chain open at a time, and answers Escape for the topmost
+/// overlay before any focused widget sees the key, so the key goes no further
+/// while an overlay is open.
+@internal
+class OverlayRegistry {
+  /// The registry every overlay of the app shares.
+  static final OverlayRegistry instance = OverlayRegistry();
+
+  final List<OverlayParticipant> _open = [];
+  final Map<ModalRoute<Object?>, RouteBack> _backs = {};
+  int _skipHolds = 0;
+  bool _isListeningForKeys = false;
+  bool _isEscapeHeld = false;
+
+  /// Whether the next tooltip may open at once: one is open, or one closed
+  /// a moment ago.
+  bool get isSkipWindowOpen =>
+      _skipHolds > 0 || _open.any((o) => o.kind == OverlayKind.tooltip);
+
+  /// Opens the skip window for one holder; pair it with [releaseSkipWindow].
+  void holdSkipWindow() => _skipHolds++;
+
+  /// Ends one holder's skip window.
+  void releaseSkipWindow() {
+    if (_skipHolds > 0) _skipHolds--;
+  }
+
+  /// Records [overlay] as the topmost open overlay and closes what it
+  /// replaces: a tooltip closes the tooltips, and a popover closes the
+  /// tooltips and every popover it does not sit inside.
+  void opened(OverlayParticipant overlay) {
+    _open.remove(overlay);
+    for (final other in List.of(_open)) {
+      if (_replaces(overlay, other)) other.dismiss();
+    }
+    _open.add(overlay);
+    _listenForKeys();
+  }
+
+  static bool _replaces(OverlayParticipant opening, OverlayParticipant other) =>
+      switch (other.kind) {
+        OverlayKind.tooltip => true,
+        OverlayKind.popover =>
+          opening.kind == OverlayKind.popover && !_sitsInside(opening, other),
+      };
+
+  /// Whether [inner]'s host is built inside [outer]'s overlay content.
+  static bool _sitsInside(OverlayParticipant inner, OverlayParticipant outer) {
+    if (!inner.context.mounted || !outer.context.mounted) return false;
+    var found = false;
+    inner.context.visitAncestorElements((ancestor) {
+      found = identical(ancestor, outer.context);
+      return !found;
+    });
+    return found;
+  }
+
+  /// The back-press entry of [route], shared by every overlay on it; pair it
+  /// with [releaseBack].
+  RouteBack holdBack(ModalRoute<Object?> route) {
+    final back = _backs.putIfAbsent(route, () => RouteBack._(this, route));
+    back._holds++;
+    return back;
+  }
+
+  /// Ends one [holdBack] of [route]; the last release drops its entry.
+  void releaseBack(ModalRoute<Object?> route) {
+    final back = _backs[route];
+    if (back == null || --back._holds > 0) return;
+    _backs.remove(route);
+    back._dispose();
+  }
+
+  /// Forgets [overlay] once it is closed or gone.
+  void closed(OverlayParticipant overlay) {
+    _open.remove(overlay);
+    if (_open.isEmpty && !_isEscapeHeld) _stopListeningForKeys();
+  }
+
+  void _listenForKeys() {
+    if (_isListeningForKeys) return;
+    _isListeningForKeys = true;
+    FocusManager.instance.addEarlyKeyEventHandler(_onKeyEvent);
+  }
+
+  void _stopListeningForKeys() {
+    if (!_isListeningForKeys) return;
+    _isListeningForKeys = false;
+    FocusManager.instance.removeEarlyKeyEventHandler(_onKeyEvent);
+  }
+
+  OverlayParticipant? _topmostOnCurrentRoute() {
+    for (final overlay in _open.reversed) {
+      if (overlay.isOnCurrentRoute) return overlay;
+    }
+    return null;
+  }
+
+  KeyEventResult _onKeyEvent(KeyEvent event) {
+    if (event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    switch (event) {
+      case KeyDownEvent():
+        final topmost = _topmostOnCurrentRoute();
+        if (topmost == null) return KeyEventResult.ignored;
+        _isEscapeHeld = true;
+        topmost.dismissByEscape();
+        return KeyEventResult.handled;
+      case KeyRepeatEvent() when _isEscapeHeld:
+        return KeyEventResult.handled;
+      case KeyUpEvent() when _isEscapeHeld:
+        _isEscapeHeld = false;
+        if (_open.isEmpty) _stopListeningForKeys();
+        return KeyEventResult.handled;
+      default:
+        return KeyEventResult.ignored;
+    }
+  }
+}
+
+/// The one back-press entry of a route, shared by its overlays.
+///
+/// While any overlay on the route is blocking, a pop is refused and the
+/// topmost blocking overlay, the one Escape would close, closes. It is one
+/// entry per route, so a refused pop closes one overlay however many block.
+@internal
+class RouteBack implements PopEntry<Object?> {
+  new _(this._registry, this._route) {
+    _route.registerPopEntry(this);
+  }
+
+  final OverlayRegistry _registry;
+  final ModalRoute<Object?> _route;
+  final Map<StratumOverlayController, VoidCallback> _blockers = {};
+  int _holds = 0;
+
+  @override
+  final ValueNotifier<bool> canPopNotifier = ValueNotifier<bool>(true);
+
+  /// Makes a back press close the overlay [controller] opens, through
+  /// [onBack], until [unblock].
+  void block(StratumOverlayController controller, VoidCallback onBack) {
+    _blockers[controller] = onBack;
+    canPopNotifier.value = false;
+  }
+
+  /// Ends [block] for [controller].
+  void unblock(StratumOverlayController controller) {
+    _blockers.remove(controller);
+    canPopNotifier.value = _blockers.isEmpty;
+  }
+
+  @override
+  void onPopInvoked(bool didPop) {}
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {
+    if (didPop) return;
+    for (final overlay in _registry._open.reversed) {
+      final onBack = _blockers[overlay.controller];
+      if (onBack != null) {
+        onBack();
+        return;
+      }
+    }
+  }
+
+  void _dispose() {
+    _route.unregisterPopEntry(this);
+    canPopNotifier.dispose();
+  }
+}

@@ -3,6 +3,10 @@ import 'package:flutter/rendering.dart' show ColorFilterLayer;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
@@ -697,6 +701,96 @@ void main() {
 
       expect(cursor(tester), SystemMouseCursors.click);
       expect(entered, 1);
+    });
+
+    testWidgets('a pointer rest on a disabled component reaches the tooltip '
+        'trigger inside, while taps and the hover below it stay blocked', (
+      tester,
+    ) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      var taps = 0;
+      var hovers = 0;
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            child: TooltipTrigger(
+              overlayBuilder: (_, _, _) => const SizedBox.square(dimension: 8),
+              side: StratumOverlaySide.top,
+              triggerLabel: 'Save',
+              controller: controller,
+              touchTrigger: StratumTouchTrigger.longPress,
+              interactive: false,
+              child: StratumInkWell(
+                onTap: () => taps++,
+                onHover: (_) => hovers++,
+                tapTargetSize: TapTargetSize.shrinkWrap,
+                child: _box,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final gesture = await hover(tester, over: find.byType(StratumInkWell));
+      await tester.pump(tooltipHoverDelay + const Duration(milliseconds: 1));
+
+      expect(controller.isOpen, isTrue);
+      expect(cursor(tester), SystemMouseCursors.forbidden);
+      expect(hovers, 0);
+
+      await gesture.down(tester.getCenter(find.byType(StratumInkWell)));
+      await gesture.up();
+      await tester.pump();
+      expect(taps, 0);
+
+      await gesture.moveTo(Offset.zero);
+      await tester.pump(tooltipLeaveDelay + const Duration(milliseconds: 1));
+      expect(controller.isOpen, isFalse);
+    });
+
+    testWidgets('a long press on a disabled component reaches the tooltip '
+        'trigger inside, while the tap and long press below it stay blocked', (
+      tester,
+    ) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      var taps = 0;
+      var longPresses = 0;
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            child: TooltipTrigger(
+              overlayBuilder: (_, _, _) => const SizedBox.square(dimension: 8),
+              side: StratumOverlaySide.top,
+              triggerLabel: 'Save',
+              controller: controller,
+              touchTrigger: StratumTouchTrigger.longPress,
+              interactive: false,
+              child: StratumInkWell(
+                onTap: () => taps++,
+                onLongPress: () => longPresses++,
+                tapTargetSize: TapTargetSize.shrinkWrap,
+                child: _box,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInkWell)),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 1));
+      expect(controller.isOpen, isTrue);
+
+      await finger.up();
+      await tester.pump(tooltipTouchHold + const Duration(milliseconds: 1));
+      expect(controller.isOpen, isFalse);
+      expect(taps, 0);
+      expect(longPresses, 0);
     });
 
     testWidgets('a hovered component that turns disabled ends its hover', (

@@ -49,7 +49,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   enabled, disabled, and focused states; name the dialog when dialogs can
 ///   stack, such as "Close settings"
 /// - Hides the "ESC" text from a screen reader, which hears only the name
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+///   or a long press, even while disabled; [tooltip] replaces the text, and an
+///   empty one shows none
 /// - Keeps its drawn size and the "ESC" text at any text scale
 /// - Binds no key: the dialog returns focus to the control that opened it
 /// - Honors reduced motion by jumping the hover and press change
@@ -58,6 +60,7 @@ class StratumModalCloseButton extends StratumStatefulWidget {
     super.key,
     required this.semanticLabel,
     this.escLabel,
+    this.tooltip,
     this.showEscHint = true,
     super.size,
     double? customSize,
@@ -86,6 +89,10 @@ class StratumModalCloseButton extends StratumStatefulWidget {
   /// shows the hint; null draws the built-in text. Never read by a screen
   /// reader. Must not be empty: a debug build asserts.
   final String? escLabel;
+
+  /// The text the tooltip shows in place of [semanticLabel], read after the
+  /// name; null shows the name, and an empty text turns the tooltip off.
+  final String? tooltip;
 
   /// Whether the "ESC" hint may draw where the host platform has an Escape
   /// key; false draws the X on every platform. Pass false on a surface that
@@ -151,6 +158,7 @@ class _StratumModalCloseButtonState extends State<StratumModalCloseButton> {
           _frameMetrics(StratumModalCloseButtonMetrics.of(step)),
       metrics: widget.metrics == null ? null : _frameMetrics(widget.metrics!),
       semanticLabel: widget.semanticLabel,
+      tooltip: widget.tooltip,
       look: look,
       restForeground: icon.secondary,
       activeForeground: icon.primary,

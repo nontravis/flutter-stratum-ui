@@ -57,8 +57,12 @@ final _docs = CatalogDocs(
   accessibility: [
     'A screen reader reads the semantic label as the name of one button '
         'node, with its enabled, disabled, and focused states.',
+    'A pointer rest, keyboard focus, or a long press shows the name as a '
+        'tooltip, even while disabled; a set tooltip text replaces it and '
+        'reads after the name, and an empty one shows none.',
     'Tab reaches the button; Enter and Space run the action; the focus ring '
-        'draws outside the button. The drawer owns Escape.',
+        'draws outside the button. The drawer owns Escape, and while the '
+        'tooltip shows the first Escape closes only the tooltip.',
     'The target grows to the platform minimum around the drawn size, and '
         'the glyph keeps its side at any text scale.',
     'The hover and press change jumps when motion is reduced.',
@@ -103,8 +107,22 @@ const _collapseAccount = SampleText(
   en: 'Collapse account menu',
 );
 
+const _tooltipDetail = SampleText(
+  th: 'ซ่อนลิ้นชักตัวกรอง',
+  en: 'Collapse the filter drawer',
+);
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the tooltip off.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 CloseDrawerButtonKnobsArgs _knobs() => CloseDrawerButtonKnobsArgs(
+  tooltip: presetKnob('tooltip', _tooltips),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
     name: 'style',
@@ -126,6 +144,7 @@ CloseDrawerButtonKnobsArgs _knobs() => CloseDrawerButtonKnobsArgs(
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 CloseDrawerButtonKnobsArgs _fixedKnobs() => CloseDrawerButtonKnobsArgs.fixed(
+  tooltip: _tooltips.first,
   customSize: closeButtonCustomSizePresets.first,
   customStyle: closeButtonCustomStylePresets.first,
   metrics: closeButtonMetricsPresets.first,
@@ -217,6 +236,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumCloseDrawerButton(
     semanticLabel: args.semanticLabel,
     edge: args.edge,
+    tooltip: args.tooltip.build(context),
     style: args.style,
     customSize: args.customSize.build(context),
     state: args.state,

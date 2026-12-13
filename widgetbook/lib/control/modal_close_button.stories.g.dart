@@ -54,7 +54,9 @@ dialog owns Escape, so the "ESC" text is a hint with no key binding.
   enabled, disabled, and focused states; name the dialog when dialogs can
   stack, such as "Close settings"
 - Hides the "ESC" text from a screen reader, which hears only the name
-- Shows no tooltip while the Tooltip component is not built
+- Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+  or a long press, even while disabled; [tooltip] replaces the text, and an
+  empty one shows none
 - Keeps its drawn size and the "ESC" text at any text scale
 - Binds no key: the dialog returns focus to the control that opened it
 - Honors reduced motion by jumping the hover and press change''',
@@ -88,6 +90,7 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
   ModalCloseButtonKnobsArgs({
     Arg<String>? semanticLabel,
     required Arg<Preset<String>> escLabel,
+    required Arg<Preset<String>> tooltip,
     Arg<bool>? showEscHint,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
@@ -102,6 +105,7 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
          StringArg('Close settings'),
        )!,
        this.escLabelArg = $initArg('escLabel', escLabel, null)!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.showEscHintArg = $initArg(
          'showEscHint',
          showEscHint,
@@ -133,6 +137,7 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
   ModalCloseButtonKnobsArgs.fixed({
     String semanticLabel = 'Close settings',
     required Preset<String> escLabel,
+    required Preset<String> tooltip,
     bool showEscHint = true,
     WidgetSize? size = null,
     required Preset<double> customSize,
@@ -147,6 +152,7 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
          null,
        )!,
        this.escLabelArg = $initArg('escLabel', Arg.fixed(escLabel), null)!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.showEscHintArg = $initArg(
          'showEscHint',
          Arg.fixed(showEscHint),
@@ -180,6 +186,8 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
 
   final Arg<Preset<String>> escLabelArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<bool> showEscHintArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -199,6 +207,8 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
   String get semanticLabel => semanticLabelArg.value;
 
   Preset<String> get escLabel => escLabelArg.value;
+
+  Preset<String> get tooltip => tooltipArg.value;
 
   bool get showEscHint => showEscHintArg.value;
 
@@ -221,6 +231,7 @@ class ModalCloseButtonKnobsArgs extends StoryArgs<StratumModalCloseButton> {
   List<Arg?> get list => [
     semanticLabelArg,
     escLabelArg,
+    tooltipArg,
     showEscHintArg,
     sizeArg,
     customSizeArg,

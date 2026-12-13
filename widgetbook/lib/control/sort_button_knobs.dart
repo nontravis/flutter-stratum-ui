@@ -20,6 +20,7 @@ class SortButtonKnobs {
     this.count = 3,
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    required this.tooltip,
     this.style = StratumButtonStyle.ghost,
     this.size,
     required this.customSize,
@@ -34,6 +35,7 @@ class SortButtonKnobs {
   final int count;
   final bool showLeadingSpace;
   final bool showTrailingSpace;
+  final Preset<String> tooltip;
   final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;

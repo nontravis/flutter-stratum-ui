@@ -57,6 +57,9 @@ final _docs = CatalogDocs(
         'as its value.',
     'The counter adds no node of its own: the number is the value of the '
         'button.',
+    'A pointer rest, keyboard focus, or a long press shows the name, never '
+        'the count, as a tooltip, even while disabled; a set tooltip text '
+        'replaces it and reads after the name, and an empty one shows none.',
     'Tab reaches the button; Enter and Space run the action; the focus ring '
         'draws outside the button.',
     'The target grows to the platform minimum around the drawn size, and '
@@ -94,8 +97,19 @@ const _rolesInfo = SampleText(th: 'ทั้งหมด 24 ตำแหน่�
 const _filesTitle = SampleText(th: 'สัญญา', en: 'Contracts');
 const _filesInfo = SampleText(th: 'ไฟล์ PDF 9 ไฟล์', en: '9 PDF files');
 
+const _tooltipDetail = SampleText(th: 'กรองรายการ', en: 'Narrow the list');
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the tooltip off.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 FilterButtonKnobsArgs _knobs() => FilterButtonKnobsArgs(
+  tooltip: presetKnob('tooltip', _tooltips),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: _filterSizes),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
@@ -118,6 +132,7 @@ FilterButtonKnobsArgs _knobs() => FilterButtonKnobsArgs(
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 FilterButtonKnobsArgs _fixedKnobs() => FilterButtonKnobsArgs.fixed(
+  tooltip: _tooltips.first,
   customSize: filterButtonCustomSizePresets.first,
   customStyle: filterButtonCustomStylePresets.first,
   metrics: filterButtonMetricsPresets.first,
@@ -218,6 +233,7 @@ final $Playground = _Story(
     style: args.style,
     showLeadingSpace: args.showLeadingSpace,
     showTrailingSpace: args.showTrailingSpace,
+    tooltip: args.tooltip.build(context),
     customSize: args.customSize.build(context),
     state: args.state,
     disabled: args.disabled,

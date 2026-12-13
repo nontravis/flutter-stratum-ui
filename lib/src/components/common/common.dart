@@ -11,6 +11,7 @@ export 'ink_well.dart'
 export 'layout/layout.dart';
 export 'loading/loading.dart';
 export 'model/model.dart';
+export 'overlay/overlay.dart';
 export 'responsive/responsive.dart';
 export 'splash_screen.dart';
 export 'style/style.dart';

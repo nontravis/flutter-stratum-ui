@@ -1,0 +1,441 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../fakes/fake_stratum_theme.dart';
+
+const _triggerKey = Key('trigger');
+const _name = 'Save';
+const _hint = 'Save the draft';
+const _other = 'Bold';
+const _busy = 'Loading';
+const _percent = '40%';
+
+Widget _app(Widget child) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  home: themedHost(child),
+);
+
+/// A bare glyph on the tap surface, with no name of its own.
+Widget _glyph() => StratumInkWell(
+  key: _triggerKey,
+  onTap: () {},
+  child: const SizedBox(width: 24, height: 24),
+);
+
+/// The same surface, named by its own semantics.
+Widget _named({String label = _name, Key? key = _triggerKey}) => StratumInkWell(
+  key: key,
+  onTap: () {},
+  semantics: SemanticsProperties(label: label),
+  child: const SizedBox(width: 24, height: 24),
+);
+
+/// A tap surface whose name is its visible text.
+Widget _visibleText() =>
+    StratumInkWell(key: _triggerKey, onTap: () {}, child: const Text(_name));
+
+/// Keeps a count in its State, so a rebuilt tree shows whether it survived.
+class _Probe extends StatefulWidget {
+  const new();
+
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> {
+  int taps = 0;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 24, height: 24);
+}
+
+/// A child that is not a Stratum control.
+Widget _plain() => const SizedBox(key: _triggerKey, width: 24, height: 24);
+
+Widget _container(
+  Widget child, {
+  String triggerLabel = _name,
+  String? text = _hint,
+  StratumOverlayController? controller,
+}) => StratumSimpleTooltipContainer(
+  triggerLabel: triggerLabel,
+  text: text,
+  controller: controller,
+  child: child,
+);
+
+/// Every semantics node of the screen as it reads, flagged by what it says.
+List<SemanticsData> _nodes(WidgetTester tester) {
+  final found = <SemanticsData>[];
+  void visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    if (data.label.isNotEmpty || data.tooltip.isNotEmpty) found.add(data);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
+  visit(owner.rootSemanticsNode!);
+  return found;
+}
+
+/// A widget test run with the semantics tree on, off again when it ends.
+void _semanticsTest(
+  String description,
+  Future<void> Function(WidgetTester tester) body,
+) {
+  testWidgets(description, (tester) async {
+    final handle = tester.ensureSemantics();
+    try {
+      await body(tester);
+    } finally {
+      handle.dispose();
+    }
+  });
+}
+
+Future<void> _open(
+  WidgetTester tester,
+  StratumOverlayController controller,
+) async {
+  controller.open();
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  late StratumOverlayController controller;
+
+  setUp(() {
+    controller = StratumOverlayController();
+    addTearDown(controller.dispose);
+  });
+
+  group('screen reader:', () {
+    _semanticsTest('an unnamed icon-only trigger reads the hint as its name, '
+        'once, with no description', (tester) async {
+      await tester.pumpWidget(
+        _app(_container(_glyph(), text: _name, controller: controller)),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _name);
+      expect(reading.single.tooltip, isEmpty);
+    });
+
+    _semanticsTest('a named trigger keeps its name and reads the hint as its '
+        'description', (tester) async {
+      await tester.pumpWidget(
+        _app(_container(_named(), controller: controller)),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _name);
+      expect(reading.single.tooltip, _hint);
+    });
+
+    _semanticsTest('a hint equal to the name adds no node and no description', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_named()));
+      final bare = _nodes(tester);
+      await tester.pumpWidget(
+        _app(_container(_named(), text: _name, controller: controller)),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(bare.length));
+      expect(reading.single.label, _name);
+      expect(reading.single.tooltip, isEmpty);
+    });
+
+    for (final text in <String?>[null, '']) {
+      _semanticsTest('an empty hint (${text == null ? 'null' : 'empty'}) adds '
+          'no semantics and opens nothing', (tester) async {
+        await tester.pumpWidget(_app(_named(label: _other)));
+        final bare = _nodes(tester);
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _named(label: _other),
+              text: text,
+              controller: controller,
+            ),
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+
+        final reading = _nodes(tester);
+
+        expect(find.byType(StratumSimpleTooltip), findsNothing);
+        expect(reading, hasLength(bare.length));
+        expect(reading.single.label, _other);
+        expect(reading.single.tooltip, isEmpty);
+      });
+    }
+
+    _semanticsTest('a plain child gets one merged node named by the label', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_container(_plain(), controller: controller)),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _name);
+      expect(reading.single.tooltip, _hint);
+    });
+
+    _semanticsTest('the open bubble adds no node', (tester) async {
+      await tester.pumpWidget(
+        _app(_container(_named(), controller: controller)),
+      );
+      final closed = _nodes(tester);
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+      expect(reading, hasLength(closed.length));
+      expect(reading.where((data) => data.label.contains(_hint)), isEmpty);
+    });
+    _semanticsTest('a visible-text trigger reads the label once, whatever its '
+        'own text says', (tester) async {
+      await tester.pumpWidget(
+        _app(_container(_visibleText(), controller: controller)),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _name);
+      expect(reading.single.tooltip, _hint);
+    });
+
+    _semanticsTest('an icon-only trigger reads exactly the label', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_container(_glyph(), controller: controller)),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _name);
+      expect(reading.single.tooltip, _hint);
+    });
+    _semanticsTest('a trigger around two surfaces names one and leaves the '
+        'other its own label', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _named(label: 'Bold', key: null),
+                _named(label: 'Italic', key: null),
+              ],
+            ),
+            triggerLabel: 'Format',
+            controller: controller,
+          ),
+        ),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(
+        reading.map((data) => data.label),
+        unorderedEquals(['Format', 'Italic']),
+      );
+      final format = reading.singleWhere((data) => data.label == 'Format');
+      expect(format.tooltip, _hint);
+    });
+
+    _semanticsTest('the next surface takes the name when its holder leaves', (
+      tester,
+    ) async {
+      Widget app({required bool hasBold}) => _app(
+        _container(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (hasBold) _named(label: 'Bold', key: const ValueKey('bold')),
+              _named(label: 'Italic', key: const ValueKey('italic')),
+            ],
+          ),
+          triggerLabel: 'Format',
+          controller: controller,
+        ),
+      );
+      await tester.pumpWidget(app(hasBold: true));
+
+      await tester.pumpWidget(app(hasBold: false));
+      await tester.pump();
+      await tester.pump();
+
+      final reading = _nodes(tester);
+      expect(reading, hasLength(1));
+      expect(reading.single.label, 'Format');
+      expect(reading.single.tooltip, _hint);
+    });
+
+    _semanticsTest('a busy mark with its own node below the named surface '
+        'stays a node, read after the name with its label and value', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            StratumInkWell(
+              key: _triggerKey,
+              onTap: () {},
+              semantics: const SemanticsProperties(label: _name),
+              child: Semantics(
+                container: true,
+                role: SemanticsRole.loadingSpinner,
+                label: _busy,
+                value: _percent,
+                child: const SizedBox(width: 24, height: 24),
+              ),
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(reading.map((data) => data.label), [_name, _busy]);
+      expect(reading.first.tooltip, _hint);
+      expect(reading.last.role, SemanticsRole.loadingSpinner);
+      expect(reading.last.value, _percent);
+    });
+
+    _semanticsTest('a surface that excludes its own semantics is named by '
+        'the trigger once', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            StratumInkWell(
+              key: _triggerKey,
+              excludeFromSemantics: true,
+              onTap: () {},
+              child: const Text(_name),
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+      await _open(tester, controller);
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _name);
+      expect(reading.single.tooltip, _hint);
+    });
+
+    _semanticsTest('a plain child holding the same text reads the label once', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_container(const Text(_name, key: _triggerKey))),
+      );
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _name);
+    });
+
+    _semanticsTest('swapping a surface for a plain child names the plain child '
+        'in the same frame', (tester) async {
+      await tester.pumpWidget(
+        _app(_container(_named(label: _other), controller: controller)),
+      );
+      await tester.pumpWidget(
+        _app(_container(_plain(), controller: controller)),
+      );
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _name);
+    });
+
+    _semanticsTest('turning the text off while open closes the tooltip', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_container(_named(), controller: controller)),
+      );
+      await _open(tester, controller);
+
+      await tester.pumpWidget(
+        _app(_container(_named(), text: '', controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.isOpen, isFalse);
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
+    });
+  });
+
+  testWidgets('a child keeps its State and focus while the text flips between '
+      'empty and set', (tester) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    Widget app(String? text) => _app(
+      _container(
+        StratumInkWell(
+          key: _triggerKey,
+          focusNode: node,
+          onTap: () {},
+          child: const _Probe(),
+        ),
+        text: text,
+        controller: controller,
+      ),
+    );
+    await tester.pumpWidget(app(''));
+    final state = tester.state<_ProbeState>(find.byType(_Probe))..taps = 3;
+    node.requestFocus();
+    await tester.pump();
+
+    for (final text in <String?>[_hint, '', null, _hint]) {
+      await tester.pumpWidget(app(text));
+
+      expect(tester.state<_ProbeState>(find.byType(_Probe)), same(state));
+      expect(state.taps, 3);
+      expect(node.hasFocus, isTrue);
+    }
+  });
+}

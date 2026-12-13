@@ -204,13 +204,18 @@ Open only the reference your task needs.
 
 ### Overlay: [references/overlay.md](references/overlay.md)
 
-| Class                        | Figma name          | Status  |
-|------------------------------|---------------------|---------|
-| `StratumTooltip`             | Tooltip             | planned |
-| `StratumPopover`             | Popover             | planned |
-| `StratumBaseTutorialPopOver` | BaseTutorialPopOver | planned |
-| `StratumTutorial`            | Tutorial            | planned |
-| `StratumTutorialContainer`   | TutorialContainer   | planned |
+| Class                           | Figma name             | Status  |
+|---------------------------------|------------------------|---------|
+| `StratumSimpleTooltip`          | SimpleTooltip          | built   |
+| `StratumSimpleTooltipContainer` | SimpleTooltipContainer | built   |
+| `StratumRichTooltip`            | RichTooltip            | built   |
+| `StratumRichTooltipContainer`   | RichTooltipContainer   | built   |
+| `StratumBasePopover`            | BasePopover            | built   |
+| `StratumPopover`                | Popover                | built   |
+| `StratumPopoverContainer`       | PopoverContainer       | built   |
+| `StratumBaseTutorialPopOver`    | BaseTutorialPopOver    | planned |
+| `StratumTutorial`               | Tutorial               | planned |
+| `StratumTutorialContainer`      | TutorialContainer      | planned |
 
 ### Ruled out
 

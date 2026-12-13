@@ -1,11 +1,205 @@
 # Overlay
 
+## Shared types
+
+Every overlay component takes these three types; each is public.
+
+- `StratumOverlayController`: a `ChangeNotifier` with `open()`, `close()`, and `isOpen`. Pass one to an overlay
+  component to open or close it from code, and dispose it yourself.
+- `StratumTouchTrigger`: `longPress` or `tap`, the touch gesture that opens an overlay. A tooltip defaults to
+  `longPress`, a popover to `tap`.
+- `StratumOverlaySide`: `top`, `bottom`, `start`, or `end`, the side of its trigger an overlay opens on. `start` and
+  `end` mirror in a right-to-left app. An overlay takes the opposite side when its own side lacks room.
+
+## StratumBasePopover
+
+**When to use and not:** Build a new popover-family surface that needs the floating shell and its pointing tail around
+your own content; never use it to show content to users on its own, since it places nothing and adds no padding.
+
+**Short example:**
+
+```dart
+StratumBasePopover(
+  tailSide: StratumOverlaySide.bottom,
+  child: Padding(padding: const EdgeInsets.all(16), child: Text('Your content')),
+);
+```
+
+**Key props:** `child` (required), `tailSide`, `tailOffset`, `customWidth`, `themeMode`.
+
+- **`tailSide`** — the side of the shell the tail points out of; `null` (the default) draws the shell with no tail.
+  `StratumOverlaySide.start` and `end` mirror in a right-to-left app.
+- **`tailOffset`** — where the tail sits along its edge, from 0 to 1 (0.5 by default). It counts from the edge's
+  visual left on the top and bottom, and from its top on the start and end side; the tail stays clear of the
+  rounded corners.
+- **`customWidth`** — fixes the shell's width; without it the shell hugs its child.
+- The shell draws the popover background, a hairline border, the 3xl corner radius, and the largest shadow
+  level as one shape with the tail. The tail takes 8 px outside the child's box on its side.
+- It adds no padding, role, label, or focus stop: the child brings its own, and reads and focuses unchanged.
+
+**Catalog path:** Overlay / Base popover
+
+## StratumPopover
+
+**When to use and not:** Show details or a quick task, such as a short form or a few options, in a panel the user
+reads and returns from; never use it for a hint that closes on its own (a tooltip) or a long task that must block the
+page (a modal). It only draws: it places and opens nothing. A button closes the popover it sits in, then runs its
+callback, and does no more.
+
+**Short example:**
+
+```dart
+StratumPopover(
+  title: 'Filters',
+  description: 'Narrow the list to what you need.',
+  primaryLabel: 'Apply',
+  secondaryLabel: 'Reset',
+  onPrimaryPressed: apply,
+  onSecondaryPressed: reset,
+);
+```
+
+**Key props:** `title`, `description`, `image`, `link`, `content`, `primaryLabel`, `secondaryLabel`, `tertiaryLabel`,
+`tailSide`, `tailOffset`, `type`, `customWidth`, `themeMode`, `onPrimaryPressed`, `onSecondaryPressed`, `onTertiaryPressed`.
+
+- **`title`, `description`, and the three labels** — a null or empty value draws nothing for that part.
+- **`image`** — a `StratumImage` you build with its own semantic label.
+- **`link`** — a `StratumLinkText` you build; it keeps its own tap and accessibility.
+- **`content`** — a slot of your own widget under the text.
+- **`tailSide`, `tailOffset`** — the side the pointing tail leaves and where it sits along that edge, as on
+  `StratumBasePopover`; a container passes both, so set them only when you place a popover yourself.
+- **`type`** — `StratumPopoverType.full` (default) draws every part; `compact` draws the `content` slot alone.
+- **`customWidth`** — without it the popover takes the Figma width, 340 px.
+- It sits on `StratumBasePopover` and adds the Figma padding; each button keeps its own hit size.
+
+**Catalog path:** Overlay / Popover
+
+## StratumPopoverScope
+
+**When to use and not:** Close a popover from the `content` slot you build; never use it for the popover's own buttons,
+which close it before their callback already.
+
+**Short example:**
+
+```dart
+StratumButton(
+  label: 'Done',
+  onPressed: () => StratumPopoverScope.of(context).close(),
+);
+```
+
+- `StratumPopoverScope.of(context)` finds the popover above `context` and asserts when none holds it;
+  `StratumPopoverScope.maybeOf(context)` returns null instead.
+- `close()` closes that popover, and focus returns to its trigger when it sat inside the popover. Closing through the
+  popover's `StratumOverlayController` works too, and the controller opens it again.
+
+## StratumSimpleTooltip
+
+**When to use and not:** Draw the bubble of a one-phrase hint inside a container you build yourself; never place it on a
+page on its own, since it places and opens nothing. Wrap a control in `StratumSimpleTooltipContainer` to show a hint.
+
+**Key props:** `text` (required; null or empty draws nothing), `shortcutKeys`, `tailSide` (null draws no tail),
+`tailOffset` (0.5), `themeMode`.
+
+**Catalog path:** Overlay / Simple tooltip
+
+## StratumSimpleTooltipContainer
+
+**When to use and not:** Give a control a hint that fits in one phrase; never use it for a hint with a title, an image,
+or an action (a rich tooltip) or a panel to work in (a popover).
+
+**Short example:**
+
+```dart
+StratumSimpleTooltipContainer(
+  triggerLabel: 'Rename',
+  text: 'Rename this note',
+  child: StratumButton(label: 'Rename', onPressed: rename),
+);
+```
+
+**Key props:** `child` and `triggerLabel` (the control's screen-reader name) and `text` are required; `shortcutKeys`,
+`side` (`StratumOverlaySide.top`), `touchTrigger` (`StratumTouchTrigger.longPress`), `controller`, `themeMode`.
+
+- A null or empty `text` shows nothing and adds no semantics.
+- An icon-only button such as `StratumIconButton` already shows its name as this tooltip: set its own `tooltip` to
+  change the text. A container around it takes over its hint while it encloses it.
+
+**Catalog path:** Overlay / Simple tooltip container
+
+## StratumRichTooltip
+
+**When to use and not:** Draw the bubble of a hint with a title, a body, an image, or actions; hand it to
+`StratumRichTooltipContainer`, never place it on a page on its own.
+
+**Key props:** `title`, `description`, `image`, `shortcutKeys`, `primaryActionLabel`, `secondaryActionLabel`,
+`tailSide`, `tailOffset` (0.5), `customWidth`, `themeMode`, `onPrimaryPressed`, `onSecondaryPressed`. A null or empty
+text draws nothing for that part. A container draws the tail, so leave `tailSide` and `tailOffset` unset there.
+
+**Catalog path:** Overlay / Rich tooltip
+
+## StratumRichTooltipContainer
+
+**When to use and not:** Point a hint with a title, a body, or actions at a control; never use it for a one-phrase hint
+(a simple tooltip) or a panel to work in (a popover).
+
+**Short example:**
+
+```dart
+StratumRichTooltipContainer(
+  triggerLabel: 'Share',
+  tooltip: StratumRichTooltip(
+    title: 'Share a view',
+    description: 'Send a read-only link.',
+    primaryActionLabel: 'Copy link',
+    onPrimaryPressed: copyLink,
+  ),
+  child: StratumButton(label: 'Share', onPressed: share),
+);
+```
+
+**Key props:** `child`, `triggerLabel` (the control's screen-reader name), and `tooltip` are required; `side`
+(`StratumOverlaySide.top`), `touchTrigger` (`StratumTouchTrigger.longPress`), `controller`, `themeMode`.
+
+- A tooltip with an action stays open while the pointer or focus is on the control or the bubble. An action closes the
+  bubble, then runs its handler.
+- A tooltip that sets `tailSide` or `tailOffset` asserts in a debug build.
+
+**Catalog path:** Overlay / Rich tooltip container
+
+## StratumPopoverContainer
+
+**When to use and not:** Open a `StratumPopover` from a control, with the tail drawn at the control; never use it for a
+hint that closes on its own (a tooltip).
+
+**Short example:**
+
+```dart
+StratumPopoverContainer(
+  triggerLabel: 'Filters',
+  popover: StratumPopover(
+    title: 'Filters',
+    primaryLabel: 'Apply',
+    onPrimaryPressed: apply,
+  ),
+  child: StratumButton(label: 'Filters', onPressed: () {}),
+);
+```
+
+**Key props:** `child`, `triggerLabel` (the control's screen-reader name; a popover with no title reads as a region
+named by it), and `popover` are required; `side` (`StratumOverlaySide.bottom`), `touchTrigger`
+(`StratumTouchTrigger.tap`), `controller`, `disabled`, `themeMode`.
+
+- A tap, a click, Enter, or Space opens it; Escape or an outside tap closes it. `disabled` set beside the control's own
+  flag opens nothing.
+- A popover that sets `tailSide` or `tailOffset` asserts in a debug build.
+
+**Catalog path:** Overlay / Popover container
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- `StratumTooltip` (Tooltip): planned
-- `StratumPopover` (Popover): planned
 - `StratumBaseTutorialPopOver` (BaseTutorialPopOver): planned
 - `StratumTutorial` (Tutorial): planned
 - `StratumTutorialContainer` (TutorialContainer): planned

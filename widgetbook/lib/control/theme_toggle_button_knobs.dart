@@ -21,6 +21,7 @@ class ThemeToggleButtonKnobs {
     required this.lightModeLabel,
     required this.darkModeLabel,
     required this.systemModeLabel,
+    required this.tooltip,
     this.style = StratumButtonStyle.ghost,
     this.size,
     required this.customSize,
@@ -36,6 +37,7 @@ class ThemeToggleButtonKnobs {
   final Preset<String> lightModeLabel;
   final Preset<String> darkModeLabel;
   final Preset<String> systemModeLabel;
+  final Preset<String> tooltip;
   final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;

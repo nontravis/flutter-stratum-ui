@@ -15,7 +15,7 @@ const double _padding = 4;
 /// drawn [side] square with a full radius, its tap target grown to the
 /// platform minimum by the button itself. Its translucent fill can fall under
 /// 3:1 against the glyph over a picture; a [customStyle] with an opaque fill
-/// replaces it.
+/// replaces it. It shows [label] as its tooltip.
 class MediaCloseButton extends StatelessWidget {
   const new({
     super.key,

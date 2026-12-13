@@ -19,6 +19,7 @@ class CloseButtonKnobs {
     this.semanticLabel = 'Close filters',
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    required this.tooltip,
     this.style = StratumButtonStyle.ghost,
     required this.customSize,
     this.state = FullWidgetState.normal,
@@ -31,6 +32,7 @@ class CloseButtonKnobs {
   final String semanticLabel;
   final bool showLeadingSpace;
   final bool showTrailingSpace;
+  final Preset<String> tooltip;
   final StratumButtonStyle style;
   final Preset<double> customSize;
   final FullWidgetState state;

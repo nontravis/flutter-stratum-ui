@@ -59,7 +59,9 @@ final _docs = CatalogDocs(
   accessibility: [
     'A screen reader reads the semantic label as the name of one button '
         'node, with its enabled, disabled, and focused states.',
-    'The button shows no tooltip until the Tooltip component is built.',
+    'A pointer rest, keyboard focus, or a long press shows the name as a '
+        'tooltip, even while disabled or loading; a set tooltip text replaces '
+        'it and reads after the name, and an empty one shows none.',
     'Tab reaches the button; Enter and Space run the action; the focus ring '
         'draws outside the button.',
     'The target grows to the platform minimum around the drawn size, and '
@@ -101,6 +103,19 @@ const _saveLabel = SampleText(th: 'บันทึกไว้อ่านที
 final _loadingLabels = <Preset<String>>[
   const Preset.none(),
   Preset('Saving', (context) => _savingLabel.of(context)),
+];
+
+const _tooltipDetail = SampleText(
+  th: 'ลบความคิดเห็นนี้ถาวร',
+  en: 'Delete this comment for good',
+);
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the tooltip off.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
 ];
 
 const _lessLabel = SampleText(th: 'ลดจำนวน', en: 'Decrease quantity');
@@ -160,6 +175,7 @@ IconButtonKnobsArgs _knobs() => IconButtonKnobsArgs(
     name: 'progress',
     style: const SliderDoubleArgStyle(min: 0, max: 1, divisions: 100),
   ),
+  tooltip: presetKnob('tooltip', _tooltips),
   customStyle: presetKnob('customStyle', _customStyles),
   metrics: presetKnob('metrics', iconButtonMetricsPresets),
   spinnerMetrics: presetKnob('spinnerMetrics', iconButtonSpinnerMetricsPresets),
@@ -174,6 +190,7 @@ IconButtonKnobsArgs _fixedKnobs() => IconButtonKnobsArgs.fixed(
   icon: _icons.first,
   customSize: iconButtonCustomSizePresets.first,
   loadingLabel: _loadingLabels.first,
+  tooltip: _tooltips.first,
   customStyle: _customStyles.first,
   metrics: iconButtonMetricsPresets.first,
   spinnerMetrics: iconButtonSpinnerMetricsPresets.first,
@@ -314,6 +331,7 @@ final $Playground = _Story(
     loadingLabel: args.loadingLabel.build(context),
     themeMode: args.themeMode,
     progress: args.progress,
+    tooltip: args.tooltip.build(context),
     onPressed: reportCallback(context, 'onPressed'),
     customStyle: args.customStyle.build(context),
     metrics: args.metrics.build(context),

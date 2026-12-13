@@ -51,17 +51,22 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads [semanticLabel] as the name of its one button node in both
 ///   layouts, with its enabled, disabled, and focused states; name the
 ///   destination, such as "Back to cart"
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+///   or a long press, even while disabled, when it draws the arrow alone; the
+///   arrow-and-title layout shows none. [tooltip] replaces the text, and an
+///   empty one shows none
 /// - Wraps a long title at a larger text size and grows taller, never cutting
 ///   it with an ellipsis; the arrow keeps its side
 /// - Binds no key but Enter and Space; the screen or dialog it sits in owns
-///   Escape
+///   Escape, and while its tooltip shows the first Escape closes only the
+///   tooltip
 /// - Honors reduced motion by jumping the hover and press change
 class StratumBackButton extends StratumStatefulWidget {
   const new({
     super.key,
     required this.semanticLabel,
     this.previousTitle,
+    this.tooltip,
     this.titleCustomStyle,
     this.style = StratumButtonStyle.ghost,
     double? customSize,
@@ -102,6 +107,11 @@ class StratumBackButton extends StratumStatefulWidget {
   /// desktop, or a big desktop; null draws the arrow alone at every window
   /// size. Must not be empty: a debug build asserts.
   final String? previousTitle;
+
+  /// The text the arrow-alone layout's tooltip shows in place of
+  /// [semanticLabel], read after the name; null shows the name, and an empty
+  /// text turns the tooltip off. The arrow-and-title layout shows none.
+  final String? tooltip;
 
   /// The Figma look: `ghost`, `outline`, or `shaded`; any other style asserts
   /// in a debug build.
@@ -178,6 +188,7 @@ class _StratumBackButtonState extends State<StratumBackButton> {
     metricsOf: StratumIconButtonMetrics.of,
     metrics: widget.metrics,
     semanticLabel: widget.semanticLabel,
+    tooltip: widget.tooltip,
     look: buttonLookOf(widget.style, tokens),
     restForeground: glyph,
     activeForeground: glyph,

@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -54,6 +55,8 @@ List<String> _matching(String query) => [
 
 FutureOr<Iterable<String>> _fromList(String query) =>
     query.isEmpty ? const [] : _matching(query);
+
+FutureOr<Iterable<String>> _allCities(String query) => _cities;
 
 Widget _combobox({
   FutureOr<Iterable<String>> Function(String query)? optionsBuilder,
@@ -1205,6 +1208,124 @@ void main() {
     });
   });
 
+  group('StratumCombobox popup placement', () {
+    Widget aligned(
+      Alignment alignment, {
+      FutureOr<Iterable<String>> Function(String query) options = _allCities,
+    }) => MediaQuery(
+      data: const MediaQueryData(size: Size(800, 600)),
+      child: themedHost(
+        Overlay.wrap(
+          child: Align(
+            alignment: alignment,
+            child: _combobox(optionsBuilder: options),
+          ),
+        ),
+      ),
+    );
+
+    Finder popover() => find.byType(StratumBasePopover);
+
+    testWidgets('list: the popup opens below the field and draws the popover '
+        'surface with no arrow', (tester) async {
+      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+
+      expect(popover(), findsOneWidget);
+      expect(tester.widget<StratumBasePopover>(popover()).tailSide, isNull);
+      expect(
+        tester.getRect(popover()).top,
+        greaterThanOrEqualTo(tester.getRect(_box).bottom),
+      );
+      expect(tester.getRect(popover()).width, tester.getSize(_box).width);
+    });
+
+    testWidgets('list: the popup stays below while it fits there even when '
+        'there is more room above', (tester) async {
+      await tester.pumpWidget(
+        aligned(const Alignment(0, 0.3), options: _fromList),
+      );
+      await _type(tester, 'be');
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(popover()).top,
+        greaterThanOrEqualTo(tester.getRect(_box).bottom),
+      );
+    });
+
+    testWidgets('list: the popup opens above the field when below lacks '
+        'room', (tester) async {
+      await tester.pumpWidget(aligned(Alignment.bottomCenter));
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(popover()).bottom,
+        lessThanOrEqualTo(tester.getRect(_box).top),
+      );
+    });
+
+    testWidgets('list: the popup stays 8 px inside the screen edge', (
+      tester,
+    ) async {
+      await tester.pumpWidget(aligned(Alignment.bottomRight));
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+
+      final rect = tester.getRect(popover());
+      expect(rect.right, lessThanOrEqualTo(800 - 8));
+      expect(rect.top, greaterThanOrEqualTo(8));
+    });
+
+    testWidgets('list: the field keeps focus while the popup is open', (
+      tester,
+    ) async {
+      await tester.pumpWidget(aligned(Alignment.center));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await tester.pumpAndSettle();
+
+      expect(_list, findsOneWidget);
+      expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('popup fade: the popup fades in over 150 ms and out over '
+        '75 ms', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(_popupOpacity(tester), allOf(greaterThan(0.0), lessThan(1.0)));
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(_popupOpacity(tester), 1.0);
+
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.pump();
+      expect(_list, findsNothing);
+    });
+
+    testWidgets('reduced motion: the popup shows and goes within one pump on '
+        'the popover surface', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: _keyboardHost(_controlled()),
+        ),
+      );
+      await tester.tap(_editable);
+      await _type(tester, 'be');
+      expect(popover(), findsOneWidget);
+      expect(_popupOpacity(tester), 1.0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(popover(), findsNothing);
+    });
+  });
+
   group('StratumCombobox accessibility gate', () {
     testWidgets('contrast and labels: the field, the buttons, and the open '
         'list pass', (tester) async {
@@ -1868,6 +1989,111 @@ void main() {
       WindowSizeScope.of(tester.element(_row('Berlin'))),
       WindowSize.mobile,
     );
+  });
+
+  group('the open list under screen insets', () {
+    const insets = EdgeInsets.only(top: 47, bottom: 34);
+
+    Widget insetHost(Widget child) => MediaQuery(
+      data: const MediaQueryData(
+        size: Size(390, 844),
+        padding: insets,
+        viewPadding: insets,
+      ),
+      child: _host(child),
+    );
+
+    // The popup's list is the last one in the tree, after any list holding
+    // the field.
+    Finder popup() => _list.last;
+    Finder rows() =>
+        find.descendant(of: popup(), matching: find.byType(StratumInkWell));
+
+    Future<void> expectListHugsRows(WidgetTester tester) async {
+      await _type(tester, 'b');
+      final list = tester.getRect(popup());
+      final first = tester.getRect(rows().first);
+      final last = tester.getRect(rows().last);
+      expect(first.top, list.top);
+      expect(list.height, last.bottom - first.top);
+    }
+
+    testWidgets('puts the first row at the list top and no blank band '
+        'around the rows with the field in the body', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(insetHost(_combobox()));
+
+      await expectListHugsRows(tester);
+    });
+
+    testWidgets('puts the first row at the list top and no blank band '
+        'around the rows with the field inside a list', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        insetHost(
+          ListViewLayout.builder(
+            itemCount: 1,
+            itemBuilder: (context, index) => _combobox(),
+          ),
+        ),
+      );
+
+      await expectListHugsRows(tester);
+    });
+  });
+
+  group('the open list over the keyboard', () {
+    const view = Size(390, 844);
+    const statusBar = 47.0;
+    const keyboard = 300.0;
+    const keyboardTop = 844 - keyboard;
+
+    for (final (where, alignment, opensBelow) in [
+      ('high above the keyboard', -0.5, true),
+      ('just above the keyboard', 0.15, false),
+    ]) {
+      testWidgets('stays between the status bar and the keyboard with the '
+          'field $where', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = view;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: view,
+              padding: EdgeInsets.only(top: statusBar),
+              viewPadding: EdgeInsets.only(top: statusBar),
+              viewInsets: EdgeInsets.only(bottom: keyboard),
+            ),
+            child: _host(
+              Align(
+                alignment: Alignment(0, alignment),
+                child: SizedBox(width: 300, child: _combobox()),
+              ),
+            ),
+          ),
+        );
+        await _type(tester, 'b');
+
+        final field = tester.getRect(_editable);
+        final list = tester.getRect(_list.last);
+        expect(list.height, greaterThan(0));
+        expect(list.top, greaterThanOrEqualTo(statusBar));
+        expect(list.bottom, lessThanOrEqualTo(keyboardTop));
+        if (opensBelow) {
+          expect(list.top, greaterThanOrEqualTo(field.bottom));
+        } else {
+          expect(list.bottom, lessThanOrEqualTo(field.top));
+        }
+      });
+    }
   });
 
   group('the open list with no given window size', () {

@@ -56,6 +56,9 @@ final _docs = CatalogDocs(
   accessibility: [
     'A screen reader reads the semantic label as the name of one button '
         'node, with its enabled, disabled, and focused states.',
+    'A pointer rest, keyboard focus, or a long press shows the name as a '
+        'tooltip, even while disabled; a set tooltip text replaces it and '
+        'reads after the name, and an empty one shows none.',
     'Tab reaches the button; Enter and Space run the action; the focus ring '
         'draws outside the button.',
     'The button moves no focus and announces nothing itself.',
@@ -98,8 +101,22 @@ const _deleteCard = SampleText(
   en: 'Delete saved card',
 );
 
+const _tooltipDetail = SampleText(
+  th: 'ลบความคิดเห็นนี้ถาวร',
+  en: 'Delete this comment for good',
+);
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the tooltip off.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 DeleteButtonKnobsArgs _knobs() => DeleteButtonKnobsArgs(
+  tooltip: presetKnob('tooltip', _tooltips),
   type: EnumArg<StratumDeleteButtonType>(
     StratumDeleteButtonType.trash,
     name: 'type',
@@ -126,6 +143,7 @@ DeleteButtonKnobsArgs _knobs() => DeleteButtonKnobsArgs(
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 DeleteButtonKnobsArgs _fixedKnobs() => DeleteButtonKnobsArgs.fixed(
+  tooltip: _tooltips.first,
   customSize: deleteButtonCustomSizePresets.first,
   customStyle: deleteButtonCustomStylePresets.first,
   metrics: deleteButtonMetricsPresets.first,
@@ -220,6 +238,7 @@ final $Playground = _Story(
     style: args.style,
     showLeadingSpace: args.showLeadingSpace,
     showTrailingSpace: args.showTrailingSpace,
+    tooltip: args.tooltip.build(context),
     customSize: args.customSize.build(context),
     state: args.state,
     disabled: args.disabled,

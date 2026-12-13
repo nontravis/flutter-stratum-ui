@@ -141,7 +141,8 @@ StratumThemeData motionTheme({
 }
 
 /// Places [child] in a [Center] under a [StratumThemeApplication] of
-/// [theme], else [fakeTheme], and a [Directionality].
+/// [theme], else [fakeTheme], a [Directionality], and an [Overlay], where a
+/// tooltip or another overlay of [child] opens.
 Widget themedHost(
   Widget child, {
   StratumThemeData? theme,
@@ -152,7 +153,41 @@ Widget themedHost(
     themeMode: ThemeMode.light,
     child: Directionality(
       textDirection: textDirection,
-      child: Center(child: child),
+      child: _OverlayHost(child: Center(child: child)),
     ),
   );
+}
+
+/// An [Overlay] whose one entry shows the latest [child], so a second
+/// `pumpWidget` updates what it holds in place, keeping its State.
+class _OverlayHost extends StatefulWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_OverlayHost> createState() => _OverlayHostState();
+}
+
+class _OverlayHostState extends State<_OverlayHost> {
+  late final OverlayEntry _entry = OverlayEntry(builder: (_) => widget.child);
+
+  @override
+  void didUpdateWidget(_OverlayHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _entry.markNeedsBuild();
+  }
+
+  @override
+  void dispose() {
+    _entry
+      ..remove()
+      ..dispose();
+    super.dispose();
+  }
+
+  // No clip, so a test that counts clip layers sees only its subject's.
+  @override
+  Widget build(BuildContext context) =>
+      Overlay(clipBehavior: Clip.none, initialEntries: [_entry]);
 }

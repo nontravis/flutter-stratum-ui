@@ -1,0 +1,258 @@
+import 'package:flutter/semantics.dart' show SemanticsRole;
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/tooltip_action.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The tail's width where it leaves the bubble, from the Figma set.
+const double _tailWidth = 14;
+
+/// How far the tail reaches out of the bubble, from the Figma set.
+const double _tailHeight = 6;
+
+/// The width of the stroke around the bubble.
+const double _strokeWidth = 0.5;
+
+/// The share of the default border color the stroke keeps.
+const double _strokeAlpha = 0.1;
+
+/// The width of the content, inside the padding, from the Figma set.
+const double _contentWidth = 156;
+
+/// Draws the richer hint bubble: a title, a short body, and an optional image,
+/// shortcut, and up to two actions, with a pointing tail.
+///
+/// Also called: Rich Hint, Feature Callout. The bubble only draws; it places,
+/// opens, and closes nothing. Its width is the Figma width, or [customWidth]
+/// when set, counting the tail's side when it points start or end. Taller
+/// than its parent allows, it keeps that height and scrolls its content.
+///
+/// ## Use when
+///
+/// - A feature needs a sentence of context and a call to action
+///
+/// ## Don't use when
+///
+/// - One short phrase is enough; use a simple tooltip instead
+/// - The user works in the panel; use a popover instead
+///
+/// ## Content
+///
+/// - Write [title] in one short phrase under about 50 characters, in sentence
+///   case, and [description] in one or two plain sentences
+/// - Give each action a verb label, and at most two actions
+/// - A null or empty [title], [description], [primaryActionLabel], or
+///   [secondaryActionLabel] draws nothing for that part
+///
+/// ## Accessibility
+///
+/// - With no action, the bubble stays hidden from the screen reader: its text
+///   names or describes the trigger, which carries the label
+/// - With an action, the bubble reads as a region named by [title], or by the
+///   label of the trigger holding it when it has none; each action reads as a
+///   button named by its label and takes a Tab stop in reading order; the
+///   bubble adds no tap target of its own
+/// - A scrolling bubble with no action takes no Tab stop for its scroll box
+/// - Wraps its text and grows with it at a larger text scale
+/// - Moves and resizes nothing itself, so reduced motion changes nothing
+class StratumRichTooltip extends StratumStatelessWidget {
+  const new({
+    super.key,
+    this.title,
+    this.description,
+    this.image,
+    this.shortcutKeys,
+    this.primaryActionLabel,
+    this.secondaryActionLabel,
+    this.tailSide,
+    this.tailOffset = 0.5,
+    super.customWidth,
+    super.themeMode,
+    this.onPrimaryPressed,
+    this.onSecondaryPressed,
+  });
+
+  /// The bold first line; null or empty shows no title.
+  final String? title;
+
+  /// The body under the title; null or empty shows no description.
+  final String? description;
+
+  /// A picture above the text; the caller builds it with its own label.
+  final StratumImage? image;
+
+  /// The keys of the trigger's shortcut, drawn on the bubble's own color; null
+  /// or empty shows no shortcut.
+  final List<StratumKey>? shortcutKeys;
+
+  /// The label of the first action; null or empty shows no first action.
+  final String? primaryActionLabel;
+
+  /// The label of the second action; null or empty shows no second action.
+  final String? secondaryActionLabel;
+
+  /// The side of the bubble the tail points out of; null draws no tail.
+  ///
+  /// `start` and `end` follow the text direction.
+  final StratumOverlaySide? tailSide;
+
+  /// Where the tail sits along its edge, from 0 to 1.
+  ///
+  /// Measured from the edge's visual left on the top and bottom, and from its
+  /// top on the start and end side; the tail stays clear of the corners.
+  final double tailOffset;
+
+  /// Runs when the first action is pressed.
+  final VoidCallback? onPrimaryPressed;
+
+  /// Runs when the second action is pressed.
+  final VoidCallback? onSecondaryPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: themeMode);
+    final shape = OverlayBubbleBorder(
+      radius: BorderRadius.circular(theme.radius.xl2),
+      tailWidth: _tailWidth,
+      tailHeight: _tailHeight,
+      tailSide: tailSide,
+      tailOffset: tailOffset,
+      side: BorderSide(
+        color: theme.color.border.defaults.normal.withValues(
+          alpha: _strokeAlpha,
+        ),
+        width: _strokeWidth,
+      ),
+    );
+    final inset = shape.dimensions.resolve(Directionality.of(context));
+    final padding = EdgeInsets.all(theme.space.sm);
+    final hasActions =
+        _isShown(primaryActionLabel) || _isShown(secondaryActionLabel);
+    final bubble = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: theme.color.background.control.tooltip,
+        shape: shape,
+        shadows: theme.shadow.level3,
+      ),
+      child: ContainerLayout(
+        style: WidgetStyle(
+          padding: inset,
+          width:
+              customWidth ??
+              _contentWidth + padding.horizontal + inset.horizontal,
+        ),
+        // A bubble with no action is never interactive: its scroll takes no
+        // focus.
+        child: ExcludeFocus(
+          excluding: !hasActions,
+          child: ContainerLayout(
+            style: WidgetStyle(padding: padding),
+            scroll: const Scroll(),
+            child: _content(context, theme, isRegion: hasActions),
+          ),
+        ),
+      ),
+    );
+    return hasActions
+        ? _region(context, bubble)
+        : ExcludeSemantics(child: bubble);
+  }
+
+  /// Reads [bubble] as a region named by [title], else by the trigger's label.
+  Widget _region(BuildContext context, Widget bubble) {
+    final name = _isShown(title)
+        ? title
+        : TooltipActionScope.maybeOf(context)?.triggerLabel;
+    final isNamed = _isShown(name);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      role: isNamed ? SemanticsRole.region : null,
+      label: isNamed ? name : null,
+      child: bubble,
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    StratumTheme theme, {
+    required bool isRegion,
+  }) {
+    final keys = shortcutKeys;
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      gap: theme.space.sm,
+      children: [
+        ?image,
+        if (_isShown(title) || _isShown(description))
+          _text(context, theme, isRegion: isRegion),
+        if (keys != null && keys.isNotEmpty)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: StratumShortcutGroup(keys: keys, onColor: true),
+          ),
+        if (_isShown(primaryActionLabel) || _isShown(secondaryActionLabel))
+          TooltipAction(
+            primaryLabel: primaryActionLabel,
+            secondaryLabel: secondaryActionLabel,
+            onPrimaryPressed: onPrimaryPressed,
+            onSecondaryPressed: onSecondaryPressed,
+          ),
+      ],
+    );
+  }
+
+  Widget _text(
+    BuildContext context,
+    StratumTheme theme, {
+    required bool isRegion,
+  }) {
+    final title = this.title;
+    final description = this.description;
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      gap: theme.space.xs4,
+      children: [
+        if (title != null && title.isNotEmpty)
+          _titleText(context, title, isNamedByTitle: isRegion),
+        if (description != null && description.isNotEmpty)
+          Text(
+            description,
+            style: StratumTextStyle.body.s12.regular.colorPrimaryOnColor.build(
+              context,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// The title; read once, since a region named by it already speaks it.
+  Widget _titleText(
+    BuildContext context,
+    String title, {
+    required bool isNamedByTitle,
+  }) {
+    final text = Text(
+      title,
+      style: StratumTextStyle.body.s12.semiBold.colorPrimaryOnColor.build(
+        context,
+      ),
+    );
+    return isNamedByTitle ? ExcludeSemantics(child: text) : text;
+  }
+
+  static bool _isShown(String? text) => text != null && text.isNotEmpty;
+}

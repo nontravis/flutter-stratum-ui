@@ -20,6 +20,7 @@ class DeleteButtonKnobs {
     this.semanticLabel = 'Delete comment',
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    required this.tooltip,
     this.style = StratumButtonStyle.ghost,
     this.type = StratumDeleteButtonType.trash,
     required this.customSize,
@@ -33,6 +34,7 @@ class DeleteButtonKnobs {
   final String semanticLabel;
   final bool showLeadingSpace;
   final bool showTrailingSpace;
+  final Preset<String> tooltip;
   final StratumButtonStyle style;
   final StratumDeleteButtonType type;
   final Preset<double> customSize;

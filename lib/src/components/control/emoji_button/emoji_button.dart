@@ -38,7 +38,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads [semanticLabel] as the name of its one button node, with its
 ///   enabled, disabled, and focused states; name the reaction, such as
 ///   "React with thumbs up", since the emoji is hidden from a screen reader
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+///   or a long press, even while disabled or [loading]; [tooltip] replaces
+///   the text, and an empty one shows none
 /// - Keeps its drawn size and the emoji's side at any text scale
 /// - While [loading], keeps its place, size, focus, and Tab stop but runs
 ///   nothing on a tap, Enter, or Space; reads the name, then [loadingLabel]
@@ -52,6 +54,7 @@ class StratumEmojiButton extends StratumStatefulWidget {
     required this.semanticLabel,
     this.loadingLabel,
     this.progress,
+    this.tooltip,
     this.style = StratumButtonStyle.outline,
     super.size,
     double? customSize,
@@ -103,6 +106,10 @@ class StratumEmojiButton extends StratumStatefulWidget {
   /// to 0 to 1; null or not a number keeps the spinner.
   final double? progress;
 
+  /// The text the tooltip shows in place of [semanticLabel], read after the
+  /// name; null shows the name, and an empty text turns the tooltip off.
+  final String? tooltip;
+
   /// Runs on a tap, Enter, or Space; null leaves the button inert.
   final VoidCallback? onPressed;
 
@@ -151,6 +158,7 @@ class _StratumEmojiButtonState extends State<StratumEmojiButton> {
       metricsOf: IconButtonFrame.threeStepMetricsOf,
       metrics: widget.metrics,
       semanticLabel: widget.semanticLabel,
+      tooltip: widget.tooltip,
       look: buttonLookOf(widget.style, tokens),
       content: (context, _, glyphSide) => ExcludeSemantics(
         // An emoji font may draw wider than its size; shrink it into the slot

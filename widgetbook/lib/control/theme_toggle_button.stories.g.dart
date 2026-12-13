@@ -55,10 +55,13 @@ passes, so the glyph changes when the caller rebuilds it with the mode
   replaced by its own [lightModeLabel], [darkModeLabel], or
   [systemModeLabel] when set
 - Shows each mode by the shape of its glyph, never by color alone
-- Shows no tooltip while the Tooltip component is not built
+- Shows the name, never the mode, as its tooltip on a pointer rest,
+  keyboard focus, or a long press, even while disabled; [tooltip] replaces
+  the text and reads after the name, and an empty one shows none
 - Keeps its drawn size at any text scale, since it holds no text
 - Keeps keyboard focus when the caller rebuilds it with the next mode
-- Binds no key but Enter and Space
+- Binds no key but Enter and Space, and while its tooltip shows the first
+  Escape closes only the tooltip
 - Honors reduced motion by jumping the glyph swap and the hover and press
   change''',
       stories: [
@@ -94,6 +97,7 @@ class ThemeToggleButtonKnobsArgs extends StoryArgs<StratumThemeToggleButton> {
     required Arg<Preset<String>> lightModeLabel,
     required Arg<Preset<String>> darkModeLabel,
     required Arg<Preset<String>> systemModeLabel,
+    required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
@@ -119,6 +123,7 @@ class ThemeToggleButtonKnobsArgs extends StoryArgs<StratumThemeToggleButton> {
          systemModeLabel,
          null,
        )!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -156,6 +161,7 @@ class ThemeToggleButtonKnobsArgs extends StoryArgs<StratumThemeToggleButton> {
     required Preset<String> lightModeLabel,
     required Preset<String> darkModeLabel,
     required Preset<String> systemModeLabel,
+    required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     WidgetSize? size = null,
     required Preset<double> customSize,
@@ -185,6 +191,7 @@ class ThemeToggleButtonKnobsArgs extends StoryArgs<StratumThemeToggleButton> {
          Arg.fixed(systemModeLabel),
          null,
        )!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -220,6 +227,8 @@ class ThemeToggleButtonKnobsArgs extends StoryArgs<StratumThemeToggleButton> {
 
   final Arg<Preset<String>> systemModeLabelArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -246,6 +255,8 @@ class ThemeToggleButtonKnobsArgs extends StoryArgs<StratumThemeToggleButton> {
 
   Preset<String> get systemModeLabel => systemModeLabelArg.value;
 
+  Preset<String> get tooltip => tooltipArg.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -269,6 +280,7 @@ class ThemeToggleButtonKnobsArgs extends StoryArgs<StratumThemeToggleButton> {
     lightModeLabelArg,
     darkModeLabelArg,
     systemModeLabelArg,
+    tooltipArg,
     styleArg,
     sizeArg,
     customSizeArg,

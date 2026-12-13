@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -28,6 +29,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../tooltip_test_helpers.dart';
 
 const _label = 'Back to cart';
 const _title = 'Cart';
@@ -89,6 +91,7 @@ Widget _widget({
   bool disabled = false,
   VoidCallback? onPressed,
   bool pressable = true,
+  String? tooltip,
   StratumIconButtonCustomStyle? customStyle,
   StratumIconButtonMetrics? metrics,
   StratumButtonCustomStyle? titleCustomStyle,
@@ -103,6 +106,7 @@ Widget _widget({
   disabled: disabled,
   themeMode: themeMode,
   onPressed: pressable ? (onPressed ?? () {}) : null,
+  tooltip: tooltip,
   customStyle: customStyle,
   metrics: metrics,
   titleCustomStyle: titleCustomStyle,
@@ -274,6 +278,8 @@ bool _arrowMirrored(WidgetTester tester) => find
     )
     .evaluate()
     .isNotEmpty;
+
+Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
 
 void main() {
   group('StratumBackButton window size', () {
@@ -827,6 +833,116 @@ void main() {
         handle.dispose();
       });
     }
+  });
+
+  group('StratumBackButton tooltip', () {
+    setUp(() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    });
+
+    for (final tooltip in <String?>[null, 'Return to the cart', '']) {
+      final shown = tooltip ?? _label;
+      final what = switch (tooltip) {
+        null => 'its name',
+        '' => 'an empty text',
+        _ => 'a set text',
+      };
+      for (final title in <String?>[null, _title]) {
+        testWidgets(
+          'screen reader: a pointer rest on the arrow alone in a narrow '
+          'window${title == null ? '' : ' with a title'} and $what as the '
+          'tooltip reads one button node by its name once',
+          (tester) async {
+            _view(tester, WindowSize.mobile);
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(
+              themedHost(_widget(previousTitle: title, tooltip: tooltip)),
+            );
+
+            await restOnTooltip(tester, _hover);
+
+            expect(tester.takeException(), isNull);
+            if (tooltip == '') {
+              expect(_tooltipBubble, findsNothing);
+            } else {
+              expect(_tooltipBubble, findsOneWidget);
+              expect(tooltipBubbleText(shown), findsOneWidget);
+              expect(
+                tooltipBubbleText(_label),
+                tooltip == null ? findsOneWidget : findsNothing,
+              );
+            }
+            expect(_buttonNodes(tester), hasLength(1));
+            final readings = tooltipReadings(_semanticsNodes(tester));
+            expect(readings, hasLength(1));
+            expect(readings.single.label, _label);
+            expect(readings.single.tooltip, tooltip ?? '');
+            handle.dispose();
+          },
+        );
+      }
+    }
+
+    for (final tooltip in <String?>[null, 'Return to the cart']) {
+      testWidgets(
+        'screen reader: a pointer rest on the arrow and title in a wide '
+        'window with ${tooltip == null ? 'no tooltip text' : 'a tooltip text'}'
+        ' shows no tooltip and reads one button node by its name once',
+        (tester) async {
+          _view(tester, WindowSize.desktop);
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            themedHost(_widget(previousTitle: _title, tooltip: tooltip)),
+          );
+
+          await restOnTooltip(tester, _hover);
+
+          expect(_wideButton, findsOneWidget);
+          expect(_tooltipBubble, findsNothing);
+          expect(_buttonNodes(tester), hasLength(1));
+          expect(
+            tooltipReadings(_semanticsNodes(tester))
+                .where((data) => data.tooltip.isNotEmpty),
+            isEmpty,
+          );
+          handle.dispose();
+        },
+      );
+    }
+
+    testWidgets('keyboard and focus: the first Escape closes only the '
+        'tooltip, the next reaches the surface, and focus stays on the '
+        'button', (tester) async {
+      _view(tester, WindowSize.mobile);
+      var surfaceEscapes = 0;
+      await tester.pumpWidget(
+        escapeOwningHost(_widget(), onEscape: () => surfaceEscapes++),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_tooltipBubble, findsOneWidget);
+      final focused = FocusManager.instance.primaryFocus;
+      expect(
+        focused?.context?.findAncestorWidgetOfExactType<StratumBackButton>(),
+        isNotNull,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_tooltipBubble, findsNothing);
+      expect(surfaceEscapes, 0);
+      expect(FocusManager.instance.primaryFocus, same(focused));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(surfaceEscapes, 1);
+      expect(FocusManager.instance.primaryFocus, same(focused));
+    });
   });
 
   group('StratumBackButton accessibility gate', () {

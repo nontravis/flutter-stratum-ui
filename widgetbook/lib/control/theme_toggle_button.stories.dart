@@ -54,9 +54,14 @@ final _docs = CatalogDocs(
   accessibility: [
     'A screen reader reads one button node named Theme, or the semantic '
         'label, with the current mode as its value.',
+    'A pointer rest, keyboard focus, or a long press shows the name, never '
+        'the mode, as a tooltip, even while disabled; a set tooltip text '
+        'replaces it and reads after the name, and an empty one '
+        'shows none.',
     'Each mode shows by the shape of its glyph, never by color alone.',
     'Tab reaches the button; Enter and Space change the mode; the focus ring '
-        'draws outside the button, and focus stays after the glyph changes.',
+        'draws outside the button, and focus stays after the glyph changes; '
+        'while the tooltip shows the first Escape closes only the tooltip.',
     'The target grows to the platform minimum around the drawn size, and '
         'the glyph keeps its side at any text scale.',
     'The glyph swap and the hover and press change jump when motion is '
@@ -99,6 +104,19 @@ const _feedInfo = SampleText(th: 'อัปเดตเมื่อสักค�
 const _notesTitle = SampleText(th: 'บันทึกของฉัน', en: 'My notes');
 const _notesInfo = SampleText(th: '12 บันทึก', en: '12 notes');
 
+const _tooltipDetail = SampleText(
+  th: 'สลับสีของแอป',
+  en: 'Switch the app colors',
+);
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the tooltip off.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 ThemeToggleButtonKnobsArgs _knobs() => ThemeToggleButtonKnobsArgs(
   mode: EnumArg<ThemeMode>(
@@ -113,6 +131,7 @@ ThemeToggleButtonKnobsArgs _knobs() => ThemeToggleButtonKnobsArgs(
     'systemModeLabel',
     themeToggleButtonSystemPresets,
   ),
+  tooltip: presetKnob('tooltip', _tooltips),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
     name: 'style',
@@ -139,6 +158,7 @@ ThemeToggleButtonKnobsArgs _fixedKnobs() => ThemeToggleButtonKnobsArgs.fixed(
   lightModeLabel: themeToggleButtonLightPresets.first,
   darkModeLabel: themeToggleButtonDarkPresets.first,
   systemModeLabel: themeToggleButtonSystemPresets.first,
+  tooltip: _tooltips.first,
   customSize: themeToggleButtonCustomSizePresets.first,
   customStyle: themeToggleButtonCustomStylePresets.first,
   metrics: themeToggleButtonMetricsPresets.first,
@@ -279,6 +299,7 @@ final $Playground = _Story(
     lightModeLabel: args.lightModeLabel.build(context),
     darkModeLabel: args.darkModeLabel.build(context),
     systemModeLabel: args.systemModeLabel.build(context),
+    tooltip: args.tooltip.build(context),
     style: args.style,
     size: args.size,
     customSize: args.customSize.build(context),

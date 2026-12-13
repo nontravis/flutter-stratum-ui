@@ -20,6 +20,7 @@ class BackButtonKnobs {
   const BackButtonKnobs({
     this.semanticLabel = 'Back to cart',
     required this.previousTitle,
+    required this.tooltip,
     required this.titleCustomStyle,
     this.style = StratumButtonStyle.ghost,
     required this.customSize,
@@ -33,6 +34,7 @@ class BackButtonKnobs {
 
   final String semanticLabel;
   final Preset<String> previousTitle;
+  final Preset<String> tooltip;
   final Preset<StratumButtonCustomStyle> titleCustomStyle;
   final StratumButtonStyle style;
   final Preset<double> customSize;

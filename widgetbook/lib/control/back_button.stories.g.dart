@@ -52,11 +52,15 @@ keeps the focus.
 - Reads [semanticLabel] as the name of its one button node in both
   layouts, with its enabled, disabled, and focused states; name the
   destination, such as "Back to cart"
-- Shows no tooltip while the Tooltip component is not built
+- Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+  or a long press, even while disabled, when it draws the arrow alone; the
+  arrow-and-title layout shows none. [tooltip] replaces the text, and an
+  empty one shows none
 - Wraps a long title at a larger text size and grows taller, never cutting
   it with an ellipsis; the arrow keeps its side
 - Binds no key but Enter and Space; the screen or dialog it sits in owns
-  Escape
+  Escape, and while its tooltip shows the first Escape closes only the
+  tooltip
 - Honors reduced motion by jumping the hover and press change''',
       stories: [
         $Playground..$generatedName = 'Playground',
@@ -88,6 +92,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
   BackButtonKnobsArgs({
     Arg<String>? semanticLabel,
     required Arg<Preset<String>> previousTitle,
+    required Arg<Preset<String>> tooltip,
     required Arg<Preset<StratumButtonCustomStyle>> titleCustomStyle,
     Arg<StratumButtonStyle>? style,
     required Arg<Preset<double>> customSize,
@@ -103,6 +108,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
          StringArg('Back to cart'),
        )!,
        this.previousTitleArg = $initArg('previousTitle', previousTitle, null)!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.titleCustomStyleArg = $initArg(
          'titleCustomStyle',
          titleCustomStyle,
@@ -138,6 +144,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
   BackButtonKnobsArgs.fixed({
     String semanticLabel = 'Back to cart',
     required Preset<String> previousTitle,
+    required Preset<String> tooltip,
     required Preset<StratumButtonCustomStyle> titleCustomStyle,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     required Preset<double> customSize,
@@ -157,6 +164,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
          Arg.fixed(previousTitle),
          null,
        )!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.titleCustomStyleArg = $initArg(
          'titleCustomStyle',
          Arg.fixed(titleCustomStyle),
@@ -191,6 +199,8 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
 
   final Arg<Preset<String>> previousTitleArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<Preset<StratumButtonCustomStyle>> titleCustomStyleArg;
 
   final Arg<StratumButtonStyle> styleArg;
@@ -212,6 +222,8 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
   String get semanticLabel => semanticLabelArg.value;
 
   Preset<String> get previousTitle => previousTitleArg.value;
+
+  Preset<String> get tooltip => tooltipArg.value;
 
   Preset<StratumButtonCustomStyle> get titleCustomStyle =>
       titleCustomStyleArg.value;
@@ -236,6 +248,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
   List<Arg?> get list => [
     semanticLabelArg,
     previousTitleArg,
+    tooltipArg,
     titleCustomStyleArg,
     styleArg,
     customSizeArg,

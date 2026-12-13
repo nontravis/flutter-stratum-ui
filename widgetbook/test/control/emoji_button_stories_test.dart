@@ -37,6 +37,7 @@ void main() {
           'semanticLabel',
           'loadingLabel',
           'progress',
+          'tooltip',
           'style',
           'size',
           'customSize',

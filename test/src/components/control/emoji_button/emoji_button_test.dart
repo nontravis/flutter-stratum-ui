@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/emoji_button/emoji_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -30,6 +31,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../tooltip_test_helpers.dart';
 
 const _label = 'React with thumbs up';
 const _emoji = '👍';
@@ -84,6 +86,7 @@ Widget _widget({
   ThemeMode? themeMode,
   VoidCallback? onPressed,
   bool pressable = true,
+  String? tooltip,
   StratumIconButtonCustomStyle? customStyle,
   StratumIconButtonMetrics? metrics,
   StratumSpinnerMetrics? spinnerMetrics,
@@ -101,6 +104,7 @@ Widget _widget({
         progress: progress,
         themeMode: themeMode,
         onPressed: pressable ? (onPressed ?? () {}) : null,
+        tooltip: tooltip,
         customStyle: customStyle,
         metrics: metrics,
         spinnerMetrics: spinnerMetrics,
@@ -119,6 +123,7 @@ Widget _widget({
         progress: progress,
         themeMode: themeMode,
         onPressed: pressable ? (onPressed ?? () {}) : null,
+        tooltip: tooltip,
         customStyle: customStyle,
         metrics: metrics,
         spinnerMetrics: spinnerMetrics,
@@ -312,6 +317,8 @@ void expectCentered(WidgetTester tester, Finder mark) {
   expect(at.dx, closeTo(center.dx, 0.5));
   expect(at.dy, closeTo(center.dy, 0.5));
 }
+
+Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
 
 void main() {
   group('StratumEmojiButton', () {
@@ -1064,6 +1071,82 @@ void main() {
       await tester.pumpAndSettle();
       expect(_fills(tester), [isSameColorAs(background)]);
       expect(_borderColor(tester), isSameColorAs(border));
+    });
+  });
+
+  group('StratumEmojiButton tooltip', () {
+    setUp(() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    });
+
+    for (final tooltip in <String?>[null, 'Like this post', '']) {
+      final shown = tooltip ?? _label;
+      final what = switch (tooltip) {
+        null => 'its name',
+        '' => 'an empty text',
+        _ => 'a set text',
+      };
+      testWidgets('screen reader: a pointer rest with $what as the tooltip '
+          'reads one button node by its name once, the emoji adds no node', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(themedHost(_widget(tooltip: tooltip)));
+
+        await restOnTooltip(tester, _hover);
+
+        expect(tester.takeException(), isNull);
+        if (tooltip == '') {
+          expect(_tooltipBubble, findsNothing);
+        } else {
+          expect(_tooltipBubble, findsOneWidget);
+          expect(tooltipBubbleText(shown), findsOneWidget);
+          expect(
+            tooltipBubbleText(_label),
+            tooltip == null ? findsOneWidget : findsNothing,
+          );
+        }
+        expect(_buttonNodes(tester), hasLength(1));
+        final readings = tooltipReadings(_semanticsNodes(tester));
+        expect(readings, hasLength(1));
+        expect(readings.single.label, _label);
+        expect(readings.single.tooltip, tooltip ?? '');
+        handle.dispose();
+      });
+    }
+
+    testWidgets('keyboard and focus: the first Escape closes only the tooltip, '
+        'the next reaches the surface, and focus stays on the button', (
+      tester,
+    ) async {
+      var surfaceEscapes = 0;
+      await tester.pumpWidget(
+        escapeOwningHost(_widget(), onEscape: () => surfaceEscapes++),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_tooltipBubble, findsOneWidget);
+      final focused = FocusManager.instance.primaryFocus;
+      expect(
+        focused?.context?.findAncestorWidgetOfExactType<StratumEmojiButton>(),
+        isNotNull,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_tooltipBubble, findsNothing);
+      expect(surfaceEscapes, 0);
+      expect(FocusManager.instance.primaryFocus, same(focused));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(surfaceEscapes, 1);
+      expect(FocusManager.instance.primaryFocus, same(focused));
     });
   });
 

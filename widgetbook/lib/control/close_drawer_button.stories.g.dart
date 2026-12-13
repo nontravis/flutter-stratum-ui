@@ -51,7 +51,9 @@ Enter, or Space runs [onPressed]; the drawer owns Escape.
 - Reads [semanticLabel] as the name of its one button node, with its
   enabled, disabled, and focused states; name the drawer, such as
   "Collapse filters", since no text shows
-- Shows no tooltip while the Tooltip component is not built
+- Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+  or a long press, even while disabled; [tooltip] replaces the text, and an
+  empty one shows none
 - Keeps its drawn size at any text scale, since it holds no text
 - Binds no key: the drawer returns focus to the control that opened it
 - Honors reduced motion by jumping the hover and press change''',
@@ -85,6 +87,7 @@ class CloseDrawerButtonKnobsArgs extends StoryArgs<StratumCloseDrawerButton> {
   CloseDrawerButtonKnobsArgs({
     Arg<String>? semanticLabel,
     Arg<StratumDrawerEdge>? edge,
+    required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
@@ -105,6 +108,7 @@ class CloseDrawerButtonKnobsArgs extends StoryArgs<StratumCloseDrawerButton> {
            values: StratumDrawerEdge.values,
          ),
        )!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -134,6 +138,7 @@ class CloseDrawerButtonKnobsArgs extends StoryArgs<StratumCloseDrawerButton> {
   CloseDrawerButtonKnobsArgs.fixed({
     String semanticLabel = 'Collapse filters',
     StratumDrawerEdge edge = StratumDrawerEdge.end,
+    required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
@@ -147,6 +152,7 @@ class CloseDrawerButtonKnobsArgs extends StoryArgs<StratumCloseDrawerButton> {
          null,
        )!,
        this.edgeArg = $initArg('edge', Arg.fixed(edge), null)!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.customSizeArg = $initArg(
          'customSize',
@@ -171,6 +177,8 @@ class CloseDrawerButtonKnobsArgs extends StoryArgs<StratumCloseDrawerButton> {
 
   final Arg<StratumDrawerEdge> edgeArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<Preset<double>> customSizeArg;
@@ -188,6 +196,8 @@ class CloseDrawerButtonKnobsArgs extends StoryArgs<StratumCloseDrawerButton> {
   String get semanticLabel => semanticLabelArg.value;
 
   StratumDrawerEdge get edge => edgeArg.value;
+
+  Preset<String> get tooltip => tooltipArg.value;
 
   StratumButtonStyle get style => styleArg.value;
 
@@ -207,6 +217,7 @@ class CloseDrawerButtonKnobsArgs extends StoryArgs<StratumCloseDrawerButton> {
   List<Arg?> get list => [
     semanticLabelArg,
     edgeArg,
+    tooltipArg,
     styleArg,
     customSizeArg,
     stateArg,

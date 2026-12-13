@@ -41,6 +41,8 @@ void main() {
         [
           'previousSemanticLabel',
           'nextSemanticLabel',
+          'previousTooltip',
+          'nextTooltip',
           'style',
           'customSize',
           'state',

@@ -41,6 +41,7 @@ void main() {
         [
           'semanticLabel',
           'previousTitle',
+          'tooltip',
           'titleCustomStyle',
           'style',
           'customSize',

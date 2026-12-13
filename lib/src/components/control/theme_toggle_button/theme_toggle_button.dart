@@ -45,10 +45,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   replaced by its own [lightModeLabel], [darkModeLabel], or
 ///   [systemModeLabel] when set
 /// - Shows each mode by the shape of its glyph, never by color alone
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows the name, never the mode, as its tooltip on a pointer rest,
+///   keyboard focus, or a long press, even while disabled; [tooltip] replaces
+///   the text and reads after the name, and an empty one shows none
 /// - Keeps its drawn size at any text scale, since it holds no text
 /// - Keeps keyboard focus when the caller rebuilds it with the next mode
-/// - Binds no key but Enter and Space
+/// - Binds no key but Enter and Space, and while its tooltip shows the first
+///   Escape closes only the tooltip
 /// - Honors reduced motion by jumping the glyph swap and the hover and press
 ///   change
 class StratumThemeToggleButton extends StratumStatefulWidget {
@@ -59,6 +62,7 @@ class StratumThemeToggleButton extends StratumStatefulWidget {
     this.lightModeLabel,
     this.darkModeLabel,
     this.systemModeLabel,
+    this.tooltip,
     this.style = StratumButtonStyle.ghost,
     super.size,
     double? customSize,
@@ -113,6 +117,10 @@ class StratumThemeToggleButton extends StratumStatefulWidget {
   /// The value a screen reader reads in the system mode; null reads the
   /// built-in "System". Must not be empty: a debug build asserts.
   final String? systemModeLabel;
+
+  /// The text the tooltip shows in place of the name, read after the name;
+  /// null shows the name, and an empty text turns the tooltip off.
+  final String? tooltip;
 
   /// The Figma look: `ghost`, `outline`, or `shaded`; any other style asserts
   /// in a debug build.
@@ -169,6 +177,7 @@ class _StratumThemeToggleButtonState extends State<StratumThemeToggleButton> {
         metrics: widget.metrics,
         semanticLabel: widget.semanticLabel ?? labels.themeToggleLabel,
         semanticValue: _valueOf(labels),
+        tooltip: widget.tooltip,
         look: buttonLookOf(widget.style, tokens),
         restForeground: glyphs.rest,
         activeForeground: glyphs.active,

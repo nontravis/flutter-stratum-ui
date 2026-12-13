@@ -42,6 +42,7 @@ void main() {
         [
           'semanticLabel',
           'edge',
+          'tooltip',
           'style',
           'customSize',
           'state',

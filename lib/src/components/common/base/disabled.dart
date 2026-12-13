@@ -273,11 +273,13 @@ class RenderGrayLook extends RenderProxyBox {
 }
 
 /// An [IgnorePointer] that, while ignoring, still lets a mouse region inside
-/// that asks for `SystemMouseCursors.forbidden` set the cursor.
+/// that asks for `SystemMouseCursors.forbidden` set the cursor, and lets a
+/// [PassesDisabledBlock] region inside see the pointer enter, rest, press,
+/// and leave.
 ///
-/// It reports no hit to its ancestors and lets no gesture detector or
-/// hover handler inside see the pointer; only the cursor reaches the mouse
-/// tracker.
+/// It reports no hit to its ancestors and lets no gesture detector or other
+/// hover handler inside see the pointer; only the cursor and those regions
+/// reach the mouse tracker.
 ///
 /// Not exported: `base.dart` exports only [StratumDisabled] from this file.
 class StratumPointerBlock extends IgnorePointer {
@@ -299,17 +301,44 @@ class RenderPointerBlock extends RenderIgnorePointer {
     if (!ignoring) return super.hitTest(result, position: position);
     final probe = BoxHitTestResult();
     child?.hitTest(probe, position: position);
-    final asksForbidden = probe.path.any((entry) {
-      // Typed Object so the test below promotes: the annotation is not a
+    final passing = <HitTestEntry>[];
+    var asksForbidden = false;
+    for (final entry in probe.path) {
+      // Typed Object so the tests below promote: the annotation is not a
       // subtype of the hit target type.
       final Object target = entry.target;
-      return target is MouseTrackerAnnotation &&
-          target.cursor == SystemMouseCursors.forbidden;
-    });
+      if (target is PassesDisabledBlock) {
+        passing.add(entry);
+      } else if (target is MouseTrackerAnnotation &&
+          target.cursor == SystemMouseCursors.forbidden) {
+        asksForbidden = true;
+      }
+    }
     if (asksForbidden) result.add(HitTestEntry(_forbiddenCursor));
+    for (final entry in passing) {
+      // A new entry, since one joins only one result, under the transform
+      // the probe found the region at, so its events land in its own space.
+      result.addWithRawTransform(
+        transform: entry.transform,
+        position: position,
+        hitTest: (result, _) {
+          result.add(HitTestEntry(entry.target));
+          return false;
+        },
+      );
+    }
     return false;
   }
 }
+
+/// A region that a disabled [StratumDisabled] above still lets the pointer
+/// reach: it sees the pointer enter, rest, press, and leave, while every
+/// other handler inside, taps and long presses included, and focus stay
+/// blocked.
+///
+/// The pointer region of a tooltip trigger implements it, so a disabled
+/// control still shows its tooltip on a rest or a long press.
+abstract interface class PassesDisabledBlock implements MouseTrackerAnnotation;
 
 /// The hit target that carries only the forbidden cursor to the mouse
 /// tracker, with no enter or exit handler.

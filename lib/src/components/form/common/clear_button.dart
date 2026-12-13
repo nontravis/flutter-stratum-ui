@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// [size] picks the corner radius step; the drawn frame is [side] square with
 /// the glyph [glyphSize] centered in it. It takes no keyboard focus, like the
-/// field's other trailing buttons.
+/// field's other trailing buttons. It shows [label] as its tooltip.
 ///
 /// Internal: no barrel exports this file.
 class ClearButton extends StatelessWidget {

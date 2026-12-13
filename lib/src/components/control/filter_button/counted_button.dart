@@ -33,6 +33,7 @@ class CountedButton extends StatelessWidget {
     required this.glyph,
     required this.semanticLabel,
     required this.count,
+    required this.tooltip,
     required this.showLeadingSpace,
     required this.showTrailingSpace,
     required this.style,
@@ -52,6 +53,10 @@ class CountedButton extends StatelessWidget {
 
   /// How many criteria are on; 0 or less draws the rest glyph and no counter.
   final int count;
+
+  /// The text the tooltip shows in place of the name; null shows the name,
+  /// and an empty text turns the tooltip off. The tooltip never shows [count].
+  final String? tooltip;
 
   /// The look of the box.
   final StratumButtonStyle style;
@@ -82,6 +87,7 @@ class CountedButton extends StatelessWidget {
       metricsOf: IconButtonFrame.threeStepMetricsOf,
       metrics: metrics,
       semanticLabel: semanticLabel,
+      tooltip: tooltip,
       semanticValue: shown > 0 ? '$shown' : null,
       look: buttonLookOf(style, tokens),
       restForeground: shown > 0 ? glyphs.active : glyphs.rest,

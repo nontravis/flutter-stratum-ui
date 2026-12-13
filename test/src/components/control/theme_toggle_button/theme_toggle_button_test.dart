@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/theme_toggle_button/next_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/components/control/theme_toggle_button/theme_toggle_button.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -23,6 +24,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../tooltip_test_helpers.dart';
 
 const List<StratumButtonStyle> _styles = [
   StratumButtonStyle.ghost,
@@ -88,6 +90,7 @@ Widget _widget({
   String? lightModeLabel,
   String? darkModeLabel,
   String? systemModeLabel,
+  String? tooltip,
   WidgetSize? size,
   StratumButtonStyle style = StratumButtonStyle.ghost,
   double? customSize,
@@ -103,6 +106,7 @@ Widget _widget({
   lightModeLabel: lightModeLabel,
   darkModeLabel: darkModeLabel,
   systemModeLabel: systemModeLabel,
+  tooltip: tooltip,
   size: size,
   style: style,
   customSize: customSize,
@@ -299,6 +303,19 @@ Future<TestGesture> _hover(WidgetTester tester) async {
   final data = _buttonNodes(tester).single.getSemanticsData();
   return (label: data.label, value: data.value);
 }
+
+Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
+
+/// Every node a screen reader meets that reads a name, a value, or a tooltip.
+List<SemanticsData> _readings(WidgetTester tester) => [
+  for (final node in _semanticsNodes(tester))
+    if (!node.isMergedIntoParent)
+      if (node.getSemanticsData() case final data
+          when data.label.isNotEmpty ||
+              data.value.isNotEmpty ||
+              data.tooltip.isNotEmpty)
+        data,
+];
 
 void main() {
   group('nextThemeMode', () {
@@ -767,6 +784,134 @@ void main() {
         _glyphColor(tester),
         isSameColorAs(dark.color.icon.defaults.secondary),
       );
+    });
+  });
+
+  group('StratumThemeToggleButton tooltip', () {
+    setUp(() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    });
+
+    for (final (semanticLabel, name) in <(String?, String)>[
+      (null, _englishLabel),
+      ('App colors', 'App colors'),
+    ]) {
+      for (final mode in ThemeMode.values) {
+        testWidgets(
+          'screen reader: a pointer rest in the ${mode.name} mode shows '
+          '${semanticLabel == null ? 'the built-in name' : 'the name set'} '
+          'as the tooltip, never the mode, and reads the name then the mode '
+          'once',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(
+              themedHost(_widget(mode: mode, semanticLabel: semanticLabel)),
+            );
+
+            await restOnTooltip(tester, _hover);
+
+            expect(tester.takeException(), isNull);
+            expect(_tooltipBubble, findsOneWidget);
+            expect(tooltipBubbleText(name), findsOneWidget);
+            expect(tooltipBubbleText(_englishName[mode]!), findsNothing);
+            expect(_buttonNodes(tester), hasLength(1));
+            final readings = _readings(tester);
+            expect(readings, hasLength(1));
+            expect(readings.single.label, name);
+            expect(readings.single.value, _englishName[mode]);
+            expect(readings.single.tooltip, '');
+            handle.dispose();
+          },
+        );
+      }
+    }
+
+    testWidgets('screen reader: the built-in name shows in the Thai tooltip '
+        'and the mode stays the value', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_localeHost(const Locale('th'), _widget())),
+      );
+
+      await restOnTooltip(tester, _hover);
+
+      expect(tooltipBubbleText(_thaiLabel), findsOneWidget);
+      expect(tooltipBubbleText(_thaiName[ThemeMode.light]!), findsNothing);
+      expect(_read(tester), (
+        label: _thaiLabel,
+        value: _thaiName[ThemeMode.light],
+      ));
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a set tooltip text replaces the name in the '
+        'bubble and reads after the name', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _widget(mode: ThemeMode.dark, tooltip: 'Switch the app colors'),
+        ),
+      );
+
+      await restOnTooltip(tester, _hover);
+
+      expect(_tooltipBubble, findsOneWidget);
+      expect(tooltipBubbleText('Switch the app colors'), findsOneWidget);
+      expect(tooltipBubbleText(_englishLabel), findsNothing);
+      expect(_buttonNodes(tester), hasLength(1));
+      final readings = _readings(tester);
+      expect(readings, hasLength(1));
+      expect(readings.single.label, _englishLabel);
+      expect(readings.single.value, 'Dark');
+      expect(readings.single.tooltip, 'Switch the app colors');
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: an empty tooltip text shows no tooltip and '
+        'the name and mode still read once', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget(tooltip: '')));
+
+      await restOnTooltip(tester, _hover);
+
+      expect(_tooltipBubble, findsNothing);
+      expect(_read(tester), (label: _englishLabel, value: 'Light'));
+      expect(_readings(tester), hasLength(1));
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: the first Escape closes only the '
+        'tooltip, the next reaches the surface, and focus stays on the '
+        'button', (tester) async {
+      var surfaceEscapes = 0;
+      await tester.pumpWidget(
+        escapeOwningHost(_widget(), onEscape: () => surfaceEscapes++),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_tooltipBubble, findsOneWidget);
+      final focused = FocusManager.instance.primaryFocus;
+      expect(
+        focused?.context
+            ?.findAncestorWidgetOfExactType<StratumThemeToggleButton>(),
+        isNotNull,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_tooltipBubble, findsNothing);
+      expect(surfaceEscapes, 0);
+      expect(FocusManager.instance.primaryFocus, same(focused));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(surfaceEscapes, 1);
+      expect(FocusManager.instance.primaryFocus, same(focused));
     });
   });
 

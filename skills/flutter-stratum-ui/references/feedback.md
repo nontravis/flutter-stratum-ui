@@ -763,7 +763,7 @@ continuing takes `StratumCallout`.
   `isExternal: false` for a link inside the app, and `externalLabel:` to replace the spoken words. `onClose` draws a
   close button at the end of the first row; null draws none. A press moves focus to the next control outside the alert
   (the previous one when nothing follows), then calls `onClose`; the alert never hides itself, so the app removes it.
-  `closeLabel` replaces the button's spoken "Close". `size` takes `WidgetSize.medium` (default) or `WidgetSize.small`,
+  `closeLabel` replaces the button's spoken "Close", which the button also shows as its tooltip. `size` takes `WidgetSize.medium` (default) or `WidgetSize.small`,
   which sets the radius, padding, icon, button, and text size. The alert takes `customWidth` when set, else the parent's
   width, raises a `customWidth` below the least width of its size to it (280 px at `medium`, 180 px at `small`; a
   narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it taller;

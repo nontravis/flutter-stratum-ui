@@ -19,6 +19,7 @@ import '../support/sections/feedback_pages.dart';
 import '../support/sections/form_pages.dart';
 import '../support/sections/layout_pages.dart';
 import '../support/sections/navigation_pages.dart';
+import '../support/sections/overlay_pages.dart';
 import '../support/sections/utility_pages.dart';
 
 /// The pages of each catalog section that holds pages outside Foundation.
@@ -30,6 +31,7 @@ final Map<CatalogSection, List<Component>> _sections = {
   CatalogSection.form: formPages,
   CatalogSection.layout: layoutPages,
   CatalogSection.navigation: navigationPages,
+  CatalogSection.overlay: overlayPages,
   CatalogSection.utility: utilityPages,
 };
 
@@ -101,6 +103,7 @@ void main() {
         feedbackPages,
         formPages,
         navigationPages,
+        overlayPages,
         utilityPages,
       ])
         ...customSizeCases(pages).map((c) => c.description),

@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -21,6 +22,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../tooltip_test_helpers.dart';
 
 const _label = 'Close settings';
 
@@ -55,6 +57,7 @@ Widget _widget({
   bool disabled = false,
   VoidCallback? onPressed,
   bool pressable = true,
+  String? tooltip,
   StratumModalCloseButtonCustomStyle? customStyle,
   ThemeMode? themeMode,
   StratumModalCloseButtonMetrics? metrics,
@@ -68,6 +71,7 @@ Widget _widget({
   disabled: disabled,
   themeMode: themeMode,
   onPressed: pressable ? (onPressed ?? () {}) : null,
+  tooltip: tooltip,
   customStyle: customStyle,
   metrics: metrics,
 );
@@ -201,6 +205,8 @@ Future<TestGesture> _hover(WidgetTester tester) async {
   await gesture.moveTo(tester.getCenter(_frame));
   return gesture;
 }
+
+Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
 
 void main() {
   group('StratumModalCloseButton', () {
@@ -513,6 +519,99 @@ void main() {
         expect(data.hasAction(SemanticsAction.tap), isFalse);
       });
       handle.dispose();
+    });
+  });
+
+  group('StratumModalCloseButton tooltip', () {
+    setUp(() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    });
+
+    for (final tooltip in <String?>[null, 'Close the settings dialog', '']) {
+      final shown = tooltip ?? _label;
+      final what = switch (tooltip) {
+        null => 'its name',
+        '' => 'an empty text',
+        _ => 'a set text',
+      };
+      testWidgets('screen reader: a pointer rest with $what as the tooltip '
+          'reads one button node by its name once', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(themedHost(_widget(tooltip: tooltip)));
+
+        await restOnTooltip(tester, _hover);
+
+        expect(tester.takeException(), isNull);
+        if (tooltip == '') {
+          expect(_tooltipBubble, findsNothing);
+        } else {
+          expect(_tooltipBubble, findsOneWidget);
+          expect(tooltipBubbleText(shown), findsOneWidget);
+          expect(
+            tooltipBubbleText(_label),
+            tooltip == null ? findsOneWidget : findsNothing,
+          );
+        }
+        expect(_buttonNodes(tester), hasLength(1));
+        final readings = tooltipReadings(_semanticsNodes(tester));
+        expect(readings, hasLength(1));
+        expect(readings.single.label, _label);
+        expect(readings.single.tooltip, tooltip ?? '');
+        handle.dispose();
+      });
+    }
+
+    testWidgets('screen reader: the "ESC" hint adds no node and is never read '
+        'while the tooltip shows', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget()));
+
+        await restOnTooltip(tester, _hover);
+
+        expect(_hint, findsOneWidget);
+        expect(tooltipBubbleText(_label), findsOneWidget);
+        expect(_buttonNodes(tester), hasLength(1));
+        final readings = tooltipReadings(_semanticsNodes(tester));
+        expect(readings, hasLength(1));
+        expect(readings.single.label, _label);
+      });
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: the first Escape closes only the tooltip, '
+        'the next reaches the surface, and focus stays on the button', (
+      tester,
+    ) async {
+      var surfaceEscapes = 0;
+      await tester.pumpWidget(
+        escapeOwningHost(_widget(), onEscape: () => surfaceEscapes++),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_tooltipBubble, findsOneWidget);
+      final focused = FocusManager.instance.primaryFocus;
+      expect(
+        focused?.context
+            ?.findAncestorWidgetOfExactType<StratumModalCloseButton>(),
+        isNotNull,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_tooltipBubble, findsNothing);
+      expect(surfaceEscapes, 0);
+      expect(FocusManager.instance.primaryFocus, same(focused));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(surfaceEscapes, 1);
+      expect(FocusManager.instance.primaryFocus, same(focused));
     });
   });
 

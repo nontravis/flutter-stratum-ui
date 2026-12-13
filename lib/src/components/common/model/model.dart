@@ -91,12 +91,15 @@ export 'modal_close_button/stratum_modal_close_button_custom_style.dart';
 export 'modal_close_button/stratum_modal_close_button_metrics.dart';
 export 'modal_layout/modal_layout_style.dart';
 export 'number_input/stratum_number_input_metrics.dart';
+export 'overlay/stratum_overlay_side.dart';
+export 'overlay/stratum_touch_trigger.dart';
 // page_layout/page_areas.dart stays internal: page_areas.dart, page_layout.dart,
 // and toast_host.dart import it by path.
 export 'page_layout/page_layout_style.dart';
 export 'page_layout/page_safe_area.dart';
 export 'page_layout/page_side.dart';
 export 'page_view_layout/implicit_scrolling.dart';
+export 'popover/stratum_popover_type.dart';
 export 'progress_bar/stratum_progress_bar_metrics.dart';
 export 'radio/stratum_radio_custom_style.dart';
 export 'radio/stratum_radio_metrics.dart';

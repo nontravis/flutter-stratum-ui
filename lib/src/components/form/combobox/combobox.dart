@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
-import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
-    show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -17,7 +15,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/combobox/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
@@ -25,13 +27,10 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-
-/// The least height the popup is given, where the field has little room.
-const double _minPopupRoom = 48;
 
 String _defaultString(Object option) => option.toString();
 
@@ -743,7 +742,11 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
           child: OverlayPortal.overlayChildLayoutBuilder(
             controller: _popup,
             overlayChildBuilder: (context, info) => OverlayWindowSizeScope(
-              child: _buildPopup(context, info, state, metrics, step),
+              child: OverlaySafeArea(
+                overlaySize: info.overlaySize,
+                builder: (context, safeArea) =>
+                    _buildPopup(context, info, safeArea, state, metrics, step),
+              ),
             ),
             child: SizedBox(
               height: height,
@@ -776,11 +779,12 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     if (!_isOpen.value && _popup.isShowing) _popup.hide();
   }
 
-  /// The popup under the field, or above it where there is more room, laid
-  /// out as the list's own overlay lays out its child.
+  /// The popup under the field, or above it where below lacks room, placed by
+  /// the shared overlay placement.
   Widget _buildPopup(
     BuildContext context,
     OverlayChildLayoutInfo info,
+    Rect safeArea,
     StratumFieldFrameState state,
     StratumComboboxMetrics metrics,
     WidgetSize step,
@@ -788,61 +792,35 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     if (info.childPaintTransform.determinant() == 0.0) {
       return const SizedBox.shrink();
     }
-    final fieldSize = info.childSize;
-    final inverse = info.childPaintTransform.clone()..invert();
-    final overlayRect = MediaQuery.paddingOf(context).deflateRect(
-      MediaQuery.viewInsetsOf(context)
-          .deflateRect(Offset.zero & info.overlaySize),
-    );
-    final inField = MatrixUtils.transformRect(inverse, overlayRect);
-    final spaceAbove = -inField.top;
-    final spaceBelow = inField.bottom - fieldSize.height;
-    final opensUp = spaceAbove > spaceBelow;
-    final room = opensUp ? spaceAbove : spaceBelow;
-    final box = Size(fieldSize.width, math.max(room, _minPopupRoom));
-    final originY = opensUp ? inField.top : inField.bottom - box.height;
-    final transform = info.childPaintTransform.clone()
-      ..translateByDouble(0.0, originY, 0, 1);
-    return Transform(
-      transform: transform,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: BoxConstraints.tight(box),
-          child: Align(
-            alignment: opensUp
-                ? AlignmentDirectional.bottomStart
-                : AlignmentDirectional.topStart,
-            child: _PopupFade(
-              isOpen: _isOpen,
-              onGone: _hidePopup,
-              child: ExcludeFocus(
-                child: TextFieldTapRegion(
-                  child: ValueListenableBuilder<_PopupData<T>?>(
-                    valueListenable: _popupData,
-                    builder: (context, data, _) => data == null
-                        ? const SizedBox.shrink()
-                        : Padding(
-                            padding: EdgeInsets.symmetric(
-                              vertical: metrics.popupOffset,
-                            ),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: _PopupBody<T>(
-                                rows: data.rows,
-                                highlighted: data.highlighted,
-                                picked: widget.value ?? _picked,
-                                displayOf: _displayOf,
-                                onTap: data.onSelected,
-                                metrics: metrics,
-                                step: step,
-                                borderRadius: state.borderRadius,
-                              ),
-                            ),
-                          ),
-                  ),
-                ),
-              ),
+    return CustomSingleChildLayout(
+      delegate: _PopupLayout(
+        trigger: MatrixUtils.transformRect(
+          info.childPaintTransform,
+          Offset.zero & info.childSize,
+        ),
+        safeArea: safeArea,
+        direction: Directionality.of(context),
+        gap: metrics.popupOffset,
+      ),
+      child: OverlayFade(
+        isOpen: _isOpen,
+        onGone: _hidePopup,
+        child: ExcludeFocus(
+          child: TextFieldTapRegion(
+            child: ValueListenableBuilder<_PopupData<T>?>(
+              valueListenable: _popupData,
+              builder: (context, data, _) => data == null
+                  ? const SizedBox.shrink()
+                  : _PopupBody<T>(
+                      rows: data.rows,
+                      highlighted: data.highlighted,
+                      picked: widget.value ?? _picked,
+                      displayOf: _displayOf,
+                      onTap: data.onSelected,
+                      metrics: metrics,
+                      step: step,
+                      borderRadius: state.borderRadius,
+                    ),
             ),
           ),
         ),
@@ -1170,108 +1148,58 @@ class _OptionsViewState<T extends Object> extends State<_OptionsView<T>> {
   }
 }
 
-/// Fades its child in while [isOpen] holds and out when it stops, then tells
-/// its owner it is gone; with motion reduced it jumps.
-class _PopupFade extends StatefulWidget {
-  const new({required this.isOpen, required this.onGone, required this.child});
+/// Places the popup as wide as the field below it, or above it where below
+/// lacks room, inside the safe area.
+class _PopupLayout extends SingleChildLayoutDelegate {
+  const new({
+    required this.trigger,
+    required this.safeArea,
+    required this.direction,
+    required this.gap,
+  });
 
-  final ValueListenable<bool> isOpen;
+  final Rect trigger;
+  final Rect safeArea;
+  final TextDirection direction;
+  final double gap;
 
-  /// Called after a frame once the fade-out is over, or at once when motion
-  /// is reduced, while [isOpen] is still false.
-  final VoidCallback onGone;
-  final Widget child;
-
-  @override
-  State<_PopupFade> createState() => _PopupFadeState();
-}
-
-class _PopupFadeState extends State<_PopupFade>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(vsync: this);
-  late final CurvedAnimation _opacity = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeInOutSine,
-  );
-  Duration _duration = Duration.zero;
-  bool _isFirstBuild = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addStatusListener(_onStatus);
-    widget.isOpen.addListener(_follow);
-  }
+  OverlayPlacement _place(Size content, StratumOverlaySide preferred) =>
+      placeOverlay(
+        trigger: trigger,
+        content: content,
+        safeArea: safeArea,
+        preferred: preferred,
+        direction: direction,
+        gap: gap,
+      );
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final fade = StratumTheme.of(context).animation.fast;
-    _opacity.curve = curveOf(fade);
-    _duration = context.reducesMotion ? Duration.zero : durationOf(fade);
-    if (_isFirstBuild) {
-      _isFirstBuild = false;
-      _follow();
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.isOpen.removeListener(_follow);
-    _opacity.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _follow() {
-    final target = widget.isOpen.value ? 1.0 : 0.0;
-    if (_duration == Duration.zero) {
-      _controller.value = target;
-      if (target == 0) _tellGone();
-    } else {
-      _controller.duration = _duration;
-      if (target == 1) {
-        _controller.forward();
-      } else {
-        _controller.reverse();
-      }
-    }
-  }
-
-  void _onStatus(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed) _tellGone();
-  }
-
-  void _tellGone() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !widget.isOpen.value) widget.onGone();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: widget.isOpen,
-      builder: (context, isOpen, child) => !isOpen && _duration == Duration.zero
-          ? const SizedBox.shrink()
-          : IgnorePointer(
-              ignoring: !isOpen,
-              child: ExcludeSemantics(
-                excluding: !isOpen,
-                child: FadeTransition(
-                  opacity: _opacity,
-                  alwaysIncludeSemantics: true,
-                  child: child,
-                ),
-              ),
-            ),
-      child: widget.child,
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final room = math.max(
+      _place(Size.zero, StratumOverlaySide.bottom).constraints.maxHeight,
+      _place(Size.zero, StratumOverlaySide.top).constraints.maxHeight,
     );
+    final width = math.min(
+      trigger.width,
+      math.max(0.0, safeArea.width - 2 * overlayScreenMargin),
+    );
+    return BoxConstraints(minWidth: width, maxWidth: width, maxHeight: room);
   }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) =>
+      _place(childSize, StratumOverlaySide.bottom).origin;
+
+  @override
+  bool shouldRelayout(_PopupLayout oldDelegate) =>
+      oldDelegate.trigger != trigger ||
+      oldDelegate.safeArea != safeArea ||
+      oldDelegate.direction != direction ||
+      oldDelegate.gap != gap;
 }
 
-/// The popup: the rows in a surface, as tall as the rows need up to the
-/// popup's tallest, with the rows built as they scroll into view.
+/// The popup: the rows on the popover surface, as tall as the rows need up to
+/// the popup's tallest, with the rows built as they scroll into view.
 class _PopupBody<T extends Object> extends StatelessWidget {
   const new({
     required this.rows,
@@ -1300,26 +1228,22 @@ class _PopupBody<T extends Object> extends StatelessWidget {
     final theme = StratumTheme.of(context);
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: metrics.popupMaxHeight),
-      child: ContainerLayout(
-        style: WidgetStyle(
-          backgroundColor: theme.color.background.control.popover,
-          border: Border.all(
-            color: theme.color.border.defaults.normal,
-            width: theme.border.md,
+      child: StratumBasePopover(
+        child: ContainerLayout(
+          style: WidgetStyle(
+            borderRadius: BorderRadius.circular(theme.radius.xl3),
+            clipBehavior: Clip.antiAlias,
           ),
-          borderRadius: borderRadius,
-          dropShadow: theme.shadow.level2,
-          clipBehavior: Clip.antiAlias,
-        ),
-        child: ListViewLayout.builder(
-          shrinkWrap: true,
-          primary: false,
-          focusable: false,
-          itemCount: rows.length,
-          itemBuilder: (context, index) => _buildRow(
-            context,
-            rows[index],
-            isHighlighted: index == highlighted,
+          child: ListViewLayout.builder(
+            shrinkWrap: true,
+            primary: false,
+            focusable: false,
+            itemCount: rows.length,
+            itemBuilder: (context, index) => _buildRow(
+              context,
+              rows[index],
+              isHighlighted: index == highlighted,
+            ),
           ),
         ),
       ),

@@ -48,7 +48,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads [semanticLabel] as the name of its one button node, with its
 ///   enabled, disabled, and focused states; name what it closes, such as
 ///   "Close filters", since no text shows
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+///   or a long press, even while disabled; [tooltip] replaces the text, and an
+///   empty one shows none
 /// - Keeps its drawn size at any text scale, since it holds no text
 /// - Binds no key: the surface it sits in returns focus to the control that
 ///   opened it
@@ -59,6 +61,7 @@ class StratumCloseButton extends StratumStatefulWidget {
     required this.semanticLabel,
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    this.tooltip,
     this.style = StratumButtonStyle.ghost,
     double? customSize,
     super.state,
@@ -95,6 +98,10 @@ class StratumCloseButton extends StratumStatefulWidget {
   /// Whether a boxed style draws its 8 px space on the trailing side.
   final bool showTrailingSpace;
 
+  /// The text the tooltip shows in place of [semanticLabel], read after the
+  /// name; null shows the name, and an empty text turns the tooltip off.
+  final String? tooltip;
+
   /// The Figma look: `ghost`, `outline`, `shaded`, or `destructive`; any
   /// other style asserts in a debug build.
   final StratumButtonStyle style;
@@ -127,6 +134,7 @@ class _StratumCloseButtonState extends State<StratumCloseButton> {
         metricsOf: StratumIconButtonMetrics.of,
         metrics: widget.metrics,
         semanticLabel: widget.semanticLabel,
+        tooltip: widget.tooltip,
         look: buttonLookOf(widget.style, tokens),
         restForeground: glyph.rest,
         activeForeground: glyph.active,

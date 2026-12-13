@@ -1,0 +1,1042 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show PassesDisabledBlock;
+import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_back_guard.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_group.dart';
+
+/// How long a pointer rests on the trigger before the tooltip opens.
+const Duration tooltipHoverDelay = Duration(milliseconds: 700);
+
+/// How long the tooltip stays after the pointer leaves the trigger and the
+/// bubble.
+const Duration tooltipLeaveDelay = Duration(milliseconds: 100);
+
+/// How long after a tooltip closed the next one opens at once.
+const Duration tooltipSkipWindow = Duration(milliseconds: 300);
+
+/// How long a tooltip opened by touch stays after the finger lifts.
+const Duration tooltipTouchHold = Duration(milliseconds: 1500);
+
+/// Whether a pointer of [kind] presses as a finger does: a touch or a stylus.
+@internal
+bool isTouchLikePointer(PointerDeviceKind kind) =>
+    kind == PointerDeviceKind.touch ||
+    kind == PointerDeviceKind.stylus ||
+    kind == PointerDeviceKind.invertedStylus;
+
+/// The name and description a tooltip gives the trigger below it.
+///
+/// `StratumInkWell` reads it to set its one node's label and tooltip, so a
+/// Stratum control gives one node. The bubble and every control inside it see
+/// `none`, so a control in a bubble keeps its own name.
+@internal
+class TriggerSemanticsScope extends InheritedWidget {
+  const new({
+    super.key,
+    required this.label,
+    required this.description,
+    required this.isExpanded,
+    required TriggerClaim this.claim,
+    required this.isTooltip,
+    required super.child,
+    this.onTap,
+  });
+
+  /// A scope that names nothing.
+  const new none({super.key, required super.child})
+    : label = null,
+      description = null,
+      isExpanded = null,
+      onTap = null,
+      claim = null,
+      isTooltip = false;
+
+  /// The scope [outer] publishes, passed on unchanged by a trigger that
+  /// yields to it.
+  new passOn(TriggerSemanticsScope outer, {super.key, required super.child})
+    : label = outer.label,
+      description = outer.description,
+      isExpanded = outer.isExpanded,
+      onTap = outer.onTap,
+      claim = outer.claim,
+      isTooltip = outer.isTooltip;
+
+  /// The trigger's screen-reader name; null names nothing.
+  final String? label;
+
+  /// What the tooltip adds to the name; null when it adds nothing.
+  final String? description;
+
+  /// Whether the tooltip is open, for a bubble that holds actions; null when
+  /// the trigger has no expanded state.
+  final bool? isExpanded;
+
+  /// What a screen reader's tap on the trigger runs besides the control's
+  /// own action; null runs nothing more.
+  final VoidCallback? onTap;
+
+  /// Tells the trigger that a control below names its own node.
+  final TriggerClaim? claim;
+
+  /// Whether a tooltip trigger publishes it; a tooltip trigger below yields
+  /// to that one, opening nothing and naming nothing of its own.
+  final bool isTooltip;
+
+  /// The scope above [context] that names a trigger, else null.
+  static TriggerSemanticsScope? maybeOf(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<TriggerSemanticsScope>();
+    return scope?.label == null ? null : scope;
+  }
+
+  @override
+  bool updateShouldNotify(TriggerSemanticsScope oldWidget) =>
+      label != oldWidget.label ||
+      description != oldWidget.description ||
+      isExpanded != oldWidget.isExpanded ||
+      onTap != oldWidget.onTap ||
+      isTooltip != oldWidget.isTooltip;
+}
+
+/// Records which `StratumInkWell` below a trigger names its own node, so the
+/// trigger names none of its own.
+@internal
+class TriggerClaim extends ChangeNotifier {
+  Object? _owner;
+
+  /// Whether a control below names the trigger's node.
+  bool get isHeld => _owner != null;
+
+  /// Gives the name to [owner] unless another control holds it; whether
+  /// [owner] holds it afterwards.
+  bool take(Object owner) {
+    if (_owner == null) {
+      _owner = owner;
+      notifyListeners();
+    }
+    return identical(_owner, owner);
+  }
+
+  /// Ends [owner]'s hold; another control's hold stays.
+  void release(Object owner) {
+    if (!identical(_owner, owner)) return;
+    _owner = null;
+    notifyListeners();
+  }
+}
+
+/// Lets a control inside an interactive bubble close it.
+///
+/// The trigger publishes it above a bubble that holds actions; a bubble shown
+/// on its own has none.
+@internal
+class TooltipActionScope extends InheritedWidget {
+  const new({
+    super.key,
+    required this.triggerLabel,
+    required super.child,
+    required VoidCallback onClose,
+  }) : _onClose = onClose;
+
+  final VoidCallback _onClose;
+
+  /// The screen-reader name of the trigger the bubble belongs to.
+  final String triggerLabel;
+
+  /// The scope above [context]; asserts when none holds the bubble.
+  static TooltipActionScope of(BuildContext context) {
+    final scope = maybeOf(context);
+    assert(scope != null, 'No TooltipActionScope above this context.');
+    return scope!;
+  }
+
+  /// The scope above [context], else null.
+  ///
+  /// Registers no dependency, since a press handler reads it.
+  static TooltipActionScope? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<TooltipActionScope>();
+
+  /// Closes the bubble; focus returns to the trigger when it sat in the bubble.
+  void close() => _onClose();
+
+  @override
+  bool updateShouldNotify(TooltipActionScope oldWidget) =>
+      triggerLabel != oldWidget.triggerLabel;
+}
+
+/// Names [config]'s node [label], and describes it by [description] when
+/// given, in place of every label (and, with a description, tooltip) that
+/// merges up from below; a non-null [isExpanded] gives the node an expanded
+/// state.
+///
+/// A config below with nothing to clear merges up as it is, so the nodes that
+/// form under it stay as child nodes; one it clears merges up as a copy, which
+/// leaves behind the nodes below it. [direction] reads [label] where [config]
+/// has none of its own.
+@internal
+void describeTriggerName(
+  SemanticsConfiguration config, {
+  required String label,
+  required String? description,
+  required TextDirection? direction,
+  bool? isExpanded,
+}) {
+  config
+    ..label = label
+    ..textDirection ??= direction
+    ..childConfigurationsDelegate = (children) {
+      final result = ChildSemanticsConfigurationsResultBuilder();
+      for (final child in children) {
+        final clearsTooltip = description != null && child.tooltip.isNotEmpty;
+        if (child.label.isEmpty && !clearsTooltip) {
+          result.markAsMergeUp(child);
+          continue;
+        }
+        final copy = child.copy()..label = '';
+        if (clearsTooltip) copy.tooltip = '';
+        result.markAsMergeUp(copy);
+      }
+      return result.build();
+    };
+  if (description != null) config.tooltip = description;
+  if (isExpanded != null) config.isExpanded = isExpanded;
+}
+
+/// Gives the trigger below one merged node that reads [label] and
+/// [description], unless [claim] says a control below names its own node.
+@internal
+class TriggerSemantics extends SingleChildRenderObjectWidget {
+  const new({
+    super.key,
+    required this.isActive,
+    required this.label,
+    required this.description,
+    required this.isExpanded,
+    required this.claim,
+    super.child,
+    this.onTap,
+  });
+
+  final bool isActive;
+  final String label;
+  final String? description;
+  final bool? isExpanded;
+
+  /// What a screen reader's tap on the merged node runs; null gives it no
+  /// tap action.
+  final VoidCallback? onTap;
+  final TriggerClaim claim;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderTriggerSemantics(
+        isActive: isActive,
+        label: label,
+        description: description,
+        isExpanded: isExpanded,
+        onTap: onTap,
+        claim: claim,
+        textDirection: Directionality.of(context),
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderTriggerSemantics renderObject,
+  ) {
+    renderObject
+      ..isActive = isActive
+      ..label = label
+      ..description = description
+      ..isExpanded = isExpanded
+      ..onTap = onTap
+      ..claim = claim
+      ..textDirection = Directionality.of(context);
+  }
+}
+
+/// The render object of [TriggerSemantics].
+@internal
+class RenderTriggerSemantics extends RenderProxyBox {
+  new({
+    required bool isActive,
+    required String label,
+    required String? description,
+    required bool? isExpanded,
+    required VoidCallback? onTap,
+    required TriggerClaim claim,
+    required TextDirection textDirection,
+  }) : _isActive = isActive,
+       _label = label,
+       _description = description,
+       _isExpanded = isExpanded,
+       _onTap = onTap,
+       _claim = claim,
+       _textDirection = textDirection;
+
+  bool _isActive;
+  String _label;
+  String? _description;
+  bool? _isExpanded;
+  VoidCallback? _onTap;
+  TriggerClaim _claim;
+  TextDirection _textDirection;
+
+  set isActive(bool value) {
+    if (_isActive == value) return;
+    _isActive = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set label(String value) {
+    if (_label == value) return;
+    _label = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set description(String? value) {
+    if (_description == value) return;
+    _description = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set isExpanded(bool? value) {
+    if (_isExpanded == value) return;
+    _isExpanded = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set onTap(VoidCallback? value) {
+    if (_onTap == value) return;
+    _onTap = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set claim(TriggerClaim value) {
+    if (_claim == value) return;
+    if (attached) _claim.removeListener(markNeedsSemanticsUpdate);
+    _claim = value;
+    if (attached) _claim.addListener(markNeedsSemanticsUpdate);
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _claim.addListener(markNeedsSemanticsUpdate);
+  }
+
+  @override
+  void detach() {
+    _claim.removeListener(markNeedsSemanticsUpdate);
+    super.detach();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    if (!_isActive || _claim.isHeld) return;
+    config
+      ..isSemanticBoundary = true
+      ..isMergingSemanticsOfDescendants = true;
+    describeTriggerName(
+      config,
+      label: _label,
+      description: _description,
+      direction: _textDirection,
+      isExpanded: _isExpanded,
+    );
+    if (_onTap != null) config.onTap = _onTap;
+  }
+}
+
+/// The Tab stops below [root] in reading order.
+///
+/// A stop is a focusable node with no focusable node below it, so a scroll
+/// box around the controls is never one.
+@internal
+List<FocusNode> focusStopsInReadingOrder(
+  FocusNode root,
+  TextDirection direction,
+) {
+  final stops = [
+    for (final node in root.traversalDescendants)
+      if (node.traversalDescendants.isEmpty) node,
+  ];
+  int byReadingOrder(FocusNode a, FocusNode b) {
+    final rowGap = a.rect.top - b.rect.top;
+    if (rowGap.abs() > 1) return rowGap.sign.toInt();
+    return direction == TextDirection.rtl
+        ? b.rect.right.compareTo(a.rect.right)
+        : a.rect.left.compareTo(b.rect.left);
+  }
+
+  return stops..sort(byReadingOrder);
+}
+
+/// Opens a tooltip beside [child] on a pointer rest, keyboard focus, or a
+/// touch, and closes it when they end.
+///
+/// A trigger that ignores pointers still opens it on hover and on touch,
+/// since the gestures are read beside the child's own, never through it.
+///
+/// Inside another tooltip trigger that shows a tooltip it yields: it opens
+/// nothing and names nothing, so the enclosing trigger's tooltip and
+/// description stand, as the Developer placed it on purpose.
+@internal
+class TooltipTrigger extends StatefulWidget {
+  const new({
+    super.key,
+    required this.child,
+    required this.overlayBuilder,
+    required this.side,
+    this.gap = 0,
+    required this.triggerLabel,
+    this.description,
+    this.isEnabled = true,
+    required this.controller,
+    required this.touchTrigger,
+    required this.interactive,
+  });
+
+  /// The control the tooltip points at.
+  final Widget child;
+
+  /// Builds the bubble for the side and pointer offset it gets.
+  final OverlayChildBuilder overlayBuilder;
+
+  /// The preferred side of [child].
+  final StratumOverlaySide side;
+
+  /// The distance between [child] and the bubble.
+  final double gap;
+
+  /// The trigger's screen-reader name.
+  final String triggerLabel;
+
+  /// The tooltip text the trigger reads as its description; null or equal to
+  /// [triggerLabel] adds none.
+  final String? description;
+
+  /// Whether the tooltip opens and names the trigger; false keeps the child
+  /// where it is and does nothing else, so its State and focus survive a
+  /// tooltip that comes and goes.
+  final bool isEnabled;
+
+  /// Opens and closes the tooltip.
+  final StratumOverlayController controller;
+
+  /// The touch gesture that opens the tooltip.
+  final StratumTouchTrigger touchTrigger;
+
+  /// Whether the bubble holds actions.
+  ///
+  /// The tooltip then stays open while the pointer or focus is on the trigger
+  /// or the bubble. A touch opens it with no timeout, and an outside tap, an
+  /// action (through [TooltipActionScope]), Escape, or back closes it.
+  ///
+  /// Tab moves from the trigger through the bubble's focusable controls in
+  /// reading order; Tab past the last one closes the tooltip and moves on to
+  /// the element after the trigger. The trigger reads as expanded while the
+  /// bubble is open, and the bubble stays in the screen reader's reach.
+  final bool interactive;
+
+  @override
+  State<TooltipTrigger> createState() => _TooltipTriggerState();
+}
+
+class _TooltipTriggerState extends State<TooltipTrigger> {
+  final OverlayRegistry _registry = OverlayRegistry.instance;
+  Timer? _openTimer;
+  Timer? _closeTimer;
+  Timer? _holdTimer;
+  Timer? _pressTimer;
+  Timer? _skipTimer;
+  final TriggerClaim _claim = TriggerClaim();
+  final FocusNode _bubbleNode = FocusNode(
+    debugLabel: 'TooltipTrigger bubble',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  final FocusNode _triggerNode = FocusNode(
+    debugLabel: 'TooltipTrigger',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  final Object _tapGroup = Object();
+  FocusNode? _returnFocus;
+  bool _wasOpen = false;
+  bool _isPointerOnTrigger = false;
+  bool _isPointerOnBubble = false;
+  bool _isOpenByFocus = false;
+  int? _pressPointer;
+  Offset _pressOrigin = Offset.zero;
+  bool _isPressTap = false;
+  bool _isPressOpen = false;
+  bool _isPointerPressed = false;
+
+  /// Whether a tooltip trigger above shows its tooltip, so this one yields.
+  bool _isYielding = false;
+
+  /// Back closes an open interactive tooltip before it pops the route, and
+  /// focus that sat in the bubble returns to the trigger.
+  late final OverlayBackGuard _backGuard = OverlayBackGuard(
+    controller: widget.controller,
+    onBack: _closeFromAction,
+  );
+
+  void _updateCanPop() {
+    _backGuard.isBlocking = _isInteractiveOpen;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _wasOpen = widget.controller.isOpen;
+    widget.controller.addListener(_onControllerChanged);
+    _updateCanPop();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _backGuard.attach(context);
+    _isYielding = TriggerSemanticsScope.maybeOf(context)?.isTooltip ?? false;
+    _closeWhenInactive();
+  }
+
+  @override
+  void didUpdateWidget(TooltipTrigger oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _closeWhenInactive();
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      _backGuard.controller = widget.controller;
+      widget.controller.addListener(_onControllerChanged);
+      _wasOpen = widget.controller.isOpen;
+    }
+    _updateCanPop();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    _openTimer?.cancel();
+    _closeTimer?.cancel();
+    _holdTimer?.cancel();
+    _pressTimer?.cancel();
+    _endSkipWindow();
+    _claim.dispose();
+    _bubbleNode.dispose();
+    _triggerNode.dispose();
+    _backGuard.dispose();
+    super.dispose();
+  }
+
+  /// Whether the tooltip opens and names the trigger.
+  bool get _isActive => widget.isEnabled && !_isYielding;
+
+  /// Closes an open tooltip that may no longer open, once the build that
+  /// may be running ends.
+  void _closeWhenInactive() {
+    if (_isActive || !widget.controller.isOpen) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isActive) widget.controller.close();
+    });
+  }
+
+  void _onControllerChanged() {
+    _updateCanPop();
+    if (!_isActive && widget.controller.isOpen) {
+      widget.controller.close();
+      return;
+    }
+    final isOpen = widget.controller.isOpen;
+    if (isOpen == _wasOpen) return;
+    _wasOpen = isOpen;
+    _cancelOpen();
+    if (isOpen) {
+      _returnFocus = null;
+      return;
+    }
+    _closeTimer?.cancel();
+    _closeTimer = null;
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _isPointerOnBubble = false;
+    _isOpenByFocus = false;
+    _startSkipWindow();
+  }
+
+  void _startSkipWindow() {
+    if (_skipTimer == null) _registry.holdSkipWindow();
+    _skipTimer?.cancel();
+    _skipTimer = Timer(tooltipSkipWindow, _endSkipWindow);
+  }
+
+  void _endSkipWindow() {
+    if (_skipTimer == null) return;
+    _skipTimer!.cancel();
+    _skipTimer = null;
+    _registry.releaseSkipWindow();
+  }
+
+  void _cancelOpen() {
+    _openTimer?.cancel();
+    _openTimer = null;
+  }
+
+  void _open() {
+    _cancelOpen();
+    if (!_isActive) return;
+    widget.controller.open();
+  }
+
+  void _closeSoon() {
+    if (!widget.controller.isOpen ||
+        _isOpenByFocus ||
+        _isPointerOnTrigger ||
+        _isPointerOnBubble) {
+      return;
+    }
+    _closeTimer ??= Timer(tooltipLeaveDelay, () {
+      _closeTimer = null;
+      if (!_isOpenByFocus && !_isPointerOnTrigger && !_isPointerOnBubble) {
+        widget.controller.close();
+      }
+    });
+  }
+
+  void _holdThenClose() {
+    _holdTimer?.cancel();
+    if (widget.interactive) return;
+    _holdTimer = Timer(tooltipTouchHold, () {
+      _holdTimer = null;
+      widget.controller.close();
+    });
+  }
+
+  void _onTriggerEnter(PointerEnterEvent event) {
+    _isPointerOnTrigger = true;
+    _closeTimer?.cancel();
+    _closeTimer = null;
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    if (widget.controller.isOpen) return;
+    _cancelOpen();
+    if (_registry.isSkipWindowOpen) {
+      _open();
+    } else {
+      _openTimer = Timer(tooltipHoverDelay, _open);
+    }
+  }
+
+  void _onTriggerExit(PointerExitEvent event) {
+    _isPointerOnTrigger = false;
+    _cancelOpen();
+    _closeSoon();
+  }
+
+  void _onBubbleEnter(PointerEnterEvent event) {
+    _isPointerOnBubble = true;
+    _closeTimer?.cancel();
+    _closeTimer = null;
+    _holdTimer?.cancel();
+    _holdTimer = null;
+  }
+
+  void _onBubbleExit(PointerExitEvent event) {
+    _isPointerOnBubble = false;
+    _closeSoon();
+  }
+
+  void _onFocusChange(bool hasFocus) {
+    if (hasFocus) {
+      final isKeyboardFocus =
+          FocusManager.instance.highlightMode ==
+              FocusHighlightMode.traditional &&
+          !_isPointerPressed;
+      if (isKeyboardFocus) {
+        _open();
+        _isOpenByFocus = true;
+      }
+    } else {
+      _isOpenByFocus = false;
+      if (!_isPointerOnTrigger && !_isPointerOnBubble) {
+        _cancelOpen();
+        widget.controller.close();
+      }
+    }
+  }
+
+  void _releasePointerAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _isPointerPressed = false,
+    );
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    _isPointerPressed = true;
+    // A press acts on the control, so a hover still waiting opens nothing.
+    if (event.buttons == kPrimaryButton) _cancelOpen();
+    if (!isTouchLikePointer(event.kind)) return;
+    _resetPress();
+    _pressPointer = event.pointer;
+    _pressOrigin = event.position;
+    _isPressTap = true;
+    if (widget.touchTrigger == StratumTouchTrigger.longPress) {
+      _pressTimer = Timer(kLongPressTimeout, () {
+        _pressTimer = null;
+        _isPressOpen = true;
+        _open();
+      });
+    }
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    if (event.pointer != _pressPointer) return;
+    if ((event.position - _pressOrigin).distance > kTouchSlop) {
+      _isPressTap = false;
+      _pressTimer?.cancel();
+      _pressTimer = null;
+    }
+  }
+
+  void _onPointerUp(PointerUpEvent event) {
+    _releasePointerAfterFrame();
+    if (event.pointer != _pressPointer) return;
+    final isTapOpen =
+        _isPressTap && widget.touchTrigger == StratumTouchTrigger.tap;
+    if (isTapOpen) _open();
+    if (isTapOpen || _isPressOpen) _holdThenClose();
+    _resetPress();
+  }
+
+  void _onPointerCancel(PointerCancelEvent event) {
+    _releasePointerAfterFrame();
+    if (event.pointer != _pressPointer) return;
+    if (_isPressOpen) _holdThenClose();
+    _resetPress();
+  }
+
+  void _resetPress() {
+    _pressTimer?.cancel();
+    _pressTimer = null;
+    _pressPointer = null;
+    _isPressTap = false;
+    _isPressOpen = false;
+  }
+
+  bool get _isInteractiveOpen => widget.interactive && widget.controller.isOpen;
+
+  /// The Tab stops of the open bubble in reading order.
+  ///
+  /// A stop is a focusable node with no focusable node below it, so a scroll
+  /// box around the actions is never one.
+  List<FocusNode> _bubbleStops() =>
+      focusStopsInReadingOrder(_bubbleNode, Directionality.of(context));
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!_isInteractiveOpen ||
+        event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.tab) {
+      return KeyEventResult.ignored;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    final primary = FocusManager.instance.primaryFocus;
+    final stops = _bubbleStops();
+    if (primary == null ||
+        stops.isEmpty ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    final isBackward = keyboard.isShiftPressed;
+    if (!primary.ancestors.contains(_bubbleNode)) {
+      if (isBackward) {
+        _leave(primary, isForward: false);
+      } else {
+        _returnFocus = primary;
+        _focusStop(stops.first);
+      }
+      return KeyEventResult.handled;
+    }
+    final index = stops.indexOf(primary);
+    if (isBackward) {
+      if (index > 0) {
+        _focusStop(stops[index - 1]);
+      } else {
+        _focusTarget?.requestFocus();
+      }
+    } else if (index < stops.length - 1) {
+      _focusStop(stops[index + 1]);
+    } else {
+      final trigger = _focusTarget;
+      trigger?.requestFocus();
+      _leave(trigger, isForward: true);
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// The node focus returns to: the one Tab left, else the trigger's first
+  /// focusable node, for focus that reached the bubble without Tab.
+  FocusNode? get _focusTarget {
+    final left = _returnFocus;
+    if (left != null && left.context != null) return left;
+    return firstFocusableOutside(_triggerNode, _bubbleNode);
+  }
+
+  /// Moves focus onto [stop] and reveals it inside a scrolling bubble.
+  void _focusStop(FocusNode stop) {
+    stop.requestFocus();
+    revealInViewports(stop);
+  }
+
+  /// Closes the bubble and moves focus on from the trigger's [node], to the
+  /// element after it or, when not [isForward], the one before it.
+  ///
+  /// The move waits a frame, so the closed bubble's stops no longer count.
+  void _leave(FocusNode? node, {required bool isForward}) {
+    widget.controller.close();
+    if (node != null) moveFocusAfterFrame(node, isForward: isForward);
+  }
+
+  /// Puts focus back on the trigger when it sits in the bubble about to go.
+  void _restoreFocus() {
+    final trigger = _focusTarget;
+    final primary = FocusManager.instance.primaryFocus;
+    if (trigger == null ||
+        primary == null ||
+        !primary.ancestors.contains(_bubbleNode)) {
+      return;
+    }
+    trigger.requestFocus();
+  }
+
+  void _closeFromAction() {
+    _restoreFocus();
+    widget.controller.close();
+  }
+
+  void _onTapOutside(PointerDownEvent event) => widget.controller.close();
+
+  Widget _buildBubble(
+    BuildContext context,
+    StratumOverlaySide side,
+    double arrowOffset,
+  ) {
+    var bubble = widget.overlayBuilder(context, side, arrowOffset);
+    if (widget.interactive) {
+      bubble = TapRegion(
+        groupId: _tapGroup,
+        behavior: HitTestBehavior.translucent,
+        onTapOutside: _onTapOutside,
+        child: TooltipActionScope(
+          onClose: _closeFromAction,
+          triggerLabel: widget.triggerLabel,
+          child: Focus(
+            focusNode: _bubbleNode,
+            child: ListenableBuilder(
+              listenable: widget.controller,
+              child: bubble,
+              builder: (context, child) => ExcludeFocus(
+                excluding: !widget.controller.isOpen,
+                child: child!,
+              ),
+            ),
+          ),
+        ),
+      );
+      // Opened from a popover's content, the bubble counts as inside every
+      // popover above it, so a tap on it leaves them open.
+      bubble = PopoverTapGroup.join(context, bubble);
+    } else {
+      bubble = ExcludeSemantics(child: bubble);
+    }
+    return MouseRegion(
+      opaque: false,
+      onEnter: _onBubbleEnter,
+      onExit: _onBubbleExit,
+      child: TriggerSemanticsScope.none(child: bubble),
+    );
+  }
+
+  Widget _buildTrigger(BuildContext context, Widget? child) {
+    final outer = TriggerSemanticsScope.maybeOf(context);
+    if (outer != null && outer.isTooltip) {
+      return TriggerSemanticsScope.passOn(
+        outer,
+        child: TriggerSemantics(
+          isActive: false,
+          label: widget.triggerLabel,
+          description: null,
+          isExpanded: null,
+          claim: _claim,
+          child: child,
+        ),
+      );
+    }
+    final description = widget.description;
+    final shown = description == widget.triggerLabel ? null : description;
+    // A trigger above, such as a popover's, shares the one node: the control
+    // below names it once, runs a screen reader's tap for both, and keeps the
+    // expanded state of the trigger above.
+    final isExpanded =
+        outer?.isExpanded ??
+        (widget.interactive ? widget.controller.isOpen : null);
+    final onTap = outer?.onTap;
+    final claim = outer?.claim ?? _claim;
+    return TriggerSemanticsScope(
+      label: widget.isEnabled ? widget.triggerLabel : null,
+      description: shown,
+      isExpanded: isExpanded,
+      onTap: onTap,
+      claim: claim,
+      isTooltip: true,
+      child: TriggerSemantics(
+        isActive: widget.isEnabled,
+        label: widget.triggerLabel,
+        description: shown,
+        isExpanded: isExpanded,
+        onTap: onTap,
+        claim: claim,
+        child: child,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      focusNode: _triggerNode,
+      onFocusChange: _onFocusChange,
+      onKeyEvent: _onKey,
+      child: AnchoredOverlay(
+        controller: widget.controller,
+        side: widget.side,
+        gap: widget.gap,
+        overlayBuilder: _buildBubble,
+        onEscape: _restoreFocus,
+        child: _TriggerPointerRegion(
+          onEnter: _onTriggerEnter,
+          onExit: _onTriggerExit,
+          onPointerDown: _onPointerDown,
+          onPointerMove: _onPointerMove,
+          onPointerUp: _onPointerUp,
+          onPointerCancel: _onPointerCancel,
+          child: TapRegion(
+            groupId: _tapGroup,
+            enabled: widget.interactive,
+            onTapOutside: _onTapOutside,
+            child: ListenableBuilder(
+              listenable: widget.controller,
+              builder: _buildTrigger,
+              child: widget.child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The trigger's one pointer region: it reads the hover and the presses
+/// that open the tooltip, and a disabled control's pointer block still lets
+/// the pointer reach it, so a disabled control shows its tooltip on a rest
+/// or a long press alike.
+class _TriggerPointerRegion extends MouseRegion {
+  const new({
+    required PointerEnterEventListener super.onEnter,
+    required PointerExitEventListener super.onExit,
+    required this.onPointerDown,
+    required this.onPointerMove,
+    required this.onPointerUp,
+    required this.onPointerCancel,
+    super.child,
+  }) : super(opaque: false);
+
+  final PointerDownEventListener onPointerDown;
+  final PointerMoveEventListener onPointerMove;
+  final PointerUpEventListener onPointerUp;
+  final PointerCancelEventListener onPointerCancel;
+
+  @override
+  RenderMouseRegion createRenderObject(BuildContext context) =>
+      _RenderTriggerPointerRegion(
+        onEnter: onEnter,
+        onExit: onExit,
+        onPointerDown: onPointerDown,
+        onPointerMove: onPointerMove,
+        onPointerUp: onPointerUp,
+        onPointerCancel: onPointerCancel,
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderTriggerPointerRegion renderObject,
+  ) {
+    super.updateRenderObject(context, renderObject);
+    renderObject
+      ..onPointerDown = onPointerDown
+      ..onPointerMove = onPointerMove
+      ..onPointerUp = onPointerUp
+      ..onPointerCancel = onPointerCancel;
+  }
+}
+
+/// The render object of [_TriggerPointerRegion]; it is hit wherever its child
+/// is, without stopping the hit test of what lies below.
+class _RenderTriggerPointerRegion extends RenderMouseRegion
+    implements PassesDisabledBlock {
+  new({
+    super.onEnter,
+    super.onExit,
+    required this.onPointerDown,
+    required this.onPointerMove,
+    required this.onPointerUp,
+    required this.onPointerCancel,
+  }) : super(opaque: false);
+
+  PointerDownEventListener onPointerDown;
+  PointerMoveEventListener onPointerMove;
+  PointerUpEventListener onPointerUp;
+  PointerCancelEventListener onPointerCancel;
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    super.handleEvent(event, entry);
+    switch (event) {
+      case PointerDownEvent():
+        onPointerDown(event);
+      case PointerMoveEvent():
+        onPointerMove(event);
+      case PointerUpEvent():
+        onPointerUp(event);
+      case PointerCancelEvent():
+        onPointerCancel(event);
+      default:
+        break;
+    }
+  }
+}

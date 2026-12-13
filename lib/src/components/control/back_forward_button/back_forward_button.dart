@@ -52,13 +52,20 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Grows each part's target to the platform minimum away from the other
 ///   part, so a tap in a drawn box always runs that part
 /// - Keeps its drawn size at any text scale, since it holds no text
-/// - Binds no key but Enter and Space; the view it steps through owns Escape
+/// - Shows each part's name as its own tooltip on a pointer rest, keyboard
+///   focus, or a long press, even while that part is disabled; one tooltip
+///   shows at a time. [previousTooltip] and [nextTooltip] replace the text of
+///   their part, and an empty one turns only that part's tooltip off
+/// - Binds no key but Enter and Space; the view it steps through owns Escape,
+///   and while a tooltip shows the first Escape closes only the tooltip
 /// - Honors reduced motion by jumping the hover and press change
 class StratumBackForwardButton extends StratumStatefulWidget {
   const new({
     super.key,
     required this.previousSemanticLabel,
     required this.nextSemanticLabel,
+    this.previousTooltip,
+    this.nextTooltip,
     this.style = StratumButtonStyle.ghost,
     double? customSize,
     super.state,
@@ -96,6 +103,16 @@ class StratumBackForwardButton extends StratumStatefulWidget {
   /// Where the next part goes, read by a screen reader as its name. Must not
   /// be empty: a debug build asserts.
   final String nextSemanticLabel;
+
+  /// The text the previous part's tooltip shows in place of
+  /// [previousSemanticLabel], read after the name; null shows the name, and an
+  /// empty text turns that part's tooltip off.
+  final String? previousTooltip;
+
+  /// The text the next part's tooltip shows in place of [nextSemanticLabel],
+  /// read after the name; null shows the name, and an empty text turns that
+  /// part's tooltip off.
+  final String? nextTooltip;
 
   /// Runs on a tap, Enter, or Space on the previous part; null blocks that
   /// part, as at the first item.
@@ -177,6 +194,7 @@ class _StratumBackForwardButtonState extends State<StratumBackForwardButton> {
     final radius = Radius.circular(tokens.radius.md);
     Widget part({
       required String label,
+      required String? tooltip,
       required IconData icon,
       required VoidCallback? onPressed,
       required FocusNode focusNode,
@@ -188,6 +206,7 @@ class _StratumBackForwardButtonState extends State<StratumBackForwardButton> {
         metricsOf: StratumIconButtonMetrics.of,
         metrics: widget.metrics,
         semanticLabel: label,
+        tooltip: tooltip,
         look: look,
         restForeground: glyph.rest,
         activeForeground: glyph.active,
@@ -207,6 +226,7 @@ class _StratumBackForwardButtonState extends State<StratumBackForwardButton> {
       button: TargetSplitLayout(
         main: part(
           label: widget.previousSemanticLabel,
+          tooltip: widget.previousTooltip,
           icon: PhosphorIconsRegular.caretLeft,
           onPressed: widget.onPreviousPressed,
           focusNode: _previousFocus,
@@ -214,6 +234,7 @@ class _StratumBackForwardButtonState extends State<StratumBackForwardButton> {
         ),
         menu: part(
           label: widget.nextSemanticLabel,
+          tooltip: widget.nextTooltip,
           icon: PhosphorIconsRegular.caretRight,
           onPressed: widget.onNextPressed,
           focusNode: _nextFocus,

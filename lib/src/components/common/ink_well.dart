@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -122,17 +123,23 @@ int? tapSurfaceHeadingLevel({
 /// `headingLevel` when [withoutHeading] is set (on web, so the button node
 /// under the heading node renders as a button). With [underSurface] it merges
 /// into the surface node above it, identifier included; without, it stays a
-/// boundary where it carries an identifier. Not exported: `common/common.dart`
+/// boundary where it carries an identifier. With [dropsLabel] it carries no
+/// label, and with [dropsTooltip] no tooltip, for a tooltip trigger's name and
+/// description that stand in for them. Not exported: `common/common.dart`
 /// hides it.
 Widget tapSurfaceCallerSemantics({
   required SemanticsProperties properties,
   required bool withoutHeading,
   required bool underSurface,
+  bool dropsLabel = false,
+  bool dropsTooltip = false,
   required Widget child,
 }) => _CallerSemantics(
   properties: properties,
   withoutHeading: withoutHeading,
   underSurface: underSurface,
+  dropsLabel: dropsLabel,
+  dropsTooltip: dropsTooltip,
   child: child,
 );
 
@@ -334,6 +341,15 @@ class StratumInkWell extends StatefulWidget {
 
 class _StratumInkWellState extends State<StratumInkWell>
     with AutomaticKeepAliveClientMixin<StratumInkWell> {
+  /// The tooltip trigger above that names this surface's node, if any.
+  TriggerSemanticsScope? _trigger;
+
+  /// The claim this surface holds, or waits on, at that trigger.
+  TriggerClaim? _heldClaim;
+
+  /// The trigger scope this surface asked to be named by.
+  TriggerSemanticsScope? _askedScope;
+
   /// The keys that open a context menu.
   static const _contextMenuKeys = [
     SingleActivator(LogicalKeyboardKey.contextMenu),
@@ -484,6 +500,52 @@ class _StratumInkWellState extends State<StratumInkWell>
     super.didChangeDependencies();
     if (_trackedDisabled == null) _attachAtMount();
     _trackDisabled();
+    _trackTrigger();
+  }
+
+  /// Follows the tooltip trigger above, which names one surface below it:
+  /// the first to ask, in tree order, takes the name and the trigger names no
+  /// node of its own; a sibling surface keeps its own label, and a surface
+  /// that excludes its semantics asks for nothing.
+  void _trackTrigger() {
+    final scope = TriggerSemanticsScope.maybeOf(context);
+    final claim = widget.excludeFromSemantics ? null : scope?.claim;
+    if (claim != _heldClaim) {
+      _leaveClaim();
+      _heldClaim = claim;
+      claim?.addListener(_handleClaimChange);
+    }
+    _askedScope = scope;
+    _trigger = claim != null && claim.take(this) ? scope : null;
+  }
+
+  /// Hands the claim back and stops waiting on it.
+  void _leaveClaim() {
+    _heldClaim
+      ?..removeListener(_handleClaimChange)
+      ..release(this);
+    _heldClaim = null;
+  }
+
+  /// Asks again once the holder has left, after the frame, since the
+  /// holder's release runs while its siblings may already have built.
+  void _handleClaimChange() {
+    final claim = _heldClaim;
+    if (_trigger != null || claim == null || claim.isHeld) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _trigger != null || _heldClaim != claim) return;
+      if (!claim.take(this)) return;
+      setState(() => _trigger = _askedScope);
+    });
+  }
+
+  @override
+  void deactivate() {
+    // Before the semantics flush, so the trigger names a child that took this
+    // surface's place in the same frame; the next activation asks again.
+    _leaveClaim();
+    _trigger = null;
+    super.deactivate();
   }
 
   /// Seeds `disabled` by InkWell's own rule, which it writes at its mount
@@ -517,6 +579,9 @@ class _StratumInkWellState extends State<StratumInkWell>
       _cancelKeyPress();
     }
     _trackDisabled();
+    if (oldWidget.excludeFromSemantics != widget.excludeFromSemantics) {
+      _trackTrigger();
+    }
   }
 
   @override
@@ -836,6 +901,13 @@ class _StratumInkWellState extends State<StratumInkWell>
     }
   }
 
+  /// Runs a semantic tap: the primary action, then the one the trigger above
+  /// asks for when this surface holds its name.
+  void _activateBySemantics() {
+    _activate();
+    _trigger?.onTap?.call();
+  }
+
   /// Gives the tap's feedback, then runs the primary action.
   void _activate() {
     final action = _primaryAction;
@@ -1025,14 +1097,17 @@ class _StratumInkWellState extends State<StratumInkWell>
             onTap:
                 widget.excludeFromSemantics || disabled || widget.onTap == null
                 ? null
-                : _activate,
+                : _activateBySemantics,
             onLongPress:
                 widget.excludeFromSemantics ||
                     disabled ||
                     widget.onLongPress == null
                 ? null
                 : _longPressBySemantics,
-            child: Actions(actions: _inertActivation, child: widget.child),
+            child: Actions(
+              actions: _inertActivation,
+              child: TriggerSemanticsScope.none(child: widget.child),
+            ),
           ),
         ),
       ),
@@ -1122,6 +1197,12 @@ class _StratumInkWellState extends State<StratumInkWell>
     final callerActions = properties?.customSemanticsActions;
     final surfaceOwnsActions =
         !widget.excludeFromSemantics && callerActions != null;
+    // The surface node carries the trigger's name, in place of the labels
+    // that merge up into it; a descendant that forms its own node keeps its
+    // label. A surface that excludes its semantics takes no name, so the
+    // trigger names it. The caller's own label yields at its source, so the
+    // descendant nodes under it stay in the tree.
+    final trigger = _trigger;
     if (properties != null) {
       result = tapSurfaceCallerSemantics(
         properties: surfaceOwnsActions
@@ -1129,6 +1210,8 @@ class _StratumInkWellState extends State<StratumInkWell>
             : properties,
         withoutHeading: headingLevel != null,
         underSurface: !widget.excludeFromSemantics,
+        dropsLabel: trigger != null,
+        dropsTooltip: trigger?.description != null,
         child: result,
       );
     }
@@ -1148,7 +1231,7 @@ class _StratumInkWellState extends State<StratumInkWell>
                 properties?.onTap == null &&
                 hasActivation &&
                 !disabled
-            ? _activate
+            ? _activateBySemantics
             : null,
         customActions: callerActions == null && (secondary == null || disabled)
             ? null
@@ -1162,6 +1245,9 @@ class _StratumInkWellState extends State<StratumInkWell>
         // merges) ever sets the enabled tristate; a pass node above it
         // flags `hidden` only then, else `join`.
         setsEnabledTristate: hasActivation || properties?.enabled != null,
+        triggerLabel: trigger?.label,
+        triggerDescription: trigger?.description,
+        triggerIsExpanded: trigger?.isExpanded,
         child: result,
       );
     }
@@ -1373,8 +1459,9 @@ SemanticsProperties _withoutCustomActions(SemanticsProperties p) =>
     );
 
 /// A [Semantics.fromProperties] for a caller's node that can drop `header`
-/// and `headingLevel` ([withoutHeading]) and merge into the surface node
-/// above it ([underSurface]).
+/// and `headingLevel` ([withoutHeading]), its label ([dropsLabel]) and
+/// tooltip ([dropsTooltip]), and merge into the surface node above it
+/// ([underSurface]).
 ///
 /// [SemanticsProperties] has no `copyWith`, so the render object adjusts the
 /// configuration after the inherited one copies the fields in; any field a
@@ -1384,6 +1471,8 @@ class _CallerSemantics extends Semantics {
     required super.properties,
     required this.withoutHeading,
     required this.underSurface,
+    required this.dropsLabel,
+    required this.dropsTooltip,
     super.child,
   }) : super.fromProperties();
 
@@ -1394,11 +1483,20 @@ class _CallerSemantics extends Semantics {
   /// included, instead of splitting off as its own.
   final bool underSurface;
 
+  /// Whether the node carries no label, since a tooltip trigger names it.
+  final bool dropsLabel;
+
+  /// Whether the node carries no tooltip, since a tooltip trigger describes
+  /// it.
+  final bool dropsTooltip;
+
   @override
   RenderSemanticsAnnotations createRenderObject(BuildContext context) {
     final renderObject = _RenderCallerSemantics(
       withoutHeading: withoutHeading,
       underSurface: underSurface,
+      dropsLabel: dropsLabel,
+      dropsTooltip: dropsTooltip,
       container: container,
       explicitChildNodes: explicitChildNodes,
       excludeSemantics: excludeSemantics,
@@ -1420,7 +1518,9 @@ class _CallerSemantics extends Semantics {
     super.updateRenderObject(context, renderObject);
     (renderObject as _RenderCallerSemantics)
       ..withoutHeading = withoutHeading
-      ..underSurface = underSurface;
+      ..underSurface = underSurface
+      ..dropsLabel = dropsLabel
+      ..dropsTooltip = dropsTooltip;
   }
 }
 
@@ -1431,6 +1531,8 @@ class _RenderCallerSemantics extends RenderSemanticsAnnotations {
   new({
     required bool withoutHeading,
     required bool underSurface,
+    required bool dropsLabel,
+    required bool dropsTooltip,
     required super.properties,
     super.container,
     super.explicitChildNodes,
@@ -1438,10 +1540,14 @@ class _RenderCallerSemantics extends RenderSemanticsAnnotations {
     super.blockUserActions,
     super.localeForSubtree,
   }) : _withoutHeading = withoutHeading,
-       _underSurface = underSurface;
+       _underSurface = underSurface,
+       _dropsLabel = dropsLabel,
+       _dropsTooltip = dropsTooltip;
 
   bool _withoutHeading;
   bool _underSurface;
+  bool _dropsLabel;
+  bool _dropsTooltip;
 
   set withoutHeading(bool value) {
     if (_withoutHeading == value) return;
@@ -1452,6 +1558,18 @@ class _RenderCallerSemantics extends RenderSemanticsAnnotations {
   set underSurface(bool value) {
     if (_underSurface == value) return;
     _underSurface = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set dropsLabel(bool value) {
+    if (_dropsLabel == value) return;
+    _dropsLabel = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set dropsTooltip(bool value) {
+    if (_dropsTooltip == value) return;
+    _dropsTooltip = value;
     markNeedsSemanticsUpdate();
   }
 
@@ -1469,6 +1587,10 @@ class _RenderCallerSemantics extends RenderSemanticsAnnotations {
     // container; resetting it to `container` lets the caller's fields,
     // identifier included, merge into the surface's one node.
     if (_underSurface) config.isSemanticBoundary = container;
+    // Cleared here, at the source: a config the trigger's merge must copy to
+    // clear would leave behind the nodes that form below it.
+    if (_dropsLabel && config.label.isNotEmpty) config.label = '';
+    if (_dropsTooltip && config.tooltip.isNotEmpty) config.tooltip = '';
   }
 }
 
@@ -1907,8 +2029,23 @@ class _SurfaceSemantics extends Semantics {
     super.onTap,
     this.customActions,
     required this.setsEnabledTristate,
+    this.triggerLabel,
+    this.triggerDescription,
+    this.triggerIsExpanded,
     super.child,
   });
+
+  /// The name a tooltip trigger gives the node: it replaces every label
+  /// merged from below, the caller's and the descendants'; null leaves them.
+  final String? triggerLabel;
+
+  /// What the tooltip adds to the name: it replaces every tooltip merged from
+  /// below; null leaves them.
+  final String? triggerDescription;
+
+  /// Whether the tooltip's bubble is open, for a tooltip whose bubble holds
+  /// actions; null gives the node no expanded state.
+  final bool? triggerIsExpanded;
 
   /// Every custom action of the surface's node: the caller's own and its
   /// secondary tap. Kept out of [properties], since the item node describes
@@ -1929,6 +2066,9 @@ class _SurfaceSemantics extends Semantics {
       properties: properties,
       localeForSubtree: localeForSubtree,
       setsEnabledTristate: setsEnabledTristate,
+      triggerLabel: triggerLabel,
+      triggerDescription: triggerDescription,
+      triggerIsExpanded: triggerIsExpanded,
     );
     updateRenderObject(context, renderObject);
     return renderObject;
@@ -1943,7 +2083,13 @@ class _SurfaceSemantics extends Semantics {
     (renderObject as _RenderSurfaceSemantics)
       ..inItem = _insideItemRoot(context)
       ..setsEnabledTristate = setsEnabledTristate
-      ..customActions = customActions;
+      ..customActions = customActions
+      ..triggerLabel = triggerLabel
+      ..triggerDescription = triggerDescription
+      ..triggerIsExpanded = triggerIsExpanded
+      ..triggerDirection = triggerLabel == null
+          ? null
+          : Directionality.maybeOf(context);
   }
 }
 
@@ -1956,12 +2102,46 @@ class _RenderSurfaceSemantics extends RenderSemanticsAnnotations
   new({
     required super.properties,
     required this.setsEnabledTristate,
+    required String? triggerLabel,
+    required String? triggerDescription,
+    required bool? triggerIsExpanded,
     super.container,
     super.explicitChildNodes,
     super.excludeSemantics,
     super.blockUserActions,
     super.localeForSubtree,
-  });
+  }) : _triggerLabel = triggerLabel,
+       _triggerDescription = triggerDescription,
+       _triggerIsExpanded = triggerIsExpanded;
+
+  String? _triggerLabel;
+  String? _triggerDescription;
+  bool? _triggerIsExpanded;
+  TextDirection? _triggerDirection;
+
+  set triggerLabel(String? value) {
+    if (_triggerLabel == value) return;
+    _triggerLabel = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set triggerDescription(String? value) {
+    if (_triggerDescription == value) return;
+    _triggerDescription = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set triggerIsExpanded(bool? value) {
+    if (_triggerIsExpanded == value) return;
+    _triggerIsExpanded = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set triggerDirection(TextDirection? value) {
+    if (_triggerDirection == value) return;
+    _triggerDirection = value;
+    markNeedsSemanticsUpdate();
+  }
 
   /// [_SurfaceSemantics.setsEnabledTristate], passed through; `_flag`
   /// reads this to decide a pass node's role.
@@ -2042,6 +2222,21 @@ class _RenderSurfaceSemantics extends RenderSemanticsAnnotations
     if (role == _ItemRootRole.join) config.isSemanticBoundary = false;
     final actions = customActions;
     if (actions != null && !carried) config.customSemanticsActions = actions;
+    _describeTrigger(config);
+  }
+
+  /// Names the node by the trigger's label, and describes it by the tooltip,
+  /// in place of what merges up from below.
+  void _describeTrigger(SemanticsConfiguration config) {
+    final label = _triggerLabel;
+    if (label == null) return;
+    describeTriggerName(
+      config,
+      label: label,
+      description: _triggerDescription,
+      direction: _triggerDirection,
+      isExpanded: _triggerIsExpanded,
+    );
   }
 }
 

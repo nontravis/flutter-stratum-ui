@@ -15,6 +15,8 @@ class BackForwardButtonKnobs {
   const BackForwardButtonKnobs({
     this.previousSemanticLabel = 'Previous month',
     this.nextSemanticLabel = 'Next month',
+    required this.previousTooltip,
+    required this.nextTooltip,
     this.style = StratumButtonStyle.ghost,
     required this.customSize,
     this.state = FullWidgetState.normal,
@@ -26,6 +28,8 @@ class BackForwardButtonKnobs {
 
   final String previousSemanticLabel;
   final String nextSemanticLabel;
+  final Preset<String> previousTooltip;
+  final Preset<String> nextTooltip;
   final StratumButtonStyle style;
   final Preset<double> customSize;
   final FullWidgetState state;

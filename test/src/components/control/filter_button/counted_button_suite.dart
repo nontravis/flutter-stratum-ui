@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -24,6 +25,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../tooltip_test_helpers.dart';
 
 const _label = 'Filters';
 
@@ -72,6 +74,7 @@ class CountedSpec {
     this.disabled = false,
     this.themeMode,
     this.onPressed,
+    this.tooltip,
     this.customStyle,
     this.metrics,
   });
@@ -87,6 +90,7 @@ class CountedSpec {
   final bool disabled;
   final ThemeMode? themeMode;
   final VoidCallback? onPressed;
+  final String? tooltip;
   final StratumIconButtonCustomStyle? customStyle;
   final StratumIconButtonMetrics? metrics;
 }
@@ -283,6 +287,18 @@ Future<TestGesture> _hover(WidgetTester tester) async {
   return gesture;
 }
 
+Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
+
+/// Whether [focus] sits inside the widget [owner] built.
+bool _focusIsInside(FocusNode? focus, Element owner) {
+  var inside = false;
+  focus?.context?.visitAncestorElements((element) {
+    inside = element == owner;
+    return !inside;
+  });
+  return inside;
+}
+
 /// Registers the tests every counted button holds, under the group
 /// `[widgetName]`: [build] makes the button of a [CountedSpec] and [bare] the
 /// button with only its label set.
@@ -308,6 +324,7 @@ void countedButtonSuite({
     ThemeMode? themeMode,
     VoidCallback? onPressed,
     bool pressable = true,
+    String? tooltip,
     StratumIconButtonCustomStyle? customStyle,
     StratumIconButtonMetrics? metrics,
   }) => build(
@@ -323,6 +340,7 @@ void countedButtonSuite({
       disabled: disabled,
       themeMode: themeMode,
       onPressed: pressable ? (onPressed ?? () {}) : null,
+      tooltip: tooltip,
       customStyle: customStyle,
       metrics: metrics,
     ),
@@ -949,6 +967,99 @@ void countedButtonSuite({
       );
       expect(stack.clipBehavior, Clip.none);
     });
+  });
+
+  group('$widgetName tooltip', () {
+    setUp(() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    });
+
+    for (final (count, tooltip) in <(int, String?)>[
+      (3, null),
+      (3, 'Narrow the list'),
+      (3, ''),
+      (0, null),
+      (0, 'Narrow the list'),
+      (0, ''),
+    ]) {
+      final shown = tooltip ?? _label;
+      final what = switch (tooltip) {
+        null => 'its name',
+        '' => 'an empty text',
+        _ => 'a set text',
+      };
+      testWidgets(
+        'screen reader: with count $count, a pointer rest with $what as the '
+        'tooltip reads one button node by its name, then the count, and the '
+        'counter adds no node',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            themedHost(widget(count: count, tooltip: tooltip)),
+          );
+
+          await restOnTooltip(tester, _hover);
+
+          expect(tester.takeException(), isNull);
+          if (tooltip == '') {
+            expect(_tooltipBubble, findsNothing);
+          } else {
+            expect(_tooltipBubble, findsOneWidget);
+            expect(tooltipBubbleText(shown), findsOneWidget);
+            expect(
+              tooltipBubbleText(_label),
+              tooltip == null ? findsOneWidget : findsNothing,
+            );
+            expect(
+              find.descendant(
+                of: _tooltipBubble,
+                matching: find.text('$count'),
+              ),
+              findsNothing,
+            );
+          }
+          expect(_buttonNodes(tester), hasLength(1));
+          final readings = tooltipReadings(_semanticsNodes(tester));
+          expect(readings, hasLength(1));
+          expect(readings.single.label, _label);
+          expect(readings.single.value, count == 0 ? '' : '$count');
+          expect(readings.single.tooltip, tooltip ?? '');
+          handle.dispose();
+        },
+      );
+    }
+
+    testWidgets(
+      'keyboard and focus: the first Escape closes only the tooltip, the '
+      'next reaches the surface, and focus stays on the button',
+      (tester) async {
+        var surfaceEscapes = 0;
+        await tester.pumpWidget(
+          escapeOwningHost(widget(), onEscape: () => surfaceEscapes++),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(_tooltipBubble, findsOneWidget);
+        final focused = FocusManager.instance.primaryFocus;
+        expect(_focusIsInside(focused, tester.element(subject)), isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(_tooltipBubble, findsNothing);
+        expect(surfaceEscapes, 0);
+        expect(FocusManager.instance.primaryFocus, same(focused));
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(surfaceEscapes, 1);
+        expect(FocusManager.instance.primaryFocus, same(focused));
+      },
+    );
   });
 
   group('$widgetName accessibility gate', () {

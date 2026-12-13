@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -15,9 +16,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_button/strat
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -51,6 +54,7 @@ Widget _widget({
   String semanticLabel = _label,
   double? progress,
   VoidCallback? onPressed,
+  String? tooltip,
   StratumIconButtonCustomStyle? customStyle,
   ThemeMode? themeMode,
   StratumIconButtonMetrics? metrics,
@@ -68,6 +72,7 @@ Widget _widget({
   loadingLabel: loadingLabel,
   progress: progress,
   onPressed: onPressed ?? () {},
+  tooltip: tooltip,
   customStyle: customStyle,
   themeMode: themeMode,
   metrics: metrics,
@@ -353,6 +358,49 @@ Future<TestGesture> _hover(WidgetTester tester) async {
   addTearDown(gesture.removePointer);
   await gesture.moveTo(tester.getCenter(_subject));
   return gesture;
+}
+
+Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
+
+/// The tooltip bubble's [text] drawn, else nothing.
+Finder _bubbleText(String text) =>
+    find.descendant(of: _tooltipBubble, matching: find.text(text));
+
+/// [child] centered under the fake theme in an app that owns the overlay a
+/// tooltip opens in, with the app's default Tab and activation keys.
+Widget _overlayHost(Widget child) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  home: StratumThemeApplication(
+    themes: StratumThemeSet(light: fakeTheme),
+    themeMode: ThemeMode.light,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(child: child),
+    ),
+  ),
+);
+
+/// Every node of the semantics tree that reads a name or a tooltip.
+List<SemanticsData> _readings(WidgetTester tester) => [
+  for (final node in _semanticsNodes(tester))
+    if (node.getSemanticsData() case final data
+        when data.label.isNotEmpty || data.tooltip.isNotEmpty)
+      data,
+];
+
+/// Rests a mouse on the button until its tooltip has had time to open.
+Future<void> _restOnButton(WidgetTester tester) async {
+  await _hover(tester);
+  await tester.pump(tooltipHoverDelay + const Duration(milliseconds: 1));
+  await tester.pumpAndSettle();
+}
+
+class _SurfaceEscapeIntent extends Intent {
+  const new();
 }
 
 /// A Thai label long enough to wrap at twice the text size.
@@ -677,15 +725,13 @@ void main() {
       ]);
     });
 
-    testWidgets('a resting pointer shows the hovered look and no tooltip', (
-      tester,
-    ) async {
+    testWidgets('a resting pointer shows the hovered look and the name as the '
+        'tooltip', (tester) async {
       await tester.pumpWidget(themedHost(_widget()));
       await _hover(tester);
       await tester.pumpAndSettle(const Duration(seconds: 2));
       expect(_overlay(tester), isSameColorAs(fakeTheme.color.state.hover));
-      expect(find.byType(Tooltip), findsNothing);
-      expect(find.text(_label), findsNothing);
+      expect(_bubbleText(_label), findsOneWidget);
     });
 
     testWidgets('a ghost button fills on a pointer hover and press and shows '
@@ -2096,6 +2142,183 @@ void main() {
         );
         expect(tester.getSize(_subject), const Size.square(44));
         expect(tester.getSize(_spinner), const Size.square(20));
+      });
+    });
+  });
+
+  group('StratumIconButton tooltip', () {
+    setUp(() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    });
+
+    testWidgets('a pointer resting on the button shows its name as the '
+        'tooltip with no change by the caller', (tester) async {
+      await tester.pumpWidget(_overlayHost(_widget()));
+      expect(_tooltipBubble, findsNothing);
+
+      await _restOnButton(tester);
+
+      expect(_tooltipBubble, findsOneWidget);
+      expect(_bubbleText(_label), findsOneWidget);
+    });
+
+    testWidgets('a tooltip text replaces the name in the bubble and reads '
+        'after the name', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _overlayHost(_widget(tooltip: 'Remove this comment')),
+      );
+
+      await _restOnButton(tester);
+
+      expect(_bubbleText('Remove this comment'), findsOneWidget);
+      expect(_bubbleText(_label), findsNothing);
+      final readings = _readings(tester);
+      expect(readings, hasLength(1));
+      expect(readings.single.label, _label);
+      expect(readings.single.tooltip, 'Remove this comment');
+      handle.dispose();
+    });
+
+    testWidgets('an empty tooltip shows none and the name still reads', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_overlayHost(_widget(tooltip: '')));
+
+      await _restOnButton(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(_tooltipBubble, findsNothing);
+      final readings = _readings(tester);
+      expect(readings, hasLength(1));
+      expect(readings.single.label, _label);
+      expect(readings.single.tooltip, isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: one button node reads the name once while '
+        'the tooltip shows', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_overlayHost(_widget()));
+
+      await _restOnButton(tester);
+
+      expect(_tooltipBubble, findsOneWidget);
+      expect(_buttonNodes(tester), hasLength(1));
+      expect(find.bySemanticsLabel(_label), findsOneWidget);
+      final readings = _readings(tester);
+      expect(readings, hasLength(1));
+      expect(readings.single.label, _label);
+      expect(readings.single.tooltip, isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: a loading button keeps focus and opens '
+        'its tooltip on focus', (tester) async {
+      await tester.pumpWidget(_overlayHost(_widget(loading: true)));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      final focused = FocusManager.instance.primaryFocus?.context;
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: _subject,
+            matching: find.byType(StratumInkWell),
+          ),
+          matching: find.byElementPredicate(
+            (element) => identical(element, focused),
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(_tooltipBubble, findsOneWidget);
+      expect(_bubbleText(_label), findsOneWidget);
+    });
+
+    testWidgets('a disabled button shows its tooltip on hover', (tester) async {
+      await tester.pumpWidget(_overlayHost(_widget(disabled: true)));
+
+      await _restOnButton(tester);
+
+      expect(_bubbleText(_label), findsOneWidget);
+    });
+
+    testWidgets('a disabled button shows its tooltip on a long press and '
+        'runs nothing', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _overlayHost(_widget(disabled: true, onPressed: () => presses++)),
+      );
+
+      final finger = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      expect(_bubbleText(_label), findsOneWidget);
+
+      await finger.up();
+      await tester.pump();
+      expect(presses, 0);
+    });
+
+    testWidgets('keyboard and focus: Escape closes only the tooltip and the '
+        'next Escape reaches the surface', (tester) async {
+      var surfaceEscapes = 0;
+      await tester.pumpWidget(
+        _overlayHost(
+          Shortcuts(
+            shortcuts: const {
+              SingleActivator(LogicalKeyboardKey.escape):
+                  _SurfaceEscapeIntent(),
+            },
+            child: Actions(
+              actions: {
+                _SurfaceEscapeIntent: CallbackAction<_SurfaceEscapeIntent>(
+                  onInvoke: (_) => surfaceEscapes++,
+                ),
+              },
+              child: _widget(),
+            ),
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_tooltipBubble, findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_tooltipBubble, findsNothing);
+      expect(surfaceEscapes, 0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(surfaceEscapes, 1);
+    });
+
+    testWidgets('mouse cursor: the basic cursor on a native desktop, the '
+        'forbidden cursor while disabled, unchanged by the tooltip', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(_overlayHost(_widget()));
+        expect(
+          await cursorAt(tester, tester.getCenter(_subject)),
+          SystemMouseCursors.basic,
+        );
+        await tester.pumpWidget(_overlayHost(_widget(disabled: true)));
+        await tester.pumpAndSettle();
+        expect(
+          await cursorAt(tester, tester.getCenter(_subject)),
+          SystemMouseCursors.forbidden,
+        );
       });
     });
   });

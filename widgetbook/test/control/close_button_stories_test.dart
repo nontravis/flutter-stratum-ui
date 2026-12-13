@@ -43,6 +43,7 @@ void main() {
           'semanticLabel',
           'showLeadingSpace',
           'showTrailingSpace',
+          'tooltip',
           'style',
           'customSize',
           'state',

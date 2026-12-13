@@ -54,7 +54,9 @@ Space runs [onPressed]; the surface the button sits in owns Escape.
 - Reads [semanticLabel] as the name of its one button node, with its
   enabled, disabled, and focused states; name what it closes, such as
   "Close filters", since no text shows
-- Shows no tooltip while the Tooltip component is not built
+- Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+  or a long press, even while disabled; [tooltip] replaces the text, and an
+  empty one shows none
 - Keeps its drawn size at any text scale, since it holds no text
 - Binds no key: the surface it sits in returns focus to the control that
   opened it
@@ -90,6 +92,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
     Arg<String>? semanticLabel,
     Arg<bool>? showLeadingSpace,
     Arg<bool>? showTrailingSpace,
+    required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
@@ -112,6 +115,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
          showTrailingSpace,
          BoolArg(false),
        )!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -142,6 +146,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
     String semanticLabel = 'Close filters',
     bool showLeadingSpace = true,
     bool showTrailingSpace = false,
+    required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
@@ -164,6 +169,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
          Arg.fixed(showTrailingSpace),
          null,
        )!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.customSizeArg = $initArg(
          'customSize',
@@ -190,6 +196,8 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
 
   final Arg<bool> showTrailingSpaceArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<Preset<double>> customSizeArg;
@@ -210,6 +218,8 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
 
   bool get showTrailingSpace => showTrailingSpaceArg.value;
 
+  Preset<String> get tooltip => tooltipArg.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   Preset<double> get customSize => customSizeArg.value;
@@ -229,6 +239,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
     semanticLabelArg,
     showLeadingSpaceArg,
     showTrailingSpaceArg,
+    tooltipArg,
     styleArg,
     customSizeArg,
     stateArg,

@@ -48,7 +48,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads [semanticLabel] as the name of its one button node, with its
 ///   enabled, disabled, and focused states; name the item it deletes, such
 ///   as "Delete comment", since no text shows
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+///   or a long press, even while disabled; [tooltip] replaces the text, and an
+///   empty one shows none
 /// - Keeps its drawn size at any text scale, since it holds no text
 /// - Binds no key but Enter and Space; follow the delete with an Undo or a
 ///   confirmation when the item cannot be recreated easily
@@ -59,6 +61,7 @@ class StratumDeleteButton extends StratumStatefulWidget {
     required this.semanticLabel,
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    this.tooltip,
     this.style = StratumButtonStyle.ghost,
     this.type = StratumDeleteButtonType.trash,
     double? customSize,
@@ -103,6 +106,10 @@ class StratumDeleteButton extends StratumStatefulWidget {
   /// Whether a boxed style draws its 8 px space on the trailing side.
   final bool showTrailingSpace;
 
+  /// The text the tooltip shows in place of [semanticLabel], read after the
+  /// name; null shows the name, and an empty text turns the tooltip off.
+  final String? tooltip;
+
   /// Runs on a tap, Enter, or Space; null leaves the button inert.
   final VoidCallback? onPressed;
 
@@ -130,6 +137,7 @@ class _StratumDeleteButtonState extends State<StratumDeleteButton> {
         metricsOf: StratumIconButtonMetrics.of,
         metrics: widget.metrics,
         semanticLabel: widget.semanticLabel,
+        tooltip: widget.tooltip,
         look: buttonLookOf(widget.style, tokens),
         activeLook: buttonLookOf(StratumButtonStyle.destructive, tokens),
         restForeground: smallGlyphOf(widget.style, tokens).rest,

@@ -61,9 +61,14 @@ final _docs = CatalogDocs(
     'A screen reader reads the semantic label as the name of one button '
         'node in both layouts, with its enabled, disabled, and focused '
         'states.',
+    'The arrow alone shows the name as a tooltip on a pointer rest, '
+        'keyboard focus, or a long press, even while disabled; a set tooltip '
+        'text replaces it and reads after the name, and an empty one shows '
+        'none. The arrow and title show no tooltip.',
     'Tab reaches the button; Enter and Space run the action; the focus ring '
         'draws outside the button, and a window resized across the '
-        'breakpoint keeps the focus.',
+        'breakpoint keeps the focus. The surface it sits in owns Escape, and '
+        'while the tooltip shows the first Escape closes only the tooltip.',
     'A long title wraps at a larger text size and grows the button taller; '
         'the arrow keeps its side.',
     'The target grows to the platform minimum around the drawn size.',
@@ -119,9 +124,23 @@ Widget _atWindow(WindowSize window, Widget child) => Builder(
   ),
 );
 
+const _tooltipDetail = SampleText(
+  th: 'กลับไปที่ตะกร้าสินค้า',
+  en: 'Return to your cart',
+);
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the tooltip off; only the arrow-alone layout shows it.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 BackButtonKnobsArgs _knobs() => BackButtonKnobsArgs(
   previousTitle: presetKnob('previousTitle', backButtonTitlePresets),
+  tooltip: presetKnob('tooltip', _tooltips),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
     name: 'style',
@@ -149,6 +168,7 @@ BackButtonKnobsArgs _knobs() => BackButtonKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 BackButtonKnobsArgs _fixedKnobs() => BackButtonKnobsArgs.fixed(
   previousTitle: backButtonTitlePresets.first,
+  tooltip: _tooltips.first,
   customSize: backButtonCustomSizePresets.first,
   customStyle: backButtonCustomStylePresets.first,
   metrics: backButtonMetricsPresets.first,
@@ -261,6 +281,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumBackButton(
     semanticLabel: args.semanticLabel,
     previousTitle: args.previousTitle.build(context),
+    tooltip: args.tooltip.build(context),
     style: args.style,
     customSize: args.customSize.build(context),
     state: args.state,

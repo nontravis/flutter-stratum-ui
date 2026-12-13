@@ -9,11 +9,13 @@ import 'package:flutter_stratum_ui/src/components/common/layout/target_split_lay
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_forward_button/back_forward_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_space.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -26,6 +28,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../tooltip_test_helpers.dart';
 
 const _previousLabel = 'Previous month';
 const _nextLabel = 'Next month';
@@ -62,6 +65,8 @@ Widget _widget({
   VoidCallback? onNextPressed,
   bool previousBlocked = false,
   bool nextBlocked = false,
+  String? previousTooltip,
+  String? nextTooltip,
   StratumIconButtonCustomStyle? customStyle,
   ThemeMode? themeMode,
   StratumIconButtonMetrics? metrics,
@@ -75,6 +80,8 @@ Widget _widget({
   themeMode: themeMode,
   onPreviousPressed: previousBlocked ? null : (onPreviousPressed ?? () {}),
   onNextPressed: nextBlocked ? null : (onNextPressed ?? () {}),
+  previousTooltip: previousTooltip,
+  nextTooltip: nextTooltip,
   customStyle: customStyle,
   metrics: metrics,
 );
@@ -316,6 +323,36 @@ double _glyphScaleX(WidgetTester tester, int part) => tester
     )
     .getTransformTo(null)
     .entry(0, 0);
+
+Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
+
+/// Every node a screen reader meets that reads a name or a tooltip.
+List<SemanticsData> _readings(WidgetTester tester) => [
+  for (final node in _semanticsNodes(tester))
+    if (!node.isMergedIntoParent)
+      if (node.getSemanticsData() case final data
+          when data.label.isNotEmpty || data.tooltip.isNotEmpty)
+        data,
+];
+
+/// Rests [mouse] on [part] until its tooltip has had time to open.
+Future<void> _restOnPart(
+  WidgetTester tester,
+  TestGesture mouse,
+  int part,
+) async {
+  await mouse.moveTo(tester.getCenter(_part(part)));
+  await tester.pump(tooltipHoverDelay + const Duration(milliseconds: 1));
+  await tester.pumpAndSettle();
+}
+
+/// A mouse far from both parts, the pointer a test moves onto each part.
+Future<TestGesture> _mouse(WidgetTester tester) async {
+  final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await gesture.addPointer(location: Offset.zero);
+  addTearDown(gesture.removePointer);
+  return gesture;
+}
 
 void main() {
   group('StratumBackForwardButton', () {
@@ -919,19 +956,17 @@ void main() {
             nextBlocked: part == 1 && blocked,
           ),
         );
-        Element surface() => tester.element(
-          find
-              .descendant(
-                of: _part(part),
-                matching: find.byType(ContainerLayout),
-              )
-              .first,
-        );
+        final surfaceFinder = find
+            .descendant(of: _part(part), matching: find.byType(ContainerLayout))
+            .first;
+        Element surface() => tester.element(surfaceFinder);
+        // The fade nearest the surface: the part's own, below the tooltip's
+        // wrapper, which never fades.
         double fade() => tester
             .renderObject<RenderAnimatedOpacity>(
               find
-                  .descendant(
-                    of: _part(part),
+                  .ancestor(
+                    of: surfaceFinder,
                     matching: find.byType(AnimatedOpacity),
                   )
                   .first,
@@ -1082,6 +1117,131 @@ void main() {
       );
       handle.dispose();
     });
+  });
+
+  group('StratumBackForwardButton tooltip', () {
+    setUp(() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    });
+
+    const labelOf = [_previousLabel, _nextLabel];
+    const otherText = 'Text of the other part';
+
+    for (final part in _parts) {
+      for (final tooltip in <String?>[null, 'Go to the earlier month', '']) {
+        final shown = tooltip ?? labelOf[part];
+        final what = switch (tooltip) {
+          null => 'its name',
+          '' => 'an empty text',
+          _ => 'a set text',
+        };
+        testWidgets('screen reader: a pointer rest on the '
+            '${part == 0 ? 'previous' : 'next'} part with $what as the '
+            'tooltip shows only its own bubble and reads each part by its '
+            'name once', (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            themedHost(
+              _widget(
+                previousTooltip: part == 0 ? tooltip : otherText,
+                nextTooltip: part == 1 ? tooltip : otherText,
+              ),
+            ),
+          );
+
+          await _restOnPart(tester, await _mouse(tester), part);
+
+          expect(tester.takeException(), isNull);
+          if (tooltip == '') {
+            expect(_tooltipBubble, findsNothing);
+          } else {
+            expect(_tooltipBubble, findsOneWidget);
+            expect(tooltipBubbleText(shown), findsOneWidget);
+            expect(tooltipBubbleText(otherText), findsNothing);
+            expect(
+              tooltipBubbleText(labelOf[part]),
+              tooltip == null ? findsOneWidget : findsNothing,
+            );
+          }
+          expect(_buttonNodes(tester), hasLength(2));
+          final readings = _readings(tester);
+          expect(readings.map((data) => data.label), labelOf);
+          expect(readings[part].tooltip, tooltip ?? '');
+          expect(readings[1 - part].tooltip, otherText);
+          handle.dispose();
+        });
+      }
+    }
+
+    testWidgets('screen reader: an empty text on one part turns off only '
+        'that part and the other part keeps its name', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(previousTooltip: '')));
+
+      final mouse = await _mouse(tester);
+      await _restOnPart(tester, mouse, 0);
+      expect(_tooltipBubble, findsNothing);
+
+      await _restOnPart(tester, mouse, 1);
+      expect(_tooltipBubble, findsOneWidget);
+      expect(tooltipBubbleText(_nextLabel), findsOneWidget);
+    });
+
+    testWidgets('screen reader: a pointer moving from one part to the other '
+        'leaves one bubble, the name of the part it rests on', (tester) async {
+      await tester.pumpWidget(themedHost(_widget()));
+
+      final mouse = await _mouse(tester);
+      await _restOnPart(tester, mouse, 0);
+      expect(tooltipBubbleText(_previousLabel), findsOneWidget);
+
+      await _restOnPart(tester, mouse, 1);
+      expect(_tooltipBubble, findsOneWidget);
+      expect(tooltipBubbleText(_nextLabel), findsOneWidget);
+      expect(tooltipBubbleText(_previousLabel), findsNothing);
+    });
+
+    testWidgets('screen reader: a part with no callback shows its name as '
+        'a tooltip on a pointer rest', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(previousBlocked: true)));
+
+      await _restOnPart(tester, await _mouse(tester), 0);
+
+      expect(tooltipBubbleText(_previousLabel), findsOneWidget);
+    });
+
+    for (final part in _parts) {
+      testWidgets('keyboard and focus: the first Escape closes only the '
+          'tooltip of the ${part == 0 ? 'previous' : 'next'} part, the next '
+          'reaches the surface, and focus stays on the part', (tester) async {
+        var surfaceEscapes = 0;
+        await tester.pumpWidget(
+          escapeOwningHost(_widget(), onEscape: () => surfaceEscapes++),
+        );
+        for (var tab = 0; tab <= part; tab++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+        }
+        expect(_tooltipBubble, findsOneWidget);
+        expect(tooltipBubbleText(labelOf[part]), findsOneWidget);
+        final focused = FocusManager.instance.primaryFocus;
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(_tooltipBubble, findsNothing);
+        expect(surfaceEscapes, 0);
+        expect(FocusManager.instance.primaryFocus, same(focused));
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(surfaceEscapes, 1);
+        expect(FocusManager.instance.primaryFocus, same(focused));
+      });
+    }
   });
 
   group('StratumBackForwardButton accessibility gate', () {

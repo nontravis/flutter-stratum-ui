@@ -21,6 +21,7 @@ class EmojiButtonKnobs {
     this.semanticLabel = 'React with thumbs up',
     required this.loadingLabel,
     this.progress,
+    required this.tooltip,
     this.style = StratumButtonStyle.outline,
     this.size,
     required this.customSize,
@@ -38,6 +39,7 @@ class EmojiButtonKnobs {
   final String semanticLabel;
   final Preset<String> loadingLabel;
   final double? progress;
+  final Preset<String> tooltip;
   final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;

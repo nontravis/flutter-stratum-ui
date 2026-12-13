@@ -20,6 +20,7 @@ void main() {
       disabled: spec.disabled,
       themeMode: spec.themeMode,
       onPressed: spec.onPressed,
+      tooltip: spec.tooltip,
       customStyle: spec.customStyle,
       metrics: spec.metrics,
     ),

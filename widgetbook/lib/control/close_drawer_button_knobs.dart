@@ -16,6 +16,7 @@ class CloseDrawerButtonKnobs {
   const CloseDrawerButtonKnobs({
     this.semanticLabel = 'Collapse filters',
     this.edge = StratumDrawerEdge.end,
+    required this.tooltip,
     this.style = StratumButtonStyle.ghost,
     required this.customSize,
     this.state = FullWidgetState.normal,
@@ -27,6 +28,7 @@ class CloseDrawerButtonKnobs {
 
   final String semanticLabel;
   final StratumDrawerEdge edge;
+  final Preset<String> tooltip;
   final StratumButtonStyle style;
   final Preset<double> customSize;
   final FullWidgetState state;

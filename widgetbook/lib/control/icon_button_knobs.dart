@@ -21,6 +21,7 @@ class IconButtonKnobs {
     this.semanticLabel = 'Delete comment',
     required this.loadingLabel,
     this.progress,
+    required this.tooltip,
     this.style = StratumButtonStyle.filledBrand,
     this.size,
     required this.customSize,
@@ -38,6 +39,7 @@ class IconButtonKnobs {
   final String semanticLabel;
   final Preset<String> loadingLabel;
   final double? progress;
+  final Preset<String> tooltip;
   final StratumButtonStyle style;
   final WidgetSize? size;
   final Preset<double> customSize;

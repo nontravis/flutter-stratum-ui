@@ -54,8 +54,12 @@ final _docs = CatalogDocs(
     'A screen reader reads the semantic label as the name of one button '
         'node, with its enabled, disabled, and focused states; it never '
         'reads the ESC text.',
+    'A pointer rest, keyboard focus, or a long press shows the name as a '
+        'tooltip, even while disabled; a set tooltip text replaces it and '
+        'reads after the name, and an empty one shows none.',
     'Tab reaches the button; Enter and Space run the action; the focus ring '
-        'draws outside the button. The dialog it sits in owns Escape.',
+        'draws outside the button. The dialog it sits in owns Escape, and '
+        'while the tooltip shows the first Escape closes only the tooltip.',
     'The target grows to the platform minimum around the drawn size, and '
         'the glyph and the ESC text keep their size at any text scale.',
     'The hover and press change jumps when motion is reduced.',
@@ -98,9 +102,23 @@ final _escLabels = <Preset<String>>[
   Preset('Esc', (context) => 'Esc'),
 ];
 
+const _tooltipDetail = SampleText(
+  th: 'ปิดกล่องการตั้งค่า',
+  en: 'Close the settings dialog',
+);
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the tooltip off.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 ModalCloseButtonKnobsArgs _knobs() => ModalCloseButtonKnobsArgs(
   escLabel: presetKnob('escLabel', _escLabels),
+  tooltip: presetKnob('tooltip', _tooltips),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: _modalSizes),
   customSize: presetKnob('customSize', modalCloseButtonCustomSizePresets),
   state: EnumArg<FullWidgetState>(
@@ -119,6 +137,7 @@ ModalCloseButtonKnobsArgs _knobs() => ModalCloseButtonKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 ModalCloseButtonKnobsArgs _fixedKnobs() => ModalCloseButtonKnobsArgs.fixed(
   escLabel: _escLabels.first,
+  tooltip: _tooltips.first,
   customSize: modalCloseButtonCustomSizePresets.first,
   customStyle: modalCloseButtonCustomStylePresets.first,
   metrics: modalCloseButtonMetricsPresets.first,
@@ -207,6 +226,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumModalCloseButton(
     semanticLabel: args.semanticLabel,
     escLabel: args.escLabel.build(context),
+    tooltip: args.tooltip.build(context),
     showEscHint: args.showEscHint,
     size: args.size,
     customSize: args.customSize.build(context),

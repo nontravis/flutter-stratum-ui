@@ -44,7 +44,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   enabled, disabled, and focused states, and a [count] above 0 as the
 ///   node's value; name the panel, such as "Filters", since no text shows
 /// - Adds no node for the counter: the number is the value of the button
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows [semanticLabel] as its tooltip, never the count, on a pointer
+///   rest, keyboard focus, or a long press, even while disabled; [tooltip]
+///   replaces the text, and an empty one shows none
 /// - Keeps its drawn size and the counter's rect at any text scale, since it
 ///   holds no text that scales
 /// - Binds no key but Enter and Space; the screen that opens the panel moves
@@ -57,6 +59,7 @@ class StratumFilterButton extends StratumStatefulWidget {
     this.count = 0,
     this.showLeadingSpace = true,
     this.showTrailingSpace = false,
+    this.tooltip,
     this.style = StratumButtonStyle.ghost,
     super.size,
     double? customSize,
@@ -97,6 +100,10 @@ class StratumFilterButton extends StratumStatefulWidget {
   /// Whether a boxed style draws its 8 px space on the trailing side.
   final bool showTrailingSpace;
 
+  /// The text the tooltip shows in place of [semanticLabel], read after the
+  /// name; null shows the name, and an empty text turns the tooltip off.
+  final String? tooltip;
+
   /// Runs on a tap, Enter, or Space; null leaves the button inert.
   final VoidCallback? onPressed;
 
@@ -120,6 +127,7 @@ class _StratumFilterButtonState extends State<StratumFilterButton> {
     glyph: PhosphorIconsRegular.funnelSimple,
     semanticLabel: widget.semanticLabel,
     count: widget.count,
+    tooltip: widget.tooltip,
     style: widget.style,
     showLeadingSpace: widget.showLeadingSpace,
     showTrailingSpace: widget.showTrailingSpace,

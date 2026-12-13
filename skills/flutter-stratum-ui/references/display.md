@@ -217,7 +217,7 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`onRemove`** — a `VoidCallback`; set, the box shows one small shaded close button with the X glyph, 24 px drawn,
   12 px in from the top-end corner on Android and iOS (the theme's `media.close-inset` when larger), 8 px on desktop and web (top-left under right-to-left text, the glyph unmirrored). A tap, Enter, or Space runs
   it, also while `loading` holds or the picture failed; unset shows no button. The button is the Image's one Tab stop
-  and its tap target grows to the platform minimum without growing its drawn size.
+  and its tap target grows to the platform minimum without growing its drawn size. It shows `removeLabel` as its tooltip.
 - **`removeLabel`** — the close button's name for a screen reader, read as a button; null reads the built-in
   "Remove photo" (English or Thai), and an empty text stops a debug build. Name what it removes, such as "Remove
   cover".

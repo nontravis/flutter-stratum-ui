@@ -90,6 +90,7 @@ const Set<String> _nonWidgetBases = <String>{
   'CustomClipper',
   'BoxPainter',
   'Decoration',
+  'OutlinedBorder',
   'GradientTransform',
   'RenderBox',
   'RenderProxyBox',
@@ -469,6 +470,11 @@ List<String> helperKnobProblems(CatalogPage page, List<String> knobs) {
 const Map<String, String> cannotOffer = <String, String>{
   'StratumScrollbar.controller': 'a controller object the story owns',
   'StratumCombobox.displayStringForOption': 'a function of the option type',
+  'StratumPopoverContainer.controller': 'a controller object the story owns',
+  'StratumRichTooltipContainer.controller':
+      'a controller object the story owns',
+  'StratumSimpleTooltipContainer.controller':
+      'a controller object the story owns',
   'StratumTextArea.controller': 'a controller object the story owns',
   'StratumTextArea.focusNode': 'a focus node object the story owns',
   'StratumTextInput.controller': 'a controller object the story owns',

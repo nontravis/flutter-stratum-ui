@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -42,6 +43,7 @@ class IconButtonFrame extends StatefulWidget {
     required this.metricsOf,
     required this.semanticLabel,
     this.semanticValue,
+    this.tooltip,
     required this.look,
     this.activeLook,
     this.restForeground,
@@ -81,6 +83,10 @@ class IconButtonFrame extends StatefulWidget {
 
   /// What a screen reader reads after the name.
   final String? semanticValue;
+
+  /// The text the tooltip shows; null shows [semanticLabel], and an empty
+  /// text shows no tooltip.
+  final String? tooltip;
 
   /// The look drawn at rest.
   final StratumButtonLook look;
@@ -312,7 +318,12 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         glyphSide,
       ),
     );
-    return _withBlockedNode(surface);
+    return StratumSimpleTooltipContainer(
+      triggerLabel: widget.semanticLabel,
+      text: widget.tooltip ?? widget.semanticLabel,
+      themeMode: host.themeMode,
+      child: _withBlockedNode(surface),
+    );
   }
 
   /// [glyph] with the [IconButtonFrame.badge] laid off its top end corner; the

@@ -55,7 +55,9 @@ The button opens nothing itself: [onPressed] shows the options.
   node's value; name the current order, such as "Sort, newest first",
   since the marker alone does not say which order is on
 - Adds no node for the counter: the number is the value of the button
-- Shows no tooltip while the Tooltip component is not built
+- Shows [semanticLabel] as its tooltip, never the count, on a pointer
+  rest, keyboard focus, or a long press, even while disabled; [tooltip]
+  replaces the text, and an empty one shows none
 - Keeps its drawn size and the counter's rect at any text scale, since it
   holds no text that scales
 - Binds no key but Enter and Space; the screen that opens the options moves
@@ -93,6 +95,7 @@ class SortButtonKnobsArgs extends StoryArgs<StratumSortButton> {
     Arg<int>? count,
     Arg<bool>? showLeadingSpace,
     Arg<bool>? showTrailingSpace,
+    required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
@@ -117,6 +120,7 @@ class SortButtonKnobsArgs extends StoryArgs<StratumSortButton> {
          showTrailingSpace,
          BoolArg(false),
        )!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -153,6 +157,7 @@ class SortButtonKnobsArgs extends StoryArgs<StratumSortButton> {
     int count = 3,
     bool showLeadingSpace = true,
     bool showTrailingSpace = false,
+    required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     WidgetSize? size = null,
     required Preset<double> customSize,
@@ -177,6 +182,7 @@ class SortButtonKnobsArgs extends StoryArgs<StratumSortButton> {
          Arg.fixed(showTrailingSpace),
          null,
        )!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -210,6 +216,8 @@ class SortButtonKnobsArgs extends StoryArgs<StratumSortButton> {
 
   final Arg<bool> showTrailingSpaceArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -234,6 +242,8 @@ class SortButtonKnobsArgs extends StoryArgs<StratumSortButton> {
 
   bool get showTrailingSpace => showTrailingSpaceArg.value;
 
+  Preset<String> get tooltip => tooltipArg.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -256,6 +266,7 @@ class SortButtonKnobsArgs extends StoryArgs<StratumSortButton> {
     countArg,
     showLeadingSpaceArg,
     showTrailingSpaceArg,
+    tooltipArg,
     styleArg,
     sizeArg,
     customSizeArg,

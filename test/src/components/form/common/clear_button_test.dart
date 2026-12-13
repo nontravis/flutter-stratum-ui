@@ -20,20 +20,13 @@ Widget _button({
   WidgetSize size = WidgetSize.large,
   double side = 36,
   double glyphSize = 24,
-}) => StratumThemeApplication(
-  themes: StratumThemeSet(light: fakeTheme),
-  themeMode: ThemeMode.light,
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: Center(
-      child: ClearButton(
-        label: 'Clear',
-        onPressed: onPressed ?? () {},
-        size: size,
-        side: side,
-        glyphSize: glyphSize,
-      ),
-    ),
+}) => themedHost(
+  ClearButton(
+    label: 'Clear',
+    onPressed: onPressed ?? () {},
+    size: size,
+    side: side,
+    glyphSize: glyphSize,
   ),
 );
 

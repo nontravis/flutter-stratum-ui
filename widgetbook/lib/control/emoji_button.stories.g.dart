@@ -47,7 +47,9 @@ not grow with the text scale. A tap, Enter, or Space runs [onPressed].
 - Reads [semanticLabel] as the name of its one button node, with its
   enabled, disabled, and focused states; name the reaction, such as
   "React with thumbs up", since the emoji is hidden from a screen reader
-- Shows no tooltip while the Tooltip component is not built
+- Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+  or a long press, even while disabled or [loading]; [tooltip] replaces
+  the text, and an empty one shows none
 - Keeps its drawn size and the emoji's side at any text scale
 - While [loading], keeps its place, size, focus, and Tab stop but runs
   nothing on a tap, Enter, or Space; reads the name, then [loadingLabel]
@@ -86,6 +88,7 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
     Arg<String>? semanticLabel,
     required Arg<Preset<String>> loadingLabel,
     Arg<double?>? progress,
+    required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
@@ -109,6 +112,7 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
          progress,
          NullableDoubleArg(null),
        )!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -156,6 +160,7 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
     String semanticLabel = 'React with thumbs up',
     required Preset<String> loadingLabel,
     double? progress = null,
+    required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.outline,
     WidgetSize? size = null,
     required Preset<double> customSize,
@@ -183,6 +188,7 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
          progress == null ? null : Arg.fixed(progress),
          null,
        ),
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -227,6 +233,8 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
 
   final Arg<double?>? progressArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -257,6 +265,8 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
 
   double? get progress => progressArg?.value;
 
+  Preset<String> get tooltip => tooltipArg.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -286,6 +296,7 @@ class EmojiButtonKnobsArgs extends StoryArgs<StratumEmojiButton> {
     semanticLabelArg,
     loadingLabelArg,
     progressArg,
+    tooltipArg,
     styleArg,
     sizeArg,
     customSizeArg,

@@ -45,6 +45,7 @@ void main() {
           'count',
           'showLeadingSpace',
           'showTrailingSpace',
+          'tooltip',
           'style',
           'size',
           'customSize',

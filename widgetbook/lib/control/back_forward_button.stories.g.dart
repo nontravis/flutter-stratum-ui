@@ -59,7 +59,12 @@ shows on both parts.
 - Grows each part's target to the platform minimum away from the other
   part, so a tap in a drawn box always runs that part
 - Keeps its drawn size at any text scale, since it holds no text
-- Binds no key but Enter and Space; the view it steps through owns Escape
+- Shows each part's name as its own tooltip on a pointer rest, keyboard
+  focus, or a long press, even while that part is disabled; one tooltip
+  shows at a time. [previousTooltip] and [nextTooltip] replace the text of
+  their part, and an empty one turns only that part's tooltip off
+- Binds no key but Enter and Space; the view it steps through owns Escape,
+  and while a tooltip shows the first Escape closes only the tooltip
 - Honors reduced motion by jumping the hover and press change''',
       stories: [
         $Playground..$generatedName = 'Playground',
@@ -91,6 +96,8 @@ class BackForwardButtonKnobsArgs extends StoryArgs<StratumBackForwardButton> {
   BackForwardButtonKnobsArgs({
     Arg<String>? previousSemanticLabel,
     Arg<String>? nextSemanticLabel,
+    required Arg<Preset<String>> previousTooltip,
+    required Arg<Preset<String>> nextTooltip,
     Arg<StratumButtonStyle>? style,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
@@ -108,6 +115,12 @@ class BackForwardButtonKnobsArgs extends StoryArgs<StratumBackForwardButton> {
          nextSemanticLabel,
          StringArg('Next month'),
        )!,
+       this.previousTooltipArg = $initArg(
+         'previousTooltip',
+         previousTooltip,
+         null,
+       )!,
+       this.nextTooltipArg = $initArg('nextTooltip', nextTooltip, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -137,6 +150,8 @@ class BackForwardButtonKnobsArgs extends StoryArgs<StratumBackForwardButton> {
   BackForwardButtonKnobsArgs.fixed({
     String previousSemanticLabel = 'Previous month',
     String nextSemanticLabel = 'Next month',
+    required Preset<String> previousTooltip,
+    required Preset<String> nextTooltip,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
@@ -152,6 +167,16 @@ class BackForwardButtonKnobsArgs extends StoryArgs<StratumBackForwardButton> {
        this.nextSemanticLabelArg = $initArg(
          'nextSemanticLabel',
          Arg.fixed(nextSemanticLabel),
+         null,
+       )!,
+       this.previousTooltipArg = $initArg(
+         'previousTooltip',
+         Arg.fixed(previousTooltip),
+         null,
+       )!,
+       this.nextTooltipArg = $initArg(
+         'nextTooltip',
+         Arg.fixed(nextTooltip),
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -178,6 +203,10 @@ class BackForwardButtonKnobsArgs extends StoryArgs<StratumBackForwardButton> {
 
   final Arg<String> nextSemanticLabelArg;
 
+  final Arg<Preset<String>> previousTooltipArg;
+
+  final Arg<Preset<String>> nextTooltipArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<Preset<double>> customSizeArg;
@@ -195,6 +224,10 @@ class BackForwardButtonKnobsArgs extends StoryArgs<StratumBackForwardButton> {
   String get previousSemanticLabel => previousSemanticLabelArg.value;
 
   String get nextSemanticLabel => nextSemanticLabelArg.value;
+
+  Preset<String> get previousTooltip => previousTooltipArg.value;
+
+  Preset<String> get nextTooltip => nextTooltipArg.value;
 
   StratumButtonStyle get style => styleArg.value;
 
@@ -214,6 +247,8 @@ class BackForwardButtonKnobsArgs extends StoryArgs<StratumBackForwardButton> {
   List<Arg?> get list => [
     previousSemanticLabelArg,
     nextSemanticLabelArg,
+    previousTooltipArg,
+    nextTooltipArg,
     styleArg,
     customSizeArg,
     stateArg,

@@ -43,7 +43,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads [semanticLabel] as the name of its one button node, with its
 ///   enabled, disabled, and focused states; name the drawer, such as
 ///   "Collapse filters", since no text shows
-/// - Shows no tooltip while the Tooltip component is not built
+/// - Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+///   or a long press, even while disabled; [tooltip] replaces the text, and an
+///   empty one shows none
 /// - Keeps its drawn size at any text scale, since it holds no text
 /// - Binds no key: the drawer returns focus to the control that opened it
 /// - Honors reduced motion by jumping the hover and press change
@@ -52,6 +54,7 @@ class StratumCloseDrawerButton extends StratumStatefulWidget {
     super.key,
     required this.semanticLabel,
     this.edge = StratumDrawerEdge.end,
+    this.tooltip,
     this.style = StratumButtonStyle.ghost,
     double? customSize,
     super.state,
@@ -83,6 +86,10 @@ class StratumCloseDrawerButton extends StratumStatefulWidget {
 
   /// The screen edge the drawer collapses into; the caret points toward it.
   final StratumDrawerEdge edge;
+
+  /// The text the tooltip shows in place of [semanticLabel], read after the
+  /// name; null shows the name, and an empty text turns the tooltip off.
+  final String? tooltip;
 
   /// The Figma look: `ghost`, `outline`, or `shaded`; any other style
   /// asserts in a debug build.
@@ -121,6 +128,7 @@ class _StratumCloseDrawerButtonState extends State<StratumCloseDrawerButton> {
         metricsOf: StratumIconButtonMetrics.of,
         metrics: widget.metrics,
         semanticLabel: widget.semanticLabel,
+        tooltip: widget.tooltip,
         look: buttonLookOf(widget.style, tokens),
         restForeground: glyph,
         activeForeground: glyph,

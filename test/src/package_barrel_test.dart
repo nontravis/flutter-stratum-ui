@@ -69,4 +69,25 @@ void main() {
       isA<InheritedWidget>(),
     );
   });
+
+  test('StratumPopoverContainer is public through the package barrel with '
+      'every documented param', () {
+    final controller = StratumOverlayController();
+    addTearDown(controller.dispose);
+    final container = StratumPopoverContainer(
+      triggerLabel: 'Filters',
+      popover: const StratumPopover(title: 'Narrow the list'),
+      side: StratumOverlaySide.end,
+      touchTrigger: StratumTouchTrigger.longPress,
+      controller: controller,
+      disabled: true,
+      child: const SizedBox.square(dimension: 48),
+    );
+
+    expect(container.triggerLabel, 'Filters');
+    expect(container.side, StratumOverlaySide.end);
+    expect(container.touchTrigger, StratumTouchTrigger.longPress);
+    expect(container.controller, controller);
+    expect(container.disabled, isTrue);
+  });
 }

@@ -44,6 +44,7 @@ void main() {
           'semanticLabel',
           'showLeadingSpace',
           'showTrailingSpace',
+          'tooltip',
           'style',
           'type',
           'customSize',

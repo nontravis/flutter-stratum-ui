@@ -57,9 +57,14 @@ final _docs = CatalogDocs(
   accessibility: [
     'A screen reader reads two button nodes, each named by its own label '
         'with its enabled, disabled, and focused states.',
+    'Each part shows its own name as a tooltip on a pointer rest, keyboard '
+        'focus, or a long press, even while blocked; a set tooltip text '
+        'replaces it and reads after the name, and an empty one turns only '
+        'that part\'s tooltip off.',
     'Tab reaches previous then next as two stops and skips a blocked part; '
         'Enter and Space run the focused part; the focus ring draws outside '
-        'the part.',
+        'the part. The view it steps through owns Escape, and while a tooltip '
+        'shows the first Escape closes only the tooltip.',
     'Each part\'s target grows to the platform minimum away from the other '
         'part, so a tap in a drawn box always runs that part.',
     'Under right-to-left text the previous part sits on the right and both '
@@ -106,8 +111,23 @@ const _nextSlide = SampleText(th: 'สไลด์ถัดไป', en: 'Next sl
 const _previousPage = SampleText(th: 'หน้าก่อนหน้า', en: 'Previous page');
 const _nextPage = SampleText(th: 'หน้าถัดไป', en: 'Next page');
 
+const _tooltipDetail = SampleText(
+  th: 'ไปเดือนก่อนหน้า',
+  en: 'Go to the earlier month',
+);
+
+/// `None`, which shows the name, then a longer text, then an empty text that
+/// turns the part's tooltip off.
+final _tooltips = <Preset<String>>[
+  const Preset.none(),
+  Preset('Longer text', (context) => _tooltipDetail.of(context)),
+  Preset('Off', (context) => ''),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 BackForwardButtonKnobsArgs _knobs() => BackForwardButtonKnobsArgs(
+  previousTooltip: presetKnob('previousTooltip', _tooltips),
+  nextTooltip: presetKnob('nextTooltip', _tooltips),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
     name: 'style',
@@ -129,6 +149,8 @@ BackForwardButtonKnobsArgs _knobs() => BackForwardButtonKnobsArgs(
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 BackForwardButtonKnobsArgs _fixedKnobs() => BackForwardButtonKnobsArgs.fixed(
+  previousTooltip: _tooltips.first,
+  nextTooltip: _tooltips.first,
   customSize: closeButtonCustomSizePresets.first,
   customStyle: closeButtonCustomStylePresets.first,
   metrics: closeButtonMetricsPresets.first,
@@ -229,6 +251,8 @@ final $Playground = _Story(
   builder: (context, args) => StratumBackForwardButton(
     previousSemanticLabel: args.previousSemanticLabel,
     nextSemanticLabel: args.nextSemanticLabel,
+    previousTooltip: args.previousTooltip.build(context),
+    nextTooltip: args.nextTooltip.build(context),
     style: args.style,
     customSize: args.customSize.build(context),
     state: args.state,

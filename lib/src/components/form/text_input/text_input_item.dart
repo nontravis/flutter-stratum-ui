@@ -95,7 +95,7 @@ class TextInputItem extends StatelessWidget {
   // MARK: - Parts
 
   /// A decorative glyph, or a ghost icon button when [onPressed] is set; both
-  /// draw the same glyph rect.
+  /// draw the same glyph rect. The button shows [semanticLabel] as its tooltip.
   Widget _buildIcon(
     BuildContext context,
     IconData icon,

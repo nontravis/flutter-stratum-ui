@@ -70,8 +70,9 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   `onChanged`, leaves that text alone), and text the user types after a pick stays while they edit it. Text the list lacks stays in the field and picks nothing; check it yourself and report the result
   through `errorText`. `onChanged` hears the whole text each time the user types.
 - **Clear button** — a non-null `onCleared` shows a clear button while the field holds text; it empties the field, calls
-  `onChanged('')` and then `onCleared`, and keeps focus in the field; a parent that keeps its `value` gets its text back
-  in the next frame. Esc closes the list while it is open and, with it closed, reaches the enclosing dialog or sheet. A
+  `onChanged('')` and then `onCleared`, and keeps focus in the field; it shows its name as a tooltip. A parent that keeps
+  its `value` gets its text back in
+  the next frame. Esc closes the list while it is open and, with it closed, reaches the enclosing dialog or sheet. A
   change of `value` from outside, or a pick you refuse, never opens the list.
 - **Icon and placeholder** — `icon` draws a decorative glyph at the start of the box. `placeholder` shows while the text
   is empty, as the expected input such as "Search cities", never the label.
@@ -389,7 +390,8 @@ Number input.
   `.prefix('https://')`) and `rightItem` a `StratumTextInputRightItem` (`.icon(...)`, `.suffix('kg')`, or
   `.button(label: 'Copy', onPressed: copy)`); null draws none. Each side takes only its own kinds, so a suffix on the
   left does not compile, and each item draws at the field's size step. An icon with no `onPressed` is decorative and
-  unread; with `onPressed` it is a ghost icon button that needs `semanticLabel` (an assert fails without one). A prefix
+  unread; with `onPressed` it is a ghost icon button that needs `semanticLabel` (an assert fails without one) and shows
+  it as its tooltip. A prefix
   or suffix draws its text on the Figma surface with the divider facing the value. The left item sits at the start and
   the right item at the end, so both swap under right-to-left text. Items keep their width and the value narrows
   first; at larger text the button grows with its label. Read the item with a Dart `switch` on its case classes
@@ -403,7 +405,8 @@ Number input.
 - **Clear button** — `isClearable: true` shows a clear button while an enabled field holds a value, whether the user
   typed it or your code set it on the `controller`. One press empties the value, keeps focus in the field, then calls
   `onChanged('')` and `onCleared`. It takes no Tab stop (a keyboard user selects all and deletes) and reads "Clear" plus
-  the `label`; `clearButtonLabel` replaces "Clear". A read-only field shows no clear button.
+  the `label`; `clearButtonLabel` replaces "Clear". The button shows that name as its tooltip.
+  A read-only field shows no clear button.
 - **Loading** — `loading: true` draws a spinner at the end of the box in place of the clear button and the required
   mark, whether or not the field holds a value; the field stays editable. The spinner adds no node: the field reads its
   `label`, then "Loading" (`loadingLabel` replaces it), and announces nothing when loading starts or ends. A disabled

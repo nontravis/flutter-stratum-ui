@@ -55,7 +55,9 @@ and announces the removal.
 - Reads [semanticLabel] as the name of its one button node, with its
   enabled, disabled, and focused states; name the item it deletes, such
   as "Delete comment", since no text shows
-- Shows no tooltip while the Tooltip component is not built
+- Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+  or a long press, even while disabled; [tooltip] replaces the text, and an
+  empty one shows none
 - Keeps its drawn size at any text scale, since it holds no text
 - Binds no key but Enter and Space; follow the delete with an Undo or a
   confirmation when the item cannot be recreated easily
@@ -91,6 +93,7 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
     Arg<String>? semanticLabel,
     Arg<bool>? showLeadingSpace,
     Arg<bool>? showTrailingSpace,
+    required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
     Arg<StratumDeleteButtonType>? type,
     required Arg<Preset<double>> customSize,
@@ -114,6 +117,7 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
          showTrailingSpace,
          BoolArg(false),
        )!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -152,6 +156,7 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
     String semanticLabel = 'Delete comment',
     bool showLeadingSpace = true,
     bool showTrailingSpace = false,
+    required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     StratumDeleteButtonType type = StratumDeleteButtonType.trash,
     required Preset<double> customSize,
@@ -175,6 +180,7 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
          Arg.fixed(showTrailingSpace),
          null,
        )!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.typeArg = $initArg('type', Arg.fixed(type), null)!,
        this.customSizeArg = $initArg(
@@ -202,6 +208,8 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
 
   final Arg<bool> showTrailingSpaceArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<StratumDeleteButtonType> typeArg;
@@ -224,6 +232,8 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
 
   bool get showTrailingSpace => showTrailingSpaceArg.value;
 
+  Preset<String> get tooltip => tooltipArg.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   StratumDeleteButtonType get type => typeArg.value;
@@ -245,6 +255,7 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
     semanticLabelArg,
     showLeadingSpaceArg,
     showTrailingSpaceArg,
+    tooltipArg,
     styleArg,
     typeArg,
     customSizeArg,

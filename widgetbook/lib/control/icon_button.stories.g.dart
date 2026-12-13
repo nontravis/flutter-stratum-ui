@@ -54,7 +54,9 @@ size.
 - Reads [semanticLabel] as the name of its one button node, with its
   enabled, disabled, and focused states; give the exact action, such as
   "Delete comment", since no text shows
-- Shows no tooltip while the Tooltip component is not built
+- Shows [semanticLabel] as its tooltip on a pointer rest, keyboard focus,
+  or a long press, even while disabled or [loading]; [tooltip] replaces
+  the text, and an empty one shows none
 - Keeps its drawn size at any text scale, since it holds no text
 - While [loading], keeps its place, size, focus, and Tab stop but runs
   nothing on a tap, Enter, or Space; reads the name, then [loadingLabel]
@@ -93,6 +95,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     Arg<String>? semanticLabel,
     required Arg<Preset<String>> loadingLabel,
     Arg<double?>? progress,
+    required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
@@ -116,6 +119,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
          progress,
          NullableDoubleArg(null),
        )!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -163,6 +167,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     String semanticLabel = 'Delete comment',
     required Preset<String> loadingLabel,
     double? progress = null,
+    required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.filledBrand,
     WidgetSize? size = null,
     required Preset<double> customSize,
@@ -190,6 +195,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
          progress == null ? null : Arg.fixed(progress),
          null,
        ),
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -234,6 +240,8 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   final Arg<double?>? progressArg;
 
+  final Arg<Preset<String>> tooltipArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -264,6 +272,8 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
 
   double? get progress => progressArg?.value;
 
+  Preset<String> get tooltip => tooltipArg.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -293,6 +303,7 @@ class IconButtonKnobsArgs extends StoryArgs<StratumIconButton> {
     semanticLabelArg,
     loadingLabelArg,
     progressArg,
+    tooltipArg,
     styleArg,
     sizeArg,
     customSizeArg,

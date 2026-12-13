@@ -6,7 +6,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The close button of one message widget: it moves focus out of the widget,
-/// then calls the app's callback.
+/// then calls the app's callback. It shows its label as a tooltip.
 ///
 /// Sits directly under the [FocusTraversalGroup] that `MessageBody` draws, so
 /// the group's own nodes are the widget's. The widget never hides itself; the

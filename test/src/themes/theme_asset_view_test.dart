@@ -418,14 +418,7 @@ void main() {
     );
 
     expect(
-      tester
-          .widget<TickerMode>(
-            find.ancestor(
-              of: find.byType(Image),
-              matching: find.byType(TickerMode),
-            ),
-          )
-          .enabled,
+      TickerMode.valuesOf(tester.element(find.byType(Image))).enabled,
       isFalse,
     );
   });
