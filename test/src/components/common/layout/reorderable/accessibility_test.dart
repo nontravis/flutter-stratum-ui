@@ -53,7 +53,7 @@ Widget _semanticsContainerBoundary(Widget child) =>
     Semantics(container: true, child: child);
 
 /// Wraps [child] in a tappable [StratumInkWell] that holds the whole item,
-/// so the surface is item 100's root and joins the item's node, not its
+/// so the surface is item 50's root and joins the item's node, not its
 /// own.
 Widget _inkWellBoundary(Widget child) =>
     StratumInkWell(onTap: () {}, child: child);
@@ -853,12 +853,12 @@ void main() {
   group('ReorderableListViewLayout reparents an item holding its own semantics '
       'boundary into a hidden branch', () {
     /// Pumps a 200-item [Harness] whose item [boundaryAt] wraps in
-    /// [boundary], scrolled to 4000 px, with item 100 focused unless [focus]
+    /// [boundary], scrolled to 2000 px, with item 50 focused unless [focus]
     /// is false.
     Future<void> pumpBoundary(
       WidgetTester tester, {
       required Widget Function(Widget child) boundary,
-      int boundaryAt = 100,
+      int boundaryAt = 50,
       bool focus = true,
       Widget Function(BuildContext, Animation<double>, Widget)?
       itemTransitionBuilder,
@@ -879,9 +879,9 @@ void main() {
       tester
           .state<ScrollableState>(find.byType(Scrollable))
           .position
-          .jumpTo(4000);
+          .jumpTo(2000);
       await tester.pump();
-      if (focus) await focusItem(tester, 100);
+      if (focus) await focusItem(tester, 50);
     }
 
     final ownBoundaries = ValueVariant<String>({
@@ -898,7 +898,7 @@ void main() {
             : _semanticsContainerBoundary,
       );
 
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(50, 100);
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -913,7 +913,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpBoundary(tester, boundary: nestedListBoundary);
 
-      harnessOf(tester).move(100, 103);
+      harnessOf(tester).move(50, 53);
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -927,7 +927,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpBoundary(tester, boundary: _inkWellBoundary);
 
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(50, 100);
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -938,9 +938,9 @@ void main() {
       // (hasConflictingFlags, ui/semantics.dart:1630-1633@3.47.7): the row
       // still reads split, label and tap below the conflict, button and
       // the moves above it on the node's parent.
-      final node = tester.getSemantics(find.text('100'));
+      final node = tester.getSemantics(find.text('50'));
       final data = node.getSemanticsData();
-      expect(data.label, '100');
+      expect(data.label, '50');
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       expect(_rootMoves(node.parent!.getSemanticsData()), hasLength(4));
       handle.dispose();
@@ -961,7 +961,7 @@ void main() {
         focus: false,
       );
 
-      harnessOf(tester).remove(100);
+      harnessOf(tester).remove(50);
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -975,12 +975,12 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpBoundary(tester, boundary: _innerInkWellBoundary);
 
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(50, 100);
       await tester.pump();
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      final node = tester.getSemantics(find.text('100'));
+      final node = tester.getSemantics(find.text('50'));
       final data = node.getSemanticsData();
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       expect(_rootMoves(data), isEmpty);
@@ -998,9 +998,9 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpBoundary(tester, boundary: nestedListBoundary, focus: false);
 
-      harnessOf(tester).remove(100);
+      harnessOf(tester).remove(50);
       await tester.pump();
-      harnessOf(tester).insert(100, 100);
+      harnessOf(tester).insert(50, 50);
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -1015,13 +1015,13 @@ void main() {
       await pumpBoundary(tester, boundary: nestedListBoundary);
 
       harnessOf(tester)
-        ..move(100, 150)
-        ..move(150, 160);
+        ..move(50, 100)
+        ..move(100, 110);
       await tester.pump();
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(harnessOf(tester).ids[160], 100);
+      expect(harnessOf(tester).ids[110], 50);
       handle.dispose();
     });
 
@@ -1031,16 +1031,16 @@ void main() {
         'past taller items, of an item whose first Tab stop sits in a nested '
         'horizontal ListView lands with no assert', (tester) async {
       final handle = tester.ensureSemantics();
-      // Items past 100 are three times as tall as the ones the list laid
-      // out, so the frame-start jump estimate falls short of slot 150 and
+      // Items past 50 are three times as tall as the ones the list laid
+      // out, so the frame-start jump estimate falls short of slot 100 and
       // the move's frame parks the item.
       await pumpBoundary(
         tester,
         boundary: nestedListBoundary,
-        heights: {for (var id = 101; id < 200; id++) id: 120},
+        heights: {for (var id = 51; id < 200; id++) id: 120},
       );
 
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(50, 100);
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -1059,10 +1059,10 @@ void main() {
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position;
       position.addListener(() {
-        if (position.pixels != 4000) position.jumpTo(4000);
+        if (position.pixels != 2000) position.jumpTo(2000);
       });
 
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(50, 100);
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -1076,13 +1076,13 @@ void main() {
       await pumpBoundary(tester, boundary: nestedListBoundary);
 
       harnessOf(tester)
-        ..move(100, 103)
-        ..remove(103);
+        ..move(50, 53)
+        ..remove(53);
       await tester.pump();
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(harnessOf(tester).ids.contains(100), isFalse);
+      expect(harnessOf(tester).ids.contains(50), isFalse);
       handle.dispose();
     });
 
@@ -1094,16 +1094,16 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpBoundary(tester, boundary: nestedListBoundary, focus: false);
 
-      // Item 100 leaves before item 101, which hosts its exit; the move
-      // of 101 ends the exits beside it (`_endExitsBeside`).
+      // Item 50 leaves before item 51, which hosts its exit; the move
+      // of 51 ends the exits beside it (`_endExitsBeside`).
       harnessOf(tester)
-        ..remove(100)
-        ..move(100, 150);
+        ..remove(50)
+        ..move(50, 100);
       await tester.pump();
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(harnessOf(tester).ids[150], 101);
+      expect(harnessOf(tester).ids[100], 51);
       handle.dispose();
     });
 
@@ -1123,14 +1123,14 @@ void main() {
       await pumpBoundary(tester, boundary: nestedListBoundary, focus: move);
 
       if (move) {
-        harnessOf(tester).move(100, 150);
+        harnessOf(tester).move(50, 100);
       } else {
-        harnessOf(tester).remove(100);
+        harnessOf(tester).remove(50);
       }
       await tester.pump();
       // The item's size and its place in the list's own extent, so the
       // reveal scroll that follows a move does not move the probe.
-      final probed = find.byKey(ValueKey(move ? 100 : 101));
+      final probed = find.byKey(ValueKey(move ? 50 : 51));
       final scroll = tester
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position;
@@ -1155,9 +1155,9 @@ void main() {
         await pumpBoundary(tester, boundary: nestedListBoundary, focus: move);
 
         if (move) {
-          harnessOf(tester).move(100, 150);
+          harnessOf(tester).move(50, 100);
         } else {
-          harnessOf(tester).remove(100);
+          harnessOf(tester).remove(50);
         }
         await tester.pump();
         expect(tester.binding.renderViews.first.owner!.semanticsOwner, isNull);
@@ -1184,7 +1184,7 @@ void main() {
             FadeTransition(opacity: animation, child: child),
       );
 
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(50, 100);
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -1205,7 +1205,7 @@ void main() {
             FadeTransition(opacity: animation, child: child),
       );
 
-      harnessOf(tester).insert(102, 1000);
+      harnessOf(tester).insert(52, 1000);
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -1863,8 +1863,8 @@ void main() {
             data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
             child: const Harness(
               count: 200,
-              keepAliveIds: {100},
-              boundaryAt: 100,
+              keepAliveIds: {50},
+              boundaryAt: 50,
               boundary: nestedListBoundary,
             ),
           ),
@@ -1873,25 +1873,25 @@ void main() {
       await tester.pumpWidget(host(reduced: false));
       final position =
           tester.state<ScrollableState>(find.byType(Scrollable).first).position
-            ..jumpTo(4000);
+            ..jumpTo(2000);
       await tester.pump();
-      final state = itemState(tester, 100)..expanded = true;
+      final state = itemState(tester, 50)..expanded = true;
       position.jumpTo(0);
       await tester.pump();
 
       for (final reduced in [true, false]) {
         await tester.pumpWidget(host(reduced: reduced));
         expect(tester.takeException(), isNull);
-        expect(statesOf(tester, 100), [same(state)]);
+        expect(statesOf(tester, 50), [same(state)]);
       }
-      position.jumpTo(4000);
+      position.jumpTo(2000);
       await tester.pump();
 
-      expect(statesOf(tester, 100), [same(state)]);
+      expect(statesOf(tester, 50), [same(state)]);
       expect(state.expanded, isTrue);
 
       await tester.pumpWidget(host(reduced: true));
-      final item = find.byKey(const ValueKey(100));
+      final item = find.byKey(const ValueKey(50));
       final afterOnePump = tester.getRect(item);
       await tester.pumpAndSettle();
       expect(tester.getRect(item), afterOnePump);

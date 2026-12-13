@@ -1202,9 +1202,11 @@ void main() {
       final view = tester.getRect(find.byType(Scrollable));
       final gesture = await grabHandle(tester, 2);
       await gesture.moveTo(Offset(view.center.dx, view.bottom - 2));
-      for (var i = 0; i < 400; i++) {
+      for (var i = 0; i < 100; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
+      // Item 2 ends at 120 and the cache adds 250: past 370 it is unbuilt.
+      expect(positionOf(tester).pixels, greaterThan(370));
       await gesture.up();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -1635,34 +1637,35 @@ void main() {
         final handle = tester.ensureSemantics();
         await pumpScrolled(
           tester,
+          offset: 2400,
           Harness(
-            count: 200,
+            count: 100,
             handles: true,
             itemsController: ReorderableItemsController(),
           ),
         );
-        final state = itemState(tester, 100)..expanded = true;
-        final node = await focusItem(tester, 100);
+        final state = itemState(tester, 60)..expanded = true;
+        final node = await focusItem(tester, 60);
         final harness = harnessOf(tester);
-        final gesture = await grabHandle(tester, 103);
+        final gesture = await grabHandle(tester, 63);
         expect(harness.starts, hasLength(1));
 
         switch (movesInDrag.currentValue!) {
           case 'moveItem':
-            harness.move(100, 199);
+            harness.move(60, 99);
           case 'Alt+End':
             await altNow(tester, LogicalKeyboardKey.end);
           default:
-            moveActionNow(tester, 100, 'Move to the end');
+            moveActionNow(tester, 60, 'Move to the end');
         }
         await tester.pumpAndSettle();
         await gesture.up();
         await tester.pumpAndSettle();
 
         expect(harness.ends, hasLength(1));
-        expect(harness.ids.last, 100);
-        expectKept(tester, 100, state, node: node);
-        expect(builtInView(tester, 100), isTrue);
+        expect(harness.ids.last, 60);
+        expectKept(tester, 60, state, node: node);
+        expect(builtInView(tester, 60), isTrue);
         handle.dispose();
       },
       variant: movesInDrag,
@@ -1673,13 +1676,13 @@ void main() {
         'drag first, and the list shows the item at its slot', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
-        app(Harness(count: 200, appIndex: true, itemsController: controller)),
+        app(Harness(count: 40, appIndex: true, itemsController: controller)),
       );
       final state = itemState(tester, 0)..expanded = true;
       final focused = await focusItem(tester, 0);
       final harness = harnessOf(tester)
         ..remove(0)
-        ..insert(199, 0);
+        ..insert(39, 0);
       await tester.pump();
       expect(statesOf(tester, 0), [same(state)]);
 
@@ -1702,27 +1705,28 @@ void main() {
       (tester) async {
         await pumpScrolled(
           tester,
+          offset: 2400,
           Harness(
-            count: 200,
+            count: 100,
             handles: true,
             itemsController: ReorderableItemsController(),
           ),
         );
-        final state = itemState(tester, 100)..expanded = true;
-        final node = await focusItem(tester, 100);
+        final state = itemState(tester, 60)..expanded = true;
+        final node = await focusItem(tester, 60);
         final harness = harnessOf(tester)
-          ..onStart = (_) => harnessOf(tester).move(100, 199);
+          ..onStart = (_) => harnessOf(tester).move(60, 99);
 
-        final gesture = await grabHandle(tester, 103);
+        final gesture = await grabHandle(tester, 63);
         await tester.pumpAndSettle();
         await gesture.up();
         await tester.pumpAndSettle();
 
         expect(harness.starts, hasLength(1));
         expect(harness.ends, hasLength(1));
-        expect(harness.ids.last, 100);
-        expectKept(tester, 100, state, node: node);
-        expect(builtInView(tester, 100), isTrue);
+        expect(harness.ids.last, 60);
+        expectKept(tester, 60, state, node: node);
+        expect(builtInView(tester, 60), isTrue);
       },
     );
   });

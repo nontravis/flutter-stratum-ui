@@ -14,21 +14,22 @@ import 'reorderable_test_helpers.dart';
 
 void main() {
   group('ReorderableListViewLayout focused item gone or scrolled away', () {
-    /// Pumps 1000 items on a list of [shape], `vertical`, `reversed`,
+    /// Pumps [count] items on a list of [shape], `vertical`, `reversed`,
     /// `horizontal`, or `right-to-left`, scrolled to px 4000, focuses item
     /// 103, and returns its State and the list's position.
     Future<(ItemState, ScrollPosition)> pumpShaped(
       WidgetTester tester,
-      String shape,
-    ) async {
+      String shape, {
+      int count = 1000,
+    }) async {
       if (shape == 'vertical') {
-        return pumpFocusedItem(tester, const Harness(count: 1000));
+        return pumpFocusedItem(tester, Harness(count: count));
       }
       final horizontal = shape != 'reversed';
       final position = await pumpScrolled(
         tester,
         Harness(
-          count: 1000,
+          count: count,
           axis: horizontal ? Axis.horizontal : Axis.vertical,
           reverse: shape == 'reversed',
           itemsController: ReorderableItemsController(),
@@ -55,14 +56,14 @@ void main() {
       final shape = listShapes.currentValue!;
       final (state, position) = await pumpShaped(tester, shape);
 
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
       expect(statesOf(tester, 103), [same(state)]);
       expect(FocusManager.instance.primaryFocus, same(state.node));
       expect(builtInView(tester, 103), isFalse);
-      expect(position.pixels, 20000);
+      expect(position.pixels, 5000);
     }, variant: listShapes);
 
     // A call of the app's controller that shifts the item kept alive off
@@ -80,7 +81,7 @@ void main() {
         tester,
         Harness(count: 1000, itemsController: ReorderableItemsController()),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
       final log = focusLog();
 
@@ -101,7 +102,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(state.node));
       expect(log, isEmpty);
       expect(builtInView(tester, 103), isFalse);
-      expect(position.pixels, 20000);
+      expect(position.pixels, 5000);
     }, variant: shiftingCalls);
 
     // Calls that shift the focused item, shown whole at an edge of a list
@@ -166,13 +167,13 @@ void main() {
       await tester.pump();
       expect(FocusManager.instance.primaryFocus, same(state.node));
 
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
       expect(statesOf(tester, 103), [same(state)]);
       expect(FocusManager.instance.primaryFocus, same(state.node));
-      expect(position.pixels, 20000);
+      expect(position.pixels, 5000);
     });
 
     testWidgets('Alt with an arrow moves the focused item kept alive off '
@@ -181,7 +182,7 @@ void main() {
         tester,
         const Harness(count: 1000),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       await alt(tester, LogicalKeyboardKey.arrowDown);
@@ -202,16 +203,16 @@ void main() {
         tester,
         const Harness(count: 1000),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
       final log = focusLog();
 
-      itemState(tester, 500).node.requestFocus();
+      itemState(tester, 125).node.requestFocus();
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
       expect(state.mounted, isFalse);
-      expect(log, ['item 500']);
+      expect(log, ['item 125']);
     });
 
     final letGo = ValueVariant<String>({'canceled', 'dropped'});
@@ -228,8 +229,15 @@ void main() {
         'kept alive off screen brings it back, then moves focus from its place '
         'on each list shape', (tester) async {
       final (shape, traversal) = traversals.currentValue!;
-      final (state, position) = await pumpShaped(tester, shape);
-      position.jumpTo(traversal == 'Tab at the list end' ? 39700 : 20000);
+      // The list's last scroll offset is 40 px per item less the 300 px
+      // viewport: a 200-item list ends at 7700.
+      final atEnd = traversal == 'Tab at the list end';
+      final (state, position) = await pumpShaped(
+        tester,
+        shape,
+        count: atEnd ? 200 : 1000,
+      );
+      position.jumpTo(atEnd ? 7700 : 5000);
       await tester.pump();
 
       if (traversal == 'Shift+Tab') {
@@ -268,7 +276,7 @@ void main() {
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final (shape, key, target) = arrows.currentValue!;
       final (state, position) = await pumpShaped(tester, shape);
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       await tester.sendKeyEvent(key);
@@ -294,7 +302,7 @@ void main() {
       final (shape, place) = shapedDrops.currentValue!;
       final (state, position) = await pumpShaped(tester, shape);
       if (place == 'kept alive off screen') {
-        position.jumpTo(20000);
+        position.jumpTo(5000);
         await tester.pump();
       }
 
@@ -325,27 +333,30 @@ void main() {
         );
       }
       final last = removal == 'the last item';
-      final id = last ? 999 : 103;
+      final id = last ? 199 : 103;
       final (state, position) = await pumpFocusedItem(
         tester,
-        Harness(count: 1000, itemsController: ReorderableItemsController()),
+        Harness(
+          count: last ? 200 : 1000,
+          itemsController: ReorderableItemsController(),
+        ),
         id: id,
-        offset: last ? 39700 : 4000,
+        offset: last ? 7700 : 4000,
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
       expect(statesOf(tester, id), [same(state)]);
 
       harnessOf(tester).remove(id);
       await tester.pumpAndSettle();
 
-      final target = last ? 998 : 104;
+      final target = last ? 198 : 104;
       expect(tester.takeException(), isNull);
       expect(focusedLabel(), 'item $target');
       expect(builtInView(tester, target), isTrue);
       expect(
         position.pixels,
-        closeTo(last ? 39660 : (reduced ? 4120 : 4156), 0.5),
+        closeTo(last ? 7660 : (reduced ? 4120 : 4156), 0.5),
       );
     }, variant: removals);
 
@@ -360,7 +371,7 @@ void main() {
         tester,
         const Harness(count: 1000),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       if (scrollTurn.currentValue == 'a turn after the scroll') {
         await tester.pump();
       }
@@ -383,7 +394,7 @@ void main() {
         tester,
         Harness(count: 1000, appIndex: withIndex),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       harnessOf(tester).moveData(103, 800);
@@ -394,7 +405,7 @@ void main() {
         expect(statesOf(tester, 103), [same(state)]);
         expect(FocusManager.instance.primaryFocus, same(state.node));
         expect(builtInView(tester, 103), isFalse);
-        expect(position.pixels, 20000);
+        expect(position.pixels, 5000);
 
         // The next focus move brings it back from its new slot.
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -425,7 +436,7 @@ void main() {
         tester,
         const Harness(count: 1000, appIndex: true),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
       final log = focusLog();
 
@@ -446,7 +457,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(state.node));
       expect(log, isEmpty);
       expect(builtInView(tester, 103), isFalse);
-      expect(position.pixels, 20000);
+      expect(position.pixels, 5000);
     }, variant: rawShifts);
 
     final ownMoves = ValueVariant<String>({'moveItem', 'Alt+Down'});
@@ -462,7 +473,7 @@ void main() {
             itemsController: ReorderableItemsController(),
           ),
         );
-        position.jumpTo(20000);
+        position.jumpTo(5000);
         await tester.pump();
 
         if (ownMoves.currentValue == 'moveItem') {
@@ -478,7 +489,7 @@ void main() {
         expect(statesOf(tester, 103), [same(state)]);
         expect(FocusManager.instance.primaryFocus, same(state.node));
         expect(builtInView(tester, 103), isTrue);
-        expect(position.pixels, isNot(20000));
+        expect(position.pixels, isNot(5000));
       },
       variant: ownMoves,
     );
@@ -492,7 +503,7 @@ void main() {
         const Harness(count: 1000),
       );
       final gesture = await liftItem(tester, 103);
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       if (letGo.currentValue == 'canceled') {
@@ -509,7 +520,7 @@ void main() {
       expect(statesOf(tester, 103), [same(state)]);
       expect(FocusManager.instance.primaryFocus, same(state.node));
       expect(builtInView(tester, 103), isFalse);
-      expect(position.pixels, 20000);
+      expect(position.pixels, 5000);
     }, variant: letGo);
 
     testWidgets('when a list the app holds in place never '
@@ -519,17 +530,17 @@ void main() {
         tester,
         const Harness(count: 1000),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
-      pinScroll(tester, 20000);
+      pinScroll(tester, 5000);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(focusedLabel(), 'item 500');
-      expect(builtInView(tester, 500), isTrue);
-      expect(position.pixels, 20000);
+      expect(focusedLabel(), 'item 125');
+      expect(builtInView(tester, 125), isTrue);
+      expect(position.pixels, 5000);
       expect(state.mounted, isFalse);
     });
 
@@ -543,7 +554,7 @@ void main() {
         tester,
         const Harness(count: 1000),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       final moved = next ? state.node.nextFocus() : state.node.previousFocus();
@@ -563,17 +574,17 @@ void main() {
         tester,
         const Harness(count: 1000),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       state.node.nextFocus();
-      itemState(tester, 500).node.requestFocus();
+      itemState(tester, 125).node.requestFocus();
       final log = focusLog();
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(focusedLabel(), 'item 500');
-      expect(log, ['item 500']);
+      expect(focusedLabel(), 'item 125');
+      expect(log, ['item 125']);
     });
 
     testWidgets('when a list the app holds in place never '
@@ -583,22 +594,22 @@ void main() {
         tester,
         const Harness(count: 1000),
       );
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
-      pinScroll(tester, 20000);
+      pinScroll(tester, 5000);
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
 
-      // The viewport shows items 500 to 507; item 507 shows in part.
+      // The viewport shows items 125 to 132; item 132 shows in part.
       final view = tester.getRect(find.byType(Scrollable));
-      final item = tester.getRect(find.byKey(const ValueKey(507)));
+      final item = tester.getRect(find.byKey(const ValueKey(132)));
       expect(tester.takeException(), isNull);
-      expect(focusedLabel(), 'item 507');
+      expect(focusedLabel(), 'item 132');
       expect(view.overlaps(item), isTrue);
-      expect(position.pixels, 20000);
+      expect(position.pixels, 5000);
       expect(state.mounted, isFalse);
     });
 
@@ -648,9 +659,9 @@ void main() {
       await tester.pump();
       final state = itemState(tester, 103);
       await focusItem(tester, 103);
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
-      pinScroll(tester, 20000);
+      pinScroll(tester, 5000);
 
       final back = key == 'Shift+Tab';
       if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -666,7 +677,7 @@ void main() {
           : 'before';
       expect(tester.takeException(), isNull);
       expect(focusedLabel(), target);
-      expect(position.pixels, 20000);
+      expect(position.pixels, 5000);
       expect(state.mounted, isFalse);
     }, variant: leaves);
 
@@ -697,7 +708,7 @@ void main() {
       await tester.pump();
       final state = itemState(tester, 103);
       await focusItem(tester, 103);
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -707,7 +718,7 @@ void main() {
       expect(runs, 1);
       expect(FocusManager.instance.primaryFocus, same(state.node));
       expect(builtInView(tester, 103), isFalse);
-      expect(position.pixels, 20000);
+      expect(position.pixels, 5000);
     });
 
     final groupMoves = ValueVariant<String>({'Tab', 'Shift+Tab'});
@@ -752,7 +763,7 @@ void main() {
       await tester.pump();
       node('a 103').requestFocus();
       await tester.pump();
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       final back = groupMoves.currentValue == 'Shift+Tab';
@@ -823,7 +834,7 @@ void main() {
       row.jumpTo(3000);
       await tester.pump();
       if (rowPlaces.currentValue == 'kept alive off screen') {
-        list.jumpTo(20000);
+        list.jumpTo(5000);
         await tester.pump();
       }
       expect(fields[30].rect.isFinite, isFalse);

@@ -64,6 +64,13 @@ void main() {
           sliver.constraints.precedingScrollExtent;
     }
 
+    // The slot the far-move tests start from: the first one a screen of
+    // laid-out slots and the cache band lie past, so the list scrolls to it
+    // from its start. A far target is `startId + d`, and the list ends
+    // `slack` slots past the farthest one.
+    const startId = 20;
+    const slack = 10;
+
     /// Pumps [harness] scrolled so item [id] sits at the trailing laid-out
     /// edge, or at the last slot wholly in view when [visible]; marks its
     /// State expanded, focuses it unless [focus] is false, and returns it.
@@ -126,21 +133,21 @@ void main() {
       final state = await pumpAt(
         tester,
         Harness(
-          count: 1000,
+          count: startId + d + slack,
           appIndex: appIndex,
           itemsController: ReorderableItemsController(),
         ),
-        id: 500,
+        id: startId,
       );
       final position = positionOf(tester);
       final from = position.pixels;
 
-      harnessOf(tester).move(500, 500 + d);
+      harnessOf(tester).move(startId, startId + d);
       expect(position.pixels, from);
       await tester.pumpAndSettle();
 
-      expectKept(tester, 500, state, node: state.node);
-      expect(shown(tester, 500), isTrue);
+      expectKept(tester, startId, state, node: state.node);
+      expect(shown(tester, startId), isTrue);
       expect(harnessOf(tester).moves, isEmpty);
     }, variant: distances);
 
@@ -148,10 +155,11 @@ void main() {
       tester,
     ) async {
       final (d, appIndex) = distances.currentValue!;
-      final id = 999 - d;
+      const id = startId;
+      final last = id + d;
       final state = await pumpAt(
         tester,
-        Harness(count: 1000, appIndex: appIndex),
+        Harness(count: last + 1, appIndex: appIndex),
         id: id,
       );
       final position = positionOf(tester);
@@ -163,7 +171,7 @@ void main() {
 
       expectKept(tester, id, state, node: state.node);
       expect(shown(tester, id), isTrue);
-      expect(harnessOf(tester).moves, [(id, 999)]);
+      expect(harnessOf(tester).moves, [(id, last)]);
     }, variant: distances);
 
     final edgeActions = ValueVariant<(int, bool, bool)>({
@@ -175,10 +183,11 @@ void main() {
         'unfocused item at d = 1, 10, and 100 slots', (tester) async {
       final (d, appIndex, focused) = edgeActions.currentValue!;
       final handle = tester.ensureSemantics();
-      final id = 999 - d;
+      const id = startId;
+      final last = id + d;
       final state = await pumpAt(
         tester,
-        Harness(count: 1000, appIndex: appIndex),
+        Harness(count: last + 1, appIndex: appIndex),
         id: id,
         focus: focused,
       );
@@ -191,7 +200,7 @@ void main() {
 
       expectKept(tester, id, state, node: focused ? state.node : null);
       expect(shown(tester, id), isTrue);
-      expect(harnessOf(tester).moves, [(id, 999)]);
+      expect(harnessOf(tester).moves, [(id, last)]);
       handle.dispose();
     }, variant: edgeActions);
 
@@ -200,13 +209,13 @@ void main() {
       final (d, appIndex) = distances.currentValue!;
       final state = await pumpAt(
         tester,
-        Harness(count: 1000, appIndex: appIndex, handles: true),
-        id: 500,
+        Harness(count: startId + d + slack, appIndex: appIndex, handles: true),
+        id: startId,
         visible: true,
       );
       final start = positionOf(tester).pixels;
 
-      final gesture = await grabHandle(tester, 500);
+      final gesture = await grabHandle(tester, startId);
       if (d == 1) {
         for (var i = 0; i < 3; i++) {
           await gesture.moveBy(const Offset(0, 10));
@@ -221,11 +230,11 @@ void main() {
       final harness = harnessOf(tester);
       expect(harness.moves, hasLength(1));
       final (moved, to) = harness.moves.single;
-      expect(moved, 500);
-      expect((to - (500 + d)).abs(), lessThanOrEqualTo(1));
+      expect(moved, startId);
+      expect((to - (startId + d)).abs(), lessThanOrEqualTo(1));
       expect(harness.ends, hasLength(1));
-      expectKept(tester, 500, state, node: state.node);
-      expect(shown(tester, 500), isTrue);
+      expectKept(tester, startId, state, node: state.node);
+      expect(shown(tester, startId), isTrue);
     }, variant: distances);
 
     final rawRuns = ValueVariant<(int, bool)>({
@@ -240,14 +249,14 @@ void main() {
       final (d, appIndex) = rawRuns.currentValue!;
       final state = await pumpAt(
         tester,
-        Harness(count: 1000, appIndex: appIndex),
-        id: 500,
+        Harness(count: startId + d + slack, appIndex: appIndex),
+        id: startId,
         visible: true,
       );
       final position = positionOf(tester);
       final from = position.pixels;
 
-      harnessOf(tester).moveData(500, 500 + d);
+      harnessOf(tester).moveData(startId, startId + d);
       expect(position.pixels, from);
       await tester.pumpAndSettle();
 
@@ -257,8 +266,8 @@ void main() {
         expect(state.mounted, isFalse);
         return;
       }
-      expectKept(tester, 500, state, node: state.node);
-      expect(shown(tester, 500), isTrue);
+      expectKept(tester, startId, state, node: state.node);
+      expect(shown(tester, startId), isTrue);
     }, variant: rawRuns);
 
     testWidgets('Alt+End of an item whose first Tab stop sits in a '
@@ -269,17 +278,17 @@ void main() {
       final state = await pumpAt(
         tester,
         const Harness(
-          count: 1000,
-          boundaryAt: 899,
+          count: startId + 101,
+          boundaryAt: startId,
           boundary: nestedListBoundary,
         ),
-        id: 899,
+        id: startId,
       );
 
       await altNow(tester, LogicalKeyboardKey.end);
       await tester.pumpAndSettle();
 
-      expectKept(tester, 899, state, node: state.node);
+      expectKept(tester, startId, state, node: state.node);
       handle.dispose();
     });
 
@@ -291,17 +300,17 @@ void main() {
       final state = await pumpAt(
         tester,
         const Harness(
-          count: 1000,
-          boundaryAt: 899,
+          count: startId + 101,
+          boundaryAt: startId,
           boundary: nestedListBoundary,
         ),
-        id: 899,
+        id: startId,
       );
 
-      moveActionNow(tester, 899, 'Move to the end');
+      moveActionNow(tester, startId, 'Move to the end');
       await tester.pumpAndSettle();
 
-      expectKept(tester, 899, state, node: state.node);
+      expectKept(tester, startId, state, node: state.node);
       handle.dispose();
     });
 
@@ -348,17 +357,17 @@ void main() {
         final state = await pumpAt(
           tester,
           const Harness(
-            count: 1000,
+            count: startId + 100 + slack,
             handles: true,
-            boundaryAt: 500,
+            boundaryAt: startId,
             boundary: nestedListBoundary,
           ),
-          id: 500,
+          id: startId,
           visible: true,
         );
         final drag = boundaryDrags.currentValue!;
 
-        final gesture = await grabHandle(tester, 500);
+        final gesture = await grabHandle(tester, startId);
         if (drag == 'far drop') {
           await edgeScroll(
             tester,
@@ -377,7 +386,7 @@ void main() {
         }
         await tester.pumpAndSettle();
 
-        expectKept(tester, 500, state, node: state.node);
+        expectKept(tester, startId, state, node: state.node);
         expect(harnessOf(tester).ends, hasLength(1));
         handle.dispose();
       },
@@ -391,18 +400,18 @@ void main() {
       final state = await pumpAt(
         tester,
         const Harness(
-          count: 1000,
+          count: startId + 100 + slack,
           appIndex: true,
-          boundaryAt: 500,
+          boundaryAt: startId,
           boundary: nestedListBoundary,
         ),
-        id: 500,
+        id: startId,
       );
 
-      harnessOf(tester).moveData(500, 600);
+      harnessOf(tester).moveData(startId, startId + 100);
       await tester.pumpAndSettle();
 
-      expectKept(tester, 500, state, node: state.node);
+      expectKept(tester, startId, state, node: state.node);
       handle.dispose();
     });
 
@@ -413,23 +422,23 @@ void main() {
       final state = await pumpAt(
         tester,
         const Harness(
-          count: 1000,
-          boundaryAt: 500,
+          count: startId + 100 + slack,
+          boundaryAt: startId,
           boundary: nestedListBoundary,
         ),
-        id: 500,
+        id: startId,
       );
 
-      positionOf(tester).jumpTo(600 * 40.0);
+      positionOf(tester).jumpTo((startId + 100) * 40.0);
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(statesOf(tester, 500), [same(state)]);
+      expect(statesOf(tester, startId), [same(state)]);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(statesOf(tester, 500), [same(state)]);
-      expect(shown(tester, 500), isTrue);
+      expect(statesOf(tester, startId), [same(state)]);
+      expect(shown(tester, startId), isTrue);
       handle.dispose();
     });
 
@@ -675,7 +684,7 @@ void main() {
         ),
       );
       final node = await focusItem(tester, 103);
-      position.jumpTo(20000);
+      position.jumpTo(5000);
       await tester.pump();
 
       final tab = appGroupMoves.currentValue == 'Tab';
@@ -691,7 +700,7 @@ void main() {
       // Keys bring the item back first; the app's own focus move inside its
       // own policy stays the app's to reveal, a stated limit.
       expect(builtInView(tester, 103), tab);
-      if (!tab) expect(position.pixels, 20000);
+      if (!tab) expect(position.pixels, 5000);
     }, variant: appGroupMoves);
 
     testWidgets('Alt+Down past an unbuilt item taller than '
@@ -726,20 +735,23 @@ void main() {
       final handle = tester.ensureSemantics();
       final state = await pumpAt(
         tester,
-        Harness(count: 1000, appIndex: unfocusedStep.currentValue!),
-        id: 500,
+        Harness(
+          count: startId + 1 + slack,
+          appIndex: unfocusedStep.currentValue!,
+        ),
+        id: startId,
         focus: false,
       );
       final position = positionOf(tester);
       final from = position.pixels;
 
-      moveActionNow(tester, 500, 'Move down');
+      moveActionNow(tester, startId, 'Move down');
       expect(position.pixels, from);
       await tester.pumpAndSettle();
 
-      expectKept(tester, 500, state);
-      expect(shown(tester, 500), isTrue);
-      expect(harnessOf(tester).moves, [(500, 501)]);
+      expectKept(tester, startId, state);
+      expect(shown(tester, startId), isTrue);
+      expect(harnessOf(tester).moves, [(startId, startId + 1)]);
       handle.dispose();
     }, variant: unfocusedStep);
 

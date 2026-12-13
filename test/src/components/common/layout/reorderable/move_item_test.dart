@@ -7,6 +7,22 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import 'reorderable_test_helpers.dart';
 
+/// The scroll offset, in px, that puts the near-start fixture 20 slots down.
+const _nearOffset = 800.0;
+
+/// Pumps [harness] scrolled to [_nearOffset], close enough to the list start
+/// that a jump to a far slot is a short walk.
+Future<ScrollPosition> _pumpNear(
+  WidgetTester tester,
+  Harness harness, {
+  TextDirection textDirection = TextDirection.ltr,
+}) => pumpScrolled(
+  tester,
+  harness,
+  offset: _nearOffset,
+  textDirection: textDirection,
+);
+
 /// The first [Harness] in the tree, for a tree that holds more than one.
 HarnessState _harnessA(WidgetTester tester) =>
     tester.state<HarnessState>(find.byType(Harness).first);
@@ -469,10 +485,10 @@ void main() {
     });
 
     // The scroll offset, the focused item, and the unbuilt slot it moves to:
-    // the last slot from the top, the first slot from 4000.
+    // the last slot from the top, the first slot from 800.
     final unbuiltEdges = ValueVariant<({double offset, int id, int to})>({
       (offset: 0, id: 0, to: 199),
-      (offset: 4000, id: 100, to: 0),
+      (offset: 800, id: 20, to: 0),
     });
     testWidgets('a focused item moved to the unbuilt first or last slot keeps '
         'its State and focus, and shows on screen', (tester) async {
@@ -519,18 +535,18 @@ void main() {
       tester
           .state<ScrollableState>(find.byType(Scrollable))
           .position
-          .jumpTo(4000);
+          .jumpTo(800);
       await tester.pump();
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      harnessOf(tester).move(100, 40);
+      harnessOf(tester).move(20, 5);
       await tester.pumpAndSettle();
 
       expect(outside, 0);
-      expect(itemState(tester, 100), same(state));
+      expect(itemState(tester, 20), same(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(itemInView(tester, 100), isTrue);
+      expect(itemInView(tester, 20), isTrue);
     }, variant: moveAxes);
 
     testWidgets('after a missed estimate the list reaches the moved '
@@ -750,16 +766,16 @@ void main() {
       );
       final position =
           tester.state<ScrollableState>(find.byType(Scrollable)).position
-            ..jumpTo(4000);
+            ..jumpTo(800);
       await tester.pump();
-      final other = await focusItem(tester, 105);
+      final other = await focusItem(tester, 25);
 
-      harnessOf(tester).move(100, 0);
+      harnessOf(tester).move(20, 0);
       await tester.pumpAndSettle();
 
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       expect(other.hasPrimaryFocus, isTrue);
-      expect(find.byKey(const ValueKey(100)), findsNothing);
+      expect(find.byKey(const ValueKey(20)), findsNothing);
     });
 
     testWidgets('handing the controller to a second list in the turn '
@@ -831,10 +847,10 @@ void main() {
   group('ReorderableListViewLayout moveItem', moveItemTests);
 
   group('ReorderableListViewLayout data and frame indices', () {
-    // 200 items of 40 px in a 300 px viewport scrolled to 4000, with the
-    // default 250 px cache extent: the frame builds slots 93 to 113, also
+    // 200 items of 40 px in a 300 px viewport scrolled to 800, with the
+    // default 250 px cache extent: the frame builds slots 13 to 33, also
     // under a fixed [itemExtent] of 40.
-    Future<ScrollPosition> pumpAt4000(
+    Future<ScrollPosition> pumpNearStart(
       WidgetTester tester, {
       double? itemExtent,
     }) async {
@@ -849,13 +865,10 @@ void main() {
       );
       final position =
           tester.state<ScrollableState>(find.byType(Scrollable)).position
-            ..jumpTo(4000);
+            ..jumpTo(800);
       await tester.pump();
-      expect(find.byKey(const ValueKey(113), skipOffstage: false), findsOne);
-      expect(
-        find.byKey(const ValueKey(114), skipOffstage: false),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey(33), skipOffstage: false), findsOne);
+      expect(find.byKey(const ValueKey(34), skipOffstage: false), findsNothing);
       return position;
     }
 
@@ -869,21 +882,21 @@ void main() {
     testWidgets('a focused move down past the built slots after an '
         'insertItem in the same turn scrolls nothing in the call turn and '
         'keeps its State', (tester) async {
-      final position = await pumpAt4000(tester);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await pumpNearStart(tester);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // After three inserts item 100 sits at index 103; slot 116, the slot
-      // it enters, is 3 slots past the built 93 to 113: near.
+      // After three inserts item 20 sits at index 23; slot 36, the slot
+      // it enters, is 3 slots past the built 13 to 33: near.
       harnessOf(tester)
         ..insert(0, 1000)
         ..insert(0, 1001)
         ..insert(0, 1002)
-        ..move(103, 115);
-      expect(position.pixels, 4000);
+        ..move(23, 35);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -892,36 +905,36 @@ void main() {
         'insertItem in the same turn does not scroll in the call turn', (
       tester,
     ) async {
-      final position = await pumpAt4000(tester);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await pumpNearStart(tester);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // Slot 95, the slot item 100 enters, is built.
+      // Slot 15, the slot item 20 enters, is built.
       harnessOf(tester)
         ..insert(0, 1000)
         ..insert(0, 1001)
         ..insert(0, 1002)
-        ..move(103, 95);
-      expect(position.pixels, 4000);
+        ..move(23, 15);
+      expect(position.pixels, 800);
       await tester.pumpAndSettle();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
 
     testWidgets('a focused move down to the last built slot scrolls '
         'nothing in the call turn, since the item enters the slot after it, '
         'and keeps its State', (tester) async {
-      final position = await pumpAt4000(tester);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await pumpNearStart(tester);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // A move down to 113 enters slot 114, which the frame did not build.
-      harnessOf(tester).move(100, 113);
-      expect(position.pixels, 4000);
+      // A move down to 33 enters slot 34, which the frame did not build.
+      harnessOf(tester).move(20, 33);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -1397,7 +1410,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
     }, variant: lateCall);
 
-    // The item a call removes before item 100 moves down to 112: one the
+    // The item a call removes before item 20 moves down to 32: one the
     // frame built, whose leaving copy keeps its size, or one it did not.
     final removedAbove = ValueVariant<String>({
       'a built item',
@@ -1406,22 +1419,22 @@ void main() {
     testWidgets('a focused move down past the leaving copy of a built item '
         'removed in the same turn scrolls nothing in the call turn and keeps '
         'its State', (tester) async {
-      final position = await pumpAt4000(tester);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await pumpNearStart(tester);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // Either remove puts item 100 at index 99. The leaving copy of item
-      // 95 and the closing slot both sit before index 112, so item 100
-      // enters slot 114, past the built 93 to 113; with item 10 gone, only
-      // the closing slot does, and the item enters the built slot 113.
+      // Either remove puts item 20 at index 19. The leaving copy of item
+      // 15 and the closing slot both sit before index 32, so item 20
+      // enters slot 34, past the built 13 to 33; with item 10 gone, only
+      // the closing slot does, and the item enters the built slot 33.
       final built = removedAbove.currentValue == 'a built item';
       harnessOf(tester)
-        ..remove(built ? 95 : 10)
-        ..move(99, 112);
-      expect(position.pixels, 4000);
+        ..remove(built ? 15 : 10)
+        ..move(19, 32);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     }, variant: removedAbove);
@@ -1442,17 +1455,20 @@ void main() {
           tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
         );
       }
-      final position = await pumpAt4000(tester, itemExtent: fixed ? 40 : null);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await pumpNearStart(
+        tester,
+        itemExtent: fixed ? 40 : null,
+      );
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // With nothing drawn before it, item 100 enters slot 113 itself,
+      // With nothing drawn before it, item 20 enters slot 33 itself,
       // which the frame built.
-      harnessOf(tester).move(100, 113);
-      expect(position.pixels, 4000);
+      harnessOf(tester).move(20, 33);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     }, variant: noClosingSlot);
@@ -1460,23 +1476,23 @@ void main() {
     testWidgets('a focused move up past the leaving copy of a built item '
         'removed in the same turn scrolls nothing in the call turn and keeps '
         'its State', (tester) async {
-      final position = await pumpAt4000(tester);
-      final state = itemState(tester, 106);
-      final focused = await focusItem(tester, 106);
+      final position = await pumpNearStart(tester);
+      final state = itemState(tester, 26);
+      final focused = await focusItem(tester, 26);
 
       // The remove and nine inserts at the start, which the frame did not
-      // build, put item 106 at index 114. Its move up to 113 enters slot
-      // 114, past the built 93 to 113, since the leaving copy of item 95
+      // build, put item 26 at index 34. Its move up to 33 enters slot
+      // 34, past the built 13 to 33, since the leaving copy of item 15
       // sits before it.
-      final harness = harnessOf(tester)..remove(95);
+      final harness = harnessOf(tester)..remove(15);
       for (var id = 1000; id < 1009; id++) {
         harness.insert(0, id);
       }
-      harness.move(114, 113);
-      expect(position.pixels, 4000);
+      harness.move(34, 33);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 106), contains(state));
+      expect(statesOf(tester, 26), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -1484,22 +1500,22 @@ void main() {
     testWidgets('a focused move up to a slot before the first one the frame '
         'built scrolls nothing in the call turn and keeps its State, '
         'though a leaving copy sits before the target', (tester) async {
-      final position = await pumpAt4000(tester);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await pumpNearStart(tester);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // The removes of item 93, the first built, and item 10 put item 100
-      // at index 98 and item 93's leaving copy at 92. The move up to 92
-      // enters before slot 93, where the next frame anchors its layout,
+      // The removes of item 13, the first built, and item 10 put item 20
+      // at index 18 and item 13's leaving copy at 12. The move up to 12
+      // enters before slot 13, where the next frame anchors its layout,
       // so the box before it does not carry it into the built slots.
       harnessOf(tester)
-        ..remove(93)
+        ..remove(13)
         ..remove(10)
-        ..move(98, 92);
-      expect(position.pixels, 4000);
+        ..move(18, 12);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -1508,20 +1524,20 @@ void main() {
         'same turn keeps the list still when the slot it enters is built', (
       tester,
     ) async {
-      final position = await pumpAt4000(tester);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await pumpNearStart(tester);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // The insert at 95 puts item 100 at index 101 and grows in from
+      // The insert at 15 puts item 20 at index 21 and grows in from
       // 0 px, so it counts nothing, while the closing slot counts one:
-      // item 100 enters slot 113, which the frame built.
+      // item 20 enters slot 33, which the frame built.
       harnessOf(tester)
-        ..insert(95, 900)
-        ..move(101, 113);
-      expect(position.pixels, 4000);
+        ..insert(15, 900)
+        ..move(21, 33);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -1839,8 +1855,8 @@ void main() {
   });
 
   group('ReorderableListViewLayout unbuilt slots of moveItem', () {
-    // 200 items of 40 px in a 300 px viewport at 4000 px, with the default
-    // 250 px cache extent: the sliver lays out slots 93 to 113. A move down
+    // 200 items of 40 px in a 300 px viewport at 800 px, with the default
+    // 250 px cache extent: the sliver lays out slots 13 to 33. A move down
     // enters the slot after its target, since its closing slot counts one.
     Harness list({
       Map<int, double>? heights,
@@ -1858,50 +1874,50 @@ void main() {
       reverse: reverse,
     );
 
-    // Slots past the last laid-out one that item 100 enters.
+    // Slots past the last laid-out one that item 20 enters.
     final pastLast = ValueVariant<int>({1, 2, 5});
     testWidgets('a focused move to a near slot past the last laid-out '
         'one scrolls nothing in the call turn and keeps State and focus', (
       tester,
     ) async {
-      final position = await pumpScrolled(tester, list());
-      expect(laidOut(tester), (first: 93, last: 113, count: 21));
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await _pumpNear(tester, list());
+      expect(laidOut(tester), (first: 13, last: 33, count: 21));
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
       final k = pastLast.currentValue!;
 
-      harnessOf(tester).move(100, 112 + k);
-      expect(position.pixels, 4000);
+      harnessOf(tester).move(20, 32 + k);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(laidOut(tester).last, greaterThanOrEqualTo(113 + k));
-      expect(statesOf(tester, 100), contains(state));
+      expect(laidOut(tester).last, greaterThanOrEqualTo(33 + k));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
     }, variant: pastLast);
 
-    // Slots before the first laid-out one that item 100 enters.
+    // Slots before the first laid-out one that item 20 enters.
     final beforeFirst = ValueVariant<int>({1, 2});
     testWidgets('a focused move to a near slot before the first '
         'laid-out one scrolls nothing in the call turn and keeps State '
         'and focus', (tester) async {
-      final position = await pumpScrolled(tester, list());
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await _pumpNear(tester, list());
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
       final d = beforeFirst.currentValue!;
 
-      harnessOf(tester).move(100, 93 - d);
-      expect(position.pixels, 4000);
+      harnessOf(tester).move(20, 13 - d);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(laidOut(tester).first, lessThanOrEqualTo(93 - d));
-      expect(statesOf(tester, 100), contains(state));
+      expect(laidOut(tester).first, lessThanOrEqualTo(13 - d));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
     }, variant: beforeFirst);
 
     // (k + 1) x 40 px past one 300 px viewport: k = 7 is the first far one.
@@ -1909,80 +1925,80 @@ void main() {
     testWidgets('a focused move to a slot whose distance plus one slot '
         'exceeds one viewport scrolls nothing in the call turn, jumps at the '
         "next frame's start, and keeps State and focus", (tester) async {
-      final position = await pumpScrolled(tester, list());
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await _pumpNear(tester, list());
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      harnessOf(tester).move(100, 112 + farPast.currentValue!);
-      expect(position.pixels, 4000);
+      harnessOf(tester).move(20, 32 + farPast.currentValue!);
+      expect(position.pixels, 800);
       await tester.pump();
-      expect(position.pixels, isNot(4000));
+      expect(position.pixels, isNot(800));
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
     }, variant: farPast);
 
     testWidgets('a near move whose unbuilt items run taller than the '
         'laid-out average falls back to the reach, and the item keeps its '
         'State and focus off screen and shows on screen', (tester) async {
-      // Items 114 and 115 are 200 px, so slot 117, which item 100 enters,
+      // Items 34 and 35 are 200 px, so slot 37, which item 20 enters,
       // lies past the frame that the 40 px average lays out.
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
-        list(heights: const {114: 200, 115: 200}),
+        list(heights: const {34: 200, 35: 200}),
       );
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      harnessOf(tester).move(100, 116);
-      expect(position.pixels, 4000);
+      harnessOf(tester).move(20, 36);
+      expect(position.pixels, 800);
       await tester.pumpAndSettle();
 
-      expect(statesOf(tester, 100), [same(state)]);
+      expect(statesOf(tester, 20), [same(state)]);
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
     });
 
     testWidgets('under a fixed item extent the estimate is exact, so '
         'the same tall items never make the move miss', (tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
-        list(heights: const {114: 200, 115: 200}, itemExtent: 40),
+        list(heights: const {34: 200, 35: 200}, itemExtent: 40),
       );
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // No closing slot under a fixed extent: item 100 enters slot 116.
-      harnessOf(tester).move(100, 116);
-      expect(position.pixels, 4000);
+      // No closing slot under a fixed extent: item 20 enters slot 36.
+      harnessOf(tester).move(20, 36);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
     });
 
     testWidgets('a same-turn removeItem and insertItem of one key before a '
         "focused near move books one unneeded jump at the next frame's start, "
         'with State and focus kept', (tester) async {
-      final position = await pumpScrolled(tester, list());
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final position = await _pumpNear(tester, list());
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // The leaving copy of item 95 over-counts one box: the entered-slot
-      // count reads 114 where the frame puts item 100 at 113.
+      // The leaving copy of item 15 over-counts one box: the entered-slot
+      // count reads 34 where the frame puts item 20 at 33.
       harnessOf(tester)
-        ..remove(95)
-        ..insert(95, 95)
-        ..move(100, 113);
-      expect(position.pixels, 4000);
+        ..remove(15)
+        ..insert(15, 15)
+        ..move(20, 33);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(position.pixels, isNot(4000));
-      expect(statesOf(tester, 100), contains(state));
+      expect(position.pixels, isNot(800));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -1990,27 +2006,27 @@ void main() {
     testWidgets('when two average extents exceed one viewport, the same-turn '
         'remove and insert over-count can still book one jump for the '
         "next frame's start, with State and focus kept", (tester) async {
-      // 200 px items: the sliver lays out 18 to 22 at 4000 px, and one slot
+      // 200 px items: the sliver lays out 2 to 6 at 800 px, and one slot
       // plus the margin, 400 px, exceeds the 300 px viewport.
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         list(heights: {for (var id = 0; id < 200; id++) id: 200}),
       );
-      expect(laidOut(tester), (first: 18, last: 22, count: 5));
-      final state = itemState(tester, 20);
-      final focused = await focusItem(tester, 20);
+      expect(laidOut(tester), (first: 2, last: 6, count: 5));
+      final state = itemState(tester, 4);
+      final focused = await focusItem(tester, 4);
 
-      // Item 20 enters slot 22, which the frame laid out, but the leaving
-      // copy of item 19 over-counts one box and reads slot 23.
+      // Item 4 enters slot 6, which the frame laid out, but the leaving
+      // copy of item 3 over-counts one box and reads slot 7.
       harnessOf(tester)
-        ..remove(19)
-        ..insert(19, 19)
-        ..move(20, 22);
-      expect(position.pixels, 4000);
+        ..remove(3)
+        ..insert(3, 3)
+        ..move(4, 6);
+      expect(position.pixels, 800);
       await tester.pump();
-      expect(position.pixels, isNot(4000));
+      expect(position.pixels, isNot(800));
 
-      expect(statesOf(tester, 20), contains(state));
+      expect(statesOf(tester, 4), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -2018,22 +2034,22 @@ void main() {
     testWidgets('a viewport-relative scrollCacheExtent reaches the '
         'viewport unchanged: a focused move just past the laid-out slots lays '
         'out no more slots and keeps State and focus', (tester) async {
-      // Half a 300 px viewport, 150 px: the sliver lays out 96 to 111.
-      final position = await pumpScrolled(
+      // Half a 300 px viewport, 150 px: the sliver lays out 16 to 31.
+      final position = await _pumpNear(
         tester,
         list(scrollCacheExtent: const ScrollCacheExtent.viewport(0.5)),
       );
-      expect(laidOut(tester), (first: 96, last: 111, count: 16));
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      expect(laidOut(tester), (first: 16, last: 31, count: 16));
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // Item 100 enters slot 113, 2 slots past 111.
-      harnessOf(tester).move(100, 112);
-      expect(position.pixels, 4000);
+      // Item 20 enters slot 33, 2 slots past 31.
+      harnessOf(tester).move(20, 32);
+      expect(position.pixels, 800);
       await tester.pump();
 
       expect(laidOut(tester).count, lessThanOrEqualTo(17));
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -2047,7 +2063,7 @@ void main() {
         'nothing in the call turn and keeps State and focus on a horizontal, '
         'reversed, or right-to-left list', (tester) async {
       final variant = axes.currentValue!;
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         list(
           axis: variant == 'reversed' ? Axis.vertical : Axis.horizontal,
@@ -2057,18 +2073,18 @@ void main() {
             ? TextDirection.rtl
             : TextDirection.ltr,
       );
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // Item 100 enters the slot after the last laid-out one.
-      harnessOf(tester).move(100, laidOut(tester).last);
-      expect(position.pixels, 4000);
+      // Item 20 enters the slot after the last laid-out one.
+      harnessOf(tester).move(20, laidOut(tester).last);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
     }, variant: axes);
 
     final motion = ValueVariant<String>({'motion', 'reduced motion'});
@@ -2083,74 +2099,74 @@ void main() {
           tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
         );
       }
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
       expect(laidOut(tester).count, 21);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      harnessOf(tester).move(100, 114);
-      expect(position.pixels, 4000);
+      harnessOf(tester).move(20, 34);
+      expect(position.pixels, 800);
       await tester.pump();
       expect(laidOut(tester).count, lessThanOrEqualTo(22));
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
 
       await tester.pump();
       expect(laidOut(tester).count, lessThanOrEqualTo(22));
       await tester.pumpAndSettle();
       expect(laidOut(tester).count, 21);
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
     }, variant: motion);
 
     testWidgets('a second focused move the app defers into the first '
         "move's post-frame batch keeps its own State, as the first move kept "
         'its own', (tester) async {
-      await pumpScrolled(tester, list());
-      final stateA = itemState(tester, 100);
-      await focusItem(tester, 100);
+      await _pumpNear(tester, list());
+      final stateA = itemState(tester, 20);
+      await focusItem(tester, 20);
 
       // The first move books its jump for the frame this pump builds.
-      harnessOf(tester).move(100, 114);
-      // The app's own deferred call: item 120, a different
+      harnessOf(tester).move(20, 34);
+      // The app's own deferred call: item 40, a different
       // item that frame 1 lays out, takes focus and moves far, but only
       // once frame 1's post-frame batch runs, so its jump is booked for
       // frame 2.
       late ItemState stateB;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        stateB = itemState(tester, 120);
+        stateB = itemState(tester, 40);
         stateB.node.requestFocus();
         FocusManager.instance.applyFocusChangesIfNeeded();
-        harnessOf(tester).move(harnessOf(tester).ids.indexOf(120), 170);
+        harnessOf(tester).move(harnessOf(tester).ids.indexOf(40), 90);
       });
       await tester.pump();
 
-      // Frame 1 ran the first jump alone: item 100 kept its State.
-      expect(statesOf(tester, 100), contains(stateA));
+      // Frame 1 ran the first jump alone: item 20 kept its State.
+      expect(statesOf(tester, 20), contains(stateA));
       await tester.pump();
 
-      // Frame 2 runs the second jump: item 120 keeps its State too.
-      expect(statesOf(tester, 120), contains(stateB));
+      // Frame 2 runs the second jump: item 40 keeps its State too.
+      expect(statesOf(tester, 40), contains(stateB));
       await tester.pumpAndSettle();
-      expect(statesOf(tester, 120), contains(stateB));
+      expect(statesOf(tester, 40), contains(stateB));
       expect(FocusManager.instance.primaryFocus, same(stateB.node));
-      expect(builtInView(tester, 120), isTrue);
+      expect(builtInView(tester, 40), isTrue);
     });
   });
 
   group('ReorderableListViewLayout unbuilt slots by key and screen reader', () {
-    // Alt+Up from the first laid-out item, 93, or Alt+Down from the last,
-    // 113, at 4000 px.
-    final edges = ValueVariant<String>({'Alt+Up from 93', 'Alt+Down from 113'});
+    // Alt+Up from the first laid-out item, 13, or Alt+Down from the last,
+    // 33, at 800 px.
+    final edges = ValueVariant<String>({'Alt+Up from 13', 'Alt+Down from 33'});
     testWidgets('Alt and an arrow to a near unbuilt slot scrolls '
         'nothing in the turn of the key and keeps State and focus', (
       tester,
     ) async {
-      final up = edges.currentValue == 'Alt+Up from 93';
-      final id = up ? 93 : 113;
-      final position = await pumpScrolled(tester, const Harness(count: 200));
+      final up = edges.currentValue == 'Alt+Up from 13';
+      final id = up ? 13 : 33;
+      final position = await _pumpNear(tester, const Harness(count: 200));
       final state = itemState(tester, id);
       final focused = await focusItem(tester, id);
 
@@ -2158,7 +2174,7 @@ void main() {
         tester,
         up ? LogicalKeyboardKey.arrowUp : LogicalKeyboardKey.arrowDown,
       );
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
 
       expect(statesOf(tester, id), contains(state));
@@ -2171,23 +2187,23 @@ void main() {
       expect(builtInView(tester, id), isTrue);
     }, variant: edges);
 
-    // With no cache extent the sliver lays out 100 to 107 at 4020 px.
+    // With no cache extent the sliver lays out 20 to 27 at 820 px.
     final actions = ValueVariant<String>({'Move up', 'Move down'});
     testWidgets('a screen-reader move of one slot to a near unbuilt '
         'slot scrolls nothing in the turn of the action and keeps State and '
         'focus', (tester) async {
       final handle = tester.ensureSemantics();
       final up = actions.currentValue == 'Move up';
-      final id = up ? 100 : 107;
+      final id = up ? 20 : 27;
       final position = await pumpScrolled(
         tester,
         const Harness(
           count: 200,
           scrollCacheExtent: ScrollCacheExtent.pixels(0),
         ),
-        offset: 4020,
+        offset: 820,
       );
-      expect(laidOut(tester), (first: 100, last: 107, count: 8));
+      expect(laidOut(tester), (first: 20, last: 27, count: 8));
       final state = itemState(tester, id);
       final focused = await focusItem(tester, id);
 
@@ -2199,7 +2215,7 @@ void main() {
           CustomSemanticsAction(label: actions.currentValue!),
         ),
       );
-      expect(position.pixels, 4020);
+      expect(position.pixels, 820);
       await tester.pump();
 
       expect(statesOf(tester, id), contains(state));
@@ -2214,48 +2230,48 @@ void main() {
         "in the turn of the key, jumps at the next frame's start, and keeps "
         'State and focus', (tester) async {
       // 200 px items: one slot plus the margin, 400 px, exceeds the 300 px
-      // viewport. The sliver lays out 18 to 22 at 4000 px.
-      final position = await pumpScrolled(
+      // viewport. The sliver lays out 2 to 6 at 800 px.
+      final position = await _pumpNear(
         tester,
         Harness(
           count: 200,
           heights: {for (var id = 0; id < 200; id++) id: 200},
         ),
       );
-      expect(laidOut(tester), (first: 18, last: 22, count: 5));
-      final state = itemState(tester, 22);
-      final focused = await focusItem(tester, 22);
+      expect(laidOut(tester), (first: 2, last: 6, count: 5));
+      final state = itemState(tester, 6);
+      final focused = await focusItem(tester, 6);
 
       await altNow(tester, LogicalKeyboardKey.arrowDown);
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
-      expect(position.pixels, isNot(4000));
+      expect(position.pixels, isNot(800));
 
-      expect(statesOf(tester, 22), contains(state));
+      expect(statesOf(tester, 6), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 22), isTrue);
+      expect(builtInView(tester, 6), isTrue);
     });
 
     testWidgets('Alt and an arrow past an unbuilt item taller than the '
         'laid-out average falls back to the reach, and the item keeps its '
         'State and focus off screen and shows on screen', (tester) async {
-      // Item 114 is 400 px, so after Alt+Down item 113 sits past the frame
+      // Item 34 is 400 px, so after Alt+Down item 33 sits past the frame
       // the 40 px average lays out.
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
-        const Harness(count: 200, heights: {114: 400}),
+        const Harness(count: 200, heights: {34: 400}),
       );
-      final state = itemState(tester, 113);
-      final focused = await focusItem(tester, 113);
+      final state = itemState(tester, 33);
+      final focused = await focusItem(tester, 33);
 
       await altNow(tester, LogicalKeyboardKey.arrowDown);
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pumpAndSettle();
 
-      expect(statesOf(tester, 113), [same(state)]);
+      expect(statesOf(tester, 33), [same(state)]);
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 113), isTrue);
+      expect(builtInView(tester, 33), isTrue);
     });
 
     testWidgets('Alt and an arrow to an unbuilt edge slot far off '
@@ -2325,33 +2341,33 @@ void main() {
     testWidgets('when the reach after a far key move gives up, the list '
         "returns to the offset before the jump at the next frame's start and "
         'hands focus on from the slot the item left', (tester) async {
-      // 200 px items and item 23 at 1200 px: the sliver lays out 18 to 22
-      // at 4000 px. Alt+Down on item 22 enters slot 23, so the next
-      // frame's start jumps by the 200 px average to 4600, where item 23,
-      // now in slot 22, leaves slot 23 at 5600, past the frame.
-      final position = await pumpScrolled(
+      // 200 px items and item 7 at 1200 px: the sliver lays out 2 to 6
+      // at 800 px. Alt+Down on item 6 enters slot 7, so the next
+      // frame's start jumps by the 200 px average to 1400, where item 7,
+      // now in slot 6, leaves slot 7 at 2400, past the frame.
+      final position = await _pumpNear(
         tester,
         Harness(
           count: 200,
-          heights: {for (var id = 0; id < 200; id++) id: id == 23 ? 1200 : 200},
+          heights: {for (var id = 0; id < 200; id++) id: id == 7 ? 1200 : 200},
         ),
       );
-      expect(laidOut(tester), (first: 18, last: 22, count: 5));
-      await focusItem(tester, 22);
+      expect(laidOut(tester), (first: 2, last: 6, count: 5));
+      await focusItem(tester, 6);
 
       await altNow(tester, LogicalKeyboardKey.arrowDown);
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       final moves = <double>[];
       position.addListener(() => moves.add(position.pixels));
       await tester.pumpAndSettle();
 
-      // The 200 px average still puts slot 23 at 4600, so each jump of the
+      // The 200 px average still puts slot 7 at 1400, so each jump of the
       // reach, a probe that always moves to the plain edge, lands where
       // the key's jump did and the reach gives up: the list's next move
-      // is back to 4000, and item 23, now in the slot item 22 left,
+      // is back to 800, and item 7, now in the slot item 6 left,
       // takes focus.
-      expect(moves.take(2), [4600, 4000]);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 23');
+      expect(moves.take(2), [1400, 800]);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 7');
     });
 
     // A later call of the key's turn: none, or an insert at index 0, before
@@ -2361,72 +2377,72 @@ void main() {
         'from the slot the item left, as a later call of the turn moved it', (
       tester,
     ) async {
-      // Item 112 is 400 px, laid out at 4000 px: after Alt+Down on item
-      // 111 it fills slot 111, so the moved item's slot, laid out before
-      // the move, lies past the frame. With the list held at 4000, each
+      // Item 32 is 400 px, laid out at 800 px: after Alt+Down on item
+      // 31 it fills slot 31, so the moved item's slot, laid out before
+      // the move, lies past the frame. With the list held at 800, each
       // jump of the reach springs back and the reach gives up.
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(
           count: 200,
           itemsController: ReorderableItemsController(),
-          heights: const {112: 400},
+          heights: const {32: 400},
         ),
       );
-      await focusItem(tester, 111);
+      await focusItem(tester, 31);
 
       await altNow(tester, LogicalKeyboardKey.arrowDown);
       if (laterCall.currentValue != 'none') harnessOf(tester).insert(0, 500);
       var springs = 0;
-      pinScroll(tester, 4000, onSpringBack: () => springs += 1);
+      pinScroll(tester, 800, onSpringBack: () => springs += 1);
       await tester.pumpAndSettle();
 
       // Four jumps of the reach and the handoff's reveal sprang back. The
-      // item after the slot item 111 left is item 112, at index 111, or at
-      // 112 after the insert.
-      expect(position.pixels, 4000);
+      // item after the slot item 31 left is item 32, at index 31, or at
+      // 32 after the insert.
+      expect(position.pixels, 800);
       expect(springs, 5);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 112');
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 32');
     }, variant: laterCall);
 
-    testWidgets('Alt+Down from item 113 at 4000 lands '
-        'item 114 at the bottom edge', (tester) async {
-      final position = await pumpScrolled(tester, const Harness(count: 1000));
-      await focusItem(tester, 113);
+    testWidgets('Alt+Down from item 33 at 800 lands '
+        'item 34 at the bottom edge', (tester) async {
+      final position = await _pumpNear(tester, const Harness(count: 1000));
+      await focusItem(tester, 33);
 
       await alt(tester, LogicalKeyboardKey.arrowDown);
 
-      // Slot 114's 40 px average puts its leading edge at 4560; the
+      // Slot 34's 40 px average puts its leading edge at 1360; the
       // least scroll landing from below stops at the trailing edge.
-      expect(position.pixels, 4300);
-      expect(builtInView(tester, 113), isTrue);
+      expect(position.pixels, 1100);
+      expect(builtInView(tester, 33), isTrue);
     });
 
     testWidgets('a moveItem far down lands the item at '
         'the bottom edge', (tester) async {
-      await pumpScrolled(
+      await _pumpNear(
         tester,
         Harness(count: 1000, itemsController: ReorderableItemsController()),
       );
-      await focusItem(tester, 100);
+      await focusItem(tester, 20);
 
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(20, 70);
       await tester.pumpAndSettle();
 
-      // Slot 150's 40 px average puts its leading edge at 6000, the
+      // Slot 70's 40 px average puts its leading edge at 2800, the
       // probe's landing; the landing reveal clamps it to the least
-      // scroll from 4000, its trailing edge, and the item's own
+      // scroll from 800, its trailing edge, and the item's own
       // grow-in reveal, once settled, corrects that estimate to its
       // real bottom edge.
-      final bottom = tester.getBottomLeft(find.byKey(const ValueKey(100))).dy;
+      final bottom = tester.getBottomLeft(find.byKey(const ValueKey(20))).dy;
       final viewBottom = tester.getBottomLeft(find.byType(Scrollable)).dy;
       expect(bottom, viewBottom);
-      expect(itemInView(tester, 100), isTrue);
+      expect(itemInView(tester, 20), isTrue);
     });
 
-    // The same three landings, run over a list whose items from id 110 on
-    // are 60 px: Alt+Down from item 113, a far moveItem of item 100, and
-    // an insertItem that shifts item 107 past the laid-out slots.
+    // The same three landings, run over a list whose items from id 30 on
+    // are 60 px: Alt+Down from item 33, a far moveItem of item 20, and
+    // an insertItem that shifts item 27 past the laid-out slots.
     final tallerScenes = ValueVariant<String>({
       'Alt+Down',
       'moveItem',
@@ -2434,24 +2450,24 @@ void main() {
     });
     testWidgets('with taller items past the built ones, '
         'the landing still ends at the bottom edge', (tester) async {
-      final heights = {for (var id = 110; id < 1000; id++) id: 60.0};
+      final heights = {for (var id = 30; id < 1000; id++) id: 60.0};
       late int id;
       switch (tallerScenes.currentValue) {
         case 'Alt+Down':
-          id = 113;
-          // Item 113's own top, 4580, sits just inside the cache past
-          // the taller items from 110 on; item 114's, 4640, sits just
+          id = 33;
+          // Item 33's own top, 1380, sits just inside the cache past
+          // the taller items from 30 on; item 34's, 1440, sits just
           // past it, unbuilt.
           await pumpScrolled(
             tester,
             Harness(count: 1000, heights: heights),
-            offset: 4070,
+            offset: 870,
           );
           await focusItem(tester, id);
           await alt(tester, LogicalKeyboardKey.arrowDown);
         case 'moveItem':
-          id = 100;
-          await pumpScrolled(
+          id = 20;
+          await _pumpNear(
             tester,
             Harness(
               count: 1000,
@@ -2460,10 +2476,10 @@ void main() {
             ),
           );
           await focusItem(tester, id);
-          harnessOf(tester).move(100, 150);
+          harnessOf(tester).move(20, 70);
           await tester.pumpAndSettle();
         default:
-          id = 107;
+          id = 27;
           await pumpScrolled(
             tester,
             Harness(
@@ -2472,7 +2488,7 @@ void main() {
               scrollCacheExtent: const ScrollCacheExtent.pixels(0),
               itemsController: ReorderableItemsController(),
             ),
-            offset: 4020,
+            offset: 820,
           );
           await focusItem(tester, id);
           harnessOf(tester).insert(0, 5000);
@@ -2502,11 +2518,11 @@ void main() {
       });
     }
 
-    // 200 px items with no cache extent: the sliver lays out 19 to 21 at
-    // 4000 px, and one slot plus the margin, 400 px, exceeds the 300 px
-    // viewport, so a one-slot move of item 21 down jumps in its turn.
+    // 200 px items with no cache extent: the sliver lays out 3 to 5 at
+    // 800 px, and one slot plus the margin, 400 px, exceeds the 300 px
+    // viewport, so a one-slot move of item 5 down jumps in its turn.
     Future<ScrollPosition> pumpTall(WidgetTester tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(
           count: 200,
@@ -2515,48 +2531,48 @@ void main() {
           heights: {for (var id = 0; id < 200; id++) id: 200},
         ),
       );
-      expect(laidOut(tester), (first: 19, last: 21, count: 3));
+      expect(laidOut(tester), (first: 3, last: 5, count: 3));
       return position;
     }
 
     testWidgets('an app insert from the scroll listener of the jump of '
         'Alt+Home lands the moved item right after the inserted one, with its '
         'State and focus', (tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
       insertOnFirstScroll(tester, position);
 
       await altNow(tester, LogicalKeyboardKey.home);
       await tester.pumpAndSettle();
 
-      expect(harnessOf(tester).ids.take(3), [900, 100, 0]);
-      expect(statesOf(tester, 100), contains(state));
+      expect(harnessOf(tester).ids.take(3), [900, 20, 0]);
+      expect(statesOf(tester, 20), contains(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
     });
 
     testWidgets('an app insert from the scroll listener of the jump of '
         'a "Move to the start" action lands the moved item right after the '
         'inserted one, with its State and focus', (tester) async {
       final handle = tester.ensureSemantics();
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
       insertOnFirstScroll(tester, position);
 
-      await moveAction(tester, 100, 'Move to the start');
+      await moveAction(tester, 20, 'Move to the start');
 
-      expect(harnessOf(tester).ids.take(3), [900, 100, 0]);
-      expect(statesOf(tester, 100), contains(state));
+      expect(harnessOf(tester).ids.take(3), [900, 20, 0]);
+      expect(statesOf(tester, 20), contains(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
       handle.dispose();
     });
 
@@ -2564,8 +2580,8 @@ void main() {
         'jump of Alt+Down lands the moved item right after the item it '
         'passed, with its State and focus', (tester) async {
       final position = await pumpTall(tester);
-      final state = itemState(tester, 21);
-      final focused = await focusItem(tester, 21);
+      final state = itemState(tester, 5);
+      final focused = await focusItem(tester, 5);
       insertOnFirstScroll(tester, position);
 
       await altNow(tester, LogicalKeyboardKey.arrowDown);
@@ -2573,10 +2589,10 @@ void main() {
 
       final ids = harnessOf(tester).ids;
       expect(ids.first, 900);
-      expect(ids.sublist(22, 25), [22, 21, 23]);
-      expect(statesOf(tester, 21), contains(state));
+      expect(ids.sublist(6, 9), [6, 5, 7]);
+      expect(statesOf(tester, 5), contains(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 21), isTrue);
+      expect(builtInView(tester, 5), isTrue);
     });
 
     testWidgets('an app insert from the scroll listener of the far '
@@ -2584,58 +2600,58 @@ void main() {
         'the item it passed, with its State and focus', (tester) async {
       final handle = tester.ensureSemantics();
       final position = await pumpTall(tester);
-      final state = itemState(tester, 21);
-      final focused = await focusItem(tester, 21);
+      final state = itemState(tester, 5);
+      final focused = await focusItem(tester, 5);
       insertOnFirstScroll(tester, position);
 
-      await moveAction(tester, 21, 'Move down');
+      await moveAction(tester, 5, 'Move down');
 
       final ids = harnessOf(tester).ids;
       expect(ids.first, 900);
-      expect(ids.sublist(22, 25), [22, 21, 23]);
-      expect(statesOf(tester, 21), contains(state));
+      expect(ids.sublist(6, 9), [6, 5, 7]);
+      expect(statesOf(tester, 5), contains(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 21), isTrue);
+      expect(builtInView(tester, 5), isTrue);
       handle.dispose();
     });
 
     testWidgets('an app that takes the moved item out of the data and '
         'the controller from onReorderItem of Alt+End leaves no jump and '
         'throws nothing after the frame', (tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      await focusItem(tester, 100);
+      await focusItem(tester, 20);
       final harness = harnessOf(tester)
         ..onMove = (_, to) => harnessOf(tester).remove(to);
 
       await altNow(tester, LogicalKeyboardKey.end);
 
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(harness.ids.contains(100), isFalse);
+      expect(harness.ids.contains(20), isFalse);
     });
   });
 
   void keptAliveSlotsTests() {
-    // Item 50 keeps itself alive: shown once at 2000 px, it stays mounted
-    // after the list scrolls to 4000 px, outside the sliver's child list.
+    // Item 5 keeps itself alive: shown once at 0 px, it stays mounted
+    // after the list scrolls to 800 px, outside the sliver's child list.
     Future<ScrollPosition> pumpKeptAlive(WidgetTester tester) async {
       final position = await pumpScrolled(
         tester,
         Harness(
           count: 200,
           itemsController: ReorderableItemsController(),
-          keepAliveIds: const {50},
+          keepAliveIds: const {5},
         ),
-        offset: 2000,
+        offset: 0,
       );
-      position.jumpTo(4000);
+      position.jumpTo(800);
       await tester.pump();
-      expect(statesOf(tester, 50), hasLength(1));
-      expect(laidOut(tester), (first: 93, last: 113, count: 21));
+      expect(statesOf(tester, 5), hasLength(1));
+      expect(laidOut(tester), (first: 13, last: 33, count: 21));
       return position;
     }
 
@@ -2644,15 +2660,15 @@ void main() {
       tester,
     ) async {
       final position = await pumpKeptAlive(tester);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      harnessOf(tester).move(100, 50);
-      expect(position.pixels, 4000);
+      harnessOf(tester).move(20, 5);
+      expect(position.pixels, 800);
       await tester.pump();
-      expect(position.pixels, isNot(4000));
+      expect(position.pixels, isNot(800));
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -2660,17 +2676,17 @@ void main() {
     testWidgets('a kept-alive item never counts as built, so it never '
         "stops a near move's jump at the next frame's start", (tester) async {
       final position = await pumpKeptAlive(tester);
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // After the insert item 100 sits at index 101 and enters slot 114.
+      // After the insert item 20 sits at index 21 and enters slot 34.
       harnessOf(tester)
-        ..insert(70, 9000)
-        ..move(101, 113);
-      expect(position.pixels, 4000);
+        ..insert(8, 9000)
+        ..move(21, 33);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 100), contains(state));
+      expect(statesOf(tester, 20), contains(state));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
@@ -2685,89 +2701,89 @@ void main() {
     testWidgets('a focus the app moves in the turn of a near move '
         "stays, the list skips the move's jump, and the moved item is not kept "
         'alive', (tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      final state = itemState(tester, 100);
-      await focusItem(tester, 100);
-      final other = itemState(tester, 101).node;
+      final state = itemState(tester, 20);
+      await focusItem(tester, 20);
+      final other = itemState(tester, 21).node;
 
-      harnessOf(tester).move(100, 114);
+      harnessOf(tester).move(20, 34);
       other.requestFocus();
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      // Counted as unfocused, item 100 keeps no State in slot 115.
-      expect(laidOut(tester).last, lessThanOrEqualTo(113));
-      expect(statesOf(tester, 100), isNot(contains(state)));
+      // Counted as unfocused, item 20 keeps no State in slot 35.
+      expect(laidOut(tester).last, lessThanOrEqualTo(33));
+      expect(statesOf(tester, 20), isNot(contains(state)));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(builtInView(tester, 101), isTrue);
-      expect(position.pixels, 4000);
+      expect(builtInView(tester, 21), isTrue);
+      expect(position.pixels, 800);
     });
 
     testWidgets('a focus the app moves in the turn of a far move stays, '
         "and the list skips the move's jump at the next frame's start", (
       tester,
     ) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      await focusItem(tester, 100);
-      final other = itemState(tester, 101).node;
+      await focusItem(tester, 20);
+      final other = itemState(tester, 21).node;
       final moves = <double>[];
       position.addListener(() => moves.add(position.pixels));
 
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(20, 70);
       other.requestFocus();
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
 
       expect(moves, isEmpty);
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(builtInView(tester, 101), isTrue);
-      expect(position.pixels, 4000);
+      expect(builtInView(tester, 21), isTrue);
+      expect(position.pixels, 800);
     });
 
     testWidgets('a far move of a second item the app focuses in the '
         "same turn as a first item's far move keeps the second item's own "
         "jump, not the first's offset", (tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      await focusItem(tester, 100);
-      final otherState = itemState(tester, 101);
+      await focusItem(tester, 20);
+      final otherState = itemState(tester, 21);
       final other = otherState.node;
 
-      // Both far moves run before any frame: the first (item 100) queues
-      // its own origin, 4000; the app then focuses item 101 and moves it
-      // far too, queuing an origin that is already item 100's jumped
-      // offset, not 4000.
-      harnessOf(tester).move(100, 150);
+      // Both far moves run before any frame: the first (item 20) queues
+      // its own origin, 800; the app then focuses item 21 and moves it
+      // far too, queuing an origin that is already item 20's jumped
+      // offset, not 800.
+      harnessOf(tester).move(20, 70);
       other.requestFocus();
       // The app's own focus change lands in the focus tree before the
       // next moveItem call reads hasFocus, as it would after a real
       // frame's focus-change pass.
       FocusManager.instance.applyFocusChangesIfNeeded();
-      harnessOf(tester).move(harnessOf(tester).ids.indexOf(101), 160);
+      harnessOf(tester).move(harnessOf(tester).ids.indexOf(21), 80);
       await tester.pump();
 
-      // Item 101's own jump stays, at its own estimate: the frame never
-      // reverts to item 100's origin of 4000, which would scroll item
-      // 101 back off screen. The landing reveal that follows the jump
+      // Item 21's own jump stays, at its own estimate: the frame never
+      // reverts to item 20's origin of 800, which would scroll item
+      // 21 back off screen. The landing reveal that follows the jump
       // commits at the next frame's start and clamps the estimate to the
-      // least scroll from item 101's own origin, 20 px short of it.
+      // least scroll from item 21's own origin, 20 px short of it.
       // The list commits its scroll at the next frame's start.
       await tester.pump();
-      expect(position.pixels, 6160.0);
+      expect(position.pixels, 2960.0);
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(statesOf(tester, 101), contains(otherState));
-      expect(builtInView(tester, 101), isTrue);
+      expect(statesOf(tester, 21), contains(otherState));
+      expect(builtInView(tester, 21), isTrue);
     });
 
     testWidgets('a far move of a first item the app refocuses after a '
@@ -2775,138 +2791,138 @@ void main() {
         "jump at the next frame's start, toward its slot after both calls", (
       tester,
     ) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      final aState = itemState(tester, 100);
-      final a = await focusItem(tester, 100);
-      final b = itemState(tester, 101).node;
+      final aState = itemState(tester, 20);
+      final a = await focusItem(tester, 20);
+      final b = itemState(tester, 21).node;
 
       // Both far moves run before any frame and each books a jump; the
-      // app then puts focus back on item 100 before the frame runs.
-      harnessOf(tester).move(100, 150);
+      // app then puts focus back on item 20 before the frame runs.
+      harnessOf(tester).move(20, 70);
       b.requestFocus();
       FocusManager.instance.applyFocusChangesIfNeeded();
-      harnessOf(tester).move(harnessOf(tester).ids.indexOf(101), 160);
+      harnessOf(tester).move(harnessOf(tester).ids.indexOf(21), 80);
       a.requestFocus();
       FocusManager.instance.applyFocusChangesIfNeeded();
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      // Item 101's jump is skipped, since the app took its focus; item
-      // 100's probe runs toward index 149, where item 101's move from
+      // Item 21's jump is skipped, since the app took its focus; item
+      // 20's probe runs toward index 69, where item 21's move from
       // before it left it, by the 40 px average.
-      expect(position.pixels, 149 * 40.0);
+      expect(position.pixels, 69 * 40.0);
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(a));
-      expect(statesOf(tester, 100), contains(aState));
-      expect(builtInView(tester, 100), isTrue);
+      expect(statesOf(tester, 20), contains(aState));
+      expect(builtInView(tester, 20), isTrue);
     });
 
     testWidgets('three far moves in one turn, with the app refocusing '
         "the middle item, run only the middle item's jump at the next frame's "
         'start', (tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      final bState = itemState(tester, 101);
-      await focusItem(tester, 100);
+      final bState = itemState(tester, 21);
+      await focusItem(tester, 20);
       final b = bState.node;
-      final c = itemState(tester, 102).node;
+      final c = itemState(tester, 22).node;
 
       // Three far moves run before any frame, each booking a jump. The
-      // app then puts focus back on item 101, the middle move, before the
+      // app then puts focus back on item 21, the middle move, before the
       // frame runs.
-      harnessOf(tester).move(100, 150);
+      harnessOf(tester).move(20, 70);
       b.requestFocus();
       FocusManager.instance.applyFocusChangesIfNeeded();
-      harnessOf(tester).move(harnessOf(tester).ids.indexOf(101), 160);
+      harnessOf(tester).move(harnessOf(tester).ids.indexOf(21), 80);
       c.requestFocus();
       FocusManager.instance.applyFocusChangesIfNeeded();
-      harnessOf(tester).move(harnessOf(tester).ids.indexOf(102), 170);
+      harnessOf(tester).move(harnessOf(tester).ids.indexOf(22), 90);
       b.requestFocus();
       FocusManager.instance.applyFocusChangesIfNeeded();
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      // Only item 101's probe jump runs, toward index 159, where item
-      // 102's move from before it left it, by the 40 px average.
-      expect(position.pixels, 159 * 40.0);
+      // Only item 21's probe jump runs, toward index 79, where item
+      // 22's move from before it left it, by the 40 px average.
+      expect(position.pixels, 79 * 40.0);
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(b));
-      expect(statesOf(tester, 101), contains(bState));
-      expect(builtInView(tester, 101), isTrue);
+      expect(statesOf(tester, 21), contains(bState));
+      expect(builtInView(tester, 21), isTrue);
     });
 
     testWidgets('a focus the app moves in the turn of Alt+Down to a '
         "near unbuilt slot stays, the list skips the move's jump, and the "
         'moved item is not kept alive', (tester) async {
-      final position = await pumpScrolled(tester, const Harness(count: 200));
-      final state = itemState(tester, 113);
-      await focusItem(tester, 113);
-      final other = itemState(tester, 101).node;
+      final position = await _pumpNear(tester, const Harness(count: 200));
+      final state = itemState(tester, 33);
+      await focusItem(tester, 33);
+      final other = itemState(tester, 21).node;
       harnessOf(tester).onMove = (_, _) => other.requestFocus();
 
       await altNow(tester, LogicalKeyboardKey.arrowDown);
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 113), isNot(contains(state)));
+      expect(statesOf(tester, 33), isNot(contains(state)));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(builtInView(tester, 101), isTrue);
-      expect(position.pixels, 4000);
+      expect(builtInView(tester, 21), isTrue);
+      expect(position.pixels, 800);
     });
 
     testWidgets('a focus the app moves in the turn of a far Alt+Down '
         "stays, and the list skips the move's jump at the next frame's start", (
       tester,
     ) async {
-      // 200 px items: the sliver lays out 18 to 22 at 4000 px, and one slot
-      // plus the margin exceeds the viewport, so Alt+Down on 22 jumps.
-      final position = await pumpScrolled(
+      // 200 px items: the sliver lays out 2 to 6 at 800 px, and one slot
+      // plus the margin exceeds the viewport, so Alt+Down on 6 jumps.
+      final position = await _pumpNear(
         tester,
         Harness(
           count: 200,
           heights: {for (var id = 0; id < 200; id++) id: 200},
         ),
       );
-      await focusItem(tester, 22);
-      final other = itemState(tester, 20).node;
+      await focusItem(tester, 6);
+      final other = itemState(tester, 4).node;
       harnessOf(tester).onMove = (_, _) => other.requestFocus();
 
       await altNow(tester, LogicalKeyboardKey.arrowDown);
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(builtInView(tester, 20), isTrue);
-      expect(position.pixels, 4000);
+      expect(builtInView(tester, 4), isTrue);
+      expect(position.pixels, 800);
     });
 
     testWidgets('a focus the app moves in the turn of a screen-reader '
         "move to a near unbuilt slot stays, the list skips the move's jump, "
         'and the moved item is not kept alive', (tester) async {
       final handle = tester.ensureSemantics();
-      // With no cache extent the sliver lays out 100 to 107 at 4020 px.
+      // With no cache extent the sliver lays out 20 to 27 at 820 px.
       final position = await pumpScrolled(
         tester,
         const Harness(
           count: 200,
           scrollCacheExtent: ScrollCacheExtent.pixels(0),
         ),
-        offset: 4020,
+        offset: 820,
       );
-      final state = itemState(tester, 107);
-      await focusItem(tester, 107);
-      final other = itemState(tester, 101).node;
+      final state = itemState(tester, 27);
+      await focusItem(tester, 27);
+      final other = itemState(tester, 21).node;
       harnessOf(tester).onMove = (_, _) => other.requestFocus();
 
-      final node = tester.getSemantics(find.byKey(const ValueKey(107)));
+      final node = tester.getSemantics(find.byKey(const ValueKey(27)));
       node.owner!.performAction(
         node.id,
         SemanticsAction.customAction,
@@ -2914,14 +2930,14 @@ void main() {
           const CustomSemanticsAction(label: 'Move down'),
         ),
       );
-      expect(position.pixels, 4020);
+      expect(position.pixels, 820);
       await tester.pump();
 
-      expect(statesOf(tester, 107), isNot(contains(state)));
+      expect(statesOf(tester, 27), isNot(contains(state)));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(builtInView(tester, 101), isTrue);
-      expect(position.pixels, 4020);
+      expect(builtInView(tester, 21), isTrue);
+      expect(position.pixels, 820);
       handle.dispose();
     });
 
@@ -2929,8 +2945,8 @@ void main() {
         "screen-reader move stays, and the list skips the move's jump at the "
         "next frame's start", (tester) async {
       final handle = tester.ensureSemantics();
-      // 200 px items with no cache extent: the sliver lays out 20 and 21
-      // at 4050 px, the built range the viewport itself, so the first
+      // 200 px items with no cache extent: the sliver lays out 4 and 5
+      // at 850 px, the built range the viewport itself, so the first
       // built item has a semantics node, and one slot plus the margin
       // past it exceeds the viewport, the far path the Alt+Down case
       // above proves.
@@ -2941,13 +2957,13 @@ void main() {
           heights: {for (var id = 0; id < 200; id++) id: 200},
           scrollCacheExtent: const ScrollCacheExtent.pixels(0),
         ),
-        offset: 4050,
+        offset: 850,
       );
-      await focusItem(tester, 20);
-      final other = itemState(tester, 21).node;
+      await focusItem(tester, 4);
+      final other = itemState(tester, 5).node;
       harnessOf(tester).onMove = (_, _) => other.requestFocus();
 
-      final node = tester.getSemantics(find.byKey(const ValueKey(20)));
+      final node = tester.getSemantics(find.byKey(const ValueKey(4)));
       node.owner!.performAction(
         node.id,
         SemanticsAction.customAction,
@@ -2955,13 +2971,13 @@ void main() {
           const CustomSemanticsAction(label: 'Move up'),
         ),
       );
-      expect(position.pixels, 4050);
+      expect(position.pixels, 850);
       await tester.pump();
 
-      expect(position.pixels, 4050);
+      expect(position.pixels, 850);
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(position.pixels, 4050);
+      expect(position.pixels, 850);
       handle.dispose();
     });
 
@@ -3014,20 +3030,20 @@ void main() {
       );
       final position =
           tester.state<ScrollableState>(find.byType(Scrollable)).position
-            ..jumpTo(4000);
+            ..jumpTo(800);
       await tester.pump();
-      final state = itemState(tester, 113);
-      await focusItem(tester, 113);
+      final state = itemState(tester, 33);
+      await focusItem(tester, 33);
       _harnessA(tester).onMove = (_, _) => outside.requestFocus();
 
       await altNow(tester, LogicalKeyboardKey.arrowDown);
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
       await tester.pump();
 
-      expect(statesOf(tester, 113), isNot(contains(state)));
+      expect(statesOf(tester, 33), isNot(contains(state)));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(outside));
-      expect(position.pixels, 4000);
+      expect(position.pixels, 800);
     });
   });
 
@@ -3037,49 +3053,49 @@ void main() {
         "moved re-aims the frame-start jump to the second call's slot, "
         "laid out in the move's own frame, with no reach a later frame "
         'corrects', (tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      await focusItem(tester, 100);
+      await focusItem(tester, 20);
 
       harnessOf(tester)
-        ..move(100, 150)
-        ..move(150, 160);
-      expect(position.pixels, 4000);
+        ..move(20, 70)
+        ..move(70, 80);
+      expect(position.pixels, 800);
       await tester.pump();
 
       // The second call's own slot by the built items' average extent,
-      // not the first call's 150, and not left at 4000 for a later
+      // not the first call's 70, and not left at 800 for a later
       // frame's reach to correct: a later move re-aims the booked
       // target, so the one frame-start jump already lands the
       // item in view.
       // The list commits its scroll at the next frame's start.
       await tester.pump();
-      expect(position.pixels, 6160.0);
-      expect(builtInView(tester, 100), isTrue);
+      expect(position.pixels, 2960.0);
+      expect(builtInView(tester, 20), isTrue);
     });
 
     testWidgets('a third moveItem call on the same key re-aims the '
         "frame-start jump again, to the third call's slot, in the move's "
         'own frame', (tester) async {
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      await focusItem(tester, 100);
+      await focusItem(tester, 20);
 
       harnessOf(tester)
-        ..move(100, 150)
-        ..move(150, 160)
-        ..move(160, 170);
-      expect(position.pixels, 4000);
+        ..move(20, 70)
+        ..move(70, 80)
+        ..move(80, 90);
+      expect(position.pixels, 800);
       await tester.pump();
 
       // The list commits its scroll at the next frame's start.
       await tester.pump();
-      expect(position.pixels, 6560.0);
-      expect(builtInView(tester, 100), isTrue);
+      expect(position.pixels, 3360.0);
+      expect(builtInView(tester, 20), isTrue);
     });
   });
 
@@ -3102,11 +3118,11 @@ void main() {
       await focusItem(tester, 20);
 
       harnessOf(tester)
-        ..move(20, 500)
-        ..move(20, 600);
+        ..move(20, 60)
+        ..move(20, 80);
       await tester.pumpAndSettle();
       expect(statesOf(tester, 20), [same(focusedState)]);
-      position.jumpTo(600 * 40.0 - 100);
+      position.jumpTo(80 * 40.0 - 100);
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -3145,7 +3161,7 @@ void main() {
         await focusItem(tester, 1);
         expect(offsetBetween(tester, 2, 3), 40);
 
-        harnessOf(tester).moveData(1, 150);
+        harnessOf(tester).moveData(1, 80);
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
@@ -3169,16 +3185,16 @@ void main() {
       );
       final state = itemState(tester, 20)..expanded = true;
 
-      harnessOf(tester).move(20, 500);
+      harnessOf(tester).move(20, 60);
       await tester.pumpAndSettle();
       expect(state.mounted, isTrue);
-      position.jumpTo(500 * 40.0 - 100);
+      position.jumpTo(60 * 40.0 - 100);
       await tester.pump();
 
       expect(tester.takeException(), isNull);
       expect(itemState(tester, 20), same(state));
       expect(state.expanded, isTrue);
-      expect(state.widget.index, 500);
+      expect(state.widget.index, 60);
     });
   });
 
@@ -3229,7 +3245,7 @@ void main() {
       await returnFocused(
         tester,
         Harness(
-          count: 200,
+          count: 100,
           itemsController: ReorderableItemsController(),
           axis: horizontal ? Axis.horizontal : Axis.vertical,
           reverse: shape == 'reversed',
@@ -3243,7 +3259,7 @@ void main() {
         ),
         offset: 0,
         id: 0,
-        slot: 199,
+        slot: 99,
         textDirection: shape == 'right-to-left'
             ? TextDirection.rtl
             : TextDirection.ltr,
@@ -3251,7 +3267,7 @@ void main() {
       final state = statesOf(tester, 0).single..expanded = true;
       final focused = FocusManager.instance.primaryFocus;
       await tester.pump();
-      expect(laidOut(tester).last, lessThan(199));
+      expect(laidOut(tester).last, lessThan(99));
       expect(statesOf(tester, 0), [same(state)]);
       expect(FocusManager.instance.primaryFocus, same(focused));
       await tester.pumpAndSettle();
@@ -3298,22 +3314,22 @@ void main() {
         tester,
         Harness(
           count: 200,
-          heights: {for (var id = 150; id < 200; id += 1) id: 120},
+          heights: {for (var id = 70; id < 200; id += 1) id: 120},
         ),
-        offset: 4200,
+        offset: 1000,
       );
-      final state = itemState(tester, 105)..expanded = true;
-      final focused = await focusItem(tester, 105);
+      final state = itemState(tester, 25)..expanded = true;
+      final focused = await focusItem(tester, 25);
 
       await alt(tester, LogicalKeyboardKey.end);
 
       expect(tester.takeException(), isNull);
-      expect(harnessOf(tester).ids.last, 105);
-      expect(statesOf(tester, 105), [same(state)]);
+      expect(harnessOf(tester).ids.last, 25);
+      expect(statesOf(tester, 25), [same(state)]);
       expect(state.expanded, isTrue);
       expect(FocusManager.instance.primaryFocus, same(focused));
       expect(position.pixels, position.maxScrollExtent);
-      expect(builtInView(tester, 105), isTrue);
+      expect(builtInView(tester, 25), isTrue);
     });
 
     testWidgets('an item-count change with no call while a focused '
@@ -3383,8 +3399,8 @@ void main() {
   group('ReorderableListViewLayout parked moved item', parkedItemTests);
 
   group("ReorderableListViewLayout jumps at the next frame's start", () {
-    /// Pumps 200 items scrolled to 4200 px, items 105 to 112 in view, with
-    /// item 105 focused; [moves] records each scroll offset from then on.
+    /// Pumps 200 items scrolled to 1000 px, items 25 to 32 in view, with
+    /// item 25 focused; [moves] records each scroll offset from then on.
     Future<ScrollPosition> pumpFocused(
       WidgetTester tester,
       List<double> moves,
@@ -3392,9 +3408,9 @@ void main() {
       final position = await pumpScrolled(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
-        offset: 4200,
+        offset: 1000,
       );
-      await focusItem(tester, 105);
+      await focusItem(tester, 25);
       position.addListener(() => moves.add(position.pixels));
       return position;
     }
@@ -3407,19 +3423,19 @@ void main() {
       final handle = tester.ensureSemantics();
       final moves = <double>[];
       await pumpFocused(tester, moves);
-      final other = itemState(tester, 110).node;
+      final other = itemState(tester, 30).node;
       harnessOf(tester).onMove = (_, _) => other.requestFocus();
 
       if (endMove.currentValue == 'Alt+End') {
         await alt(tester, LogicalKeyboardKey.end);
       } else {
-        await moveAction(tester, 105, 'Move to the end');
+        await moveAction(tester, 25, 'Move to the end');
       }
 
       expect(tester.takeException(), isNull);
-      expect(harnessOf(tester).ids.last, 105);
+      expect(harnessOf(tester).ids.last, 25);
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(builtInView(tester, 110), isTrue);
+      expect(builtInView(tester, 30), isTrue);
       expect(moves, isEmpty);
       handle.dispose();
     }, variant: endMove);
@@ -3429,15 +3445,15 @@ void main() {
         'the list never scrolls', (tester) async {
       final moves = <double>[];
       await pumpFocused(tester, moves);
-      final other = itemState(tester, 110).node;
+      final other = itemState(tester, 30).node;
       harnessOf(tester).onMove = (_, _) => other.requestFocus();
 
       await alt(tester, LogicalKeyboardKey.home);
 
       expect(tester.takeException(), isNull);
-      expect(harnessOf(tester).ids.first, 105);
+      expect(harnessOf(tester).ids.first, 25);
       expect(FocusManager.instance.primaryFocus, same(other));
-      expect(builtInView(tester, 110), isTrue);
+      expect(builtInView(tester, 30), isTrue);
       expect(moves, isEmpty);
     });
 
@@ -3446,22 +3462,22 @@ void main() {
         'keeps the item State and focus', (tester) async {
       final moves = <double>[];
       final position = await pumpFocused(tester, moves);
-      final state = itemState(tester, 105);
+      final state = itemState(tester, 25);
       final focused = FocusManager.instance.primaryFocus;
       double? read;
       harnessOf(tester).onMove = (_, _) => read = position.pixels;
 
       await altNow(tester, LogicalKeyboardKey.end);
-      expect(read, 4200);
-      expect(position.pixels, 4200);
+      expect(read, 1000);
+      expect(position.pixels, 1000);
       await tester.pump();
       expect(moves.first, position.maxScrollExtent);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(statesOf(tester, 105), [same(state)]);
+      expect(statesOf(tester, 25), [same(state)]);
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(builtInView(tester, 105), isTrue);
+      expect(builtInView(tester, 25), isTrue);
     });
 
     testWidgets('the scroll offset read right after a '
@@ -3472,7 +3488,7 @@ void main() {
     ) async {
       double? atBuild;
       var armed = false;
-      final position = await pumpScrolled(
+      final position = await _pumpNear(
         tester,
         Harness(
           count: 200,
@@ -3485,26 +3501,26 @@ void main() {
           },
         ),
       );
-      await focusItem(tester, 100);
+      await focusItem(tester, 20);
       armed = true;
 
-      harnessOf(tester).move(100, 150);
-      expect(position.pixels, 4000);
+      harnessOf(tester).move(20, 70);
+      expect(position.pixels, 800);
       await tester.pump();
 
       // The probe's plain-edge jump moves the list before the frame
-      // builds slot 150, landing at its leading edge, 6000: the
-      // build sees it there, not at 4000. The landing reveal then commits
+      // builds slot 70, landing at its leading edge, 2800: the
+      // build sees it there, not at 800. The landing reveal then commits
       // at the following frame's start, clamping to the least scroll
-      // from 4000, the trailing edge, so the offset read after that frame
+      // from 800, the trailing edge, so the offset read after that frame
       // has moved again, past where the build saw it.
-      expect(atBuild, 6000.0);
+      expect(atBuild, 2800.0);
       // The list commits its scroll at the next frame's start.
       await tester.pump();
-      expect(position.pixels, 5760.0);
+      expect(position.pixels, 2560.0);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
     });
   });
 
@@ -3517,19 +3533,19 @@ void main() {
       final position = await pumpScrolled(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
-        offset: 4200,
+        offset: 1000,
       );
-      await focusItem(tester, 105);
+      await focusItem(tester, 25);
 
       await altNow(tester, LogicalKeyboardKey.end);
       harnessOf(tester).remove(199);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(harnessOf(tester).ids.contains(105), isFalse);
+      expect(harnessOf(tester).ids.contains(25), isFalse);
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 199');
       expect(builtInView(tester, 199), isTrue);
-      expect(position.pixels, greaterThan(4200));
+      expect(position.pixels, greaterThan(1000));
     });
 
     testWidgets('an item the app keeps alive off screen beside the gap '
@@ -3542,24 +3558,24 @@ void main() {
         Harness(
           count: 200,
           itemsController: ReorderableItemsController(),
-          keepAliveIds: const {30, 31},
+          keepAliveIds: const {5, 6},
         ),
-        offset: 1100,
+        offset: 100,
       );
-      await focusItem(tester, 31);
-      position.jumpTo(4000);
+      await focusItem(tester, 6);
+      position.jumpTo(800);
       await tester.pump();
-      expect(laidOut(tester).first, greaterThan(31));
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 31');
+      expect(laidOut(tester).first, greaterThan(6));
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 6');
 
-      harnessOf(tester).remove(31);
+      harnessOf(tester).remove(6);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 32');
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 7');
       final laid = laidOut(tester);
-      expect(laid.first, lessThanOrEqualTo(31));
-      expect(laid.last, greaterThanOrEqualTo(31));
+      expect(laid.first, lessThanOrEqualTo(6));
+      expect(laid.last, greaterThanOrEqualTo(6));
     });
 
     testWidgets('when the reach toward the gap gives up, focus goes to '
@@ -3572,12 +3588,12 @@ void main() {
           itemsController: ReorderableItemsController(),
           focusable: false,
         ),
-        offset: 4200,
+        offset: 1000,
       );
-      await focusItem(tester, 105);
-      // Held at 4200, the list never lays out the gap at the end, so the
+      await focusItem(tester, 25);
+      // Held at 1000, the list never lays out the gap at the end, so the
       // reach gives up after its frames.
-      pinScroll(tester, 4200);
+      pinScroll(tester, 1000);
 
       await altNow(tester, LogicalKeyboardKey.end);
       harnessOf(tester).remove(199);
@@ -3586,7 +3602,7 @@ void main() {
       final harness = harnessOf(tester);
       final laid = laidOut(tester);
       expect(tester.takeException(), isNull);
-      expect(position.pixels, 4200);
+      expect(position.pixels, 1000);
       expect(
         FocusManager.instance.primaryFocus?.debugLabel,
         'item ${harness.ids[laid.last]}',
@@ -3615,32 +3631,32 @@ void main() {
       );
       final position =
           tester.state<ScrollableState>(find.byType(Scrollable)).position
-            ..jumpTo(4000);
+            ..jumpTo(800);
       await tester.pump();
-      // Item 93 sits at the cache origin, 3750; its exit shrinks there.
-      harnessOf(tester).remove(93);
+      // Item 13 sits at the cache origin, 550; its exit shrinks there.
+      harnessOf(tester).remove(13);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      // The exit now lies wholly above the cache origin, 3790, and item
-      // 94 is the first laid-out item.
-      position.jumpTo(4040);
+      // The exit now lies wholly above the cache origin, 590, and item
+      // 14 is the first laid-out item.
+      position.jumpTo(840);
       await tester.pump();
-      expect(laidOut(tester).first, 94);
-      final top = topOf(tester, 102);
+      expect(laidOut(tester).first, 14);
+      final top = topOf(tester, 22);
 
-      harnessOf(tester).move(93, 143);
+      harnessOf(tester).move(13, 63);
       await tester.pump();
 
-      expect(topOf(tester, 102), top);
+      expect(topOf(tester, 22), top);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
 
     // from, to, and an item on screen that neither slot's motion moves.
     final earlyMoves = ValueVariant<(int, int, int)>({
-      (10, 20, 103),
-      (10, 100, 95),
-      (100, 10, 95),
+      (1, 7, 23),
+      (2, 20, 15),
+      (20, 2, 15),
     });
     testWidgets('a moveItem whose closing gap or target '
         'lies before the laid-out range moves no item on screen', (
@@ -3667,56 +3683,56 @@ void main() {
     testWidgets('a focused item moved past the '
         'laid-out range in a turn whose moveItem drops a slot before that '
         'range shows on screen in the next frame', (tester) async {
-      await pumpScrolled(
+      await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
-      // The frame laid out slots 93 to 113, and its cache ends at 4550.
-      // Item 10's move drops a slot before them and item 100's closing gap
-      // adds one among them, so index 112 starts at 4560: only the jump
+      // The frame laid out slots 13 to 33, and its cache ends at 1350.
+      // Item 10's move drops a slot before them and item 20's closing gap
+      // adds one among them, so index 32 starts at 1360: only the jump
       // at the next frame's start lays it out.
       harnessOf(tester)
-        ..move(10, 150)
-        ..move(99, 112);
+        ..move(10, 70)
+        ..move(19, 32);
       await tester.pump();
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(itemState(tester, 100), same(state));
+      expect(itemState(tester, 20), same(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(itemInView(tester, 100), isTrue);
+      expect(itemInView(tester, 20), isTrue);
     });
 
     testWidgets('a focused item moved to an unbuilt '
         'slot in a turn whose later moveItem calls add slots before the '
         'laid-out range shows on screen in the next frame', (tester) async {
-      await pumpScrolled(
+      await _pumpNear(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
       );
-      final state = itemState(tester, 100);
-      final focused = await focusItem(tester, 100);
+      final state = itemState(tester, 20);
+      final focused = await focusItem(tester, 20);
 
       // The jump at the next frame's start lands by slot numbers, so that
       // frame keeps each slot at the offset its number held: the two slots
       // the later calls add before the laid-out range would put the item
       // two slots off where the jump put it, out of view.
       harnessOf(tester)
-        ..move(100, 150)
+        ..move(20, 70)
         ..move(190, 10)
         ..move(191, 11);
       await tester.pump();
-      expect(builtInView(tester, 100), isTrue);
+      expect(builtInView(tester, 20), isTrue);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(itemState(tester, 100), same(state));
+      expect(itemState(tester, 20), same(state));
       expect(FocusManager.instance.primaryFocus, same(focused));
-      expect(itemInView(tester, 100), isTrue);
+      expect(itemInView(tester, 20), isTrue);
     });
 
     testWidgets('a moveItem past the laid-out range, in a '
@@ -3768,9 +3784,10 @@ void main() {
           keepAliveIds: {for (var id = 0; id < 14; id++) id},
           itemsController: ReorderableItemsController(),
         ),
+        offset: 1200,
       );
       final harness = harnessOf(tester);
-      final top = topOf(tester, 100);
+      final top = topOf(tester, 30);
       // The slots the sliver holds past the data's items: its exits.
       int exitSlots() {
         final sliver = tester.widget<SliverMultiBoxAdaptorWidget>(
@@ -3787,7 +3804,7 @@ void main() {
         harness.remove(0);
         await tester.pumpAndSettle();
         expect(exitSlots(), 0);
-        expect(topOf(tester, 100), top);
+        expect(topOf(tester, 30), top);
       }
       expect(tester.takeException(), isNull);
     }, variant: earlyRemoves);
@@ -3802,23 +3819,24 @@ void main() {
           keepAliveIds: const {0},
           itemsController: ReorderableItemsController(),
         ),
+        offset: 1200,
       );
       final harness = harnessOf(tester);
-      final top = topOf(tester, 100);
+      final top = topOf(tester, 30);
 
       // Each move drops a slot before the laid-out range, so the frame
       // keeps the laid-out items where they stand.
       for (var i = 0; i < 5; i++) {
-        harness.move(50, 150);
+        harness.move(18, 80);
         await tester.pumpAndSettle();
-        expect(topOf(tester, 100), top);
+        expect(topOf(tester, 30), top);
       }
       // Item 0 leaves slot 0, which the frame builds afresh.
-      harness.move(0, 150);
+      harness.move(0, 80);
       await tester.pump();
-      expect(topOf(tester, 100), top);
+      expect(topOf(tester, 30), top);
       await tester.pumpAndSettle();
-      expect(topOf(tester, 100), top);
+      expect(topOf(tester, 30), top);
       expect(tester.takeException(), isNull);
     });
 
@@ -3838,18 +3856,19 @@ void main() {
           keepAliveIds: {for (var id = 0; id < 10; id++) id},
           itemsController: ReorderableItemsController(),
         ),
+        offset: 1200,
       );
       final harness = harnessOf(tester);
-      final top = topOf(tester, 100);
+      final top = topOf(tester, 30);
 
       // The last removal leaves its slot to item 10, which the frame
       // builds afresh at slot 0.
       for (var i = 0; i < 10; i++) {
         harness.remove(0);
         await tester.pump();
-        expect(topOf(tester, 100), top);
+        expect(topOf(tester, 30), top);
         await tester.pumpAndSettle();
-        expect(topOf(tester, 100), top);
+        expect(topOf(tester, 30), top);
       }
       expect(tester.takeException(), isNull);
     });

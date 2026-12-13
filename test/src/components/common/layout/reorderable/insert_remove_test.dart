@@ -1767,7 +1767,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus, same(focused));
     });
 
-    // Where focused item 100 of 200 goes back once the list shows it at its
+    // Where focused item 60 of 200 goes back once the list shows it at its
     // top: slot 0 and slot 40 lie far before the viewport and its cache
     // extent, so the list has not built them.
     final returnsUnbuilt = ValueVariant<_UnbuiltReturn>({
@@ -1790,15 +1790,15 @@ void main() {
           reverse: shape.layout.reverse,
           axis: shape.layout.axis,
         ),
-        offset: 4000,
-        id: 100,
+        offset: 2400,
+        id: 60,
         slot: shape.slot,
         textDirection: shape.layout.textDirection,
       );
       await tester.pumpAndSettle();
 
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
-      expect(itemInView(tester, 100), isTrue);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 60');
+      expect(itemInView(tester, 60), isTrue);
     }, variant: returnsUnbuilt);
 
     testWidgets('a focused item removed and inserted back with its key '
@@ -1886,24 +1886,24 @@ void main() {
 
     testWidgets('in a list of varied item extents the list jumps again '
         'after a missed estimate and reaches the slot', (tester) async {
-      // Slots before index 100 are 80 px and the rest 40 px, so the items
-      // built around index 100 put slot 40 too far down; the items built
+      // Slots before index 50 are 80 px and the rest 40 px, so the items
+      // built around index 50 put slot 10 too far down; the items built
       // after that first jump are all 80 px and land it.
       await returnFocused(
         tester,
         Harness(
           count: 200,
           itemsController: ReorderableItemsController(),
-          itemExtentBuilder: (index, dimensions) => index < 100 ? 80 : 40,
+          itemExtentBuilder: (index, dimensions) => index < 50 ? 80 : 40,
         ),
-        offset: 8000,
-        id: 100,
-        slot: 40,
+        offset: 4000,
+        id: 50,
+        slot: 10,
       );
       await tester.pumpAndSettle();
 
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
-      expect(itemInView(tester, 100), isTrue);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 50');
+      expect(itemInView(tester, 50), isTrue);
     });
 
     testWidgets('the list calls itemBuilder only inside a build while '
@@ -1918,14 +1918,14 @@ void main() {
             if (!context.owner!.debugBuilding) outside += 1;
           },
         ),
-        offset: 4000,
-        id: 100,
+        offset: 2400,
+        id: 60,
         slot: 0,
       );
       await tester.pumpAndSettle();
 
       expect(outside, 0);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 60');
     });
 
     testWidgets('a node that takes focus while the list reaches a slot '
@@ -1933,13 +1933,13 @@ void main() {
       await returnFocused(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
-        offset: 4000,
-        id: 100,
+        offset: 2400,
+        id: 60,
         slot: 0,
       );
-      pinScroll(tester, 4000);
+      pinScroll(tester, 2400);
       await tester.pump();
-      final other = itemState(tester, 105).node..requestFocus();
+      final other = itemState(tester, 65).node..requestFocus();
       await tester.pumpAndSettle();
 
       expect(other.hasPrimaryFocus, isTrue);
@@ -1951,8 +1951,8 @@ void main() {
       await returnFocused(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
-        offset: 4000,
-        id: 100,
+        offset: 2400,
+        id: 60,
         slot: 0,
       );
       final position = tester
@@ -1967,11 +1967,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // The reach jumped to slot 0, found item 500 there, and returned to
-      // 4000. The insert at index 0 moved the gap from index 101 to
-      // 102, where item 101 still follows it.
+      // 2400. The insert at index 0 moved the gap from index 61 to
+      // 62, where item 61 still follows it.
       expect(lowest, 0);
-      expect(position.pixels, 4000);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
+      expect(position.pixels, 2400);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 61');
     });
 
     testWidgets('a slot the list does not reach in 4 frames hands focus '
@@ -1980,16 +1980,16 @@ void main() {
       await returnFocused(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
-        offset: 4000,
-        id: 100,
+        offset: 2400,
+        id: 60,
         slot: 0,
       );
       // Every jump of the reach springs back, so slot 0 is never built.
-      pinScroll(tester, 4000, onSpringBack: () => jumps += 1);
+      pinScroll(tester, 2400, onSpringBack: () => jumps += 1);
       await tester.pumpAndSettle();
 
       expect(jumps, 4);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 61');
     });
 
     testWidgets('focus Flutter hands back to an item focused earlier '
@@ -2001,19 +2001,19 @@ void main() {
       tester
           .state<ScrollableState>(find.byType(Scrollable))
           .position
-          .jumpTo(4000);
+          .jumpTo(2400);
       await tester.pump();
-      // Item 99 sits in the cache extent just above the viewport.
-      await focusItem(tester, 99);
-      await focusItem(tester, 100);
+      // Item 59 sits in the cache extent just above the viewport.
+      await focusItem(tester, 59);
+      await focusItem(tester, 60);
 
       harnessOf(tester)
-        ..remove(100)
-        ..insert(0, 100);
+        ..remove(60)
+        ..insert(0, 60);
       await tester.pumpAndSettle();
 
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 100');
-      expect(itemInView(tester, 100), isTrue);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 60');
+      expect(itemInView(tester, 60), isTrue);
     });
 
     testWidgets('a list taken out of the tree while it reaches a slot '
@@ -2021,8 +2021,8 @@ void main() {
       await returnFocused(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
-        offset: 4000,
-        id: 100,
+        offset: 2400,
+        id: 60,
         slot: 0,
       );
       await tester.pump();
@@ -2040,11 +2040,11 @@ void main() {
     testWidgets("a reach that gives up after the app swaps the list's "
         'scroll physics returns on the live position and hands focus off with '
         'no exception', (tester) async {
-      // Slots before index 100 are 80 px and the rest 40 px, so the jump in
-      // the call turn misses slot 40 and the State is lost.
+      // Slots before index 50 are 80 px and the rest 40 px, so the jump in
+      // the call turn misses slot 10 and the State is lost.
       final controller = ReorderableItemsController();
       double? extents(int index, SliverLayoutDimensions dimensions) =>
-          index < 100 ? 80 : 40;
+          index < 50 ? 80 : 40;
       await tester.pumpWidget(
         app(
           Harness(
@@ -2057,11 +2057,11 @@ void main() {
       tester
           .state<ScrollableState>(find.byType(Scrollable))
           .position
-          .jumpTo(8000);
+          .jumpTo(4000);
       await tester.pump();
-      await focusItem(tester, 100);
+      await focusItem(tester, 50);
 
-      harnessOf(tester).move(100, 40);
+      harnessOf(tester).move(50, 10);
       final landing = tester
           .state<ScrollableState>(find.byType(Scrollable))
           .position
@@ -2100,8 +2100,8 @@ void main() {
       final position = tester
           .state<ScrollableState>(find.byType(Scrollable))
           .position;
-      expect(position.pixels, 8000);
-      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 101');
+      expect(position.pixels, 4000);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'item 51');
     });
 
     testWidgets('a button inside the first item of a long list the app '
@@ -2109,7 +2109,7 @@ void main() {
         'button keeps focus, and the item shows on screen', (tester) async {
       final controller = ReorderableItemsController();
       await tester.pumpWidget(
-        app(Harness(count: 200, itemsController: controller, innerAt: 0)),
+        app(Harness(count: 40, itemsController: controller, innerAt: 0)),
       );
       final state = itemState(tester, 0);
       state.inner.requestFocus();
@@ -2117,7 +2117,7 @@ void main() {
 
       harnessOf(tester)
         ..remove(0)
-        ..insert(199, 0);
+        ..insert(39, 0);
       await tester.pumpAndSettle();
 
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'inner 0');
