@@ -14,10 +14,10 @@ android_id = "dev.stratum.stratum_ui_test_app"       # test_app/android/app/buil
 apple_id = "dev.stratum.stratumUiTestApp"            # test_app/ios/Runner.xcodeproj/project.pbxproj:386; test_app/macos/Runner/Configs/AppInfo.xcconfig:11
 driver = "test_driver/integration_test.dart"         # web; also required by pixel_8, small_phone, tablet (build_mode = "profile")
 
-[apps.example]
-folder = "example"
-android_id = "dev.stratum.stratum_ui_example"
-apple_id = "dev.stratum.stratumUiExample"
+[apps.test_perf]
+folder = "test_perf"
+android_id = "dev.stratum.stratum_ui_test_perf"
+apple_id = "dev.stratum.stratumUiTestPerf"
 perf = "dart run tools/perf_abba.dart"                # kind = "perf", macOS only
 
 [targets.pixel_8]
