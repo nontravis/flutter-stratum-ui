@@ -977,13 +977,17 @@ void main() {
       expect(focusNode.hasFocus, isTrue);
     });
 
-    testWidgets('disabled box shows the basic cursor', (tester) async {
+    testWidgets('mouse cursor: a disabled box shows the forbidden cursor, its '
+        'resize corner included', (tester) async {
       await tester.pumpWidget(_host(_area(label: null, disabled: true)));
       final box = tester.getRect(_box.first);
-      expect(
-        await cursorAt(tester, box.topLeft + const Offset(3, 3)),
-        SystemMouseCursors.basic,
-      );
+      for (final at in [
+        box.topLeft + const Offset(3, 3),
+        box.center,
+        tester.getCenter(_corner),
+      ]) {
+        expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
+      }
     });
 
     testWidgets(

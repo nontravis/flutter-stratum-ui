@@ -866,6 +866,23 @@ void main() {
       );
     });
 
+    testWidgets('mouse cursor: a disabled stepper shows the forbidden cursor '
+        'over its whole box', (tester) async {
+      await tester.pumpWidget(
+        _host(_stepper(disabled: true, customWidth: 240)),
+      );
+      final cell = tester.getRect(_cell);
+      for (final at in [
+        cell.center,
+        Offset(cell.left + 3, cell.center.dy),
+        tester.getCenter(_minus),
+        tester.getCenter(_plus),
+        tester.getTopLeft(_subject) + const Offset(3, 3),
+      ]) {
+        expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
+      }
+    });
+
     testWidgets('focus: a first mouse press on a button focuses the number '
         'while another field holds the focus, and a touch on a button leaves '
         'the focus and the on-screen keyboard alone', (tester) async {

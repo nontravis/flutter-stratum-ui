@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -192,11 +193,13 @@ class _StratumTextAreaState extends State<StratumTextArea>
   Widget _buildBox(BuildContext context, StratumFieldFrameState state) {
     return SizedBox(
       height: _height,
-      child: ContainerLayout(
-        style: state.boxStyle,
-        child: LayoutBuilder(
-          builder: (context, constraints) =>
-              _buildContent(context, constraints.maxHeight),
+      child: FieldCursorRegion(
+        child: ContainerLayout(
+          style: state.boxStyle,
+          child: LayoutBuilder(
+            builder: (context, constraints) =>
+                _buildContent(context, constraints.maxHeight),
+          ),
         ),
       ),
     );

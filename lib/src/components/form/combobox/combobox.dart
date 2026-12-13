@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
@@ -753,19 +754,21 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             ),
             child: SizedBox(
               height: height,
-              child: StackLayout(
-                fit: StackFit.expand,
-                children: [
-                  ContainerLayout(style: state.boxStyle),
-                  _buildContent(
-                    context,
-                    state,
-                    metrics,
-                    height,
-                    step,
-                    onSubmitted,
-                  ),
-                ],
+              child: FieldCursorRegion(
+                child: StackLayout(
+                  fit: StackFit.expand,
+                  children: [
+                    ContainerLayout(style: state.boxStyle),
+                    _buildContent(
+                      context,
+                      state,
+                      metrics,
+                      height,
+                      step,
+                      onSubmitted,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

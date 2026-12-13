@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
@@ -313,31 +314,33 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
       ),
       child: child,
     );
-    return StackLayout(
-      children: [
-        PositionedDirectional(
-          start: 0,
-          end: 0,
-          top: 0,
-          bottom: 0,
-          child: IgnorePointer(
-            child: StratumFocusBorder(
-              state: state.isFocused
-                  ? FullWidgetState.focused
-                  : state.isDisabled || hasStatus
-                  ? FullWidgetState.normal
-                  : state.ringState,
-              borderRadius: radius,
-              customStyle: state.ringStyle,
-              child: ContainerLayout(style: _lookStyle(theme, state, radius)),
+    return FieldCursorRegion(
+      child: StackLayout(
+        children: [
+          PositionedDirectional(
+            start: 0,
+            end: 0,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: StratumFocusBorder(
+                state: state.isFocused
+                    ? FullWidgetState.focused
+                    : state.isDisabled || hasStatus
+                    ? FullWidgetState.normal
+                    : state.ringState,
+                borderRadius: radius,
+                customStyle: state.ringStyle,
+                child: ContainerLayout(style: _lookStyle(theme, state, radius)),
+              ),
             ),
           ),
-        ),
-        if (_isEditing)
-          _buildEditor(context, cell)
-        else
-          _buildView(context, cell),
-      ],
+          if (_isEditing)
+            _buildEditor(context, cell)
+          else
+            _buildView(context, cell),
+        ],
+      ),
     );
   }
 

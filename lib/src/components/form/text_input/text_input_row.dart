@@ -10,6 +10,10 @@ enum _RowPart {
 
   /// Keeps its natural width until the value has none left, then shrinks.
   shrinkable,
+
+  /// Keeps its natural width and draws nothing the value must stay off, so
+  /// the value paints under it.
+  space,
 }
 
 /// Marks one child of [_BoxRow] with its [_RowPart].
@@ -38,16 +42,23 @@ class _BoxRowParentData extends ContainerBoxParentData<RenderBox> {
 /// height. The value narrows first; once it has no width left, the
 /// shrinkable parts give up width, the start one first. Parts that still do
 /// not fit clip at the row edge, marked in debug as a flex row marks them.
+/// The value paints under the space beside it and clips at the near edge of
+/// the nearest part, or [borderInset] in from the row edge with no part.
 class _BoxRow extends MultiChildRenderObjectWidget {
-  const new({required super.children});
+  const new({required this.borderInset, required super.children});
+
+  /// How far the box border reaches into the row on each side.
+  final double borderInset;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderBoxRow(Directionality.of(context));
+      _RenderBoxRow(Directionality.of(context), borderInset);
 
   @override
   void updateRenderObject(BuildContext context, _RenderBoxRow renderObject) {
-    renderObject.textDirection = Directionality.of(context);
+    renderObject
+      ..textDirection = Directionality.of(context)
+      ..borderInset = borderInset;
   }
 }
 
@@ -56,9 +67,10 @@ class _RenderBoxRow extends RenderBox
         ContainerRenderObjectMixin<RenderBox, _BoxRowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _BoxRowParentData>,
         DebugOverflowIndicatorMixin {
-  new(this._textDirection);
+  new(this._textDirection, this._borderInset);
 
   final _clipRectLayer = LayerHandle<ClipRectLayer>();
+  final _valueClipLayer = LayerHandle<ClipRectLayer>();
 
   /// How far the parts that cannot shrink reach past the row width.
   double _overflow = 0;
@@ -70,6 +82,13 @@ class _RenderBoxRow extends RenderBox
     if (_textDirection == value) return;
     _textDirection = value;
     markNeedsLayout();
+  }
+
+  double _borderInset;
+  set borderInset(double value) {
+    if (_borderInset == value) return;
+    _borderInset = value;
+    markNeedsPaint();
   }
 
   // MARK: - Intrinsics
@@ -263,7 +282,7 @@ class _RenderBoxRow extends RenderBox
   @override
   void paint(PaintingContext context, Offset offset) {
     if (!_hasOverflow) {
-      defaultPaint(context, offset);
+      _paintParts(context, offset);
       return;
     }
     if (size.isEmpty) return;
@@ -271,7 +290,7 @@ class _RenderBoxRow extends RenderBox
       needsCompositing,
       offset,
       Offset.zero & size,
-      defaultPaint,
+      _paintParts,
       oldLayer: _clipRectLayer.layer,
     );
     assert(() {
@@ -297,9 +316,61 @@ class _RenderBoxRow extends RenderBox
     }(), 'marks an overflow in debug builds');
   }
 
+  /// Paints every part in reading order, the value inside its own clip.
+  void _paintParts(PaintingContext context, Offset offset) {
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      final part = child;
+      final partOffset = _rectOf(part).topLeft;
+      if (_partOf(part) != _RowPart.value) {
+        context.paintChild(part, offset + partOffset);
+        continue;
+      }
+      _valueClipLayer.layer = context.pushClipRect(
+        needsCompositing,
+        offset,
+        _valueClip(part),
+        (context, offset) => context.paintChild(part, offset + partOffset),
+        oldLayer: _valueClipLayer.layer,
+      );
+    }
+  }
+
+  /// The rect [value] paints in: the row height, between the near edges of
+  /// the parts beside it, or [_borderInset] in from a row edge with no part.
+  Rect _valueClip(RenderBox value) {
+    final before = _partBeside(value, after: false);
+    final after = _partBeside(value, after: true);
+    final isLeftToRight = _textDirection == TextDirection.ltr;
+    final leftPart = isLeftToRight ? before : after;
+    final rightPart = isLeftToRight ? after : before;
+    return Rect.fromLTRB(
+      leftPart == null ? _borderInset : _rectOf(leftPart).right,
+      0,
+      rightPart == null ? size.width - _borderInset : _rectOf(rightPart).left,
+      size.height,
+    );
+  }
+
+  /// The nearest child that is not space, after or before [value] in
+  /// reading order.
+  RenderBox? _partBeside(RenderBox value, {required bool after}) {
+    var child = after ? childAfter(value) : childBefore(value);
+    while (child != null && _partOf(child) == _RowPart.space) {
+      child = after ? childAfter(child) : childBefore(child);
+    }
+    return child;
+  }
+
+  Rect _rectOf(RenderBox child) =>
+      (child.parentData! as _BoxRowParentData).offset & child.size;
+
   @override
-  Rect? describeApproximatePaintClip(RenderObject child) =>
-      _hasOverflow ? Offset.zero & size : null;
+  Rect? describeApproximatePaintClip(RenderObject child) {
+    final row = _hasOverflow ? Offset.zero & size : null;
+    if (child is! RenderBox || _partOf(child) != _RowPart.value) return row;
+    final value = _valueClip(child);
+    return row == null ? value : value.intersect(row);
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
@@ -308,6 +379,7 @@ class _RenderBoxRow extends RenderBox
   @override
   void dispose() {
     _clipRectLayer.layer = null;
+    _valueClipLayer.layer = null;
     super.dispose();
   }
 }

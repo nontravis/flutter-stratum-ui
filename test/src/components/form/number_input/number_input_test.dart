@@ -1463,15 +1463,21 @@ void main() {
       );
     });
 
-    testWidgets('disabled box shows the basic cursor', (tester) async {
+    testWidgets('mouse cursor: a disabled box shows the forbidden cursor', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _host(_input(label: null, onChanged: (_) {}, disabled: true)),
       );
       final box = tester.getRect(_box);
-      expect(
-        await cursorAt(tester, box.topLeft + const Offset(3, 3)),
-        SystemMouseCursors.basic,
-      );
+      for (final at in [
+        box.topLeft + const Offset(3, 3),
+        tester.getCenter(_editable),
+        tester.getCenter(_chip(_up)),
+        tester.getCenter(_chip(_down)),
+      ]) {
+        expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
+      }
     });
   });
 }

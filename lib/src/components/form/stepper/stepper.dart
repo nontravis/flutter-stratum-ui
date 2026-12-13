@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/stepper/stratum_s
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/number_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
@@ -276,51 +277,53 @@ class _StratumStepperState extends State<StratumStepper> {
             _editor.currentState?.requestFocus();
           }
         },
-        child: RowLayout(
-          style: outline
-              ? state.boxStyle.copyWith(
-                  height: height,
-                  minWidth: minWidth,
-                  clipBehavior: Clip.antiAlias,
-                )
-              : WidgetStyle(height: height, minWidth: minWidth),
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          gap: outline ? 0 : metrics.shadedGap,
-          children: [
-            button(
-              glyph: isDelete
-                  ? PhosphorIconsRegular.trash
-                  : PhosphorIconsRegular.minus,
-              label: isDelete
-                  ? labels.removeItemLabel(target)
-                  : labels.decreaseLabel(target),
-              onPressed: isDelete
-                  ? (_isReadOnly ? null : widget.onRemovePressed)
-                  : _canDecrease
-                  ? () => _step(-1)
-                  : null,
-              repeats: !isDelete,
-              glyphColor: isDelete ? theme.color.icon.color.negative : null,
-            ),
-            if (outline) divider(),
-            _buildNumber(
-              context,
-              state,
-              metrics,
-              step,
-              height,
-              minWidth: minWidth,
-              outline: outline,
-            ),
-            if (outline) divider(),
-            button(
-              glyph: PhosphorIconsRegular.plus,
-              label: labels.increaseLabel(target),
-              onPressed: _canIncrease ? () => _step(1) : null,
-              repeats: true,
-            ),
-          ],
+        child: FieldCursorRegion(
+          child: RowLayout(
+            style: outline
+                ? state.boxStyle.copyWith(
+                    height: height,
+                    minWidth: minWidth,
+                    clipBehavior: Clip.antiAlias,
+                  )
+                : WidgetStyle(height: height, minWidth: minWidth),
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            gap: outline ? 0 : metrics.shadedGap,
+            children: [
+              button(
+                glyph: isDelete
+                    ? PhosphorIconsRegular.trash
+                    : PhosphorIconsRegular.minus,
+                label: isDelete
+                    ? labels.removeItemLabel(target)
+                    : labels.decreaseLabel(target),
+                onPressed: isDelete
+                    ? (_isReadOnly ? null : widget.onRemovePressed)
+                    : _canDecrease
+                    ? () => _step(-1)
+                    : null,
+                repeats: !isDelete,
+                glyphColor: isDelete ? theme.color.icon.color.negative : null,
+              ),
+              if (outline) divider(),
+              _buildNumber(
+                context,
+                state,
+                metrics,
+                step,
+                height,
+                minWidth: minWidth,
+                outline: outline,
+              ),
+              if (outline) divider(),
+              button(
+                glyph: PhosphorIconsRegular.plus,
+                label: labels.increaseLabel(target),
+                onPressed: _canIncrease ? () => _step(1) : null,
+                repeats: true,
+              ),
+            ],
+          ),
         ),
       ),
     );

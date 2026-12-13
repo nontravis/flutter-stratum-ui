@@ -83,7 +83,7 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`,
   `optionHeight`, `checkSize`, `dividerThickness`, `horizontalPadding`, `gap`, `popupOffset`, and `popupMaxHeight`.
 - **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the arrow
-  and clear buttons included.
+  and clear buttons included; the mouse shows the forbidden cursor over the box.
 - **Needs an `Overlay`** — the list and a text selection menu open on one, which a `MaterialApp`, a `WidgetsApp`, or a
   `Navigator` provides; a test host adds one with `Overlay.wrap`.
 
@@ -146,7 +146,8 @@ lines takes Text area, and an edit that needs explicit save and cancel buttons h
   box, so nothing paints outside it and a clipping parent cuts nothing; the text sits 8 px in, so offset the field to
   line it up with its neighbours.
 - **Right to left** — the text starts at the right edge and the caret follows the text direction.
-- **Disabled** — `disabled: true` dims the text, takes it out of Tab order, and refuses its pointer input.
+- **Disabled** — `disabled: true` dims the text, takes it out of Tab order, and refuses its pointer input; the mouse
+  shows the forbidden cursor over the box.
 - **Needs an `Overlay`** — the text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
   `Navigator` provides; a test host adds one with `Overlay.wrap`.
 - **In a Row** — wrap the field in `Flexible` or `Expanded` so a long draft scrolls instead of overflowing.
@@ -209,7 +210,7 @@ input, and a value that only steps within a narrow fixed range and is never type
 - **`StratumNumberInputMetrics`** — `StratumNumberInputMetrics.of(size)` holds the sizes the field draws: `width`,
   `height`, `chipWidth`, `chipHeight`, `glyphSize`, `dividerThickness`, `spinnerSize`, and `horizontalPadding`.
 - **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the chips
-  included.
+  included; the mouse shows the forbidden cursor over the box.
 - **Needs an `Overlay`** — a text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
   `Navigator` provides; a test host adds one with `Overlay.wrap`.
 
@@ -284,7 +285,7 @@ wide range, or a number the user mostly types, takes Number input.
 - **`StratumStepperMetrics`** — `StratumStepperMetrics.of(size)` holds the sizes the stepper draws: `width`, `height`,
   `buttonWidth`, `glyphSize`, `dividerThickness`, `shadedGap`, and `numberPadding`.
 - **Disabled** — `disabled: true` dims the stepper, takes it out of Tab order, and refuses its pointer input, the
-  buttons included.
+  buttons included; the mouse shows the forbidden cursor over the box.
 
 **Short example:** `StratumStepper(unit: 'guests', value: guests, min: 1, max: 10, errorText: guestsError, onChanged:
 (next) => setState(() => guests = next))`; in a cart row, add `onRemovePressed: () => removeLine(line)`.
@@ -332,7 +333,7 @@ planned Rich text editor.
 - **`StratumTextAreaMetrics`** — `StratumTextAreaMetrics.standard` holds the sizes the field draws: `width`,
   `minHeight`, `verticalPadding`, `horizontalPadding`, `cornerGlyphSize`, `cornerInset`, and `cornerHitSize`.
 - **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the corner
-  included.
+  included; the mouse shows the forbidden cursor over the box.
 - **Needs an `Overlay`** — a text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
   `Navigator` provides; a test host adds one with `Overlay.wrap`.
 
@@ -375,7 +376,8 @@ Number input.
 - **Value** — `onChanged` hears the whole value after each edit. Enter, or the keyboard's action key, sends the value
   to `onSubmitted` and never adds a line; `textInputAction` defaults to done. `keyboardType`, `obscureText`,
   `autofillHints`, `inputFormatters`, `autofocus`, and `readOnly` pass to the editable text as Flutter's own field
-  takes them.
+  takes them. A value longer than the box scrolls on its one line and runs under the box's padding to the border, or
+  to the edge of the part beside it; the caret at the end keeps its gap.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high), and the theme's default
   applies when null; the box never draws shorter than its step. `customHeight` sets the box height and picks the
   largest step that fits it for the text and the parts inside, so 36 px takes the 32 px step. The field fills the
@@ -401,7 +403,8 @@ Number input.
   empty; a tap on the mark focuses the field, and a screen reader hears no extra node for it.
 - **Disabled** — `disabled: true` takes the field out of Tab order and refuses its pointer input; the box takes the
   disabled fill, the value, placeholder, and mark take the tertiary text color at a quarter, and the frame fades the
-  label and the helper text by the Figma opacities instead of fading the whole field.
+  label and the helper text by the Figma opacities instead of fading the whole field. The mouse shows the forbidden
+  cursor over the box.
 - **Clear button** — `isClearable: true` shows a clear button while an enabled field holds a value, whether the user
   typed it or your code set it on the `controller`. One press empties the value, keeps focus in the field, then calls
   `onChanged('')` and `onCleared`. It takes no Tab stop (a keyboard user selects all and deletes) and reads "Clear" plus

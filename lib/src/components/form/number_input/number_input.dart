@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/number_input/stratum_number_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/number_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
@@ -206,12 +207,14 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
   ) {
     return SizedBox(
       height: height,
-      child: StackLayout(
-        fit: StackFit.expand,
-        children: [
-          ContainerLayout(style: state.boxStyle),
-          _buildContent(context, state, metrics, height, step),
-        ],
+      child: FieldCursorRegion(
+        child: StackLayout(
+          fit: StackFit.expand,
+          children: [
+            ContainerLayout(style: state.boxStyle),
+            _buildContent(context, state, metrics, height, step),
+          ],
+        ),
       ),
     );
   }

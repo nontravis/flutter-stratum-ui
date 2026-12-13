@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
@@ -221,6 +222,22 @@ class _StratumTextInputState extends State<StratumTextInput>
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownFocusNode ??= FocusNode());
 
+  /// The controller and focus node [_onValueOrFocus] listens to.
+  TextEditingController? _listenedController;
+  FocusNode? _listenedFocusNode;
+
+  /// Whether the value is empty, as the box last built it.
+  bool _isEmpty = true;
+
+  /// Whether the field has focus, as the box last saw it.
+  bool _hasFocus = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _listenToValueAndFocus();
+  }
+
   @override
   void didUpdateWidget(StratumTextInput oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -233,13 +250,52 @@ class _StratumTextInputState extends State<StratumTextInput>
         own.value = dropped.value;
       }
     }
+    if (_listenedController != _controller ||
+        _listenedFocusNode != _focusNode) {
+      _stopListening();
+      _listenToValueAndFocus();
+    }
   }
 
   @override
   void dispose() {
+    _stopListening();
     _ownController?.dispose();
     _ownFocusNode?.dispose();
     super.dispose();
+  }
+
+  void _listenToValueAndFocus() {
+    final controller = _listenedController = _controller;
+    final focusNode = _listenedFocusNode = _focusNode;
+    controller.addListener(_onValueOrFocus);
+    focusNode.addListener(_onValueOrFocus);
+    _isEmpty = controller.text.isEmpty;
+    _hasFocus = focusNode.hasFocus;
+  }
+
+  void _stopListening() {
+    _listenedController?.removeListener(_onValueOrFocus);
+    _listenedFocusNode?.removeListener(_onValueOrFocus);
+  }
+
+  /// Rebuilds the box only when the value empties or fills, or the focus
+  /// moves while shortcut keys hang on it: a keystroke or a caret move
+  /// changes nothing the box draws outside the editor.
+  void _onValueOrFocus() {
+    final isEmpty = _controller.text.isEmpty;
+    final hasFocus = _focusNode.hasFocus;
+    final focusShows = widget.shortcut?.isNotEmpty ?? false;
+    final changed =
+        isEmpty != _isEmpty || (focusShows && hasFocus != _hasFocus);
+    if (!changed) {
+      _hasFocus = hasFocus;
+      return;
+    }
+    setState(() {
+      _isEmpty = isEmpty;
+      _hasFocus = hasFocus;
+    });
   }
 
   @override
@@ -324,65 +380,93 @@ class _StratumTextInputState extends State<StratumTextInput>
     final fast = state.animationStyle;
     final leftItem = widget.leftItem;
     final rightItem = widget.rightItem;
-    return ContainerLayout(
-      style: state.boxStyle.copyWith(
-        minHeight: height,
-        animationStyle: fast.copyWith(curve: Curves.easeInOutSine),
-      ),
-      // The row stretches each part to the box height, so a prefix or suffix
-      // surface fills a custom or text-grown box; the intrinsic height bounds
-      // the stretch.
-      child: IntrinsicHeight(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: height),
-          child: _BoxRow(
-            children: [
-              if (leftItem != null)
-                _RowSlot(
-                  part: leftItem is StratumTextInputLeftPrefix
-                      ? _RowPart.shrinkable
-                      : _RowPart.fixed,
-                  child: _selectableUnlessActs(
-                    leftItem,
-                    TextInputItem.left(leftItem, step: step, metrics: metrics),
-                  ),
-                ),
-              _RowSlot(
-                part: _RowPart.value,
-                child: _selectable(
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: leftItem == null ? metrics.horizontalPadding : 0,
-                      end: 0,
-                      top: padding,
-                      bottom: padding,
+    final endParts = _endParts(context);
+    return FieldCursorRegion(
+      child: ContainerLayout(
+        style: state.boxStyle.copyWith(
+          minHeight: height,
+          animationStyle: fast.copyWith(curve: Curves.easeInOutSine),
+        ),
+        // The row stretches each part to the box height, so a prefix or suffix
+        // surface fills a custom or text-grown box; the intrinsic height bounds
+        // the stretch.
+        child: IntrinsicHeight(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: height),
+            child: _BoxRow(
+              borderInset: state.borderColor == null ? 0 : state.borderWidth,
+              children: [
+                if (leftItem != null)
+                  _RowSlot(
+                    part: leftItem is StratumTextInputLeftPrefix
+                        ? _RowPart.shrinkable
+                        : _RowPart.fixed,
+                    child: _selectableUnlessActs(
+                      leftItem,
+                      TextInputItem.left(
+                        leftItem,
+                        step: step,
+                        metrics: metrics,
+                      ),
                     ),
-                    child: _buildEditor(context, metrics),
+                  ),
+                _RowSlot(
+                  part: _RowPart.value,
+                  child: _selectable(
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: leftItem == null ? metrics.horizontalPadding : 0,
+                        end: 0,
+                        top: padding,
+                        bottom: padding,
+                      ),
+                      child: _buildEditor(context, metrics),
+                    ),
                   ),
                 ),
-              ),
-              _RowSlot(
-                part: _RowPart.fixed,
-                child: _buildTrailing(step, metrics),
-              ),
-              if (rightItem != null)
                 _RowSlot(
-                  part: rightItem is StratumTextInputRightSuffix
-                      ? _RowPart.shrinkable
-                      : _RowPart.fixed,
-                  child: _selectableUnlessActs(
-                    rightItem,
-                    TextInputItem.right(
+                  part: endParts.isSpace ? _RowPart.space : _RowPart.fixed,
+                  child: _buildTrailing(context, endParts, step, metrics),
+                ),
+                if (rightItem != null)
+                  _RowSlot(
+                    part: rightItem is StratumTextInputRightSuffix
+                        ? _RowPart.shrinkable
+                        : _RowPart.fixed,
+                    child: _selectableUnlessActs(
                       rightItem,
-                      step: step,
-                      metrics: metrics,
+                      TextInputItem.right(
+                        rightItem,
+                        step: step,
+                        metrics: metrics,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  /// What the end slot shows now, read from the value, the focus, and the
+  /// disabled scope above [context].
+  _EndParts _endParts(BuildContext context) {
+    final isEmpty = _isEmpty;
+    final hasShortcut = widget.shortcut?.isNotEmpty ?? false;
+    final isLoading = widget.loading;
+    return _EndParts(
+      hasShortcut: hasShortcut,
+      showsSpinner: isLoading,
+      showsKeys: hasShortcut && isEmpty && !_hasFocus,
+      showsMark: widget.isRequired && isEmpty && !isLoading,
+      showsClearButton:
+          widget.isClearable &&
+          !isEmpty &&
+          !isLoading &&
+          !widget.readOnly &&
+          !StratumDisabledScope.of(context),
     );
   }
 
@@ -461,75 +545,56 @@ class _StratumTextInputState extends State<StratumTextInput>
         : colors.secondary.withValues(alpha: 0.5);
   }
 
-  /// The end of the row, which follows the value. A loading field shows the
-  /// spinner. An empty field shows the shortcut hint while it has no focus,
-  /// then the required mark, if any. A filled one shows the clear button, if
-  /// allowed. Only this part rebuilds as the value or the focus changes.
-  Widget _buildTrailing(WidgetSize step, StratumTextInputMetrics metrics) {
-    final hasShortcut = widget.shortcut?.isNotEmpty ?? false;
-    if (widget.loading && !hasShortcut) {
-      return _selectable(_centered(_buildSpinner(metrics)));
+  /// The end of the row, which follows the value, as [parts] says: the
+  /// spinner, the shortcut keys, the required mark, or the clear button,
+  /// else the space before the box edge.
+  Widget _buildTrailing(
+    BuildContext context,
+    _EndParts parts,
+    WidgetSize step,
+    StratumTextInputMetrics metrics,
+  ) {
+    if (parts.showsClearButton) return _buildClearEnd(context, step, metrics);
+    final space = SizedBox(width: metrics.horizontalPadding);
+    if (!parts.hasShortcut) {
+      return _selectable(
+        _centered(
+          parts.showsSpinner
+              ? _buildSpinner(metrics)
+              : parts.showsMark
+              ? _buildRequiredMark(context, metrics)
+              : space,
+        ),
+      );
     }
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: _controller,
-      builder: (context, value, _) {
-        final empty = value.text.isEmpty;
-        if (!empty && !widget.loading) {
-          return _buildFilledEnd(context, step, metrics);
-        }
-        if (!hasShortcut) {
-          return _selectable(_centered(_buildEmptyEnd(context, metrics)));
-        }
-        // One tree shape for every value and focus while loading, so the
-        // spinner keeps its state through the first keystroke.
-        return _selectable(
-          _centered(
-            ListenableBuilder(
-              listenable: _focusNode,
-              builder: (context, _) {
-                final showsKeys = empty && !_focusNode.hasFocus;
-                return RowLayout(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.loading) _buildSpinner(metrics),
-                    if (showsKeys) _buildShortcut(context, metrics),
-                    // The shortcut's own end padding stands in for the end
-                    // space.
-                    if (!widget.loading && (!showsKeys || widget.isRequired))
-                      _buildEmptyEnd(context, metrics),
-                  ],
-                );
-              },
-            ),
-          ),
-        );
-      },
+    // One tree shape for every value and focus while loading, so the spinner
+    // keeps its state through the first keystroke.
+    return _selectable(
+      _centered(
+        RowLayout(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (parts.showsSpinner) _buildSpinner(metrics),
+            if (parts.showsKeys) _buildShortcut(context, metrics),
+            // The shortcut's own end padding stands in for the end space.
+            if (parts.showsMark)
+              _buildRequiredMark(context, metrics)
+            else if (parts.isSpace)
+              space,
+          ],
+        ),
+      ),
     );
   }
 
-  /// The end of an empty field: the required mark, else the space before the
-  /// box edge.
-  Widget _buildEmptyEnd(
-    BuildContext context,
-    StratumTextInputMetrics metrics,
-  ) => widget.isRequired
-      ? _buildRequiredMark(context, metrics)
-      : SizedBox(width: metrics.horizontalPadding);
-
-  /// The end of a filled field: the clear button, which acts on its own, else
-  /// the space before the box edge. The space around the button edits the
+  /// The clear button, which acts on its own. The space around it edits the
   /// value; it sits behind the button, so a press on the button never
   /// reaches the field.
-  Widget _buildFilledEnd(
+  Widget _buildClearEnd(
     BuildContext context,
     WidgetSize step,
     StratumTextInputMetrics metrics,
   ) {
-    if (!widget.isClearable ||
-        widget.readOnly ||
-        StratumDisabledScope.of(context)) {
-      return _selectable(_centered(SizedBox(width: metrics.horizontalPadding)));
-    }
     return StackLayout(
       children: [
         Positioned.fill(child: _selectable(const SizedBox.expand())),
@@ -641,20 +706,15 @@ class _StratumTextInputState extends State<StratumTextInput>
     BuildContext context,
     StratumTextInputMetrics metrics,
   ) {
+    if (!_isEmpty) return const SizedBox.shrink();
     final color = _foreground(context, filled: false);
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: _controller,
-      builder: (context, value, _) {
-        if (value.text.isNotEmpty) return const SizedBox.shrink();
-        return ExcludeSemantics(
-          child: Text(
-            widget.placeholder!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: metrics.textStyle.build(context).copyWith(color: color),
-          ),
-        );
-      },
+    return ExcludeSemantics(
+      child: Text(
+        widget.placeholder!,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: metrics.textStyle.build(context).copyWith(color: color),
+      ),
     );
   }
 
@@ -685,6 +745,8 @@ class _StratumTextInputState extends State<StratumTextInput>
       inputFormatters: widget.inputFormatters,
       autofocus: widget.autofocus,
       readOnly: widget.readOnly,
+      // The box row clips the value at the border or the part beside it.
+      clipBehavior: Clip.none,
       rendererIgnoresPointer: true,
       showSelectionHandles: _showsSelectionHandles,
       onSelectionChanged: _onSelectionChanged,
@@ -692,4 +754,28 @@ class _StratumTextInputState extends State<StratumTextInput>
       onSubmitted: widget.onSubmitted,
     );
   }
+}
+
+/// What the end slot of a field's row shows; one source for its look and for
+/// whether the value clips at it.
+class _EndParts {
+  const new({
+    required this.hasShortcut,
+    required this.showsSpinner,
+    required this.showsKeys,
+    required this.showsMark,
+    required this.showsClearButton,
+  });
+
+  /// Whether the field has shortcut keys, shown or not.
+  final bool hasShortcut;
+
+  final bool showsSpinner;
+  final bool showsKeys;
+  final bool showsMark;
+  final bool showsClearButton;
+
+  /// Whether the slot shows no part, only the space before the box edge.
+  bool get isSpace =>
+      !showsSpinner && !showsKeys && !showsMark && !showsClearButton;
 }

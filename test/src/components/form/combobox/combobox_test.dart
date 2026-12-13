@@ -1904,8 +1904,8 @@ void main() {
   group('StratumCombobox pointer', () {
     testWidgets('mouse cursor: the box and its text show the text cursor, the '
         'arrow button, the clear button, and a row show the plain ink well '
-        'cursor, and a disabled combobox shows the arrow on its box and text '
-        'and the forbidden cursor on both buttons', (tester) async {
+        'cursor, and a disabled combobox shows the forbidden cursor over the '
+        'whole box', (tester) async {
       final plain = await plainInkWellCursor(tester, _host);
       await tester.pumpWidget(_host(_combobox(onCleared: () {})));
       await _type(tester, 'be');
@@ -1935,7 +1935,7 @@ void main() {
       }.entries) {
         expect(
           await cursorAt(tester, at),
-          SystemMouseCursors.basic,
+          SystemMouseCursors.forbidden,
           reason: 'disabled $part',
         );
       }

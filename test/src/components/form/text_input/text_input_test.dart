@@ -1,7 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show DefaultCupertinoLocalizations;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart' show RenderParagraph, RenderProxyBox;
+import 'package:flutter/rendering.dart'
+    show RenderObject, RenderParagraph, RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
@@ -11,11 +12,14 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -212,6 +216,219 @@ Color _placeholderColor(WidgetTester tester) =>
 Color _markColor(WidgetTester tester) =>
     _paintedTextColor(tester, _requiredMark);
 
+/// The global rect the value's paint is clipped to: the clip each ancestor
+/// sets on the path down to the editor, intersected; [Rect.largest] with none.
+Rect _valueClip(WidgetTester tester) {
+  RenderObject child = tester
+      .state<EditableTextState>(_editable)
+      .renderEditable;
+  var clip = Rect.largest;
+  for (var parent = child.parent; parent != null; parent = parent.parent) {
+    final rect = parent.describeApproximatePaintClip(child);
+    if (rect != null) {
+      clip = clip.intersect(
+        MatrixUtils.transformRect(parent.getTransformTo(null), rect),
+      );
+    }
+    child = parent;
+  }
+  return clip;
+}
+
+/// The row slot the editor sits in, between the parts beside the value.
+Rect _valueSlot(WidgetTester tester) => tester.getRect(
+  find.ancestor(of: _editable, matching: find.byType(Padding)).first,
+);
+
+/// The box less its border: where the value may paint up to.
+Rect _innerBox(WidgetTester tester) {
+  final border = _border(tester)! as Border;
+  final box = tester.getRect(_box);
+  return Rect.fromLTRB(
+    box.left + border.left.width,
+    box.top + border.top.width,
+    box.right - border.right.width,
+    box.bottom - border.bottom.width,
+  );
+}
+
+/// The global right edge of the caret placed after the last character.
+double _endCaretRight(WidgetTester tester) {
+  final editable = tester.state<EditableTextState>(_editable).renderEditable;
+  final caret = editable.getLocalRectForCaret(
+    TextPosition(offset: editable.text!.toPlainText().length),
+  );
+  return editable.localToGlobal(caret.topRight).dx;
+}
+
+/// A field with a part beside its value, and where that part sits.
+class _PartCase {
+  const new(this.name, this.build, this.part, {required this.isAtEnd});
+
+  final String name;
+
+  /// The field around a controller it fills with the case's value.
+  final StratumTextInput Function(TextEditingController controller) build;
+
+  /// The part beside the value.
+  final Finder Function() part;
+
+  /// Whether [part] follows the value in reading order.
+  final bool isAtEnd;
+}
+
+final List<_PartCase> _partCases = [
+  _PartCase(
+    'clear button',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller..text = _longValue,
+      isClearable: true,
+    ),
+    () => find.byType(ClearButton),
+    isAtEnd: true,
+  ),
+  _PartCase(
+    'required mark',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller,
+      isRequired: true,
+    ),
+    () => find.text(_requiredMark),
+    isAtEnd: true,
+  ),
+  _PartCase(
+    'spinner',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller..text = _longValue,
+      loading: true,
+    ),
+    () => find.byType(StratumSpinnerIndeterminate),
+    isAtEnd: true,
+  ),
+  _PartCase(
+    'shortcut keys',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller,
+      shortcut: const [StratumKey.command(), StratumKey.character('K')],
+    ),
+    () => find.byType(StratumShortcutGroup),
+    isAtEnd: true,
+  ),
+  _PartCase(
+    'right icon item',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller..text = _longValue,
+      rightItem: const StratumTextInputRightItem.icon(icon: IconData(0xe002)),
+    ),
+    () => find.byType(TextInputItem),
+    isAtEnd: true,
+  ),
+  _PartCase(
+    'right button item',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller..text = _longValue,
+      rightItem: StratumTextInputRightItem.button(
+        label: 'Copy',
+        onPressed: () {},
+      ),
+    ),
+    () => find.byType(TextInputItem),
+    isAtEnd: true,
+  ),
+  _PartCase(
+    'right suffix',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller..text = _longValue,
+      rightItem: const StratumTextInputRightItem.suffix('kg'),
+    ),
+    () => find.byType(TextInputItem),
+    isAtEnd: true,
+  ),
+  _PartCase(
+    'left icon item',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller..text = _longValue,
+      leftItem: const StratumTextInputLeftItem.icon(icon: IconData(0xe001)),
+    ),
+    () => find.byType(TextInputItem),
+    isAtEnd: false,
+  ),
+  _PartCase(
+    'left prefix',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller..text = _longValue,
+      leftItem: const StratumTextInputLeftItem.prefix('https://'),
+    ),
+    () => find.byType(TextInputItem),
+    isAtEnd: false,
+  ),
+];
+
+/// A filled field in one state, and the part its end slot shows, if any.
+class _EndSlotCase {
+  const new(this.name, this.field, {this.part});
+
+  final String name;
+
+  /// The field, given a controller that holds a long value.
+  final StratumTextInput Function(TextEditingController controller) field;
+
+  /// The part the end slot shows; null when the slot is only space.
+  final Finder Function()? part;
+}
+
+final List<_EndSlotCase> _endSlotCases = [
+  _EndSlotCase(
+    'read only',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller,
+      isClearable: true,
+      readOnly: true,
+    ),
+  ),
+  _EndSlotCase(
+    'disabled',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller,
+      isClearable: true,
+      disabled: true,
+    ),
+  ),
+  _EndSlotCase(
+    'loading',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller,
+      isClearable: true,
+      loading: true,
+    ),
+    part: () => find.byType(StratumSpinnerIndeterminate),
+  ),
+  _EndSlotCase(
+    'required and filled',
+    (controller) => StratumTextInput(
+      customWidth: 200,
+      controller: controller,
+      isRequired: true,
+    ),
+  ),
+  _EndSlotCase(
+    'not clearable',
+    (controller) => StratumTextInput(customWidth: 200, controller: controller),
+  ),
+];
+
 final StratumColorTextDefaultsTokens _text = fakeTheme.color.text.defaults;
 final StratumColorBorderDefaultsTokens _borders =
     fakeTheme.color.border.defaults;
@@ -320,6 +537,223 @@ void main() {
       expect(tester.getSize(_box).height, emptyHeight);
       expect(_scrollExtent(tester), greaterThan(0));
       expect(tester.widget<EditableText>(_editable).maxLines, 1);
+    });
+
+    testWidgets('overflow: a long value at rest paints past the end padding '
+        'up to the inner border', (tester) async {
+      final controller = TextEditingController(text: _longValue);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(StratumTextInput(customWidth: 200, controller: controller)),
+      );
+      expect(tester.widget<EditableText>(_editable).clipBehavior, Clip.none);
+      final clip = _valueClip(tester);
+      final inner = _innerBox(tester);
+      expect(clip.left, moreOrLessEquals(inner.left));
+      expect(clip.right, moreOrLessEquals(inner.right));
+    });
+
+    testWidgets('overflow: a value scrolled to its end paints past the start '
+        'padding', (tester) async {
+      await tester.pumpWidget(_host(const StratumTextInput(customWidth: 200)));
+      await tester.enterText(_editable, _longValue);
+      // The caret reveal is scheduled on one frame, starts its scroll on the
+      // next, and ends within the third.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        tester
+            .state<ScrollableState>(
+              find.descendant(of: _editable, matching: find.byType(Scrollable)),
+            )
+            .position
+            .pixels,
+        greaterThan(0),
+      );
+      expect(_valueClip(tester).left, moreOrLessEquals(_innerBox(tester).left));
+      expect(
+        _endCaretRight(tester),
+        lessThanOrEqualTo(_valueSlot(tester).right),
+      );
+    });
+
+    for (final partCase in _partCases) {
+      testWidgets('overflow: the clip stops at a part beside the value '
+          '(${partCase.name})', (tester) async {
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_host(partCase.build(controller)));
+        final clip = _valueClip(tester);
+        final inner = _innerBox(tester);
+        final part = tester.getRect(partCase.part());
+        if (partCase.isAtEnd) {
+          expect(clip.left, moreOrLessEquals(inner.left));
+          expect(clip.right, moreOrLessEquals(part.left));
+        } else {
+          expect(clip.left, moreOrLessEquals(part.right));
+          expect(clip.right, moreOrLessEquals(inner.right));
+        }
+      });
+    }
+
+    for (final endCase in _endSlotCases) {
+      testWidgets('overflow: a filled field ends its clip by what its end slot '
+          'shows (${endCase.name})', (tester) async {
+        final controller = TextEditingController(text: _longValue);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_host(endCase.field(controller)));
+        final part = endCase.part;
+        expect(
+          _valueClip(tester).right,
+          moreOrLessEquals(
+            part == null
+                ? _innerBox(tester).right
+                : tester.getRect(part()).left,
+          ),
+        );
+      });
+    }
+
+    testWidgets('overflow: the clip moves to the clear button when the value '
+        'fills', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumTextInput(customWidth: 200, isClearable: true)),
+      );
+      expect(
+        _valueClip(tester).right,
+        moreOrLessEquals(_innerBox(tester).right),
+      );
+      await tester.enterText(_editable, _longValue);
+      await tester.pump();
+      expect(find.byType(ClearButton), findsOneWidget);
+      expect(
+        _valueClip(tester).right,
+        moreOrLessEquals(_valueSlot(tester).right),
+      );
+    });
+
+    testWidgets('overflow: the clip moves past the shortcut keys while the '
+        'field has focus', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumTextInput(
+            customWidth: 200,
+            shortcut: [StratumKey.command(), StratumKey.character('K')],
+          ),
+        ),
+      );
+      expect(find.byType(StratumShortcutGroup), findsOneWidget);
+      expect(
+        _valueClip(tester).right,
+        moreOrLessEquals(_valueSlot(tester).right),
+      );
+      await tester.showKeyboard(_editable);
+      await tester.pump();
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+      expect(
+        _valueClip(tester).right,
+        moreOrLessEquals(_innerBox(tester).right),
+      );
+    });
+
+    testWidgets('rebuild: keystrokes and caret moves rebuild none of the row, '
+        'and each end part flip rebuilds it once', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumTextInput(
+            customWidth: 200,
+            shortcut: [StratumKey.command(), StratumKey.character('K')],
+            rightItem: StratumTextInputRightItem.icon(icon: IconData(0xe002)),
+          ),
+        ),
+      );
+      var rowBuilds = 0;
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget is TextInputItem) rowBuilds++;
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      Future<int> buildsOf(Future<void> Function() action) async {
+        rowBuilds = 0;
+        await action();
+        return rowBuilds;
+      }
+
+      Future<void> send(String text, int caret) async {
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: caret),
+          ),
+        );
+        await tester.pump();
+      }
+
+      expect(await buildsOf(() => tester.showKeyboard(_editable)), 1);
+      expect(await buildsOf(() => send('a', 1)), 1);
+      final typing = await buildsOf(() async {
+        for (var length = 2; length <= 11; length++) {
+          await send('a' * length, length);
+        }
+      });
+      expect(typing, 0);
+      final caretMoves = await buildsOf(() async {
+        for (var caret = 0; caret < 10; caret++) {
+          await send('a' * 11, caret);
+        }
+      });
+      expect(caretMoves, 0);
+      expect(await buildsOf(() => send('', 0)), 1);
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+      final focusOut = await buildsOf(() async {
+        FocusManager.instance.primaryFocus!.unfocus();
+        await tester.pump();
+      });
+      expect(focusOut, 1);
+      expect(find.byType(StratumShortcutGroup), findsOneWidget);
+    });
+
+    testWidgets('overflow: right to left mirrors the clip', (tester) async {
+      final controller = TextEditingController(text: _longValue);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: StratumTextInput(
+              customWidth: 200,
+              controller: controller,
+              isClearable: true,
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getRect(find.byType(ClearButton)).right,
+        lessThanOrEqualTo(_valueSlot(tester).left),
+      );
+      final clip = _valueClip(tester);
+      expect(clip.left, moreOrLessEquals(_valueSlot(tester).left));
+      expect(clip.right, moreOrLessEquals(_innerBox(tester).right));
+    });
+
+    testWidgets('overflow: at 200 % text the clip still stops at the clear '
+        'button', (tester) async {
+      final controller = TextEditingController(text: _longValue);
+      addTearDown(controller.dispose);
+      final field = StratumTextInput(
+        customWidth: 200,
+        controller: controller,
+        isClearable: true,
+      );
+      await tester.pumpWidget(_host(field));
+      final plainHeight = tester.getSize(_box).height;
+      await tester.pumpWidget(_host(field, scale: 2));
+      expect(tester.getSize(_box).height, greaterThan(plainHeight));
+      expect(
+        _valueClip(tester).right,
+        moreOrLessEquals(_valueSlot(tester).right),
+      );
     });
 
     testWidgets('scale: at 200% text the box grows taller and no text clips', (
@@ -614,7 +1048,9 @@ void main() {
     }
 
     testWidgets('mouse cursor: the text cursor shows over the editor and the '
-        'required mark, the basic one when disabled', (tester) async {
+        'required mark, the forbidden one over the whole box when disabled', (
+      tester,
+    ) async {
       await tester.pumpWidget(_host(const StratumTextInput(isRequired: true)));
       final mouse = await _hover(tester);
       await tester.pump();
@@ -629,14 +1065,40 @@ void main() {
         SystemMouseCursors.text,
       );
       await tester.pumpWidget(
-        _host(const StratumTextInput(isRequired: true, disabled: true)),
+        _host(
+          StratumTextInput(
+            isRequired: true,
+            disabled: true,
+            leftItem: const StratumTextInputLeftItem.icon(
+              icon: IconData(0xe001),
+            ),
+            rightItem: StratumTextInputRightItem.icon(
+              icon: const IconData(0xe002),
+              semanticLabel: 'Open',
+              onPressed: () {},
+            ),
+          ),
+        ),
       );
-      await mouse.moveTo(tester.getCenter(_editable));
-      await tester.pump();
-      expect(
-        tester.binding.mouseTracker.debugDeviceActiveCursor(1),
-        SystemMouseCursors.basic,
-      );
+      final box = tester.getRect(_box);
+      final items = find.byType(TextInputItem);
+      final spots = <String, Offset>{
+        'editor': tester.getCenter(_editable),
+        'required mark': tester.getCenter(find.text(_requiredMark)),
+        'top-left padding': box.topLeft + const Offset(3, 3),
+        'bottom-right padding': box.bottomRight - const Offset(3, 3),
+        'left item': tester.getCenter(items.first),
+        'right item': tester.getCenter(items.last),
+      };
+      for (final MapEntry(:key, :value) in spots.entries) {
+        await mouse.moveTo(value);
+        await tester.pump();
+        expect(
+          tester.binding.mouseTracker.debugDeviceActiveCursor(1),
+          SystemMouseCursors.forbidden,
+          reason: key,
+        );
+      }
     });
 
     testWidgets('disabled: the field takes no focus and no Tab stop', (
