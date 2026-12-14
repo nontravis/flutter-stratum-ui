@@ -787,7 +787,8 @@ void main() {
 
     testWidgets(
       'contrast in every theme: text contrast passes in both high contrast '
-      'themes, and the tile label keeps the design color in light and dark',
+      'themes, and the tile label takes the tertiary text token in every '
+      'theme',
       (tester) async {
         final handle = tester.ensureSemantics();
         final media = await _pictures(tester);
@@ -810,15 +811,13 @@ void main() {
           final page = theme.color.background.defaults.normal;
           final fill = Color.alphaBlend(_tileFill(tester)!, page);
           final words = _tileWords(tester);
+          expect(words, isSameColorAs(theme.color.text.defaults.tertiary));
           if (name.startsWith('highContrast')) {
-            expect(words, isSameColorAs(theme.color.text.defaults.primary));
             expect(
               _contrast(Color.alphaBlend(words, fill), fill),
               greaterThanOrEqualTo(4.5),
               reason: name,
             );
-          } else {
-            expect(words, isSameColorAs(theme.color.text.defaults.tertiary));
           }
         }
         handle.dispose();

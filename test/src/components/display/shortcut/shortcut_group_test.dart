@@ -505,12 +505,12 @@ void main() {
     for (final style in StratumShortcutStyle.values) {
       testWidgets(
         'the ${style.name} caps keep the Figma glyph-on-fill pair, under '
-        '4.5:1 on the light surfaces, and paint that pair',
+        '4.5:1 in the light theme, and paint that pair',
         (tester) async {
           for (final (theme, isGap) in [
             (defaultThemeSet.light, true),
             (_darkTheme, false),
-            (_highContrastLightTheme, true),
+            (_highContrastLightTheme, false),
             (_highContrastDarkTheme, false),
           ]) {
             final colors = theme.color;

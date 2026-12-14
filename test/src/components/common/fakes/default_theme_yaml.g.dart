@@ -1073,14 +1073,26 @@ color:
       90: "{transparent.black.90}"
       90-inverse: "{transparent.white.90}"
     app: {}
-  highContrastLight:              # overlay on light: the focus ring at 3:1
+  highContrastLight:              # overlay on light: the focus ring at 3:1, secondary and tertiary text above 4.5:1
     border:
       subtle:
         blue: "{palette.blue.600}"
-  highContrastDark:               # overlay on dark: the focus ring at 3:1
+    text:
+      default:
+        secondary: "{transparent.black.70}"
+        secondary-inverse: "{transparent.white.70}"
+        tertiary: "{transparent.black.60}"
+        tertiary-inverse: "{transparent.white.60}"
+  highContrastDark:               # overlay on dark: the focus ring at 3:1, secondary and tertiary text above 4.5:1
     border:
       subtle:
         blue: "{palette.blue.400}"
+    text:
+      default:
+        secondary: "{transparent.white.70}"
+        secondary-inverse: "{transparent.black.70}"
+        tertiary: "{transparent.white.60}"
+        tertiary-inverse: "{transparent.black.60}"
 
 typography:
   fonts:                         # font key: physical family plus its own tuning

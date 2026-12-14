@@ -834,12 +834,10 @@ void main() {
           }
         }
       }
-      // The helper takes Figma's `text.default.secondary`, which the theme
-      // keeps as drawn: 3.98:1 on the light page. Nothing else may fall short.
-      expect(low, [
-        'light: $_helper 3.98:1',
-        'highContrastLight: $_helper 3.98:1',
-      ]);
+      // The helper takes Figma's `text.default.secondary`, which the light
+      // theme keeps as drawn: 3.98:1 on the light page. Nothing else may fall
+      // short.
+      expect(low, ['light: $_helper 3.98:1']);
     });
 
     testWidgets(

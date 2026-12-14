@@ -2083,7 +2083,7 @@ and without each action.
 **Responsive props:** —
 
 **Accessibility:** The author reads as a heading, then the time, the body, and the actions. Like and dislike read as
-toggle buttons named by the author and the count, with their pressed state; Reply reads as a button, and a reply with `replyToAuthor` reads whom it answers after its author's name. Under high contrast the time draws in the primary text color. A pressed reaction
+toggle buttons named by the author and the count, with their pressed state; Reply reads as a button, and a reply with `replyToAuthor` reads whom it answers after its author's name. A pressed reaction
 shows a filled icon, and a highlighted comment shows a text label, so no meaning rests on color alone. Tab follows like,
 dislike, Reply, Edit, then Delete; every target keeps 44 by 44 points. In edit mode the field reads as a multiline text field
 named "Comment", and Tab moves from it to Save, then Cancel. The text and the action row wrap at any text
@@ -2625,8 +2625,8 @@ above.
 reads it as an image button. The tile shows "+2" and reads "2 more images". Tab moves across the pictures in reading
 order and then the tile, and Enter, Space, or a tap runs the callback. Each button keeps the platform's smallest tap
 target (48 px on Android, 44 px on iOS, 24 px on desktop and web), growing around a picture too narrow for it and around
-the tile. The tile carries the count as text, never by color alone, and its label draws in the primary text color
-under high contrast.
+the tile. The tile carries the count as text, never by color alone, and its label draws in the tertiary text color of
+the theme, in every theme.
 
 **Related:** `StratumImage` draws each picture, and `StratumChatAttachment` is the model a
 message holds its pictures and files in.

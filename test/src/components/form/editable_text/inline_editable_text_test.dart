@@ -1290,10 +1290,7 @@ void main() {
       }
       // The placeholder takes `text.default.secondary` as Figma draws it,
       // 3.98:1 on the light page, the same as the text area's.
-      expect(low, [
-        'light: placeholder 3.98:1',
-        'highContrastLight: placeholder 3.98:1',
-      ]);
+      expect(low, ['light: placeholder 3.98:1']);
     });
 
     testWidgets('color-only meaning: each status shows a glyph and its text '

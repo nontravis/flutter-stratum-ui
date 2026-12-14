@@ -305,14 +305,13 @@ ImageFilter? _washFilter(WidgetTester tester) {
 const _loadingLabel = 'Saving your changes';
 
 /// The theme and look pairs whose label measures under 4.5:1 on the page's
-/// own fill under the wash, as the Figma tokens give them (the light themes
-/// 3.40 without and 3.98 with `loadingInverse`). The contrast test fails when
-/// a pair joins or leaves this set, so a token change shows.
+/// own fill under the wash, as the Figma tokens give them (both light themes
+/// 3.40 without `loadingInverse`, the light theme 3.98 with it). The contrast
+/// test fails when a pair joins or leaves this set, so a token change shows.
 const _labelBelowContrast = <String>{
   'light inverse=false',
   'light inverse=true',
   'highContrastLight inverse=false',
-  'highContrastLight inverse=true',
 };
 
 /// The pairs whose default spinner ring (the inverse primary icon color, the

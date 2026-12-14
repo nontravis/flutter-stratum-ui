@@ -38,11 +38,9 @@ const List<WidgetSize> _sizes = [
 /// text sits on white; the measured test below covers every theme.
 const Map<String, Set<StratumEmptyStateSectionAccent>> _figmaContrastGaps = {
   'dark': {StratumEmptyStateSectionAccent.light},
-  'highContrastDark': {StratumEmptyStateSectionAccent.light},
 };
 
 const _contrastBar = 4.5;
-const _darkThemes = {'dark', 'highContrastDark'};
 
 /// The WCAG contrast ratio of [text] drawn over [background].
 double _contrastOf(Color text, Color background) {
@@ -602,7 +600,7 @@ void main() {
     );
 
     testWidgets('contrast in every theme: the light accent and, in the light '
-        'themes, the medium accent draw the Figma colors under the bar', (
+        'theme, the medium accent draw the Figma colors under the bar', (
       tester,
     ) async {
       for (final theme in bundledThemes) {
@@ -614,10 +612,11 @@ void main() {
 
           final drawn = textStyleOf(tester, _title).color!;
           expect(drawn, isSameColorAs(_textColorIn(theme.data, accent)));
-          final isGap =
-              accent == StratumEmptyStateSectionAccent.light ||
-              (accent == StratumEmptyStateSectionAccent.medium &&
-                  !_darkThemes.contains(theme.name));
+          final isGap = switch (theme.name) {
+            'light' => accent != StratumEmptyStateSectionAccent.strong,
+            'dark' => accent == StratumEmptyStateSectionAccent.light,
+            _ => false,
+          };
           expect(
             _contrastOf(drawn, page),
             isGap ? lessThan(_contrastBar) : greaterThanOrEqualTo(_contrastBar),

@@ -41,15 +41,9 @@ const List<WidgetSize> _sizes = [
 const Map<String, Set<StratumStateSectionAccent>> _figmaContrastGaps = {
   'light': {StratumStateSectionAccent.light, StratumStateSectionAccent.medium},
   'dark': {StratumStateSectionAccent.light},
-  'highContrastLight': {
-    StratumStateSectionAccent.light,
-    StratumStateSectionAccent.medium,
-  },
-  'highContrastDark': {StratumStateSectionAccent.light},
 };
 
 const _contrastBar = 4.5;
-const _darkThemes = {'dark', 'highContrastDark'};
 const ValueKey<String> _illustrationKey = ValueKey('illustration');
 
 const _artKey = 'art.svg';
@@ -1014,7 +1008,7 @@ void main() {
     );
 
     testWidgets('contrast in every theme: the light accent and, in the light '
-        'themes, the medium accent draw the Figma colors under the bar', (
+        'theme, the medium accent draw the Figma colors under the bar', (
       tester,
     ) async {
       for (final theme in bundledThemes) {
@@ -1026,10 +1020,11 @@ void main() {
 
           final drawn = textStyleOf(tester, _title).color!;
           expect(drawn, isSameColorAs(_textColorIn(theme.data, accent)));
-          final isGap =
-              accent == StratumStateSectionAccent.light ||
-              (accent == StratumStateSectionAccent.medium &&
-                  !_darkThemes.contains(theme.name));
+          final isGap = switch (theme.name) {
+            'light' => accent != StratumStateSectionAccent.strong,
+            'dark' => accent == StratumStateSectionAccent.light,
+            _ => false,
+          };
           expect(
             _contrastOf(drawn, page),
             isGap ? lessThan(_contrastBar) : greaterThanOrEqualTo(_contrastBar),

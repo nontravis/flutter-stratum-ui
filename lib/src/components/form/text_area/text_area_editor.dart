@@ -7,7 +7,6 @@ import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The editing part of a multi-line text field, with no box of its own: the
@@ -172,13 +171,6 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
     return name == null ? editor : Semantics(label: name, child: editor);
   }
 
-  /// The placeholder's ink: secondary, and primary under high contrast, where
-  /// the secondary ink falls short of the text-contrast threshold.
-  StratumTextStyle _placeholderStyle(BuildContext context) =>
-      StratumThemeApplication.isHighContrast(context)
-      ? widget.textStyle.colorPrimary
-      : widget.textStyle.colorSecondary;
-
   Widget _buildPlaceholder(
     BuildContext context,
     EdgeInsetsGeometry textPadding,
@@ -197,7 +189,7 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
               padding: textPadding,
               child: Text(
                 placeholder,
-                style: _placeholderStyle(context).build(context),
+                style: widget.textStyle.colorSecondary.build(context),
               ),
             ),
           ),

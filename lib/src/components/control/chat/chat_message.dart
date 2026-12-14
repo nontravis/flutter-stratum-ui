@@ -33,7 +33,6 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The side of the avatar in logical px.
@@ -695,20 +694,14 @@ class StratumChatMessage extends StratumStatelessWidget {
         words.join(' $_timeJoiner '),
         style: StratumTextStyle.body.s12.regular
             .build(context)
-            .copyWith(color: _timeColor(context, theme)),
+            .copyWith(color: _timeColor(theme)),
       ),
     );
   }
 
-  /// The time color: the custom one, else the secondary text color Figma
-  /// draws, and the primary text color under high contrast.
-  Color _timeColor(BuildContext context, StratumTheme theme) {
-    final text = theme.color.text.defaults;
-    return customStyle?.timeColor ??
-        (StratumThemeApplication.isHighContrast(context)
-            ? text.primary
-            : text.secondary);
-  }
+  /// The time color: the custom one, else the secondary text color.
+  Color _timeColor(StratumTheme theme) =>
+      customStyle?.timeColor ?? theme.color.text.defaults.secondary;
 }
 
 /// Moves its child toward the start edge with the finger and calls [onReply]

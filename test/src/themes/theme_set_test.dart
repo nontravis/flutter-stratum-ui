@@ -130,8 +130,8 @@ void main() {
       for (final (base, contrast) in pairs) {
         expect(contrast.color.brand.normal, base.color.brand.normal);
         expect(
-          contrast.color.text.defaults.secondary,
-          base.color.text.defaults.secondary,
+          contrast.color.text.defaults.primary,
+          base.color.text.defaults.primary,
         );
         expect(
           contrast.color.background.defaults.normal,

@@ -356,19 +356,77 @@ void main() {
   });
 
   test('the high-contrast sets equal light and dark save the focus ring '
-      'token', () {
+      'token and the secondary and tertiary text tokens', () {
     const ring = 'border.subtle.blue';
+    const textKeys = [
+      'text.default.secondary',
+      'text.default.secondary-inverse',
+      'text.default.tertiary',
+      'text.default.tertiary-inverse',
+    ];
 
-    expect(
-      Map.of(config.color.highContrastLight)..remove(ring),
-      Map.of(config.color.light)..remove(ring),
-    );
-    expect(
-      Map.of(config.color.highContrastDark)..remove(ring),
-      Map.of(config.color.dark)..remove(ring),
-    );
+    for (final (overlay, base) in [
+      (config.color.highContrastLight, config.color.light),
+      (config.color.highContrastDark, config.color.dark),
+    ]) {
+      expect(
+        Map.of(overlay)
+          ..remove(ring)
+          ..removeWhere((key, _) => textKeys.contains(key)),
+        Map.of(base)
+          ..remove(ring)
+          ..removeWhere((key, _) => textKeys.contains(key)),
+      );
+    }
     expect(config.color.highContrastLight[ring], config.palette['blue.600']);
     expect(config.color.highContrastDark[ring], config.palette['blue.400']);
+  });
+
+  test('the high-contrast sets keep secondary text apart from tertiary, '
+      'normal and inverse', () {
+    for (final colorSet in [
+      config.color.highContrastLight,
+      config.color.highContrastDark,
+    ]) {
+      expect(
+        colorSet['text.default.secondary'],
+        isNot(colorSet['text.default.tertiary']),
+      );
+      expect(
+        colorSet['text.default.secondary-inverse'],
+        isNot(colorSet['text.default.tertiary-inverse']),
+      );
+    }
+  });
+
+  test('contrast in every theme: secondary and tertiary text meet the text '
+      'floor on every default background, normal and inverse, in both '
+      'high-contrast sets', () {
+    const textFloor = 4.5;
+    const surfaces = ['normal', 'surface', 'surface-light', 'surface-strong'];
+
+    for (final (name, colorSet) in [
+      ('highContrastLight', config.color.highContrastLight),
+      ('highContrastDark', config.color.highContrastDark),
+    ]) {
+      for (final suffix in ['', '-inverse']) {
+        for (final level in ['secondary', 'tertiary']) {
+          final token = colorSet['text.default.$level$suffix']!;
+
+          for (final surface in surfaces) {
+            final background = colorSet['background.default.$surface$suffix']!;
+
+            expect(
+              _contrast(Color.alphaBlend(token, background), background),
+              greaterThanOrEqualTo(textFloor),
+              reason:
+                  '$name text.default.$level$suffix on '
+                  'background.default.$surface$suffix',
+            );
+          }
+        }
+      }
+    }
   });
 
   test('the high-contrast ring takes its palette shade in both sets', () {

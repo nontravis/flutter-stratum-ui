@@ -182,7 +182,7 @@ void main() {
       'dark': (theme: defaultThemeSet.dark!, skipped: false),
       'high contrast light': (
         theme: defaultThemeSet.highContrastLight!,
-        skipped: true,
+        skipped: false,
       ),
       'high contrast dark': (
         theme: defaultThemeSet.highContrastDark!,
@@ -204,7 +204,7 @@ void main() {
           await expectLater(tester, meetsGuideline(textContrastGuideline));
           handle.dispose();
         },
-        // WORKAROUND: Figma text/default/secondary is 4.00:1 on the page background in the light themes; remove when Figma raises it
+        // WORKAROUND: Figma text/default/secondary is 4.00:1 on the page background in the light theme; remove when Figma raises it
         skip: value.skipped,
       );
     }

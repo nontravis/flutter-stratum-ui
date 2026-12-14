@@ -1520,14 +1520,9 @@ void main() {
             .widget<Text>(find.text('Send a message…'))
             .style!
             .color!;
-        final highContrast = name.startsWith('highContrast');
         expect(
           placeholder,
-          isSameColorAs(
-            highContrast
-                ? theme.color.text.defaults.primary
-                : theme.color.text.defaults.secondary,
-          ),
+          isSameColorAs(theme.color.text.defaults.secondary),
           reason: '$name placeholder color',
         );
         if (name != 'light') {

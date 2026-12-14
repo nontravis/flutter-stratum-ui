@@ -12,7 +12,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The height of the one picture of a message.
@@ -71,7 +70,7 @@ const double _tileRatio = 1;
 ///   44 px on iOS, 24 px on desktop and web), growing around a picture too
 ///   narrow for it and around the tile
 /// - The tile carries the count as text, never by color alone; its label draws
-///   in the tertiary text color, and in the primary one under high contrast
+///   in the tertiary text color of the theme, in every theme
 class StratumMediaAttachment extends StratumStatelessWidget {
   const new({
     super.key,
@@ -229,11 +228,7 @@ class StratumMediaAttachment extends StratumStatelessWidget {
   ) {
     final chip = customStyle?.badge;
     final texts = theme.color.text.defaults;
-    final words =
-        chip?.labelColor ??
-        (StratumThemeApplication.isHighContrast(context)
-            ? texts.primary
-            : texts.tertiary);
+    final words = chip?.labelColor ?? texts.tertiary;
     return ContainerLayout(
       ratio: _tileRatio,
       style: WidgetStyle(

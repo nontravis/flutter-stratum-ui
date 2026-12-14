@@ -581,9 +581,7 @@ void main() {
         measured['$name description'] = _drawnRatio(tester, _descriptionText);
       }
       for (final MapEntry(:key, :value) in measured.entries) {
-        if (key == 'light description' || key == 'light high description') {
-          continue;
-        }
+        if (key == 'light description') continue;
         expect(value, greaterThanOrEqualTo(_textFloor), reason: key);
       }
       // figma look: text.default.secondary on background.control.popover
@@ -591,9 +589,6 @@ void main() {
       // half-transparent text.
       expect(measured['light description'], closeTo(3.95, 0.05));
       expect(measured['dark description'], closeTo(6.22, 0.05));
-      // The high-contrast light theme keeps the same pair, so it reads the
-      // same under the floor.
-      expect(measured['light high description'], closeTo(3.95, 0.05));
     });
 
     _test('color-only meaning: the shell outline shows as a drawn '

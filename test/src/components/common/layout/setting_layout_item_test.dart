@@ -162,7 +162,7 @@ double _contrast(Color text, Color under) {
 /// The themes whose default description color measures below the contrast
 /// minimum on the page fill, as the theme tokens give them. The contrast test
 /// fails when a theme joins or leaves this set, so a token change shows.
-const _descriptionBelowContrast = <String>{'light', 'highContrastLight'};
+const _descriptionBelowContrast = <String>{'light'};
 
 Map<String, StratumThemeData> get _themes => {
   'light': defaultThemeSet.light,

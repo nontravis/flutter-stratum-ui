@@ -370,7 +370,6 @@ const _acceptedGaps = <String, Set<String>>{
   },
   'high contrast light': {
     'warning disc ink',
-    'subtitle text',
     'incomplete ring',
     'incomplete dot fill',
     'incomplete bare icon',

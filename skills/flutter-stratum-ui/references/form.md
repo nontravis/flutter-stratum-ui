@@ -364,8 +364,8 @@ and the status message or helper text as the hint; a status message is announced
 field and shows the focus ring, and Tab again leaves it, so the field never traps focus. The box has no keyboard
 resize: the text stays reachable by scrolling, and `isResizable: false` removes the corner drag. The corner glyph is
 hidden from a screen reader. Ring, fill, and status color changes jump under reduced motion, and the resize drag never
-animates. The placeholder keeps the theme's secondary text color, 3.98:1 on the light page, so the label carries the
-name; under high contrast it draws in the primary text color and reaches 4.5:1.
+animates. The placeholder follows the theme's secondary text color in every theme, 3.98:1 on the light page and above
+4.5:1 under high contrast, so the label carries the name.
 
 **Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumScrollbar` in `control.md` scrolls the
 text.
