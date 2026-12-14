@@ -27,10 +27,11 @@ class MessageBodyStyle {
     required this.layout,
     required this.minWidth,
     this.minHeight,
-    this.textRowAlignment = CrossAxisAlignment.start,
+    this.textCanStack = false,
     this.actionsGap = 0,
     this.closeGap = 0,
     this.lineHeight = 0,
+    this.textPadding = 0,
     this.textLeastWidth = 0,
   });
 
@@ -61,9 +62,9 @@ class MessageBodyStyle {
   /// description side by side.
   final MessageRowOrder layout;
 
-  /// How the title and the description align across their row; used by an
-  /// inline surface only.
-  final CrossAxisAlignment textRowAlignment;
+  /// Whether the description moves under the title once they do not fit side
+  /// by side; used by an inline surface only, whose title otherwise narrows.
+  final bool textCanStack;
 
   /// The space between the text and the action row under it, in a block
   /// surface and once an inline one moves its actions under the text.
@@ -73,9 +74,12 @@ class MessageBodyStyle {
   /// a block surface only.
   final double closeGap;
 
-  /// The height of the icon's box and the text's least height; used by an
+  /// The height of the icon's box and of the first line box; used by an
   /// inline surface only.
   final double lineHeight;
+
+  /// The space above and below the text; used by an inline surface only.
+  final double textPadding;
 
   /// The least width the text keeps beside the actions; used by an inline
   /// surface only.
@@ -206,7 +210,7 @@ class MessageBody extends StatelessWidget {
                         ? descriptionText
                         : MessageTextRow(
                             gap: style.textGap,
-                            crossAxisAlignment: style.textRowAlignment,
+                            canStack: style.textCanStack,
                             title: titleText,
                             description: descriptionText,
                           ),
@@ -273,10 +277,10 @@ class MessageBody extends StatelessWidget {
               child: Center(child: icon),
             ),
           Expanded(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: lineHeight),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: style.textPadding),
               child: Align(
-                alignment: AlignmentDirectional.centerStart,
+                alignment: AlignmentDirectional.topStart,
                 heightFactor: 1,
                 child: text,
               ),

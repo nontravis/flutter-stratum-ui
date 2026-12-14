@@ -809,18 +809,21 @@ section takes `StratumAlert`.
   `externalLabel:`); `onClose` and `closeLabel` act as on `StratumAlert`, and so does the reading: one status of the
   kind word, the title, and the description, with `kindLabel` replacing the kind word; the announcement rule and
   `announce` also act as on `StratumAlert`: a row a lazy list builds speaks each time, so a list of inline alerts takes
-  `announce: false`. It draws the same kinds and accents as `StratumAlert` in a compact row: the title keeps its
-  one-line width and the description wraps beside it, never cut short, the title stacking over the description, 8 px
-  above it, when they do not fit side by side, and `size` takes `WidgetSize.medium` (default, at least 48 px tall) or
-  `WidgetSize.small` (at least 40 px). The row takes `customWidth` when set, else the parent's width, and raises a
-  `customWidth` below the least width of its size to it (280 px at `medium`, 220 px at `small`; a narrower parent still
-  wins); `customHeight` is a least height above the size's. The icon and the close button sit at the top of the first
-  row, each centered in a 32 px box, and the text is at least 32 px tall, centered in it. It keeps one row, wrapping the
-  text, while the text keeps 120 px, or its longest word when wider, beside the actions, which center on the text; when
-  it does not, only the actions move under the text, 4 px below it and from its start edge, while the close button keeps
-  the end of the first row, so a narrow parent or a large text scale makes it taller and never clips or overflows at or
-  above its least width. A tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row`
-  or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineAlertCustomStyle`
+  `announce: false`. It draws the same kinds and accents as `StratumAlert` in a compact row: the title and the
+  description align to the top; the title keeps its one-line width and the description takes the rest of the row and
+  wraps, never cut short. At `medium` the description drops under the title, 8 px below it, when they do not fit side by
+  side. At `small` the title wraps only to leave the description its longest word, and the two stack, 8 px apart, once
+  their two longest words cannot sit side by side, as at a large text scale. `size` takes `WidgetSize.medium` (default,
+  at least 48 px tall) or `WidgetSize.small` (at least 40 px). The row takes `customWidth` when set, else the parent's
+  width, and raises a `customWidth` below the least width of its size to it (280 px at `medium`, 220 px at `small`; a
+  narrower parent still wins); `customHeight` is a least height above the size's. The icon and the close button sit at
+  the top of the first row, each centered in a 32 px box, and the text has 4 px above and below it at `medium` and 8 px
+  at `small`, so one line fills 32 px. It keeps one row, wrapping the text, while the text keeps 120 px, or its longest
+  word when wider, beside the actions, which center on the text; when it does not, only the actions move under the text,
+  4 px below it at `medium` and right under it at `small`, from its start edge, while the close button keeps the end of
+  the first row, so a narrow parent or a large text scale makes it taller and never clips or overflows at or above its
+  least width. A tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a
+  horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineAlertCustomStyle`
   (`background`, `borderColor`, `textColor`, `iconColor`) that acts as `StratumAlert`'s does. The buttons of a `strong`
   row draw in the dark theme mode as on `StratumAlert`, a `warning` one in the light mode.
 
@@ -888,13 +891,16 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
   `StratumCallout` (`isExternal: false`, `externalLabel:`); `onClose`, `closeLabel`, and the reading (one group of the
   title then the description, icon hidden) act as on `StratumCallout`, and so does the `strong` secondary button's dark
   theme mode. It draws the same accents as `StratumCallout` in a compact row, except that `strong` has no border, and
-  lays out as `StratumInlineAlert` does: the same title and description wrapping, `size` steps (`WidgetSize.medium`,
-  default, at least 48 px tall, or `WidgetSize.small`, at least 40 px), least widths, `customWidth` and `customHeight`,
-  icon and close button at the top, and reflow, where only the actions move under the text and the close button keeps
-  the end of the first row. Its own side paddings differ: 12 px each side at `medium`, 12 px start and 8 px end at
-  `small`. A tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a
-  horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineCalloutCustomStyle`
-  (`background`, `borderColor`, `textColor`, `iconColor`) that acts as `StratumCallout`'s does.
+  lays out as `StratumInlineAlert` does: the same top-aligned title and description with the same padding (at both sizes
+  as on a `small` inline alert: the title keeps its one-line width and the description takes the rest and wraps, the
+  title wraps only to leave the description its longest word, and the two stack once their two longest words cannot sit
+  side by side), `size` steps (`WidgetSize.medium`, default, at least 48 px tall, or `WidgetSize.small`, at least 40
+  px), least widths, `customWidth` and `customHeight`, icon and close button at the top, and reflow, where only the
+  actions move under the text and the close button keeps the end of the first row. Its own side paddings differ: 12 px
+  each side at `medium`, 12 px start and 8 px end at `small`. A tight parent narrower than the least width may overflow.
+  It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a
+  `StratumInlineCalloutCustomStyle` (`background`, `borderColor`, `textColor`, `iconColor`) that acts as
+  `StratumCallout`'s does.
 
 - **`StratumInlineCalloutMetrics`** — `StratumInlineCalloutMetrics.of(size)` holds the least width the row draws:
   `minWidth`, 280 px at `medium` and above and 220 px at `small` and below.

@@ -228,8 +228,9 @@ class StratumInlineAlert extends StratumStatelessWidget {
         title: StratumTextStyle.body.s12.semiBold,
         description: StratumTextStyle.body.s12.regular,
         lineHeight: space.xl3,
+        textPadding: space.xs2,
         textLeastWidth: _textLeastWidth,
-        actionsGap: space.xs4,
+        actionsGap: space.zero,
       );
     }
     return MessageBodyStyle(
@@ -249,8 +250,9 @@ class StratumInlineAlert extends StratumStatelessWidget {
       textGap: space.xs2,
       title: StratumTextStyle.body.s14.semiBold,
       description: StratumTextStyle.body.s14.regular,
-      textRowAlignment: CrossAxisAlignment.center,
+      textCanStack: true,
       lineHeight: space.xl3,
+      textPadding: space.xs4,
       textLeastWidth: _textLeastWidth,
       actionsGap: space.xs4,
     );

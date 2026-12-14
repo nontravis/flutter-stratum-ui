@@ -261,19 +261,8 @@ void main() {
         expect(icon.center.dy, box.center.dy);
         expect(icon.size, Size.square(step.icon));
         expect(text.left - icon.right, step.iconGap);
-        expect(
-          tester
-              .widget<MessageTextRow>(
-                find
-                    .ancestor(
-                      of: find.text(_description),
-                      matching: find.byType(MessageTextRow),
-                    )
-                    .first,
-              )
-              .crossAxisAlignment,
-          step.textAlignment,
-        );
+        expect(title.top, description.top);
+        expect(title.top - box.top, step.paddingTop + step.textPadding);
         expect(description.left - title.right, step.textGap);
         final context = tester.element(_subject);
         for (final (text, recipe) in [
@@ -596,7 +585,7 @@ void main() {
   group('two rows', () {
     for (final (size, height) in [
       (WidgetSize.medium, 84.0),
-      (WidgetSize.small, 76.0),
+      (WidgetSize.small, 72.0),
     ]) {
       testWidgets(
         'grows to the two-row height of one text line and one action row at '
@@ -662,9 +651,10 @@ void main() {
       final top = tester.getRect(_subject).top + _medium.paddingTop;
       final text = tester.getRect(find.byType(MessageTextRow));
       final actions = tester.getRect(find.byType(MessageActionRow));
-      expect(tester.getTopLeft(find.text(word)).dy, greaterThan(top));
+      expect(tester.getTopLeft(find.text(_title)).dy, top + 4);
+      expect(tester.getTopLeft(find.text(word)).dy, top + 36);
       expect(actions.left, greaterThan(text.right));
-      expect(actions.top, top + (text.height - actions.height) / 2);
+      expect(actions.top, top + 16);
       expect(
         tester.getCenter(find.byType(Icon).first).dy,
         top + _lineHeight / 2,
@@ -822,7 +812,7 @@ class _Step {
     required this.paddingEnd,
     required this.icon,
     required this.iconGap,
-    required this.textAlignment,
+    required this.textPadding,
     required this.textGap,
     required this.title,
     required this.description,
@@ -835,7 +825,9 @@ class _Step {
   final double paddingEnd;
   final double icon;
   final double iconGap;
-  final CrossAxisAlignment textAlignment;
+
+  /// The text group's own top and bottom padding.
+  final double textPadding;
   final double textGap;
   final StratumTextStyle title;
   final StratumTextStyle description;
@@ -849,7 +841,7 @@ final _medium = _Step(
   paddingEnd: 12,
   icon: 24,
   iconGap: 12,
-  textAlignment: CrossAxisAlignment.center,
+  textPadding: 4,
   textGap: 8,
   title: StratumTextStyle.body.s14.semiBold,
   description: StratumTextStyle.body.s14.regular,
@@ -863,7 +855,7 @@ final _small = _Step(
   paddingEnd: 12,
   icon: 16,
   iconGap: 8,
-  textAlignment: CrossAxisAlignment.start,
+  textPadding: 8,
   textGap: 8,
   title: StratumTextStyle.body.s12.semiBold,
   description: StratumTextStyle.body.s12.regular,

@@ -91,8 +91,7 @@ class MessageActionsWrap {
   /// The least width the text keeps beside the actions.
   final double textLeastWidth;
 
-  /// The height of the message's first line box: its icon box and its
-  /// shortest text box.
+  /// The height of the message's first line box, which its icon box fills.
   final double lineHeight;
 
   /// The space between the text and the actions under it.
@@ -298,8 +297,9 @@ class _RenderReflow extends RenderBox
       if (!stacked) ?actionsSize?.height,
     ].reduce(math.max);
     double centered(Size part) => (firstRow - part.height) / 2;
-    final messageTop =
-        (firstRow - math.min(messageSize.height, wrap.lineHeight)) / 2;
+    // The message's first line box, not the message, centers on the first
+    // row, so a message shorter than that box keeps its top.
+    final messageTop = (firstRow - wrap.lineHeight) / 2;
     final textBottom = messageTop + messageSize.height;
     final actionsHeight = actionsSize?.height ?? 0;
     final actionsTop = stacked

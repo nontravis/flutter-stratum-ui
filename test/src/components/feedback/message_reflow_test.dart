@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.da
 import 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_reflow.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_text_row.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -38,6 +40,7 @@ typedef _Build = Widget Function({
   VoidCallback? onClose,
   double? customWidth,
   double? customHeight,
+  bool showIcon,
 });
 
 Widget _inlineAlert({
@@ -49,8 +52,10 @@ Widget _inlineAlert({
   VoidCallback? onClose,
   double? customWidth,
   double? customHeight,
+  bool showIcon = true,
 }) => StratumInlineAlert(
   description: description,
+  showIcon: showIcon,
   title: title,
   size: size,
   customWidth: customWidth,
@@ -80,8 +85,10 @@ Widget _inlineCallout({
   VoidCallback? onClose,
   double? customWidth,
   double? customHeight,
+  bool showIcon = true,
 }) => StratumInlineCallout(
   description: description,
+  showIcon: showIcon,
   title: title,
   size: size,
   customWidth: customWidth,
@@ -105,7 +112,7 @@ Widget _inlineCallout({
 typedef _Case = ({_Build build, Finder subject});
 
 final Map<String, _Case> _widgets = {
-  'inline alert': (
+  _inlineAlertName: (
     build: _inlineAlert,
     subject: find.byType(StratumInlineAlert),
   ),
@@ -115,8 +122,28 @@ final Map<String, _Case> _widgets = {
   ),
 };
 
+const _inlineAlertName = 'inline alert';
+const _longTitle = 'Synchronising your changes with the server failed again';
+
 const _endPadding = 12.0;
+
+/// The height of the first row's icon box.
+const _firstLineHeight = 32.0;
 const _textGap = 8.0;
+
+/// The surface's top padding and the text group's own top and bottom padding
+/// of one size step.
+class _Insets {
+  const new({required this.paddingTop, required this.textPadding});
+
+  final double paddingTop;
+  final double textPadding;
+}
+
+const Map<WidgetSize, _Insets> _insetsOf = {
+  WidgetSize.medium: _Insets(paddingTop: 8, textPadding: 4),
+  WidgetSize.small: _Insets(paddingTop: 4, textPadding: 8),
+};
 
 Widget _inParent(
   Widget child, {
@@ -241,8 +268,8 @@ void main() {
         );
 
         testWidgets(
-          'keeps the title and the description on one row, the description '
-          'wrapping beside the title: ${size.name}',
+          'keeps the title at its one-line width and gives the description '
+          'the rest of the row, wrapping beside the title: ${size.name}',
           (tester) async {
             Widget row(double width) => _inParent(
               build(
@@ -255,14 +282,22 @@ void main() {
               width: width,
             );
             await tester.pumpWidget(row(1600));
-            final oneLine = tester.getRect(find.text(_title)).height;
+            final oneLine = tester.getRect(find.text(_title)).size;
             await tester.pumpWidget(row(390));
 
+            final text = tester.getRect(find.byType(MessageTextRow));
             final title = tester.getRect(find.text(_title));
             final description = tester.getRect(find.text(_shortWords));
-            expect(title.height, oneLine);
+            expect(title.size, oneLine);
             expect(description.top, lessThan(title.bottom));
             expect(description.left, title.right + _textGap);
+            expect(
+              tester
+                  .renderObject<RenderParagraph>(find.text(_shortWords))
+                  .constraints
+                  .maxWidth,
+              closeTo(text.width - _textGap - oneLine.width, 0.01),
+            );
             expect(description.height, greaterThan(title.height * 1.5));
             expect(tester.takeException(), isNull);
           },
@@ -294,33 +329,101 @@ void main() {
         );
 
         testWidgets(
-          'stacks a title too wide to sit beside the description, which keeps '
-          'its longest word, and wraps the title in the full width: '
-          '${size.name}',
+          'aligns the title and a wrapping description to the top of the '
+          'text group, inset by its padding: ${size.name}',
           (tester) async {
-            const longTitle =
-                'Synchronising your changes with the server failed again';
             await tester.pumpWidget(
               _inParent(
                 build(
-                  description: _longDescription,
-                  title: longTitle,
+                  description: _shortWords,
+                  title: _title,
                   size: size,
                   withActions: false,
-                  onClose: _noop,
                 ),
-                width: 360,
+                width: 390,
               ),
             );
 
-            final title = tester.getRect(find.text(longTitle));
-            final description = tester.getRect(find.text(_longDescription));
-            expect(description.top, greaterThanOrEqualTo(title.bottom));
-            expect(description.left, title.left);
-            expect(title.width, description.width);
-            expect(tester.takeException(), isNull);
+            final surface = tester.getRect(subject);
+            final title = tester.getRect(find.text(_title));
+            final description = tester.getRect(find.text(_shortWords));
+            final insets = _insetsOf[size]!;
+            final inset = insets.paddingTop + insets.textPadding;
+            expect(description.height, greaterThan(title.height * 1.5));
+            expect(title.top, description.top);
+            expect(title.top - surface.top, inset);
+            expect(surface.height, 2 * inset + description.height);
           },
         );
+
+        if (name == _inlineAlertName && size == WidgetSize.medium) {
+          testWidgets(
+            'stacks a title too wide to sit beside the description, which '
+            'keeps its longest word, and wraps the title in the full width: '
+            '${size.name}',
+            (tester) async {
+              await tester.pumpWidget(
+                _inParent(
+                  build(
+                    description: _longDescription,
+                    title: _longTitle,
+                    size: size,
+                    withActions: false,
+                    onClose: _noop,
+                  ),
+                  width: 360,
+                ),
+              );
+
+              final title = tester.getRect(find.text(_longTitle));
+              final description = tester.getRect(find.text(_longDescription));
+              expect(description.top, title.bottom + _textGap);
+              expect(description.left, title.left);
+              expect(title.width, description.width);
+              expect(tester.takeException(), isNull);
+            },
+          );
+        } else {
+          testWidgets(
+            'keeps a title too wide for the row beside the description, the '
+            'title wrapping only to leave the description its longest word: '
+            '${size.name}',
+            (tester) async {
+              await tester.pumpWidget(
+                _inParent(
+                  build(
+                    description: _longDescription,
+                    title: _longTitle,
+                    size: size,
+                    withActions: false,
+                    onClose: _noop,
+                  ),
+                  width: 480,
+                ),
+              );
+
+              final row = tester.getRect(find.byType(MessageTextRow));
+              final title = tester.getRect(find.text(_longTitle));
+              final description = tester.getRect(find.text(_longDescription));
+              final descriptionLeast = tester
+                  .renderObject<RenderParagraph>(find.text(_longDescription))
+                  .getMinIntrinsicWidth(double.infinity);
+              final titleMaxWidth = tester
+                  .renderObject<RenderParagraph>(find.text(_longTitle))
+                  .constraints
+                  .maxWidth;
+              expect(description.top, title.top);
+              expect(description.left, title.right + _textGap);
+              expect(description.right, lessThanOrEqualTo(row.right));
+              expect(description.width, greaterThanOrEqualTo(descriptionLeast));
+              expect(
+                titleMaxWidth,
+                closeTo(row.width - _textGap - descriptionLeast, 0.01),
+              );
+              expect(tester.takeException(), isNull);
+            },
+          );
+        }
 
         testWidgets(
           'puts the title over the description when their least widths do '
@@ -343,7 +446,7 @@ void main() {
             final title = tester.getRect(find.text(_title));
             final description = tester.getRect(find.text(word));
             expect(title.width, greaterThan(0));
-            expect(description.top, greaterThanOrEqualTo(title.bottom));
+            expect(description.top, title.bottom + _textGap);
             expect(description.left, title.left);
             expect(tester.takeException(), isNull);
           },
@@ -547,6 +650,76 @@ void main() {
           expect(tester.takeException(), isNull);
         },
       );
+
+      for (final showIcon in [true, false]) {
+        testWidgets(
+          'text scale: at 0.8 times the text size the text group keeps the '
+          'top of the first row: ${showIcon ? 'with' : 'without'} an icon',
+          (tester) async {
+            await tester.pumpWidget(
+              _inParent(
+                build(
+                  description: 'Hi',
+                  title: _title,
+                  withActions: false,
+                  showIcon: showIcon,
+                ),
+                width: 600,
+                scale: 0.8,
+              ),
+            );
+
+            final surface = tester.getRect(subject);
+            final insets = _insetsOf[WidgetSize.medium]!;
+            expect(
+              tester.getRect(find.text(_title)).top - surface.top,
+              insets.paddingTop + insets.textPadding,
+            );
+            if (showIcon) {
+              expect(
+                tester.getRect(find.byType(Icon)).center.dy - surface.top,
+                insets.paddingTop + _firstLineHeight / 2,
+              );
+            }
+          },
+        );
+      }
+
+      for (final (size, leastWidth) in [
+        (WidgetSize.medium, 280.0),
+        (WidgetSize.small, 220.0),
+      ]) {
+        testWidgets(
+          'text scale: a long title and description at twice the text size '
+          'at the least width stay inside the text row: ${size.name}',
+          (tester) async {
+            await tester.pumpWidget(
+              _inParent(
+                SingleChildScrollView(
+                  child: build(
+                    description: _longDescription,
+                    title: _longTitle,
+                    size: size,
+                    onClose: _noop,
+                  ),
+                ),
+                width: leastWidth,
+                scale: 2,
+              ),
+            );
+
+            final row = tester.getRect(find.byType(MessageTextRow));
+            final title = tester.getRect(find.text(_longTitle));
+            final description = tester.getRect(find.text(_longDescription));
+            expect(tester.takeException(), isNull);
+            expect(title.left, greaterThanOrEqualTo(row.left));
+            expect(title.right, lessThanOrEqualTo(row.right));
+            expect(description.left, greaterThanOrEqualTo(row.left));
+            expect(description.right, lessThanOrEqualTo(row.right));
+            expect(description.width, greaterThan(0));
+          },
+        );
+      }
 
       testWidgets(
         'text scale: twice the text size at a custom width keeps the whole '

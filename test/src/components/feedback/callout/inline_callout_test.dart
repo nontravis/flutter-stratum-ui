@@ -174,19 +174,8 @@ void main() {
         expect(icon.center.dy, box.center.dy);
         expect(icon.size, Size.square(step.icon));
         expect(text.left - icon.right, step.iconGap);
-        expect(
-          tester
-              .widget<MessageTextRow>(
-                find
-                    .ancestor(
-                      of: find.text(_description),
-                      matching: find.byType(MessageTextRow),
-                    )
-                    .first,
-              )
-              .crossAxisAlignment,
-          step.textAlignment,
-        );
+        expect(title.top, description.top);
+        expect(title.top - box.top, step.paddingTop + step.textPadding);
         expect(description.left - title.right, step.textGap);
         final context = tester.element(_subject);
         for (final (text, recipe) in [
@@ -416,7 +405,7 @@ void main() {
   group('two rows', () {
     for (final (size, height) in [
       (WidgetSize.medium, 84.0),
-      (WidgetSize.small, 76.0),
+      (WidgetSize.small, 72.0),
     ]) {
       testWidgets(
         'grows to the two-row height of one text line and one action row at '
@@ -454,22 +443,22 @@ void main() {
 
   testWidgets(
     'centers the actions beside the text on the whole text group, keeping '
-    'the icon and the close button at the top, once the description drops '
-    'under the title',
+    'the icon and the close button at the top, once the description wraps '
+    'beside the title',
     (tester) async {
-      final word = 'W' * 12;
+      const wrapping = 'Add a photo, a bio, and a link to your site.';
       await tester.pumpWidget(
         themedHost(
-          SizedBox(
-            width: 560,
+          const SizedBox(
+            width: 720,
             child: StratumInlineCallout(
               title: _title,
-              description: word,
-              primaryAction: const StratumFeedbackAction(
+              description: wrapping,
+              primaryAction: StratumFeedbackAction(
                 label: _retry,
                 onPressed: _noop,
               ),
-              secondaryAction: const StratumFeedbackAction(
+              secondaryAction: StratumFeedbackAction(
                 label: 'Undo',
                 onPressed: _noop,
               ),
@@ -481,10 +470,15 @@ void main() {
 
       final top = tester.getRect(_subject).top + _medium.paddingTop;
       final text = tester.getRect(find.byType(MessageTextRow));
+      final title = tester.getRect(find.text(_title));
+      final description = tester.getRect(find.text(wrapping));
       final actions = tester.getRect(find.byType(MessageActionRow));
-      expect(tester.getTopLeft(find.text(word)).dy, greaterThan(top));
+      expect(description.height, greaterThan(title.height * 1.5));
+      expect(description.left, greaterThan(title.right));
+      expect(title.top, top + _medium.textPadding);
+      expect(description.top, title.top);
       expect(actions.left, greaterThan(text.right));
-      expect(actions.top, top + (text.height - actions.height) / 2);
+      expect(actions.center.dy, text.center.dy);
       expect(
         tester.getCenter(find.byType(Icon).first).dy,
         top + _lineHeight / 2,
@@ -617,7 +611,7 @@ class _Step {
     required this.paddingEnd,
     required this.icon,
     required this.iconGap,
-    required this.textAlignment,
+    required this.textPadding,
     required this.textGap,
     required this.title,
     required this.description,
@@ -630,7 +624,9 @@ class _Step {
   final double paddingEnd;
   final double icon;
   final double iconGap;
-  final CrossAxisAlignment textAlignment;
+
+  /// The text group's own top and bottom padding.
+  final double textPadding;
   final double textGap;
   final StratumTextStyle title;
   final StratumTextStyle description;
@@ -644,7 +640,7 @@ final _medium = _Step(
   paddingEnd: 12,
   icon: 24,
   iconGap: 12,
-  textAlignment: CrossAxisAlignment.center,
+  textPadding: 4,
   textGap: 8,
   title: StratumTextStyle.body.s14.semiBold,
   description: StratumTextStyle.body.s14.regular,
@@ -658,7 +654,7 @@ final _small = _Step(
   paddingEnd: 8,
   icon: 16,
   iconGap: 8,
-  textAlignment: CrossAxisAlignment.start,
+  textPadding: 8,
   textGap: 8,
   title: StratumTextStyle.body.s12.semiBold,
   description: StratumTextStyle.body.s12.regular,
