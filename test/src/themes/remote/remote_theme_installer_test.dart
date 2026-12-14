@@ -306,7 +306,7 @@ void main() {
     );
 
     expect(
-      install.config.assets['loading']!.path,
+      install.config.assets['loading']!.files.single.path,
       'stratum-remote/brand/1/images/loading.png',
     );
   });

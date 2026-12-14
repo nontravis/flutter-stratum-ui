@@ -41,3 +41,34 @@ class StratumThemeAsset with _$StratumThemeAsset {
   @override
   String toString() => 'StratumThemeAsset(kind: ${kind.name}, path: $path)';
 }
+
+/// What an asset slot names: one file for every theme mode, or a light and a
+/// dark file.
+@valueModel
+sealed class StratumThemeAssetSlot with _$StratumThemeAssetSlot {
+  const new _();
+
+  /// One [asset] that every theme mode draws.
+  const factory single(StratumThemeAsset asset) = StratumSingleThemeAssetSlot;
+
+  /// A [light] file for the light theme modes and a [dark] file for the dark
+  /// ones.
+  const factory pair({
+    required StratumThemeAsset light,
+    required StratumThemeAsset dark,
+  }) = StratumPairThemeAssetSlot;
+
+  /// The file the dark or the light theme modes draw.
+  StratumThemeAsset forMode({required bool dark}) => switch (this) {
+    StratumSingleThemeAssetSlot(:final asset) => asset,
+    StratumPairThemeAssetSlot(light: final lightAsset, dark: final darkAsset) =>
+      dark ? darkAsset : lightAsset,
+  };
+
+  /// Every file of the slot: one for a single, the light then the dark for a
+  /// pair.
+  List<StratumThemeAsset> get files => switch (this) {
+    StratumSingleThemeAssetSlot(:final asset) => [asset],
+    StratumPairThemeAssetSlot(:final light, :final dark) => [light, dark],
+  };
+}

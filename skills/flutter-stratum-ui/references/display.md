@@ -222,7 +222,7 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   "Remove photo" (English or Thai), and an empty text stops a debug build. Name what it removes, such as "Remove
   cover".
 - **`themeMode`** — a `ThemeMode` the box, its placeholder, spinner, skeleton, and close button follow; null (the
-  default) follows the app's.
+  default) follows the nearest mode a component was given, else the app's.
 
 ## Video poster box
 

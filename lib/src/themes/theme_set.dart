@@ -43,13 +43,14 @@ abstract class StratumThemeSet with _$StratumThemeSet {
   const new _();
 
   /// One data per color set of [config]; every other group is shared by
-  /// the four, but `shadow` and `illustrations.roles`, whose colors each data
-  /// takes from its own set, and `system` and `focus`, whose set of the same
-  /// name each data takes, and fields no yaml group fills take the package
-  /// defaults. Throws an [ArgumentError] that names the first token path the
-  /// generated classes read and [config] lacks, a shadow layer's color path
-  /// or an illustration role's path its set lacks, or a `system` or `focus`
-  /// set [config] lacks.
+  /// the four, but `assets`, whose slot each data reads the file of its own
+  /// light or dark mode from, `shadow` and `illustrations.roles`, whose colors
+  /// each data takes from its own set, and `system` and `focus`, whose set of
+  /// the same name each data takes, and fields no yaml group fills take the
+  /// package defaults. Throws an [ArgumentError] that names the first token
+  /// path the generated classes read and [config] lacks, a shadow layer's
+  /// color path or an illustration role's path its set lacks, or a `system` or
+  /// `focus` set [config] lacks.
   factory fromConfig(StratumThemeConfig config) {
     final colors = config.color;
     final lightColor = StratumColorTokens.fromMap(colors.light);
@@ -62,7 +63,13 @@ abstract class StratumThemeSet with _$StratumThemeSet {
     );
     final palette = StratumPaletteTokens.fromMap(config.palette);
     final appPalettes = _appPalettes(config.palette);
-    final assets = StratumAssetTokens.fromMap(config.assets);
+    StratumAssetTokens assetsOf({required bool dark}) =>
+        StratumAssetTokens.fromMap({
+          for (final MapEntry(:key, :value) in config.assets.entries)
+            key: value.forMode(dark: dark),
+        });
+    final lightAssets = assetsOf(dark: false);
+    final darkAssets = assetsOf(dark: true);
     final animation = StratumAnimation.fromConfig(config.animation);
     final opacity = StratumOpacityTokens.fromMap(config.opacity);
     final border = StratumBorderTokens.fromMap(config.border);
@@ -103,7 +110,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       disabledGrayscale: config.disabledGrayscale,
       appColors: _appColors(setColors),
       appPalettes: appPalettes,
-      assets: assets,
+      assets: dark ? darkAssets : lightAssets,
       extensions: config.extensions,
       typography: config.typography,
       animation: animation,

@@ -171,7 +171,8 @@ Future<RemoteInstallCheck> checkRemoteInstall(
 List<String> _namedFiles(String folder, PlainThemeConfig values) =>
     _insideRoot(folder, [
       for (final font in values.typography.fonts.values) ...font.files,
-      for (final asset in values.assets.values) asset.path,
+      for (final slot in values.assets.values)
+        for (final asset in slot.files) asset.path,
     ]);
 
 /// Every asset slot path of the merged [values] whose file is an svg and
@@ -179,8 +180,9 @@ List<String> _namedFiles(String folder, PlainThemeConfig values) =>
 /// theme fall outside [folder] and are skipped.
 List<String> _svgSlotPaths(String folder, PlainThemeConfig values) =>
     _insideRoot(folder, [
-      for (final asset in values.assets.values)
-        if (asset.kind == StratumAssetKind.svg) asset.path,
+      for (final slot in values.assets.values)
+        for (final asset in slot.files)
+          if (asset.kind == StratumAssetKind.svg) asset.path,
     ]);
 
 /// Every illustration file path of the merged [values] that resolves into

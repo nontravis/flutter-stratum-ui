@@ -43,7 +43,7 @@ final class PlainThemeConfig {
   final String name;
 
   /// Each slot that names an asset.
-  final Map<String, StratumThemeAsset> assets;
+  final Map<String, StratumThemeAssetSlot> assets;
   final Map<String, PlainByWindowSize<StratumDimension>> space;
   final Map<String, PlainByWindowSize<StratumDimension>> radius;
   final Map<String, PlainByWindowSize<StratumDimension>> layouts;

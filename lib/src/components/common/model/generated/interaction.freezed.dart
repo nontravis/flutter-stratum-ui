@@ -32,7 +32,8 @@ mixin _$Interaction {
 /// `StratumInkWell.customStyle`: its `focus` field is level 3 of the
 /// surface's focus ring.
  StratumInkWellStyle? get customStyle;/// The theme mode of the hover and press overlay, which `BoxLayout`
-/// hands to `StratumInkWell.themeMode`; null follows the app's.
+/// hands to `StratumInkWell.themeMode`; null takes the nearest given mode
+/// above, else the app's.
  ThemeMode? get themeMode;
 /// Create a copy of Interaction
 /// with the given fields replaced by the non-null parameter values.
@@ -185,7 +186,8 @@ class _Interaction implements Interaction {
 /// surface's focus ring.
 @override final  StratumInkWellStyle? customStyle;
 /// The theme mode of the hover and press overlay, which `BoxLayout`
-/// hands to `StratumInkWell.themeMode`; null follows the app's.
+/// hands to `StratumInkWell.themeMode`; null takes the nearest given mode
+/// above, else the app's.
 @override final  ThemeMode? themeMode;
 
 /// Create a copy of Interaction

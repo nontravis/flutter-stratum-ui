@@ -1,9 +1,11 @@
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -40,6 +42,16 @@ typography:
   return fakeStratumTheme(
     typography: StratumTypography.fromYaml(document['typography'] as YamlMap),
   );
+}
+
+/// A component given a theme mode that shows [child].
+class _Given extends StratumStatelessWidget {
+  const new({super.themeMode, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 /// A widget that builds [recipe] on every build and records the result.
@@ -241,5 +253,28 @@ void main() {
     expect(styles[0].fontFamily, 'Font A');
     expect(styles[1].fontSize, 18);
     expect(styles[2].height, 40 / 34);
+  });
+
+  testWidgets('a recipe with no mode under a component given dark takes the '
+      'dark primary color', (tester) async {
+    const darkPrimary = Color(0xFF0000D1);
+    final dark = fakeTheme.copyWith(
+      themeMode: ThemeMode.dark,
+      color: StratumColorTokens.fromMap({
+        ...defaultThemeConfig.color.dark,
+        'text.default.primary': darkPrimary,
+      }),
+    );
+    final styles = <TextStyle>[];
+
+    await tester.pumpWidget(
+      StratumThemeApplication(
+        themes: StratumThemeSet(light: fakeTheme, dark: dark),
+        themeMode: ThemeMode.light,
+        child: _Given(themeMode: ThemeMode.dark, child: _probe(styles)),
+      ),
+    );
+
+    expect(styles.single.color, darkPrimary);
   });
 }

@@ -29,7 +29,7 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
 
     /// Each slot that names an asset (`splash-screen`, `loading`, `logo`); an
     /// empty slot has no entry.
-    required Map<String, StratumThemeAsset> assets,
+    required Map<String, StratumThemeAssetSlot> assets,
     required Map<String, StratumByWindowSize<StratumDimension>> space,
     required Map<String, StratumByWindowSize<StratumDimension>> radius,
     required Map<String, StratumByWindowSize<StratumDimension>> layouts,

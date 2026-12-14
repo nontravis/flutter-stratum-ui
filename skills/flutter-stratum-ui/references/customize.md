@@ -73,4 +73,13 @@
   `background.color.blue`) to its color.
 - A component's size hook is `resolveDefaultSize(context)`: the widget's `size` when set, else
   the default widget size of `resolveTheme(context)` for the widget's window size (a passed `windowSize` wins), so a
-  subclass that overrides `resolveTheme` sets its own default size.
+  subclass that overrides `resolveTheme` sets its own default size. `resolveTheme(context)` gives the theme of the
+  widget's `themeMode`; when that is null, of the nearest mode a component above gave, else of the app's mode.
+- A component's `themeMode`, when set, reaches its whole subtree: each theme read below that names no mode of its own
+  takes it, so a child or a part of the component follows the mode you gave, not the app's. In the component's own
+  `build` and `State.context`, a read that names no mode takes the mode above the component, because the scope
+  sits below those contexts; the component reads its own mode through `resolveTheme`. Changing `themeMode` between
+  unset and a value, or between two values, rebuilds the subtree in the new mode and keeps its state and focus. A
+  dialog, sheet, route, or toast opened from the subtree takes the app's mode. The component's own app-wide default,
+  read through `resolveStyle`, also comes from the mode above it; give the mode to a parent to make that default
+  follow it.

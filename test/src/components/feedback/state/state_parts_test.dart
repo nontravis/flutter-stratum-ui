@@ -19,10 +19,14 @@ import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/sta
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_wrap.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_section.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -215,6 +219,74 @@ final StratumThemeData _themeWithLogo = fakeTheme.copyWith(
 );
 
 const _brandMark = SizedBox.square(key: ValueKey('brand-mark'), dimension: 24);
+
+const _lightLogoPath = 'themes/app/logo-light.svg';
+const _darkLogoPath = 'themes/app/logo-dark.svg';
+
+StratumAssetTokens _logoSlot(String path) => StratumAssetTokens.fromMap({
+  'logo': StratumThemeAsset(kind: StratumAssetKind.svg, path: path),
+});
+
+/// [child] in a light app whose light data holds [light] and whose dark data
+/// holds [dark] in the `logo` slot; a null side leaves its slot empty.
+Widget _lightAppHost(Widget child, {String? light, String? dark}) =>
+    _lightAppHostOf(
+      child,
+      StratumThemeSet(
+        light: light == null
+            ? fakeTheme
+            : fakeTheme.copyWith(assets: _logoSlot(light)),
+        dark: dark == null
+            ? defaultThemeSet.dark!
+            : defaultThemeSet.dark!.copyWith(assets: _logoSlot(dark)),
+      ),
+    );
+
+Widget _lightAppHostOf(
+  Widget child,
+  StratumThemeSet themes, {
+  StratumHighContrastMode highContrast = StratumHighContrastMode.system,
+}) => StratumThemeApplication(
+  themes: themes,
+  themeMode: ThemeMode.light,
+  highContrast: highContrast,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+/// The svg the `logo` slot draws from [path].
+Finder _svgAt(String path) => find.byWidgetPredicate((widget) {
+  if (widget is! SvgPicture) return false;
+  final loader = widget.bytesLoader;
+  return loader is SvgAssetLoader && loader.assetName == path;
+});
+
+/// A layer, at the schema that takes a pair in an asset slot, whose `logo`
+/// slot holds a light and a dark file.
+const _logoPairLayer = r'''
+$schema: stratum-theme/v2.8.0
+assets:
+  logo: { light: logo-light.svg, dark: logo-dark.svg }
+''';
+
+StratumThemeSet _logoPairSet() => StratumThemeSet.fromConfig(
+  StratumThemeConfig.parse(
+    base: const StratumThemeSource(
+      id: 'stratum-default',
+      folder: 'packages/flutter_stratum_ui/assets/themes/default',
+      yaml: defaultThemeSource,
+    ),
+    layers: const [
+      StratumThemeSource(
+        id: 'brand',
+        folder: 'themes/brand',
+        yaml: _logoPairLayer,
+      ),
+    ],
+  ),
+);
 
 /// The mark, ring, fill, and glyph color [kind] draws in [fakeTheme].
 ({IconData? glyph, Color ring, Color fill, Color glyphColor}) _look(
@@ -1172,5 +1244,131 @@ void main() {
       expect(_rectOf(tester, _graphicKey).right, 400);
       expect(_rectOf(tester, _contentKey).right, 400 - 64);
     });
+  });
+
+  group('a section given dark in a light app', () {
+    testWidgets('contrast: a brand state section given dark in a light app '
+        "shows the logo slot's dark file", (tester) async {
+      await tester.pumpWidget(
+        _lightAppHost(
+          _state(kind: StratumStateKind.brand, themeMode: ThemeMode.dark),
+          light: _lightLogoPath,
+          dark: _darkLogoPath,
+        ),
+      );
+
+      expect(_svgAt(_darkLogoPath), findsOneWidget);
+      expect(_svgAt(_lightLogoPath), findsNothing);
+    });
+
+    testWidgets("contrast: an empty state section's standalone logo given "
+        "dark in a light app shows the logo slot's dark file", (tester) async {
+      await tester.pumpWidget(
+        _lightAppHost(
+          _empty(accent: _Accent.medium, themeMode: ThemeMode.dark),
+          light: _lightLogoPath,
+          dark: _darkLogoPath,
+        ),
+      );
+
+      expect(_svgAt(_darkLogoPath), findsOneWidget);
+      expect(_svgAt(_lightLogoPath), findsNothing);
+    });
+
+    testWidgets('a section given no mode in the same app shows the logo '
+        "slot's light file", (tester) async {
+      await tester.pumpWidget(
+        _lightAppHost(
+          _state(kind: StratumStateKind.brand),
+          light: _lightLogoPath,
+          dark: _darkLogoPath,
+        ),
+      );
+
+      expect(_svgAt(_lightLogoPath), findsOneWidget);
+      expect(_svgAt(_darkLogoPath), findsNothing);
+    });
+
+    testWidgets('a passed brand mark still wins in a section given dark', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _lightAppHost(
+          _state(
+            kind: StratumStateKind.brand,
+            brandMark: _brandMark,
+            themeMode: ThemeMode.dark,
+          ),
+          light: _lightLogoPath,
+          dark: _darkLogoPath,
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('brand-mark')), findsOneWidget);
+      expect(find.byType(SvgPicture), findsNothing);
+      expect(find.byType(StratumThemeAssetView), findsNothing);
+    });
+
+    testWidgets('a dark data with an empty logo slot still shows the built-in '
+        'mark in a section given dark', (tester) async {
+      await tester.pumpWidget(
+        _lightAppHost(
+          _state(kind: StratumStateKind.brand, themeMode: ThemeMode.dark),
+          light: _lightLogoPath,
+        ),
+      );
+
+      expect(_logo, findsOneWidget);
+      expect(find.byType(SvgPicture), findsNothing);
+    });
+
+    testWidgets('contrast: a theme parsed from yaml with a light and dark logo '
+        'pair shows the dark file in a section given dark and the light file '
+        'in one given no mode', (tester) async {
+      final themes = _logoPairSet();
+      const brand = StratumStateKind.brand;
+
+      await tester.pumpWidget(
+        _lightAppHostOf(_state(kind: brand, themeMode: ThemeMode.dark), themes),
+      );
+      expect(_svgAt('themes/brand/logo-dark.svg'), findsOneWidget);
+      expect(_svgAt('themes/brand/logo-light.svg'), findsNothing);
+
+      await tester.pumpWidget(_lightAppHostOf(_state(kind: brand), themes));
+      expect(_svgAt('themes/brand/logo-light.svg'), findsOneWidget);
+      expect(_svgAt('themes/brand/logo-dark.svg'), findsNothing);
+    });
+
+    for (final (mode, shown, hidden) in [
+      (ThemeMode.dark, 'logo-dark.svg', 'logo-light.svg'),
+      (ThemeMode.light, 'logo-light.svg', 'logo-dark.svg'),
+    ]) {
+      testWidgets('contrast: with high contrast on, a section given '
+          '${mode.name} shows the ${mode.name} file of a yaml logo pair', (
+        tester,
+      ) async {
+        final themes = _logoPairSet();
+
+        await tester.pumpWidget(
+          _lightAppHostOf(
+            _state(kind: StratumStateKind.brand, themeMode: mode),
+            themes,
+            highContrast: StratumHighContrastMode.on,
+          ),
+        );
+
+        final view = tester.element(find.byType(StratumThemeAssetView));
+        expect(
+          StratumThemeApplication.maybeOf(view),
+          same(
+            mode == ThemeMode.dark
+                ? themes.highContrastDark
+                : themes.highContrastLight,
+          ),
+        );
+        expect(_svgAt('themes/brand/$shown'), findsOneWidget);
+        expect(_svgAt('themes/brand/$hidden'), findsNothing);
+      });
+    }
   });
 }

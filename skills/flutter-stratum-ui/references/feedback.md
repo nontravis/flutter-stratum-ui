@@ -932,7 +932,7 @@ description, and optional actions. A panel, list, sidebar, or modal body that ha
   (`StratumStateActions.buttons(...)` or `.slot(widget)`, null for no row) work as in `StratumEmptyStateSection`,
   drawing and tabbing tertiary, secondary, then primary at `end`, `center`, and `fullWidth`; the kind shows only where
   the state icon does: `type: StratumStateSectionType.icon` at the `strong` accent and the `large` and `medium` sizes.
-  The `brand` kind shows `brandMark`, else the theme's `logo` slot, else the Stratum logo; only the Stratum logo draws
+  The `brand` kind shows `brandMark`, else the theme's `logo` slot (its dark file in a section given `themeMode: ThemeMode.dark`), else the Stratum logo; only the Stratum logo draws
   in `icon.color.brand` (the inverse icon color under `stateIconColor`), while `brandMark` and the theme's logo keep
   their own colors. `customStyle` is a `StratumStateSectionCustomStyle` (`titleColor`, `descriptionColor`, `iconColor`)
   that lays your colors over the accent's, field by field; `iconColor` colors the icon graphic and a
@@ -975,7 +975,7 @@ and content that is still loading takes `StratumListSkeleton`.
   mark.
   The state icon's ring draws 8 px past the section's top and start edges, so a clipping parent must leave that room.
   Wherever the section draws the logo (the `brand` kind's state icon, and the logo of `medium` and of `strong` at
-  `small`) it shows `brandMark` if passed, else the theme's `logo` slot, else the Stratum logo; only the Stratum logo is
+  `small`) it shows `brandMark` if passed, else the theme's `logo` slot (its dark file in a section given `themeMode: ThemeMode.dark`), else the Stratum logo; only the Stratum logo is
   tinted, in `icon.color.brand` at `strong` and the `brand` kind (the inverse icon color under `stateIconColor`) and in
   `icon.default.secondary` at `medium`, while `brandMark` and the theme's logo keep their own colors. `actions` is null
   by default and draws no row; `StratumStateActions.buttons(primary:, secondary:, tertiary:, position:)` takes

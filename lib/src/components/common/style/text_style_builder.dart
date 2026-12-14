@@ -233,7 +233,8 @@ class StratumTextStyle with _$StratumTextStyle {
   /// The [TextStyle] for this recipe under the environment of [context].
   ///
   /// Reads the theme from [StratumThemeApplication] for
-  /// [themeModeOverride]; the locale from [localeOverride], else
+  /// [themeModeOverride], else the nearest given mode, else the app's
+  /// mode; the locale from [localeOverride], else
   /// [Localizations], else the platform; the window size from
   /// [windowSizeOverride], else [WindowSizeScope], where none adds no
   /// window scale; and the text scaler from [textScalerOverride], else

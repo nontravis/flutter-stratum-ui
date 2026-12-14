@@ -73,6 +73,66 @@ class _GivenSize extends StratumStatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
+/// A component given a theme mode that shows [child].
+class _Given extends StratumStatelessWidget {
+  const new({super.themeMode, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// Records what [StratumThemeApplication.maybeOf] gives on every build and
+/// counts how often its state starts.
+class _ModeReader extends StatefulWidget {
+  const new({required this.reads, required this.onInit});
+
+  final List<StratumThemeData?> reads;
+  final VoidCallback onInit;
+
+  @override
+  State<_ModeReader> createState() => _ModeReaderState();
+}
+
+class _ModeReaderState extends State<_ModeReader> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    widget.reads.add(StratumThemeApplication.maybeOf(context));
+    return const SizedBox();
+  }
+}
+
+/// An application in light mode, then a component given [given], then a
+/// reader of [StratumThemeApplication.maybeOf] named [read].
+Widget _underGiven(
+  ThemeMode? given,
+  void Function(StratumThemeData? data) found, {
+  ThemeMode? read,
+  MediaQueryData media = const MediaQueryData(),
+}) => MediaQuery(
+  data: media,
+  child: StratumThemeApplication(
+    themes: _set,
+    themeMode: ThemeMode.light,
+    child: _Given(
+      themeMode: given,
+      child: Builder(
+        builder: (context) {
+          found(StratumThemeApplication.maybeOf(context, themeMode: read));
+          return const SizedBox();
+        },
+      ),
+    ),
+  ),
+);
+
 /// Calls [onInit] once when its state starts, then shows [child].
 class _InitCounter extends StatefulWidget {
   const new({required this.onInit, required this.child});
@@ -162,6 +222,129 @@ void main() {
       );
 
       expect(found, same(_dark));
+    });
+
+    testWidgets('a read with no mode under a component given dark returns '
+        'the dark data', (tester) async {
+      StratumThemeData? found;
+      await tester.pumpWidget(
+        _underGiven(ThemeMode.dark, (data) => found = data),
+      );
+
+      expect(found, same(_dark));
+    });
+
+    testWidgets('a read that names light under a component given dark returns '
+        'the light data', (tester) async {
+      StratumThemeData? found;
+      await tester.pumpWidget(
+        _underGiven(
+          ThemeMode.dark,
+          (data) => found = data,
+          read: ThemeMode.light,
+        ),
+      );
+
+      expect(found, same(_light));
+    });
+
+    for (final (given, platform, expected) in [
+      (ThemeMode.dark, Brightness.light, _light),
+      (ThemeMode.light, Brightness.dark, _dark),
+    ]) {
+      testWidgets('a read that names system under a component given '
+          '${given.name} follows the ${platform.name} platform', (
+        tester,
+      ) async {
+        StratumThemeData? found;
+        await tester.pumpWidget(
+          _underGiven(
+            given,
+            (data) => found = data,
+            read: ThemeMode.system,
+            media: MediaQueryData(platformBrightness: platform),
+          ),
+        );
+
+        expect(found, same(expected));
+      });
+    }
+
+    testWidgets('a reader under a component given a new mode rebuilds in it '
+        'and keeps its state', (tester) async {
+      final reads = <StratumThemeData?>[];
+      var starts = 0;
+      final reader = _ModeReader(reads: reads, onInit: () => starts++);
+      Widget tree(ThemeMode? given) => StratumThemeApplication(
+        themes: _set,
+        themeMode: ThemeMode.light,
+        child: _Given(themeMode: given, child: reader),
+      );
+
+      for (final given in [null, ThemeMode.dark, ThemeMode.light]) {
+        await tester.pumpWidget(tree(given));
+      }
+
+      expect(reads, [_light, _dark, _light]);
+      expect(starts, 1);
+    });
+
+    testWidgets('a reader under a component given light keeps the light data '
+        'and Material theme when the app turns dark', (tester) async {
+      StratumThemeData? found;
+      ThemeData? material;
+      Widget tree(ThemeMode appMode) => MediaQuery(
+        data: const MediaQueryData(),
+        child: StratumThemeApplication(
+          themes: _set,
+          themeMode: appMode,
+          child: _Given(
+            themeMode: ThemeMode.light,
+            child: Builder(
+              builder: (context) {
+                found = StratumThemeApplication.maybeOf(context);
+                material = Theme.of(context);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(tree(ThemeMode.light));
+      await tester.pumpWidget(tree(ThemeMode.dark));
+
+      expect(found, same(_light));
+      expect(material?.brightness, Brightness.light);
+    });
+
+    testWidgets('an application inside a component given dark gives its body '
+        'its own mode', (tester) async {
+      StratumThemeData? found;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(),
+          child: StratumThemeApplication(
+            themes: _set,
+            themeMode: ThemeMode.dark,
+            child: _Given(
+              themeMode: ThemeMode.dark,
+              child: StratumThemeApplication(
+                themes: _set,
+                themeMode: ThemeMode.light,
+                child: Builder(
+                  builder: (context) {
+                    found = StratumThemeApplication.maybeOf(context);
+                    return const SizedBox();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(found, same(_light));
     });
 
     testWidgets('returns null without an application', (tester) async {
@@ -737,6 +920,49 @@ void main() {
       await tester.pump();
 
       expect(marks, [false, true]);
+    });
+
+    testWidgets('a switch reaches a reader under a component given dark as '
+        "the new theme's dark data and Material theme", (tester) async {
+      final controller = await StratumThemeController.preload(
+        bundle: FakeThemeBundle(themes: {'brand': markTheme('brand-mark')}),
+      );
+      StratumThemeData? found;
+      ThemeData? material;
+      await tester.pumpWidget(
+        StratumThemeApplication.controlled(
+          controller: controller,
+          themeMode: ThemeMode.light,
+          child: _Given(
+            themeMode: ThemeMode.dark,
+            child: Builder(
+              builder: (context) {
+                found = StratumThemeApplication.maybeOf(context);
+                material = Theme.of(context);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+
+      await controller.switchTo('brand');
+      await tester.pump();
+
+      final dark = controller.themes.dark;
+      expect(found, same(dark));
+      expect(found?.typography.fonts, contains('brand-mark'));
+      expect(material?.brightness, Brightness.dark);
+      expect(
+        material?.colorScheme,
+        dark
+            ?.toThemeData(
+              locale: const Locale('en'),
+              windowSize: null,
+              textScaler: TextScaler.noScaling,
+            )
+            .colorScheme,
+      );
     });
 
     testWidgets('the same controller and modes rebuild nothing; a new '

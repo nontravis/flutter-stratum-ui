@@ -25,6 +25,9 @@ Future<PlainThemeConfig> _inline(
 );
 
 const _schemaV22 = r'$schema: stratum-theme/v2.2.0';
+const _schemaV28 = r'$schema: stratum-theme/v2.8.0';
+const _slotPair =
+    'assets:\n  loading: { light: images/light.svg, dark: images/dark.svg }';
 const _single = 'illustrations:\n  files:\n    mark: art/mark.svg';
 const _pair =
     'illustrations:\n  files:\n    scene: '
@@ -306,7 +309,7 @@ void main() {
       );
 
       expect(
-        result.values.assets['loading']?.path,
+        result.values.assets['loading']?.files.single.path,
         'assets/themes/default/x.svg',
       );
       expect(result.namedFiles, isEmpty);
@@ -576,6 +579,60 @@ void main() {
         ),
         _failsWith(StratumRemoteThemeErrorCode.missingEntry, 'art/gone.svg'),
       );
+    });
+
+    for (final (half, other) in [('light', 'dark'), ('dark', 'light')]) {
+      test('a zip that lacks the $half half of a slot pair is refused as '
+          'missing_entry naming that half', () async {
+        await expectLater(
+          _check(
+            remoteTheme(
+              'brand',
+              schemaLine: _schemaV28,
+              body: _slotPair,
+              files: {'images/$other.svg': _svg('<rect/>')},
+            ),
+          ),
+          _failsWith(
+            StratumRemoteThemeErrorCode.missingEntry,
+            'images/$half.svg',
+          ),
+        );
+      });
+
+      test('an svg $half half of a slot pair that holds a script element is '
+          'refused as unsafe_svg naming that half', () async {
+        await expectLater(
+          _check(
+            remoteTheme(
+              'brand',
+              schemaLine: _schemaV28,
+              body: _slotPair,
+              files: {
+                'images/$other.svg': _svg('<rect/>'),
+                'images/$half.svg': _svg('<script/>'),
+              },
+            ),
+          ),
+          _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, 'images/$half.svg'),
+        );
+      });
+    }
+
+    test('a slot pair whose halves are both in the zip and safe '
+        'passes', () async {
+      final result = await _check(
+        remoteTheme(
+          'brand',
+          schemaLine: _schemaV28,
+          body: _slotPair,
+          files: {
+            'images/light.svg': _svg('<rect/>'),
+            'images/dark.svg': _svg('<circle/>'),
+          },
+        ),
+      );
+      expect(result.namedFiles, {'images/light.svg', 'images/dark.svg'});
     });
 
     test('a dotted illustration name that would split an app default pair is '

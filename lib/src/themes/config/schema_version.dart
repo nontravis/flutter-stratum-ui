@@ -10,8 +10,9 @@ part 'generated/schema_version.freezed.dart';
 class StratumSchemaVersion with _$StratumSchemaVersion {
   const new(this.major, this.minor, this.patch);
 
-  /// The newest version this package reads: `stratum-theme/v2.7.0`, the
-  /// version that adds the chat curves `animation.curve.chat`,
+  /// The newest version this package reads: `stratum-theme/v2.8.0`, the
+  /// version that adds the `{ light, dark }` pair of an `assets.<slot>` to
+  /// `v2.7`, which adds the chat curves `animation.curve.chat`,
   /// `emphasizedOut`, `overshoot`, and `change` and the swipe springs of
   /// `animation.spring` to `v2.6`, which adds the optional `inset` key of a
   /// `shadow` layer, the
@@ -25,7 +26,7 @@ class StratumSchemaVersion with _$StratumSchemaVersion {
   /// `illustrations` group to `v2.1`, which adds `animation.presence` and
   /// `animation.swap` to `v2.0`, which spells the fifth window size
   /// `big-desktop`; every `v1` file is unsupported.
-  static const current = StratumSchemaVersion(2, 7, 0);
+  static const current = StratumSchemaVersion(2, 8, 0);
 
   static final _pattern = RegExp(r'^stratum-theme/v(\d+)\.(\d+)\.(\d+)$');
 

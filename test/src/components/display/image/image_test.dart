@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
@@ -37,6 +38,16 @@ Finder get _subject => find.byType(StratumImage);
 
 Widget _imageIn(double width, StratumImage image) =>
     themedHost(SizedBox(width: width, child: image));
+
+/// A component given a theme mode that shows [child].
+class _Given extends StratumStatelessWidget {
+  const new({super.themeMode, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
 
 void main() {
   testWidgets('a 16:9 picture 320 px wide gets a 320 by 180 px box', (
@@ -368,6 +379,39 @@ void main() {
     expect(
       frame.placeholder,
       isA<SizedBox>().having((w) => w.key, 'key', const Key('stand-in')),
+    );
+  });
+
+  testWidgets('a null themeMode inside a component given dark draws the '
+      'empty placeholder in the dark look', (tester) async {
+    await tester.pumpWidget(
+      StratumThemeApplication(
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.light,
+        child: const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(
+              width: 200,
+              child: _Given(
+                themeMode: ThemeMode.dark,
+                child: StratumImage(image: null, semanticLabel: _alt),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final dark = defaultThemeSet.dark!;
+    final light = defaultThemeSet.light;
+    expect(
+      tester.widget<Icon>(find.byType(Icon)).color,
+      isSameColorAs(dark.color.icon.defaults.tertiary),
+    );
+    expect(
+      dark.color.icon.defaults.tertiary,
+      isNot(isSameColorAs(light.color.icon.defaults.tertiary)),
     );
   });
 

@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -43,9 +44,9 @@ const _success = 'Success words';
 
 const _cities = ['Amsterdam', 'Athens', 'Berlin', 'Bern', 'Bogota', 'Boston'];
 
-/// A component given a window size that shows [child].
-class _GivenSize extends StratumStatelessWidget {
-  const new({super.windowSize, required this.child});
+/// A component given a window size, a theme mode, or both that shows [child].
+class _Given extends StratumStatelessWidget {
+  const new({super.windowSize, super.themeMode, required this.child});
 
   final Widget child;
 
@@ -157,6 +158,17 @@ Widget _keyboardHost(Widget child) => _host(
   ),
 );
 
+/// [child] in a light app whose theme set holds the package default's light
+/// and dark data.
+Widget _lightAppHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Overlay.wrap(child: Center(child: child)),
+  ),
+);
+
 /// [child] under the package default's high-contrast light theme.
 Widget _highContrastHost(Widget child) => StratumThemeApplication(
   themes: defaultThemeSet,
@@ -176,6 +188,25 @@ Widget _pageHost(Widget child, {StratumThemeData? theme}) {
     theme: data,
   );
 }
+
+/// The body text size of [data]'s Material theme where [context] sits, for
+/// [windowSize]; `Theme.of` localizes the text theme, so a test compares one
+/// slot's size.
+double? _bodySizeOf(
+  StratumThemeData data,
+  BuildContext context,
+  WindowSize windowSize,
+) => data
+    .toThemeData(
+      locale:
+          Localizations.maybeLocaleOf(context) ??
+          View.of(context).platformDispatcher.locale,
+      windowSize: windowSize,
+      textScaler: MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling,
+    )
+    .textTheme
+    .bodyMedium
+    ?.fontSize;
 
 Finder get _subject => find.byType(StratumCombobox<String>);
 Finder get _editable =>
@@ -1985,16 +2016,13 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      _host(_GivenSize(windowSize: WindowSize.desktop, child: _combobox())),
+      _host(_Given(windowSize: WindowSize.desktop, child: _combobox())),
     );
     await _type(tester, 'be');
 
     final row = tester.element(_row('Berlin'));
     expect(WindowSizeScope.of(row), WindowSize.mobile);
-    expect(
-      Theme.of(row),
-      same(Theme.of(tester.element(find.byType(_GivenSize)))),
-    );
+    expect(Theme.of(row), same(Theme.of(tester.element(find.byType(_Given)))));
   });
 
   testWidgets('the open list reads the window size of an application placed '
@@ -2011,10 +2039,7 @@ void main() {
             themes: StratumThemeSet(light: fakeTheme),
             themeMode: ThemeMode.light,
             child: Center(
-              child: _GivenSize(
-                windowSize: WindowSize.desktop,
-                child: _combobox(),
-              ),
+              child: _Given(windowSize: WindowSize.desktop, child: _combobox()),
             ),
           ),
         ),
@@ -2034,7 +2059,7 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     addTearDown(tester.view.reset);
     Widget tree(WindowSize? windowSize) =>
-        _host(_GivenSize(windowSize: windowSize, child: _combobox()));
+        _host(_Given(windowSize: windowSize, child: _combobox()));
 
     await tester.pumpWidget(tree(null));
     await _type(tester, 'be');
@@ -2046,6 +2071,131 @@ void main() {
       WindowSize.mobile,
     );
   });
+
+  testWidgets('the open list of a combobox given a dark mode reads that mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _lightAppHost(_Given(themeMode: ThemeMode.dark, child: _combobox())),
+    );
+    await _type(tester, 'be');
+
+    final row = tester.element(_row('Berlin'));
+    expect(Theme.of(row).brightness, Brightness.dark);
+    expect(row.themeData(), same(defaultThemeSet.dark));
+  });
+
+  for (final keepsInstance in [false, true]) {
+    final which = keepsInstance ? 'the same combobox instance' : 'a combobox';
+    testWidgets('the open list of $which follows each new mode its component '
+        'is given and stays open with the typed text', (tester) async {
+      final combobox = _combobox();
+      Widget tree(ThemeMode? mode) => _lightAppHost(
+        _Given(themeMode: mode, child: keepsInstance ? combobox : _combobox()),
+      );
+
+      await tester.pumpWidget(tree(null));
+      await _type(tester, 'be');
+      for (final (mode, data, brightness) in [
+        (ThemeMode.dark, defaultThemeSet.dark, Brightness.dark),
+        (ThemeMode.light, defaultThemeSet.light, Brightness.light),
+        (null, defaultThemeSet.light, Brightness.light),
+      ]) {
+        await tester.pumpWidget(tree(mode));
+        await _frames(tester);
+
+        final row = tester.element(_row('Berlin'));
+        expect(row.themeData(), same(data));
+        expect(Theme.of(row).brightness, brightness);
+        expect(_text(tester), 'be');
+      }
+    });
+  }
+
+  testWidgets('the open list of a combobox given a dark mode and a window '
+      'size reads the window size where the overlay mounts in that mode', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _lightAppHost(
+        _Given(
+          themeMode: ThemeMode.dark,
+          windowSize: WindowSize.desktop,
+          child: _combobox(),
+        ),
+      ),
+    );
+    await _type(tester, 'be');
+
+    final row = tester.element(_row('Berlin'));
+    expect(WindowSizeScope.of(row), WindowSize.mobile);
+    expect(Theme.of(row).brightness, Brightness.dark);
+    expect(row.themeData(), same(defaultThemeSet.dark));
+    expect(
+      Theme.of(row).textTheme.bodyMedium?.fontSize,
+      _bodySizeOf(defaultThemeSet.dark!, row, WindowSize.mobile),
+    );
+    expect(
+      _bodySizeOf(defaultThemeSet.dark!, row, WindowSize.mobile),
+      isNot(_bodySizeOf(defaultThemeSet.dark!, row, WindowSize.desktop)),
+    );
+  });
+
+  testWidgets('the open list of a combobox in an overlay placed inside a '
+      'component given a dark mode keeps that mode through a given size '
+      'between them', (tester) async {
+    await tester.pumpWidget(
+      _lightAppHost(
+        _Given(
+          themeMode: ThemeMode.dark,
+          child: Overlay.wrap(
+            child: Center(
+              child: _Given(windowSize: WindowSize.desktop, child: _combobox()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _type(tester, 'be');
+
+    final row = tester.element(_row('Berlin'));
+    expect(Theme.of(row).brightness, Brightness.dark);
+    expect(row.themeData(), same(defaultThemeSet.dark));
+  });
+
+  for (final sizeBetween in [false, true]) {
+    final where = sizeBetween ? ' through a given size' : '';
+    testWidgets('the open list of a combobox in a theme application placed '
+        'inside a component given a mode reads that application$where', (
+      tester,
+    ) async {
+      final combobox = sizeBetween
+          ? _Given(windowSize: WindowSize.desktop, child: _combobox())
+          : _combobox();
+
+      await tester.pumpWidget(
+        _lightAppHost(
+          _Given(
+            themeMode: ThemeMode.light,
+            child: StratumThemeApplication(
+              themes: defaultThemeSet,
+              themeMode: ThemeMode.dark,
+              child: combobox,
+            ),
+          ),
+        ),
+      );
+      await _type(tester, 'be');
+
+      final row = tester.element(_row('Berlin'));
+      expect(row.themeData(), same(defaultThemeSet.dark));
+      expect(Theme.of(row).brightness, Brightness.dark);
+    });
+  }
 
   group('the open list under screen insets', () {
     const insets = EdgeInsets.only(top: 47, bottom: 34);

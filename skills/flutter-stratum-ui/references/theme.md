@@ -161,7 +161,8 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   that finishes after it completes normally while installing nothing, so await the call you started last; a later call
   that fails leaves an earlier one free to install. `default` is always refused. Ask your server for the zip of
   `StratumSchemaVersion.current`. `theme.yaml` sits at the zip root or in its one top folder; every `files:` font,
-  asset slot, and `illustrations.files` svg it names must be in the zip, and each svg, an `assets:` slot svg as well as
+  asset slot, and `illustrations.files` svg it names must be in the zip, each half of an `assets:` `{ light, dark }`
+  pair included, and each svg, an `assets:` slot svg (either half of a pair) as well as
   an `illustrations.files` one, must be at most 128 KiB, nest at most
   64 elements, hold no `<image>`, `<script>`, or `<style>` element, carry no `href` that points outside the file,
   open and close its tags in matching pairs, hold no self-closing `clipPath`, `symbol`, `mask`, or nested `svg`
@@ -223,11 +224,17 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   default sets 0.5 for both, and an app theme may leave the group out. Read them as
   `StratumThemeApplication.of(context).opacity.disabled` and `.opacity.scrim`. A value outside 0 to 1 throws
   `StratumThemeFormatException` with `expected_opacity` at its path, and a third key under `opacity` is
-  `unknown_key`. The package default reads `$schema: stratum-theme/v2.7.0`; this package reads `v2.0` to `v2.7`
+  `unknown_key`. The package default reads `$schema: stratum-theme/v2.8.0`; this package reads `v2.0` to `v2.8`
   themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
-- **Asset slots** — `assets:` in `theme.yaml` names up to three files, each a relative path under the theme's folder:
-  `splash-screen`, `loading`, and `logo`; a slot left empty has no asset, and the app decides. A `.png`, `.jpg`,
-  `.jpeg`, `.webp`, or `.gif` file draws as an image, `.svg` as an svg, and `.json` or `.lottie` as a Lottie animation.
+- **Asset slots** — `assets:` in `theme.yaml` names up to three slots, `splash-screen`, `loading`, and `logo`; a slot
+  left empty has no asset, and the app decides. A slot holds a relative path under the theme's folder or, from
+  `$schema: stratum-theme/v2.8.0`, a `{ light, dark }` pair with both halves, each half its own path and its own kind;
+  the dark and high-contrast dark data show the dark file, and a higher layer's slot, a path or a pair, replaces a
+  lower layer's whole. A slot written as an empty map (`loading: {}`) is `invalid_asset` under any `$schema` that
+  takes the slot. Read the parsed slots as `StratumThemeConfig.assets`, a map of slot name to
+  `StratumThemeAssetSlot.single` or `.pair`, each path prefixed with the folder of the file that set it;
+  `forMode(dark:)` gives the file a mode shows, and `files` lists every file of the slot. A `.png`, `.jpg`, `.jpeg`,
+  `.webp`, or `.gif` file draws as an image, `.svg` as an svg, and `.json` or `.lottie` as a Lottie animation.
   Show a slot with `StratumThemeAssetView.splashScreen`, `.loading`, or `.logo`. `logo` is the brand mark that the
   brand state icon of `StratumStateSection` and `StratumEmptyStateSection` draws; an empty slot, or a file that fails
   to load, keeps the built-in mark. A theme sets `logo` only under `$schema: stratum-theme/v2.6.0` or later, and an
@@ -298,7 +305,7 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   color set lacks is an error (`alias_not_token` or `unknown_alias`). Roles merge key by key. Read the parsed paths,
   each prefixed with the folder of the file that set it, as `StratumThemeConfig.illustrationFiles`, a map of name to
   `StratumIllustrationFile.single` or `.pair`, and the roles as `StratumThemeConfig.illustrationRoles`.
-- **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.7.0`) holds `default-size`, a widget size name
+- **Widget sizes** — `component` in `theme.yaml` (format `stratum-theme/v2.8.0`) holds `default-size`, a widget size name
   (`extra-tiny`, `tiny`, `small`, `medium`, `large`, `huge`, `extra-huge`) for every window size or a map of window
   sizes to names, `disabled-grayscale`, and four timing values. `disabled-grayscale` is a boolean, `false` in the package
   default and when absent: `true` draws every disabled `StratumDisabled` that sets no `grayscale` of its own in
@@ -327,7 +334,14 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   timing value the data lacks throws an `ArgumentError` naming `component.<component>.<property>`.
 - Read the theme data, its default widget size, and the window size where a widget sits:
   `context.themeData()` (or `context.themeData(ThemeMode.dark)`), `context.defaultWidgetSize()`, and
-  `context.windowSize`. Each throws a `FlutterError`: `themeData` and `defaultWidgetSize` name the missing
+  `context.windowSize`. A read with no mode takes the nearest mode a component was given, else the app's; a named
+  mode wins. A `StratumThemeApplication` placed below a component given a mode, such as one
+  `StratumThemeApplication.wrap` adds, ends that mode for its own body, which takes that application's mode.
+  `Theme.of(context)` follows the same rule: below a component given a mode, the Material theme, its icon
+  theme and selection colors included, is that mode's, its text theme resolved for the window size there. Content
+  the subtree opens into an overlay, such as the combobox list, a tooltip, or a popover, keeps the given mode;
+  content opened into a dialog, a modal sheet, another route, or a toast takes the app's mode, unless it sits in a
+  component given a mode of its own. Each throws a `FlutterError`: `themeData` and `defaultWidgetSize` name the missing
   `StratumThemeApplication`; the window-size error says how to wrap the app. `defaultWidgetSize()` gives the size
   of the current window size; `StratumThemeData.defaultWidgetSize` is a `StratumByWindowSize<WidgetSize>`, read with
   `valueForWindow`.
@@ -343,5 +357,12 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   its app-wide style the same way: `componentPartDefaults: (theme) => {StratumScrollbar:
   StratumScrollbarStyle(visibility: StratumScrollbarVisibility.always)}`, each bar's own `customStyle` winning field
   by field. Both builders run
-  again whenever the active theme changes, and `StratumThemeApplication.wrap` copies both to a nested application.
+  again whenever the active theme changes, a value they read through it changes, or a builder changes by `==`, and
+  `StratumThemeApplication.wrap` copies both to a nested application. A builder reads only its `theme` argument: a
+  tear-off of the same method on the same object is `==` to the last one, so when other state it reads changes, pass
+  a new closure.
+  Below a component given a theme mode, both run again with that mode's theme, so a component inside it, and
+  overlay content it opens, resolves its defaults in that mode; overlay content resolves them for its overlay's window
+  size, not a size given to the opener. The component's own `build` keeps the defaults of the
+  mode above it, and a dialog, sheet, route, or toast opened from inside takes the app's.
   Under `StratumApplication`, pass both to it instead (see App assembly).

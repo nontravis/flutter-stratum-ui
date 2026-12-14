@@ -75,7 +75,7 @@ class _ProbeState extends State<_Probe> {
 /// A component on the stateless base that holds a tap surface, as a button
 /// built on the base does.
 class _Component extends StratumStatelessWidget {
-  const new({super.disabled, required this.child});
+  const new({super.disabled, super.themeMode, required this.child});
 
   final Widget child;
 
@@ -488,6 +488,42 @@ enum _MatrixGestures {
   doubleTapOnly,
 }
 
+final StratumThemeSet _modeThemes = StratumThemeSet(
+  light: fakeStratumTheme(hover: _lightHover, active: _lightActive),
+  dark: fakeStratumTheme(hover: _darkHover, active: _darkActive),
+);
+
+const _lightHover = Color(0x11111111);
+const _lightActive = Color(0x22222222);
+const _darkHover = Color(0x33333333);
+const _darkActive = Color(0x44444444);
+
+/// Places [child] under a light app whose light and dark theme data paint
+/// different overlay colors.
+Widget _modeHost(Widget child) => StratumThemeApplication(
+  themes: _modeThemes,
+  themeMode: ThemeMode.light,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+/// The hover, then the press, overlay color of the one surface on screen
+/// whose states [states] holds.
+Future<List<Color?>> _hoverAndPressColors(
+  WidgetTester tester,
+  WidgetStatesController states,
+) async {
+  final colors = <Color?>[];
+  for (final state in [WidgetState.hovered, WidgetState.pressed]) {
+    states.value = {state};
+    await tester.pumpAndSettle();
+    colors.add(_overlayColor(tester));
+  }
+  return colors;
+}
+
 void main() {
   group('StratumInkWell overlay', () {
     testWidgets('an idle overlay has no color to paint', (tester) async {
@@ -576,6 +612,44 @@ void main() {
 
       expect(_overlayColor(tester), isNull);
     });
+
+    testWidgets(
+      'a surface with no theme mode paints the overlay colors of the mode '
+      'a component above gives',
+      (tester) async {
+        final states = _states({});
+        Widget tree(ThemeMode? mode) => _modeHost(
+          _Component(
+            themeMode: mode,
+            child: StratumInkWell(
+              onTap: _noop,
+              statesController: states,
+              child: _box,
+            ),
+          ),
+        );
+        await tester.pumpWidget(
+          _modeHost(
+            StratumInkWell(
+              onTap: _noop,
+              themeMode: ThemeMode.dark,
+              statesController: states,
+              child: _box,
+            ),
+          ),
+        );
+        final direct = await _hoverAndPressColors(tester, states);
+
+        await tester.pumpWidget(tree(ThemeMode.dark));
+        final below = await _hoverAndPressColors(tester, states);
+        await tester.pumpWidget(tree(ThemeMode.light));
+        final afterChange = await _hoverAndPressColors(tester, states);
+
+        expect(direct, [_darkHover, _darkActive]);
+        expect(below, direct);
+        expect(afterChange, [_lightHover, _lightActive]);
+      },
+    );
 
     testWidgets('a new theme changes the overlay color', (tester) async {
       final states = _states({WidgetState.hovered});

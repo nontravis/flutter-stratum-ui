@@ -10,11 +10,22 @@ import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../components/common/fakes/fake_stratum_theme.dart';
+
+/// A component given a theme mode that shows [child].
+class _Given extends StratumStatelessWidget {
+  const new({super.themeMode, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
 
 void main() {
   group('context.reducesMotion', () {
@@ -264,6 +275,31 @@ void main() {
     testWidgets('reads the data of a given mode', (tester) async {
       final data = await readAt(tester, (c) => c.themeData(ThemeMode.dark));
       expect(data, same(dark));
+    });
+
+    testWidgets('with no mode under a component given dark reads the dark '
+        'data and its default widget size', (tester) async {
+      late StratumThemeData data;
+      late WidgetSize size;
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: StratumThemeSet(light: light, dark: dark),
+          themeMode: ThemeMode.light,
+          child: _Given(
+            themeMode: ThemeMode.dark,
+            child: Builder(
+              builder: (context) {
+                data = context.themeData();
+                size = context.defaultWidgetSize();
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(data, same(dark));
+      expect(size, WidgetSize.large);
     });
 
     testWidgets('throws a FlutterError naming the application '

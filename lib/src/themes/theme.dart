@@ -23,14 +23,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 class StratumTheme {
   const new _(this._context, this.data);
 
-  /// Throws the [FlutterError] of [StratumThemeApplication.of].
+  /// The theme of [themeMode], else of the nearest given mode, else of the
+  /// app's mode; throws the [FlutterError] of [StratumThemeApplication.of].
   static StratumTheme of(BuildContext context, {ThemeMode? themeMode}) =>
       StratumTheme._(
         context,
         StratumThemeApplication.of(context, themeMode: themeMode),
       );
 
-  /// Null when no [StratumThemeApplication] is above [context].
+  /// [of], but null when no [StratumThemeApplication] is above [context].
   static StratumTheme? maybeOf(BuildContext context, {ThemeMode? themeMode}) {
     final data = StratumThemeApplication.maybeOf(context, themeMode: themeMode);
     return data == null ? null : StratumTheme._(context, data);

@@ -64,6 +64,10 @@ import '../theme_fixtures.dart';
 /// A layer file with the `v2.6` `$schema` line, the first that takes `inset`.
 String _layerV26(String body) => '\$schema: stratum-theme/v2.6.0\n$body';
 
+/// A layer file with the `v2.8` `$schema` line, the first that takes a pair in
+/// an asset slot.
+String _layerV28(String body) => '\$schema: stratum-theme/v2.8.0\n$body';
+
 /// The errors stages 1 to 5 report for one layer of [body].
 List<String> _problems(String body) => problems(_read([layer(body)]).$2);
 
@@ -743,13 +747,17 @@ color:
 
       expect(problems(errors), isEmpty);
       expect(config.assets, {
-        'splash-screen': const StratumThemeAsset(
-          kind: StratumAssetKind.svg,
-          path: '$baseFolder/images/splash.svg',
+        'splash-screen': const StratumThemeAssetSlot.single(
+          StratumThemeAsset(
+            kind: StratumAssetKind.svg,
+            path: '$baseFolder/images/splash.svg',
+          ),
         ),
-        'loading': const StratumThemeAsset(
-          kind: StratumAssetKind.lottie,
-          path: 'themes/layer1/anim/Loading.LOTTIE',
+        'loading': const StratumThemeAssetSlot.single(
+          StratumThemeAsset(
+            kind: StratumAssetKind.lottie,
+            path: 'themes/layer1/anim/Loading.LOTTIE',
+          ),
         ),
       });
     });
@@ -788,7 +796,11 @@ color:
         'expected one of png, jpg, jpeg, webp, svg, gif, json, lottie, got '
             '"splash" [invalid_asset]',
       ),
-      ('a number', '12', 'expected a string, got 12 [expected_string]'),
+      (
+        'a number',
+        '12',
+        'expected a path or a light and dark pair, got 12 [invalid_asset]',
+      ),
     ];
     for (final (name, value, expected) in cases) {
       test('reports $name', () {
@@ -797,6 +809,88 @@ color:
         ]);
       });
     }
+
+    const outside = 'expected a path inside the theme folder, got';
+    const unread =
+        'expected one of png, jpg, jpeg, webp, svg, gif, json, lottie, got';
+    const notAPair = 'expected a path or a light and dark pair, got';
+
+    List<String> pairProblems(String slot) =>
+        problems(_read([_layerV28('assets:\n  loading: $slot')]).$2);
+
+    test('a slot pair reads a light and a dark file, each of its own kind', () {
+      final (config, errors) = _read([
+        _layerV28(
+          'assets:\n  loading: { light: anim/logo.svg, dark: logo-dark.PNG }',
+        ),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(
+        config.assets['loading'],
+        const StratumThemeAssetSlot.pair(
+          light: StratumThemeAsset(
+            kind: StratumAssetKind.svg,
+            path: 'themes/layer1/anim/logo.svg',
+          ),
+          dark: StratumThemeAsset(
+            kind: StratumAssetKind.image,
+            path: 'themes/layer1/logo-dark.PNG',
+          ),
+        ),
+      );
+    });
+
+    test('a slot pair missing its dark half reports required at that half', () {
+      expect(pairProblems('{ light: a.svg }'), [
+        'layer1 assets.loading.dark: required [required]',
+      ]);
+    });
+
+    test('a slot pair over a lower pair takes no half of it, so a missing '
+        'half reports required at the layer that set the pair', () {
+      final (_, errors) = _read([
+        _layerV28('assets:\n  loading: { light: a.svg, dark: b.svg }'),
+        _layerV28('assets:\n  loading: { light: c.svg }'),
+      ]);
+
+      expect(problems(errors), [
+        'layer2 assets.loading.dark: required [required]',
+      ]);
+    });
+
+    test('a slot pair half that is a number reports invalid_asset at that '
+        'half', () {
+      expect(pairProblems('{ light: a.svg, dark: 12 }'), [
+        'layer1 assets.loading.dark: expected a path, got 12 [invalid_asset]',
+      ]);
+    });
+
+    test('a slot pair half outside the theme folder reports invalid_asset at '
+        'that half', () {
+      expect(pairProblems('{ light: ../x.png, dark: b.svg }'), [
+        'layer1 assets.loading.light: $outside "../x.png" [invalid_asset]',
+      ]);
+    });
+
+    test('a slot pair half with an unread extension reports invalid_asset at '
+        'that half', () {
+      expect(pairProblems('{ light: a.svg, dark: logo.bmp }'), [
+        'layer1 assets.loading.dark: $unread "logo.bmp" [invalid_asset]',
+      ]);
+    });
+
+    test('an empty map in a slot reports invalid_asset at the slot alone', () {
+      expect(pairProblems('{}'), [
+        'layer1 assets.loading: $notAPair {} [invalid_asset]',
+      ]);
+    });
+
+    test('a slot value that is a list reports invalid_asset at the slot', () {
+      expect(pairProblems('[a.svg]'), [
+        'layer1 assets.loading: $notAPair [a.svg] [invalid_asset]',
+      ]);
+    });
   });
 
   group('readThemeValues illustrations', () {

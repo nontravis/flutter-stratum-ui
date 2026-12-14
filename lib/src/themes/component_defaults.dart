@@ -4,12 +4,15 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Builds one default style per component type from the active theme.
+///
+/// Runs again only when the theme, a value read through it, or the builder
+/// changes; other state it reads takes effect through a new builder.
 typedef StratumComponentDefaultsBuilder = Map<Type, WidgetStyle> Function(
   StratumTheme theme,
 );
 
 /// Builds one default parts style per multi-part component type from the
-/// active theme.
+/// active theme; runs again as [StratumComponentDefaultsBuilder] does.
 typedef StratumComponentPartDefaultsBuilder = Map<Type, Object> Function(
   StratumTheme theme,
 );

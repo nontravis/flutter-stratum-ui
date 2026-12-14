@@ -9,7 +9,8 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 extension StratumThemeContextExtension on BuildContext {
-  /// `StratumTheme.of(this)`.
+  /// The theme of the nearest mode a component was given, else of the app's
+  /// mode.
   StratumTheme get theme => StratumTheme.of(this);
 
   /// Whether the app or the platform asks for less motion at this context.
@@ -29,21 +30,23 @@ extension StratumThemeContextExtension on BuildContext {
     return (ReduceMotionScope.maybeOf(this) ?? false) || disable || reduce;
   }
 
-  /// `StratumTheme.of(this, themeMode: mode)`.
+  /// The theme of [mode], else of the nearest mode a component was given, else
+  /// of the app's mode.
   StratumTheme getTheme([ThemeMode? mode]) =>
       StratumTheme.of(this, themeMode: mode);
 
-  /// The theme data of [mode], else of the app's mode, from the nearest
-  /// [StratumThemeApplication].
+  /// The theme data of [mode], else of the nearest mode a component was given,
+  /// else of the app's mode, from the nearest [StratumThemeApplication].
   ///
   /// Throws a [FlutterError] that names [StratumThemeApplication] when
   /// none is above this context.
   StratumThemeData themeData([ThemeMode? mode]) =>
       StratumThemeApplication.of(this, themeMode: mode);
 
-  /// The default widget size of [mode]'s theme for the current window size;
-  /// throws like [themeData], and like `WindowSizeScope.of` when the size
-  /// varies per window size and no scope is above.
+  /// The default widget size of the theme [themeData] reads for [mode], for
+  /// the current window size; throws like [themeData], and like
+  /// `WindowSizeScope.of` when the size varies per window size and no scope is
+  /// above.
   WidgetSize defaultWidgetSize([ThemeMode? mode]) =>
       StratumTheme.of(this, themeMode: mode).defaultWidgetSize;
 

@@ -73,7 +73,8 @@ abstract class Interaction with _$Interaction {
     StratumInkWellStyle? customStyle,
 
     /// The theme mode of the hover and press overlay, which `BoxLayout`
-    /// hands to `StratumInkWell.themeMode`; null follows the app's.
+    /// hands to `StratumInkWell.themeMode`; null takes the nearest given mode
+    /// above, else the app's.
     ThemeMode? themeMode,
   }) = _Interaction;
 }

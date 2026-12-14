@@ -80,9 +80,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.7.0, an empty illustrations.files, and '
+  test('the default theme declares v2.8.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.7.0';
+    const declared = 'stratum-theme/v2.8.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 

@@ -12,7 +12,7 @@ export 'inner_shadow.dart';
 export 'remote/remote.dart';
 export 'system/system.dart';
 export 'theme.dart';
-export 'theme_application.dart';
+export 'theme_application.dart' hide StratumComponentDefaultsLayer;
 export 'theme_asset_view.dart';
 export 'theme_controller.dart';
 export 'theme_data.dart';

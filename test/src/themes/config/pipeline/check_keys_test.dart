@@ -66,6 +66,9 @@ String _layerV26(String body) => '\$schema: stratum-theme/v2.6.0\n$body';
 /// A layer file with the `v2.7` `$schema` line.
 String _layerV27(String body) => '\$schema: stratum-theme/v2.7.0\n$body';
 
+/// A layer file with the `v2.8` `$schema` line.
+String _layerV28(String body) => '\$schema: stratum-theme/v2.8.0\n$body';
+
 /// One inner layer of a hover level.
 const _bevel =
     '    - {x: 0, y: -2, blur: 0, spread: 0, color: "#000000", inset: true}\n';
@@ -846,6 +849,68 @@ shadow:
       final component =
           checked.files.last.tree['component']! as Map<String, Object?>;
       expect(component['disabled-grayscale'], isTrue);
+    });
+  });
+
+  group('checkThemeKeys the v2.8 asset slot pair keys', () {
+    const pair = 'assets:\n  logo: { light: a.svg, dark: b.svg }';
+
+    test('a v2.7 file that sets a slot pair reports each pair key as '
+        'unknown', () {
+      final (checked, errors) = _check([_layerV27(pair)]);
+
+      expect(problems(errors), [
+        'layer1 assets.logo.light: unknown key "light" [unknown_key]',
+        'layer1 assets.logo.dark: unknown key "dark" [unknown_key]',
+      ]);
+      expect((checked.files.last.tree['assets']! as Map)['logo'], isNull);
+    });
+
+    test('a v2.8 slot pair takes light and dark', () {
+      final (checked, errors) = _check([_layerV28(pair)]);
+
+      expect(problems(errors), isEmpty);
+      expect((checked.files.last.tree['assets']! as Map)['logo'], {
+        'light': 'a.svg',
+        'dark': 'b.svg',
+      });
+    });
+
+    test('a v2.8 slot pair with a third key reports that key alone', () {
+      final (checked, errors) = _check([
+        _layerV28('assets:\n  logo: { light: a.svg, mid: c.svg, dark: b.svg }'),
+      ]);
+
+      expect(problems(errors), [
+        'layer1 assets.logo.mid: unknown key "mid" [unknown_key]',
+      ]);
+      expect((checked.files.last.tree['assets']! as Map)['logo'], {
+        'light': 'a.svg',
+        'dark': 'b.svg',
+      });
+    });
+
+    for (final (version, file, expected) in [
+      ('v2.0', layer, 'expected a path, got {}'),
+      ('v2.7', _layerV27, 'expected a path, got {}'),
+      ('v2.8', _layerV28, 'expected a path or a light and dark pair, got {}'),
+    ]) {
+      test('an empty map in a slot of a $version file reports invalid_asset '
+          'at the slot', () {
+        final (checked, errors) = _check([file('assets:\n  loading: {}')]);
+
+        expect(problems(errors), [
+          'layer1 assets.loading: $expected [invalid_asset]',
+        ]);
+        expect((checked.files.last.tree['assets']! as Map)['loading'], isNull);
+      });
+    }
+
+    test('a slot path loads in a v2.0 file', () {
+      expect(
+        problems(_check([layer('assets:\n  loading: a.png')]).$2),
+        isEmpty,
+      );
     });
   });
 }

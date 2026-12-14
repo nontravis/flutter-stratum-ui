@@ -104,7 +104,7 @@ class _StratumStatefulElement extends StatefulElement {
   new(StratumStatefulWidget super.widget);
 
   /// Keeps the disabled wrapper and everything below it alive when a change
-  /// of `windowSize` adds or removes the scope above.
+  /// of `windowSize` or `themeMode` adds or removes a scope above.
   final GlobalKey _subtreeKey = GlobalKey();
 
   @override
@@ -115,8 +115,9 @@ class _StratumStatefulElement extends StatefulElement {
       built is! ParentDataWidget,
       boxRootAssertionMessage(component.runtimeType, built),
     );
-    return windowSizeSubtree(
+    return givenSubtree(
       windowSize: component.windowSize,
+      themeMode: component.themeMode,
       child: component.wrapOutside(
         StratumDisabled(
           key: _subtreeKey,

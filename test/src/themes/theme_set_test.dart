@@ -205,6 +205,45 @@ void main() {
       expect(defaultThemeSet.light.assets.loading, isNull);
     });
 
+    test('a pair slot gives its light file to both light data and its dark '
+        'file to both dark data', () {
+      const lightFile = StratumThemeAsset(
+        kind: StratumAssetKind.svg,
+        path: 'x/logo-light.svg',
+      );
+      const darkFile = StratumThemeAsset(
+        kind: StratumAssetKind.image,
+        path: 'x/logo-dark.png',
+      );
+      final config = StratumThemeConfig.parse(
+        base: const StratumThemeSource(
+          id: 'stratum-default',
+          folder: 'packages/flutter_stratum_ui/assets/themes/default',
+          yaml: defaultThemeSource,
+        ),
+        layers: const [
+          StratumThemeSource(id: 'ocean', folder: 'themes/ocean', yaml: _ocean),
+        ],
+      );
+
+      final set = StratumThemeSet.fromConfig(
+        config.copyWith(
+          assets: {
+            ...config.assets,
+            'logo': const StratumThemeAssetSlot.pair(
+              light: lightFile,
+              dark: darkFile,
+            ),
+          },
+        ),
+      );
+
+      expect(set.light.assets.logo, lightFile);
+      expect(set.highContrastLight!.assets.logo, lightFile);
+      expect(set.dark!.assets.logo, darkFile);
+      expect(set.highContrastDark!.assets.logo, darkFile);
+    });
+
     test('the default light data has the medium widget size, no splash, '
         'and clamping physics', () {
       final set = defaultThemeSet;

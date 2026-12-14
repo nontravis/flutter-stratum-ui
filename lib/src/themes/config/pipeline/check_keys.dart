@@ -82,11 +82,13 @@ final class ThemeSchema {
 
   /// Whether [path] holds one value, which a layer replaces whole: a token
   /// of `space`, `radius`, or `layouts` (a window-size map included), the
-  /// `component.default-size` value, an `illustrations.files` entry (a path
-  /// or a light and dark pair), a palette shade, an app color, or any
-  /// other path where the package default holds no map.
+  /// `component.default-size` value, an `assets` slot or an
+  /// `illustrations.files` entry (a path or a light and dark pair), a palette
+  /// shade, an app color, or any other path where the package default holds
+  /// no map.
   bool isLeaf(List<String> path) => switch (path) {
     ['space' || 'radius' || 'layouts', _] => true,
+    ['assets', _] => true,
     ['illustrations', 'files', _] => true,
     ['component', 'default-size'] => true,
     ['palette', 'app', _, _] => true,
@@ -237,6 +239,10 @@ final class _LayerCheck {
   /// The first `$schema` minor that takes `inset` on a shadow layer.
   static const _insetSinceMinor = 6;
 
+  /// The first `$schema` minor that takes a `{ light, dark }` pair at an
+  /// `assets.<slot>`, which the key walk does not reach.
+  static const _slotPairSinceMinor = 8;
+
   /// The first `$schema` minor that no longer takes the per-hue `on-color`
   /// group of `color.<set>.text` and `color.<set>.icon`.
   static const _retiredInMinor = 3;
@@ -274,6 +280,9 @@ final class _LayerCheck {
 
   bool _isShadowLevel(List<String> path) =>
       path.length == 2 && path[0] == 'shadow';
+
+  bool _isAssetSlot(List<String> path) =>
+      path.length == 2 && path[0] == 'assets';
 
   /// [plain], the layers of the shadow level at [path], without the `inset`
   /// key of each layer; the key is `unknown_key` there, so stage 5 reads a
@@ -315,7 +324,8 @@ final class _LayerCheck {
       path[0] == 'component' &&
       _componentRetired.contains(path[1]);
 
-  /// The keys of an `illustrations.files.<name>` pair.
+  /// The keys of an `illustrations.files.<name>` pair or an `assets.<slot>`
+  /// pair.
   static const _pairKeys = {'light', 'dark'};
 
   final ThemeSchema _schema;
@@ -371,6 +381,9 @@ final class _LayerCheck {
         origins: _origins,
         key: positionOf(key),
       );
+      if (_isAssetSlot(path) && node is YamlMap) {
+        return _checkSlotPair(node, value! as Map<String, Object?>, dotted);
+      }
       return _isShadowLevel(path) && minor < _insetSinceMinor
           ? _withoutInset(node, dotted, value)
           : value;
@@ -436,5 +449,46 @@ final class _LayerCheck {
         _origins.remove(path);
       }
     }
+  }
+
+  /// [plain], the pair at the `assets.<slot>` [path], without each key other
+  /// than `light` and `dark`, which is `unknown_key`; before
+  /// [_slotPairSinceMinor] every key is, and the slot reads as empty. An
+  /// empty map is `invalid_asset` at [path], so it never empties a lower
+  /// layer's slot unreported.
+  Object? _checkSlotPair(
+    YamlMap node,
+    Map<String, Object?> plain,
+    String path,
+  ) {
+    final takesPair = minor >= _slotPairSinceMinor;
+    if (node.isEmpty) {
+      final expected = takesPair ? 'a path or a light and dark pair' : 'a path';
+      _errors.add(
+        StratumThemeErrorCode.invalidAsset,
+        path,
+        'expected $expected, got ${ThemeReader.show(plain)}',
+        source: _source,
+        at: positionOf(node),
+      );
+      return null;
+    }
+    for (final keyNode in node.nodes.keys.cast<YamlNode>()) {
+      final key = '${keyNode.value}';
+      if (takesPair && _pairKeys.contains(key)) continue;
+      final keyPath = '$path.$key';
+      _errors.add(
+        StratumThemeErrorCode.unknownKey,
+        keyPath,
+        'unknown key ${ThemeReader.show(key)}',
+        source: _source,
+        at: positionOf(keyNode),
+      );
+      plain.remove(key);
+      _origins.removeWhere(
+        (origin, _) => origin == keyPath || origin.startsWith('$keyPath.'),
+      );
+    }
+    return takesPair ? plain : null;
   }
 }

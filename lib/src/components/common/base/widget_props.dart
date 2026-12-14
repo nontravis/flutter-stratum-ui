@@ -38,7 +38,9 @@ mixin StratumWidgetProps {
   /// Feedback colors go to [feedbackState] instead.
   ColorEnum? get color;
 
-  /// Null uses the app's theme mode.
+  /// Null takes the nearest given mode above, else the app's.
+  ///
+  /// A set mode wins over both and reaches the component's whole subtree.
   ThemeMode? get themeMode;
 
   /// Null resolves from the nearest `WindowSizeScope`.
@@ -70,6 +72,9 @@ mixin StratumWidgetProps {
   /// Shows the loading state, such as an indeterminate spinner.
   bool get loading;
 
+  /// Returns the theme data for [themeMode], else for the nearest given mode
+  /// above [context], else for the app's mode.
+  ///
   /// Throws a [FlutterError] when no [StratumThemeApplication] is above
   /// [context].
   StratumThemeData resolveTheme(BuildContext context) =>

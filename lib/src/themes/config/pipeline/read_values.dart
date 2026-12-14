@@ -173,19 +173,61 @@ final class _Read {
         : folder;
   }
 
-  Map<String, StratumThemeAsset> _assets(Object? value) {
+  Map<String, StratumThemeAssetSlot> _assets(Object? value) {
     final slots = _reader.map(value, 'assets', required: false);
     return frozenMap({
-      for (final MapEntry(key: slot, value: relative)
+      for (final MapEntry(key: slot, value: named)
           in (slots ?? const <String, Object?>{}).entries)
-        slot: ?_asset('assets.$slot', relative),
+        slot: ?_assetSlot('assets.$slot', named),
     });
   }
 
-  StratumThemeAsset? _asset(String path, Object? value) {
-    if (value == null || value == '') return null;
-    final relative = _reader.string(value, path);
-    if (relative == null || !_isInsideFolder(path, relative)) return null;
+  /// The slot at [path]: null for a null or empty value, a single file for a
+  /// path, a pair for a `light` and `dark` map; reports `invalid_asset` at
+  /// [path] for any other value.
+  StratumThemeAssetSlot? _assetSlot(String path, Object? value) {
+    switch (value) {
+      case null || '':
+        return null;
+      case final String relative:
+        final asset = _assetFile(path, relative);
+        return asset == null ? null : StratumThemeAssetSlot.single(asset);
+      case final Map<String, Object?> pair:
+        final light = _assetHalf(path, pair, 'light');
+        final dark = _assetHalf(path, pair, 'dark');
+        return light == null || dark == null
+            ? null
+            : StratumThemeAssetSlot.pair(light: light, dark: dark);
+      default:
+        return _wrongAssetValue(path, value, 'a path or a light and dark pair');
+    }
+  }
+
+  /// The [half] (`light` or `dark`) of the pair at [path] as an asset;
+  /// reports `required` at the half when [pair] lacks it.
+  StratumThemeAsset? _assetHalf(
+    String path,
+    Map<String, Object?> pair,
+    String half,
+  ) {
+    final halfPath = '$path.$half';
+    switch (pair[half]) {
+      case null:
+        _reader.report(StratumThemeErrorCode.required, halfPath, 'required');
+        return null;
+      case final String relative:
+        return _assetFile(halfPath, relative);
+      case final other:
+        return _wrongAssetValue(halfPath, other, 'a path');
+    }
+  }
+
+  /// The asset [relative] at [path], of the kind its extension names, with
+  /// the folder of the file that set it in front of its path; null, after
+  /// reporting `invalid_asset`, when it breaks the path rule or its extension
+  /// names no kind.
+  StratumThemeAsset? _assetFile(String path, String relative) {
+    if (!_isInsideFolder(path, relative)) return null;
     final file = relative.split('/').last;
     final dot = file.lastIndexOf('.');
     final kind = dot < 0
@@ -248,17 +290,13 @@ final class _Read {
             ? null
             : StratumIllustrationFile.pair(light: light, dark: dark);
       default:
-        return _notAnIllustration(
-          path,
-          value,
-          'a path or a light and dark pair',
-        );
+        return _wrongAssetValue(path, value, 'a path or a light and dark pair');
     }
   }
 
   /// Reports `invalid_asset` at [path] for a [value] that is not [expected];
   /// always null.
-  T? _notAnIllustration<T extends Object>(
+  T? _wrongAssetValue<T extends Object>(
     String path,
     Object? value,
     String expected,
@@ -286,7 +324,7 @@ final class _Read {
       case final String relative:
         return _illustrationPath(halfPath, relative);
       case final other:
-        return _notAnIllustration(halfPath, other, 'a path');
+        return _wrongAssetValue(halfPath, other, 'a path');
     }
   }
 

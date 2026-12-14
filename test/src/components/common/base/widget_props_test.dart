@@ -57,6 +57,16 @@ class _StatelessProbe extends StratumStatelessWidget {
   Widget build(BuildContext context) => const SizedBox();
 }
 
+/// A component that gives [child] the theme mode [themeMode].
+class _ModeHolder extends StratumStatelessWidget {
+  const new({super.themeMode, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 class _StatefulProbe extends StratumStatefulWidget {
   const new({super.size, super.customWidth, super.customHeight, super.color});
 
@@ -819,6 +829,34 @@ void main() {
       );
 
       expect(theme, same(_dark));
+    });
+
+    testWidgets('a null themeMode takes the mode a component above gives', (
+      tester,
+    ) async {
+      final theme = await _readInBuild(
+        tester,
+        const _StatelessProbe().resolveTheme,
+        wrap: (child) =>
+            _themed(_ModeHolder(themeMode: ThemeMode.dark, child: child)),
+      );
+
+      expect(theme, same(_dark));
+    });
+
+    testWidgets('a light mode given above beats a dark app theme mode', (
+      tester,
+    ) async {
+      final theme = await _readInBuild(
+        tester,
+        const _StatelessProbe().resolveTheme,
+        wrap: (child) => _themed(
+          _ModeHolder(themeMode: ThemeMode.light, child: child),
+          themeMode: ThemeMode.dark,
+        ),
+      );
+
+      expect(theme, same(_light));
     });
 
     testWidgets('ThemeMode.system follows a dark platform brightness', (

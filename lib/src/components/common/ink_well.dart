@@ -332,7 +332,8 @@ class StratumInkWell extends StatefulWidget {
   /// it takes effect.
   final StratumInkWellStyle? customStyle;
 
-  /// The theme mode of the hover and press overlay; null follows the app's.
+  /// The theme mode of the hover and press overlay; null takes the nearest
+  /// given mode above, else the app's.
   final ThemeMode? themeMode;
 
   @override

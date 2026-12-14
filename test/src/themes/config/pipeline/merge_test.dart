@@ -42,6 +42,10 @@ final String _illustrationBase = baseYaml.replaceFirst(
 /// A layer file with the `v2.2` `$schema` line.
 String _layerV22(String body) => '\$schema: stratum-theme/v2.2.0\n$body';
 
+/// A layer file with the `v2.8` `$schema` line, the first that takes a pair in
+/// an asset slot.
+String _layerV28(String body) => '\$schema: stratum-theme/v2.8.0\n$body';
+
 /// Runs stages 1 to 3 on the illustration base and [layers].
 MergedTheme _mergeIllustrations(List<String> layers) {
   final all = sources(layers, base: _illustrationBase);
@@ -337,6 +341,71 @@ color:
         'accent': '#2563EB',
         'fill': '#F5F6F7',
       });
+    });
+  });
+
+  group('mergeThemes asset slots', () {
+    const lowerPair = 'assets:\n  loading: { light: a.svg, dark: b.svg }';
+
+    test("an app layer's slot pair replaces a lower layer's pair whole, "
+        'never key by key', () {
+      final (merged, errors) = _merge([
+        _layerV28(lowerPair),
+        _layerV28('assets:\n  loading: { light: c.svg }'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(_at(merged.tree, 'assets.loading'), {'light': 'c.svg'});
+      expect(merged.origins['assets.loading']?.source, 2);
+      expect(merged.origins['assets.loading.light']?.source, 2);
+      expect(merged.origins['assets.loading.dark'], isNull);
+    });
+
+    test('a slot stays one value when the package default holds a pair '
+        'there', () {
+      final base = baseYaml
+          .replaceFirst('v2.1.0', 'v2.8.0')
+          .replaceFirst(
+            '  loading:\n',
+            '  loading: { light: a.svg, dark: b.svg }\n',
+          );
+      MergedTheme mergeOverBase(String slot) {
+        final all = sources([
+          _layerV28('assets:\n  loading: $slot'),
+        ], base: base);
+        final errors = errorsFor(all);
+        final merged = mergeThemes(
+          checkThemeKeys(loadThemes(all, errors), errors),
+          errors,
+        );
+        expect(problems(errors), isEmpty);
+        return merged;
+      }
+
+      expect(_at(mergeOverBase('e.svg').tree, 'assets.loading'), 'e.svg');
+      expect(_at(mergeOverBase('{ light: c.svg }').tree, 'assets.loading'), {
+        'light': 'c.svg',
+      });
+    });
+
+    test("an app layer's slot path replaces a lower layer's pair", () {
+      final (merged, errors) = _merge([
+        _layerV28(lowerPair),
+        _layerV28('assets:\n  loading: e.svg'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(_at(merged.tree, 'assets.loading'), 'e.svg');
+    });
+
+    test('an empty slot over a lower pair leaves the slot empty', () {
+      final (merged, errors) = _merge([
+        _layerV28(lowerPair),
+        _layerV28('assets:\n  loading: ""'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(_at(merged.tree, 'assets.loading'), '');
     });
   });
 }
