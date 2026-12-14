@@ -4,7 +4,7 @@
 
 /// The package default theme yaml, for tests that run on the web,
 /// where neither dart:io nor an asset bundle exists.
-const defaultThemeYaml = r"""$schema: stratum-theme/v2.8.0
+const defaultThemeYaml = r"""$schema: stratum-theme/v2.9.0
 name: stratum-default
 
 assets:
@@ -1073,20 +1073,32 @@ color:
       90: "{transparent.black.90}"
       90-inverse: "{transparent.white.90}"
     app: {}
-  highContrastLight:              # overlay on light: the focus ring at 3:1, secondary and tertiary text above 4.5:1
+  highContrastLight:              # overlay on light: the focus ring at 3:1, secondary and tertiary text above 4.5:1, secondary and tertiary icons above 3:1
     border:
       subtle:
         blue: "{palette.blue.600}"
+    icon:
+      default:
+        secondary: "{transparent.black.70}"
+        tertiary: "{transparent.black.60}"
+        tertiary-hover: "{transparent.black.70}"
+        tertiary-pressed: "{transparent.black.80}"
     text:
       default:
         secondary: "{transparent.black.70}"
         secondary-inverse: "{transparent.white.70}"
         tertiary: "{transparent.black.60}"
         tertiary-inverse: "{transparent.white.60}"
-  highContrastDark:               # overlay on dark: the focus ring at 3:1, secondary and tertiary text above 4.5:1
+  highContrastDark:               # overlay on dark: the focus ring at 3:1, secondary and tertiary text above 4.5:1, secondary and tertiary icons above 3:1
     border:
       subtle:
         blue: "{palette.blue.400}"
+    icon:
+      default:
+        secondary: "{transparent.white.70}"
+        tertiary: "{transparent.white.60}"
+        tertiary-hover: "{transparent.white.70}"
+        tertiary-pressed: "{transparent.white.80}"
     text:
       default:
         secondary: "{transparent.white.70}"
@@ -1196,8 +1208,16 @@ animation:
   swap: crossFade            # the Swap widget's transition when an instance names none
 
 opacity:
-  disabled: 0.5              # a disabled component's opacity, from 0 to 1
-  scrim: 0.5                 # a modal layout's background scrim, from 0 to 1
+  light:
+    disabled: 0.5            # a disabled component's opacity, from 0 to 1
+    scrim: 0.5               # a modal layout's background scrim, from 0 to 1
+  dark:
+    disabled: 0.5
+    scrim: 0.5
+  highContrastLight:         # partial overlays on light and dark, as in color
+    scrim: 0.7               # the darker scrim that lifts the loading label to 4.5:1
+  highContrastDark:
+    scrim: 0.7
 
 border:                      # border widths in logical pixels, the Figma Border collection
   sm: 0.5

@@ -305,25 +305,24 @@ ImageFilter? _washFilter(WidgetTester tester) {
 const _loadingLabel = 'Saving your changes';
 
 /// The theme and look pairs whose label measures under 4.5:1 on the page's
-/// own fill under the wash, as the Figma tokens give them (both light themes
-/// 3.40 without `loadingInverse`, the light theme 3.98 with it). The contrast
-/// test fails when a pair joins or leaves this set, so a token change shows.
+/// own fill under the wash, as the Figma tokens give them (the light theme
+/// 3.40 without `loadingInverse`, 3.98 with it). Both high-contrast themes
+/// pass, since their scrim is darker. The contrast test fails when a pair
+/// joins or leaves this set, so a token change shows.
 const _labelBelowContrast = <String>{
   'light inverse=false',
   'light inverse=true',
-  'highContrastLight inverse=false',
 };
 
 /// The pairs whose default spinner ring (the inverse primary icon color, the
 /// tertiary one with `loadingInverse`) measures under 3:1 on the page's own
-/// fill under the wash: the `loadingInverse` pairs only, from 1.83 to 2.25; the
-/// other pairs measure 3.40 (light) and 5.03 (dark). The contrast test fails
-/// when a pair joins or leaves this set.
+/// fill under the wash: the light and dark `loadingInverse` pairs only, from
+/// 1.83 to 2.25; the other pairs measure 3.40 (light) and 5.03 (dark), and
+/// both high-contrast themes pass. The contrast test fails when a pair joins or
+/// leaves this set.
 const _spinnerBelowContrast = <String>{
   'light inverse=true',
   'dark inverse=true',
-  'highContrastLight inverse=true',
-  'highContrastDark inverse=true',
 };
 
 /// The contrast ratio of [text] over the opaque [under].

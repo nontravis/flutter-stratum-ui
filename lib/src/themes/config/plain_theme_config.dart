@@ -54,8 +54,8 @@ final class PlainThemeConfig {
   final PlainTypography typography;
   final StratumAnimationConfig animation;
 
-  /// The `opacity` group, key to a number from 0 to 1.
-  final Map<String, double> opacity;
+  /// The four `opacity` sets by set name, each key to a number from 0 to 1.
+  final Map<String, Map<String, double>> opacity;
 
   /// The `border` group, key to a width of 0 or more.
   final Map<String, double> border;

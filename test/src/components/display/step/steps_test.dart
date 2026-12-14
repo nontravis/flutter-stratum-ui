@@ -348,7 +348,7 @@ const _markMinimum = 3.0;
 /// - `subtitle text`: `text.defaults.secondary` on the page.
 /// - `incomplete ring` and `incomplete dot fill`: `border.defaults.normal`.
 /// - `incomplete bare icon`: `icon.defaults.tertiary` at the medium and small
-///   sizes.
+///   sizes, in the light and dark themes; both high-contrast themes raise it.
 /// - `completed disc ink`: `icon.defaults.primaryOnColor` on
 ///   `icon.color.brand`.
 ///
@@ -372,13 +372,11 @@ const _acceptedGaps = <String, Set<String>>{
     'warning disc ink',
     'incomplete ring',
     'incomplete dot fill',
-    'incomplete bare icon',
   },
   'high contrast dark': {
     'warning disc ink',
     'incomplete ring',
     'incomplete dot fill',
-    'incomplete bare icon',
     'completed disc ink',
   },
 };

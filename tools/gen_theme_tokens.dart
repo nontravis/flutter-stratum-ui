@@ -133,7 +133,10 @@ String generateThemeTokens(String yaml) {
   }
   _components(out, _map(root['component'], 'component'));
   _assets(out, _map(root['assets'], 'assets').keys);
-  _opacityClass(out, _map(root['opacity'], 'opacity').keys);
+  _opacityClass(
+    out,
+    _map(_map(root['opacity'], 'opacity')['light'], 'opacity.light').keys,
+  );
   _tokenClass(
     out,
     group: 'border',
@@ -601,7 +604,8 @@ void _assets(StringBuffer out, Iterable<String> slots) {
   out.writeln('}');
 }
 
-/// The `opacity` group as `StratumOpacityTokens`, one `double` per key.
+/// The `opacity` group as `StratumOpacityTokens`, one `double` per key of its
+/// `light` set, which every other set mirrors.
 void _opacityClass(StringBuffer out, Iterable<String> keys) {
   final names = _names(keys, 'opacity');
   out

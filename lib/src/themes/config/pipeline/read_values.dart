@@ -110,7 +110,7 @@ final class _Read {
       ),
       typography: _typography(tree['typography']),
       animation: _animation(tree['animation']),
-      opacity: frozenMap(_opacity(tree['opacity'])),
+      opacity: _opacity(tree['opacity']),
       border: frozenMap(_effectNumbers(tree['border'], 'border')),
       shadow: frozenMap(_shadow(tree['shadow'])),
       blur: frozenMap(_effectNumbers(tree['blur'], 'blur')),
@@ -956,31 +956,83 @@ final class _Read {
     return transitions;
   }
 
-  /// The `opacity` group:
-  /// each key the merged tree holds, the package default's
-  /// `disabled` and `scrim`, as a number from 0 to 1, the range Flutter's
-  /// `Opacity` asserts.
-  Map<String, double> _opacity(Object? value) {
-    final opacity = <String, double>{};
+  /// The `opacity` group: each of the four sets, which stage 3 made full.
+  Map<String, Map<String, double>> _opacity(Object? value) {
     final node = _reader.map(value, 'opacity');
-    for (final MapEntry(:key, value: entry)
-        in (node ?? const <String, Object?>{}).entries) {
-      final path = 'opacity.$key';
+    if (node == null) return const {};
+    return frozenMap({
+      for (final name in ThemeSchema.colorSets.keys)
+        name: _opacitySet(node[name], name),
+    });
+  }
+
+  /// The sources whose `opacity` keys are flat, so the author wrote no set
+  /// path.
+  late final Set<int> _flatOpacitySources = {
+    for (final (index, source) in _sources.indexed)
+      if (writesFlatOpacity(source.yaml)) index,
+  };
+
+  /// Reports an `opacity` error of the leaf at [path] through [reader]. A
+  /// leaf from a file older than the sets reports at the flat key the author
+  /// wrote, `opacity.<key>`, and at the position of that key's value.
+  void _reportOpacity(
+    ThemeReader reader,
+    StratumThemeErrorCode code,
+    String path,
+    String key,
+    String message,
+  ) {
+    final origin = _theme.origins[path];
+    if (origin == null || !_flatOpacitySources.contains(origin.source)) {
+      reader.report(code, path, message);
+      return;
+    }
+    if (identical(reader, _reader)) {
+      _reader.errors.add(
+        code,
+        'opacity.$key',
+        message,
+        source: origin.source,
+        at: origin.value,
+      );
+    }
+  }
+
+  /// The `opacity` set [name]: each key the merged set holds, the package
+  /// default's `disabled` and `scrim`, as a number from 0 to 1, the range
+  /// Flutter's `Opacity` asserts.
+  Map<String, double> _opacitySet(Object? value, String name) {
+    final opacity = <String, double>{};
+    final node = value is Map<String, Object?>
+        ? value
+        : const <String, Object?>{};
+    for (final MapEntry(:key, value: entry) in node.entries) {
+      final path = 'opacity.$name.$key';
+      final reader = _readerFor(path, entry);
       if (entry is num && entry >= 0 && entry <= 1) {
         opacity[key] = entry.toDouble();
         continue;
       }
       if (entry == null) {
-        _reader.report(StratumThemeErrorCode.required, path, 'required');
+        _reportOpacity(
+          reader,
+          StratumThemeErrorCode.required,
+          path,
+          key,
+          'required',
+        );
         continue;
       }
-      _reader.report(
+      _reportOpacity(
+        reader,
         StratumThemeErrorCode.expectedOpacity,
         path,
+        key,
         'expected a number from 0 to 1, got ${ThemeReader.show(entry)}',
       );
     }
-    return opacity;
+    return frozenMap(opacity);
   }
 
   static const _layerKeys = {'x', 'y', 'blur', 'spread', 'color'};

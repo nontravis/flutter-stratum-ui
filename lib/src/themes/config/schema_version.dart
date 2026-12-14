@@ -10,12 +10,14 @@ part 'generated/schema_version.freezed.dart';
 class StratumSchemaVersion with _$StratumSchemaVersion {
   const new(this.major, this.minor, this.patch);
 
-  /// The newest version this package reads: `stratum-theme/v2.8.0`, the
-  /// version that adds the `{ light, dark }` pair of an `assets.<slot>` to
-  /// `v2.7`, which adds the chat curves `animation.curve.chat`,
-  /// `emphasizedOut`, `overshoot`, and `change` and the swipe springs of
-  /// `animation.spring` to `v2.6`, which adds the optional `inset` key of a
-  /// `shadow` layer, the
+  /// The newest version this package reads: `stratum-theme/v2.9.0`, the
+  /// version that moves the `opacity` group into `light`, `dark`,
+  /// `highContrastLight`, and `highContrastDark` sets, as in `color`, from
+  /// the flat `disabled` and `scrim` of `v2.8`, which adds the
+  /// `{ light, dark }` pair of an `assets.<slot>` to `v2.7`, which adds the
+  /// chat curves `animation.curve.chat`, `emphasizedOut`, `overshoot`, and
+  /// `change` and the swipe springs of `animation.spring` to `v2.6`, which
+  /// adds the optional `inset` key of a `shadow` layer, the
   /// `shadow.hover`, `shadow.hover-light`, and `shadow.hover-destructive`
   /// levels, and `component.disabled-grayscale` to `v2.5`, which keeps only
   /// `component.default-size` and the four timing values in the `component`
@@ -26,7 +28,7 @@ class StratumSchemaVersion with _$StratumSchemaVersion {
   /// `illustrations` group to `v2.1`, which adds `animation.presence` and
   /// `animation.swap` to `v2.0`, which spells the fifth window size
   /// `big-desktop`; every `v1` file is unsupported.
-  static const current = StratumSchemaVersion(2, 8, 0);
+  static const current = StratumSchemaVersion(2, 9, 0);
 
   static final _pattern = RegExp(r'^stratum-theme/v(\d+)\.(\d+)\.(\d+)$');
 

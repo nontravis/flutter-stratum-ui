@@ -219,13 +219,21 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `pubspec.yaml` names.
 - **Supported zip tools** — make a theme zip with `pack` or with 7-Zip, the two zip tools measured against the install;
   a zip Windows Explorer makes is not measured, so run `check` on it before you upload it.
-- **Disabled opacity and scrim** — `opacity.disabled` in `theme.yaml`, a number from 0 to 1, is the opacity every
-  disabled component paints at, and `opacity.scrim` is a modal layout's background scrim opacity; the package
-  default sets 0.5 for both, and an app theme may leave the group out. Read them as
+- **Disabled opacity and scrim** — from `$schema: stratum-theme/v2.9.0`, `opacity` in `theme.yaml` holds the sets of
+  `color`: `light` and `dark`, each with `disabled` and `scrim`, and the optional partial overlays `highContrastLight`
+  and `highContrastDark`, laid over `light` and `dark`, so a key an overlay leaves out keeps its base set's value.
+  `disabled`, a number from 0 to 1, is the opacity every disabled component paints at, and `scrim` is a modal layout's
+  background scrim opacity. The package default sets 0.5 for both in `light` and `dark` and `scrim: 0.7` in both
+  overlays, so a modal layout, a page drawer, and the page loading layer paint a darker scrim in high contrast. The bundled
+  high-contrast sets set `scrim` to 0.7 over the app's light and dark sets, so an app that sets `scrim` above 0.7 also
+  sets `highContrastLight.scrim` and `highContrastDark.scrim`, as for a colour the high-contrast overlays set; an app
+  theme may leave the group out. Each theme data reads the set of its own mode: read them as
   `StratumThemeApplication.of(context).opacity.disabled` and `.opacity.scrim`. A value outside 0 to 1 throws
-  `StratumThemeFormatException` with `expected_opacity` at its path, and a third key under `opacity` is
-  `unknown_key`. The package default reads `$schema: stratum-theme/v2.8.0`; this package reads `v2.0` to `v2.8`
-  themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
+  `StratumThemeFormatException` with `expected_opacity` at its path, a key other than `disabled` and `scrim` in a set
+  is `unknown_key`, and so is a flat `opacity.disabled` or `opacity.scrim` in a file at `v2.9` or later. A file below
+  `v2.9` keeps the flat `disabled` and `scrim`, which read as the value of both the `light` and the `dark` set, and a
+  set map in such a file is `unknown_key`. The package default reads `$schema: stratum-theme/v2.9.0`; this package
+  reads `v2.0` to `v2.9` themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
 - **Asset slots** — `assets:` in `theme.yaml` names up to three slots, `splash-screen`, `loading`, and `logo`; a slot
   left empty has no asset, and the app decides. A slot holds a relative path under the theme's folder or, from
   `$schema: stratum-theme/v2.8.0`, a `{ light, dark }` pair with both halves, each half its own path and its own kind;

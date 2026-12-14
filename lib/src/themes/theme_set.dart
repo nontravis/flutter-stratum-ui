@@ -45,12 +45,12 @@ abstract class StratumThemeSet with _$StratumThemeSet {
   /// One data per color set of [config]; every other group is shared by
   /// the four, but `assets`, whose slot each data reads the file of its own
   /// light or dark mode from, `shadow` and `illustrations.roles`, whose colors
-  /// each data takes from its own set, and `system` and `focus`, whose set of
-  /// the same name each data takes, and fields no yaml group fills take the
-  /// package defaults. Throws an [ArgumentError] that names the first token
-  /// path the generated classes read and [config] lacks, a shadow layer's
-  /// color path or an illustration role's path its set lacks, or a `system` or
-  /// `focus` set [config] lacks.
+  /// each data takes from its own set, and `system`, `focus`, and `opacity`,
+  /// whose set of the same name each data takes, and fields no yaml group
+  /// fills take the package defaults. Throws an [ArgumentError] that names the
+  /// first token path the generated classes read and [config] lacks, a shadow
+  /// layer's color path or an illustration role's path its set lacks, or a
+  /// `system`, `focus`, or `opacity` set [config] lacks.
   factory fromConfig(StratumThemeConfig config) {
     final colors = config.color;
     final lightColor = StratumColorTokens.fromMap(colors.light);
@@ -71,12 +71,19 @@ abstract class StratumThemeSet with _$StratumThemeSet {
     final lightAssets = assetsOf(dark: false);
     final darkAssets = assetsOf(dark: true);
     final animation = StratumAnimation.fromConfig(config.animation);
-    final opacity = StratumOpacityTokens.fromMap(config.opacity);
     final border = StratumBorderTokens.fromMap(config.border);
     final blur = StratumBlurTokens.fromMap({
       for (final MapEntry(:key, :value) in config.blur.entries)
         key: convertBlur(value),
     });
+    StratumOpacityTokens opacity(String set) => StratumOpacityTokens.fromMap(
+      config.opacity[set] ??
+          (throw ArgumentError.value(
+            'opacity.$set',
+            'path',
+            'no opacity set at this path in the theme config',
+          )),
+    );
     SystemStyle system(String set) =>
         config.system[set] ??
         (throw ArgumentError.value(
@@ -94,6 +101,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
     StratumThemeData data(
       StratumColorTokens color,
       Map<String, Color> setColors,
+      StratumOpacityTokens opacityTokens,
       SystemStyle systemStyle,
       StratumFocusTokens focusTokens, {
       required bool dark,
@@ -114,7 +122,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       extensions: config.extensions,
       typography: config.typography,
       animation: animation,
-      opacity: opacity,
+      opacity: opacityTokens,
       border: border,
       shadow: StratumShadowTokens.fromMap({
         for (final MapEntry(key: level, value: layers) in config.shadow.entries)
@@ -135,6 +143,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       light: data(
         lightColor,
         colors.light,
+        opacity('light'),
         system('light'),
         focus('light'),
         dark: false,
@@ -142,6 +151,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       dark: data(
         darkColor,
         colors.dark,
+        opacity('dark'),
         system('dark'),
         focus('dark'),
         dark: true,
@@ -149,6 +159,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       highContrastLight: data(
         contrastLightColor,
         colors.highContrastLight,
+        opacity('highContrastLight'),
         system('highContrastLight'),
         focus('highContrastLight'),
         dark: false,
@@ -156,6 +167,7 @@ abstract class StratumThemeSet with _$StratumThemeSet {
       highContrastDark: data(
         contrastDarkColor,
         colors.highContrastDark,
+        opacity('highContrastDark'),
         system('highContrastDark'),
         focus('highContrastDark'),
         dark: true,

@@ -25,7 +25,11 @@ $space
 radius: { md: 10 }
 layouts: { max-width-read: 720 }
 assets: { loading: }
-opacity: { disabled: 0.5 }
+opacity:
+  light: { disabled: 0.5 }
+  dark: { disabled: 0.5 }
+  highContrastLight: {}
+  highContrastDark: {}
 border: { md: 1 }
 shadow: { 1: [], text: [] }
 blur: { 1: 4 }
@@ -69,7 +73,11 @@ space: { md: 4 }
 radius: { md: 10 }
 layouts: { max-width-read: 720 }
 assets: { loading: }
-opacity: { disabled: 0.5 }
+opacity:
+  light: { disabled: 0.5 }
+  dark: { disabled: 0.5 }
+  highContrastLight: {}
+  highContrastDark: {}
 border: { md: 1 }
 shadow: { 1: [] }
 blur: { 1: 4 }
@@ -480,6 +488,16 @@ void main() {
     expect(generated, contains('final class StratumOpacityTokens {'));
     expect(generated, contains("disabled = _opacity(opacity, 'disabled');"));
     expect(generated, contains('  final double disabled;'));
+  });
+
+  test('the opacity class takes its keys from the light set, and the set '
+      'names are no tokens', () {
+    final generated = generateThemeTokens(_yaml('  md: 1'));
+
+    expect(generated, contains("disabled = _opacity(opacity, 'disabled');"));
+    for (final set in ['light', 'dark', 'highContrastLight']) {
+      expect(generated, isNot(contains("_opacity(opacity, '$set')")));
+    }
   });
 
   test('the border, shadow, and blur classes take their keys '

@@ -46,6 +46,10 @@ String _layerV22(String body) => '\$schema: stratum-theme/v2.2.0\n$body';
 /// an asset slot.
 String _layerV28(String body) => '\$schema: stratum-theme/v2.8.0\n$body';
 
+/// A layer file with the `v2.9` `$schema` line, the first that takes the
+/// `light`, `dark`, and high-contrast sets of the `opacity` group.
+String _layerV29(String body) => '\$schema: stratum-theme/v2.9.0\n$body';
+
 /// Runs stages 1 to 3 on the illustration base and [layers].
 MergedTheme _mergeIllustrations(List<String> layers) {
   final all = sources(layers, base: _illustrationBase);
@@ -227,6 +231,100 @@ color:
       );
     });
   });
+  group('mergeThemes opacity sets', () {
+    test('lay each high-contrast overlay over its base set, so a key it '
+        'leaves out takes the merged base value', () {
+      final (merged, errors) = _merge([
+        _layerV29(
+          'opacity:\n'
+          '  light: { disabled: 0.3 }\n'
+          '  dark: { disabled: 0.4, scrim: 0.6 }\n'
+          '  highContrastLight: { scrim: 0.7 }',
+        ),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(_at(merged.tree, 'opacity.highContrastLight'), {
+        'disabled': 0.3,
+        'scrim': 0.7,
+      });
+      expect(_at(merged.tree, 'opacity.highContrastDark'), {
+        'disabled': 0.4,
+        'scrim': 0.6,
+      });
+    });
+
+    test('keep the overlay value an app wrote and inherit the one it did '
+        'not', () {
+      final (merged, _) = _merge([
+        _layerV29('opacity:\n  highContrastLight:\n    disabled: 0.8'),
+      ]);
+
+      expect(_at(merged.tree, 'opacity.highContrastLight'), {
+        'disabled': 0.8,
+        'scrim': 0.5,
+      });
+      expect(
+        merged.inherited,
+        isNot(contains('opacity.highContrastLight.disabled')),
+      );
+      expect(merged.inherited, contains('opacity.highContrastLight.scrim'));
+      expect(merged.origins['opacity.highContrastLight.disabled']?.source, 1);
+      expect(
+        merged.origins['opacity.highContrastLight.scrim'],
+        merged.origins['opacity.light.scrim'],
+      );
+    });
+
+    test('a file below v2.9 writes flat keys that set both the light and '
+        'the dark set, and the high-contrast sets inherit what they omit', () {
+      final (merged, errors) = _merge([
+        layer('opacity:\n  disabled: 0.3\n  scrim: 0.4'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      for (final set in ['light', 'dark']) {
+        expect(_at(merged.tree, 'opacity.$set'), {
+          'disabled': 0.3,
+          'scrim': 0.4,
+        });
+      }
+      expect(_at(merged.tree, 'opacity.highContrastDark'), {
+        'disabled': 0.3,
+        'scrim': 0.4,
+      });
+      expect(merged.origins['opacity.dark.scrim']?.source, 1);
+      expect(merged.inherited, contains('opacity.dark.scrim'));
+      expect(merged.inherited, isNot(contains('opacity.light.scrim')));
+    });
+
+    test('a later file that sets only the light set leaves the dark copy of '
+        'the older flat key to report for itself', () {
+      final (merged, _) = _merge([
+        layer('opacity:\n  scrim: 0.4'),
+        _layerV29('opacity:\n  light: { scrim: 0.9 }'),
+      ]);
+
+      expect(_at(merged.tree, 'opacity.light.scrim'), 0.9);
+      expect(_at(merged.tree, 'opacity.dark.scrim'), 0.4);
+      expect(merged.inherited, isNot(contains('opacity.dark.scrim')));
+      expect(merged.origins['opacity.dark.scrim']?.source, 1);
+    });
+
+    test('a later v2.9 file that sets the dark set takes the dark value back '
+        'from an older file', () {
+      final (merged, _) = _merge([
+        layer('opacity:\n  scrim: 0.4'),
+        _layerV29('opacity:\n  dark: { scrim: 0.9 }'),
+      ]);
+
+      expect(_at(merged.tree, 'opacity.light.scrim'), 0.4);
+      expect(_at(merged.tree, 'opacity.dark.scrim'), 0.9);
+      expect(merged.inherited, isNot(contains('opacity.dark.scrim')));
+      expect(merged.origins['opacity.dark.scrim']?.source, 2);
+    });
+  });
+
   group('mergeThemes component', () {
     test('a layer default-size map replaces the base value '
         'whole', () {

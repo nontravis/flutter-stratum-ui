@@ -68,6 +68,13 @@ String _layerV26(String body) => '\$schema: stratum-theme/v2.6.0\n$body';
 /// an asset slot.
 String _layerV28(String body) => '\$schema: stratum-theme/v2.8.0\n$body';
 
+/// A layer file with the `v2.9` `$schema` line, the first that takes the
+/// `light`, `dark`, and high-contrast sets of the `opacity` group.
+String _layerV29(String body) => '\$schema: stratum-theme/v2.9.0\n$body';
+
+/// The errors stages 1 to 5 report for one `v2.9` layer of [body].
+List<String> _problemsV29(String body) => problems(_read([_layerV29(body)]).$2);
+
 /// The errors stages 1 to 5 report for one layer of [body].
 List<String> _problems(String body) => problems(_read([layer(body)]).$2);
 
@@ -1808,27 +1815,91 @@ typography:
   });
 
   group('readThemeValues opacity', () {
-    test('reads opacity.disabled and scrim 0.5 from the '
+    const sets = ['light', 'dark', 'highContrastLight', 'highContrastDark'];
+
+    test('reads disabled and scrim 0.5 in each of the four sets from the '
         'base', () {
       final (config, errors) = _read([]);
 
       expect(problems(errors), isEmpty);
-      expect(config.opacity, {'disabled': 0.5, 'scrim': 0.5});
+      expect(config.opacity.keys, sets);
+      for (final set in sets) {
+        expect(config.opacity[set], {
+          'disabled': 0.5,
+          'scrim': 0.5,
+        }, reason: set);
+      }
     });
 
-    test('a layer that sets disabled to 0.3 wins', () {
-      final (config, errors) = _read([layer('opacity:\n  disabled: 0.3')]);
+    test('a v2.9 layer sets each set apart, and a high-contrast set takes '
+        'the key it leaves out from its base set', () {
+      final (config, errors) = _read([
+        _layerV29(
+          'opacity:\n'
+          '  light: { disabled: 0.3 }\n'
+          '  dark: { disabled: 0.4, scrim: 0.6 }\n'
+          '  highContrastLight: { scrim: 0.7 }\n'
+          '  highContrastDark: { disabled: 0.8 }',
+        ),
+      ]);
 
       expect(problems(errors), isEmpty);
-      expect(config.opacity['disabled'], 0.3);
+      expect(config.opacity['light'], {'disabled': 0.3, 'scrim': 0.5});
+      expect(config.opacity['dark'], {'disabled': 0.4, 'scrim': 0.6});
+      expect(config.opacity['highContrastLight'], {
+        'disabled': 0.3,
+        'scrim': 0.7,
+      });
+      expect(config.opacity['highContrastDark'], {
+        'disabled': 0.8,
+        'scrim': 0.6,
+      });
     });
 
-    test('a layer that leaves opacity out keeps the '
-        "base's 0.5", () {
+    test('a layer that leaves opacity out keeps the base values', () {
       final (config, errors) = _read([layer('name: ocean')]);
 
       expect(problems(errors), isEmpty);
-      expect(config.opacity['disabled'], 0.5);
+      expect(config.opacity['light'], {'disabled': 0.5, 'scrim': 0.5});
+    });
+
+    test('a file below v2.9 writes flat keys that read as the value of both '
+        'the light and the dark set, and the high-contrast sets inherit '
+        'them', () {
+      final (config, errors) = _read([
+        layer('opacity:\n  disabled: 0.3\n  scrim: 0.4'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      for (final set in sets) {
+        expect(config.opacity[set], {
+          'disabled': 0.3,
+          'scrim': 0.4,
+        }, reason: set);
+      }
+    });
+
+    test('a file below v2.9 that writes a set map is unknown_key at that '
+        'map', () {
+      expect(_problems('opacity:\n  dark:\n    scrim: 0.7'), [
+        'layer1 opacity.dark: unknown key "dark" [unknown_key]',
+      ]);
+    });
+
+    test('a flat key at v2.9 is unknown_key at its path', () {
+      expect(_problemsV29('opacity:\n  scrim: 0.7'), [
+        'layer1 opacity.scrim: unknown key "scrim" [unknown_key]',
+      ]);
+    });
+
+    test('a key other than disabled or scrim is unknown_key at its path', () {
+      const expected =
+          'layer1 opacity.highContrastLight.shade: unknown key "shade" '
+          '[unknown_key]';
+
+      expect(_problemsV29('opacity:\n  highContrastLight:\n    shade: 0.2'), [
+        expected,
+      ]);
     });
 
     test('0, 1, a whole number, and a fraction read as opacities', () {
@@ -1838,15 +1909,17 @@ typography:
         ('1.0', 1.0),
         ('0.25', 0.25),
       ]) {
-        final (config, errors) = _read([layer('opacity:\n  disabled: $yaml')]);
+        final (config, errors) = _read([
+          _layerV29('opacity:\n  light:\n    disabled: $yaml'),
+        ]);
 
         expect(problems(errors), isEmpty, reason: yaml);
-        expect(config.opacity['disabled'], expected, reason: yaml);
+        expect(config.opacity['light']!['disabled'], expected, reason: yaml);
       }
     });
 
     const expectedNumber =
-        'layer1 opacity.disabled: expected a number from 0 to 1, got';
+        'layer1 opacity.light.disabled: expected a number from 0 to 1, got';
     final opacityCases = <(String, String, String)>[
       ('a value above 1', '1.5', '$expectedNumber 1.5 [expected_opacity]'),
       ('a value below 0', '-0.1', '$expectedNumber -0.1 [expected_opacity]'),
@@ -1867,28 +1940,55 @@ typography:
       ),
     ];
     for (final (name, value, expected) in opacityCases) {
-      test('reports $name', () {
-        expect(_problems('opacity:\n  disabled: $value'), [expected]);
+      test('reports $name once, at the set that holds it', () {
+        expect(_problemsV29('opacity:\n  light:\n    disabled: $value'), [
+          expected,
+        ]);
       });
     }
 
+    test('a bad value in an overlay is expected_opacity at the overlay '
+        'path', () {
+      const expected =
+          'layer1 opacity.highContrastDark.scrim: expected a number from 0 '
+          'to 1, got 1.5 [expected_opacity]';
+
+      expect(_problemsV29('opacity:\n  highContrastDark:\n    scrim: 1.5'), [
+        expected,
+      ]);
+    });
+
     test('an empty disabled value is required', () {
-      expect(_problems('opacity:\n  disabled:'), [
-        'layer1 opacity.disabled: required [required]',
+      expect(_problemsV29('opacity:\n  dark:\n    disabled:'), [
+        'layer1 opacity.dark.disabled: required [required]',
       ]);
     });
 
-    test('a v2.0 file with scrim 1.2 reports '
-        'expected_opacity', () {
-      const scrimBadValue =
-          'layer1 opacity.scrim: expected a number from 0 to 1, got 1.2 '
-          '[expected_opacity]';
+    test('a later layer that sets only the light set leaves the invalid flat '
+        'value of an older layer reported, not dropped from the dark set', () {
+      const expected =
+          'layer1 opacity.scrim: expected a number from 0 to 1, got '
+          '1.2 [expected_opacity]';
       final (_, errors) = _read([
-        '\$schema: stratum-theme/v2.0.0\nopacity:\n  scrim: 1.2\n',
+        layer('opacity:\n  scrim: 1.2'),
+        _layerV29('opacity:\n  light: { scrim: 0.5 }'),
       ]);
 
-      expect(problems(errors), [scrimBadValue]);
+      expect(problems(errors), [expected]);
     });
+
+    for (final key in ['scrim', 'disabled']) {
+      test('a v2.0 file with $key 1.2 reports expected_opacity once, at the '
+          'flat path the author wrote', () {
+        final (_, errors) = _read([
+          '\$schema: stratum-theme/v2.0.0\nopacity:\n  $key: 1.2\n',
+        ]);
+
+        const tail =
+            'expected a number from 0 to 1, got 1.2 [expected_opacity]';
+        expect(problems(errors), ['layer1 opacity.$key: $tail']);
+      });
+    }
   });
 
   group('readThemeValues border, shadow, and blur', () {

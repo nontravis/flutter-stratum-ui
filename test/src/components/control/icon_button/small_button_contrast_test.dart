@@ -16,6 +16,7 @@ const Map<String, double> _acceptedPairs = {};
 /// The Owner-accepted busy arc pairs, each `<theme>/<style>` with its measured
 /// ratio to two decimals: the arc keeps the Figma `icon.default.tertiary`
 /// color over the busy fill, in every button drawn through `IconButtonFrame`.
+/// Both high-contrast themes raise that token, so their pairs meet 3:1.
 const Map<String, double> _acceptedBusyArcPairs = {
   'light/ghost': 1.83,
   'light/outline': 1.83,
@@ -23,12 +24,6 @@ const Map<String, double> _acceptedBusyArcPairs = {
   'dark/ghost': 2.25,
   'dark/outline': 2.25,
   'dark/shaded': 2.25,
-  'highContrastLight/ghost': 1.83,
-  'highContrastLight/outline': 1.83,
-  'highContrastLight/shaded': 1.82,
-  'highContrastDark/ghost': 2.25,
-  'highContrastDark/outline': 2.25,
-  'highContrastDark/shaded': 2.25,
 };
 
 /// The styles a small button draws its own pale rest glyph in.
@@ -116,7 +111,8 @@ void main() {
       );
 
       testWidgets(
-        'the busy arc on a $pair fill keeps its Owner-accepted ratio',
+        'the busy arc on a $pair fill meets 3:1 unless the Owner accepted '
+        'the pair',
         (tester) async {
           final data = entry.value;
           if (data == null) fail('The default theme ships no ${entry.key}.');
@@ -127,7 +123,12 @@ void main() {
           final arc = theme.color.icon.defaults.tertiary;
           final ratio = _luminanceRatio(Color.alphaBlend(arc, fill), fill);
           printOnFailure('$pair ${ratio.toStringAsFixed(2)}');
-          expect(ratio, closeTo(_acceptedBusyArcPairs[pair]!, 0.005));
+          final accepted = _acceptedBusyArcPairs[pair];
+          if (accepted != null) {
+            expect(ratio, closeTo(accepted, 0.005));
+          } else {
+            expect(ratio, greaterThanOrEqualTo(_minimumRatio));
+          }
         },
       );
     }

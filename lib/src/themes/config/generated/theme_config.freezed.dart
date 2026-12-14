@@ -20,10 +20,13 @@ mixin _$StratumThemeConfig {
  Map<String, StratumThemeAssetSlot> get assets; Map<String, StratumByWindowSize<StratumDimension>> get space; Map<String, StratumByWindowSize<StratumDimension>> get radius; Map<String, StratumByWindowSize<StratumDimension>> get layouts;/// Every shade by its path under `palette`: `brand.500`,
 /// `app.<ramp>.<shade>`. 297 entries for the package default.
  Map<String, Color> get palette; StratumColorSets get color; StratumTypography get typography;/// The merged `animation` group.
- StratumAnimationConfig get animation;/// The merged `opacity` group: `disabled`, the opacity of a disabled
-/// component, and `scrim`, a modal layout's background
-/// scrim, each from 0 to 1; 0.5 in the package default.
- Map<String, double> get opacity;/// The merged `border` group: `sm`, `md`, `lg`, each a width in logical
+ StratumAnimationConfig get animation;/// The merged `opacity` group: `light`, `dark`, `highContrastLight`, and
+/// `highContrastDark`, each with `disabled`, the opacity of a disabled
+/// component, and `scrim`, a modal layout's background scrim, from 0 to
+/// 1; a high-contrast set laid over its base set. The package default
+/// sets 0.5 for both in light and dark, and a scrim of 0.7 in high
+/// contrast.
+ Map<String, Map<String, double>> get opacity;/// The merged `border` group: `sm`, `md`, `lg`, each a width in logical
 /// pixels of 0 or more; 0.5, 1, 1.5 in the
 /// package default.
  Map<String, double> get border;/// The merged `shadow` group: `"1"` to `"6"`, each a list of layers in
@@ -89,7 +92,7 @@ abstract mixin class $StratumThemeConfigCopyWith<$Res>  {
   factory $StratumThemeConfigCopyWith(StratumThemeConfig value, $Res Function(StratumThemeConfig) _then) = _$StratumThemeConfigCopyWithImpl;
 @useResult
 $Res call({
- String name, Map<String, StratumThemeAssetSlot> assets, Map<String, StratumByWindowSize<StratumDimension>> space, Map<String, StratumByWindowSize<StratumDimension>> radius, Map<String, StratumByWindowSize<StratumDimension>> layouts, Map<String, Color> palette, StratumColorSets color, StratumTypography typography, StratumAnimationConfig animation, Map<String, double> opacity, Map<String, double> border, Map<String, List<StratumShadowLayer>> shadow, Map<String, double> blur, Map<String, SystemStyle> system, Map<String, StratumFocusTokens> focus, Map<String, StratumIllustrationFile> illustrationFiles, StratumIllustrationRolesConfig illustrationRoles, StratumByWindowSize<WidgetSize> defaultWidgetSize, bool disabledGrayscale, Map<String, Duration> componentDurations, Map<String, double> componentFractions, Map<String, Object?> extensions
+ String name, Map<String, StratumThemeAssetSlot> assets, Map<String, StratumByWindowSize<StratumDimension>> space, Map<String, StratumByWindowSize<StratumDimension>> radius, Map<String, StratumByWindowSize<StratumDimension>> layouts, Map<String, Color> palette, StratumColorSets color, StratumTypography typography, StratumAnimationConfig animation, Map<String, Map<String, double>> opacity, Map<String, double> border, Map<String, List<StratumShadowLayer>> shadow, Map<String, double> blur, Map<String, SystemStyle> system, Map<String, StratumFocusTokens> focus, Map<String, StratumIllustrationFile> illustrationFiles, StratumIllustrationRolesConfig illustrationRoles, StratumByWindowSize<WidgetSize> defaultWidgetSize, bool disabledGrayscale, Map<String, Duration> componentDurations, Map<String, double> componentFractions, Map<String, Object?> extensions
 });
 
 
@@ -118,7 +121,7 @@ as Map<String, Color>,color: null == color ? _self.color : color // ignore: cast
 as StratumColorSets,typography: null == typography ? _self.typography : typography // ignore: cast_nullable_to_non_nullable
 as StratumTypography,animation: null == animation ? _self.animation : animation // ignore: cast_nullable_to_non_nullable
 as StratumAnimationConfig,opacity: null == opacity ? _self.opacity : opacity // ignore: cast_nullable_to_non_nullable
-as Map<String, double>,border: null == border ? _self.border : border // ignore: cast_nullable_to_non_nullable
+as Map<String, Map<String, double>>,border: null == border ? _self.border : border // ignore: cast_nullable_to_non_nullable
 as Map<String, double>,shadow: null == shadow ? _self.shadow : shadow // ignore: cast_nullable_to_non_nullable
 as Map<String, List<StratumShadowLayer>>,blur: null == blur ? _self.blur : blur // ignore: cast_nullable_to_non_nullable
 as Map<String, double>,system: null == system ? _self.system : system // ignore: cast_nullable_to_non_nullable
@@ -178,7 +181,7 @@ $StratumIllustrationRolesConfigCopyWith<$Res> get illustrationRoles {
 
 
 class _StratumThemeConfig implements StratumThemeConfig {
-  const _StratumThemeConfig({required this.name, required  Map<String, StratumThemeAssetSlot> assets, required  Map<String, StratumByWindowSize<StratumDimension>> space, required  Map<String, StratumByWindowSize<StratumDimension>> radius, required  Map<String, StratumByWindowSize<StratumDimension>> layouts, required  Map<String, Color> palette, required this.color, required this.typography, required this.animation, required  Map<String, double> opacity, required  Map<String, double> border, required  Map<String, List<StratumShadowLayer>> shadow, required  Map<String, double> blur, required  Map<String, SystemStyle> system, required  Map<String, StratumFocusTokens> focus, required  Map<String, StratumIllustrationFile> illustrationFiles, required this.illustrationRoles, required this.defaultWidgetSize, this.disabledGrayscale = false,  Map<String, Duration> componentDurations = const <String, Duration>{},  Map<String, double> componentFractions = const <String, double>{}, required  Map<String, Object?> extensions}): _assets = assets,_space = space,_radius = radius,_layouts = layouts,_palette = palette,_opacity = opacity,_border = border,_shadow = shadow,_blur = blur,_system = system,_focus = focus,_illustrationFiles = illustrationFiles,_componentDurations = componentDurations,_componentFractions = componentFractions,_extensions = extensions;
+  const _StratumThemeConfig({required this.name, required  Map<String, StratumThemeAssetSlot> assets, required  Map<String, StratumByWindowSize<StratumDimension>> space, required  Map<String, StratumByWindowSize<StratumDimension>> radius, required  Map<String, StratumByWindowSize<StratumDimension>> layouts, required  Map<String, Color> palette, required this.color, required this.typography, required this.animation, required  Map<String, Map<String, double>> opacity, required  Map<String, double> border, required  Map<String, List<StratumShadowLayer>> shadow, required  Map<String, double> blur, required  Map<String, SystemStyle> system, required  Map<String, StratumFocusTokens> focus, required  Map<String, StratumIllustrationFile> illustrationFiles, required this.illustrationRoles, required this.defaultWidgetSize, this.disabledGrayscale = false,  Map<String, Duration> componentDurations = const <String, Duration>{},  Map<String, double> componentFractions = const <String, double>{}, required  Map<String, Object?> extensions}): _assets = assets,_space = space,_radius = radius,_layouts = layouts,_palette = palette,_opacity = opacity,_border = border,_shadow = shadow,_blur = blur,_system = system,_focus = focus,_illustrationFiles = illustrationFiles,_componentDurations = componentDurations,_componentFractions = componentFractions,_extensions = extensions;
   
 
 @override final  String name;
@@ -229,14 +232,20 @@ class _StratumThemeConfig implements StratumThemeConfig {
 @override final  StratumTypography typography;
 /// The merged `animation` group.
 @override final  StratumAnimationConfig animation;
-/// The merged `opacity` group: `disabled`, the opacity of a disabled
-/// component, and `scrim`, a modal layout's background
-/// scrim, each from 0 to 1; 0.5 in the package default.
- final  Map<String, double> _opacity;
-/// The merged `opacity` group: `disabled`, the opacity of a disabled
-/// component, and `scrim`, a modal layout's background
-/// scrim, each from 0 to 1; 0.5 in the package default.
-@override Map<String, double> get opacity {
+/// The merged `opacity` group: `light`, `dark`, `highContrastLight`, and
+/// `highContrastDark`, each with `disabled`, the opacity of a disabled
+/// component, and `scrim`, a modal layout's background scrim, from 0 to
+/// 1; a high-contrast set laid over its base set. The package default
+/// sets 0.5 for both in light and dark, and a scrim of 0.7 in high
+/// contrast.
+ final  Map<String, Map<String, double>> _opacity;
+/// The merged `opacity` group: `light`, `dark`, `highContrastLight`, and
+/// `highContrastDark`, each with `disabled`, the opacity of a disabled
+/// component, and `scrim`, a modal layout's background scrim, from 0 to
+/// 1; a high-contrast set laid over its base set. The package default
+/// sets 0.5 for both in light and dark, and a scrim of 0.7 in high
+/// contrast.
+@override Map<String, Map<String, double>> get opacity {
   if (_opacity is EqualUnmodifiableMapView) return _opacity;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_opacity);
@@ -396,7 +405,7 @@ abstract mixin class _$StratumThemeConfigCopyWith<$Res> implements $StratumTheme
   factory _$StratumThemeConfigCopyWith(_StratumThemeConfig value, $Res Function(_StratumThemeConfig) _then) = __$StratumThemeConfigCopyWithImpl;
 @override @useResult
 $Res call({
- String name, Map<String, StratumThemeAssetSlot> assets, Map<String, StratumByWindowSize<StratumDimension>> space, Map<String, StratumByWindowSize<StratumDimension>> radius, Map<String, StratumByWindowSize<StratumDimension>> layouts, Map<String, Color> palette, StratumColorSets color, StratumTypography typography, StratumAnimationConfig animation, Map<String, double> opacity, Map<String, double> border, Map<String, List<StratumShadowLayer>> shadow, Map<String, double> blur, Map<String, SystemStyle> system, Map<String, StratumFocusTokens> focus, Map<String, StratumIllustrationFile> illustrationFiles, StratumIllustrationRolesConfig illustrationRoles, StratumByWindowSize<WidgetSize> defaultWidgetSize, bool disabledGrayscale, Map<String, Duration> componentDurations, Map<String, double> componentFractions, Map<String, Object?> extensions
+ String name, Map<String, StratumThemeAssetSlot> assets, Map<String, StratumByWindowSize<StratumDimension>> space, Map<String, StratumByWindowSize<StratumDimension>> radius, Map<String, StratumByWindowSize<StratumDimension>> layouts, Map<String, Color> palette, StratumColorSets color, StratumTypography typography, StratumAnimationConfig animation, Map<String, Map<String, double>> opacity, Map<String, double> border, Map<String, List<StratumShadowLayer>> shadow, Map<String, double> blur, Map<String, SystemStyle> system, Map<String, StratumFocusTokens> focus, Map<String, StratumIllustrationFile> illustrationFiles, StratumIllustrationRolesConfig illustrationRoles, StratumByWindowSize<WidgetSize> defaultWidgetSize, bool disabledGrayscale, Map<String, Duration> componentDurations, Map<String, double> componentFractions, Map<String, Object?> extensions
 });
 
 
@@ -425,7 +434,7 @@ as Map<String, Color>,color: null == color ? _self.color : color // ignore: cast
 as StratumColorSets,typography: null == typography ? _self.typography : typography // ignore: cast_nullable_to_non_nullable
 as StratumTypography,animation: null == animation ? _self.animation : animation // ignore: cast_nullable_to_non_nullable
 as StratumAnimationConfig,opacity: null == opacity ? _self._opacity : opacity // ignore: cast_nullable_to_non_nullable
-as Map<String, double>,border: null == border ? _self._border : border // ignore: cast_nullable_to_non_nullable
+as Map<String, Map<String, double>>,border: null == border ? _self._border : border // ignore: cast_nullable_to_non_nullable
 as Map<String, double>,shadow: null == shadow ? _self._shadow : shadow // ignore: cast_nullable_to_non_nullable
 as Map<String, List<StratumShadowLayer>>,blur: null == blur ? _self._blur : blur // ignore: cast_nullable_to_non_nullable
 as Map<String, double>,system: null == system ? _self._system : system // ignore: cast_nullable_to_non_nullable

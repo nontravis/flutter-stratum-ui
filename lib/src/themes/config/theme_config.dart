@@ -43,10 +43,13 @@ abstract class StratumThemeConfig with _$StratumThemeConfig {
     /// The merged `animation` group.
     required StratumAnimationConfig animation,
 
-    /// The merged `opacity` group: `disabled`, the opacity of a disabled
-    /// component, and `scrim`, a modal layout's background
-    /// scrim, each from 0 to 1; 0.5 in the package default.
-    required Map<String, double> opacity,
+    /// The merged `opacity` group: `light`, `dark`, `highContrastLight`, and
+    /// `highContrastDark`, each with `disabled`, the opacity of a disabled
+    /// component, and `scrim`, a modal layout's background scrim, from 0 to
+    /// 1; a high-contrast set laid over its base set. The package default
+    /// sets 0.5 for both in light and dark, and a scrim of 0.7 in high
+    /// contrast.
+    required Map<String, Map<String, double>> opacity,
 
     /// The merged `border` group: `sm`, `md`, `lg`, each a width in logical
     /// pixels of 0 or more; 0.5, 1, 1.5 in the

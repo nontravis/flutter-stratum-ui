@@ -166,13 +166,60 @@ void main() {
         );
         expect(data.animation, same(set.light.animation));
         expect(data.typography, same(set.light.typography));
-        expect(data.opacity, same(set.light.opacity));
         expect(data.border, same(set.light.border));
         expect(data.blur, same(set.light.blur));
       }
       expect(set.light.animation, StratumAnimation.packageDefault);
       expect(set.light.opacity.disabled, 0.5);
       expect(set.light.opacity.scrim, 0.5);
+    });
+
+    test('each data reads the opacity set of its own mode: 0.5 in light and '
+        'dark, and a scrim of 0.7 in both high-contrast sets', () {
+      final set = defaultThemeSet;
+
+      for (final data in [set.light, set.dark!]) {
+        expect(data.opacity.disabled, 0.5);
+        expect(data.opacity.scrim, 0.5);
+      }
+      for (final contrast in [set.highContrastLight!, set.highContrastDark!]) {
+        expect(contrast.opacity.disabled, 0.5);
+        expect(contrast.opacity.scrim, 0.7);
+      }
+    });
+
+    test('an app set changes the matching data only, and a high-contrast set '
+        'takes what it leaves out from its base set', () {
+      final set = StratumThemeSet.fromConfig(
+        StratumThemeConfig.parse(
+          base: const StratumThemeSource(
+            id: 'stratum-default',
+            folder: 'packages/flutter_stratum_ui/assets/themes/default',
+            yaml: defaultThemeSource,
+          ),
+          layers: const [
+            StratumThemeSource(
+              id: 'veil',
+              folder: 'themes/veil',
+              yaml:
+                  '\$schema: stratum-theme/v2.9.0\n'
+                  'opacity:\n'
+                  '  dark:\n'
+                  '    disabled: 0.8\n'
+                  '    scrim: 0.9\n',
+            ),
+          ],
+        ),
+      );
+
+      expect(set.dark!.opacity.disabled, 0.8);
+      expect(set.dark!.opacity.scrim, 0.9);
+      expect(set.highContrastDark!.opacity.disabled, 0.8);
+      expect(set.highContrastDark!.opacity.scrim, 0.7);
+      expect(set.light.opacity.disabled, 0.5);
+      expect(set.light.opacity.scrim, 0.5);
+      expect(set.highContrastLight!.opacity.disabled, 0.5);
+      expect(set.highContrastLight!.opacity.scrim, 0.7);
     });
 
     test('app colors per set, app ramps shared, extensions, assets', () {

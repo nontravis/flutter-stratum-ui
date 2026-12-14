@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/themes/config/format_error.dart';
+import 'package:flutter_stratum_ui/src/themes/config/pipeline/load_yaml_text.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/schema_version.dart';
 import 'package:yaml/yaml.dart';
@@ -6,13 +7,18 @@ import 'package:yaml/yaml.dart';
 /// One file's plain tree after stage 2, and the origin of each of its
 /// paths. `$schema` is not part of it: stage 1 read it, and it never merges.
 final class ThemeTree {
-  new(this.tree, this.origins);
+  new(this.tree, this.origins, {this.copied = const {}});
 
   /// The file's values, keys in string form, refused nodes removed.
   final Map<String, Object?> tree;
 
   /// The origin of every path [tree] holds; the root is `''`.
   final Map<String, ThemeOrigin> origins;
+
+  /// The paths of the leaves the check copied from another path of the same
+  /// file, which report no error of their own: the copy of a flat `opacity`
+  /// key in the `dark` set.
+  final Set<String> copied;
 }
 
 /// The result of stage 2: the schema the package default defines, and each
@@ -36,9 +42,9 @@ final class ThemeSchema {
     'blur',
   };
 
-  /// The groups that hold one map per color set: `color`, and `system` and
-  /// `focus`, whose sets mirror it.
-  static const setGroups = {'color', 'system', 'focus'};
+  /// The groups that hold one map per color set: `color`, and `system`,
+  /// `focus`, and `opacity`, whose sets mirror it.
+  static const setGroups = {'color', 'system', 'focus', 'opacity'};
 
   /// Each color set, and the set whose keys it takes.
   static const colorSets = {
@@ -208,6 +214,12 @@ int _minorOf(YamlMap root) {
   return version?.minor ?? 0;
 }
 
+/// Whether the layer written as [yaml] writes `opacity` as flat keys: its
+/// `$schema` is older than the first minor that takes the sets.
+bool writesFlatOpacity(String yaml) =>
+    _minorOf(loadYamlText(yaml) as YamlMap) <
+    _LayerCheck._opacitySetsSinceMinor;
+
 final class _LayerCheck {
   new(this._schema, this._errors, this._source, {required this.minor});
 
@@ -242,6 +254,11 @@ final class _LayerCheck {
   /// The first `$schema` minor that takes a `{ light, dark }` pair at an
   /// `assets.<slot>`, which the key walk does not reach.
   static const _slotPairSinceMinor = 8;
+
+  /// The first `$schema` minor that takes the `opacity` group as sets; an
+  /// older layer writes its flat `disabled` and `scrim`, which read as the
+  /// value of both the `light` and the `dark` set.
+  static const _opacitySetsSinceMinor = 9;
 
   /// The first `$schema` minor that no longer takes the per-hue `on-color`
   /// group of `color.<set>.text` and `color.<set>.icon`.
@@ -336,13 +353,46 @@ final class _LayerCheck {
 
   ThemeTree run(YamlMap root) {
     _origins[''] = (source: _source, key: null, value: positionOf(root));
-    return ThemeTree(_closedMap(root, const []), _origins);
+    final tree = _closedMap(root, const []);
+    final copied = minor < _opacitySetsSinceMinor
+        ? _spreadFlatOpacity(tree)
+        : const <String>{};
+    return ThemeTree(tree, _origins, copied: copied);
   }
+
+  /// Moves the flat `opacity` keys of [tree] into its `light` and `dark`
+  /// sets, each key with the origin of the key the author wrote. Returns the
+  /// paths of the `dark` copies.
+  Set<String> _spreadFlatOpacity(Map<String, Object?> tree) {
+    final flat = tree['opacity'];
+    if (flat is! Map<String, Object?> || flat.isEmpty) return const {};
+    for (final MapEntry(:key, :value) in {..._origins}.entries) {
+      if (!key.startsWith('opacity.')) continue;
+      final rest = key.substring('opacity.'.length);
+      _origins
+        ..remove(key)
+        ..['opacity.light.$rest'] = value
+        ..['opacity.dark.$rest'] = value;
+    }
+    tree['opacity'] = {'light': copyTree(flat), 'dark': copyTree(flat)};
+    return {for (final key in flat.keys) 'opacity.dark.$key'};
+  }
+
+  /// [path] as the package default holds it: the flat `opacity` keys of a
+  /// layer below [_opacitySetsSinceMinor] sit in the `light` set, so a set
+  /// name there is no key the package default holds.
+  List<String> _schemaPath(List<String> path) =>
+      minor < _opacitySetsSinceMinor &&
+          path.isNotEmpty &&
+          path.first == 'opacity'
+      ? ['opacity', 'light', ...path.skip(1)]
+      : path;
 
   /// The keys of [node] that the package default holds at [path]; reports
   /// every other key.
   Map<String, Object?> _closedMap(YamlMap node, List<String> path) {
-    final allowed = _schema.keysAt(path) ?? const <String, Object?>{};
+    final allowed =
+        _schema.keysAt(_schemaPath(path)) ?? const <String, Object?>{};
     final result = <String, Object?>{};
     for (final MapEntry(key: Object? keyNode, value: child)
         in node.nodes.entries) {
@@ -373,7 +423,7 @@ final class _LayerCheck {
   Object? _check(YamlNode node, List<String> path, YamlNode key) {
     final dotted = path.join('.');
     final open = _schema.isOpen(path);
-    if (!open && _schema.isLeaf(path)) {
+    if (!open && _schema.isLeaf(_schemaPath(path))) {
       final value = plainOf(
         node,
         path: dotted,

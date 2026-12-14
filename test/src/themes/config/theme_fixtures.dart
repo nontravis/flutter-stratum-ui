@@ -143,8 +143,10 @@ animation:
   presence: sizeAndFade
   swap: crossFade
 opacity:
-  disabled: 0.5
-  scrim: 0.5
+  light: { disabled: 0.5, scrim: 0.5 }
+  dark: { disabled: 0.5, scrim: 0.5 }
+  highContrastLight: {}
+  highContrastDark: {}
 border:
   sm: 0.5
   md: 1

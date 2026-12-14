@@ -43,6 +43,12 @@
   `StratumAnimationConfig.springs`, the `StratumAnimation` fields `chatCurve`, `emphasizedOutCurve`, `overshootCurve`,
   `changeCurve`, `swipeSnapSpring`, and `swipeFillSpring`, and the six getters above.
 - A disabled component nested in another disabled one now fades once instead of twice.
+- The theme schema moves to v2.9 and moves `opacity` into `light` and `dark` sets, each with `disabled` and `scrim`,
+  with optional `highContrastLight` and `highContrastDark` overlays; a file below v2.9 keeps the flat `disabled` and
+  `scrim`, which read as both sets. The bundled high-contrast themes darken the scrim to 0.7 and raise the tertiary
+  icon tokens.
+- Breaking: `StratumThemeConfig.opacity` changes from `Map<String, double>` to `Map<String, Map<String, double>>`, one
+  map per set.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a

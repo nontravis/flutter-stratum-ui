@@ -18,6 +18,9 @@ import '../theme_fixtures.dart';
 /// The errors stage 2 reports for one layer of [body].
 List<String> _problems(String body) => problems(_check([layer(body)]).$2);
 
+/// The errors stage 2 reports for one `v2.9` layer of [body].
+List<String> _problems2(String body) => problems(_check([_layerV29(body)]).$2);
+
 /// Runs stages 1 and 2 on the component base and [layers].
 (CheckedThemes, ThemeErrors) _checkComponent(List<String> layers) {
   final all = sources(layers, base: componentTimingBaseYaml);
@@ -68,6 +71,10 @@ String _layerV27(String body) => '\$schema: stratum-theme/v2.7.0\n$body';
 
 /// A layer file with the `v2.8` `$schema` line.
 String _layerV28(String body) => '\$schema: stratum-theme/v2.8.0\n$body';
+
+/// A layer file with the `v2.9` `$schema` line, the first that takes the
+/// `light`, `dark`, and high-contrast sets of the `opacity` group.
+String _layerV29(String body) => '\$schema: stratum-theme/v2.9.0\n$body';
 
 /// One inner layer of a hover level.
 const _bevel =
@@ -849,6 +856,85 @@ shadow:
       final component =
           checked.files.last.tree['component']! as Map<String, Object?>;
       expect(component['disabled-grayscale'], isTrue);
+    });
+  });
+
+  group('checkThemeKeys the v2.9 opacity sets', () {
+    test('a v2.9 file sets each of the four sets, keeps them apart, and loads '
+        'with no error', () {
+      final (checked, errors) = _check([
+        _layerV29(
+          'opacity:\n'
+          '  light: { disabled: 0.4, scrim: 0.3 }\n'
+          '  dark: { scrim: 0.6 }\n'
+          '  highContrastLight: { scrim: 0.7 }\n'
+          '  highContrastDark: { disabled: 0.8 }',
+        ),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(checked.files.last.tree['opacity'], {
+        'light': {'disabled': 0.4, 'scrim': 0.3},
+        'dark': {'scrim': 0.6},
+        'highContrastLight': {'scrim': 0.7},
+        'highContrastDark': {'disabled': 0.8},
+      });
+    });
+
+    test('a key other than disabled or scrim in any set is unknown_key at '
+        'its path', () {
+      for (final set in ['light', 'dark', 'highContrastLight']) {
+        expect(_problems2('opacity:\n  $set:\n    shade: 0.2'), [
+          'layer1 opacity.$set.shade: unknown key "shade" [unknown_key]',
+        ]);
+      }
+    });
+
+    test('a flat disabled or scrim is unknown_key at its path', () {
+      expect(_problems2('opacity:\n  disabled: 0.4\n  scrim: 0.3'), [
+        'layer1 opacity.disabled: unknown key "disabled" [unknown_key]',
+        'layer1 opacity.scrim: unknown key "scrim" [unknown_key]',
+      ]);
+    });
+
+    test('a file below v2.9 writes flat keys, which read as the value of '
+        'both the light and the dark set', () {
+      final (checked, errors) = _check([
+        _layerV28('opacity:\n  disabled: 0.4\n  scrim: 0.3'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(checked.files.last.tree['opacity'], {
+        'light': {'disabled': 0.4, 'scrim': 0.3},
+        'dark': {'disabled': 0.4, 'scrim': 0.3},
+      });
+    });
+
+    test('a file below v2.9 that writes a set map is unknown_key at that '
+        'map', () {
+      final (checked, errors) = _check([
+        _layerV28('opacity:\n  highContrastLight:\n    scrim: 0.7'),
+        layer('opacity:\n  dark: { scrim: 0.7 }'),
+      ]);
+
+      const overlay =
+          'layer1 opacity.highContrastLight: unknown key "highContrastLight" '
+          '[unknown_key]';
+      expect(problems(errors), [
+        overlay,
+        'layer2 opacity.dark: unknown key "dark" [unknown_key]',
+      ]);
+      expect(checked.files[1].tree['opacity'], isEmpty);
+    });
+
+    test('a flat key of an older file keeps the origin of the key the author '
+        'wrote on both sets', () {
+      final (checked, _) = _check([layer('opacity:\n  scrim: 0.3')]);
+      final origins = checked.files.last.origins;
+
+      expect(origins['opacity.light.scrim']?.value?.line, 3);
+      expect(origins['opacity.dark.scrim'], origins['opacity.light.scrim']);
+      expect(origins, isNot(contains('opacity.scrim')));
     });
   });
 

@@ -80,9 +80,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.8.0, an empty illustrations.files, and '
+  test('the default theme declares v2.9.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.8.0';
+    const declared = 'stratum-theme/v2.9.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -356,7 +356,8 @@ void main() {
   });
 
   test('the high-contrast sets equal light and dark save the focus ring '
-      'token and the secondary and tertiary text tokens', () {
+      'token, the secondary and tertiary text tokens, and the secondary and '
+      'tertiary icon tokens', () {
     const ring = 'border.subtle.blue';
     const textKeys = [
       'text.default.secondary',
@@ -364,6 +365,13 @@ void main() {
       'text.default.tertiary',
       'text.default.tertiary-inverse',
     ];
+    const iconKeys = [
+      'icon.default.secondary',
+      'icon.default.tertiary',
+      'icon.default.tertiary-hover',
+      'icon.default.tertiary-pressed',
+    ];
+    bool named(String key) => textKeys.contains(key) || iconKeys.contains(key);
 
     for (final (overlay, base) in [
       (config.color.highContrastLight, config.color.light),
@@ -372,14 +380,43 @@ void main() {
       expect(
         Map.of(overlay)
           ..remove(ring)
-          ..removeWhere((key, _) => textKeys.contains(key)),
+          ..removeWhere((key, _) => named(key)),
         Map.of(base)
           ..remove(ring)
-          ..removeWhere((key, _) => textKeys.contains(key)),
+          ..removeWhere((key, _) => named(key)),
       );
     }
     expect(config.color.highContrastLight[ring], config.palette['blue.600']);
     expect(config.color.highContrastDark[ring], config.palette['blue.400']);
+  });
+
+  test('the high-contrast sets draw the secondary and tertiary icon tokens '
+      'in black (light) or white (dark) at 70, 60, 70, and 80 percent, and '
+      'the light and dark tokens stay as they are', () {
+    const keys = {
+      'icon.default.secondary': 0.7,
+      'icon.default.tertiary': 0.6,
+      'icon.default.tertiary-hover': 0.7,
+      'icon.default.tertiary-pressed': 0.8,
+    };
+
+    for (final (overlay, base, channel) in [
+      (config.color.highContrastLight, config.color.light, 0.0),
+      (config.color.highContrastDark, config.color.dark, 1.0),
+    ]) {
+      for (final MapEntry(:key, value: alpha) in keys.entries) {
+        final color = overlay[key]!;
+
+        expect(color.a, closeTo(alpha, 0.005), reason: key);
+        expect([color.r, color.g, color.b], everyElement(channel));
+        expect(color, isNot(base[key]), reason: key);
+      }
+    }
+    expect(
+      config.color.light['icon.default.tertiary']!.a,
+      closeTo(0.25, 0.005),
+    );
+    expect(config.color.dark['icon.default.tertiary']!.a, closeTo(0.25, 0.005));
   });
 
   test('the high-contrast sets keep secondary text apart from tertiary, '
@@ -756,8 +793,16 @@ void main() {
     );
   });
 
-  test('the opacity group reads disabled and scrim 0.5', () {
-    expect(config.opacity, {'disabled': 0.5, 'scrim': 0.5});
+  test('the opacity group reads disabled and scrim 0.5 in light and dark, '
+      'and each high-contrast set darkens the scrim to 0.7 and keeps '
+      'disabled', () {
+    expect(config.opacity['light'], {'disabled': 0.5, 'scrim': 0.5});
+    expect(config.opacity['dark'], {'disabled': 0.5, 'scrim': 0.5});
+    expect(config.opacity['highContrastLight'], {
+      'disabled': 0.5,
+      'scrim': 0.7,
+    });
+    expect(config.opacity['highContrastDark'], {'disabled': 0.5, 'scrim': 0.7});
   });
 
   test('border, shadow, and blur read the Figma values, '

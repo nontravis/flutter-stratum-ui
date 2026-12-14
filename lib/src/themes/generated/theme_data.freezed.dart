@@ -24,7 +24,8 @@ mixin _$StratumThemeData {
  Map<String, Map<String, Color>> get appPalettes; StratumAssetTokens get assets; Map<String, Object?> get extensions; StratumTypography get typography;/// The yaml values; `StratumTheme.animation` returns them unchanged,
 /// reduced motion included.
  StratumAnimation get animation;/// `opacity`: `disabled`, the opacity of a disabled component, which the
-/// component base's disabled wrapper paints.
+/// component base's disabled wrapper paints, and `scrim`, from the set of
+/// this data's own mode.
  StratumOpacityTokens get opacity;/// `border`: `sm`, `md`, `lg`, each a width in logical pixels from the
 /// theme file; a widget that needs the usual width reads `md`.
  StratumBorderTokens get border;/// `shadow`: `level1` to `level6`, each a list of `BoxShadow` in Figma
@@ -255,7 +256,8 @@ class _StratumThemeData extends StratumThemeData {
 /// reduced motion included.
 @override final  StratumAnimation animation;
 /// `opacity`: `disabled`, the opacity of a disabled component, which the
-/// component base's disabled wrapper paints.
+/// component base's disabled wrapper paints, and `scrim`, from the set of
+/// this data's own mode.
 @override final  StratumOpacityTokens opacity;
 /// `border`: `sm`, `md`, `lg`, each a width in logical pixels from the
 /// theme file; a widget that needs the usual width reads `md`.

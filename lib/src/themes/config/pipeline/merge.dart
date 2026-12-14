@@ -4,7 +4,8 @@ import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 
 /// The tree after stage 3: every layer merged over the package default, and
-/// the four color sets and the four `system` and `focus` sets full.
+/// the four color sets and the four `system`, `focus`, and `opacity` sets
+/// full.
 final class MergedTheme {
   new({required this.tree, required this.origins, required this.inherited});
 
@@ -22,7 +23,8 @@ final class MergedTheme {
 
 /// Stage 3: merges the files of [checked] in order,
 /// checks the app colors, and derives the high-contrast sets of `color`
-/// and of the four `system` and `focus` sets. Every problem goes to [errors].
+/// and of the `system`, `focus`, and `opacity` sets. Every problem goes to
+/// [errors].
 MergedTheme mergeThemes(CheckedThemes checked, ThemeErrors errors) =>
     _Merge(checked.schema, errors).run(checked.files);
 
@@ -41,9 +43,12 @@ final class _Merge {
 
   MergedTheme run(List<ThemeTree> files) {
     final tree = <String, Object?>{};
+    final copies = <String>{};
     for (final file in files) {
       _mergeInto(tree, file.tree, const [], file.origins);
+      copies.addAll(file.copied);
     }
+    _inherited.addAll(copies.where(_stillMirrorsLight));
     if (tree['color'] case final Map<String, Object?> color) {
       _pairAppColors(color);
       for (final pair in _pairs) {
@@ -63,7 +68,21 @@ final class _Merge {
         _derive(focus, 'focus', pair.overlay, pair.base);
       }
     }
+    if (tree['opacity'] case final Map<String, Object?> opacity) {
+      for (final pair in _pairs) {
+        _derive(opacity, 'opacity', pair.overlay, pair.base);
+      }
+    }
     return MergedTheme(tree: tree, origins: _origins, inherited: _inherited);
+  }
+
+  /// Whether the `opacity.dark.<key>` copy [path] of an older file's flat key
+  /// still holds the origin of its `light` twin, so one error at the twin
+  /// covers both. A later layer that replaced the twin leaves the copy to
+  /// report for itself.
+  bool _stillMirrorsLight(String path) {
+    final twin = path.replaceFirst('opacity.dark.', 'opacity.light.');
+    return _origins[path] != null && _origins[path] == _origins[twin];
   }
 
   /// Merges [layer] into [target], which sits at [path]: a map merges with
