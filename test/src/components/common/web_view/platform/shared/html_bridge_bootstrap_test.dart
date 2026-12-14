@@ -4,6 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const removal =
       '(function(){var e=document.currentScript;if(e)e.remove();})();\n';
+  final oracle = RegExp(
+    r'^(?:\s|<!--(?:-?>|(?!-?>)(?:(?!--!?>)[\s\S])*--!?>))*<!doctype[^>]*>',
+    caseSensitive: false,
+  );
 
   group('injectBridgeBootstrap', () {
     test('inserts the script after a leading doctype', () {
@@ -48,15 +52,18 @@ void main() {
       expect(result, endsWith('<p>Hi</p>'));
     });
 
-    test('stays fast with many leading comments and no doctype', () {
+    test('reads many leading comments with no doctype once each', () {
       // A pattern that lets one comment end at any later `-->` backtracks
       // exponentially here; 22 comments already take seconds with it.
       final html = '${'<!---->' * 22}<p>Hi</p>';
-      final stopwatch = Stopwatch()..start();
-      final result = injectBridgeBootstrap(html, 'abc123');
-      stopwatch.stop();
-      expect(result, startsWith('<script>(function(){'));
-      expect(stopwatch.elapsedMilliseconds, lessThan(100));
+      final tally = HtmlScanTally();
+      expect(leadingDoctypeEnd(html, tally: tally), isNull);
+      expect(tally.units, lessThanOrEqualTo(html.length + 16));
+      expect(tally.units, greaterThanOrEqualTo(html.length ~/ 2));
+      expect(
+        injectBridgeBootstrap(html, 'abc123'),
+        startsWith('<script>(function(){'),
+      );
     });
 
     test('does not let a comment span markup to reach a later doctype', () {
@@ -148,14 +155,30 @@ void main() {
       }
     });
 
-    test('stays linear over 20 000 comments of every end '
-        'form with no doctype', () {
-      final html = '${'<!----><!--><!---><!--a--!>' * 5000}<p>Hi</p>';
-      final stopwatch = Stopwatch()..start();
-      final result = placeBridgeBootstrap(html, 'x');
-      stopwatch.stop();
-      expect(result, '<script>${removal}x</script>$html');
-      expect(stopwatch.elapsedMilliseconds, lessThan(1000));
+    test(
+      'reads 20 000 comments of every end form with no doctype once each',
+      () {
+        final html = '${'<!----><!--><!---><!--a--!>' * 5000}<p>Hi</p>';
+        final tally = HtmlScanTally();
+        expect(leadingDoctypeEnd(html, tally: tally), isNull);
+        expect(tally.units, lessThanOrEqualTo(html.length + 16));
+        expect(tally.units, greaterThanOrEqualTo(html.length ~/ 2));
+        expect(
+          placeBridgeBootstrap(html, 'x'),
+          '<script>${removal}x</script>$html',
+        );
+      },
+    );
+
+    test('reads 20 000 comments then a doctype once each', () {
+      const tail = '<p>Hi</p>';
+      final html =
+          '${'<!----><!--><!---><!--a--!>' * 5000}<!doctype html>$tail';
+      final tally = HtmlScanTally();
+      final end = leadingDoctypeEnd(html, tally: tally);
+      expect(end, isNotNull);
+      expect(end, oracle.firstMatch(html)?.end);
+      expect(tally.units, html.length - tail.length);
     });
 
     test('wraps the '
@@ -165,6 +188,56 @@ void main() {
         placeBridgeBootstrap('<!doctype html><p>Hi</p>', 'x();'),
         '<!doctype html><script>${removal}x();</script><p>Hi</p>',
       );
+    });
+  });
+
+  group('leadingDoctypeEnd', () {
+    const tokens = [
+      ' ',
+      '\n',
+      '\u00A0',
+      '\uFEFF',
+      '\u2028',
+      '<!--',
+      '-->',
+      '--!>',
+      '-',
+      '!',
+      '>',
+      '<!DoCtYpE',
+      ' html>',
+      '<!-',
+      'x',
+    ];
+
+    test('equals the oracle match end over every short input', () {
+      var cases = 0;
+      void visit(String html, int depth) {
+        cases++;
+        expect(
+          leadingDoctypeEnd(html),
+          oracle.firstMatch(html)?.end,
+          reason: html,
+        );
+        if (depth == 4) return;
+        for (final token in tokens) {
+          visit('$html$token', depth + 1);
+        }
+      }
+
+      visit('', 0);
+      expect(cases, 54241);
+    });
+
+    test('equals the oracle for every code unit as the one leading '
+        'character', () {
+      for (var unit = 0; unit <= 0xFFFF; unit++) {
+        final html = '${String.fromCharCode(unit)}<!doctype html>';
+        final end = leadingDoctypeEnd(html);
+        if (end != oracle.firstMatch(html)?.end) {
+          fail('U+${unit.toRadixString(16)} differs from the oracle');
+        }
+      }
     });
   });
 

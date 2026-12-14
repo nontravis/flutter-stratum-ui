@@ -1,6 +1,8 @@
 import 'dart:collection';
 import 'dart:math';
 
+import 'package:meta/meta.dart';
+
 /// The longest `transform` or `gradientTransform` value an svg file of an
 /// installed zip may hold, in UTF-16 code units.
 const int maxSvgTransformLength = 1024;
@@ -63,15 +65,24 @@ bool isSvgRegexSpace(int unit) {
 /// keys do, on every platform alike: two distinct keys of at most n code units
 /// share a hash for at most n of the bases.
 final class SvgKeyHash {
+  new({@visibleForTesting SvgEqualsTally? tally}) : _tally = tally;
+
   static final Random _random = Random.secure();
 
   final int _base = 1 + _random.nextInt(_keyHashPrime - 1);
+  final SvgEqualsTally? _tally;
 
   /// An empty map keyed by text, in insertion order.
-  LinkedHashMap<String, V> map<V>() => LinkedHashMap(hashCode: _hash);
+  LinkedHashMap<String, V> map<V>() => switch (_tally) {
+    null => LinkedHashMap(hashCode: _hash),
+    final tally => LinkedHashMap(equals: tally._equals, hashCode: _hash),
+  };
 
   /// An empty set of text, in insertion order.
-  LinkedHashSet<String> set() => LinkedHashSet(hashCode: _hash);
+  LinkedHashSet<String> set() => switch (_tally) {
+    null => LinkedHashSet(hashCode: _hash),
+    final tally => LinkedHashSet(equals: tally._equals, hashCode: _hash),
+  };
 
   /// The seeded hash of [key], as the maps and sets of this instance read it.
   /// Exposed for tests.
@@ -84,6 +95,18 @@ final class SvgKeyHash {
       hash = (hash * _base + key.codeUnitAt(at) + 1) % _keyHashPrime;
     }
     return hash;
+  }
+}
+
+/// Counts the key comparisons the maps and sets of one [SvgKeyHash] make, so a
+/// test proves keys that share a hash spread out by a count, never a clock.
+@visibleForTesting
+final class SvgEqualsTally {
+  int calls = 0;
+
+  bool _equals(String a, String b) {
+    calls++;
+    return a == b;
   }
 }
 

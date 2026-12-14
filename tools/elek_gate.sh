@@ -46,8 +46,9 @@ main() {
   mkdir -p "${store}"
 
   if [[ "${no_cache}" == true ]]; then
-    dart run elek --no-cache --shards "${SHARDS}" --store "${store}"
-    return 0
+    local no_cache_status=0
+    dart run elek --no-cache --shards "${SHARDS}" --store "${store}" || no_cache_status=$?
+    return "${no_cache_status}"
   fi
 
   local list="${root}/tools/elek_always_run.txt"

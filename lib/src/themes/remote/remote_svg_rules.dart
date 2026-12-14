@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_svg_dash.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_svg_text.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
+import 'package:meta/meta.dart';
 import 'package:xml/xml.dart' show XmlException, XmlTagException;
 import 'package:xml/xml_events.dart';
 
@@ -165,43 +166,55 @@ int _kindOf(String attribute) => switch (attribute) {
 ///
 /// A loose match is `url(`, whitespace, an optional quote, whitespace, `#`,
 /// then the id up to a `)`, a quote, or whitespace. One pass over [value].
-Iterable<String> svgUrlIds(String value) sync* {
+///
+/// A test passes a [tally] to count the code units the scan moves over.
+Iterable<String> svgUrlIds(String value, {SvgUnitTally? tally}) sync* {
   if (value.startsWith('url(#') && value.endsWith(')')) {
     yield value.substring(5, value.length - 1);
   }
   var from = 0;
   while (true) {
     final open = value.indexOf('url(', from);
+    tally?.units += (open < 0 ? value.length : open + 4) - from;
     if (open < 0) return;
-    var at = _skipSpaces(value, open + 4);
+    var at = _skipSpaces(value, open + 4, tally);
     if (at < value.length && _isQuote(value.codeUnitAt(at))) {
-      at = _skipSpaces(value, at + 1);
+      at = _skipSpaces(value, at + 1, tally);
     }
     from = at;
     if (at >= value.length || value.codeUnitAt(at) != _hashMark) continue;
-    final end = _idEnd(value, at + 1);
+    final end = _idEnd(value, at + 1, tally);
     yield value.substring(at + 1, end);
     from = end;
   }
 }
 
+/// Counts the code units [svgUrlIds] moves over, for a test of its bound.
+@visibleForTesting
+final class SvgUnitTally {
+  /// The code units moved over so far.
+  int units = 0;
+}
+
 bool _isQuote(int unit) => unit == _doubleQuote || unit == _singleQuote;
 
-int _skipSpaces(String value, int from) {
+int _skipSpaces(String value, int from, SvgUnitTally? tally) {
   var at = from;
   while (at < value.length && isSvgRegexSpace(value.codeUnitAt(at))) {
     at++;
   }
+  tally?.units += at - from;
   return at;
 }
 
-int _idEnd(String value, int from) {
+int _idEnd(String value, int from, SvgUnitTally? tally) {
   var at = from;
   while (at < value.length) {
     final unit = value.codeUnitAt(at);
     if (unit == _closingParen || _isQuote(unit) || isSvgRegexSpace(unit)) break;
     at++;
   }
+  tally?.units += at - from;
   return at;
 }
 
@@ -219,6 +232,8 @@ int _idEnd(String value, int from) {
 /// A resolution with weights counts each element as its weight instead of 1,
 /// and each text run and container as 0, over the same graph.
 final class SvgExpansionCounter {
+  new({SvgKeyHash? keyHash}) : _keyHash = keyHash ?? SvgKeyHash();
+
   static const int _noCut = 1 << 30;
 
   /// The work a file may cost per node, reference, and unit of the cap before
@@ -237,8 +252,9 @@ final class SvgExpansionCounter {
   // `local + sums + max`, with container children summed and urls and clips
   // skipped, and the clip rules of every shape under it gathered. Only a
   // reference node is cut when met again, never an element. Every map and set
-  // keyed by the file's text hashes with one key hash drawn per counter.
-  final SvgKeyHash _keyHash = SvgKeyHash();
+  // keyed by the file's text hashes with the file check's shared key hash, or
+  // one the counter draws when none is given.
+  final SvgKeyHash _keyHash;
   final List<int> _local = [0];
   final List<int> _elementOf = [-1];
   final List<int> _shapeRule = [0];
@@ -892,6 +908,7 @@ Future<RemoteThemeFailure?> checkSvgFile(
   Uint8List bytes, {
   Duration sliceBudget = svgSliceBudget,
   Stopwatch? slice,
+  @visibleForTesting SvgKeyHash? keyHash,
 }) async {
   if (bytes.length > maxSvgBytes) {
     return _broken(path, 'is longer than 128 KiB', measured: bytes.length);
@@ -900,6 +917,7 @@ Future<RemoteThemeFailure?> checkSvgFile(
     path,
     sliceBudget: sliceBudget,
     slice: slice ?? (Stopwatch()..start()),
+    keyHash: keyHash ?? SvgKeyHash(),
   );
   try {
     final failure = await file.readEvents(
@@ -916,13 +934,19 @@ Future<RemoteThemeFailure?> checkSvgFile(
 
 /// The rules [checkSvgFile] holds one file to, over the events it reads.
 final class _SvgFileCheck {
-  new(this.path, {required this.sliceBudget, required this.slice});
+  new(
+    this.path, {
+    required this.sliceBudget,
+    required this.slice,
+    required SvgKeyHash keyHash,
+  }) : _expansion = SvgExpansionCounter(keyHash: keyHash),
+       _dash = SvgDashCounter(keyHash: keyHash);
 
   final String path;
   final Duration sliceBudget;
   final Stopwatch slice;
-  final SvgExpansionCounter _expansion = SvgExpansionCounter();
-  final SvgDashCounter _dash = SvgDashCounter();
+  final SvgExpansionCounter _expansion;
+  final SvgDashCounter _dash;
   var _depth = 0;
   var _hasRoot = false;
 

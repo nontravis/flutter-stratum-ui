@@ -96,6 +96,8 @@
 
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
+
 /// Thrown by [inflateRaw] before a write that would take its output past
 /// its limit.
 final class InflateLimitReached implements Exception {
@@ -128,6 +130,18 @@ final class HuffmanBlockBudget {
 
   /// The bytes the zip's finished streams wrote.
   var _output = 0;
+
+  /// The table entries the zip's dynamic blocks have laid out.
+  var _tableEntries = 0;
+
+  /// The Huffman blocks the zip's streams have started.
+  @visibleForTesting
+  int get blocksStarted => _blocks;
+
+  /// The table entries the zip's dynamic blocks have laid out, three tables
+  /// per block.
+  @visibleForTesting
+  int get tableEntriesFilled => _tableEntries;
 }
 
 /// Inflates [input], one raw deflate stream (RFC 1951), and returns its
@@ -220,8 +234,8 @@ final class _Huffman {
   /// Builds the code of [lengths] into [table], refusing an
   /// over-subscribed code, and an incomplete one unless
   /// [incompleteAllowed] and it is a single code of length 1, as zlib's
-  /// `inflate_table` does.
-  void build(List<int> lengths, {bool incompleteAllowed = true}) {
+  /// `inflate_table` does. Returns the entries it laid out.
+  int build(List<int> lengths, {bool incompleteAllowed = true}) {
     final count = Uint16List(16);
     for (final length in lengths) {
       count[length]++;
@@ -233,7 +247,7 @@ final class _Huffman {
     final rootSize = 1 << rootBits;
     if (max == 0) {
       table.fillRange(0, rootSize, _undefined);
-      return;
+      return rootSize;
     }
     var left = 1;
     for (var length = 1; length <= 15; length++) {
@@ -303,6 +317,7 @@ final class _Huffman {
         table[i] = _undefined;
       }
     }
+    return next + (1 << bits);
   }
 }
 
@@ -354,7 +369,8 @@ final class _Inflater {
   /// to [_limit].
   static const int _bigGrowth = 1 << 20;
 
-  /// The tables of a dynamic block, built anew for each block.
+  /// The tables of a dynamic block, allocated once per stream and refilled by
+  /// each dynamic block.
   final _codeLengths = _Huffman(_codeLengthRootBits, 1 << _codeLengthRootBits);
   final _lengths = _Huffman(_lengthRootBits, _lengthTableSize);
   final _distances = _Huffman(_distanceRootBits, _distanceTableSize);
@@ -507,7 +523,10 @@ final class _Inflater {
     for (var i = 0; i < codeCount; i++) {
       codeLengths[_order[i]] = _take(3);
     }
-    _codeLengths.build(codeLengths, incompleteAllowed: false);
+    _budget._tableEntries += _codeLengths.build(
+      codeLengths,
+      incompleteAllowed: false,
+    );
     final lengths = Uint8List(lengthCount + distanceCount);
     var i = 0;
     while (i < lengths.length) {
@@ -540,8 +559,12 @@ final class _Inflater {
     if (lengths[256] == 0) {
       throw const InflateFailure('has no end-of-block code');
     }
-    _lengths.build(Uint8List.sublistView(lengths, 0, lengthCount));
-    _distances.build(Uint8List.sublistView(lengths, lengthCount));
+    _budget._tableEntries += _lengths.build(
+      Uint8List.sublistView(lengths, 0, lengthCount),
+    );
+    _budget._tableEntries += _distances.build(
+      Uint8List.sublistView(lengths, lengthCount),
+    );
     _codes(_lengths, _distances);
   }
 

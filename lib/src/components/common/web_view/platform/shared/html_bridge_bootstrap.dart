@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Prefix of every native bridge envelope: the version tag.
 ///
 /// An envelope reads `<tag><inbound nonce>:<kind>:<data>`, where the nonce is
@@ -138,18 +140,107 @@ String injectNativeBridgeBootstrap(
 /// markup after an early end keeps a later doctype from leading.
 String placeBridgeBootstrap(String html, String source) {
   final script = '<script>$_selfRemoval$source</script>';
-  final match = _leadingDoctype.firstMatch(html);
-  if (match == null) return '$script$html';
-  return html.replaceRange(match.end, match.end, script);
+  final end = leadingDoctypeEnd(html);
+  if (end == null) return '$script$html';
+  return html.replaceRange(end, end, script);
 }
 
-/// Whitespace and comments, then a doctype, from the start of the HTML.
+/// Counts the code units [leadingDoctypeEnd] reads.
+@visibleForTesting
+final class HtmlScanTally {
+  /// Code units read, over every scan given this tally.
+  int units = 0;
+}
+
+/// Returns the index just past the `>` of the leading doctype of [html], or
+/// null when none leads.
 ///
-/// A comment ends at once as `<!-->` or `<!--->`, else at its first `-->`
-/// or `--!>`, as in the HTML tokenizer. A pattern that ends one later lets
-/// it swallow a page script that runs before the bootstrap, and letting
-/// `.*?` run on to a later end backtracks exponentially with no doctype.
-final RegExp _leadingDoctype = RegExp(
-  r'^(?:\s|<!--(?:-?>|(?!-?>)(?:(?!--!?>)[\s\S])*--!?>))*<!doctype[^>]*>',
-  caseSensitive: false,
-);
+/// Whitespace and comments may come first. A comment ends at once as `<!-->`
+/// or `<!--->`, else at its first `-->` or `--!>`, as in the HTML tokenizer.
+/// An end one later lets a comment swallow a page script that runs before the
+/// bootstrap, and a search that runs on to a later end backtracks
+/// exponentially with no doctype, so one forward pass reads each code unit
+/// once. A [tally] counts the code units each step reads.
+@visibleForTesting
+int? leadingDoctypeEnd(String html, {HtmlScanTally? tally}) {
+  const doctype = '<!doctype';
+  const opener = '<!--';
+  var cursor = 0;
+  while (cursor < html.length) {
+    final start = cursor;
+    while (cursor < html.length && _isRegExpSpace(html.codeUnitAt(cursor))) {
+      cursor++;
+    }
+    tally?.units += cursor - start;
+    if (cursor == html.length) return null;
+    if (html.startsWith(opener, cursor)) {
+      tally?.units += opener.length;
+      final end = _commentEnd(html, cursor + opener.length, tally);
+      if (end == null) return null;
+      cursor = end;
+      continue;
+    }
+    if (!_startsWithIgnoreCase(html, cursor, doctype)) return null;
+    tally?.units += doctype.length;
+    final close = html.indexOf('>', cursor + doctype.length);
+    tally?.units +=
+        (close < 0 ? html.length : close + 1) - cursor - doctype.length;
+    return close < 0 ? null : close + 1;
+  }
+  return null;
+}
+
+/// Returns the index just past the end of the comment whose body starts at
+/// [from], or null when it has none.
+int? _commentEnd(String html, int from, HtmlScanTally? tally) {
+  final end = _findCommentEnd(html, from);
+  tally?.units += (end ?? html.length) - from;
+  return end;
+}
+
+int? _findCommentEnd(String html, int from) {
+  if (html.startsWith('>', from)) return from + 1;
+  if (html.startsWith('->', from)) return from + 2;
+  for (var i = from; i + 2 < html.length; i++) {
+    if (html.codeUnitAt(i) != _dash || html.codeUnitAt(i + 1) != _dash) {
+      continue;
+    }
+    final third = html.codeUnitAt(i + 2);
+    if (third == _greaterThan) return i + 3;
+    if (third == _bang &&
+        i + 3 < html.length &&
+        html.codeUnitAt(i + 3) == _greaterThan) {
+      return i + 4;
+    }
+  }
+  return null;
+}
+
+const int _dash = 0x2D;
+const int _bang = 0x21;
+const int _greaterThan = 0x3E;
+
+/// Matches the code units `\s` matches in a Dart `RegExp`.
+bool _isRegExpSpace(int unit) =>
+    (unit >= 0x09 && unit <= 0x0D) ||
+    unit == 0x20 ||
+    unit == 0xA0 ||
+    unit == 0x1680 ||
+    (unit >= 0x2000 && unit <= 0x200A) ||
+    unit == 0x2028 ||
+    unit == 0x2029 ||
+    unit == 0x202F ||
+    unit == 0x205F ||
+    unit == 0x3000 ||
+    unit == 0xFEFF;
+
+/// Whether [html] holds the ASCII lowercase [word] at [at], in any case.
+bool _startsWithIgnoreCase(String html, int at, String word) {
+  if (at + word.length > html.length) return false;
+  for (var i = 0; i < word.length; i++) {
+    final unit = html.codeUnitAt(at + i);
+    final lower = unit >= 0x41 && unit <= 0x5A ? unit + 0x20 : unit;
+    if (lower != word.codeUnitAt(i)) return false;
+  }
+  return true;
+}

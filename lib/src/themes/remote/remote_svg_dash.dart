@@ -641,6 +641,8 @@ double _measureUnits(double deviation) {
 /// [reachesPast] tells whether any dashed shape passes [maxSvgDashReach], and
 /// [weights] holds each element's dash work.
 final class SvgDashCounter {
+  new({SvgKeyHash? keyHash}) : _keyHash = keyHash ?? SvgKeyHash();
+
   // A node is an element in reading order, or one reference node per id and
   // kind. An edge runs from a context to what it draws: the group around an
   // element to it, an element to the reference node of an id it names, and a
@@ -648,8 +650,9 @@ final class SvgDashCounter {
   // largest over every context reaching it, composed with its own transform;
   // its dash period the smallest, and its values per period the most, over
   // its own list and every list reaching it. Every map and set keyed by the
-  // file's text hashes with one key hash drawn per counter.
-  final SvgKeyHash _keyHash = SvgKeyHash();
+  // file's text hashes with the file check's shared key hash, or one the
+  // counter draws when none is given.
+  final SvgKeyHash _keyHash;
   final List<_Node> _kinds = [];
   final List<int> _ownList = [];
   final List<_ListRule> _listRules = [];

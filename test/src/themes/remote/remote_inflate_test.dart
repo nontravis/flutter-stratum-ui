@@ -271,6 +271,10 @@ Uint8List _inflate(
   budget: budget ?? HuffmanBlockBudget(),
 );
 
+/// The entries of a dynamic block's three tables at most: 852 length, 592
+/// distance, and 128 code-length entries.
+const int _entriesPerBlock = 852 + 592 + 128;
+
 void main() {
   final random = Random(20261008);
   final small = Uint8List.fromList([
@@ -564,64 +568,74 @@ void main() {
 
   group('the cost stays in proportion to the output', () {
     test('1,000 over-subscribed empty dynamic blocks, which archive 4.3.0 '
-        'read for about 5 s, are refused in under 1 s', () {
+        'read for about 5 s, are refused as over-subscribed', () {
       final bits = _Bits();
       for (var i = 0; i < 1000; i++) {
         _overSubscribedEmptyBlock(bits, last: false);
       }
       bits.stored(small, last: true);
       final stream = bits.done();
-      final clock = Stopwatch()..start();
+      final budget = HuffmanBlockBudget();
 
-      expect(() => _inflate(stream), _refused('over-subscribed'));
-      expect(clock.elapsedMilliseconds, lessThan(1000));
+      expect(
+        () => _inflate(stream, budget: budget),
+        _refused('over-subscribed'),
+      );
+      expect(budget.blocksStarted, 1);
     });
 
     test('100,000 max-fill dynamic blocks, each three full tables and no '
         'output, which took about 0.4 s a megabyte, are refused at the 18th '
-        'block in under 50 ms', () {
+        'block', () {
       final bits = _Bits();
       for (var i = 0; i < 100000; i++) {
         _maxFillBlock(bits, last: false);
       }
       bits.stored(small, last: true);
       final stream = bits.done();
-      final clock = Stopwatch()..start();
+      final budget = HuffmanBlockBudget();
 
       expect(
-        () => _inflate(stream),
+        () => _inflate(stream, budget: budget),
         _refused('starts more Huffman blocks than its zip allows'),
       );
-      expect(clock.elapsedMilliseconds, lessThan(50));
+      expect(budget.blocksStarted, 17);
     });
 
-    // VM only: flutter test runs Chrome through the debug compiler, whose
-    // speed is no measure of the web build's. Max-fill blocks that each pay
-    // for themselves with 520 one-bit literals build three tables per 520
-    // output bytes; measured 343 to 446 ms AOT under load. The
-    // costlier shape, the largest tables with 15-bit literals, is the next
-    // test.
+    // VM only: the 20.8 MB output is held in memory, slow under the web debug
+    // compiler. A dynamic block's three tables are 852, 592, and 128 entries
+    // at most, so the entries filled follow the blocks started, whatever the
+    // machine's speed. Max-fill blocks that each pay for themselves with 520
+    // one-bit literals build three tables per 520 output bytes; the costlier
+    // shape, the largest tables with 15-bit literals, is the next test.
     test('40,000 max-fill dynamic blocks, each paying with 520 output '
-        'bytes, 20.8 MB, inflate in under 3 s', () {
+        'bytes, 20.8 MB, fill tables in proportion to the blocks they '
+        'start', () {
       final bits = _Bits();
       for (var i = 0; i < 40000; i++) {
         _maxFillBlock(bits, last: false, literals: 520);
       }
       bits.stored(const [], last: true);
       final stream = bits.done();
-      final clock = Stopwatch()..start();
+      final budget = HuffmanBlockBudget();
 
-      expect(_inflate(stream, limit: 1 << 25), hasLength(40000 * 520));
-      expect(clock.elapsedMilliseconds, lessThan(3000));
+      expect(
+        _inflate(stream, limit: 1 << 25, budget: budget),
+        hasLength(40000 * 520),
+      );
+      expect(
+        budget.tableEntriesFilled,
+        lessThanOrEqualTo(_entriesPerBlock * budget.blocksStarted),
+      );
     }, testOn: 'vm');
 
-    // VM only, as above. The costliest stream per output byte the budget
-    // admits: blocks with the largest tables, each paying with 512 bytes of
-    // literals whose 15-bit codes decode through a second-level table
-    // (1.8 to 2.0 s AOT before the two-level tables; measured 590 to
-    // 840 ms AOT under load).
+    // VM only, as above: a 20 MiB in-memory output. The costliest stream per
+    // output byte the budget admits: blocks with the largest tables, each
+    // paying with 512 bytes of literals whose 15-bit codes decode through a
+    // second-level table.
     test('40,960 largest-table dynamic blocks, each paying with 512 '
-        'literals of a 15-bit code, 20 MiB, inflate in under 4 s', () {
+        'literals of a 15-bit code, 20 MiB, fill tables in proportion to '
+        'the blocks they start', () {
       final bits = _Bits();
       for (var i = 0; i < 40960; i++) {
         _longLiteralBlock(bits, last: false, literals: 512);
@@ -631,11 +645,28 @@ void main() {
       }
       bits.stored(const [], last: true);
       final stream = bits.done();
-      final clock = Stopwatch()..start();
+      final budget = HuffmanBlockBudget();
 
-      expect(_inflate(stream, limit: 20 << 20), hasLength(20 << 20));
-      expect(clock.elapsedMilliseconds, lessThan(4000));
+      expect(
+        _inflate(stream, limit: 20 << 20, budget: budget),
+        hasLength(20 << 20),
+      );
+      expect(
+        budget.tableEntriesFilled,
+        lessThanOrEqualTo(_entriesPerBlock * budget.blocksStarted),
+      );
     }, testOn: 'vm');
+
+    test('a dynamic block tallies the entries of its tables', () {
+      final bits = _Bits();
+      _maxFillBlock(bits, last: true);
+      final budget = HuffmanBlockBudget();
+
+      _inflate(bits.done(), budget: budget);
+
+      expect(budget.tableEntriesFilled, greaterThan(0));
+      expect(budget.tableEntriesFilled, lessThanOrEqualTo(_entriesPerBlock));
+    });
   });
 
   group('one budget per zip, 16 Huffman blocks plus '

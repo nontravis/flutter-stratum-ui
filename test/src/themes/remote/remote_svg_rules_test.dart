@@ -56,10 +56,6 @@ String _mergeFilter(int merges, {int inputs = 2}) {
   return '<filter id="f"><feOffset result="o"/>${chain.join()}</filter>';
 }
 
-/// The loosest gap a read of same-hash ids may hold the event loop, far above
-/// a seeded read and far below the unseeded one.
-const Duration _sameHashGapLimit = Duration(milliseconds: 60);
-
 const int _mask32 = 0xFFFFFFFF;
 const String _idAlphabet =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
@@ -121,28 +117,6 @@ List<String> _sameHashIds() {
     target = (target * 2654435761 + 1) & _mask32;
   }
   return ids;
-}
-
-/// The longest time [checkSvgFile] holds the event loop over [bytes].
-Future<Duration> _longestGap(Uint8List bytes) async {
-  final clock = Stopwatch()..start();
-  var last = Duration.zero;
-  var longest = Duration.zero;
-  var isDone = false;
-  void turn() {
-    if (isDone) return;
-    final now = clock.elapsed;
-    if (now - last > longest) longest = now - last;
-    last = now;
-    Timer.run(turn);
-  }
-
-  Timer.run(turn);
-  final failure = await checkSvgFile('art/a.svg', bytes);
-  isDone = true;
-  expect(failure, isNull);
-  final end = clock.elapsed;
-  return end - last > longest ? end - last : longest;
 }
 
 void main() {
@@ -689,20 +663,24 @@ void main() {
       expect(await checkSvgFile('art/mark.svg', _bytes(text)), isNull);
     });
 
-    test('a long run after url( is read in linear time', () async {
-      final runs = [
-        '<svg><path fill="url(${' ' * 100000}x)"/></svg>',
-        '<svg><path fill="url(\'${' ' * 100000}x)"/></svg>',
-        '<svg><path fill="${'url(#' * 20000}"/></svg>',
+    test('a long run after url( is read in a count of code units in proportion '
+        'to the value', () {
+      final values = [
+        'url(${' ' * 100000}x)',
+        "url('${' ' * 100000}x)",
+        'url(#' * 20000,
       ];
-      final watch = Stopwatch()..start();
 
-      for (final text in runs) {
-        expect(text.length, lessThanOrEqualTo(maxSvgBytes));
-        expect(await checkSvgFile('art/a.svg', _bytes(text)), isNull);
+      for (final value in values) {
+        expect(value.length, lessThanOrEqualTo(maxSvgBytes));
+        final tally = SvgUnitTally();
+
+        // Drives the generator without keeping the ids.
+        svgUrlIds(value, tally: tally).length;
+
+        expect(tally.units, greaterThan(value.length ~/ 2));
+        expect(tally.units, lessThanOrEqualTo(2 * value.length + 16));
       }
-
-      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
     });
 
     test('a file at the size and depth caps passes', () async {
@@ -848,8 +826,8 @@ void main() {
       expect(seeded.length, greaterThanOrEqualTo(ids.length - 20));
     });
 
-    test('a read of ids built to share one string hash gives the event loop '
-        'back as a read of distinct ids does', () async {
+    test('a read of ids built to share one string hash costs equals calls in '
+        'proportion to a read of distinct ids', () async {
       final ids = _sameHashIds();
       String file(Iterable<String> names) =>
           '<svg>${names.map((id) => '<g id="$id"/>').join()}</svg>';
@@ -862,17 +840,34 @@ void main() {
       );
       expect(sameBytes.length, lessThanOrEqualTo(maxSvgBytes));
 
-      Future<Duration> shortestOf(Uint8List bytes) async {
-        final gaps = [
-          for (var run = 0; run < 3; run++) await _longestGap(bytes),
-        ];
-        return gaps.reduce((a, b) => a < b ? a : b);
+      Future<int> equalsOf(Uint8List bytes) async {
+        final tally = SvgEqualsTally();
+        final failure = await checkSvgFile(
+          'art/a.svg',
+          bytes,
+          keyHash: SvgKeyHash(tally: tally),
+        );
+        expect(failure, isNull);
+        return tally.calls;
       }
 
-      final same = await shortestOf(sameBytes);
-      final distinct = await shortestOf(distinctBytes);
+      final same = await equalsOf(sameBytes);
+      final distinct = await equalsOf(distinctBytes);
 
-      expect(same, anyOf(lessThan(distinct * 3), lessThan(_sameHashGapLimit)));
+      expect(same, lessThanOrEqualTo(3 * distinct + ids.length));
+    });
+
+    test('a lookup of one defined id reaches the key hash map', () async {
+      final tally = SvgEqualsTally();
+
+      final failure = await checkSvgFile(
+        'art/a.svg',
+        _bytes('<svg><g id="a"/><use href="#a"/></svg>'),
+        keyHash: SvgKeyHash(tally: tally),
+      );
+
+      expect(failure, isNull);
+      expect(tally.calls, greaterThan(0));
     });
   });
 
@@ -1441,10 +1436,8 @@ void main() {
       );
       expect(text.length, lessThanOrEqualTo(maxSvgBytes));
       const cap = 1 << 18;
-      final watch = Stopwatch()..start();
 
       expect(svgExpandedElementCount(text, cap: cap), cap + 1);
-      expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
     });
 
     test('a flat file of exactly the cap stays at the cap', () {
