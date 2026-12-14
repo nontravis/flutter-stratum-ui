@@ -12,7 +12,8 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import 'file_attachment_knobs.dart' show sampleFiles;
-import 'media_attachment_knobs.dart' show sampleMedia;
+import 'media_attachment_knobs.dart'
+    show sampleMedia, sampleTallMedia, sampleWideMedia;
 
 /// One field per `StratumChatMessage` constructor param but the four
 /// callbacks, the `argsType` of its stories, then the helper knob `pressable`.
@@ -127,10 +128,14 @@ String chatMessageShortText(BuildContext context) => _short.of(context);
 /// The long sample text of the current language.
 String chatMessageLongText(BuildContext context) => _long.of(context);
 
-/// `None`, then two pictures, one file, and two pictures with two files.
+/// `None`, then two and four pictures, one tall and one wide picture, one
+/// file, and two pictures with two files.
 final chatMessageAttachmentPresets = <Preset<List<StratumChatAttachment>>>[
   const Preset.none(),
   Preset('Two pictures', (context) => sampleMedia(context, 2)),
+  Preset('Four pictures', (context) => sampleMedia(context, 4)),
+  const Preset('One tall picture', sampleTallMedia),
+  const Preset('One wide picture', sampleWideMedia),
   Preset('One file', (context) => sampleFiles(context, 1)),
   Preset(
     'Pictures and files',

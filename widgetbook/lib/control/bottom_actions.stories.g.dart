@@ -26,21 +26,30 @@ final StratumBottomActionsComponent =
 screen or sheet.
 
 Draws the Figma BottomActions: one to four action widgets, each a button
-the Developer builds with its own style and size, in a bar as wide as its
-parent and as tall as its content. The bar takes the buttons as widgets
-and builds none, so each keeps its own look, states, and motion; it draws
-no background, border, shadow, or blur of its own. It pads its content on
+the Developer builds with its own style, in a bar as wide as its parent
+and as tall as its content. The bar takes the buttons as widgets and
+builds none, so each keeps its own look, states, and motion; it draws no
+background, border, shadow, or blur of its own. It pads its content on
 start, end, and bottom by the theme's page space and on top by 0.
+
+[size] picks the gaps between the actions and, when set, the size of every
+[StratumButton] that sets none of its own. A null [size] draws the gaps of
+`large` and leaves each button to its own size. A [customHeight] takes the
+place of [size] with the largest button size whose height fits it, and a
+[customWidth] sets the width of the bar, its padding included, in place of
+its parent's.
 
 [position] picks the layout. A `horizontal` bar orders the actions
 negative, tertiary, secondary, primary from the leading edge; the
 secondary and primary actions share the width the others leave, the others
 hug their content, none is narrower than 100 px, and actions that do not
 fit one row wrap onto the next. Actions on a row sit the theme's `space.md`
-apart, wrapped rows `space.sm` apart. A `vertical` bar stacks them in the
-same order from the top, `space.sm` apart, in a column at most 400 px wide
-centred in the bar. A `slot` bar shows [slot] at the full inner width and
-ignores the role props. [reverse] flips the order.
+apart and wrapped rows `space.sm` apart at the sizes `huge` and `large`,
+`space.sm` and `space.xs2` apart at `medium` and `small`. A `vertical` bar
+stacks them in the same order from the top, `space.sm` apart at every size,
+in a column at most 400 px wide centred in the bar. A `slot` bar shows
+[slot] at the full inner width and ignores the role props. [reverse] flips
+the order.
 
 A role prop that is null leaves its action out and takes no space. Each
 action must answer intrinsic width queries, as a button does; a
@@ -105,6 +114,9 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
     Arg<bool>? reverse,
     Arg<bool>? safeArea,
     Arg<WindowSize?>? windowSize,
+    Arg<WidgetSize>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
     Arg<bool>? disabled,
     Arg<ThemeMode?>? themeMode,
     required Arg<Preset<StratumBottomActionsStyle>> customStyle,
@@ -140,6 +152,13 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
          windowSize,
          NullableEnumArg<WindowSize>(null, values: WindowSize.values),
        )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         EnumArg<WidgetSize>(WidgetSize.large, values: WidgetSize.values),
+       )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.themeModeArg = $initArg(
          'themeMode',
@@ -159,6 +178,9 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
     bool reverse = false,
     bool safeArea = false,
     WindowSize? windowSize = null,
+    WidgetSize size = WidgetSize.large,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
     bool disabled = false,
     ThemeMode? themeMode = null,
     required Preset<StratumBottomActionsStyle> customStyle,
@@ -191,6 +213,17 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
          windowSize == null ? null : Arg.fixed(windowSize),
          null,
        ),
+       this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.themeModeArg = $initArg(
          'themeMode',
@@ -221,6 +254,12 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
 
   final Arg<WindowSize?>? windowSizeArg;
 
+  final Arg<WidgetSize> sizeArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
+
   final Arg<bool> disabledArg;
 
   final Arg<ThemeMode?>? themeModeArg;
@@ -245,6 +284,12 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
 
   WindowSize? get windowSize => windowSizeArg?.value;
 
+  WidgetSize get size => sizeArg.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
   bool get disabled => disabledArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
@@ -262,6 +307,9 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
     reverseArg,
     safeAreaArg,
     windowSizeArg,
+    sizeArg,
+    customWidthArg,
+    customHeightArg,
     disabledArg,
     themeModeArg,
     customStyleArg,

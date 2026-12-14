@@ -42,8 +42,9 @@ final _docs = CatalogDocs(
   usage: _$usage,
   dos: [
     'Show the text exactly as the user wrote it; the bubble never truncates.',
-    'Pass the pictures and files in one attachments list: the pictures show '
-        'first, then the files, below the text.',
+    'Pass the pictures and files in one attachments list: the files show in '
+        'the bubble under the text, and the pictures in one row under the '
+        'bubble.',
     'Pass the status the app holds for a message the user sent, with '
         'onRetryPressed and onDiscardPressed for a failed one.',
     'Group consecutive messages of one sender: show the avatar and the time '
@@ -60,10 +61,10 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'Each message is one node read as "sender: title. text", then its '
-        'pictures, files, actions, time, and status as its own nodes in order.',
+        'files, actions, pictures, time, and status as its own nodes in order.',
     'The time reads "5 min ago" and "3 hr ago" for a day, then an absolute '
         'time, in English or Thai.',
-    'Pictures, file names, and actions are reached by Tab in reading order and '
+    'File names, actions, and pictures are reached by Tab in reading order and '
         'keep the platform\'s smallest tap target.',
     'A failed message shows the Retry text and an icon, never color alone.',
     'Own messages sit on the end side, and tails mirror in right-to-left.',

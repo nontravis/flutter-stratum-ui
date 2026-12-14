@@ -12,9 +12,12 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_message.dart';
+import 'package:flutter_stratum_ui/src/components/control/chat/chat_size_change.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_status.dart';
+import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -48,6 +51,7 @@ const double _outgoingDark = 5.25;
 Future<List<StratumChatAttachmentMedia>> _pictures(
   WidgetTester tester, {
   int count = 2,
+  double aspectRatio = 1.5,
 }) async {
   final decoded = await pictureOf(tester, width: 6, height: 4);
   return [
@@ -55,7 +59,7 @@ Future<List<StratumChatAttachmentMedia>> _pictures(
       StratumChatAttachmentMedia(
         id: 'p$i',
         image: ReadyPicture(decoded),
-        aspectRatio: 1.5,
+        aspectRatio: aspectRatio,
         caption: 'Photo $i',
       ),
   ];
@@ -210,6 +214,25 @@ BorderRadius _radiusOf(WidgetTester tester, [String text = _body]) => _bubbleOf(
   text,
 ).borderRadius!.resolve(Directionality.of(tester.element(find.text(text))));
 
+/// The rect of the bubble that holds [text].
+Rect _bubbleRect(WidgetTester tester, [String text = _body]) => tester.getRect(
+  find
+      .ancestor(
+        of: find.text(text),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is StyleDecoration &&
+              (widget.decoration as StyleDecoration).color != null,
+        ),
+      )
+      .first,
+);
+
+/// The rect of the picture row of the message.
+Rect _picturesRect(WidgetTester tester) =>
+    tester.getRect(find.byType(StratumMediaAttachment));
+
 /// The WCAG contrast ratio of [a] on [b].
 double _contrast(Color a, Color b) {
   final first = a.computeLuminance();
@@ -342,8 +365,8 @@ void main() {
       );
     });
 
-    testWidgets('an outgoing bubble keeps the extra 4xs under its text, an '
-        'incoming one does not', (tester) async {
+    testWidgets('an outgoing bubble pads under its text as an incoming one '
+        'does', (tester) async {
       Future<double> gap({required bool outgoing}) async {
         await tester.pumpWidget(_host(_message(outgoing: outgoing)));
         final bubble = tester.getRect(
@@ -367,7 +390,7 @@ void main() {
         tester.element(find.byType(StratumChatMessage)),
       ).space;
       expect(incoming, space.xs2);
-      expect(await gap(outgoing: true), space.xs2 + space.xs4);
+      expect(await gap(outgoing: true), space.xs2);
     });
 
     testWidgets('right-to-left mirrors the tails and the sides', (
@@ -429,18 +452,89 @@ void main() {
       );
     });
 
-    testWidgets('attachments sit below the text, the images first and the '
-        'files after', (tester) async {
+    testWidgets('the files sit in the bubble under the text and the pictures '
+        'sit under the bubble', (tester) async {
       final media = await _pictures(tester);
       await tester.pumpWidget(
         _host(_message(attachments: [..._files, ...media])),
       );
       final text = tester.getTopLeft(find.text(_body)).dy;
-      final image = tester.getTopLeft(find.bySemanticsLabel('Photo 0')).dy;
       final file = tester.getTopLeft(find.text('Report.pdf')).dy;
-      expect(text, lessThan(image));
-      expect(image, lessThan(file));
+      final bubble = _bubbleRect(tester);
+      expect(text, lessThan(file));
+      expect(file, lessThan(bubble.bottom));
+      expect(_picturesRect(tester).top, bubble.bottom + 8);
     });
+
+    for (final outgoing in [false, true]) {
+      testWidgets('the pictures of ${outgoing ? 'an outgoing' : 'an incoming'} '
+          'message sit 8 px under the bubble, as wide as it, from its start '
+          'edge, with no padding', (tester) async {
+        final media = await _pictures(tester, count: 3);
+        await tester.pumpWidget(
+          _host(_message(outgoing: outgoing, attachments: media)),
+        );
+        await tester.pumpAndSettle();
+        final bubble = _bubbleRect(tester);
+        final row = _picturesRect(tester);
+        expect(row.top, bubble.bottom + 8);
+        expect(row.left, bubble.left);
+        expect(row.width, bubble.width);
+        final thumbs = find.byType(StratumImage);
+        expect(tester.getRect(thumbs.first).left, row.left);
+        expect(tester.getRect(thumbs.last).right, row.right);
+      });
+    }
+
+    testWidgets('four pictures are equal squares in one row that fills the '
+        'bubble width', (tester) async {
+      final media = await _pictures(tester, count: 4);
+      await tester.pumpWidget(_host(_message(attachments: media)));
+      await tester.pumpAndSettle();
+      final row = _picturesRect(tester);
+      final side = (row.width - 3 * 8) / 4;
+      final thumbs = find.byType(StratumImage);
+      expect(thumbs, findsNWidgets(3));
+      for (var i = 0; i < 3; i++) {
+        expect(tester.getSize(thumbs.at(i)), Size(side, side));
+        expect(tester.getTopLeft(thumbs.at(i)).dy, row.top);
+      }
+      expect(find.text('+1'), findsOneWidget);
+      expect(row.height, side);
+    });
+
+    testWidgets('a bubble shorter than 216 px grows to the narrowest picture '
+        'row', (tester) async {
+      final media = await _pictures(tester);
+      await tester.pumpWidget(_host(_message(text: 'Hi', attachments: media)));
+      await tester.pumpAndSettle();
+      expect(_bubbleRect(tester, 'Hi').width, 216);
+      expect(_picturesRect(tester).width, 216);
+    });
+
+    testWidgets('a message of pictures only draws no bubble, and its row '
+        'takes the width a bubble may reach', (tester) async {
+      final media = await _pictures(tester);
+      await tester.pumpWidget(_host(_message(text: null, attachments: media)));
+      await tester.pumpAndSettle();
+      expect(_picturesRect(tester).width, 270);
+      expect(
+        _picturesRect(tester).top,
+        tester.getTopLeft(find.byType(StratumChatMessage)).dy,
+      );
+    });
+
+    for (final (ratio, height) in [(0.4, 320.0), (5.0, 100.0)]) {
+      testWidgets('one picture of ratio $ratio keeps its row width and a '
+          'height between 100 and 320 px', (tester) async {
+        final media = await _pictures(tester, count: 1, aspectRatio: ratio);
+        await tester.pumpWidget(_host(_message(attachments: media)));
+        await tester.pumpAndSettle();
+        final row = _picturesRect(tester);
+        expect(row.width, _bubbleRect(tester).width);
+        expect(row.height, height);
+      });
+    }
 
     testWidgets('an outgoing message shows its status beside the time, '
         'after it', (tester) async {
@@ -540,6 +634,31 @@ void main() {
       expect(find.text('Message deleted'), findsOneWidget);
       expect(find.text(_body), findsNothing);
       expect(find.text('Report.pdf'), findsNothing);
+    });
+  });
+
+  group('StratumChatMessage deleting a message with pictures', () {
+    testWidgets('the bubble keeps its state and its shrink moves instead of '
+        'snapping', (tester) async {
+      final media = await _pictures(tester);
+      final attachments = [..._files, ...media];
+      await tester.pumpWidget(_host(_message(attachments: attachments)));
+      await tester.pumpAndSettle();
+      final state = tester.state(find.byType(ChatSizeChange));
+      final before = _bubbleRect(tester).height;
+
+      await tester.pumpWidget(
+        _host(_message(attachments: attachments, deleted: true)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.state(find.byType(ChatSizeChange)), same(state));
+      const deleted = 'Message deleted';
+      final during = _bubbleRect(tester, deleted).height;
+      await tester.pumpAndSettle();
+      final after = _bubbleRect(tester, deleted).height;
+      expect(during, lessThan(before));
+      expect(during, greaterThan(after));
     });
   });
 
@@ -705,8 +824,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('keyboard and focus: Tab moves through the pictures, the '
-        'file names, and the actions in reading order, with a ring that idle '
+    testWidgets('keyboard and focus: Tab moves through the file names, the '
+        'actions, and the pictures in reading order, with a ring that idle '
         'lacks', (tester) async {
       final media = await _pictures(tester);
       await tester.pumpWidget(_keyboardHost(everything(media)));
@@ -729,7 +848,7 @@ void main() {
               'file',
         );
       }
-      expect(order, ['p0', 'p1', 'file', 'Track']);
+      expect(order, ['file', 'Track', 'p0', 'p1']);
     });
 
     testWidgets('text scale: twice the text size wraps with no overflow', (
@@ -852,8 +971,8 @@ void main() {
     }
 
     testWidgets('screen reader: one node reads the sender, the title, and '
-        'the text, then the attachments, the time, and the status follow in '
-        'order', (tester) async {
+        'the text, then the file, the pictures, the time, and the status '
+        'follow in order', (tester) async {
       final handle = tester.ensureSemantics();
       final media = await _pictures(tester, count: 1);
       await tester.pumpWidget(
@@ -869,8 +988,8 @@ void main() {
       expect(_label(tester), '$_sender: Order shipped. $_body');
       expect(_readout(tester), [
         '$_sender: Order shipped. $_body',
-        'Photo 0',
         'Report.pdf, document',
+        'Photo 0',
         '5 min ago',
         'Sent',
       ]);

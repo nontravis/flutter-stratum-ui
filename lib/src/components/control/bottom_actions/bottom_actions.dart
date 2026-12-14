@@ -2,17 +2,30 @@
 library;
 
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart'
+    show StratumBoxSize;
+import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 const double _leastWidth = 100;
 const double _maxVerticalWidth = 400;
+
+/// The button sizes a bar can push down, ascending.
+const List<WidgetSize> _buttonSteps = [
+  WidgetSize.small,
+  WidgetSize.medium,
+  WidgetSize.large,
+  WidgetSize.huge,
+];
 
 enum _Role { negative, tertiary, secondary, primary }
 
@@ -43,21 +56,30 @@ class _Action {
 /// screen or sheet.
 ///
 /// Draws the Figma BottomActions: one to four action widgets, each a button
-/// the Developer builds with its own style and size, in a bar as wide as its
-/// parent and as tall as its content. The bar takes the buttons as widgets
-/// and builds none, so each keeps its own look, states, and motion; it draws
-/// no background, border, shadow, or blur of its own. It pads its content on
+/// the Developer builds with its own style, in a bar as wide as its parent
+/// and as tall as its content. The bar takes the buttons as widgets and
+/// builds none, so each keeps its own look, states, and motion; it draws no
+/// background, border, shadow, or blur of its own. It pads its content on
 /// start, end, and bottom by the theme's page space and on top by 0.
+///
+/// [size] picks the gaps between the actions and, when set, the size of every
+/// [StratumButton] that sets none of its own. A null [size] draws the gaps of
+/// `large` and leaves each button to its own size. A [customHeight] takes the
+/// place of [size] with the largest button size whose height fits it, and a
+/// [customWidth] sets the width of the bar, its padding included, in place of
+/// its parent's.
 ///
 /// [position] picks the layout. A `horizontal` bar orders the actions
 /// negative, tertiary, secondary, primary from the leading edge; the
 /// secondary and primary actions share the width the others leave, the others
 /// hug their content, none is narrower than 100 px, and actions that do not
 /// fit one row wrap onto the next. Actions on a row sit the theme's `space.md`
-/// apart, wrapped rows `space.sm` apart. A `vertical` bar stacks them in the
-/// same order from the top, `space.sm` apart, in a column at most 400 px wide
-/// centred in the bar. A `slot` bar shows [slot] at the full inner width and
-/// ignores the role props. [reverse] flips the order.
+/// apart and wrapped rows `space.sm` apart at the sizes `huge` and `large`,
+/// `space.sm` and `space.xs2` apart at `medium` and `small`. A `vertical` bar
+/// stacks them in the same order from the top, `space.sm` apart at every size,
+/// in a column at most 400 px wide centred in the bar. A `slot` bar shows
+/// [slot] at the full inner width and ignores the role props. [reverse] flips
+/// the order.
 ///
 /// A role prop that is null leaves its action out and takes no space. Each
 /// action must answer intrinsic width queries, as a button does; a
@@ -97,6 +119,9 @@ class StratumBottomActions extends StratumStatelessWidget {
     this.reverse = false,
     this.safeArea = false,
     super.windowSize,
+    super.size,
+    super.customWidth,
+    super.customHeight,
     super.disabled,
     super.themeMode,
     this.customStyle,
@@ -138,6 +163,11 @@ class StratumBottomActions extends StratumStatelessWidget {
   /// column's greatest width; an unset field keeps the theme's value.
   final StratumBottomActionsStyle? customStyle;
 
+  /// Large when [size] is null, whatever the theme's default size.
+  @override
+  WidgetSize resolveDefaultSize(BuildContext context) =>
+      size ?? WidgetSize.large;
+
   List<_Action> _actions() {
     final order = switch ((position, reverse)) {
       (StratumBottomActionsPosition.slot, _) => const <_Role>[],
@@ -175,39 +205,49 @@ class StratumBottomActions extends StratumStatelessWidget {
     return EdgeInsetsDirectional.only(start: space, end: space, bottom: space);
   }
 
-  Widget? _content(BuildContext context) {
+  Widget _sized(WidgetSize? step, Widget actions) =>
+      ButtonSizeScope(size: step, child: actions);
+
+  Widget? _content(BuildContext context, WidgetSize? step) {
     final style = customStyle;
     switch (position) {
       case StratumBottomActionsPosition.horizontal:
         final actions = _actions();
         if (actions.isEmpty) return null;
         final space = StratumTheme.of(context, themeMode: themeMode).space;
-        return BottomActionsRun(
-          fills: [for (final action in actions) action.fills],
-          spacing: style?.spacing ?? space.md,
-          runSpacing: style?.runSpacing ?? space.sm,
-          leastWidth: _leastWidth,
-          children: [for (final action in actions) action.widget],
+        final compact = (step ?? WidgetSize.large) <= WidgetSize.medium;
+        return _sized(
+          step,
+          BottomActionsRun(
+            fills: [for (final action in actions) action.fills],
+            spacing: style?.spacing ?? (compact ? space.sm : space.md),
+            runSpacing: style?.runSpacing ?? (compact ? space.xs2 : space.sm),
+            leastWidth: _leastWidth,
+            children: [for (final action in actions) action.widget],
+          ),
         );
       case StratumBottomActionsPosition.vertical:
         final actions = _actions();
         if (actions.isEmpty) return null;
         final space = StratumTheme.of(context, themeMode: themeMode).space;
-        return Align(
-          heightFactor: 1,
-          alignment: Alignment.topCenter,
-          child: ContainerLayout(
-            style: WidgetStyle(
-              maxWidth: style?.maxVerticalWidth ?? _maxVerticalWidth,
+        return _sized(
+          step,
+          Align(
+            heightFactor: 1,
+            alignment: Alignment.topCenter,
+            child: ContainerLayout(
+              style: WidgetStyle(
+                maxWidth: style?.maxVerticalWidth ?? _maxVerticalWidth,
+              ),
+              child: _column(style?.verticalSpacing ?? space.sm, [
+                for (final action in actions) action.widget,
+              ]),
             ),
-            child: _column(style?.verticalSpacing ?? space.sm, [
-              for (final action in actions) action.widget,
-            ]),
           ),
         );
       case StratumBottomActionsPosition.slot:
         final slot = this.slot;
-        return slot == null ? null : _column(0, [slot]);
+        return slot == null ? null : _sized(step, _column(0, [slot]));
     }
   }
 
@@ -219,8 +259,17 @@ class StratumBottomActions extends StratumStatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => ContainerLayout(
-    style: WidgetStyle(padding: _padding(context)),
-    child: _content(context),
+  Widget build(BuildContext context) {
+    final fit = _fit(context);
+    return ContainerLayout(
+      style: WidgetStyle(width: fit.width, padding: _padding(context)),
+      child: _content(context, fit.height == null ? size : fit.step),
+    );
+  }
+
+  StratumBoxSize _fit(BuildContext context) => resolveBoxSize(
+    context,
+    boxOf: (step) => StratumButtonMetrics.of(step).height,
+    steps: _buttonSteps,
   );
 }

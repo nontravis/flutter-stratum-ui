@@ -11,7 +11,8 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The chips under a bubble: one per reaction with its emoji and count, and
-/// the reader's own drawn with a brand fill, a brand border, and bold text.
+/// the reader's own drawn with a brand fill and a thicker brand border, at
+/// the same size and text weight as the others.
 ///
 /// The chat view puts them in a message's `below` slot. A chip is a button
 /// only when [onPressed] is set, so none is dead; the app answers a press by
@@ -79,16 +80,19 @@ class StratumChatReactionChips extends StratumStatelessWidget {
           color: mine
               ? colors.background.color.blue
               : colors.border.defaults.normal,
-          width: mine ? _ownBorderWidth : _borderWidth,
+          width: mine ? theme.border.lg : theme.border.md,
+          strokeAlign: mine
+              ? BorderSide.strokeAlignCenter
+              : BorderSide.strokeAlignInside,
         ),
       ),
-      child: ExcludeSemantics(child: _label(context, reaction, mine)),
+      child: ExcludeSemantics(child: _label(context, reaction)),
     );
   }
 
   /// The emoji and count; a new count takes the place of the old one on the
   /// theme's counter motion.
-  Widget _label(BuildContext context, StratumChatReaction reaction, bool mine) {
+  Widget _label(BuildContext context, StratumChatReaction reaction) {
     final motion = conversationMotion(context, ConversationMoment.counterDigit);
     return AnimatedSwitcher(
       duration: motion.duration,
@@ -98,12 +102,7 @@ class StratumChatReactionChips extends StratumStatelessWidget {
       child: Text(
         '${reaction.emoji} ${reaction.count}',
         key: ValueKey(reaction.count),
-        style:
-            (mine
-                    ? StratumTextStyle.body.s12.semiBold
-                    : StratumTextStyle.body.s12.regular)
-                .colorPrimary
-                .build(context),
+        style: StratumTextStyle.body.s12.regular.colorPrimary.build(context),
       ),
     );
   }
@@ -209,7 +208,3 @@ class _PopState extends State<_Pop> with SingleTickerProviderStateMixin {
 
 /// The size a chip starts at when it pops in, as a share of its own.
 const double _popFrom = 0.8;
-
-/// The border of a reaction chip, and of the reader's own, in logical px.
-const double _borderWidth = 1;
-const double _ownBorderWidth = 2;

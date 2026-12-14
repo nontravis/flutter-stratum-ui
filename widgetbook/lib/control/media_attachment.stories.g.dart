@@ -27,16 +27,15 @@ a "+N" tile for the pictures it does not show.
 
 Also called: Photo strip, Image attachment.
 
-Each picture draws in a box reserved from its `aspectRatio`, as tall as the
-design gives the count of the message: 125 px for one picture, 100 px for
-two or three, and 73 px for four or more, or shorter when the parent is
-narrower than the box, so the box always keeps its ratio. The box keeps its
-size before and after the picture loads; a wrong ratio crops the picture to
-cover the box and never overflows. The first [visible] pictures show in a
-row, 8 px apart, that wraps 8 px below when the parent is too narrow; the
-count of the rest follows as "+2", with no space and no spelled-out word, in
-a square tile as tall as the pictures. A load error draws the image's
-unavailable look in the same box.
+The row fills the width of the parent (250 px when it gives none). One
+picture takes that width and its own `aspectRatio`, no shorter than 100 px
+and no taller than 320 px: a very tall picture crops to 320 px, and a very
+wide one keeps 100 px. Two or more pictures are equal squares in one row,
+8 px apart, each cropped to cover its square. The first [visible] show; the
+count of the rest follows as "+2", with no space and no spelled-out word,
+in a square tile of the same size. The boxes keep their size before and
+after a picture loads, and a load error draws the image's unavailable look
+in the same box.
 
 A picture is a button only when [onMediaPressed] is set, and the tile only
 when [onOverflowPressed] is set; with none, each reads as an image or as
@@ -66,7 +65,7 @@ does. [customStyle] restyles the pictures and the tile.
   44 px on iOS, 24 px on desktop and web), growing around a picture too
   narrow for it and around the tile
 - The tile carries the count as text, never by color alone; its label draws
-  in the tertiary text color, and in the primary one under high contrast''',
+  in the tertiary text color of the theme, in every theme''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

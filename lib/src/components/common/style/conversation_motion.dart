@@ -20,12 +20,13 @@ enum ConversationMoment {
   commentInsert,
   replyFormOpen,
 
-  /// The loop of the typing dots: a fixed cycle on a linear curve.
+  /// The loop of the typing dots: a fixed cycle. The indicator reads the
+  /// duration only and shapes the wave itself, so the curve stays linear.
   typingDots,
 }
 
 /// How long the typing dots take to run one loop.
-const Duration _typingDotsCycle = Duration(milliseconds: 700);
+const Duration _typingDotsCycle = Duration(milliseconds: 1200);
 
 /// A spring of Chat that the theme names.
 enum ConversationSpring { swipeSnap, swipeFill }

@@ -235,25 +235,60 @@ Color _tileWords(WidgetTester tester) => tester
 
 void main() {
   group('StratumMediaAttachment look', () {
-    for (final (count, height) in [
-      (1, 125.0),
-      (2, 100.0),
-      (3, 100.0),
-      (4, 73.0),
-      (5, 73.0),
-    ]) {
-      testWidgets('$count pictures stand ${height.toInt()} px tall, as wide '
-          'as their ratio gives', (tester) async {
+    testWidgets('two pictures are equal squares in one row that fills the '
+        'width, 8 px apart', (tester) async {
+      final media = await _pictures(tester, count: 2);
+      await tester.pumpWidget(
+        _host(SizedBox(width: 250, child: _attachment(media))),
+      );
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        expect(tester.getSize(_thumbs.at(i)), const Size(121, 121));
+      }
+      expect(tester.getRect(_thumbs.at(1)).right, 250);
+    });
+
+    for (final count in [4, 5]) {
+      testWidgets('$count pictures show three squares and a square "+N" tile '
+          'in one row that fills the width', (tester) async {
         final media = await _pictures(tester, count: count);
-        await tester.pumpWidget(_host(_attachment(media)));
+        await tester.pumpWidget(
+          _host(SizedBox(width: 250, child: _attachment(media))),
+        );
         await tester.pumpAndSettle();
-        for (var i = 0; i < math.min(count, 3); i++) {
+        const side = (250 - 3 * 8) / 4;
+        for (var i = 0; i < 3; i++) {
           expect(
             tester.getSize(_thumbs.at(i)),
-            Size(height * _ratio, height),
+            const Size(side, side),
             reason: 'picture $i',
           );
+          expect(tester.getRect(_thumbs.at(i)).top, 0);
         }
+        expect(
+          tester.getRect(_tile),
+          const Rect.fromLTWH(250 - side, 0, side, side),
+        );
+        expect(
+          tester.getSize(find.byType(StratumMediaAttachment)).height,
+          side,
+        );
+      });
+    }
+
+    for (final (ratio, size) in [
+      (1.5, const Size(250, 250 / 1.5)),
+      (0.5, const Size(250, 320)),
+      (4.0, const Size(250, 100)),
+    ]) {
+      testWidgets('one picture of ratio $ratio fills the row width and keeps '
+          'its height between 100 and 320 px', (tester) async {
+        final media = await _pictures(tester, count: 1, aspectRatio: ratio);
+        await tester.pumpWidget(
+          _host(SizedBox(width: 250, child: _attachment(media))),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getSize(_thumbs), size);
       });
     }
 
@@ -270,20 +305,6 @@ void main() {
       expect(second.left - first.right, 8);
       expect(third.left - second.right, 8);
       expect(second.top, first.top);
-    });
-
-    testWidgets('pictures that do not fit one row wrap 8 px below', (
-      tester,
-    ) async {
-      final media = await _pictures(tester, count: 3);
-      await tester.pumpWidget(
-        _host(SizedBox(width: 320, child: _attachment(media))),
-      );
-      await tester.pumpAndSettle();
-      final first = tester.getRect(_thumbs.at(0));
-      final third = tester.getRect(_thumbs.at(2));
-      expect(third.top - first.bottom, 8);
-      expect(third.left, 0);
     });
 
     testWidgets('five pictures show three and "+2"', (tester) async {
@@ -310,12 +331,14 @@ void main() {
       expect(_tile, findsNothing);
     });
 
-    testWidgets('the overflow tile is a square as tall as the pictures, in '
+    testWidgets('the overflow tile is a square as big as the pictures, in '
         'the surface light fill with a picture corner', (tester) async {
       final media = await _pictures(tester, count: 5);
-      await tester.pumpWidget(_host(_attachment(media)));
+      await tester.pumpWidget(
+        _host(SizedBox(width: 250, child: _attachment(media))),
+      );
       await tester.pumpAndSettle();
-      expect(tester.getSize(_tile), const Size(73, 73));
+      expect(tester.getSize(_tile), tester.getSize(_thumbs.first));
       expect(
         _tileFill(tester),
         isSameColorAs(fakeTheme.color.background.defaults.surfaceLight),
@@ -332,9 +355,11 @@ void main() {
         BorderRadius.circular(StratumTheme.of(tester.element(_tile)).radius.md),
       );
       final shorter = await _pictures(tester, count: 3);
-      await tester.pumpWidget(_host(_attachment(shorter, visible: 1)));
+      await tester.pumpWidget(
+        _host(SizedBox(width: 250, child: _attachment(shorter, visible: 1))),
+      );
       await tester.pumpAndSettle();
-      expect(tester.getSize(_tile), const Size(100, 100));
+      expect(tester.getSize(_tile), const Size(121, 121));
     });
 
     testWidgets('the tile label is medium weight in the tertiary text color, '
@@ -378,7 +403,9 @@ void main() {
           caption: 'Late',
         ),
       ];
-      await tester.pumpWidget(_host(_attachment(media)));
+      await tester.pumpWidget(
+        _host(SizedBox(width: 250, child: _attachment(media))),
+      );
       final before = tester.getSize(_thumbs);
       expect(before, const Size(250, 125));
       pending.arrive(await pictureOf(tester, width: 10, height: 10));
@@ -396,24 +423,24 @@ void main() {
           caption: 'Broken',
         ),
       ];
-      await tester.pumpWidget(_host(_attachment(media)));
+      await tester.pumpWidget(
+        _host(SizedBox(width: 250, child: _attachment(media))),
+      );
       await tester.pumpAndSettle();
       expect(tester.getSize(_thumbs), const Size(250, 125));
       expect(find.text('Image unavailable'), findsOneWidget);
     });
 
-    for (final ratio in [2.0, 3.0, 6.0]) {
-      testWidgets('a parent narrower than the box shrinks the box on its '
-          'ratio $ratio, and nothing overflows', (tester) async {
-        final media = await _pictures(tester, count: 1, aspectRatio: ratio);
+    for (final count in [1, 3, 5]) {
+      testWidgets('a 120 px parent holds $count pictures at its width with '
+          'nothing overflowing', (tester) async {
+        final media = await _pictures(tester, count: count);
         await tester.pumpWidget(
           _host(SizedBox(width: 120, child: _attachment(media))),
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        final size = tester.getSize(_thumbs);
-        expect(size.width, lessThanOrEqualTo(120));
-        expect(size.width / size.height, closeTo(ratio, 0.01));
+        expect(tester.getSize(find.byType(StratumMediaAttachment)).width, 120);
       });
     }
 
@@ -426,12 +453,12 @@ void main() {
             _attachment(media, onMediaPressed: pressable ? _ignoreMedia : null),
           ),
         );
-        final wrap = tester.widget<Wrap>(find.byType(Wrap));
-        expect(wrap.children.map((child) => child.key).toList(), [
-          const ValueKey('p0'),
-          const ValueKey('p1'),
-          const ValueKey('p2'),
-        ]);
+        final lefts = [
+          for (final id in ['p0', 'p1', 'p2'])
+            tester.getTopLeft(find.byKey(ValueKey(id))).dx,
+        ];
+        expect(lefts, orderedEquals([...lefts]..sort()));
+        expect(lefts.toSet(), hasLength(3));
       });
     }
 
@@ -675,15 +702,18 @@ void main() {
       });
     }
 
-    testWidgets('target size: a very narrow picture still meets the platform '
-        'minimum', (tester) async {
-      final media = await _pictures(tester, count: 1, aspectRatio: 0.1);
+    testWidgets('target size: four squares of the narrowest chat row, 216 px, '
+        'still meet the Android minimum', (tester) async {
+      final media = await _pictures(tester);
       await _onPlatform(TargetPlatform.android, () async {
         await tester.pumpWidget(
-          _host(_attachment(media, onMediaPressed: _ignoreMedia)),
+          _host(SizedBox(width: 216, child: pressable(media))),
         );
         await tester.pumpAndSettle();
-        expect(tester.getSize(_surfaces).width, greaterThanOrEqualTo(48));
+        for (var i = 0; i < 4; i++) {
+          final size = tester.getSize(_surfaces.at(i));
+          expect(size.shortestSide, greaterThanOrEqualTo(48));
+        }
       });
     });
 

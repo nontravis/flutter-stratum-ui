@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
@@ -155,8 +156,10 @@ class FallbackWindowSizeScope extends StatelessWidget {
 /// it is the one found above the outermost given component, and null when
 /// none sits there either, so a reader raises [WindowSizeScope.of]'s error.
 /// With no given component between the opener and the overlay, or none in
-/// the opener's nearest `StratumThemeApplication`, it adds nothing. Place it
-/// directly in what the portal's overlay builder returns.
+/// the opener's nearest `StratumThemeApplication`, it adds no window size.
+/// It always stops the button size a bar around the opener sets, so the
+/// overlay's buttons keep the theme's size. Place it directly in what the
+/// portal's overlay builder returns.
 @internal
 class OverlayWindowSizeScope extends StatelessWidget {
   const new({super.key, required this.child});
@@ -164,7 +167,10 @@ class OverlayWindowSizeScope extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ButtonSizeScope(size: null, child: _withWindowSize(context));
+
+  Widget _withWindowSize(BuildContext context) {
     final overlay = Overlay.of(context).context;
     final here = _markerOf(context);
     final above = overlay

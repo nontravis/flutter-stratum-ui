@@ -294,7 +294,7 @@ class StratumChatTools extends StratumStatelessWidget {
       child: StratumIconButton(
         key: ValueKey(stopping),
         icon: stopping
-            ? PhosphorIconsRegular.stop
+            ? PhosphorIconsFill.stop
             : PhosphorIconsFill.paperPlaneRight,
         semanticLabel: stopping
             ? stopLabel ?? labels.stopLabel

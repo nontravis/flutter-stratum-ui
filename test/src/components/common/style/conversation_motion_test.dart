@@ -135,7 +135,7 @@ final _rows = <_Row>[
   _Row(ConversationMoment.typingDots, null, (a) => Curves.linear),
 ];
 
-const _typingDotsCycle = Duration(milliseconds: 700);
+const _typingDotsCycle = Duration(milliseconds: 1200);
 
 void main() {
   testWidgets('each conversation moment takes its theme level and curve', (

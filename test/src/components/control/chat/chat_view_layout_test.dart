@@ -192,8 +192,9 @@ void main() {
 
   group('StratumChatView image box', () {
     for (final ratio in [2.0, 3.0]) {
-      testWidgets('the box of a picture keeps its ratio $ratio on a 360 px '
-          'phone, inside the capped bubble', (tester) async {
+      testWidgets('the box of a picture of ratio $ratio stays inside the '
+          'capped bubble on a 360 px phone and keeps its ratio down to a '
+          'height of 100 px', (tester) async {
         await _show(
           tester,
           [
@@ -214,7 +215,12 @@ void main() {
         );
 
         final box = tester.getSize(find.byKey(const ValueKey('p0')));
-        expect(box.width / box.height, closeTo(ratio, 0.01));
+        expect(box.width, lessThanOrEqualTo(360 * 0.75));
+        if (ratio == 2) {
+          expect(box.width / box.height, closeTo(ratio, 0.01));
+        } else {
+          expect(box.height, 100);
+        }
       });
     }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -18,18 +20,27 @@ const int _dotCount = 3;
 /// The side of one dot in logical px.
 const double _dotSide = 4;
 
-/// The share of a loop by which each dot trails the one before it.
-const double _dotLag = 0.15;
+/// The share of a loop by which each dot trails the one before it: half of
+/// the rise, which takes half of the loop.
+const double _dotLag = 0.25;
 
-/// The opacity a dot dims to at the low point of its loop, and at rest under
+/// The opacity of a dot at the low point of its loop, and at rest under
 /// reduced motion.
-const double _dotDim = 0.3;
+const double _dotDim = 0.4;
+
+/// The scale of a dot at the low point of its loop, and at rest under reduced
+/// motion.
+const double _dotSmall = 0.85;
+
+/// How far a dot rises at the top of its loop, in logical px.
+const double _dotLift = 2;
 
 /// Names who is typing in a thread, as "Anna is typing", after three dots
 /// that loop; it draws nothing while [users] is empty.
 ///
-/// Several names read together, such as "Anna, Ben are typing". The dots loop
-/// every 0.7 s in linear steps and stand still under reduced motion.
+/// Several names read together, such as "Anna, Ben are typing". Each dot
+/// rises, brightens, and grows on a sine wave, one loop every 1.2 s, each dot
+/// a little behind the one before it; they stand still under reduced motion.
 ///
 /// ## Accessibility
 ///
@@ -67,11 +78,11 @@ class StratumChatTypingIndicator extends StratumStatelessWidget {
         gap: theme.space.xs2,
         children: [
           ExcludeSemantics(
-            child: _TypingDots(color: theme.color.text.defaults.primary),
+            child: _TypingDots(color: theme.color.text.defaults.secondary),
           ),
           Text(
             text,
-            style: StratumTextStyle.body.s12.regular.colorPrimary.build(
+            style: StratumTextStyle.body.s12.regular.colorSecondary.build(
               context,
             ),
           ),
@@ -81,7 +92,8 @@ class StratumChatTypingIndicator extends StratumStatelessWidget {
   }
 }
 
-/// Three dots that dim and light in turn, one loop per typing-dots cycle.
+/// Three dots that rise, brighten, and grow in turn, one loop per typing-dots
+/// cycle.
 class _TypingDots extends StatefulWidget {
   const new({required this.color});
 
@@ -95,14 +107,14 @@ class _TypingDotsState extends State<_TypingDots>
     with SingleTickerProviderStateMixin {
   late final AnimationController _loop = AnimationController(vsync: this);
   bool _still = false;
-  Curve _curve = Curves.linear;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final motion = conversationMotion(context, ConversationMoment.typingDots);
-    final cycle = motion.duration;
-    _curve = motion.curve;
+    final cycle = conversationMotion(
+      context,
+      ConversationMoment.typingDots,
+    ).duration;
     _still = cycle == Duration.zero;
     if (_still) {
       _loop.stop();
@@ -125,41 +137,48 @@ class _TypingDotsState extends State<_TypingDots>
       child: RowLayout(
         mainAxisSize: MainAxisSize.min,
         gap: theme.space.xs5,
-        children: [
-          for (var index = 0; index < _dotCount; index++)
-            FadeTransition(
-              key: ValueKey('typing-dot-$index'),
-              opacity: _still
-                  ? const AlwaysStoppedAnimation(_dotDim)
-                  : _loop.drive(_DotOpacity(index, _curve)),
-              child: ContainerLayout(
-                style: WidgetStyle(
-                  width: _dotSide,
-                  height: _dotSide,
-                  backgroundColor: widget.color,
-                  borderRadius: BorderRadius.circular(_dotSide),
-                ),
-              ),
+        children: [for (var index = 0; index < _dotCount; index++) _dot(index)],
+      ),
+    );
+  }
+
+  Widget _dot(int index) {
+    final wave = _still
+        ? const AlwaysStoppedAnimation<double>(0)
+        : _loop.drive(_DotWave(index));
+    return FadeTransition(
+      key: ValueKey('typing-dot-$index'),
+      opacity: wave.drive(Tween(begin: _dotDim, end: 1)),
+      child: SlideTransition(
+        position: wave.drive(
+          Tween(begin: Offset.zero, end: const Offset(0, -_dotLift / _dotSide)),
+        ),
+        child: ScaleTransition(
+          scale: wave.drive(Tween(begin: _dotSmall, end: 1)),
+          child: ContainerLayout(
+            style: WidgetStyle(
+              width: _dotSide,
+              height: _dotSide,
+              backgroundColor: widget.color,
+              borderRadius: BorderRadius.circular(_dotSide),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// The opacity of dot [index] over one loop: it climbs from [_dotDim] to 1 in
-/// the first half and falls back in the second, each dot a little behind the
-/// one before it, and [curve] shapes each half.
-class _DotOpacity extends Animatable<double> {
-  const new(this.index, this.curve);
+/// How far along its wave dot [index] is, from 0 at the low point to 1 at the
+/// top: a sine over the loop, each dot [_dotLag] behind the one before it.
+class _DotWave extends Animatable<double> {
+  const new(this.index);
 
   final int index;
-  final Curve curve;
 
   @override
   double transform(double t) {
     final phase = (t - index * _dotLag) % 1;
-    final rise = curve.transform(phase < 0.5 ? phase * 2 : (1 - phase) * 2);
-    return _dotDim + (1 - _dotDim) * rise;
+    return 0.5 - 0.5 * math.cos(2 * math.pi * phase);
   }
 }

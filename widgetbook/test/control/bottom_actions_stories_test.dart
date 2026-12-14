@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/control/bottom_actions.stories.dart';
@@ -52,6 +53,9 @@ void main() {
         'reverse',
         'safeArea',
         'windowSize',
+        'size',
+        'customWidth',
+        'customHeight',
         'disabled',
         'themeMode',
         'customStyle',
@@ -75,6 +79,14 @@ void main() {
       (knob as EnumArg<StratumBottomActionsPosition>).values,
       StratumBottomActionsPosition.values,
     );
+  });
+
+  test('the size knob lists every widget size and opens on large', () {
+    final knob = _knob('size');
+
+    expect(knob, isA<EnumArg<WidgetSize>>());
+    expect((knob as EnumArg<WidgetSize>).values, WidgetSize.values);
+    expect(knob.value, WidgetSize.large);
   });
 
   test('the customStyle knob lists one preset per style field', () {

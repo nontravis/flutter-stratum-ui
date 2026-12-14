@@ -196,7 +196,7 @@ final Finder _camera = find.byIcon(PhosphorIconsRegular.camera);
 final Finder _media = find.byIcon(PhosphorIconsRegular.imageSquare);
 final Finder _emoji = find.byIcon(PhosphorIconsRegular.smiley);
 final Finder _send = find.byIcon(PhosphorIconsFill.paperPlaneRight);
-final Finder _stop = find.byIcon(PhosphorIconsRegular.stop);
+final Finder _stop = find.byIcon(PhosphorIconsFill.stop);
 final Finder _remove = find.byIcon(PhosphorIconsRegular.x);
 
 double _areaHeight(WidgetTester tester) => tester.getSize(_area).height;
@@ -1073,13 +1073,44 @@ void main() {
       expect(box.bottom - last.bottom, 10);
     });
 
-    testWidgets('editor text: the text starts 16 in from the sides and 6 down '
-        'from the top', (tester) async {
+    testWidgets('editor text: with one line the editor is 40 tall and the line '
+        'sits centered under the 6 px top padding, 16 in from the side', (
+      tester,
+    ) async {
       await pumpFigmaWidth(tester);
       final box = rectOf(tester, _box);
+      final line = tester.getSize(_editable).height;
+      final top = 6 + (34 - line) / 2;
       final hint = tester.getTopLeft(find.text('Send a message…'));
-      expect(hint - box.topLeft, const Offset(16, 6));
+      expect(hint - box.topLeft, Offset(16, top));
+      expect(tester.getTopLeft(_editable) - box.topLeft, Offset(16, top));
+      expect(top, greaterThan(6));
+      expect(_areaHeight(tester), 40);
+    });
+
+    testWidgets('editor text: three lines grow the editor and the first line '
+        'sits 6 down from the top', (tester) async {
+      await pumpFigmaWidth(tester);
+      await _type(tester, 'one\ntwo\nthree');
+      await tester.pump(_settle);
+      final box = rectOf(tester, _box);
       expect(tester.getTopLeft(_editable) - box.topLeft, const Offset(16, 6));
+      expect(_areaHeight(tester), greaterThan(40));
+    });
+
+    testWidgets('editor text: at text scale 2 nothing clips', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _host(SizedBox(width: 340, child: _input())),
+        ),
+      );
+      await tester.pump(_settle);
+      expect(tester.takeException(), isNull);
+      final editable = tester.getRect(_editable);
+      final area = tester.getRect(_area);
+      expect(area.top, lessThanOrEqualTo(editable.top));
+      expect(area.bottom, greaterThanOrEqualTo(editable.bottom));
     });
 
     testWidgets('tools row: 8 in at the start and 4 in at the end', (

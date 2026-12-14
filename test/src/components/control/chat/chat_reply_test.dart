@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_message.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_reactions.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_reply_bar.dart';
+import 'package:flutter_stratum_ui/src/components/control/chat/markdown/chat_markdown.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area_editor.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -167,10 +168,7 @@ void main() {
           tester.widget<StratumChatQuote>(find.byType(StratumChatQuote)).text,
           'Bold and code',
         );
-        await tester.drag(
-          find.byType(StratumChatMessage).last,
-          const Offset(-120, 0),
-        );
+        await tester.drag(find.byType(ChatMarkdown), const Offset(-120, 0));
         await tester.pumpAndSettle();
         expect(tester.widget<StratumChatReplyBar>(_bar).text, 'Bold and code');
       },

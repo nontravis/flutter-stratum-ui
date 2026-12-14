@@ -5,7 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.d
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_attachment/stratum_media_attachment_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -14,16 +14,17 @@ import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The height of the one picture of a message.
-const double _singleHeight = 125;
+/// The shortest a single picture stands: a very wide one keeps this height
+/// and crops at its sides.
+const double _singleMinHeight = 100;
 
-/// The height of each picture when a message holds two or three.
-const double _pairHeight = 100;
+/// The tallest a single picture stands: a very tall one crops to this height.
+const double _singleMaxHeight = 320;
 
-/// The height of each picture when a message holds four or more.
-const double _crowdHeight = 73;
+/// The row width when the parent gives no width to fill.
+const double _unboundedWidth = 250;
 
-/// The width of the "+N" tile over its height: it is square.
+/// The width of a square over its height: the tile and each picture of a row.
 const double _tileRatio = 1;
 
 /// Previews the pictures attached to one chat message in a compact row, with
@@ -31,16 +32,15 @@ const double _tileRatio = 1;
 ///
 /// Also called: Photo strip, Image attachment.
 ///
-/// Each picture draws in a box reserved from its `aspectRatio`, as tall as the
-/// design gives the count of the message: 125 px for one picture, 100 px for
-/// two or three, and 73 px for four or more, or shorter when the parent is
-/// narrower than the box, so the box always keeps its ratio. The box keeps its
-/// size before and after the picture loads; a wrong ratio crops the picture to
-/// cover the box and never overflows. The first [visible] pictures show in a
-/// row, 8 px apart, that wraps 8 px below when the parent is too narrow; the
-/// count of the rest follows as "+2", with no space and no spelled-out word, in
-/// a square tile as tall as the pictures. A load error draws the image's
-/// unavailable look in the same box.
+/// The row fills the width of the parent (250 px when it gives none). One
+/// picture takes that width and its own `aspectRatio`, no shorter than 100 px
+/// and no taller than 320 px: a very tall picture crops to 320 px, and a very
+/// wide one keeps 100 px. Two or more pictures are equal squares in one row,
+/// 8 px apart, each cropped to cover its square. The first [visible] show; the
+/// count of the rest follows as "+2", with no space and no spelled-out word,
+/// in a square tile of the same size. The boxes keep their size before and
+/// after a picture loads, and a load error draws the image's unavailable look
+/// in the same box.
 ///
 /// A picture is a button only when [onMediaPressed] is set, and the tile only
 /// when [onOverflowPressed] is set; with none, each reads as an image or as
@@ -107,49 +107,46 @@ class StratumMediaAttachment extends StratumStatelessWidget {
   Widget build(BuildContext context) {
     assert(media.isNotEmpty, 'StratumMediaAttachment.media must not be empty.');
     final theme = StratumTheme.of(context);
-    final height = _heightOf(media.length);
-    final shown = media.take(visible).toList();
-    final hidden = media.length - shown.length;
     return LayoutBuilder(
-      builder: (context, constraints) => WrapLayout(
-        gap: theme.space.xs2,
-        runGap: theme.space.xs2,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final picture in shown)
-            _thumbnail(
-              context,
-              theme,
-              picture,
-              _fittedHeight(height, picture.aspectRatio, constraints),
-            ),
-          if (hidden > 0)
-            _overflow(
-              context,
-              theme,
-              hidden,
-              _fittedHeight(height, _tileRatio, constraints),
-            ),
-        ],
-      ),
+      builder: (context, constraints) {
+        final width = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : _unboundedWidth;
+        if (media.length == 1) {
+          return _single(context, theme, media.single, width);
+        }
+        return SizedBox(width: width, child: _row(context, theme));
+      },
     );
   }
 
-  /// [height], or less when the box of that height and [ratio] would be wider
-  /// than the row, so the box keeps its ratio in a narrow parent.
-  double _fittedHeight(
-    double height,
-    double ratio,
-    BoxConstraints constraints,
-  ) => constraints.hasBoundedWidth
-      ? math.min(height, constraints.maxWidth / ratio)
-      : height;
+  Widget _single(
+    BuildContext context,
+    StratumTheme theme,
+    StratumChatAttachmentMedia picture,
+    double width,
+  ) {
+    final height = math.min(
+      math.max(width / picture.aspectRatio, _singleMinHeight),
+      _singleMaxHeight,
+    );
+    return _thumbnail(context, theme, picture, Size(width, height));
+  }
 
-  double _heightOf(int count) => switch (count) {
-    1 => _singleHeight,
-    2 || 3 => _pairHeight,
-    _ => _crowdHeight,
-  };
+  /// The first [visible] pictures and the "+N" tile as equal squares that fill
+  /// the row.
+  Widget _row(BuildContext context, StratumTheme theme) {
+    final shown = media.take(visible).toList();
+    final hidden = media.length - shown.length;
+    return RowLayout(
+      gap: theme.space.xs2,
+      children: [
+        for (final picture in shown)
+          Expanded(child: _thumbnail(context, theme, picture)),
+        if (hidden > 0) Expanded(child: _overflow(context, theme, hidden)),
+      ],
+    );
+  }
 
   /// The words a screen reader reads for [picture]: its caption, else its file
   /// name, else the built-in word for an image.
@@ -164,9 +161,9 @@ class StratumMediaAttachment extends StratumStatelessWidget {
   Widget _thumbnail(
     BuildContext context,
     StratumTheme theme,
-    StratumChatAttachmentMedia picture,
-    double height,
-  ) {
+    StratumChatAttachmentMedia picture, [
+    Size? size,
+  ]) {
     final alt = _altOf(context, picture);
     final onPressed = onMediaPressed;
     final style = customStyle?.picture;
@@ -177,8 +174,10 @@ class StratumMediaAttachment extends StratumStatelessWidget {
     );
     final box = ContainerLayout(
       key: onPressed == null ? ValueKey(picture.id) : null,
-      ratio: picture.aspectRatio,
-      style: WidgetStyle(height: height),
+      ratio: size == null ? _tileRatio : null,
+      style: size == null
+          ? null
+          : WidgetStyle(width: size.width, height: size.height),
       child: image,
     );
     if (onPressed == null) return box;
@@ -193,17 +192,12 @@ class StratumMediaAttachment extends StratumStatelessWidget {
     );
   }
 
-  /// The square tile of [height] that counts the [hidden] pictures.
-  Widget _overflow(
-    BuildContext context,
-    StratumTheme theme,
-    int hidden,
-    double height,
-  ) {
+  /// The square tile that counts the [hidden] pictures.
+  Widget _overflow(BuildContext context, StratumTheme theme, int hidden) {
     final label =
         moreImagesLabel?.call(hidden) ??
         builtInLabelsOf(context).moreImagesLabel(hidden);
-    final tile = ExcludeSemantics(child: _tile(context, theme, hidden, height));
+    final tile = ExcludeSemantics(child: _tile(context, theme, hidden));
     final onPressed = onOverflowPressed;
     if (onPressed == null) {
       return Semantics(container: true, label: label, child: tile);
@@ -220,19 +214,13 @@ class StratumMediaAttachment extends StratumStatelessWidget {
       customStyle?.badge?.box?.borderRadius ??
       BorderRadius.circular(theme.radius.md);
 
-  Widget _tile(
-    BuildContext context,
-    StratumTheme theme,
-    int hidden,
-    double height,
-  ) {
+  Widget _tile(BuildContext context, StratumTheme theme, int hidden) {
     final chip = customStyle?.badge;
     final texts = theme.color.text.defaults;
     final words = chip?.labelColor ?? texts.tertiary;
     return ContainerLayout(
       ratio: _tileRatio,
       style: WidgetStyle(
-        height: height,
         backgroundColor: theme.color.background.defaults.surfaceLight,
         borderRadius: _tileRadius(theme),
       ).merge(chip?.box),

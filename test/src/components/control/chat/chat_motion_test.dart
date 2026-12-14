@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/physics.dart';
 import 'package:flutter_chat_ui/flutter_chat_ui.dart' as engine;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_message_data.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_reaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_send_status.dart';
@@ -444,7 +446,7 @@ void main() {
     });
   });
 
-  group('the reveal and the typing dots run linear', () {
+  group('the reveal runs linear and the typing dots move in a soft wave', () {
     testWidgets('the reveal advances by the same width in equal steps', (
       tester,
     ) async {
@@ -473,26 +475,85 @@ void main() {
       }
     });
 
-    testWidgets('the dots loop every 0.7 s in piecewise-linear steps', (
+    testWidgets('the dots loop every 1.2 s on a sine, not on linear steps', (
       tester,
     ) async {
       await tester.pumpWidget(
         _host(const StratumChatTypingIndicator(users: [anna])),
       );
       await tester.pump();
-      final start = dot(tester, 0);
 
-      await tester.pump(const Duration(milliseconds: 175));
-      final quarter = dot(tester, 0);
-      await tester.pump(const Duration(milliseconds: 175));
-      final half = dot(tester, 0);
-      await tester.pump(const Duration(milliseconds: 350));
-      final whole = dot(tester, 0);
+      await tester.pump(_dotLoop * 0.125);
+      expect(dot(tester, 0), closeTo(_dotOpacity(0.125), 1e-3));
+      await tester.pump(_dotLoop * 0.125);
+      expect(dot(tester, 0), closeTo(_dotOpacity(0.25), 1e-3));
+      await tester.pump(_dotLoop * 0.25);
+      expect(dot(tester, 0), closeTo(1, 1e-3));
+      await tester.pump(_dotLoop * 0.5);
+      expect(dot(tester, 0), closeTo(_dotOpacityFloor, 1e-3));
+    });
 
-      expect(half, greaterThan(quarter));
-      expect(quarter, greaterThan(start));
-      expect(quarter - start, closeTo((half - start) / 2, 1e-6));
-      expect(whole, closeTo(start, 1e-6));
+    testWidgets('each dot rises 2 px, brightens 0.4 to 1, and grows 0.85 to 1 '
+        'with no overshoot', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumChatTypingIndicator(users: [anna])),
+      );
+      await tester.pump();
+      final rest = dotRect(tester, 0);
+      expect(dot(tester, 0), closeTo(_dotOpacityFloor, 1e-6));
+      expect(rest.width, closeTo(_dotSide * _dotScaleFloor, 1e-6));
+
+      var highest = rest.center.dy;
+      for (var step = 0; step < 24; step++) {
+        await tester.pump(_dotLoop ~/ 24);
+        final opacity = dot(tester, 0);
+        final rect = dotRect(tester, 0);
+        expect(opacity, inInclusiveRange(_dotOpacityFloor, 1));
+        expect(rect.width, inInclusiveRange(rest.width, _dotSide));
+        expect(rect.center.dy, lessThanOrEqualTo(rest.center.dy));
+        highest = math.min(highest, rect.center.dy);
+      }
+      expect(rest.center.dy - highest, closeTo(_dotLift, 1e-6));
+      await tester.pump(_dotLoop ~/ 2);
+      expect(dotRect(tester, 0).width, closeTo(_dotSide, 1e-6));
+      expect(dot(tester, 0), closeTo(1, 1e-6));
+    });
+
+    testWidgets('each dot trails the one before by a quarter of the loop so '
+        'the three read as one wave', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumChatTypingIndicator(users: [anna])),
+      );
+      await tester.pump();
+      for (var step = 0; step < 8; step++) {
+        final first = [for (var i = 0; i < 3; i++) dot(tester, i)];
+        await tester.pump(_dotLoop ~/ 4);
+        expect(dot(tester, 1), closeTo(first[0], 1e-6));
+        expect(dot(tester, 2), closeTo(first[1], 1e-6));
+      }
+    });
+
+    testWidgets('the dots stay inside the line box at text scale 2', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: StratumChatTypingIndicator(users: [anna]),
+          ),
+        ),
+      );
+      await tester.pump();
+      final line = tester.getRect(find.text('Anna is typing'));
+      for (var step = 0; step < 24; step++) {
+        await tester.pump(_dotLoop ~/ 24);
+        for (var i = 0; i < 3; i++) {
+          final rect = dotRect(tester, i);
+          expect(rect.top, greaterThanOrEqualTo(line.top));
+          expect(rect.bottom, lessThanOrEqualTo(line.bottom));
+        }
+      }
     });
   });
 
@@ -988,6 +1049,30 @@ void main() {
     });
   }
 }
+
+/// One loop of the typing dots.
+const Duration _dotLoop = Duration(milliseconds: 1200);
+
+/// The side of a dot, the lift of its rise, its lowest opacity, and its
+/// smallest scale.
+const double _dotSide = 4;
+const double _dotLift = 2;
+const double _dotOpacityFloor = 0.4;
+const double _dotScaleFloor = 0.85;
+
+/// The opacity of the first dot [phase] of a loop in: a sine from the floor
+/// to 1 and back.
+double _dotOpacity(double phase) =>
+    _dotOpacityFloor +
+    (1 - _dotOpacityFloor) * (0.5 - 0.5 * math.cos(2 * math.pi * phase));
+
+/// Where dot [index] paints, its lift and scale included.
+Rect dotRect(WidgetTester tester, int index) => tester.getRect(
+  find.descendant(
+    of: find.byKey(ValueKey('typing-dot-$index')),
+    matching: find.byType(ContainerLayout),
+  ),
+);
 
 double dot(WidgetTester tester, int index) => tester
     .widget<FadeTransition>(find.byKey(ValueKey('typing-dot-$index')))

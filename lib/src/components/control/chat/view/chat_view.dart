@@ -1277,7 +1277,7 @@ class _StratumChatViewState extends State<StratumChatView> {
           child: ContainerLayout(
             style: WidgetStyle(
               padding: EdgeInsetsDirectional.symmetric(
-                horizontal: theme.space.md,
+                horizontal: theme.space.md + theme.radius.md,
                 vertical: theme.space.xs3,
               ),
             ),

@@ -412,6 +412,7 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
         semanticLabel: _fieldName(labels),
         minLines: 1,
         maxLines: _maxLines,
+        contentAlignment: AlignmentDirectional.centerStart,
         textPadding: EdgeInsetsDirectional.fromSTEB(
           theme.space.md,
           theme.space.xs3,

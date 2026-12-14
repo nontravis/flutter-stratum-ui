@@ -163,7 +163,7 @@ not for it; one action that sits inline with the content takes `StratumButton`.
 - **`StratumBottomActions`** — add `StratumBottomActions(secondaryButton: <a StratumButton>, primaryButton: <a
   StratumButton>, safeArea: true)`. It draws the Figma BottomActions: a bar as wide as its parent and as tall as its
   content that places the buttons you give it. It builds no button: each action is a widget of yours, usually a
-  `StratumButton`, and keeps its own style, size, states, and motion.
+  `StratumButton`, and keeps its own style, states, and motion, and its own size when it sets one.
 - **Role props:** `negativeButton`, `tertiaryButton`, `secondaryButton`, and `primaryButton` are four `Widget?`
   parameters; a null one leaves its action out and takes no space. Put a filled brand button in `primaryButton`, keep
   `negativeButton` (the destructive action) out of the primary place, and show two or three actions in most cases. Each
@@ -176,6 +176,14 @@ not for it; one action that sits inline with the content takes `StratumButton`.
   ignores the role props; `slot` is ignored by the other two positions. Changing `position` rebuilds the actions, so
   their state starts fresh.
 - **`reverse`** — `true` flips the order, as Figma's reverse does; default `false`.
+- **`size`** — a `WidgetSize`: `huge`, `large`, `medium`, or `small`, as Figma's size. It sets the size of every
+  `StratumButton` in the bar that sets none of its own (a button's own `size` wins), so the buttons are 56, 48, 40, or
+  32 px tall, and the gaps of a row: `space.md` between actions and `space.sm` between wrapped rows at `huge` and `large`,
+  `space.sm` and `space.xs2` at `medium` and `small`; a column keeps `space.sm` at every size. Null (the default)
+  draws the `large` gaps and leaves each button to its own size, so a bar built before `size` existed looks the same.
+- **`customWidth`, `customHeight`** — `customWidth` (logical px) sets the width of the bar, its padding included, in place
+  of its parent's. `customHeight` takes the place of `size` with the largest button size whose height fits it, so
+  `customHeight: 44` sizes the unsized buttons `medium` (40 px) and draws the `medium` gaps.
 - **`safeArea`** — `true` adds the device's bottom system inset (a home indicator) below the bottom padding; default
   `false`. Turn it on when the bar sits at the bottom edge of a screen; leave it off in a page footer or sheet that
   already took the inset.
@@ -192,16 +200,16 @@ not for it; one action that sits inline with the content takes `StratumButton`.
   `Scaffold` or a bottom sheet's content, and lifts it with the keyboard.
 
 **Short example:** `StratumBottomActions(secondaryButton: StratumButton(label: 'Cancel', style:
-StratumButtonStyle.outline, size: WidgetSize.large, onPressed: <close the sheet>), primaryButton:
-StratumButton(label: 'Save', size: WidgetSize.large, onPressed: <save>), safeArea: true)`
+StratumButtonStyle.outline, onPressed: <close the sheet>), primaryButton: StratumButton(label: 'Save', onPressed:
+<save>), size: WidgetSize.large, safeArea: true)`
 
 **Sheet or page footer:** put the bar last in a bottom sheet's column, or in a screen's bottom slot, and keep the
 screen's content above it: `Column(children: [Expanded(child: <content>), StratumBottomActions(primaryButton:
-StratumButton(label: 'Continue', size: WidgetSize.large, onPressed: <next step>), safeArea: true)])`. For a stacked
+StratumButton(label: 'Continue', onPressed: <next step>), size: WidgetSize.large, safeArea: true)])`. For a stacked
 layout on a narrow screen, add `position: StratumBottomActionsPosition.vertical`.
 
 **Key props:** `primaryButton`, `secondaryButton`, `tertiaryButton`, `negativeButton`, `slot`, `position`, `reverse`,
-`safeArea`, `windowSize`, `disabled`, `themeMode`, and `customStyle`, each described above.
+`safeArea`, `size`, `windowSize`, `disabled`, `themeMode`, and `customStyle`, each described above.
 
 **Variants:** `position` (three), each with `reverse` off and on; with one to four actions; `safeArea` off and on;
 enabled and disabled.
@@ -2330,17 +2338,21 @@ A disabled row and a disabled send read as disabled buttons with their labels. U
 
 ## Chat message
 
-**When to use and not:** Show one sent or received message of a conversation, with its text, pictures, and files in one
-bubble. A system event such as "User joined" takes the inline alert, and the scrolling conversation takes the chat view.
+**When to use and not:** Show one sent or received message of a conversation, with its text and files in one bubble and
+its pictures under it. A system event such as "User joined" takes the inline alert, and the scrolling conversation takes the chat view.
 
 - **`StratumChatMessage`** — add `StratumChatMessage(sender: 'Anna', text: 'Hi', time: sentAt)`. `sender` is required and
   a screen reader reads it first; `semanticsLabel` replaces it. An incoming message draws the `avatar` (a picture, else
   the initials of `sender`; `showAvatar: false` keeps its room, so grouped messages line up) and a surface bubble whose
   tail sits at its bottom start. An outgoing one (`outgoing: true`) draws no avatar and a blue bubble at the end edge,
   tail at its bottom end, with white text. The tails and sides mirror in right-to-left. The bubble holds, from the top,
-  the `cover` (any widget, edge to edge), the `title` over a divider, the `above` slot, the text, the pictures, the files,
-  and the `actions` (a list of buttons). The text shows whole, never cut; `textBuilder` draws it in place of `text`, and
-  `below` sits under the bubble. `attachments` takes `StratumChatAttachment`s: the pictures show first, then the files.
+  the `cover` (any widget, edge to edge), the `title` over a divider, the `above` slot, the text, the files, and the
+  `actions` (a list of buttons, drawn in a small `StratumBottomActions` bar padded 12 px on every side: the last button
+  takes the primary role, the ones before it the secondary, tertiary, and negative roles, and a button that sets no
+  `size` draws small; more than four, with Reply, wrap in a row of their own). The text shows whole, never cut; `textBuilder` draws it in place of `text`. The pictures
+  draw in one row 8 px under the bubble, as wide as it (at least 216 px), with no bubble of their own when the message
+  holds nothing else, and `below` follows them. `attachments` takes `StratumChatAttachment`s: the pictures draw under
+  the bubble and the files inside it.
   A picture is a button only when `onMediaPressed` is set, and a file row a link only when `onFilePressed` is set; the
   app opens them. `badge` puts a short word above the bubble.
 - **Time and status** — `time` reads "5 min ago" and "3 hr ago" for a day, then the short date and clock time of the
@@ -2373,7 +2385,7 @@ and grouped; the custom looks.
 **Responsive props:** —
 
 **Accessibility:** The message is one node that reads "sender: title. text" (`semanticsLabel` replaces that), and the
-pictures, files, actions, time, and status follow as its own nodes in that order, so each control stays reachable. Tab moves through the pictures, the file names, the actions, and Retry in reading order, and each keeps
+files, actions, pictures, time, and status follow as its own nodes in that order, so each control stays reachable. Tab moves through the file names, the actions, the pictures, and Retry in reading order, and each keeps
 the platform's smallest tap target (48 px on Android, 44 px on iOS, 24 px on desktop and web). Under 200% text scale the
 text, the title, and the time wrap. A failed message shows the Retry text and an icon, never color alone. The outgoing
 bubble draws white text on the brand blue as the design does, 3.76:1 in the light theme and 5.25:1 in the dark theme;
@@ -2467,20 +2479,23 @@ fetches, stores, and sends nothing: the app owns the messages and answers what t
   view words them again as a minute, an hour, or the day turns, while a passed `now` never refreshes by itself.
 - **Replies** — `onReply` turns on starting a reply: a Reply button in each message's action bar, a swipe of the bubble
   toward the start edge (the mirror in right-to-left), and the screen reader's Reply action; none shows without it, nor
-  on a deleted message. A reply bar then shows the quoted message above the composer until Esc, its ×, or the send.
-  `onReply` fires with the quoted message when the reply is sent, right before `onSend`, so the app attaches the quote
+  on a deleted message. A reply bar then shows the quoted message above the composer, inset from each side by the box
+  radius, until Esc, its ×, or the send. `onReply` fires with the quoted message when the reply is sent, right before `onSend`, so the app attaches the quote
   to the message it makes; a dropped reply calls nothing, and the focus stays in the field. A message whose `replyTo`
   names a loaded message shows a quote that jumps to it on a tap; one whose message is not loaded reads
   `originalMessageLabel` ("Original message"), calls `onQuotedMessageRequested` with its id, and is plain without that
   callback. `replyLabel`, `replyToLabel` (a function of the author), and `closeLabel` replace the Reply word, the bar's
   first line, and the name of its ×.
-- **Reactions** — a message's `reactions` draw as chips under the bubble, the reader's own with a brand fill, a thicker
-  border, and bold text; none draw for no reactions or a deleted message. `onReactionPressed` gets the message and the
+- **Reactions** — a message's `reactions` draw as chips under the bubble, the reader's own with a brand fill and a thicker brand
+  border, at the same size and text weight as the others; none draw for no reactions or a deleted message. `onReactionPressed` gets the message and the
   reaction and makes each chip a button; the app toggles it and passes the new list back, the one source of truth.
 - **Typing** — `typingUsers` shows "Anna is typing" under the list, naming each person, and nothing when empty;
   `typingLabel` (a function of the names joined by commas) replaces the wording; two or more names read "are typing".
-  The line takes room under the list without moving a reader who looks back. Its three dots loop while anyone types,
-  so a widget test that sets `typingUsers` pumps a fixed duration: `pumpAndSettle` never settles.
+  The line draws in the secondary text tone, inset from the list edge by the composer's padding plus its box radius so
+  it starts where the box's straight edge begins. The line takes room under the list without moving a reader who looks
+  back. Its three dots rise, brighten, and grow in a soft sine wave, one loop every 1.2 s, and stand still under reduced
+  motion. They loop while anyone types, so a widget test that sets `typingUsers` pumps a fixed duration:
+  `pumpAndSettle` never settles.
 - **Edit and delete** — `editedLabel` and `deletedLabel` replace the edited and deleted words. `editing` puts a message
   in edit mode: the composer loads its text, a send calls `onEditSubmitted` instead of `onSend`, and Esc clears the
   composer and ends the edit inside the view, leaving the message as it was, and calls `onEditCancelled`; the app then
@@ -2531,7 +2546,7 @@ with an error.
 
 **Responsive props:** —
 
-**Accessibility:** Each message reads as one node, with its pictures, files, time, and status after it. The pill reads its
+**Accessibility:** Each message reads as one node, with its files, pictures, time, and status after it. The pill reads its
 count as text and the jump button reads "Jump to latest"; both are buttons that Tab reaches before the composer. The
 loading skeleton reads as one busy node, and a failed first load announces its error text. The list scrolls, jumps, and
 pops its buttons at once while the app reduces motion.
@@ -2554,8 +2569,8 @@ Images take the media attachment instead, and a user who must rename or delete f
   no link is a dead control. The count shows "+ 3" and reads "3 more files"; `moreFilesLabel` (a function of the hidden
   number) replaces that text. `fileLabel` replaces the words a screen reader reads for a file, "Report.pdf, document"
   in English or Thai by default. `customStyle` (a `StratumFileAttachmentCustomStyle` with `linkColor` and `iconColor`,
-  each null field keeping the theme's color) recolors one attachment. The row is 24 px tall, padded 8 px above and below,
-  12 px at the start and 16 px at the end, with 8 px between rows; a link row grows to the platform's smallest tap
+  each null field keeping the theme's color) recolors one attachment. A row is 32 px tall, padded 4 px on every side, in a list
+  padded 6 px above and below and 8 px at each side, with 2 px between rows; a link row grows to the platform's smallest tap
   target (48 px on Android, 44 px on iOS, 24 px on desktop and web).
 - **`StratumChatAttachment`** — the sealed model of one attachment of a chat message, read with a `switch`.
   `StratumChatAttachment.file(id: 'a', name: 'Report.pdf', kind: StratumFileKind.docs)` is a
@@ -2595,12 +2610,12 @@ full strength.
 the file attachment, and a user who must browse images at full size opens an image viewer from the tap.
 
 - **`StratumMediaAttachment`** — add `StratumMediaAttachment(media: message.pictures, onMediaPressed: open)`.
-  `media` (a non-empty list of `StratumChatAttachmentMedia`) is required. Each picture draws in a box reserved from its
-  `aspectRatio`, so nothing jumps when it loads: 125 px tall for one picture, 100 px for two or three, and 73 px for four
-  or more, or shorter when the parent is narrower than that box, so the box always keeps its ratio. The pictures sit 8 px
-  apart, wrapping 8 px below when the parent is too narrow. A picture that does not match the ratio is cropped to cover
-  the box and never overflows, and a load error draws the image's unavailable look in the same box. The first `visible`
-  pictures show (default 3, at least 1); the count of the rest follows as "+2", with no space, in a square tile as tall as the pictures, on the light
+  `media` (a non-empty list of `StratumChatAttachmentMedia`) is required. The row fills the parent's width (250 px when
+  it gives none) and keeps its size before and after a picture loads. One picture takes that width and its own
+  `aspectRatio`, no shorter than 100 px and no taller than 320 px: a very tall picture crops to 320 px, and a very wide
+  one keeps 100 px. Two or more pictures are equal squares in one row, 8 px apart, each cropped to cover its square,
+  and a load error draws the image's unavailable look in the same box. The first `visible` pictures show (default 3, at
+  least 1); the count of the rest follows as "+2", with no space, in a square tile of the same size, on the light
   surface fill with the medium corner radius and a tertiary label. A picture is
   a button only when `onMediaPressed` is set: a tap, Enter, or Space calls it with that `StratumChatAttachmentMedia`, and
   the app opens the picture. The tile is a button only when `onOverflowPressed` is set. With no callback each reads as
@@ -2615,7 +2630,7 @@ caption: 'Beach at dusk')], onMediaPressed: open)`
 **Key props:** `media`, `visible`, `moreImagesLabel`, `onMediaPressed`, `onOverflowPressed`, `customStyle`, each described
 above.
 
-**Variants:** one, two, three, and five pictures; pictures and tile as buttons, pictures only, or plain images.
+**Variants:** one, one tall, one wide, two, three, four, and five pictures; pictures and tile as buttons, pictures only, or plain images.
 
 **Slots:** —
 

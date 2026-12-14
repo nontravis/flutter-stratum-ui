@@ -49,6 +49,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the media knob offers four pictures, one tall picture, and one '
+      'wide picture', (tester) async {
+    await openStory<StratumMediaAttachment>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+    final attachment = find.byType(StratumMediaAttachment);
+    await pickKnob(tester, 'media', 'Four pictures');
+    expect(find.text('+1'), findsOneWidget);
+    await pickKnob(tester, 'media', 'One tall picture');
+    expect(
+      tester
+          .widget<StratumMediaAttachment>(attachment)
+          .media
+          .single
+          .aspectRatio,
+      lessThan(1),
+    );
+    await pickKnob(tester, 'media', 'One wide picture');
+    expect(
+      tester
+          .widget<StratumMediaAttachment>(attachment)
+          .media
+          .single
+          .aspectRatio,
+      greaterThan(2),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the pressable and expandable helpers turn the pictures and the '
       'badge into buttons', (tester) async {
     await openStory<StratumMediaAttachment>(
@@ -73,21 +104,24 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Variants story draws one, two, three, and five pictures', (
-    tester,
-  ) async {
-    await openStory<StratumMediaAttachment>(
-      tester,
-      '${_page.fullPath}/${StoryNames.variants}',
-      catalog: _catalog,
-    );
-    final lengths = tester
-        .widgetList<StratumMediaAttachment>(find.byType(StratumMediaAttachment))
-        .map((attachment) => attachment.media.length)
-        .toSet();
-    expect(lengths, containsAll([1, 2, 3, 5]));
-    await tester.pumpWidget(const SizedBox());
-  });
+  testWidgets(
+    'the Variants story draws one, two, three, four, and five pictures',
+    (tester) async {
+      await openStory<StratumMediaAttachment>(
+        tester,
+        '${_page.fullPath}/${StoryNames.variants}',
+        catalog: _catalog,
+      );
+      final lengths = tester
+          .widgetList<StratumMediaAttachment>(
+            find.byType(StratumMediaAttachment),
+          )
+          .map((attachment) => attachment.media.length)
+          .toSet();
+      expect(lengths, containsAll([1, 2, 3, 4, 5]));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   test('the Accessibility story holds the nine scenarios', () {
     expect([

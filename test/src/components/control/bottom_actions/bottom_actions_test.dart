@@ -1,15 +1,21 @@
 import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -1161,6 +1167,200 @@ void main() {
           theme: _themeWithGaps(md: 24, sm: 8),
         );
         expect(_gap(tester, _Role.secondary, _Role.primary), 30);
+      });
+    });
+
+    group('size', () {
+      StratumBottomActions sized({
+        WidgetSize? size,
+        Set<_Role> roles = const {
+          _Role.negative,
+          _Role.tertiary,
+          _Role.secondary,
+          _Role.primary,
+        },
+        StratumBottomActionsPosition position =
+            StratumBottomActionsPosition.horizontal,
+        double? customWidth,
+        double? customHeight,
+      }) => StratumBottomActions(
+        negativeButton: roles.contains(_Role.negative)
+            ? _button(_Role.negative, null)
+            : null,
+        tertiaryButton: roles.contains(_Role.tertiary)
+            ? _button(_Role.tertiary, null)
+            : null,
+        secondaryButton: roles.contains(_Role.secondary)
+            ? _button(_Role.secondary, null)
+            : null,
+        primaryButton: roles.contains(_Role.primary)
+            ? _button(_Role.primary, null)
+            : null,
+        position: position,
+        size: size,
+        customWidth: customWidth,
+        customHeight: customHeight,
+      );
+
+      const pair = {_Role.secondary, _Role.primary};
+
+      /// Runs [body] on a desktop platform, whose tap target does not grow a
+      /// small button's box, and restores the platform before it returns.
+      Future<void> onDesktop(Future<void> Function() body) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        try {
+          await body();
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      }
+
+      testWidgets("size: a bar with no size keeps each button's own size and "
+          'draws the large gaps', (tester) async {
+        await onDesktop(() async {
+          await _pump(tester, sized(roles: pair));
+          expect(
+            tester.getSize(_action(_Role.primary)).height,
+            StratumButtonMetrics.of(WidgetSize.medium).height,
+          );
+          expect(_gap(tester, _Role.secondary, _Role.primary), 16);
+          await _pump(tester, sized(), width: 200);
+          expect(_rowGap(tester), 12);
+          await _pump(tester, sized(position: _vertical));
+          expect(_verticalGap(tester, _Role.negative, _Role.tertiary), 12);
+        });
+      });
+
+      for (final (size, gap, runGap) in const [
+        (WidgetSize.huge, 16.0, 12.0),
+        (WidgetSize.large, 16.0, 12.0),
+        (WidgetSize.medium, 12.0, 8.0),
+        (WidgetSize.small, 12.0, 8.0),
+      ]) {
+        testWidgets('size: ${size.name} gives the buttons the button size of '
+            'the same name and the gaps of its row', (tester) async {
+          await onDesktop(() async {
+            final height = StratumButtonMetrics.of(size).height;
+            await _pump(
+              tester,
+              sized(size: size, roles: pair),
+              width: _wideWidth,
+            );
+            expect(tester.getSize(_action(_Role.primary)).height, height);
+            expect(_gap(tester, _Role.secondary, _Role.primary), gap);
+            await _pump(tester, sized(size: size), width: 200);
+            expect(_rowGap(tester), runGap);
+            await _pump(tester, sized(size: size, position: _vertical));
+            expect(_verticalGap(tester, _Role.negative, _Role.tertiary), 12);
+            expect(tester.getSize(_action(_Role.negative)).height, height);
+          });
+        });
+      }
+
+      testWidgets('size: a slot bar sizes a button that sets no size', (
+        tester,
+      ) async {
+        await onDesktop(() async {
+          await _pump(
+            tester,
+            StratumBottomActions(
+              position: StratumBottomActionsPosition.slot,
+              slot: StratumButton(
+                key: _slotKey,
+                label: 'Slot',
+                onPressed: () {},
+              ),
+              size: WidgetSize.small,
+            ),
+          );
+          expect(
+            tester.getSize(find.byKey(_slotKey)).height,
+            StratumButtonMetrics.of(WidgetSize.small).height,
+          );
+        });
+      });
+
+      testWidgets('size: a popover opened from the bar keeps the theme default '
+          'button size', (tester) async {
+        await onDesktop(() async {
+          final controller = StratumOverlayController();
+          addTearDown(controller.dispose);
+          await _pump(
+            tester,
+            StratumBottomActions(
+              size: WidgetSize.huge,
+              primaryButton: StratumPopoverContainer(
+                triggerLabel: 'More',
+                controller: controller,
+                popover: StratumPopover(
+                  primaryLabel: 'Apply',
+                  onPrimaryPressed: () {},
+                ),
+                child: StratumButton(label: 'Open', onPressed: () {}),
+              ),
+            ),
+          );
+          final bar = StratumButtonMetrics.of(WidgetSize.huge).height;
+          expect(tester.getSize(find.byType(StratumButton)).height, bar);
+
+          controller.open();
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.getSize(find.widgetWithText(StratumButton, 'Apply')).height,
+            StratumButtonMetrics.of(WidgetSize.medium).height,
+          );
+        });
+      });
+
+      testWidgets('custom size: a customHeight picks the largest button size '
+          'that fits it and its gaps', (tester) async {
+        await onDesktop(() async {
+          await _pump(
+            tester,
+            sized(roles: pair, customHeight: 44),
+            width: _wideWidth,
+          );
+          expect(
+            tester.getSize(_action(_Role.primary)).height,
+            StratumButtonMetrics.of(WidgetSize.medium).height,
+          );
+          expect(_gap(tester, _Role.secondary, _Role.primary), 12);
+        });
+      });
+
+      testWidgets('custom size: a customWidth sets the width of the bar', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          Align(
+            alignment: Alignment.topLeft,
+            child: sized(roles: pair, customWidth: 300),
+          ),
+        );
+        expect(tester.getSize(_bar).width, 300);
+      });
+
+      testWidgets('size: a button that sets its own size keeps it', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          StratumBottomActions(
+            primaryButton: StratumButton(
+              key: _keyOf(_Role.primary),
+              label: 'Save',
+              size: WidgetSize.huge,
+              onPressed: () {},
+            ),
+            size: WidgetSize.small,
+          ),
+        );
+        expect(
+          tester.getSize(_action(_Role.primary)).height,
+          StratumButtonMetrics.of(WidgetSize.huge).height,
+        );
       });
     });
   });

@@ -154,7 +154,7 @@ final Finder _camera = find.byIcon(PhosphorIconsRegular.camera);
 final Finder _media = find.byIcon(PhosphorIconsRegular.imageSquare);
 final Finder _emoji = find.byIcon(PhosphorIconsRegular.smiley);
 final Finder _send = find.byIcon(PhosphorIconsFill.paperPlaneRight);
-final Finder _stop = find.byIcon(PhosphorIconsRegular.stop);
+final Finder _stop = find.byIcon(PhosphorIconsFill.stop);
 
 Color _iconColor(WidgetTester tester, Finder icon) =>
     tester.widget<Icon>(icon).color!;
@@ -793,7 +793,7 @@ void main() {
       expect(_focusedIcon(), PhosphorIconsFill.paperPlaneRight);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump(_morph);
-      expect(_focusedIcon(), PhosphorIconsRegular.stop);
+      expect(_focusedIcon(), PhosphorIconsFill.stop);
     });
 
     testWidgets('keyboard and focus: when the response ends and send is '
@@ -806,11 +806,11 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
       }
-      expect(_focusedIcon(), PhosphorIconsRegular.stop);
+      expect(_focusedIcon(), PhosphorIconsFill.stop);
       await tester.pumpWidget(row(streaming: false));
       await tester.pump(_morph);
       expect(tester.takeException(), isNull);
-      expect(_focusedIcon(), isNot(PhosphorIconsRegular.stop));
+      expect(_focusedIcon(), isNot(PhosphorIconsFill.stop));
     });
 
     testWidgets('text scale: twice the text size shows no overflow', (

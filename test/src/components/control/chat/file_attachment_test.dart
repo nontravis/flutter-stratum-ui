@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/file_attachment/s
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/file_attachment.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -191,7 +192,7 @@ double _ratio(Color a, Color b) {
 
 void main() {
   group('StratumFileAttachment look', () {
-    for (final (count, height) in [(1, 40.0), (2, 72.0), (3, 104.0)]) {
+    for (final (count, height) in [(1, 44.0), (2, 78.0), (3, 112.0)]) {
       testWidgets('$count attachment rows stand ${height.toInt()} px tall '
           'on a desktop', (tester) async {
         await _onPlatform(TargetPlatform.macOS, () async {
@@ -215,25 +216,81 @@ void main() {
         expect(_words('Budget.xlsx'), findsOneWidget);
         expect(_words('Notes.txt'), findsNothing);
         expect(_words('+ 3'), findsOneWidget);
-        expect(tester.getSize(find.byType(StratumFileAttachment)).height, 104);
+        expect(tester.getSize(find.byType(StratumFileAttachment)).height, 112);
       });
     });
 
-    testWidgets('padding is 8 top and bottom, 12 start, 16 end, and rows are '
-        '8 px apart', (tester) async {
+    testWidgets('list padding is 6 top and bottom, 8 start and end, and rows '
+        'are 2 px apart', (tester) async {
       await _onPlatform(TargetPlatform.macOS, () async {
-        await tester.pumpWidget(_host(_attachment(_five.take(2).toList())));
-        final box = tester.getRect(find.byType(StratumFileAttachment));
-        final icon = tester.getRect(
-          find.byIcon(PhosphorIconsRegular.paperclip).first,
+        await tester.pumpWidget(
+          _host(
+            _attachment(_five.take(2).toList(), onFilePressed: _ignoreFile),
+          ),
         );
-        final first = tester.getRect(_words('Report.pdf'));
-        final second = tester.getRect(_words('Budget.xlsx'));
-        expect(first.top - box.top, 8);
-        expect(icon.left - box.left, 12);
-        expect(second.top - first.bottom, 8);
-        expect(box.bottom - second.bottom, 8);
+        final box = tester.getRect(find.byType(StratumFileAttachment));
+        final first = tester.getRect(_row('Report.pdf'));
+        final second = tester.getRect(_row('Budget.xlsx'));
+        expect(first.top - box.top, 6);
+        expect(first.left - box.left, 8);
+        expect(box.right - math.max(first.right, second.right), 8);
+        expect(second.top - first.bottom, 2);
+        expect(box.bottom - second.bottom, 6);
       });
+    });
+
+    testWidgets('a file row is 32 px tall at text scale 1 and pads 4 px on '
+        'every side', (tester) async {
+      await _onPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          _host(
+            _attachment(_five.take(1).toList(), onFilePressed: _ignoreFile),
+          ),
+        );
+        final row = tester.getRect(_row('Report.pdf'));
+        final clip = tester.getRect(
+          find.byIcon(PhosphorIconsRegular.paperclip),
+        );
+        final name = tester.getRect(_words('Report.pdf'));
+        expect(row.height, 32);
+        expect(clip.left - row.left, 4);
+        expect(row.right - name.right, 4);
+        expect(name.top - row.top, 4);
+        expect(row.bottom - name.bottom, 4);
+      });
+    });
+
+    testWidgets('a file row with no callback keeps the box of a link row', (
+      tester,
+    ) async {
+      await _onPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(_host(_attachment(_five.take(1).toList())));
+        final plain = tester.getRect(find.byType(StratumFileAttachment));
+        final clip = tester.getRect(
+          find.byIcon(PhosphorIconsRegular.paperclip),
+        );
+        expect(plain.height, 44);
+        expect(clip.left - plain.left, 12);
+        await tester.pumpWidget(
+          _host(
+            _attachment(_five.take(1).toList(), onFilePressed: _ignoreFile),
+          ),
+        );
+        expect(tester.getRect(find.byType(StratumFileAttachment)), plain);
+      });
+    });
+
+    testWidgets('the hover and press overlay of a row takes the xs radius', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_attachment(_five.take(1).toList(), onFilePressed: _ignoreFile)),
+      );
+      final ink = tester.widget<StratumInkWell>(_row('Report.pdf'));
+      final theme = StratumTheme.of(
+        tester.element(find.byType(StratumFileAttachment)),
+      );
+      expect(ink.borderRadius, BorderRadius.circular(theme.radius.xs));
     });
 
     testWidgets('links keep the same rows, paperclip gap, and start edge on a '
@@ -249,7 +306,7 @@ void main() {
           ),
         );
         final box = tester.getRect(find.byType(StratumFileAttachment));
-        expect(box.height, 104);
+        expect(box.height, 112);
         final clip = tester.getRect(
           find.byIcon(PhosphorIconsRegular.paperclip).first,
         );

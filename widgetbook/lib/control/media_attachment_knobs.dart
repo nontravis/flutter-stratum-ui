@@ -68,13 +68,49 @@ List<StratumChatAttachmentMedia> sampleAttachmentMedia(BuildContext context) =>
 List<StratumChatAttachmentMedia> sampleMedia(BuildContext context, int count) =>
     sampleAttachmentMedia(context).take(count).toList();
 
-/// One picture, two or three, which fill the row, and five, which add the "+2"
-/// badge.
+/// The ratio of the tall sample picture: a portrait that crops to the tallest
+/// single picture.
+const double tallSampleRatio = 0.5;
+
+/// The ratio of the wide sample picture: a panorama that keeps the shortest
+/// single picture.
+const double wideSampleRatio = 3;
+
+/// One sample picture of the given [ratio], captioned [caption].
+List<StratumChatAttachmentMedia> sampleShapedMedia(
+  BuildContext context,
+  double ratio,
+  SampleText caption,
+) => [
+  StratumChatAttachmentMedia(
+    id: 'shaped',
+    image: _oceanImage,
+    aspectRatio: ratio,
+    caption: caption.of(context),
+  ),
+];
+
+const _tall = SampleText(th: 'รูปแนวตั้งสูง', en: 'Tall picture');
+const _wide = SampleText(th: 'รูปแนวนอนกว้าง', en: 'Wide picture');
+
+/// One tall picture, which crops to the tallest height a single picture has.
+List<StratumChatAttachmentMedia> sampleTallMedia(BuildContext context) =>
+    sampleShapedMedia(context, tallSampleRatio, _tall);
+
+/// One wide picture, which keeps the shortest height a single picture has.
+List<StratumChatAttachmentMedia> sampleWideMedia(BuildContext context) =>
+    sampleShapedMedia(context, wideSampleRatio, _wide);
+
+/// One picture, a tall one and a wide one, two to four pictures, which fill
+/// the row, and five, which add the "+2" badge. The last is the default.
 final mediaAttachmentMediaPresets =
     <RequiredPreset<List<StratumChatAttachmentMedia>>>[
       RequiredPreset('One picture', (context) => sampleMedia(context, 1)),
+      const RequiredPreset('One tall picture', sampleTallMedia),
+      const RequiredPreset('One wide picture', sampleWideMedia),
       RequiredPreset('Two pictures', (context) => sampleMedia(context, 2)),
       RequiredPreset('Three pictures', (context) => sampleMedia(context, 3)),
+      RequiredPreset('Four pictures', (context) => sampleMedia(context, 4)),
       RequiredPreset('Five pictures', (context) => sampleMedia(context, 5)),
     ];
 

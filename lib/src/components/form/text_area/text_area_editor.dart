@@ -28,6 +28,7 @@ class StratumTextAreaEditor extends StatefulWidget {
     this.expands = false,
     this.readOnly = false,
     this.textPadding,
+    this.contentAlignment = AlignmentDirectional.topStart,
     this.scrollbarHeight,
     this.corner,
     this.onChanged,
@@ -60,6 +61,9 @@ class StratumTextAreaEditor extends StatefulWidget {
   /// The space between the editor's edge and the text and placeholder; null
   /// takes the text area's own metrics.
   final EdgeInsetsGeometry? textPadding;
+
+  /// Where the text sits when the editor is taller than its text.
+  final AlignmentGeometry contentAlignment;
 
   /// The height of the scrollbar's track; null takes the viewport's.
   final double? scrollbarHeight;
@@ -111,6 +115,7 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
       child: MouseRegion(
         cursor: SystemMouseCursors.text,
         child: StackLayout(
+          alignment: widget.contentAlignment,
           fit: widget.expands ? StackFit.expand : StackFit.loose,
           children: [
             StratumScrollbar(

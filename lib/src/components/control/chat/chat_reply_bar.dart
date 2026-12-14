@@ -24,7 +24,8 @@ const double _quoteLineWidth = 3;
 /// that drops the reply.
 ///
 /// The chat view fills the composer's `above` slot with it. It reads the
-/// author on one line and a single line of the quoted text under it.
+/// author on one line and a single line of the quoted text under it, inset
+/// from each side by the radius of the composer box.
 ///
 /// ## Accessibility
 ///
@@ -67,55 +68,60 @@ class StratumChatReplyBar extends StratumStatelessWidget {
     final heading = title ?? labels.replyToLabel(author);
     final quoted = text;
     final onClosed = this.onClosed;
-    return RowLayout(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      gap: theme.space.xs2,
-      children: [
-        ContainerLayout(
-          style: WidgetStyle(
-            width: _accentWidth,
-            height: theme.space.xl,
-            backgroundColor: theme.color.background.color.blue,
-            borderRadius: BorderRadius.circular(_accentWidth),
+    return ContainerLayout(
+      style: WidgetStyle(
+        padding: EdgeInsetsDirectional.symmetric(horizontal: theme.radius.md),
+      ),
+      child: RowLayout(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        gap: theme.space.xs2,
+        children: [
+          ContainerLayout(
+            style: WidgetStyle(
+              width: _accentWidth,
+              height: theme.space.xl,
+              backgroundColor: theme.color.background.color.blue,
+              borderRadius: BorderRadius.circular(_accentWidth),
+            ),
           ),
-        ),
-        Expanded(
-          child: Semantics(
-            container: true,
-            label: quoted == null ? heading : '$heading. $quoted',
-            child: ExcludeSemantics(
-              child: ColumnLayout(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    heading,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: StratumTextStyle.body.s14.semiBold.colorPrimary
-                        .build(context),
-                  ),
-                  if (quoted != null)
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: quoted == null ? heading : '$heading. $quoted',
+              child: ExcludeSemantics(
+                child: ColumnLayout(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      quoted,
+                      heading,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: StratumTextStyle.body.s14.regular.colorPrimary
+                      style: StratumTextStyle.body.s14.semiBold.colorPrimary
                           .build(context),
                     ),
-                ],
+                    if (quoted != null)
+                      Text(
+                        quoted,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: StratumTextStyle.body.s14.regular.colorPrimary
+                            .build(context),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        if (onClosed != null)
-          StratumIconButton(
-            icon: PhosphorIconsRegular.x,
-            semanticLabel: closeLabel ?? labels.closeButtonLabel,
-            style: StratumButtonStyle.ghost,
-            size: WidgetSize.small,
-            onPressed: onClosed,
-          ),
-      ],
+          if (onClosed != null)
+            StratumIconButton(
+              icon: PhosphorIconsRegular.x,
+              semanticLabel: closeLabel ?? labels.closeButtonLabel,
+              style: StratumButtonStyle.ghost,
+              size: WidgetSize.small,
+              onPressed: onClosed,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -164,15 +170,16 @@ class StratumChatQuote extends StratumStatelessWidget {
       interaction: press == null ? null : Interaction(onTap: press),
       style: WidgetStyle(
         margin: EdgeInsetsDirectional.fromSTEB(
-          theme.space.md,
+          theme.space.sm,
           theme.space.xs2,
-          theme.space.md,
+          theme.space.sm,
           0,
         ),
       ),
       child: ExcludeSemantics(
         child: IntrinsicHeight(
           child: RowLayout(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             gap: theme.space.xs2,
             children: [

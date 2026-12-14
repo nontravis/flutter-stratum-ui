@@ -30,10 +30,10 @@ Also called: Attached files, File list.
 A name shows whole, with its extension, after a paperclip; a long name
 wraps rather than losing the extension. The first [visible] files show; the
 count of the rest follows as "+ 3", with a space before the number. The
-design draws a row 24 px tall, padded 8 px above and below, 12 px at the
-start and 16 px at the end, with 8 px between rows; a row grows to the
-platform's smallest tap target (48 px on Android, 44 px on iOS, 24 px on
-desktop and web) when the row is a link.
+design draws a row 32 px tall, padded 4 px on every side, in a list padded
+6 px above and below and 8 px at each side, with 2 px between rows; a row
+grows to the platform's smallest tap target (48 px on Android, 44 px on
+iOS, 24 px on desktop and web) when the row is a link.
 
 A file row, its paperclip and name together, is one link only when
 [onFilePressed] is set, and the count only when [onOverflowPressed] is set;

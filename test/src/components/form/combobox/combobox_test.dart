@@ -6,6 +6,7 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -13,12 +14,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -2023,6 +2026,23 @@ void main() {
     final row = tester.element(_row('Berlin'));
     expect(WindowSizeScope.of(row), WindowSize.mobile);
     expect(Theme.of(row), same(Theme.of(tester.element(find.byType(_Given)))));
+  });
+
+  testWidgets('the open list takes no button size from the bar around the '
+      'field', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        StratumBottomActions(
+          position: StratumBottomActionsPosition.slot,
+          slot: _combobox(),
+          size: WidgetSize.huge,
+        ),
+      ),
+    );
+    await _type(tester, 'be');
+
+    expect(ButtonSizeScope.maybeOf(tester.element(_editable)), WidgetSize.huge);
+    expect(ButtonSizeScope.maybeOf(tester.element(_row('Berlin'))), isNull);
   });
 
   testWidgets('the open list reads the window size of an application placed '

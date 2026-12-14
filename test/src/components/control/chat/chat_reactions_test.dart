@@ -4,9 +4,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_reactions.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_typing_indicator.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/fake_stratum_theme.dart';
 import 'chat_conversation_host.dart';
 
 const StratumChatReaction _thumbs = StratumChatReaction(
@@ -20,6 +22,9 @@ Future<void> _pump(WidgetTester tester, Widget view) async {
   await tester.pumpWidget(conversationHost(view));
   await tester.pump(const Duration(seconds: 1));
 }
+
+Finder _chipOf(Finder text) =>
+    find.ancestor(of: text, matching: find.byType(ContainerLayout)).first;
 
 void main() {
   group('reaction chips', () {
@@ -63,30 +68,117 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('color-only meaning: the own chip also draws a thicker border '
-        'than the others', (tester) async {
+    testWidgets('the own chip keeps the size of another chip with the same '
+        'emoji and count, 20 px tall', (tester) async {
       await _pump(
         tester,
         conversationView([
-          message(1, reactions: [_thumbs, _heart]),
+          message(1, reactions: [_heart.copyWith(mine: true), _heart]),
         ]),
       );
 
-      double border(String text) => tester
-          .widget<ContainerLayout>(
-            find
-                .ancestor(
-                  of: find.text(text),
-                  matching: find.byType(ContainerLayout),
-                )
-                .first,
-          )
+      final sizes = [
+        for (final element in find.text('❤️ 1').evaluate())
+          tester.getSize(_chipOf(find.byWidget(element.widget))),
+      ];
+      expect(sizes, hasLength(2));
+      expect(sizes.first, sizes.last);
+      expect(sizes.first.height, 20);
+    });
+
+    testWidgets('toggling mine does not move the next chip', (tester) async {
+      Future<Offset> nextChipAt({required bool mine}) async {
+        await _pump(
+          tester,
+          conversationView([
+            message(
+              1,
+              reactions: [
+                _heart.copyWith(mine: mine),
+                _thumbs,
+              ],
+            ),
+          ]),
+        );
+        return tester.getTopLeft(find.text('👍 3'));
+      }
+
+      final plain = await nextChipAt(mine: false);
+      final own = await nextChipAt(mine: true);
+
+      expect(own, plain);
+    });
+
+    testWidgets('the own chip draws a centred border of the large width in '
+        'the brand colour, the others an inside border of the usual width, '
+        'and both the same text weight', (tester) async {
+      await _pump(
+        tester,
+        conversationView([
+          message(
+            1,
+            reactions: [
+              _heart.copyWith(mine: true),
+              _thumbs.copyWith(mine: false),
+            ],
+          ),
+        ]),
+      );
+      final theme = StratumTheme.of(tester.element(find.text('❤️ 1')));
+
+      BorderSide side(String text) => tester
+          .widget<ContainerLayout>(_chipOf(find.text(text)))
           .style!
           .border!
-          .top
-          .width;
+          .top;
 
-      expect(border('👍 3'), greaterThan(border('❤️ 1')));
+      expect(side('❤️ 1').width, theme.border.lg);
+      expect(side('❤️ 1').color, theme.color.background.color.blue);
+      expect(side('❤️ 1').strokeAlign, BorderSide.strokeAlignCenter);
+      expect(side('👍 3').width, theme.border.md);
+      expect(side('👍 3').strokeAlign, BorderSide.strokeAlignInside);
+      expect(
+        tester.widget<Text>(find.text('❤️ 1')).style!.fontWeight,
+        tester.widget<Text>(find.text('👍 3')).style!.fontWeight,
+      );
+    });
+
+    testWidgets('color-only meaning: the own chip also draws a wider border '
+        'than the others in every bundled theme, high contrast included', (
+      tester,
+    ) async {
+      final themes = {
+        'light': defaultThemeSet.light,
+        'dark': defaultThemeSet.dark!,
+        'highContrastLight': defaultThemeSet.highContrastLight!,
+        'highContrastDark': defaultThemeSet.highContrastDark!,
+      };
+      for (final MapEntry(key: name, value: theme) in themes.entries) {
+        await tester.pumpWidget(
+          conversationHost(
+            theme: theme,
+            conversationView([
+              message(
+                1,
+                reactions: [
+                  _heart.copyWith(mine: true),
+                  _thumbs.copyWith(mine: false),
+                ],
+              ),
+            ]),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+
+        double border(String text) => tester
+            .widget<ContainerLayout>(_chipOf(find.text(text)))
+            .style!
+            .border!
+            .top
+            .width;
+
+        expect(border('❤️ 1'), greaterThan(border('👍 3')), reason: name);
+      }
     });
 
     testWidgets('a chip without onReactionPressed is plain', (tester) async {
@@ -243,7 +335,8 @@ void main() {
 
     testWidgets('contrast in every theme: the typing line, the reply bar, the '
         'quotes, and the chips pass in every bundled theme, apart from the '
-        'white text on the brand bubble in the light theme', (tester) async {
+        'light theme, whose white text on the brand bubble and typing line '
+        'keep their Figma look', (tester) async {
       final handle = tester.ensureSemantics();
       for (final name in [
         'light',
@@ -288,7 +381,9 @@ void main() {
           figmaGap
               ? failed.where(
                   (label) =>
-                      !label.endsWith(' ago') && !label.contains('Answer'),
+                      !label.endsWith(' ago') &&
+                      !label.endsWith(' typing') &&
+                      !label.contains('Answer'),
                 )
               : failed,
           isEmpty,

@@ -29,10 +29,10 @@ const double _underlineOpacity = 0.2;
 /// A name shows whole, with its extension, after a paperclip; a long name
 /// wraps rather than losing the extension. The first [visible] files show; the
 /// count of the rest follows as "+ 3", with a space before the number. The
-/// design draws a row 24 px tall, padded 8 px above and below, 12 px at the
-/// start and 16 px at the end, with 8 px between rows; a row grows to the
-/// platform's smallest tap target (48 px on Android, 44 px on iOS, 24 px on
-/// desktop and web) when the row is a link.
+/// design draws a row 32 px tall, padded 4 px on every side, in a list padded
+/// 6 px above and below and 8 px at each side, with 2 px between rows; a row
+/// grows to the platform's smallest tap target (48 px on Android, 44 px on
+/// iOS, 24 px on desktop and web) when the row is a link.
 ///
 /// A file row, its paperclip and name together, is one link only when
 /// [onFilePressed] is set, and the count only when [onOverflowPressed] is set;
@@ -113,13 +113,13 @@ class StratumFileAttachment extends StratumStatelessWidget {
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
-      gap: theme.space.xs2,
+      gap: theme.space.xs5,
       style: WidgetStyle(
         padding: EdgeInsetsDirectional.fromSTEB(
-          theme.space.sm,
           theme.space.xs2,
-          theme.space.md,
+          theme.space.xs3,
           theme.space.xs2,
+          theme.space.xs3,
         ),
       ),
       children: [
@@ -162,6 +162,7 @@ class StratumFileAttachment extends StratumStatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       gap: theme.space.xs4,
+      style: _rowStyle(theme),
       children: [
         ExcludeSemantics(
           child: Icon(
@@ -208,11 +209,18 @@ class StratumFileAttachment extends StratumStatelessWidget {
     final label =
         moreFilesLabel?.call(hidden) ??
         builtInLabelsOf(context).moreFilesLabel(hidden);
-    final words = _words(context, '+ $hidden', color);
+    final words = Padding(
+      padding: EdgeInsets.all(theme.space.xs4),
+      child: _words(context, '+ $hidden', color),
+    );
     final onPressed = onOverflowPressed;
     if (onPressed == null) return _plain(words, label);
     return _tapRow(theme, label, onPressed, words);
   }
+
+  /// The padding every row keeps inside its overlay, link or plain.
+  WidgetStyle _rowStyle(StratumTheme theme) =>
+      WidgetStyle(padding: EdgeInsets.all(theme.space.xs4));
 
   /// The words of a row; with an [underline] they carry it, as a link does.
   Widget _words(

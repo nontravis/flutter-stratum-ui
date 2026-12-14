@@ -28,9 +28,10 @@ sealed class StratumChatAttachment with _$StratumChatAttachment {
     /// chat list update every message on each rebuild.
     required ImageProvider image,
 
-    /// The width of the picture divided by its height. The thumbnail keeps
-    /// its box from this ratio before the picture loads, and a wrong ratio
-    /// crops the picture rather than overflowing.
+    /// The width of the picture divided by its height. A single picture keeps
+    /// its box from this ratio before it loads, and a wrong ratio crops the
+    /// picture rather than overflowing; two or more pictures show as equal
+    /// squares and ignore it.
     required double aspectRatio,
 
     /// The words that describe the picture; null gives none.

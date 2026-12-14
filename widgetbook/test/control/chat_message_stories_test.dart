@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -68,6 +69,29 @@ void main() {
     expect(tester.widget<StratumChatMessage>(message).outgoing, isFalse);
     await pickKnob(tester, 'outgoing', 'true');
     expect(tester.widget<StratumChatMessage>(message).outgoing, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the attachments knob offers four pictures, one tall picture, '
+      'and one wide picture', (tester) async {
+    await openStory<StratumChatMessage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+    final message = find.byType(StratumChatMessage);
+    List<double> ratios() => [
+      for (final attachment
+          in tester.widget<StratumChatMessage>(message).attachments)
+        (attachment as StratumChatAttachmentMedia).aspectRatio,
+    ];
+    await pickKnob(tester, 'attachments', 'Four pictures');
+    expect(ratios(), hasLength(4));
+    expect(find.text('+1'), findsOneWidget);
+    await pickKnob(tester, 'attachments', 'One tall picture');
+    expect(ratios(), [lessThan(1)]);
+    await pickKnob(tester, 'attachments', 'One wide picture');
+    expect(ratios(), [greaterThan(2)]);
     await tester.pumpWidget(const SizedBox());
   });
 

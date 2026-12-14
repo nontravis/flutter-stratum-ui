@@ -123,6 +123,16 @@ StratumMediaAttachment _attachment(BuildContext context, int count) =>
       onOverflowPressed: () {},
     );
 
+/// An attachment of [media], its buttons doing nothing.
+StratumMediaAttachment _shaped(
+  BuildContext context,
+  List<StratumChatAttachmentMedia> media,
+) => StratumMediaAttachment(
+  media: media,
+  onMediaPressed: (picture) {},
+  onOverflowPressed: () {},
+);
+
 /// The attachment the Accessibility scenarios draw.
 Widget _accessible(BuildContext context) => _attachment(context, 5);
 
@@ -135,7 +145,7 @@ final _contrastStates = [
   ),
 ];
 
-/// The four heights by count, the pictures and the badge as buttons or as
+/// The row by count and shape, the pictures and the badge as buttons or as
 /// plain images, then the own looks.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: [
@@ -143,8 +153,17 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       title: 'pictures',
       cells: [
         VariantCell(caption: 'one', child: _attachment(context, 1)),
+        VariantCell(
+          caption: 'one tall',
+          child: _shaped(context, sampleTallMedia(context)),
+        ),
+        VariantCell(
+          caption: 'one wide',
+          child: _shaped(context, sampleWideMedia(context)),
+        ),
         VariantCell(caption: 'two', child: _attachment(context, 2)),
         VariantCell(caption: 'three', child: _attachment(context, 3)),
+        VariantCell(caption: 'four', child: _attachment(context, 4)),
         VariantCell(caption: 'five, visible 3', child: _attachment(context, 5)),
       ],
     ),

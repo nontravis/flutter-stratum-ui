@@ -95,9 +95,10 @@ class StratumChatAttachmentMedia extends StratumChatAttachment {
 /// value equality, such as a fresh `MemoryImage` on each build, makes the
 /// chat list update every message on each rebuild.
  final  ImageProvider<Object> image;
-/// The width of the picture divided by its height. The thumbnail keeps
-/// its box from this ratio before the picture loads, and a wrong ratio
-/// crops the picture rather than overflowing.
+/// The width of the picture divided by its height. A single picture keeps
+/// its box from this ratio before it loads, and a wrong ratio crops the
+/// picture rather than overflowing; two or more pictures show as equal
+/// squares and ignore it.
  final  double aspectRatio;
 /// The words that describe the picture; null gives none.
  final  String? caption;

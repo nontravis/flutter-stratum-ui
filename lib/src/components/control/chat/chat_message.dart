@@ -2,6 +2,7 @@ import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/date_words.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -11,7 +12,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
@@ -23,6 +23,8 @@ import 'package:flutter_stratum_ui/src/components/common/style/conversation_moti
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/chat/chat_bubble_column.dart';
+import 'package:flutter_stratum_ui/src/components/control/chat/chat_bubble_pictures.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_fill.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_size_change.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_status.dart';
@@ -41,6 +43,10 @@ const double _avatarSide = 32;
 /// The share of the message's width a bubble may take before its text wraps.
 const double _bubbleShare = 0.75;
 
+/// The narrowest bubble and picture row when a message has pictures: four
+/// square tiles of 48 px, Android's smallest tap target, 8 px apart.
+const double _pictureRowLeast = 216;
+
 /// How far toward the start edge a swipe must drag the bubble to start a
 /// reply, in logical px.
 const double _swipeThreshold = 64;
@@ -55,9 +61,12 @@ const String _timeJoiner = '·';
 /// keeps.
 const double _outgoingIconOpacity = 0.6;
 
-/// Shows one sent or received message of a conversation: its text, pictures,
-/// and files in one bubble, with the time and, for a sent message, how far it
-/// has got.
+/// How many actions a bottom actions bar holds, one per role.
+const int _barRoles = 4;
+
+/// Shows one sent or received message of a conversation: its text and files in
+/// one bubble and its pictures under it, with the time and, for a sent
+/// message, how far it has got.
 ///
 /// Also called: Chat bubble, Message bubble.
 ///
@@ -68,10 +77,11 @@ const double _outgoingIconOpacity = 0.6;
 /// its [status] under it. Tails and sides mirror in right-to-left.
 ///
 /// The bubble holds, from the top, the [cover], the [title] over a divider,
-/// the [above] slot, the text, the pictures, the files, and the [actions].
-/// The bubble hugs its content up to 75% of the message's width, and the text
-/// wraps past that. The text shows whole, never cut. The [below] slot sits
-/// under the bubble.
+/// the [above] slot, the text, the files, and the [actions]. The bubble hugs
+/// its content up to 75% of the message's width, and the text wraps past that.
+/// The text shows whole, never cut. The pictures draw in one row 8 px under
+/// the bubble, as wide as it, at least 216 px, with no bubble of their own when
+/// the message holds nothing else; the [below] slot follows the pictures.
 /// [textBuilder] draws the text in place of [text]. The time reads "5 min
 /// ago" and "3 hr ago" until a day has passed, then the short date and clock
 /// time of the locale; [now] sets the moment it counts from (null reads the
@@ -102,13 +112,13 @@ const double _outgoingIconOpacity = 0.6;
 /// ## Accessibility
 ///
 /// - The message is one node that reads the [sender], the title, and the text
-///   as "Anna: Title. Text", or [semanticsLabel] in their place; the pictures,
-///   files, actions, time, and status follow as its own nodes in that order,
-///   so each control stays reachable
+///   as "Anna: Title. Text", or [semanticsLabel] in their place; the files,
+///   actions, pictures, time, and status follow as its own nodes in that
+///   order, so each control stays reachable
 /// - The avatar adds no node of its own; the sender reads once
 /// - The Reply action rides on the message's own node, and the swipe and the
 ///   long press add no node
-/// - Tab moves through the pictures, the file names, the actions, and Retry
+/// - Tab moves through the file names, the actions, the pictures, and Retry
 ///   in reading order; Enter or Space presses the focused one
 /// - Pictures, file names, and actions keep the platform's smallest tap target
 ///   (48 px on Android, 44 px on iOS, 24 px on desktop and web)
@@ -196,8 +206,8 @@ class StratumChatMessage extends StratumStatelessWidget {
   /// body; the widget it builds reads as its own node under the message.
   final Widget? textBuilder;
 
-  /// The pictures and files of the message; the pictures show first, then the
-  /// files, each in the order given.
+  /// The pictures and files of the message, each in the order given: the
+  /// pictures draw under the bubble and the files inside it.
   final List<StratumChatAttachment> attachments;
 
   /// When the message was sent, read in local time; null shows no time.
@@ -217,6 +227,10 @@ class StratumChatMessage extends StratumStatelessWidget {
   final Widget? cover;
 
   /// Buttons at the bottom of the bubble, such as `StratumButton`s.
+  ///
+  /// A button that sets no size draws small. Each action must answer
+  /// intrinsic width queries, as a button does; a `LayoutBuilder` cannot, and
+  /// a debug build asserts.
   final List<Widget> actions;
 
   /// A slot above the text inside the bubble, such as a quoted reply.
@@ -455,9 +469,54 @@ class StratumChatMessage extends StratumStatelessWidget {
             variant: StratumBadgeVariant.subtle,
             color: StratumBadgeColor.black,
           ),
-        _bubble(context, theme),
+        _bubbleWithPictures(context, theme),
         if (!deleted) ?below,
       ],
+    );
+  }
+
+  List<StratumChatAttachmentMedia> get _media => deleted
+      ? const []
+      : attachments.whereType<StratumChatAttachmentMedia>().toList();
+
+  List<StratumChatAttachmentFile> get _files => deleted
+      ? const []
+      : attachments.whereType<StratumChatAttachmentFile>().toList();
+
+  bool get _hasBubbleContent =>
+      deleted ||
+      title != null ||
+      cover != null ||
+      above != null ||
+      text != null ||
+      textBuilder != null ||
+      _files.isNotEmpty ||
+      actions.isNotEmpty ||
+      _replyAction != null;
+
+  /// The bubble with its pictures under it; the pictures alone when the bubble
+  /// would be empty.
+  ///
+  /// A message that carries pictures keeps one tree shape while it is deleted,
+  /// with an empty picture row, so its bubble keeps its state and its size
+  /// change moves.
+  Widget _bubbleWithPictures(BuildContext context, StratumTheme theme) {
+    if (!attachments.any((item) => item is StratumChatAttachmentMedia)) {
+      return _bubble(context, theme);
+    }
+    final pictures = _media;
+    final row = pictures.isEmpty
+        ? const SizedBox.shrink()
+        : StratumMediaAttachment(
+            media: pictures,
+            onMediaPressed: onMediaPressed,
+          );
+    if (!_hasBubbleContent) return row;
+    return ChatBubblePictures(
+      gap: pictures.isEmpty ? 0 : theme.space.xs2,
+      leastWidth: pictures.isEmpty ? 0 : _pictureRowLeast,
+      bubble: _bubble(context, theme),
+      pictures: row,
     );
   }
 
@@ -473,9 +532,6 @@ class StratumChatMessage extends StratumStatelessWidget {
       style: WidgetStyle(
         backgroundColor: fill,
         clipBehavior: Clip.antiAlias,
-        padding: outgoing
-            ? EdgeInsetsDirectional.only(bottom: theme.space.xs4)
-            : null,
         borderRadius: BorderRadiusDirectional.only(
           topStart: radius,
           topEnd: radius,
@@ -485,17 +541,18 @@ class StratumChatMessage extends StratumStatelessWidget {
       ),
       child: _grows(
         context,
-        ColumnLayout(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        ChatBubbleColumn(
+          // A title's divider spans the bubble, so the other parts grow to
+          // the widest.
+          stretch: title != null,
+          fillsLast: _hasActions && _actionsFitBar,
           children: [
             if (!deleted) ?cover,
             if (title != null) _titleBlock(context, theme),
             if (!deleted) ?above,
             _textBlock(context, theme),
-            if (!deleted) ..._attachmentBlocks(theme),
-            if (!deleted && (actions.isNotEmpty || _replyAction != null))
-              _actionsBlock(context, theme),
+            if (_files.isNotEmpty) _filesBlock(theme),
+            if (_hasActions) _actionsBlock(context, theme),
           ],
         ),
       ),
@@ -526,7 +583,7 @@ class StratumChatMessage extends StratumStatelessWidget {
     gap: theme.space.xs3,
     style: WidgetStyle(
       padding: EdgeInsetsDirectional.symmetric(
-        horizontal: theme.space.md,
+        horizontal: theme.space.sm,
         vertical: theme.space.xs2,
       ),
     ),
@@ -543,9 +600,9 @@ class StratumChatMessage extends StratumStatelessWidget {
 
   Widget _textBlock(BuildContext context, StratumTheme theme) {
     final padding = EdgeInsetsDirectional.fromSTEB(
-      theme.space.md,
-      outgoing ? theme.space.sm : theme.space.xs2,
-      theme.space.md,
+      theme.space.sm,
+      theme.space.xs2,
+      theme.space.sm,
       theme.space.xs2,
     );
     final Widget? body;
@@ -575,39 +632,11 @@ class StratumChatMessage extends StratumStatelessWidget {
     );
   }
 
-  List<Widget> _attachmentBlocks(StratumTheme theme) {
-    final media = <StratumChatAttachmentMedia>[];
-    final files = <StratumChatAttachmentFile>[];
-    for (final attachment in attachments) {
-      switch (attachment) {
-        case StratumChatAttachmentMedia():
-          media.add(attachment);
-        case StratumChatAttachmentFile():
-          files.add(attachment);
-      }
-    }
-    return [
-      if (media.isNotEmpty)
-        ContainerLayout(
-          style: WidgetStyle(
-            padding: EdgeInsetsDirectional.symmetric(
-              horizontal: theme.space.md,
-              vertical: theme.space.xs2,
-            ),
-          ),
-          child: StratumMediaAttachment(
-            media: media,
-            onMediaPressed: onMediaPressed,
-          ),
-        ),
-      if (files.isNotEmpty)
-        StratumFileAttachment(
-          files: files,
-          onFilePressed: onFilePressed,
-          customStyle: outgoing ? _outgoingFileStyle(theme) : null,
-        ),
-    ];
-  }
+  Widget _filesBlock(StratumTheme theme) => StratumFileAttachment(
+    files: _files,
+    onFilePressed: onFilePressed,
+    customStyle: outgoing ? _outgoingFileStyle(theme) : null,
+  );
 
   StratumFileAttachmentCustomStyle _outgoingFileStyle(StratumTheme theme) {
     final onColor = theme.color.text.defaults.primaryOnColor;
@@ -617,33 +646,62 @@ class StratumChatMessage extends StratumStatelessWidget {
     );
   }
 
-  Widget _actionsBlock(BuildContext context, StratumTheme theme) {
+  /// The Reply button, when [onReplyPressed] is set, then [actions].
+  List<Widget> _actionButtons(BuildContext context) {
     final reply = _replyAction;
-    return StratumBottomActions(
-      position: StratumBottomActionsPosition.slot,
-      slot: WrapLayout(
-        gap: theme.space.xs2,
-        runGap: theme.space.xs2,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (reply != null)
-            StratumButton(
-              label: _replyWord(context),
-              style: StratumButtonStyle.outline,
-              size: WidgetSize.small,
-              onPressed: reply,
-            ),
-          ...actions,
-        ],
-      ),
-      customStyle: StratumBottomActionsStyle(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          theme.space.md,
-          theme.space.xs2,
-          theme.space.md,
-          theme.space.xs2,
+    return [
+      if (reply != null)
+        StratumButton(
+          label: _replyWord(context),
+          style: StratumButtonStyle.outline,
+          size: WidgetSize.small,
+          onPressed: reply,
         ),
-      ),
+      ...actions,
+    ];
+  }
+
+  /// Whether the bubble shows an actions block.
+  bool get _hasActions =>
+      !deleted && (actions.isNotEmpty || _replyAction != null);
+
+  /// Whether the actions fit the four roles of a bottom actions bar; more
+  /// take a wrapping row of their own.
+  bool get _actionsFitBar =>
+      actions.length + (_replyAction == null ? 0 : 1) <= _barRoles;
+
+  /// The actions in a small bottom actions bar, as Figma draws them, padded
+  /// by the small space on every side. The last action takes the primary role
+  /// and the ones before it the secondary, tertiary, and negative roles, so
+  /// the two last share the width and the others hug.
+  Widget _actionsBlock(BuildContext context, StratumTheme theme) {
+    final buttons = _actionButtons(context);
+    final padding = EdgeInsets.all(theme.space.sm);
+    if (!_actionsFitBar) {
+      return ContainerLayout(
+        style: WidgetStyle(padding: padding),
+        child: ButtonSizeScope(
+          size: WidgetSize.small,
+          child: WrapLayout(
+            gap: theme.space.xs2,
+            runGap: theme.space.xs2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: buttons,
+          ),
+        ),
+      );
+    }
+    final roles = [
+      for (var i = buttons.length; i < _barRoles; i++) null,
+      ...buttons,
+    ];
+    return StratumBottomActions(
+      negativeButton: roles[0],
+      tertiaryButton: roles[1],
+      secondaryButton: roles[2],
+      primaryButton: roles[3],
+      size: WidgetSize.small,
+      customStyle: StratumBottomActionsStyle(padding: padding),
     );
   }
 

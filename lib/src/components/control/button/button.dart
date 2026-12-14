@@ -7,6 +7,7 @@ library;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -174,6 +175,14 @@ class StratumButton extends StratumStatefulWidget {
 
   /// The thickness of the busy bar; null draws the small progress bar step.
   final StratumProgressBarMetrics? progressBarMetrics;
+
+  /// [size] when set, else the size of the nearest bar around the button,
+  /// else the theme's default size.
+  @override
+  WidgetSize resolveDefaultSize(BuildContext context) =>
+      size ??
+      ButtonSizeScope.maybeOf(context) ??
+      super.resolveDefaultSize(context);
 
   @override
   State<StratumButton> createState() => _StratumButtonState();

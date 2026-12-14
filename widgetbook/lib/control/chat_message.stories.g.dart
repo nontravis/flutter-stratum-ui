@@ -22,9 +22,9 @@ final StratumChatMessageComponent =
       name: componentMeta.name ?? 'StratumChatMessage',
       path: componentMeta.path ?? 'control',
       docsBuilder: componentMeta.docsBuilder,
-      docComment: r'''Shows one sent or received message of a conversation: its text, pictures,
-and files in one bubble, with the time and, for a sent message, how far it
-has got.
+      docComment: r'''Shows one sent or received message of a conversation: its text and files in
+one bubble and its pictures under it, with the time and, for a sent
+message, how far it has got.
 
 Also called: Chat bubble, Message bubble.
 
@@ -35,10 +35,11 @@ the end edge with the tail at its bottom end, white text, and the time with
 its [status] under it. Tails and sides mirror in right-to-left.
 
 The bubble holds, from the top, the [cover], the [title] over a divider,
-the [above] slot, the text, the pictures, the files, and the [actions].
-The bubble hugs its content up to 75% of the message's width, and the text
-wraps past that. The text shows whole, never cut. The [below] slot sits
-under the bubble.
+the [above] slot, the text, the files, and the [actions]. The bubble hugs
+its content up to 75% of the message's width, and the text wraps past that.
+The text shows whole, never cut. The pictures draw in one row 8 px under
+the bubble, as wide as it, at least 216 px, with no bubble of their own when
+the message holds nothing else; the [below] slot follows the pictures.
 [textBuilder] draws the text in place of [text]. The time reads "5 min
 ago" and "3 hr ago" until a day has passed, then the short date and clock
 time of the locale; [now] sets the moment it counts from (null reads the
@@ -69,13 +70,13 @@ does.
 ## Accessibility
 
 - The message is one node that reads the [sender], the title, and the text
-  as "Anna: Title. Text", or [semanticsLabel] in their place; the pictures,
-  files, actions, time, and status follow as its own nodes in that order,
-  so each control stays reachable
+  as "Anna: Title. Text", or [semanticsLabel] in their place; the files,
+  actions, pictures, time, and status follow as its own nodes in that
+  order, so each control stays reachable
 - The avatar adds no node of its own; the sender reads once
 - The Reply action rides on the message's own node, and the swipe and the
   long press add no node
-- Tab moves through the pictures, the file names, the actions, and Retry
+- Tab moves through the file names, the actions, the pictures, and Retry
   in reading order; Enter or Space presses the focused one
 - Pictures, file names, and actions keep the platform's smallest tap target
   (48 px on Android, 44 px on iOS, 24 px on desktop and web)

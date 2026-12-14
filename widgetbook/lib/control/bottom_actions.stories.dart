@@ -41,14 +41,10 @@ Widget _example(BuildContext context) => StratumBottomActions(
   secondaryButton: StratumButton(
     label: 'Cancel',
     style: StratumButtonStyle.outline,
-    size: WidgetSize.large,
     onPressed: dismissSheet,
   ),
-  primaryButton: StratumButton(
-    label: 'Save',
-    size: WidgetSize.large,
-    onPressed: confirmSave,
-  ),
+  primaryButton: StratumButton(label: 'Save', onPressed: confirmSave),
+  size: WidgetSize.large,
   safeArea: true,
 );
 
@@ -63,8 +59,9 @@ final _docs = CatalogDocs(
         'decision fatigue.',
     'Turn the safe area on whenever the bar sits at the bottom edge of a '
         'mobile screen.',
-    'Give each button its own style and size: the bar draws none, and keeps '
-        'each button\'s look, states, and motion.',
+    'Give each button its own style: the bar draws none, and keeps each '
+        'button\'s look, states, and motion. Set the size on the bar to size '
+        'every button at once.',
     'Place a filled brand button in the primary role and a destructive '
         'button in the negative role.',
   ],
@@ -115,12 +112,7 @@ StratumButton _button(
   BuildContext context,
   SampleText label,
   StratumButtonStyle style,
-) => StratumButton(
-  label: label.of(context),
-  style: style,
-  size: WidgetSize.large,
-  onPressed: () {},
-);
+) => StratumButton(label: label.of(context), style: style, onPressed: () {});
 
 Widget _primaryButton(BuildContext context) =>
     _button(context, _confirmLabel, StratumButtonStyle.filledBrand);
@@ -209,6 +201,8 @@ BottomActionsKnobsArgs _knobs() => BottomActionsKnobsArgs(
   tertiaryButton: presetKnob('tertiaryButton', _tertiaryButtons),
   negativeButton: presetKnob('negativeButton', _negativeButtons),
   slot: presetKnob('slot', _slots),
+  customWidth: presetKnob('customWidth', bottomActionsCustomWidthPresets),
+  customHeight: presetKnob('customHeight', bottomActionsCustomHeightPresets),
   customStyle: presetKnob('customStyle', _customStyles),
 );
 
@@ -219,6 +213,8 @@ BottomActionsKnobsArgs _fixedKnobs() => BottomActionsKnobsArgs.fixed(
   tertiaryButton: _tertiaryButtons.first,
   negativeButton: _negativeButtons.first,
   slot: _slots.first,
+  customWidth: bottomActionsCustomWidthPresets.first,
+  customHeight: bottomActionsCustomHeightPresets.first,
   customStyle: _customStyles.first,
 );
 
@@ -239,6 +235,7 @@ Widget _bar(BuildContext context) => _framed(
   StratumBottomActions(
     primaryButton: _primaryButton(context),
     secondaryButton: _secondaryButton(context),
+    size: WidgetSize.large,
   ),
 );
 
@@ -255,6 +252,7 @@ final _contrastStates = [
       StratumBottomActions(
         negativeButton: _negativeButton(context),
         primaryButton: _primaryButton(context),
+        size: WidgetSize.large,
       ),
     ),
   ),
@@ -268,6 +266,7 @@ final _contrastStates = [
       StratumBottomActions(
         primaryButton: _primaryButton(context),
         secondaryButton: _secondaryButton(context),
+        size: WidgetSize.large,
         disabled: true,
       ),
     ),
@@ -287,6 +286,7 @@ Widget _fullBar(
     slot: const StratumSlot(name: 'Slot'),
     position: position,
     reverse: reverse,
+    size: WidgetSize.large,
   ),
 );
 
@@ -321,6 +321,9 @@ final $Playground = _Story(
     reverse: args.reverse,
     safeArea: args.safeArea,
     windowSize: args.windowSize,
+    size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     disabled: args.disabled,
     themeMode: args.themeMode,
     customStyle: args.customStyle.build(context),
@@ -396,6 +399,7 @@ Widget _bankScene(BuildContext context) => _scene(
       _transferConfirm,
       StratumButtonStyle.filledBrand,
     ),
+    size: WidgetSize.large,
     safeArea: true,
   ),
 );
@@ -409,6 +413,7 @@ Widget _shopScene(BuildContext context) => _scene(
     primaryButton: _button(context, _pay, StratumButtonStyle.filledBrand),
     secondaryButton: _button(context, _addPromo, StratumButtonStyle.outline),
     tertiaryButton: _button(context, _saveForLater, StratumButtonStyle.ghost),
+    size: WidgetSize.large,
   ),
 );
 
@@ -420,6 +425,7 @@ Widget _settingsScene(BuildContext context) => _scene(
     negativeButton: _button(context, _discard, StratumButtonStyle.destructive),
     secondaryButton: _button(context, _keepEditing, StratumButtonStyle.outline),
     primaryButton: _button(context, _save, StratumButtonStyle.filledBrand),
+    size: WidgetSize.large,
   ),
 );
 
