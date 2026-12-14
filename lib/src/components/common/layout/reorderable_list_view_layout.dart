@@ -626,15 +626,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// gap out.
   _FramePlan _plan = _FramePlan.none;
 
-  /// The slots this turn's `moveItem` calls added, less those they dropped,
-  /// before the item the last frame laid out first ([_countSlotsBefore]);
-  /// the next build's sliver takes it once ([_takeSlotsBefore]), so they
-  /// never move the screen.
-  var _slotsBefore = 0;
+  /// This turn's calls, in call order ([_bookCall]); the next build's
+  /// sliver takes them once ([_takeSlotsBefore]) and keeps the first
+  /// laid-out item still across them ([_SlotListElement]).
+  final _turnCalls = <_TurnCall>[];
 
-  /// The index, in the data after this turn's calls so far, of the item the
-  /// last frame laid out first; null before the turn's first call counts.
-  _DataIndex? _firstLaidOut;
+  /// Whether this turn dropped an ended exit before the item the last frame
+  /// laid out first ([_dropEndedExits]): the next build's sliver keeps that
+  /// item still across it, with or without a call.
+  var _droppedBefore = false;
 
   /// The main-axis extent of `prototypeItem`, which the list's sliver
   /// measures in each layout before it lays its slots out.
@@ -852,16 +852,51 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     );
     if (index < const _DataIndex(0) || index > _dataEnd) return;
     _endDragForCall();
-    _countSlotsBefore(to: index);
+    // An insert before the laid-out range would grow in where no one sees
+    // it: it takes its full extent at once and only fades in, and only such
+    // an insert takes a slot the sliver counts; any other grows in from 0 px.
+    final unseen = _insertsBeforeLaidOut(index);
+    _bookCall(_TurnCall(to: index, fullExtent: unseen));
     _shiftForInsert(index);
     _pending.add((from: null, to: index, reported: false));
     _dataCount += 1;
-    final motion = _newMotion(value: 0);
+    // A caller transition may size the item by its animation, so it gets a
+    // completed one for an insert that takes its full extent.
+    final done = unseen && _layout.itemTransitionBuilder != null;
+    final motion = _newMotion(value: done ? 1 : 0)..fullExtent = unseen;
     _pendingInserts.add(_PendingInsert(index, motion));
-    unawaited(
-      motion.controller.forward().then<void>((_) => _finishInsert(motion)),
-    );
+    if (done) {
+      // Ended once the build that settles the insert has drawn it.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _finishInsert(motion),
+      );
+    } else {
+      unawaited(
+        motion.controller.forward().then<void>((_) => _finishInsert(motion)),
+      );
+    }
     setState(() {});
+  }
+
+  /// Whether an insert at [index] of the current data lands before the
+  /// first item the last frame laid out that no call of this turn moved or
+  /// took out. Under a fixed extent every insert only fades in, so none
+  /// does.
+  bool _insertsBeforeLaidOut(_DataIndex index) {
+    final sliver = _sliver();
+    if (_fixedExtent || sliver == null) return false;
+    final turn = _TurnCalls(_turnCalls);
+    for (
+      var child = sliver.firstChild;
+      child != null;
+      child = sliver.childAfter(child)
+    ) {
+      if (child is! _RenderSlotSemantics) continue;
+      final frame = child.index;
+      final followed = frame == null ? null : turn.follow(frame);
+      if (followed != null) return index < _DataIndex(followed.index);
+    }
+    return false;
   }
 
   /// [ReorderableItemsController.removeItem]: the app removed the
@@ -878,8 +913,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     final node = built == null ? null : _nodeAt(built);
     final look = built == null ? null : _lookAt(built);
     final focused = node?.hasFocus ?? false;
+    // An item that is not built is off screen: nothing shows it leave.
+    final leaves = look != null && node?.context != null;
     final around = _takeExitsAround(index);
-    _countSlotsBefore(from: index);
+    _bookCall(_TurnCall(from: index, keepsSlot: leaves));
     _shiftForRemove(index);
     _pending.add((from: index, to: null, reported: false));
     _dataCount -= 1;
@@ -940,10 +977,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         }),
       );
     }
-    // An item that is not built is off screen: nothing shows it leave.
-    final exit = look != null && node?.context != null
-        ? _startExit(index, look, builder)
-        : null;
+    final exit = leaves ? _startExit(index, look, builder) : null;
     final box = node?.context?.findRenderObject();
     if (box is RenderBox && box.hasSize) exit?.size = box.size;
     _joinGap(index, [...around.before, ?exit, ...around.after]);
@@ -993,7 +1027,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         key != null && size != null && !_fixedExtent && !context.reducesMotion
         ? _startClosingGap(from, key, size)
         : null;
-    _countSlotsBefore(from: from, to: to, exit: gap != null, moved: true);
+    _bookCall(_TurnCall(from: from, to: to));
     _shiftForRemove(from);
     // A remove while the insert side below reads the data without the
     // item, then one move entry.
@@ -1076,7 +1110,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       motion: motion,
       gap: gap,
     );
-    unawaited(motion.controller.reverse().then<void>((_) => _finishExit(exit)));
+    unawaited(motion.leave().then<void>((_) => _finishExit(exit)));
     return exit;
   }
 
@@ -1163,9 +1197,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// Drops every ended exit, by its index after [calls], so none outlives
   /// its slot: one the last frame laid out, or that sits past
   /// the first laid-out item, moves no item on screen; one before that item
-  /// counts out of the slots before it ([_slotsBefore]), so that item keeps
-  /// its place. With that item taken out by a call, an exit not laid out
-  /// waits for a later build.
+  /// has the next build's sliver keep that item still ([_droppedBefore]).
+  /// With that item taken out by a call, an exit not laid out waits for a
+  /// later build.
   void _dropEndedExits(List<_Call> calls) {
     if (!_exits.any((exit) => exit.ended)) return;
     final laid = _laidOut();
@@ -1191,9 +1225,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       if (exit.gap > first) return true;
       final after = noRoom ? exit.gap + 1 : exit.gap;
       if (after > first) return false;
-      // Under a fixed extent the sliver places each slot by the extents
-      // before it, and an ended exit takes none, so nothing counts.
-      if (!_fixedExtent) _slotsBefore -= 1;
+      _droppedBefore = true;
       return true;
     });
   }
@@ -1326,52 +1358,67 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     }
   }
 
-  /// Follows the item the last frame laid out first through a call's remove
-  /// at [from] and insert at [to] ([_firstLaidOut]), read before the call
-  /// shifts the data; an insert at that item's own index lands in the
-  /// laid-out range. For a `moveItem` call, [moved], counts the slots they
-  /// add or drop before that item ([_slotsBefore]): the remove drops one,
-  /// unless its item leaves through an [exit], which takes room and so keeps
-  /// its slot, and the insert adds one. Under a fixed extent the sliver
-  /// places each slot by the extents before it, so nothing counts.
-  void _countSlotsBefore({
-    _DataIndex? from,
-    _DataIndex? to,
-    bool exit = false,
-    bool moved = false,
-  }) {
-    if (_fixedExtent) return;
-    // A no-room exit sits after the item that takes its place, which this
-    // count does not follow: only a closing gap, which takes room, comes here.
-    assert(
-      !exit || !_exitsTakeNoExtent(context),
-      'an exit counted before the laid-out range takes room',
-    );
-    var first = _firstLaidOut;
-    if (first == null) {
-      final laid = _laidOut();
-      if (laid == null) return;
-      first = _dataIndexOf(_FrameIndex(laid.first));
-      if (first == null) return;
-    }
-    if (from != null && from < first) {
-      first -= 1;
-      if (moved && !exit) _slotsBefore -= 1;
-    }
-    if (to != null && to < first) {
-      first += 1;
-      if (moved) _slotsBefore += 1;
-    }
-    _firstLaidOut = first;
+  /// Books a call of this turn for the next build's sliver, which keeps the
+  /// first laid-out item still across it ([_SlotListElement]). Under a
+  /// fixed extent the sliver places slots by extents, so none is booked.
+  void _bookCall(_TurnCall call) {
+    if (!_fixedExtent) _turnCalls.add(call);
   }
 
-  /// [_slotsBefore], for the sliver's rebuild in this build alone: the
-  /// count, and the index it counts from, start over for the next turn.
-  int _takeSlotsBefore() {
-    final slots = _slotsBefore;
-    _slotsBefore = 0;
-    _firstLaidOut = null;
-    return slots;
+  /// The calls this turn booked ([_turnCalls]), for the sliver's rebuild in
+  /// this build alone; null, which keeps each slot's offset by its number,
+  /// for a build that settles none and drops no ended exit before the
+  /// laid-out range ([_droppedBefore]).
+  _TurnCalls? _takeSlotsBefore() {
+    final turn = _turnCalls.isEmpty && !_droppedBefore
+        ? null
+        : _TurnCalls(List.of(_turnCalls));
+    _turnCalls.clear();
+    _droppedBefore = false;
+    return turn;
+  }
+
+  /// The shift the next build's sliver derives ([_SlotListElement]) from
+  /// this turn's calls so far: the slots the first laid-out item that no
+  /// call moved or took out moves by in this turn's plan, less those the
+  /// calls that move the screen added before it. A first item those calls
+  /// put on a slot the last frame did not lay out gives way to the next;
+  /// with none left, the first one gives the shift.
+  int _turnShift() {
+    final sliver = _sliver();
+    final firstChild = sliver?.firstChild;
+    final lastChild = sliver?.lastChild;
+    if (_turnCalls.isEmpty ||
+        sliver == null ||
+        firstChild == null ||
+        lastChild == null) {
+      return 0;
+    }
+    final turn = _TurnCalls(_turnCalls);
+    final plan = _FramePlan.of(
+      _exits,
+      dataCount: _dataCount,
+      noRoom: _dataCount > 0 && _exitsTakeNoExtent(context),
+    );
+    int? first;
+    for (
+      var child = sliver.firstChild;
+      child != null;
+      child = sliver.childAfter(child)
+    ) {
+      if (child is! _RenderSlotSemantics) continue;
+      final index = child.index;
+      final followed = index == null ? null : turn.follow(index);
+      if (followed == null) continue;
+      final target = sliver.indexOf(child) + followed.slotsBefore;
+      final shift = plan.slotOfData(followed.index) - target;
+      if (target >= sliver.indexOf(firstChild) &&
+          target <= sliver.indexOf(lastChild)) {
+        return shift;
+      }
+      first ??= shift;
+    }
+    return first ?? 0;
   }
 
   /// Settles the calls since the last build against the app's new data:
@@ -1386,9 +1433,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     if (!explained) {
       _resetMotion();
       // The data shifted where no call says: the sliver keeps each slot's
-      // offset by its number, and the index the count follows is stale.
-      _slotsBefore = 0;
-      _firstLaidOut = null;
+      // offset by its number.
+      _turnCalls.clear();
+      _droppedBefore = false;
     }
     _dataCount = count;
     final calls = List.of(_pending);
@@ -2540,7 +2587,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         if (insert.index == from) insert,
     ];
     _pendingInserts.removeWhere(own.contains);
-    _countSlotsBefore(from: from, to: to);
+    // An item still growing in from a `moveItem` call keeps growing, so it
+    // moves nothing on screen; any other takes its full extent at once.
+    final grows = own.any((insert) => !insert.motion.fullExtent);
+    _bookCall(_TurnCall(from: from, to: to, fullExtent: !grows));
     _shiftForRemove(from);
     // A remove while the insert side reads the data without the item, then
     // one move entry, as in [_moveItem].
@@ -3698,7 +3748,8 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     if (item == null || position == null) return;
     // The jump moves the screen by design, and its estimate reads each
     // slot at the offset its number held: so does the next layout.
-    _slotsBefore = 0;
+    _turnCalls.clear();
+    _droppedBefore = false;
     final toStart = jump.toStart;
     if (toStart == null) {
       jump.target.origin = _jumpForMove(at, item, position);
@@ -3813,7 +3864,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// frame, for a move either way, numbered as the last
   /// frame's slots. The next frame anchors its layout where the last frame
   /// laid out its first slot, at the slot that item takes past the slots
-  /// this turn added before it ([_slotsBefore]), so the count starts there:
+  /// this turn added before it ([_turnShift]), so the count starts there:
   /// that slot plus the boxes the next frame draws at full extent from it
   /// through [to]. Those are the items before [to], save an insert of this
   /// turn that grows in from 0 px, and each exit started since the last
@@ -3822,7 +3873,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// nothing, and a target before it enters a slot the last frame did not
   /// build. Slots only, as [_builtSlot] reads them.
   int _enteredSlot(_DataIndex to) {
-    final shift = _slotsBefore;
+    final shift = _turnShift();
     final slot = to.nextSlot - shift;
     final built = _laidOut()?.first;
     if (built == null || slot < built) return slot;
@@ -3986,12 +4037,14 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     // a change of reduced motion, or a remove alters only the values the
     // chain reads, never its shape, so none moves the item's subtree to
     // another parent.
+    final motion = _incoming[key];
     return _itemChain(
       context,
       look: item,
       index: index,
       exiting: false,
-      animation: _incoming[key]?.curved ?? kAlwaysCompleteAnimation,
+      animation: motion?.curved ?? kAlwaysCompleteAnimation,
+      size: motion?.size,
     );
   }
 
@@ -4004,6 +4057,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     required int index,
     required bool exiting,
     required Animation<double> animation,
+    Animation<double>? size,
   }) {
     return IgnorePointer(
       ignoring: exiting,
@@ -4020,6 +4074,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
             _SnapshotBoundary(
               child: _wrapItem(look, index: index, exiting: exiting),
             ),
+            size: size,
           ),
         ),
       ),
@@ -4075,25 +4130,27 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       index: -1,
       exiting: true,
       animation: exit.motion.curved,
+      size: exit.motion.size,
     );
   }
 
   /// The transition of every item: at rest, inserted or moved in, or
   /// removed.
   ///
-  /// Built in, the item grows or shrinks along the main axis and fades as
-  /// [animation] runs; under reduced motion or a fixed extent the size
-  /// jumps and the fade keeps its full duration. A caller
-  /// `itemTransitionBuilder` replaces all of it and gets [animation]
-  /// unchanged, `kAlwaysCompleteAnimation` for an item at rest.
+  /// Built in, the item grows or shrinks along the main axis as [size], else
+  /// [animation], runs and fades as [animation] runs; under reduced motion
+  /// or a fixed extent the size jumps and the fade keeps its full duration.
+  /// A caller `itemTransitionBuilder` replaces all of it and gets
+  /// [animation] unchanged, `kAlwaysCompleteAnimation` for an item at rest.
   ///
   /// The built-in fade keeps the item in semantics at any opacity;
   /// a caller transition keeps its own semantics choice.
   Widget _transition(
     BuildContext context,
     Animation<double> animation,
-    Widget child,
-  ) {
+    Widget child, {
+    Animation<double>? size,
+  }) {
     final builder = _layout.itemTransitionBuilder;
     if (builder != null) return builder(context, animation, child);
     // One shape under every flag: reduced motion or a fixed extent only
@@ -4101,7 +4158,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     final jumps = _fixedExtent || context.reducesMotion;
     return _ItemSize(
       axis: _layout.scrollDirection,
-      factor: jumps ? kAlwaysCompleteAnimation : animation,
+      factor: jumps ? kAlwaysCompleteAnimation : size ?? animation,
       child: _ItemFade(
         opacity: animation,
         alwaysIncludeSemantics: true,
@@ -4847,6 +4904,32 @@ class _ItemMotion {
   final AnimationController controller;
   final CurvedAnimation curved;
 
+  /// Whether its item takes its full extent at once and only fades in, as
+  /// an insert before the laid-out range does.
+  bool fullExtent = false;
+
+  /// The value [curved] stood at when its full-extent item began to leave;
+  /// null while it comes in.
+  double? _leftAt;
+
+  /// The size its item takes, null when it follows [curved]: a full-extent
+  /// item holds its whole extent coming in, and leaving shrinks from it
+  /// over the rest of the motion while the fade goes on from where it is.
+  Animation<double>? get size {
+    if (!fullExtent) return null;
+    final from = _leftAt;
+    if (from == null) return kAlwaysCompleteAnimation;
+    return curved.drive(Tween(begin: 0, end: 1 / from));
+  }
+
+  /// Runs the motion back to its start for its item's exit.
+  TickerFuture leave() {
+    final future = controller.reverse();
+    final value = curved.value;
+    if (fullExtent && value > 0) _leftAt = value;
+    return future;
+  }
+
   /// The status listener of the reveal that waits for this motion to
   /// complete, so every path that ends the motion early can take it off.
   AnimationStatusListener? grown;
@@ -4931,8 +5014,8 @@ class _Exit {
 /// through `onReorderItem`. It becomes a [_FrameIndex] only through
 /// `_builtIndexOf`; its `value` leaves it only in `_builtIndexOf` (its
 /// argument and the entries of `_pending`), in `_dataIndexOf` (the entries
-/// of `_pending`), in [nextSlot], and at `onReorderItem`, `itemBuilder`,
-/// and the move announcement.
+/// of `_pending`), in [nextSlot], in `_TurnCalls` (its replays), and at
+/// `onReorderItem`, `itemBuilder`, and the move announcement.
 extension type const _DataIndex(int value) {
   /// The slot the item at this index takes in the next frame: the sliver
   /// keeps each slot's offset by its number across a rebuild, shifted by

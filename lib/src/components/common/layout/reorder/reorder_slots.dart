@@ -477,8 +477,8 @@ mixin _PaintsHangs on RenderSliverMultiBoxAdaptor {
 }
 
 /// The list's sliver under varied extents: a [SliverList] whose element
-/// keeps the item the last frame laid out first where it stands when a
-/// build adds or drops [slotsBefore] slots before it.
+/// keeps the item the last frame laid out first where it stands across a
+/// build that settles the calls of [slotsBefore].
 class _SlotList extends SliverList {
   const new({
     required super.delegate,
@@ -486,9 +486,10 @@ class _SlotList extends SliverList {
     required this.hangs,
   });
 
-  /// The slots this build added, less those it dropped, before the item
-  /// the last frame laid out first.
-  final int slotsBefore;
+  /// The calls this build settles, which give the slots they add before the
+  /// item the last frame laid out first; null keeps each slot's offset by
+  /// its number, as the SDK's own rebuild does.
+  final _TurnCalls? slotsBefore;
 
   /// Whether a leaving item hangs back ([_FramePlan.hangs]).
   final bool hangs;
@@ -511,54 +512,332 @@ class _SlotList extends SliverList {
 }
 
 /// The SDK's [SliverList] element, which keeps each slot's layout offset by
-/// its number across a rebuild, with that number shifted by
-/// [_SlotList.slotsBefore]: the item laid out first keeps its own offset,
-/// so nothing on screen moves. The sliver lays the slots before it out
-/// back from it, as after any change before its first child, and corrects
-/// its scroll offset at the list's start.
+/// its number across a rebuild, save in a build that settles calls
+/// ([_SlotList.slotsBefore]): there the anchor ([_anchorsOf]) takes the
+/// offset of its own old slot, shifted only by the slots the insert and
+/// remove calls added or dropped before it, so a move moves no item on
+/// screen; the sliver lays the slots before it out back from it.
 ///
-/// Slot 0 takes the offset the last frame laid it out at in every rebuild,
-/// a zero shift included, and none when that frame did not lay it out: the
-/// SDK's own rebuild puts a slot it builds there at offset 0, and the
-/// sliver then lays its slots out again from the list's start by number,
-/// which moves every laid-out item by the slots the shifts kept still. With
-/// no offset, the sliver lays slot 0 out back from the first
-/// slot that has one.
+/// Slot 0 keeps the offset the last frame laid it out at, none when that
+/// frame did not lay it out: the SDK's rebuild puts a slot it builds there
+/// at offset 0, from which the sliver would lay every slot out by number.
 class _SlotListElement extends SliverMultiBoxAdaptorElement {
   new(_SlotList super.widget) : super(replaceMovedChildren: true);
 
-  /// The widget whose shift this element applied: a rebuild under the same
+  /// The widget whose turn this element applied: a rebuild under the same
   /// widget applies none.
   Widget? _shifted;
 
   @override
   void performRebuild() {
     final widget = this.widget as _SlotList;
-    final shift = identical(widget, _shifted) ? 0 : widget.slotsBefore;
+    final turn = identical(widget, _shifted) ? null : widget.slotsBefore;
     _shifted = widget;
     final sliver = renderObject;
-    final offsets = <int, double>{
+    final laid = [
       for (
         var child = sliver.firstChild;
         child != null;
         child = sliver.childAfter(child)
       )
-        sliver.indexOf(child): ?sliver.childScrollOffset(child),
+        _LaidSlot(
+          child,
+          slot: sliver.indexOf(child),
+          offset: sliver.childScrollOffset(child),
+          data: child is _RenderSlotSemantics ? child.index : null,
+        ),
+    ];
+    final offsets = <int, double>{
+      for (final slot in laid) slot.slot: ?slot.offset,
     };
     super.performRebuild();
+    final anchors = turn == null
+        ? const <_Anchor>[]
+        : _anchorsOf(laid, offsets, turn);
+    final anchor = anchors.where((anchor) => anchor.offset != null).firstOrNull;
+    if (anchor != null) {
+      _placeAround(anchor, offsets, laid, turn!);
+    } else {
+      _placeByNumber(offsets, anchors.firstOrNull?.shift ?? 0);
+    }
+    assert(
+      sliver.debugNeedsLayout || _everySlotPlaced(),
+      'a rebuild left a slot with no layout offset and no layout to set one',
+    );
+  }
+
+  /// Each slot the last frame laid out, as [laid] lists them, that still
+  /// holds a data item, at the data index [turn]'s calls give it though
+  /// none moved it or took it out, in order: each anchors at the offset of
+  /// its own old slot shifted by the slots [turn]'s insert and remove calls
+  /// added before it, when the last frame laid that slot out. An item the
+  /// app moved with no call sits elsewhere, so it never anchors. A slot
+  /// those calls dropped before the laid-out range puts the first items on
+  /// slots it did not lay out, so a later one anchors, as a `removeItem`
+  /// alone does.
+  Iterable<_Anchor> _anchorsOf(
+    List<_LaidSlot> laid,
+    Map<int, double> offsets,
+    _TurnCalls turn,
+  ) sync* {
+    final sliver = renderObject;
+    final now = <RenderBox, int>{
+      for (
+        var child = sliver.firstChild;
+        child != null;
+        child = sliver.childAfter(child)
+      )
+        child: sliver.indexOf(child),
+    };
+    for (final slot in laid) {
+      final data = slot.data;
+      final box = slot.box;
+      final index = now[box];
+      if (data == null || index == null) continue;
+      if (box is! _RenderSlotSemantics) continue;
+      final followed = turn.follow(data);
+      if (followed == null || box.index != followed.index) continue;
+      final shifted = slot.slot + followed.slotsBefore;
+      yield _Anchor(box, shift: index - shifted, offset: offsets[shifted]);
+    }
+  }
+
+  /// Lays each slot at the offset its number, less [shift], held in the
+  /// last frame: with no anchor, the calls' slots before the laid-out range
+  /// outnumber its slots, and the first item no call moved gives the shift
+  /// ([_anchorsOf]). With no shift, only slot 0 changes ([_SlotListElement]);
+  /// every other slot keeps the SDK's offset.
+  void _placeByNumber(Map<int, double> offsets, int shift) {
+    final sliver = renderObject;
+    var moved = false;
     for (
       var child = sliver.firstChild;
       child != null;
       child = sliver.childAfter(child)
     ) {
       final index = sliver.indexOf(child);
-      // With no shift, the SDK's offsets stand past slot 0.
       if (shift == 0 && index != 0) break;
       if (child.parentData case final SliverMultiBoxAdaptorParentData data) {
-        data.layoutOffset = offsets[index - shift];
+        final offset = offsets[index - shift];
+        if (data.layoutOffset == offset) continue;
+        data.layoutOffset = offset;
+        moved = shift != 0 || moved;
       }
     }
+    if (moved) sliver.markNeedsLayout();
   }
+
+  /// Lays [anchor] at its offset and the run of slots just before it that
+  /// a call of [turn] inserted or moved there too, for they grow in from
+  /// 0 px; each slot past it at the offset its number, shifted as
+  /// [anchor]'s, held in the last frame. A slot before the run keeps an
+  /// offset only when it is its box's own ([_ownOffset]); any other takes
+  /// none, and the sliver lays it out back from the run.
+  void _placeAround(
+    _Anchor anchor,
+    Map<int, double> offsets,
+    List<_LaidSlot> laid,
+    _TurnCalls turn,
+  ) {
+    final sliver = renderObject;
+    final at = sliver.indexOf(anchor.box);
+    final run = _runStart(anchor.box, turn);
+    final laidAt = {for (final slot in laid) slot.slot: slot.box};
+    var moved = false;
+    for (
+      var child = sliver.firstChild;
+      child != null;
+      child = sliver.childAfter(child)
+    ) {
+      final index = sliver.indexOf(child);
+      if (child.parentData case final SliverMultiBoxAdaptorParentData data) {
+        final offset = switch (index) {
+          _ when index >= at => offsets[index - anchor.shift],
+          _ when index >= run => anchor.offset,
+          _ => _ownOffset(
+            child,
+            rebuilt: data.layoutOffset,
+            shift: anchor.shift,
+            laidAt: laidAt,
+            offsets: offsets,
+          ),
+        };
+        if (data.layoutOffset == offset) continue;
+        data.layoutOffset = offset;
+        moved = true;
+      }
+    }
+    if (moved) sliver.markNeedsLayout();
+  }
+
+  /// The offset of [child], which the rebuild left at [rebuilt], when it is
+  /// the child's own: slot 0's from the last frame, the list's start
+  /// ([_SlotListElement]); the one the last frame laid it out at, at its
+  /// slot less [shift] ([laidAt]); or, with no shift, the one a box the last
+  /// frame did not lay out keeps where the rebuild left it; else null. The
+  /// rebuild gives any other box the offset its slot's number held: another
+  /// box's.
+  double? _ownOffset(
+    RenderBox child, {
+    required double? rebuilt,
+    required int shift,
+    required Map<int, RenderBox> laidAt,
+    required Map<int, double> offsets,
+  }) {
+    final index = renderObject.indexOf(child);
+    if (index == 0) return offsets[0];
+    final old = laidAt[index - shift];
+    if (old != null) return old == child ? offsets[index - shift] : null;
+    return shift == 0 ? rebuilt : null;
+  }
+
+  /// The first index of the unbroken run of slots just before [anchor]
+  /// whose items a call of [turn] inserted or moved; [anchor]'s own with
+  /// none.
+  int _runStart(RenderBox anchor, _TurnCalls turn) {
+    final sliver = renderObject;
+    var run = sliver.indexOf(anchor);
+    for (
+      var child = sliver.childBefore(anchor);
+      child is _RenderSlotSemantics;
+      child = sliver.childBefore(child)
+    ) {
+      final index = child.index;
+      if (sliver.indexOf(child) != run - 1) break;
+      if (index == null || !turn.grows(index)) break;
+      run -= 1;
+    }
+    return run;
+  }
+
+  bool _everySlotPlaced() {
+    final sliver = renderObject;
+    for (
+      var child = sliver.firstChild;
+      child != null;
+      child = sliver.childAfter(child)
+    ) {
+      if (sliver.childScrollOffset(child) == null) return false;
+    }
+    return true;
+  }
+}
+
+/// A slot the last frame laid out, as the element read it before a rebuild.
+class _LaidSlot {
+  const new(
+    this.box, {
+    required this.slot,
+    required this.offset,
+    required this.data,
+  });
+
+  final RenderBox box;
+  final int slot;
+  final double? offset;
+
+  /// The data index the last build gave it; null for a leaving item or
+  /// closing gap.
+  final int? data;
+}
+
+/// A slot a rebuild may keep on screen ([_SlotListElement._anchorsOf]).
+class _Anchor {
+  const new(this.box, {required this.shift, required this.offset});
+
+  final RenderBox box;
+
+  /// The slots its index moved by, less those the insert and remove calls
+  /// added before it: each slot takes the offset the slot this many before
+  /// it held in the last frame.
+  final int shift;
+
+  /// The offset it takes; null when the last frame laid out no slot there.
+  final double? offset;
+}
+
+/// The insert, remove, and move calls of one turn, in call order, and the
+/// moves the list reported, which a build settles; the list's sliver reads
+/// them in its rebuild ([_SlotListElement]).
+class _TurnCalls {
+  const new(this.calls);
+
+  final List<_TurnCall> calls;
+
+  /// The item the last build drew at data index [frame], followed through
+  /// the calls: its data index after them, and the slots that move the
+  /// screen added less dropped before it: a remove that leaves no item in
+  /// its slot drops one, and an item that takes its full extent at once
+  /// adds one; a move whose item grows in counts neither
+  /// ([_TurnCall.fullExtent]). Null when a call moved it or took it out.
+  _Followed? follow(int frame) {
+    var index = frame;
+    var slots = 0;
+    for (final call in calls) {
+      final from = call.from?.value;
+      final to = call.to?.value;
+      if (index == from) return null;
+      if (from != null && index > from) {
+        index -= 1;
+        if ((to == null || call.fullExtent) && !call.keepsSlot) slots -= 1;
+      }
+      if (to != null && index >= to) {
+        if (call.fullExtent) slots += 1;
+        index += 1;
+      }
+    }
+    return _Followed(index, slots);
+  }
+
+  /// Whether a call inserted or moved the item at data index [index] after
+  /// the calls, and it grows in from 0 px: an item that takes its full
+  /// extent at once counts a slot instead ([follow]).
+  bool grows(int index) {
+    var at = index;
+    for (final call in calls.reversed) {
+      final from = call.from?.value;
+      final to = call.to?.value;
+      if (at == to) return !call.fullExtent;
+      if (to != null && at > to) at -= 1;
+      if (from != null && at >= from) at += 1;
+    }
+    return false;
+  }
+}
+
+/// One call of a turn ([_TurnCalls]), by its indices in the data before
+/// it: a remove at [from], an insert at [to], or a move from one to the
+/// other.
+class _TurnCall {
+  const new({
+    this.from,
+    this.to,
+    this.keepsSlot = false,
+    this.fullExtent = false,
+  });
+
+  final _DataIndex? from;
+  final _DataIndex? to;
+
+  /// Whether its remove leaves a leaving item in the slot.
+  final bool keepsSlot;
+
+  /// Whether the item it inserts takes its full extent at once, as an insert
+  /// before the laid-out range and a move the list reported do, rather than
+  /// growing in from 0 px, as a `moveItem` call's does. A move whose item
+  /// grows in moves nothing on screen at either slot.
+  final bool fullExtent;
+}
+
+/// An item of the last frame followed through a turn ([_TurnCalls.follow]).
+class _Followed {
+  const new(this.index, this.slotsBefore);
+
+  /// Its data index after the calls.
+  final int index;
+
+  /// The slots the calls that move the screen added less dropped before it.
+  final int slotsBefore;
 }
 
 class _RenderSlotList extends RenderSliverList with _PaintsHangs {

@@ -27,6 +27,29 @@ Future<ScrollPosition> _pumpNear(
 HarnessState _harnessA(WidgetTester tester) =>
     tester.state<HarnessState>(find.byType(Harness).first);
 
+/// Runs [turn]'s controller calls before one pump, with item [still] fourth
+/// on screen, and expects that item to keep its place through the motion.
+Future<void> _expectStillThrough(
+  WidgetTester tester,
+  int still,
+  void Function(HarnessState harness) turn,
+) async {
+  await pumpScrolled(
+    tester,
+    Harness(count: 200, itemsController: ReorderableItemsController()),
+    offset: (still - 3) * 40.0,
+  );
+  final top = topOf(tester, still);
+
+  turn(harnessOf(tester));
+  await tester.pump();
+  expect(topOf(tester, still), top);
+  await tester.pump(const Duration(milliseconds: 100));
+  expect(topOf(tester, still), top);
+  await tester.pumpAndSettle();
+  expect(topOf(tester, still), top);
+}
+
 void main() {
   void moveItemTests() {
     testWidgets(
@@ -3655,6 +3678,7 @@ void main() {
     // from, to, and an item on screen that neither slot's motion moves.
     final earlyMoves = ValueVariant<(int, int, int)>({
       (1, 7, 23),
+      (2, 12, 23),
       (2, 20, 15),
       (20, 2, 15),
     });
@@ -3663,22 +3687,425 @@ void main() {
       tester,
     ) async {
       final (from, to, still) = earlyMoves.currentValue!;
-      // The still item sits fourth on screen.
+      await _expectStillThrough(
+        tester,
+        still,
+        (harness) => harness.move(from, to),
+      );
+    }, variant: earlyMoves);
+
+    // Two moveItem calls of one turn, the first item the last frame laid
+    // out being 13, and an item on screen that neither call moves.
+    final earlyTurns = ValueVariant<((int, int), (int, int), int)>({
+      ((2, 50), (60, 12), 23),
+      ((2, 50), (3, 11), 23),
+      ((100, 13), (2, 50), 23),
+      ((2, 12), (3, 11), 23),
+    });
+    testWidgets('a turn whose moveItem calls end an unbuilt item just before '
+        'the laid-out range moves no item on screen', (tester) async {
+      final ((from, to), (nextFrom, nextTo), still) = earlyTurns.currentValue!;
+      await _expectStillThrough(
+        tester,
+        still,
+        (harness) => harness
+          ..move(from, to)
+          ..move(nextFrom, nextTo),
+      );
+    }, variant: earlyTurns);
+
+    testWidgets('a turn that moves the first laid-out item away and back, '
+        'then an unbuilt item to the slot before it, moves no item on screen '
+        'in its first frame', (tester) async {
+      // The frame lays out item 4 first, at the cache origin.
       await pumpScrolled(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
-        offset: (still - 3) * 40.0,
+        offset: 440,
       );
-      final top = topOf(tester, still);
+      final top = topOf(tester, 14);
 
-      harnessOf(tester).move(from, to);
+      harnessOf(tester)
+        ..move(4, 3)
+        ..move(3, 4)
+        ..move(1, 3);
       await tester.pump();
-      expect(topOf(tester, still), top);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(topOf(tester, still), top);
+
+      expect(topOf(tester, 14), top);
+    });
+
+    testWidgets('a removeItem and a moveItem of unbuilt items before the '
+        'laid-out range in one turn throw nothing, and the screen moves only '
+        'as the removeItem alone moves it', (tester) async {
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      // A removeItem before the laid-out range alone moves every item on
+      // screen up one 40 px slot; the moveItem adds no move of its own.
+      final top = topOf(tester, 23) - 40;
+
+      harnessOf(tester)
+        ..remove(1)
+        ..move(80, 0);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(topOf(tester, 23), top);
       await tester.pumpAndSettle();
-      expect(topOf(tester, still), top);
-    }, variant: earlyMoves);
+
+      expect(tester.takeException(), isNull);
+      expect(topOf(tester, 23), top);
+    });
+
+    testWidgets('a removeItem before the laid-out range and a moveItem of an '
+        'unbuilt item to just past the first laid-out item, in one turn, '
+        'move the screen only as the removeItem alone moves it', (
+      tester,
+    ) async {
+      // The frame lays out item 23 first, at the cache origin.
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 1200,
+      );
+      // A removeItem before the laid-out range alone moves every item on
+      // screen up one 40 px slot; the moveItem adds no move of its own.
+      final top = topOf(tester, 33) - 40;
+
+      harnessOf(tester)
+        ..remove(1)
+        ..move(5, 22);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(topOf(tester, 33), top);
+    });
+
+    testWidgets('a removeItem of the item a moveItem of the same turn put '
+        'before the laid-out range moves the screen as a removeItem alone '
+        'moves it', (tester) async {
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      // A removeItem before the laid-out range alone moves every item on
+      // screen up one 40 px slot; the moveItem adds no move of its own.
+      final top = topOf(tester, 23) - 40;
+
+      harnessOf(tester)
+        ..move(50, 1)
+        ..remove(1);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(topOf(tester, 23), top);
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 23), top);
+    });
+
+    testWidgets('a moveItem to just before the first laid-out item and screen '
+        'reader moves of the same item in the same frame move no item on '
+        'screen', (tester) async {
+      final position = await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      final top = topOf(tester, 21);
+
+      harnessOf(tester).move(20, 13);
+      moveActionNow(tester, 20, 'Move down');
+      moveActionNow(tester, 20, 'Move down');
+      await tester.pump();
+
+      expect(position.pixels, 800);
+      expect(topOf(tester, 21), top);
+    });
+
+    testWidgets('insertItem calls before the laid-out range move the items '
+        'on screen one 40 px slot each in the next frame and keep the scroll '
+        'position', (tester) async {
+      // The frame lays out item 1 first, at the cache origin.
+      final position = await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 300,
+      );
+      final top = topOf(tester, 8);
+
+      harnessOf(tester)
+        ..insert(0, 900)
+        ..insert(0, 901);
+      await tester.pump();
+
+      expect(position.pixels, 300);
+      expect(topOf(tester, 8), top + 80);
+    });
+
+    testWidgets('an insertItem at the first laid-out item and a moveItem of '
+        'that item away keep the scroll position and move no item on screen '
+        'in their first frame', (tester) async {
+      // The frame lays out item 0 first, at the cache origin.
+      final position = await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 280,
+      );
+      final top = topOf(tester, 8);
+
+      harnessOf(tester)
+        ..insert(0, 900)
+        ..move(1, 50);
+      await tester.pump();
+
+      expect(position.pixels, 280);
+      expect(topOf(tester, 8), top);
+    });
+
+    testWidgets('insertItem calls before the laid-out range that push one '
+        'inserted item into view show it at its full extent, fading in', (
+      tester,
+    ) async {
+      final position = await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+
+      // Each lands just before item 12, before item 13, laid out first.
+      final harness = harnessOf(tester);
+      for (var id = 0; id < 9; id++) {
+        harness.insert(12, 900 + id);
+      }
+      await tester.pump();
+
+      expect(position.pixels, 800);
+      expect(topOf(tester, 900), 0);
+      expect(sizeBox(tester, 900).size.height, 40);
+      expect(opacity(tester, 900), lessThan(1));
+    });
+
+    // insertItem calls before the laid-out range, then a call that takes out
+    // the item between them and the first laid-out item 13; an item on
+    // screen, and the top each call's own move puts each such item at.
+    final insertsThenTakeOut =
+        ValueVariant<(String, void Function(HarnessState), Map<int, double>)>({
+          (
+            '2 inserts, a remove',
+            (harness) => harness
+              ..insert(12, 900)
+              ..insert(12, 901)
+              ..remove(14),
+            {20: 40},
+          ),
+          (
+            '9 inserts, a remove',
+            (harness) {
+              for (var id = 0; id < 9; id++) {
+                harness.insert(12, 900 + id);
+              }
+              harness.remove(21);
+            },
+            {13: 40, 900: 0},
+          ),
+          (
+            '2 inserts, a moveItem',
+            (harness) => harness
+              ..insert(12, 900)
+              ..insert(12, 901)
+              ..move(14, 60),
+            {20: 80},
+          ),
+        });
+    testWidgets('insertItem calls before the laid-out range and a call that '
+        'takes out the item past them move the screen as each call alone '
+        'moves it', (tester) async {
+      final (_, turn, expected) = insertsThenTakeOut.currentValue!;
+      final position = await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+
+      turn(harnessOf(tester));
+      await tester.pump();
+
+      expect(position.pixels, 800);
+      for (final MapEntry(key: id, value: top) in expected.entries) {
+        expect(topOf(tester, id), top);
+      }
+    }, variant: insertsThenTakeOut);
+
+    testWidgets('removing an insert that took its full extent at once, '
+        'mid fade, shrinks it from that extent', (tester) async {
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      final harness = harnessOf(tester);
+      for (var id = 0; id < 9; id++) {
+        harness.insert(12, 900 + id);
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final top = topOf(tester, 13);
+
+      harness.remove(20);
+      await tester.pump();
+
+      expect(sizeBox(tester, 900).size.height, 40);
+      expect(topOf(tester, 13), top);
+      await tester.pump(const Duration(milliseconds: 30));
+      final shrinking = sizeBox(tester, 900).size.height;
+      expect(shrinking, inExclusiveRange(0, 40));
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(sizeBox(tester, 900).size.height, lessThan(shrinking));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey(900), skipOffstage: false),
+        findsNothing,
+      );
+    });
+
+    testWidgets("reduced motion: under the app's reduced motion insertItem "
+        'calls before the laid-out range take their full extent at once and '
+        'fade in over the full forward duration, the items on screen move one '
+        'slot each with the scroll unchanged, and a remove of one mid fade, '
+        'laid out before them, moves none of them while it fades out', (
+      tester,
+    ) async {
+      final theme = normalTheme(const Duration(milliseconds: 250));
+      await tester.pumpWidget(
+        app(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: Harness(
+                count: 200,
+                itemsController: ReorderableItemsController(),
+              ),
+            ),
+          ),
+          theme: theme,
+        ),
+      );
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position
+            ..jumpTo(800);
+      await tester.pump();
+      final top = topOf(tester, 20);
+      final mid = Curves.easeInOutSine.transform(0.5);
+
+      // Item 900 ends just before item 12, which the laid-out item 13
+      // follows, so the cache lays it out.
+      harnessOf(tester)
+        ..insert(12, 900)
+        ..insert(12, 901);
+      await tester.pump();
+      expect(position.pixels, 800);
+      expect(topOf(tester, 20), top + 80);
+      expect(sizeBox(tester, 900).size.height, 40);
+      expect(enteringOpacity(tester, 900), 0);
+      await tester.pump(halfForward(theme));
+      expect(enteringOpacity(tester, 900), moreOrLessEquals(mid));
+
+      harnessOf(tester).remove(13);
+      await tester.pump();
+      expect(position.pixels, 800);
+      expect(topOf(tester, 20), top + 80);
+      expect(enteringOpacity(tester, 900), moreOrLessEquals(mid));
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 20), top + 80);
+      expect(
+        find.byKey(const ValueKey(900), skipOffstage: false),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a caller transition gets a completed animation for each '
+        'insertItem before the laid-out range, which moves the items on '
+        'screen one slot each with the scroll unchanged, and a running one '
+        'for an insertItem inside it', (tester) async {
+      final position = await pumpScrolled(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          itemTransitionBuilder: (context, animation, child) =>
+              FadeTransition(opacity: animation, child: child),
+        ),
+        offset: 800,
+      );
+      Animation<double> animationOf(int id) => tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.byKey(ValueKey(id), skipOffstage: false),
+                  matching: find.byType(FadeTransition, skipOffstage: false),
+                )
+                .first,
+          )
+          .opacity;
+      final top = topOf(tester, 20);
+
+      // Item 900 ends just before item 12, which the laid-out item 13
+      // follows; item 21 sits at 23 once both land.
+      harnessOf(tester)
+        ..insert(12, 900)
+        ..insert(12, 901)
+        ..insert(23, 902);
+      await tester.pump();
+
+      expect(position.pixels, 800);
+      expect(topOf(tester, 20), top + 80);
+      expect(animationOf(900).value, 1);
+      expect(animationOf(900).status, AnimationStatus.completed);
+      expect(animationOf(902).value, 0);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(animationOf(902).value, inExclusiveRange(0, 1));
+    });
+
+    testWidgets('insertItem calls before the laid-out range that outnumber '
+        'its slots, and a moveItem of an unbuilt item past it, move the '
+        'items one 40 px slot per insert and none for the move', (
+      tester,
+    ) async {
+      // More inserts than the 21 slots the frame lays out from item 13.
+      const inserts = 22;
+      final position = await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+
+      final harness = harnessOf(tester);
+      for (var id = 0; id < inserts; id++) {
+        harness.insert(0, 900 + id);
+      }
+      // Item 0 leaves its unbuilt slot for one past the laid-out range.
+      harness.move(inserts, inserts + 150);
+      await tester.pump();
+
+      // Item 2, at 80 px before the turn, moves down one slot per insert
+      // into view.
+      expect(position.pixels, 800);
+      expect(topOf(tester, 2), 80 + inserts * 40.0 - 800);
+    });
+
+    testWidgets('an insertItem at the first laid-out item and a moveItem that '
+        'drops an unbuilt slot before it, in one turn, move no item on screen, '
+        'as the insertItem alone moves none', (tester) async {
+      await _expectStillThrough(
+        tester,
+        23,
+        (harness) => harness
+          ..insert(13, 900)
+          ..move(2, 50),
+      );
+    });
 
     testWidgets('a focused item moved past the '
         'laid-out range in a turn whose moveItem drops a slot before that '
