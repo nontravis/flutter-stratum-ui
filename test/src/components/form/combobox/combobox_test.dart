@@ -2487,6 +2487,28 @@ void main() {
       expect(handlesShown(tester), isTrue);
     }, variant: touch);
 
+    testWidgets('selection: a text set by the parent after a tap hides the '
+        'handles', (tester) async {
+      Widget comboboxOf(String value) =>
+          _localized(_keyboardHost(_combobox(value: value)));
+      await tester.pumpWidget(comboboxOf('Berlin'));
+      final render = tester.state<EditableTextState>(_editable).renderEditable;
+      final caret = render.getLocalRectForCaret(const TextPosition(offset: 3));
+      await tester.tapAt(render.localToGlobal(caret.center));
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+      final caretAt = tester
+          .widget<EditableText>(_editable)
+          .controller
+          .selection
+          .baseOffset;
+      final next = 'x' * caretAt;
+      await tester.pumpWidget(comboboxOf(next));
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(_editable).controller.text, next);
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
     testWidgets('selection: a keyboard selection after a long press hides '
         'the handles', (tester) async {
       await pumpCombobox(tester);

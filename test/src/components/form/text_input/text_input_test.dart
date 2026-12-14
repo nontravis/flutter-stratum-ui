@@ -1258,6 +1258,82 @@ void main() {
         expect(handlesShown(tester), isTrue);
       }, variant: touch);
 
+      testWidgets('selection: a focus gain by Tab on a filled field draws no '
+          'handles', (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _localizedHost(
+            Shortcuts(
+              shortcuts: WidgetsApp.defaultShortcuts,
+              child: Actions(
+                actions: WidgetsApp.defaultActions,
+                child: FocusScope(
+                  autofocus: true,
+                  child: StratumTextInput(controller: controller),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(editableState(tester).widget.focusNode.hasFocus, isTrue);
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
+      }, variant: touch);
+
+      testWidgets('selection: a selection set by code after a tap hides the '
+          'handles', (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _localizedHost(StratumTextInput(controller: controller)),
+        );
+        await tester.tap(_editable);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+        controller.selection = const TextSelection(
+          baseOffset: 0,
+          extentOffset: 5,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
+      }, variant: touch);
+
+      testWidgets('selection: a new controller after a tap hides the '
+          'handles', (tester) async {
+        final first = TextEditingController(text: 'hello world');
+        final second = TextEditingController(text: 'another text');
+        addTearDown(first.dispose);
+        addTearDown(second.dispose);
+        await tester.pumpWidget(
+          _localizedHost(StratumTextInput(controller: first)),
+        );
+        await tester.tap(_editable);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+        await tester.pumpWidget(
+          _localizedHost(StratumTextInput(controller: second)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
+      }, variant: touch);
+
       testWidgets('selection: a tap on an empty field draws no handles', (
         tester,
       ) async {
@@ -1267,6 +1343,45 @@ void main() {
         expect(editableState(tester).selectionOverlay, isNotNull);
         expect(handlesShown(tester), isFalse);
       }, variant: touch);
+
+      testWidgets('selection: a toolbar paste after a long press keeps the '
+          'handles', (tester) async {
+        var clipboardText = 'pasted';
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async => switch (call.method) {
+            'Clipboard.getData' => <String, Object?>{'text': clipboardText},
+            'Clipboard.hasStrings' => <String, Object?>{'value': true},
+            'Clipboard.setData' => () {
+              final arguments = call.arguments as Map<Object?, Object?>;
+              clipboardText = arguments['text']! as String;
+              return null;
+            }(),
+            _ => null,
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _localizedHost(StratumTextInput(controller: controller)),
+        );
+        await tester.longPress(_editable);
+        await tester.pumpAndSettle();
+        expect(handlesShown(tester), isTrue);
+        await tester.tap(find.text('Paste'));
+        await tester.pumpAndSettle();
+        expect(controller.text, contains('pasted'));
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isTrue,
+        );
+      }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
       testWidgets('selection: a long press on an empty field draws the '
           'handles', (tester) async {

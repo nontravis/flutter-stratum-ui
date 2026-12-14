@@ -1173,6 +1173,21 @@ void main() {
         expect(handlesShown(tester), isTrue);
       }, variant: touch);
 
+      testWidgets('selection: a focus gain by Tab on filled text draws no '
+          'handles', (tester) async {
+        await pumpArea(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<EditableText>(_editable).focusNode.hasFocus,
+          isTrue,
+        );
+        expect(
+          tester.widget<EditableText>(_editable).showSelectionHandles,
+          isFalse,
+        );
+      }, variant: touch);
+
       testWidgets('selection: a keyboard selection after a long press hides '
           'the handles', (tester) async {
         await pumpArea(tester);

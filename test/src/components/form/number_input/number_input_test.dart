@@ -1544,6 +1544,28 @@ void main() {
       expect(handlesShown(tester), isTrue);
     }, variant: touch);
 
+    testWidgets('selection: a number set by the parent after a tap hides the '
+        'handles', (tester) async {
+      Widget editorOf(num value) =>
+          _localized(_keyboardHost(_input(value: value)));
+      await tester.pumpWidget(editorOf(12345));
+      final render = editableState(tester).renderEditable;
+      final caret = render.getLocalRectForCaret(const TextPosition(offset: 2));
+      await tester.tapAt(render.localToGlobal(caret.center));
+      await tester.pumpAndSettle();
+      expect(handlesShown(tester), isTrue);
+      final caretAt = tester
+          .widget<EditableText>(_editable)
+          .controller
+          .selection
+          .baseOffset;
+      final next = '9' * caretAt;
+      await tester.pumpWidget(editorOf(num.parse(next)));
+      await tester.pumpAndSettle();
+      expect(_text(tester), next);
+      expect(handlesShown(tester), isFalse);
+    }, variant: touch);
+
     testWidgets('selection: a tap on an empty editor draws no handles', (
       tester,
     ) async {
