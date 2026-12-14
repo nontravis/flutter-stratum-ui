@@ -268,6 +268,11 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// for the host's life, so a notice leaving it still reads its last shape.
   final Map<Alignment, ToastFloatStack> _stacks = {};
 
+  /// Each float alignment's corner item: the one `toastification` item,
+  /// with no timer, that draws the whole corner, while each notice's own
+  /// item keeps only its timer and draws nothing.
+  final Map<Alignment, ToastificationItem> _corners = {};
+
   bool _disposed = false;
 
   /// How many [dismissAll] calls have run: deferred work queued before the
@@ -372,6 +377,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     for (final stack in _stacks.values) {
       stack.dispose();
     }
+    _dropFloatItems();
     _liveHosts.remove(this);
     if (_liveHosts.isEmpty) {
       // WORKAROUND: toastification keeps process-wide managers keyed by
@@ -390,6 +396,31 @@ class StratumToastHostState extends State<StratumToastHost> {
     }
     _disposed = true;
     super.dispose();
+  }
+
+  /// Takes this host's corner items and float timer items off the shared
+  /// lists once this frame's tree is final: a pause a notice held at
+  /// dispose never lifts, since no exit or focus change runs on unmount.
+  void _dropFloatItems() {
+    final items = [
+      ..._corners.values,
+      for (final MapEntry(key: item, value: notice) in _open.entries)
+        if (notice.placement is StratumToastFloat) item,
+    ];
+    _corners.clear();
+    _open.removeWhere((_, notice) => notice.placement is StratumToastFloat);
+    // WORKAROUND: AnimatedList's insertItem completes a zero-time insert in
+    // a microtask that throws when the item already left, and a corner item
+    // lands at zero time in a post-frame callback, so a dismissal in the
+    // same post-frame phase waits for that microtask; remove when Flutter's
+    // insertItem tolerates an item removed before its insert completes.
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => scheduleMicrotask(() {
+        for (final item in items) {
+          toastification.dismiss(item, showRemoveAnimation: false);
+        }
+      }),
+    );
   }
 
   /// Shows [call] now, or queues it when it is a solid notice and one
@@ -516,6 +547,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     final direction = Directionality.of(context!);
     final alignment = toastManagerKey(placement, direction);
     _announce(context, request);
+    final isFloat = placement is StratumToastFloat;
     final item = toastification.showCustom(
       context: context,
       alignment: alignment,
@@ -523,29 +555,100 @@ class StratumToastHostState extends State<StratumToastHost> {
         hasAction: request.hasAction,
         screenReader: MediaQuery.accessibleNavigationOf(context),
       ),
-      animationDuration: _animationDuration(context),
-      animationBuilder: _animate,
-      // The global key keeps the notice's element, and every state under
-      // it, across toastification's unkeyed list slots, which shift by one
-      // each time a notice lands or leaves at the same corner.
-      builder: (buildContext, item) => _ToastView(
-        key: GlobalObjectKey(item),
-        request: request,
-        placement: placement,
-        size: size,
-        host: this,
-        item: item,
-      ),
+      // A float notice's own item draws nothing, so its list motion moves
+      // nothing.
+      // WORKAROUND: AnimatedList's insertItem throws when an item inserted at
+      // zero time leaves before its insert completes, which an eviction or a
+      // dismiss-all in the insert frame does, so a float item keeps a
+      // nonzero time; remove when Flutter's insertItem tolerates it.
+      animationDuration: isFloat
+          ? _normalDuration(context)
+          : _animationDuration(context),
+      animationBuilder: isFloat ? _asIs : _animate,
+      // A float notice's corner item draws it, so its own item draws
+      // nothing and adds no height to the list.
+      builder: isFloat
+          ? _drawsNothing
+          : (_, item) => _ToastView(
+              key: GlobalObjectKey(item),
+              request: request,
+              placement: placement,
+              size: size,
+              host: this,
+              item: item,
+            ),
       callbacks: ToastificationCallbacks(onAutoCompleteCompleted: _closed),
     );
-    _open[item] = _OpenNotice(item, placement);
-    if (placement is StratumToastFloat) {
+    _open[item] = _OpenNotice(item, placement, request, size);
+    if (isFloat) {
+      _showCorner(context, alignment);
       final stack = _stackAt(alignment)..add(item);
       if (stack.expanded) _pause(item, _PauseReason.expanded);
     }
     // WORKAROUND: toastification queues the insert in a post-frame callback
     // without scheduling a frame; remove when it schedules one itself.
     SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  /// The view of the open float [item]. The global key keeps the
+  /// notice's element, and every state under it, as the corner moves it.
+  Widget _floatViewOf(ToastificationItem item) {
+    final notice = _open[item]!;
+    return _ToastView(
+      key: GlobalObjectKey(item),
+      request: notice.request,
+      placement: notice.placement,
+      size: notice.size,
+      host: this,
+      item: item,
+    );
+  }
+
+  /// Adds no motion and no layer: the corner runs every float motion.
+  static Widget _asIs(
+    BuildContext _,
+    Animation<double> _,
+    Alignment _,
+    Widget child,
+  ) => child;
+
+  static Widget _drawsNothing(BuildContext _, ToastificationItem _) =>
+      const SizedBox.shrink();
+
+  /// Shows [alignment]'s corner item unless it shows already: one
+  /// [ToastFloatCorner] lays out every float notice there on one timeline.
+  void _showCorner(BuildContext context, Alignment alignment) {
+    if (_corners.containsKey(alignment)) return;
+    final stack = _stackAt(alignment);
+    _corners[alignment] = toastification.showCustom(
+      context: context,
+      alignment: alignment,
+      // Lands whole at once: the corner runs every enter itself.
+      animationDuration: Duration.zero,
+      animationBuilder: _asIs,
+      // The global key keeps the corner's state across toastification's
+      // unkeyed list slots, which shift by one each time an item lands.
+      builder: (cornerContext, corner) => ToastFloatCorner(
+        key: GlobalObjectKey(corner),
+        stack: stack,
+        atTop: alignment.y < 0,
+        duration: cornerContext.reducesMotion
+            ? Duration.zero
+            : _normalDuration(cornerContext),
+        viewOf: _floatViewOf,
+        onEmptied: () => _retireCorner(alignment),
+      ),
+    );
+  }
+
+  /// Closes [alignment]'s corner item once its last notice has left, and
+  /// frees its manager as [_retireManagerOf] does.
+  void _retireCorner(Alignment alignment) {
+    if (_disposed || _stackAt(alignment).length > 0) return;
+    final corner = _corners.remove(alignment);
+    if (corner == null) return;
+    toastification.dismiss(corner, showRemoveAnimation: false);
+    _retireManagerOf(corner);
   }
 
   /// Announces [request] as its kind name, its title, then its message,
@@ -594,7 +697,7 @@ class StratumToastHostState extends State<StratumToastHost> {
       context.theme.animation.normal.duration ??
       const Duration(milliseconds: 300);
 
-  /// toastification's show and hide duration: the theme's `normal` level,
+  /// A solid notice's show and hide duration: the theme's `normal` level,
   /// zero under reduced motion, where `_ToastView` fades the look in on
   /// its own.
   Duration _animationDuration(BuildContext context) {
@@ -654,12 +757,13 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// A later call for the same notice does nothing, so a second close
   /// never shows a second queued solid notice. It returns focus when the
   /// notice held it, frees the notice's manager once its alignment holds
-  /// no open notice, and hands the solid slot to the next queued notice.
-  void _closed(ToastificationItem item) {
+  /// no open notice, and hands the solid slot to the next queued notice;
+  /// [atOnce] closes a float notice with no exit motion.
+  void _closed(ToastificationItem item, {bool atOnce = false}) {
     final notice = _open.remove(item);
     if (notice == null) return;
     _returnFocusIfInside(item);
-    _stacks[item.alignment]?.remove(item);
+    _stacks[item.alignment]?.remove(item, atOnce: atOnce);
     _retireManagerOf(item);
     if (notice.placement is StratumToastSolid) _passSolidSlot();
   }
@@ -702,8 +806,8 @@ class StratumToastHostState extends State<StratumToastHost> {
   }
 
   /// Drops [item]'s `toastification` manager from the process-wide map
-  /// once its alignment holds no open notice, so the next show there
-  /// builds a fresh manager and overlay entry.
+  /// once its alignment holds no open notice and no corner item, so the
+  /// next show there builds a fresh manager and overlay entry.
   // WORKAROUND: toastification removes an emptied manager's overlay entry
   // on a wall-clock timer, 50 ms after a close without animation or the
   // exit animation plus 50 ms after one with it, while it adds an item to
@@ -713,6 +817,7 @@ class StratumToastHostState extends State<StratumToastHost> {
   // after the close, or adds items synchronously.
   void _retireManagerOf(ToastificationItem item) {
     final alignment = item.alignment;
+    if (_corners.containsKey(alignment)) return;
     if (_open.keys.any((open) => open.alignment == alignment)) return;
     // ignore: invalid_use_of_visible_for_testing_member, reads toastification's process-wide managers
     final manager = toastification.managers[alignment];
@@ -781,7 +886,7 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// timer close does.
   void _closeItem(ToastificationItem item) {
     toastification.dismiss(item, showRemoveAnimation: false);
-    _closed(item);
+    _closed(item, atOnce: true);
   }
 
   @override
@@ -842,7 +947,7 @@ class StratumToastHostState extends State<StratumToastHost> {
   }
 
   /// The float config: no width of its own, since [_floatMargin] sizes and
-  /// places each float notice through its side margins.
+  /// places each float corner through its side margins.
   // WORKAROUND: toastification creates one `ToastificationManager` per
   // alignment on the first show (`managers.putIfAbsent` in
   // `lib/src/core/toastification.dart`) and that manager's config, read
@@ -856,7 +961,13 @@ class StratumToastHostState extends State<StratumToastHost> {
     itemWidth: double.infinity,
     applyMediaQueryViewInsets: false,
     marginBuilder: _floatMargin,
+    maxToastLimit: _floatListLimit,
   );
+
+  /// How many items a float manager's list holds before `toastification`
+  /// drops its oldest: far above the corner cap, since the host caps each
+  /// corner itself and the oldest item may be a corner item.
+  static const int _floatListLimit = 64;
 
   /// The solid config: full width, the edge's negative `viewPadding` as
   /// the margin that cancels what `toastification` adds, and the keyboard
@@ -869,8 +980,8 @@ class StratumToastHostState extends State<StratumToastHost> {
 
   /// The float margin: [_FloatFrame]'s gaps less the `viewPadding`
   /// `toastification` adds on every side, so the overlay's list box is the
-  /// notice's own rect, its width capped and its corner hugged whatever
-  /// look draws it, and takes no tap beside it.
+  /// corner's own rect, its width capped and its corner hugged whatever
+  /// look draws its notices, and takes no tap beside it.
   ///
   /// A pure function of the overlay entry's own context: `toastification`
   /// calls it on every build of that entry, and its registry read
@@ -1092,10 +1203,14 @@ class _StratumToastHostScope extends InheritedWidget {
 /// Lives in the host, never in the notice's widget state, so it outlasts
 /// any rebuild of `toastification`'s list.
 final class _OpenNotice {
-  new(this.item, this.placement);
+  new(this.item, this.placement, this.request, this.size);
 
   final ToastificationItem item;
   final StratumToastPlacement placement;
+  final StratumToastRequest request;
+
+  /// [request]'s size, its default resolved when the call arrived.
+  final WidgetSize size;
   final Set<_PauseReason> _pauses = {};
 
   /// Pauses the close timer when [reason] is the first one to hold it.
@@ -1146,8 +1261,8 @@ class _ToastViewState extends State<_ToastView>
   static const Duration _swipeSettle = Duration(milliseconds: 200);
   static const Duration _swipeResize = Duration(milliseconds: 300);
 
-  /// The look's own fade-in under reduced motion, where `toastification`
-  /// shows in zero time; it rests at full opacity otherwise.
+  /// The look's own fade-in under reduced motion, where a notice lands in
+  /// zero time; it rests at full opacity otherwise.
   late final AnimationController _reducedMotionFade = AnimationController(
     vsync: this,
     value: 1,
@@ -1260,9 +1375,6 @@ class _ToastViewState extends State<_ToastView>
       accent: widget.request.accent,
       layout: widget.request.layout,
       size: widget.size,
-      duration: context.reducesMotion
-          ? Duration.zero
-          : StratumToastHostState._normalDuration(context),
       onTapOutside: () => widget.host._collapseOnTapOutside(stack),
       child: view,
     );
@@ -1308,7 +1420,7 @@ class _ToastViewState extends State<_ToastView>
               // notice; every look fills the slot the margin builder sized.
               child: SizedBox(
                 width: double.infinity,
-                child: FadeTransition(opacity: _opacity, child: _look(context)),
+                child: ToastFade(opacity: _opacity, child: _look(context)),
               ),
             ),
           ),

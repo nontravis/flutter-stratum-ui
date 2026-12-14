@@ -20,6 +20,8 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement
     show defaultToastPlacement;
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart'
     show StratumToastPlainLook, toastCloseTime;
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
+    show ToastFade;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -2082,13 +2084,24 @@ void main() {
       frames++;
     }
     double opacity() => tester
-        .widgetList<FadeTransition>(
+        .widgetList(
           find.ancestor(
             of: find.text('Fade'),
-            matching: find.byType(FadeTransition),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is FadeTransition || widget is ToastFade,
+            ),
           ),
         )
-        .fold(1, (product, fade) => product * fade.opacity.value);
+        .fold(
+          1,
+          (product, fade) =>
+              product *
+              switch (fade) {
+                FadeTransition(:final opacity) => opacity.value,
+                ToastFade(:final opacity) => opacity.value,
+                _ => 1,
+              },
+        );
     final first = tester.getRect(find.text('Fade'));
     expect(opacity(), lessThan(1));
     await tester.pumpAndSettle();

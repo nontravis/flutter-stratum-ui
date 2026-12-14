@@ -9,11 +9,13 @@ import 'package:flutter/rendering.dart'
         BoxParentData,
         ClipRectLayer,
         LayerHandle,
+        OpacityLayer,
         PaintingContext,
         PipelineOwner,
         RenderProxyBox,
         RenderShiftedBox;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
@@ -50,6 +52,9 @@ final class ToastFloatStack extends ChangeNotifier {
   /// stack expanded until the pointer reaches the notice now under it, so a
   /// mouse close never collapses a stack the pointer still rests on.
   final Set<ToastificationItem> _hoverLeft = {};
+
+  /// The notices of the close being notified that run no exit motion.
+  final Set<ToastificationItem> _closedAtOnce = {};
   bool _pinned = false;
   bool _expanded = false;
   bool _disposed = false;
@@ -62,6 +67,14 @@ final class ToastFloatStack extends ChangeNotifier {
 
   /// How many notices it holds.
   int get length => _notices.length;
+
+  /// Its notices, oldest first.
+  List<ToastificationItem> get notices => List.unmodifiable(_notices);
+
+  /// Whether [notice] closes with no exit motion; true only while this
+  /// stack notifies of that close.
+  bool closesAtOnce(ToastificationItem notice) =>
+      _closedAtOnce.contains(notice);
 
   /// How far [notice] sits from the newest, 0 for the newest; null once it
   /// left the stack.
@@ -78,8 +91,8 @@ final class ToastFloatStack extends ChangeNotifier {
 
   /// Drops [notice] and every reason it held the stack expanded; a hover
   /// it held lasts until the frame after, once the pointer has entered the
-  /// notice now under it.
-  void remove(ToastificationItem notice) {
+  /// notice now under it. [atOnce] closes it with no exit motion.
+  void remove(ToastificationItem notice, {bool atOnce = false}) {
     if (_disposed || !_notices.remove(notice)) return;
     if (_hovered.remove(notice)) _holdHoverPastFrame(notice);
     _focused.remove(notice);
@@ -87,7 +100,9 @@ final class ToastFloatStack extends ChangeNotifier {
       _pinned = false;
       _hoverLeft.clear();
     }
+    if (atOnce) _closedAtOnce.add(notice);
     _update();
+    _closedAtOnce.remove(notice);
   }
 
   /// Records whether the pointer rests on [notice].
@@ -170,14 +185,312 @@ final class ToastFloatStack extends ChangeNotifier {
   }
 }
 
+/// One float corner's notices, laid out by this one widget on one timeline:
+/// each change of [stack] eases every notice from where it is to its new
+/// place together, on `Curves.easeInOutSine` over [duration].
+///
+/// A notice enters by growing from nothing and fading in at the screen
+/// edge, and leaves by the reverse, while its slot stays mounted; a notice
+/// that leaves as a sliver, or closes at once, drops at once.
+class ToastFloatCorner extends StatefulWidget {
+  const new({
+    super.key,
+    required this.stack,
+    required this.atTop,
+    required this.duration,
+    required this.viewOf,
+    required this.onEmptied,
+  });
+
+  final ToastFloatStack stack;
+
+  /// Whether the corner anchors to the top screen edge.
+  final bool atTop;
+
+  /// The time of each change, zero under reduced motion.
+  final Duration duration;
+
+  /// The view of a notice of [stack], built once when it joins the corner
+  /// and kept until it has left.
+  final Widget Function(ToastificationItem notice) viewOf;
+
+  /// Runs after the frame in which the corner's last notice has left.
+  final VoidCallback onEmptied;
+
+  @override
+  State<ToastFloatCorner> createState() => _ToastFloatCornerState();
+}
+
+class _ToastFloatCornerState extends State<ToastFloatCorner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    value: 1,
+  )..addStatusListener(_settled);
+  late final CurvedAnimation _curve = CurvedAnimation(
+    parent: _motion,
+    curve: Curves.easeInOutSine,
+  );
+
+  /// Every notice the corner draws, oldest first, leaving ones included.
+  final List<_CornerEntry> _entries = [];
+
+  /// Counts the timeline's starts: each slot's extent eases from where a
+  /// start finds it.
+  int _generation = 0;
+
+  /// Whether [initState] has run, after which a change may rebuild.
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.stack.addListener(_follow);
+    _resync();
+    _ready = true;
+  }
+
+  @override
+  void didUpdateWidget(ToastFloatCorner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.stack, widget.stack)) return;
+    oldWidget.stack.removeListener(_follow);
+    widget.stack.addListener(_follow);
+  }
+
+  @override
+  void dispose() {
+    widget.stack.removeListener(_follow);
+    _curve.dispose();
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ToastStackColumn(
+    atTop: widget.atTop,
+    children: [
+      for (final entry in _entries)
+        _SlotPose(
+          key: ObjectKey(entry.item),
+          whole: entry.whole,
+          present: entry.present,
+          progress: _curve,
+          generation: _generation,
+          depth: entry.depth,
+          expanded: entry.expanded,
+          outermost: entry.outermost,
+          leaving: entry.leaving,
+          child: entry.view,
+        ),
+    ],
+  );
+
+  void _follow() {
+    _resync();
+    setState(() {});
+  }
+
+  /// Reads [ToastFloatCorner.stack] and eases every notice from where it
+  /// is to where its place puts it, restarting the one timeline.
+  void _resync() {
+    final stack = widget.stack;
+    final live = stack.notices;
+    for (final entry in _entries) {
+      if (entry.leaving || live.contains(entry.item)) continue;
+      entry.leave(atOnce: entry.isSliver || stack.closesAtOnce(entry.item));
+    }
+    _entries.removeWhere((entry) => entry.gone);
+    for (final item in live) {
+      if (_entries.any((entry) => identical(entry.item, item))) continue;
+      _entries.add(_CornerEntry(item, widget.viewOf(item)));
+    }
+    var moves = false;
+    for (final entry in _entries) {
+      if (!entry.leaving) entry.place(stack);
+      moves = entry.aim(_curve) || moves;
+    }
+    if (moves) {
+      _generation++;
+      _motion
+        ..duration = widget.duration
+        ..forward(from: 0);
+    }
+    if (_entries.isEmpty) _reportEmpty();
+  }
+
+  /// Drops the notices that have left once the timeline settles.
+  void _settled(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    final before = _entries.length;
+    _entries.removeWhere((entry) => entry.leaving);
+    if (_entries.length == before) return;
+    if (_ready) setState(() {});
+    if (_entries.isEmpty) _reportEmpty();
+  }
+
+  void _reportEmpty() {
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted && _entries.isEmpty) widget.onEmptied();
+      })
+      ..ensureVisualUpdate();
+  }
+}
+
+/// One notice of a [ToastFloatCorner]: its place in the stack and its three
+/// poses, each easing on the corner's timeline from where the last change
+/// left it.
+final class _CornerEntry {
+  new(this.item, this.view);
+
+  final ToastificationItem item;
+  final Widget view;
+
+  int depth = 0;
+  bool expanded = false;
+  bool outermost = false;
+
+  /// Whether the notice has left its stack and runs its exit.
+  bool leaving = false;
+
+  /// Whether the notice has left with no exit to run.
+  bool gone = false;
+
+  /// Whether the notice has taken its first place.
+  bool _placed = false;
+
+  /// How whole the notice shows: 0 a sliver, 1 whole.
+  Animation<double> whole = const AlwaysStoppedAnimation(1);
+
+  /// How much of one gap it keeps from the newer notice: 0 flush, 1 a gap.
+  Animation<double> spacing = const AlwaysStoppedAnimation(0);
+
+  /// How far it has entered: 0 absent, 1 in place.
+  Animation<double> present = const AlwaysStoppedAnimation(0);
+
+  bool get isSliver => depth > 0 && !expanded;
+
+  double get _wholeEnd => isSliver ? 0 : 1;
+  double get _spacingEnd => depth > 0 && expanded ? 1 : 0;
+  double get _presentEnd => leaving ? 0 : 1;
+
+  /// Takes the notice's place from [stack], which still holds it; on its
+  /// first place it takes that pose at once and only enters.
+  void place(ToastFloatStack stack) {
+    depth = stack.depthOf(item)!;
+    expanded = stack.expanded;
+    outermost = depth > 0 && depth == stack.length - 1;
+    if (_placed) return;
+    _placed = true;
+    whole = AlwaysStoppedAnimation(_wholeEnd);
+    spacing = AlwaysStoppedAnimation(_spacingEnd);
+  }
+
+  /// Marks the notice left: it runs its exit, or drops at once.
+  void leave({required bool atOnce}) {
+    leaving = true;
+    gone = atOnce;
+  }
+
+  /// Eases every pose from its value now to its end, on [curve], and
+  /// returns whether any pose moves.
+  bool aim(Animation<double> curve) {
+    final moves =
+        whole.value != _wholeEnd ||
+        spacing.value != _spacingEnd ||
+        present.value != _presentEnd;
+    whole = _ease(curve, whole.value, _wholeEnd);
+    spacing = _ease(curve, spacing.value, _spacingEnd);
+    present = _ease(curve, present.value, _presentEnd);
+    return moves;
+  }
+
+  static Animation<double> _ease(
+    Animation<double> curve,
+    double from,
+    double to,
+  ) => from == to
+      ? AlwaysStoppedAnimation(to)
+      : curve.drive(Tween(begin: from, end: to));
+}
+
+/// Hands one notice's place and poses to its [ToastStackSlot].
+class _SlotPose extends InheritedWidget {
+  const new({
+    super.key,
+    required this.whole,
+    required this.present,
+    required this.progress,
+    required this.generation,
+    required this.depth,
+    required this.expanded,
+    required this.outermost,
+    required this.leaving,
+    required super.child,
+  });
+
+  /// How whole the look shows, which fades it against its sliver.
+  final Animation<double> whole;
+
+  /// How far the notice has entered, which fades it in and out.
+  final Animation<double> present;
+
+  /// The corner's timeline, 0 at a start and 1 at rest.
+  final Animation<double> progress;
+  final int generation;
+  final int depth;
+  final bool expanded;
+  final bool outermost;
+  final bool leaving;
+
+  bool get isSliver => depth > 0 && !expanded;
+
+  static _SlotPose of(BuildContext context) {
+    final pose = context.dependOnInheritedWidgetOfExactType<_SlotPose>();
+    assert(pose != null, 'a ToastStackSlot builds only in a ToastFloatCorner');
+    return pose!;
+  }
+
+  @override
+  bool updateShouldNotify(_SlotPose oldWidget) =>
+      whole != oldWidget.whole ||
+      present != oldWidget.present ||
+      generation != oldWidget.generation ||
+      depth != oldWidget.depth ||
+      expanded != oldWidget.expanded ||
+      outermost != oldWidget.outermost ||
+      leaving != oldWidget.leaving;
+}
+
+/// Lays a corner's notices flush from the screen edge, oldest first in
+/// [children], the newest nearest the edge and painted last, over the
+/// shadows of the older ones.
+class ToastStackColumn extends StatelessWidget {
+  const new({super.key, required this.atTop, required this.children});
+
+  /// Whether the stack anchors to the top screen edge.
+  final bool atTop;
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    verticalDirection: atTop ? VerticalDirection.up : VerticalDirection.down,
+    children: children,
+  );
+}
+
 /// One float notice in its corner's peek stack: whole when it is the
 /// newest or the stack is expanded, else a sliver on the side away from
 /// the screen edge, its look kept mounted but hidden under it.
 ///
 /// Hover and focus inside it expand the stack, a tap on its sliver pins the
 /// stack expanded, and a tap outside an expanded stack runs [onTapOutside].
-/// The expand and collapse run on `Curves.easeInOutSine` over [duration].
-class ToastStackSlot extends StatefulWidget {
+/// Its place and motion come from the [ToastFloatCorner] above it.
+class ToastStackSlot extends StatelessWidget {
   const new({
     super.key,
     required this.stack,
@@ -185,10 +498,9 @@ class ToastStackSlot extends StatefulWidget {
     required this.kind,
     required this.accent,
     required this.layout,
-    required this.duration,
-    required this.child,
     required this.size,
     required this.onTapOutside,
+    required this.child,
   });
 
   final ToastFloatStack stack;
@@ -201,212 +513,101 @@ class ToastStackSlot extends StatefulWidget {
   final StratumToastLayout layout;
   final WidgetSize size;
 
-  /// The expand and collapse time, zero under reduced motion.
-  final Duration duration;
-
   /// Runs on a tap outside every notice of [stack] while it is expanded.
   final VoidCallback onTapOutside;
 
   /// The notice's view.
   final Widget child;
 
-  @override
-  State<ToastStackSlot> createState() => _ToastStackSlotState();
-}
-
-class _ToastStackSlotState extends State<ToastStackSlot>
-    with SingleTickerProviderStateMixin {
-  /// How much narrower each sliver is per side than the one in front of
-  /// it, in logical px: Figma draws the second toast 20 px in on each side
-  /// and the third 40 px, binding no token.
-  static const double _insetPerDepth = 20;
-
   /// The least height the slivers take a tap across, in logical px, the
   /// WCAG 2.5.8 minimum target; the outermost sliver reaches it by a clear
   /// band on its side away from the screen edge.
   static const double _leastTapTarget = 24;
 
-  late final AnimationController _motion = AnimationController(
-    vsync: this,
-    value: 1,
-  );
-  late final CurvedAnimation _curve = CurvedAnimation(
-    parent: _motion,
-    curve: Curves.easeInOutSine,
-  );
-
-  /// How whole the notice shows, 0 a sliver and 1 whole, and how far it
-  /// spaces from the newer notice, 0 flush and 1 one gap; both run on
-  /// [_motion] from where the last change left them.
-  late Animation<double> _whole;
-  late Animation<double> _spaced;
-  late Animation<double> _sliverOpacity;
-
-  /// The stack state of the last sync that found the notice in its stack,
-  /// kept while it leaves so its exit runs in the shape it had.
-  int _depth = 0;
-  bool _expanded = false;
-  bool _outermost = false;
-
-  /// Whether the notice has left its stack.
-  bool _left = false;
-
-  bool get _atTop => widget.item.alignment.y < 0;
-
-  bool get _isSliver => _depth > 0 && !_expanded;
-
-  @override
-  void initState() {
-    super.initState();
-    _readStack();
-    _setPose(
-      AlwaysStoppedAnimation(_wholeEnd),
-      AlwaysStoppedAnimation(_spacedEnd),
-    );
-    widget.stack.addListener(_sync);
-  }
-
-  @override
-  void didUpdateWidget(ToastStackSlot oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.stack, widget.stack)) return;
-    oldWidget.stack.removeListener(_sync);
-    widget.stack.addListener(_sync);
-  }
-
-  @override
-  void dispose() {
-    widget.stack.removeListener(_sync);
-    _curve.dispose();
-    _motion.dispose();
-    super.dispose();
-  }
+  bool get _atTop => item.alignment.y < 0;
 
   @override
   Widget build(BuildContext context) {
-    if (_left && _isSliver) return const SizedBox.shrink();
-    final isSliver = _isSliver;
-    return MouseRegion(
-      cursor: isSliver ? SystemMouseCursors.click : MouseCursor.defer,
-      hitTestBehavior: HitTestBehavior.deferToChild,
-      onEnter: (_) => widget.stack.hover(widget.item, inside: true),
-      onExit: (_) => widget.stack.hover(widget.item, inside: false),
-      child: TapRegion(
-        groupId: widget.stack,
-        enabled: _expanded,
-        onTapOutside: (_) => widget.onTapOutside(),
-        child: Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          includeSemantics: false,
-          onFocusChange: (inside) =>
-              widget.stack.focus(widget.item, inside: inside),
-          child: GestureDetector(
-            behavior: HitTestBehavior.deferToChild,
-            excludeFromSemantics: true,
-            onTap: isSliver ? widget.stack.pin : null,
-            child: _pose(context, isSliver: isSliver),
+    final pose = _SlotPose.of(context);
+    final isSliver = pose.isSliver;
+    return IgnorePointer(
+      ignoring: pose.leaving,
+      child: MouseRegion(
+        cursor: isSliver ? SystemMouseCursors.click : MouseCursor.defer,
+        hitTestBehavior: HitTestBehavior.deferToChild,
+        onEnter: (_) => stack.hover(item, inside: true),
+        onExit: (_) => stack.hover(item, inside: false),
+        child: TapRegion(
+          groupId: stack,
+          enabled: pose.expanded,
+          onTapOutside: (_) => onTapOutside(),
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            includeSemantics: false,
+            onFocusChange: (inside) => stack.focus(item, inside: inside),
+            child: GestureDetector(
+              behavior: HitTestBehavior.deferToChild,
+              excludeFromSemantics: true,
+              onTap: isSliver ? stack.pin : null,
+              child: _pose(context, pose),
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// The pose the notice eases to: whole when it is the newest or the stack
-  /// is expanded, else a sliver.
-  double get _wholeEnd => _isSliver ? 0 : 1;
-
-  /// The spacing the notice eases to: one gap from the newer notice unless
-  /// it is the newest.
-  double get _spacedEnd => _depth > 0 ? 1 : 0;
-
-  /// Reads the notice's place in its stack, or marks it left.
-  void _readStack() {
-    final depth = widget.stack.depthOf(widget.item);
-    if (depth == null) {
-      _left = true;
-      return;
-    }
-    _depth = depth;
-    _expanded = widget.stack.expanded;
-    _outermost = depth > 0 && depth == widget.stack.length - 1;
-  }
-
-  /// Follows a stack change: rebuilds only when the notice's place changed,
-  /// and eases to a new pose from wherever the last one left it.
-  void _sync() {
-    final before = (_depth, _expanded, _outermost, _left);
-    final wholeEnd = _wholeEnd;
-    final spacedEnd = _spacedEnd;
-    _readStack();
-    if (before == (_depth, _expanded, _outermost, _left)) return;
-    if (wholeEnd != _wholeEnd || spacedEnd != _spacedEnd) {
-      _setPose(
-        _curve.drive(Tween(begin: _whole.value, end: _wholeEnd)),
-        _curve.drive(Tween(begin: _spaced.value, end: _spacedEnd)),
-      );
-      _motion
-        ..duration = widget.duration
-        ..forward(from: 0);
-    }
-    setState(() {});
-  }
-
-  void _setPose(Animation<double> whole, Animation<double> spaced) {
-    _whole = whole;
-    _spaced = spaced;
-    _sliverOpacity = whole.drive(Tween(begin: 1, end: 0));
-  }
-
   /// The look under its sliver, the look fading in as the sliver fades
-  /// out; [_motion] drives both with no rebuild.
+  /// out; the corner's timeline drives both with no rebuild.
   ///
   /// A collapsed slot takes a pointer only on its inset sliver and the
   /// clear band beyond it, never on the hidden look, which keeps its
   /// semantics actions for a screen reader.
-  Widget _pose(BuildContext context, {required bool isSliver}) {
+  Widget _pose(BuildContext context, _SlotPose pose) {
     final space = context.theme.space;
-    final peek = StratumToastMetrics.isSmallStep(widget.size)
-        ? space.xs2
-        : space.sm;
-    final band = isSliver && _outermost
+    final peek = ToastSliverBar.extentOf(context.theme, size);
+    final band = pose.isSliver && pose.outermost
         ? math.max(0.0, _leastTapTarget - peek)
         : 0.0;
-    final inset = _insetPerDepth * _depth;
+    final inset = ToastSliverBar.insetOf(pose.depth);
     return _SlotHit(
-      sliverOnly: isSliver,
+      sliverOnly: pose.isSliver,
       inset: inset,
       child: StackLayout(
         clipBehavior: Clip.none,
         children: [
           _PeekBox(
-            whole: _whole,
-            spaced: _spaced,
+            progress: pose.progress,
+            generation: pose.generation,
+            whole: pose.isSliver ? 0 : 1,
+            spacing: pose.depth > 0 && pose.expanded ? 1 : 0,
+            present: pose.leaving ? 0 : 1,
             peek: peek,
             gap: space.xs2,
             band: band,
             atTop: _atTop,
-            child: FadeTransition(
-              opacity: _whole,
-              alwaysIncludeSemantics: true,
-              child: widget.child,
+            cutsTowardNewer: pose.depth > 0,
+            child: ToastFade(
+              opacity: _Product(pose.present, pose.whole),
+              child: child,
             ),
           ),
-          if (_depth > 0)
+          if (pose.depth > 0)
             Positioned(
               top: _atTop ? null : band,
               bottom: _atTop ? band : null,
-              left: inset,
-              right: inset,
-              height: peek,
+              left: 0,
+              right: 0,
               child: IgnorePointer(
-                child: FadeTransition(
-                  opacity: _sliverOpacity,
-                  child: ToastSliver(
-                    kind: widget.kind,
-                    accent: widget.accent,
-                    layout: widget.layout,
-                    size: widget.size,
+                child: ToastFade(
+                  opacity: pose.whole.drive(Tween(begin: 1, end: 0)),
+                  child: ToastSliverBar(
+                    depth: pose.depth,
+                    kind: kind,
+                    accent: accent,
+                    layout: layout,
+                    size: size,
                     atTop: _atTop,
                   ),
                 ),
@@ -418,9 +619,62 @@ class _ToastStackSlotState extends State<ToastStackSlot>
   }
 }
 
+/// An older notice's sliver at [depth] behind the newest, inset on each
+/// side by its depth and as tall as its size's peek: one piece both a
+/// float corner and the catalog's stacked look build on.
+class ToastSliverBar extends StatelessWidget {
+  const new({
+    super.key,
+    required this.depth,
+    required this.kind,
+    required this.accent,
+    required this.layout,
+    required this.size,
+    required this.atTop,
+  });
+
+  /// How far the notice sits from the newest, 1 for the one behind it.
+  final int depth;
+  final FeedbackState? kind;
+  final StratumFeedbackAccent accent;
+  final StratumToastLayout layout;
+  final WidgetSize size;
+
+  /// Whether the stack anchors to the top edge.
+  final bool atTop;
+
+  /// How much narrower each sliver is per side than the one in front of
+  /// it, in logical px: Figma draws the second toast 20 px in on each side
+  /// and the third 40 px, binding no token.
+  static const double _insetPerDepth = 20;
+
+  /// The inset on each side of the sliver at [depth].
+  static double insetOf(int depth) => _insetPerDepth * depth;
+
+  /// How much of an older notice of [size] shows as its sliver.
+  static double extentOf(StratumTheme theme, WidgetSize size) =>
+      StratumToastMetrics.isSmallStep(size) ? theme.space.xs2 : theme.space.sm;
+
+  @override
+  Widget build(BuildContext context) => ContainerLayout(
+    style: WidgetStyle(
+      height: extentOf(context.theme, size),
+      padding: EdgeInsets.symmetric(horizontal: insetOf(depth)),
+    ),
+    child: ToastSliver(
+      kind: kind,
+      accent: accent,
+      layout: layout,
+      size: size,
+      atTop: atTop,
+    ),
+  );
+}
+
 /// The sliver of an older notice: the second or third toast of its
 /// layout's Figma design, in its kind, accent, and size, rounded on the side
-/// away from the newest notice and square against it.
+/// away from the newest notice and square against it, casting the toast's
+/// shadow.
 class ToastSliver extends StatelessWidget {
   const new({
     super.key,
@@ -455,6 +709,7 @@ class ToastSliver extends StatelessWidget {
         borderRadius: atTop
             ? BorderRadius.vertical(bottom: radius)
             : BorderRadius.vertical(top: radius),
+        dropShadow: theme.shadow.level4,
       ),
     );
   }
@@ -492,91 +747,142 @@ class ToastSliver extends StatelessWidget {
   }
 }
 
-/// Lays out its child at its own height and takes a height between [peek]
-/// and the child's height plus [gap], by [whole] and [spaced], plus [band]
-/// on the side away from the screen edge, clipping the child to it.
+/// Lays out its child at its own height and takes, scaled by [present],
+/// a height between [peek] and the child's by [whole] plus one [gap] by
+/// [spacing], and [band] on the side away from the screen edge; on each
+/// new [generation] it eases there on [progress] from the height it had.
 ///
 /// The child keeps its top edge at a bottom corner and its bottom edge at a
-/// top one, so the gap opens toward the newer notice. The clip is paint
-/// only: every node of a collapsed notice stays in the semantics tree, and
-/// a reader's focus inside it expands the stack.
+/// top one, so the gap opens toward the newer notice; while it spills past
+/// the box, [cutsTowardNewer] cuts it along the edge toward the newer
+/// notice only. The cut is paint only: every node of a collapsed notice
+/// stays in the semantics tree, and a reader's focus inside it expands the
+/// stack.
 class _PeekBox extends SingleChildRenderObjectWidget {
   const new({
+    required this.progress,
+    required this.generation,
     required this.whole,
-    required this.spaced,
+    required this.spacing,
+    required this.present,
     required this.peek,
     required this.gap,
     required this.band,
     required this.atTop,
+    required this.cutsTowardNewer,
     required Widget super.child,
   });
 
-  final Animation<double> whole;
-  final Animation<double> spaced;
+  final Animation<double> progress;
+  final int generation;
+  final double whole;
+  final double spacing;
+  final double present;
   final double peek;
   final double gap;
   final double band;
   final bool atTop;
+  final bool cutsTowardNewer;
 
   @override
   _RenderPeekBox createRenderObject(BuildContext context) => _RenderPeekBox(
+    progress: progress,
+    generation: generation,
     whole: whole,
-    spaced: spaced,
+    spacing: spacing,
+    present: present,
     peek: peek,
     gap: gap,
     band: band,
     atTop: atTop,
+    cutsTowardNewer: cutsTowardNewer,
   );
 
   @override
   void updateRenderObject(BuildContext context, _RenderPeekBox renderObject) {
     renderObject
+      ..generation = generation
+      ..progress = progress
       ..whole = whole
-      ..spaced = spaced
+      ..spacing = spacing
+      ..present = present
       ..peek = peek
       ..gap = gap
       ..band = band
-      ..atTop = atTop;
+      ..atTop = atTop
+      ..cutsTowardNewer = cutsTowardNewer;
   }
 }
 
 class _RenderPeekBox extends RenderShiftedBox {
   new({
-    required Animation<double> whole,
-    required Animation<double> spaced,
+    required Animation<double> progress,
+    required int generation,
+    required double whole,
+    required double spacing,
+    required double present,
     required double peek,
     required double gap,
     required double band,
     required bool atTop,
-  }) : _whole = whole,
-       _spaced = spaced,
+    required bool cutsTowardNewer,
+  }) : _progress = progress,
+       _generation = generation,
+       _whole = whole,
+       _spacing = spacing,
+       _present = present,
        _peek = peek,
        _gap = gap,
        _band = band,
        _atTop = atTop,
+       _cutsTowardNewer = cutsTowardNewer,
        super(null);
 
-  Animation<double> _whole;
-  set whole(Animation<double> value) {
-    if (identical(value, _whole)) return;
+  Animation<double> _progress;
+  set progress(Animation<double> value) {
+    if (identical(value, _progress)) return;
     if (attached) {
-      _whole.removeListener(markNeedsLayout);
+      _progress.removeListener(markNeedsLayout);
       value.addListener(markNeedsLayout);
     }
+    _progress = value;
+    markNeedsLayout();
+  }
+
+  int _generation;
+
+  /// Starts a new ease from the height the box has now, which a new box,
+  /// one that enters, takes as zero.
+  set generation(int value) {
+    if (value == _generation) return;
+    _generation = value;
+    _from = hasSize ? size.height - _band : 0;
+    markNeedsLayout();
+  }
+
+  double _whole;
+  set whole(double value) {
+    if (value == _whole) return;
     _whole = value;
     markNeedsLayout();
   }
 
-  Animation<double> _spaced;
-  set spaced(Animation<double> value) {
-    if (identical(value, _spaced)) return;
-    if (attached) {
-      _spaced.removeListener(markNeedsLayout);
-      value.addListener(markNeedsLayout);
-    }
-    _spaced = value;
+  double _spacing;
+  set spacing(double value) {
+    if (value == _spacing) return;
+    _spacing = value;
     markNeedsLayout();
   }
+
+  double _present;
+  set present(double value) {
+    if (value == _present) return;
+    _present = value;
+    markNeedsLayout();
+  }
+
+  /// The height, band aside, the current ease starts from.
+  double _from = 0;
 
   double _peek;
   set peek(double value) {
@@ -606,22 +912,32 @@ class _RenderPeekBox extends RenderShiftedBox {
     markNeedsLayout();
   }
 
+  bool _cutsTowardNewer;
+  set cutsTowardNewer(bool value) {
+    if (value == _cutsTowardNewer) return;
+    _cutsTowardNewer = value;
+    markNeedsLayout();
+  }
+
+  /// How far the clip reaches past each open side, in logical px: past
+  /// any shadow a look casts.
+  static const double _open = 1e4;
+
   final LayerHandle<ClipRectLayer> _clip = LayerHandle<ClipRectLayer>();
 
-  /// The slot's own rect while the child spills past it, else null.
+  /// The slot cut toward the newer notice while the child spills past it,
+  /// else null.
   Rect? _clipRect;
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _whole.addListener(markNeedsLayout);
-    _spaced.addListener(markNeedsLayout);
+    _progress.addListener(markNeedsLayout);
   }
 
   @override
   void detach() {
-    _whole.removeListener(markNeedsLayout);
-    _spaced.removeListener(markNeedsLayout);
+    _progress.removeListener(markNeedsLayout);
     super.detach();
   }
 
@@ -636,22 +952,28 @@ class _RenderPeekBox extends RenderShiftedBox {
       constraints.copyWith(minHeight: 0, maxHeight: double.infinity),
       parentUsesSize: true,
     );
-    final full = child.size.height + _gap * _spaced.value;
-    final shown = lerpDouble(_peek, full, _whole.value)!;
+    final rest =
+        (lerpDouble(_peek, child.size.height, _whole)! + _gap * _spacing) *
+        _present;
+    final shown = lerpDouble(_from, rest, _progress.value)!;
     size = constraints.constrain(Size(child.size.width, shown + _band));
     final offset = Offset(
       0,
       _atTop ? size.height - _band - child.size.height : _band,
     );
     (child.parentData! as BoxParentData).offset = offset;
-    final bounds = Offset.zero & size;
-    final clip =
-        bounds.contains(offset) &&
-            bounds.contains(offset + child.size.bottomRight(Offset.zero))
-        ? null
-        : bounds;
-    _clipRect = clip;
+    final fits = offset.dy >= 0 && offset.dy + child.size.height <= size.height;
+    _clipRect = fits || !_cutsTowardNewer ? null : _towardNewer(size);
   }
+
+  /// The slot cut along its edge toward the newer notice only, open on the
+  /// other three sides so the look's shadow still paints there.
+  Rect _towardNewer(Size size) => Rect.fromLTRB(
+    -_open,
+    _atTop ? 0 : -_open,
+    size.width + _open,
+    _atTop ? size.height + _open : size.height,
+  );
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -675,6 +997,106 @@ class _RenderPeekBox extends RenderShiftedBox {
     _clip.layer = null;
     super.dispose();
   }
+}
+
+/// Fades [child] by [opacity], painting it straight through, with no layer
+/// of its own, while fully opaque, so a notice at rest costs no layer.
+///
+/// Its child stays in the semantics tree whatever the opacity.
+class ToastFade extends SingleChildRenderObjectWidget {
+  const new({super.key, required this.opacity, required Widget super.child});
+
+  final Animation<double> opacity;
+
+  @override
+  RenderToastFade createRenderObject(BuildContext context) =>
+      RenderToastFade(opacity);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderToastFade renderObject) =>
+      renderObject.opacity = opacity;
+}
+
+/// The render object of [ToastFade].
+class RenderToastFade extends RenderProxyBox {
+  new(this._opacity) : _alpha = _alphaOf(_opacity);
+
+  Animation<double> _opacity;
+  set opacity(Animation<double> value) {
+    if (identical(value, _opacity)) return;
+    if (attached) {
+      _opacity.removeListener(_follow);
+      value.addListener(_follow);
+    }
+    _opacity = value;
+    _follow();
+  }
+
+  /// The opacity as a paint alpha, 0 to 255.
+  int _alpha;
+
+  final LayerHandle<OpacityLayer> _layer = LayerHandle<OpacityLayer>();
+
+  static int _alphaOf(Animation<double> opacity) =>
+      Color.getAlphaFromOpacity(opacity.value.clamp(0, 1));
+
+  /// Composites only while it pushes its own layer, partly transparent, so
+  /// a clip above it becomes a layer that clips that layer too.
+  @override
+  bool get alwaysNeedsCompositing =>
+      child != null && _alpha > 0 && _alpha < 255;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _opacity.addListener(_follow);
+    _follow();
+  }
+
+  @override
+  void detach() {
+    _opacity.removeListener(_follow);
+    super.detach();
+  }
+
+  void _follow() {
+    final composited = alwaysNeedsCompositing;
+    final alpha = _alphaOf(_opacity);
+    if (alpha == _alpha) return;
+    _alpha = alpha;
+    if (composited != alwaysNeedsCompositing) markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_alpha == 0 || _alpha == 255) {
+      _layer.layer = null;
+      if (_alpha == 255) super.paint(context, offset);
+      return;
+    }
+    _layer.layer = context.pushOpacity(
+      offset,
+      _alpha,
+      super.paint,
+      oldLayer: _layer.layer,
+    );
+  }
+
+  @override
+  void dispose() {
+    _layer.layer = null;
+    super.dispose();
+  }
+}
+
+/// The product of two opacities, one fade from both.
+class _Product extends CompoundAnimation<double> {
+  new(Animation<double> first, Animation<double> next)
+    : super(first: first, next: next);
+
+  @override
+  double get value => first.value * next.value;
 }
 
 /// Takes a pointer on its whole box, the gap between notices included, so

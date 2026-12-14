@@ -16,7 +16,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
-    show ToastSliver;
+    show ToastSliverBar, ToastStackColumn;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -235,41 +235,32 @@ Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
   ),
 );
 
-/// How far each sliver is narrower per side than the one in front of it.
-const _sliverInset = 20.0;
-
-/// The newest notice with the slivers of the second and third notice behind
-/// it, as the host draws a stack of three.
-Widget _stackedNotice(BuildContext context, StratumToastLayout layout) {
-  final space = context.theme.space;
-  return ColumnLayout(
-    gap: space.xs2,
-    children: [
-      StratumToastPlainLook(
-        notice: toastNoticeOf(
-          context,
-          kind: FeedbackState.info,
-          layout: layout,
-          figmaDefault: true,
-        ),
-      ),
-      for (final depth in [1, 2])
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: _sliverInset * depth),
-          child: SizedBox(
-            height: space.sm,
-            child: ToastSliver(
-              kind: FeedbackState.info,
-              accent: StratumFeedbackAccent.light,
-              layout: layout,
-              atTop: true,
-              size: WidgetSize.medium,
-            ),
+/// The newest notice with the slivers of the second and third notice
+/// above it, as a bottom corner of the host draws a stack of three, built
+/// from the host's own stack pieces.
+Widget _stackedNotice(BuildContext context, StratumToastLayout layout) =>
+    ToastStackColumn(
+      atTop: false,
+      children: [
+        for (final depth in [2, 1])
+          ToastSliverBar(
+            depth: depth,
+            kind: FeedbackState.info,
+            accent: StratumFeedbackAccent.light,
+            layout: layout,
+            size: WidgetSize.medium,
+            atTop: false,
+          ),
+        StratumToastPlainLook(
+          notice: toastNoticeOf(
+            context,
+            kind: FeedbackState.info,
+            layout: layout,
+            figmaDefault: true,
           ),
         ),
-    ],
-  );
-}
+      ],
+    );
 
 /// Shows one notice each time [triggered] flips, from the host above
 /// [child].
