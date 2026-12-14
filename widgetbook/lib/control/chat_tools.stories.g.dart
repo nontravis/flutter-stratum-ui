@@ -35,6 +35,8 @@ send sits at the end edge. Send always shows. It is disabled while
 [onStopPressed] set it becomes the stop button over the theme's send and
 stop morph, at once while motion is reduced.
 
+The row draws its own inset, 8 px at the start and 4 px at the end.
+
 ## Use when
 
 - Building the control row of a chat message input

@@ -1,6 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_first_load.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_message_data.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_send_status.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/view/chat_view.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -186,5 +189,133 @@ void main() {
     expect(find.byType(StratumSkeleton), findsNothing);
     expect(find.widgetWithText(StratumButton, 'Retry'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('the Playground answers a send like an app', () {
+    Future<void> openPlayground(WidgetTester tester) =>
+        openStory<StratumChatView>(
+          tester,
+          '${_page.fullPath}/${StoryNames.playground}',
+          catalog: _catalog,
+        );
+
+    List<StratumChatMessageData> messages(WidgetTester tester) =>
+        tester.widget<StratumChatView>(find.byType(StratumChatView)).messages;
+
+    List<Object?> typing(WidgetTester tester) => tester
+        .widget<StratumChatView>(find.byType(StratumChatView))
+        .typingUsers;
+
+    Future<void> send(WidgetTester tester, String text) async {
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(StratumChatView),
+          matching: find.byType(EditableText),
+        ),
+        text,
+      );
+      await tester.pump();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is StratumIconButton && widget.semanticLabel == 'Send',
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a send adds the message, then a typing line, then a streamed '
+        'reply that finishes', (tester) async {
+      await openPlayground(tester);
+      final before = messages(tester).length;
+
+      await send(tester, 'Where is my order?');
+      expect(messages(tester), hasLength(before + 1));
+      expect(messages(tester).last.text, 'Where is my order?');
+      expect(messages(tester).last.status, StratumChatSendStatus.sending);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(messages(tester).last.status, StratumChatSendStatus.sent);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(messages(tester).last.status, StratumChatSendStatus.read);
+      expect(typing(tester), hasLength(1));
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(typing(tester), isEmpty);
+      final reply = messages(tester).last;
+      expect(reply.isAssistant, isTrue);
+      expect(reply.streaming, isTrue);
+      final partial = reply.text!.length;
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(messages(tester).last.text!.length, greaterThan(partial));
+
+      await tester.pump(const Duration(seconds: 2));
+      expect(messages(tester).last.streaming, isFalse);
+      expect(messages(tester), hasLength(before + 2));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Reset conversation starts over and stops a reply in flight', (
+      tester,
+    ) async {
+      await openPlayground(tester);
+      final before = messages(tester).length;
+      await send(tester, 'Hello');
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(typing(tester), hasLength(1));
+
+      await tester.tap(
+        find.widgetWithText(StratumButton, 'Reset conversation'),
+      );
+      await tester.pump();
+      expect(messages(tester), hasLength(before));
+      expect(typing(tester), isEmpty);
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(messages(tester), hasLength(before));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Stop ends only the streaming reply and leaves the status '
+        'timers of another sent message running', (tester) async {
+      await openPlayground(tester);
+      await send(tester, 'First');
+      await tester.pump(const Duration(milliseconds: 1500));
+      await send(tester, 'Second');
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(messages(tester).last.isAssistant, isTrue);
+      expect(messages(tester).last.streaming, isTrue);
+
+      await tester.tap(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is StratumIconButton && widget.semanticLabel == 'Stop',
+        ),
+      );
+      await tester.pump();
+      expect(messages(tester).any((message) => message.streaming), isFalse);
+
+      await tester.pump(const Duration(seconds: 6));
+      final second = messages(tester)
+          .singleWhere((message) => message.text == 'Second');
+      expect(second.status, StratumChatSendStatus.read);
+      expect(
+        messages(tester).where((message) => message.isAssistant),
+        hasLength(2),
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('leaving the story mid-reply leaves no timer pending', (
+      tester,
+    ) async {
+      await openPlayground(tester);
+      await send(tester, 'Hello');
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(messages(tester).last.streaming, isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

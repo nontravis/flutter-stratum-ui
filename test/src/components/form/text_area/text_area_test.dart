@@ -10,8 +10,10 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_area/text_area_editor.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -1491,6 +1493,52 @@ void main() {
       tester,
     ) async {
       expect(() => StratumTextArea(semanticLabel: ''), throwsAssertionError);
+    });
+  });
+
+  group('StratumTextAreaEditor text padding', () {
+    Future<Offset> textOrigin(
+      WidgetTester tester, {
+      EdgeInsetsGeometry? textPadding,
+    }) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 300,
+            child: StratumTextAreaEditor(
+              key: const Key('editor'),
+              controller: controller,
+              focusNode: focusNode,
+              textStyle: StratumTextStyle.paragraph.s16,
+              placeholder: 'Hint',
+              textPadding: textPadding,
+            ),
+          ),
+        ),
+      );
+      final editor = tester.getTopLeft(find.byKey(const Key('editor')));
+      final text = tester.getTopLeft(find.text('Hint'));
+      final field = tester.getTopLeft(find.byType(EditableText));
+      expect(field, text);
+      return text - editor;
+    }
+
+    testWidgets('a text padding input sets the inset of the text and the '
+        'placeholder', (tester) async {
+      final origin = await textOrigin(
+        tester,
+        textPadding: const EdgeInsetsDirectional.fromSTEB(16, 6, 0, 16),
+      );
+      expect(origin, const Offset(16, 6));
+    });
+
+    testWidgets('with no text padding the text keeps the form text area inset '
+        'of 12 across and 8 down', (tester) async {
+      expect(await textOrigin(tester), const Offset(12, 8));
     });
   });
 

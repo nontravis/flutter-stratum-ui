@@ -28,6 +28,7 @@ class StratumTextAreaEditor extends StatefulWidget {
     this.maxLines,
     this.expands = false,
     this.readOnly = false,
+    this.textPadding,
     this.scrollbarHeight,
     this.corner,
     this.onChanged,
@@ -56,6 +57,10 @@ class StratumTextAreaEditor extends StatefulWidget {
 
   /// Whether the text is fixed: no edit and no caret.
   final bool readOnly;
+
+  /// The space between the editor's edge and the text and placeholder; null
+  /// takes the text area's own metrics.
+  final EdgeInsetsGeometry? textPadding;
 
   /// The height of the scrollbar's track; null takes the viewport's.
   final double? scrollbarHeight;
@@ -96,10 +101,12 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
 
   @override
   Widget build(BuildContext context) {
-    final textPadding = EdgeInsetsDirectional.symmetric(
-      horizontal: _metrics.horizontalPadding,
-      vertical: _metrics.verticalPadding,
-    );
+    final textPadding =
+        widget.textPadding ??
+        EdgeInsetsDirectional.symmetric(
+          horizontal: _metrics.horizontalPadding,
+          vertical: _metrics.verticalPadding,
+        );
     return selectionGestures.buildGestureDetector(
       behavior: HitTestBehavior.translucent,
       child: MouseRegion(
@@ -110,9 +117,14 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
             StratumScrollbar(
               controller: _scroll,
               customHeight: widget.scrollbarHeight,
-              child: Padding(
-                padding: textPadding,
-                child: _buildEditor(context),
+              // The text paints unclipped inside the padding and this clip
+              // cuts it at the editor's own edge, so the padding scrolls away
+              // with the text instead of leaving a fixed band.
+              child: ClipRect(
+                child: Padding(
+                  padding: textPadding,
+                  child: _buildEditor(context),
+                ),
               ),
             ),
             _buildPlaceholder(context, textPadding),
@@ -130,6 +142,7 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
       controller: widget.controller,
       focusNode: widget.focusNode,
       scrollController: _scroll,
+      clipBehavior: Clip.none,
       // EditableText draws the ambient scrollbar on a multiline field whatever
       // an ancestor chose; the one Stratum bar above is the only one.
       scrollBehavior: ScrollConfiguration.of(context)

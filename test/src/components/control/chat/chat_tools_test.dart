@@ -349,12 +349,15 @@ void main() {
       );
     });
 
-    testWidgets('the tools touch each other and sit one space.4xs before send '
-        'at the end edge', (tester) async {
+    testWidgets('the tools touch each other and sit one space.4xs before send, '
+        'with space.2xs before the first tool and space.4xs after send', (
+      tester,
+    ) async {
       await tester.pumpWidget(_host(SizedBox(width: 320, child: _tools())));
-      final gap = StratumTheme.of(tester.element(find.byType(StratumChatTools)))
-          .space
-          .xs4;
+      final space = StratumTheme.of(
+        tester.element(find.byType(StratumChatTools)),
+      ).space;
+      final gap = space.xs4;
       final buttons = find.byType(StratumIconButton);
       final row = tester.getRect(find.byType(StratumChatTools));
       for (var index = 0; index < 3; index++) {
@@ -366,25 +369,30 @@ void main() {
       }
       final send = tester.getRect(buttons.at(4));
       final tools = tester.getRect(find.byType(RowLayout).at(1));
-      expect(send.right, row.right);
+      expect(send.right, row.right - space.xs4);
       expect(send.left - tools.right, moreOrLessEquals(gap));
-      expect(tester.getRect(buttons.at(0)).left, row.left);
+      expect(tester.getRect(buttons.at(0)).left, row.left + space.xs2);
     });
 
-    testWidgets('right-to-left puts send at the start edge of the row', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          SizedBox(width: 320, child: _tools()),
-          textDirection: TextDirection.rtl,
-        ),
-      );
-      final row = tester.getRect(find.byType(StratumChatTools));
-      final buttons = find.byType(StratumIconButton);
-      expect(tester.getRect(buttons.at(4)).left, row.left);
-      expect(tester.getRect(buttons.at(0)).right, row.right);
-    });
+    testWidgets(
+      'right-to-left puts send at the start edge of the row, inset by '
+      'the padding',
+      (tester) async {
+        await tester.pumpWidget(
+          _host(
+            SizedBox(width: 320, child: _tools()),
+            textDirection: TextDirection.rtl,
+          ),
+        );
+        final space = StratumTheme.of(
+          tester.element(find.byType(StratumChatTools)),
+        ).space;
+        final row = tester.getRect(find.byType(StratumChatTools));
+        final buttons = find.byType(StratumIconButton);
+        expect(tester.getRect(buttons.at(4)).left, row.left + space.xs4);
+        expect(tester.getRect(buttons.at(0)).right, row.right - space.xs2);
+      },
+    );
 
     testWidgets('the row draws in an unbounded width with send last', (
       tester,

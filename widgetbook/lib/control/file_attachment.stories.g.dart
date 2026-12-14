@@ -22,8 +22,8 @@ final StratumFileAttachmentComponent =
       name: componentMeta.name ?? 'StratumFileAttachment',
       path: componentMeta.path ?? 'control',
       docsBuilder: componentMeta.docsBuilder,
-      docComment: r'''Lists the files attached to one chat message by name, each as a link, with
-a "+ N" count for the files it does not name.
+      docComment: r'''Lists the files attached to one chat message by name, each row one link,
+with a "+ N" count for the files it does not name.
 
 Also called: Attached files, File list.
 
@@ -33,11 +33,12 @@ count of the rest follows as "+ 3", with a space before the number. The
 design draws a row 24 px tall, padded 8 px above and below, 12 px at the
 start and 16 px at the end, with 8 px between rows; a row grows to the
 platform's smallest tap target (48 px on Android, 44 px on iOS, 24 px on
-desktop and web) when the name is a link.
+desktop and web) when the row is a link.
 
-A name is a link only when [onFilePressed] is set, and the count only when
-[onOverflowPressed] is set; with none, each reads as plain text, so no link
-is a dead control. The package never opens a file: the app does.
+A file row, its paperclip and name together, is one link only when
+[onFilePressed] is set, and the count only when [onOverflowPressed] is set;
+with none, each reads as plain text, so no link is a dead control. The
+package never opens a file: the app does.
 
 ## Use when
 
@@ -51,10 +52,11 @@ is a dead control. The package never opens a file: the app does.
 
 ## Accessibility
 
-- Each name reads as a link, "name, kind word", such as "Report.pdf,
+- Each row reads as one link, "name, kind word", such as "Report.pdf,
   document", in English or Thai; [fileLabel] replaces that text
-- Tab moves across the names and then the count in reading order; Enter
-  or a tap on a name runs [onFilePressed] with that file
+- Tab moves across the rows and then the count in reading order; Enter
+  or a tap anywhere on a row runs [onFilePressed] with that file; hover
+  and press shade the whole row
 - Each link's target grows to the platform's smallest tap target around
   the drawn row
 - A name keeps its faint underline and the paperclip, so it never reads by

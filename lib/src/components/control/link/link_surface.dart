@@ -108,7 +108,7 @@ class LinkSurface extends StatefulWidget {
 class _LinkSurfaceState extends State<LinkSurface> {
   late final FocusNode _node = FocusNode(
     debugLabel: 'LinkSurface',
-    onKeyEvent: _handleKey,
+    onKeyEvent: (_, event) => linkSpaceKey(context, event),
   );
   late final WidgetStatesController _states = WidgetStatesController(
     _forcedStates,
@@ -255,60 +255,6 @@ class _LinkSurfaceState extends State<LinkSurface> {
     );
   }
 
-  /// Space never presses the link: the ink well treats it as an activation
-  /// key, and its handler sits above this node. It runs the first enabled
-  /// intent the ambient shortcuts bind to Space besides activation, so a
-  /// web page scrolls a page, and otherwise stops the key, so a platform
-  /// whose Space only activates leaves the page still.
-  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    if (event.logicalKey != LogicalKeyboardKey.space) {
-      return KeyEventResult.ignored;
-    }
-    if (event is KeyUpEvent) return KeyEventResult.skipRemainingHandlers;
-    for (final intent in _spaceIntents(event)) {
-      final run = Actions.handler(context, intent);
-      if (run == null) continue;
-      run();
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.skipRemainingHandlers;
-  }
-
-  /// The intents the nearest `Shortcuts` above the link that binds [event]
-  /// to something besides activation maps it to, in the order they apply.
-  ///
-  /// Flutter has no `Shortcuts.of`, so this walks the ancestors and asks
-  /// each `Shortcuts` widget's own map.
-  List<Intent> _spaceIntents(KeyEvent event) {
-    var found = const <Intent>[];
-    context.visitAncestorElements((element) {
-      final widget = element.widget;
-      if (widget is! Shortcuts) return true;
-      for (final MapEntry(key: activator, value: intent)
-          in widget.shortcuts.entries) {
-        if (!activator.accepts(event, HardwareKeyboard.instance)) continue;
-        found = _withoutActivation(intent);
-        // A binding that only activates falls through to the next one out,
-        // as the shortcut manager does when no action takes the key.
-        return found.isEmpty;
-      }
-      return true;
-    });
-    return found;
-  }
-
-  static List<Intent> _withoutActivation(Intent bound) {
-    final candidates = switch (bound) {
-      PrioritizedIntents(:final orderedIntents) => orderedIntents,
-      _ => [bound],
-    };
-    return [
-      for (final intent in candidates)
-        if (intent is! ActivateIntent && intent is! ButtonActivateIntent)
-          intent,
-    ];
-  }
-
   /// What a screen reader reads: the words, then the external label on its
   /// own line for an external link.
   String _label(BuildContext context) {
@@ -343,6 +289,60 @@ class _LinkSurfaceState extends State<LinkSurface> {
   TextStyle _wordsStyle(BuildContext context, StratumLinkTextMetrics metrics) =>
       widget.inlineStyle ??
       StratumTextStyle.body.size(metrics.textSize.value).build(context);
+}
+
+/// Keeps Space from pressing a link: the ink well treats it as an activation
+/// key, and its handler sits above the link's focus node, so pass this as that
+/// node's `onKeyEvent`. It runs the first enabled
+/// intent the ambient shortcuts bind to Space besides activation, so a
+/// web page scrolls a page, and otherwise stops the key, so a platform
+/// whose Space only activates leaves the page still.
+KeyEventResult linkSpaceKey(BuildContext context, KeyEvent event) {
+  if (event.logicalKey != LogicalKeyboardKey.space) {
+    return KeyEventResult.ignored;
+  }
+  if (event is KeyUpEvent) return KeyEventResult.skipRemainingHandlers;
+  for (final intent in _spaceIntents(context, event)) {
+    final run = Actions.handler(context, intent);
+    if (run == null) continue;
+    run();
+    return KeyEventResult.handled;
+  }
+  return KeyEventResult.skipRemainingHandlers;
+}
+
+/// The intents the nearest `Shortcuts` above the link that binds [event]
+/// to something besides activation maps it to, in the order they apply.
+///
+/// Flutter has no `Shortcuts.of`, so this walks the ancestors and asks
+/// each `Shortcuts` widget's own map.
+List<Intent> _spaceIntents(BuildContext context, KeyEvent event) {
+  var found = const <Intent>[];
+  context.visitAncestorElements((element) {
+    final widget = element.widget;
+    if (widget is! Shortcuts) return true;
+    for (final MapEntry(key: activator, value: intent)
+        in widget.shortcuts.entries) {
+      if (!activator.accepts(event, HardwareKeyboard.instance)) continue;
+      found = _withoutActivation(intent);
+      // A binding that only activates falls through to the next one out,
+      // as the shortcut manager does when no action takes the key.
+      return found.isEmpty;
+    }
+    return true;
+  });
+  return found;
+}
+
+List<Intent> _withoutActivation(Intent bound) {
+  final candidates = switch (bound) {
+    PrioritizedIntents(:final orderedIntents) => orderedIntents,
+    _ => [bound],
+  };
+  return [
+    for (final intent in candidates)
+      if (intent is! ActivateIntent && intent is! ButtonActivateIntent) intent,
+  ];
 }
 
 /// The last word of an external link, the gap, and the outside-link icon, one

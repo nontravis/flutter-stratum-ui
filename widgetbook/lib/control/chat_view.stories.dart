@@ -1,11 +1,14 @@
 import 'dart:async' show Timer;
 
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_first_load.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_message_data.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_send_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_upload.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_user.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat_view/stratum_chat_view_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/view/chat_view.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -408,88 +411,294 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
 
 Widget _cell(Widget child) => SizedBox(width: 360, child: child);
 
+/// What the Playground's assistant answers with, in turn: plain words, then
+/// a markdown answer, then two more plain ones.
+const _replies = [
+  SampleText(
+    th: 'ได้เลยค่ะ ขอตรวจสอบสักครู่นะคะ แล้วจะแจ้งผลให้ทราบ',
+    en: 'Sure. Give me a moment to check, and I will tell you what I find.',
+  ),
+  SampleText(
+    th:
+        'นี่คือขั้นตอนที่แนะนำ:\n\n- อ่าน**เลขที่คำสั่งซื้อ**\n- ตรวจสอบสต็อก\n'
+        '- ยืนยันกับลูกค้า\n\n```dart\nprint(order);\n```',
+    en:
+        'Here is the plan I suggest:\n\n- Read the **order number**\n'
+        '- Check the stock\n- Confirm with the customer\n\n'
+        '```dart\nprint(order);\n```',
+  ),
+  SampleText(
+    th: 'เข้าใจแล้วค่ะ ต้องการให้ช่วยอะไรเพิ่มเติมไหมคะ',
+    en: 'Got it. Is there anything else I can help with?',
+  ),
+  SampleText(
+    th: 'ขอบคุณที่แจ้งนะคะ เรื่องนี้ **จัดการเรียบร้อย** แล้วค่ะ',
+    en: 'Thanks for telling me. That one is **all taken care of** now.',
+  ),
+];
+
+/// A view the reader can type into: a sent message goes from sending to sent
+/// to read, then an assistant shows typing and streams one of [_replies].
+class _PlaygroundChat extends StatefulWidget {
+  const _PlaygroundChat({super.key, required this.args});
+
+  final ChatViewKnobsArgs args;
+
+  @override
+  State<_PlaygroundChat> createState() => _PlaygroundChatState();
+}
+
+class _PlaygroundChatState extends State<_PlaygroundChat> {
+  static const _sentAfter = Duration(milliseconds: 400);
+  static const _readAfter = Duration(seconds: 1);
+  static const _typingAfter = Duration(seconds: 1);
+  static const _streamAfter = Duration(seconds: 2);
+  static const _streamTick = Duration(milliseconds: 100);
+  static const _streamTicks = 20;
+  static const _assistant = StratumChatUser(id: 'assistant', name: 'Assistant');
+  static const _resetLabel = SampleText(
+    th: 'เริ่มบทสนทนาใหม่',
+    en: 'Reset conversation',
+  );
+
+  late List<StratumChatMessageData> _messages = widget.args.messages.valueOf(
+    context,
+  );
+  final List<Timer> _timers = [];
+  final List<Timer> _streams = [];
+  int _typing = 0;
+  int _sent = 0;
+
+  @override
+  void dispose() {
+    _cancelTimers();
+    super.dispose();
+  }
+
+  void _cancelTimers() {
+    _cancelStreams();
+    for (final timer in _timers) {
+      timer.cancel();
+    }
+    _timers.clear();
+  }
+
+  void _cancelStreams() {
+    for (final timer in _streams) {
+      timer.cancel();
+    }
+    _streams.clear();
+  }
+
+  void _later(Duration delay, VoidCallback action) => _timers.add(
+    Timer(delay, () {
+      if (mounted) setState(action);
+    }),
+  );
+
+  void _send(String text) {
+    reportValue<String>(context, 'onSend')(text);
+    final id = 'sent$_sent';
+    final reply = _replies[_sent % _replies.length].of(context);
+    _sent++;
+    final message = StratumChatMessageData(
+      id: id,
+      author: sampleChatMe(context),
+      time: DateTime.now(),
+      text: text,
+      status: StratumChatSendStatus.sending,
+    );
+    setState(() => _messages = [..._messages, message]);
+    _later(_sentAfter, () => _setStatus(id, StratumChatSendStatus.sent));
+    _later(_readAfter, () => _setStatus(id, StratumChatSendStatus.read));
+    _later(_typingAfter, () => _typing++);
+    _later(_streamAfter, () => _startReply('reply$id', reply));
+  }
+
+  void _setStatus(String id, StratumChatSendStatus status) {
+    _messages = [
+      for (final message in _messages)
+        if (message.id == id) message.copyWith(status: status) else message,
+    ];
+  }
+
+  void _startReply(String id, String reply) {
+    _typing--;
+    final step = (reply.length / _streamTicks).ceil();
+    _messages = [..._messages, _replyMessage(id, reply.substring(0, step))];
+    var shown = step;
+    _streams.add(
+      Timer.periodic(_streamTick, (timer) {
+        shown += step;
+        final done = shown >= reply.length;
+        if (done) timer.cancel();
+        if (!mounted) return;
+        setState(
+          () => _messages = [
+            for (final message in _messages)
+              if (message.id == id)
+                _replyMessage(
+                  id,
+                  reply.substring(0, done ? reply.length : shown),
+                  streaming: !done,
+                )
+              else
+                message,
+          ],
+        );
+      }),
+    );
+  }
+
+  StratumChatMessageData _replyMessage(
+    String id,
+    String text, {
+    bool streaming = true,
+  }) => StratumChatMessageData(
+    id: id,
+    author: _assistant,
+    time: DateTime.now(),
+    text: text,
+    streaming: streaming,
+    isAssistant: true,
+  );
+
+  void _stop() => setState(() {
+    _cancelStreams();
+    _messages = [
+      for (final message in _messages)
+        if (message.streaming) message.copyWith(streaming: false) else message,
+    ];
+  });
+
+  void _reset() => setState(() {
+    _cancelTimers();
+    _typing = 0;
+    _sent = 0;
+    _messages = widget.args.messages.valueOf(context);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final args = widget.args;
+    return ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: StratumButton(
+              label: _resetLabel.of(context),
+              style: StratumButtonStyle.outline,
+              onPressed: _reset,
+            ),
+          ),
+        ),
+        Expanded(
+          child: StratumChatView(
+            messages: _messages,
+            currentUser: args.currentUser.valueOf(context),
+            thread: args.thread.valueOf(context),
+            uploads: args.uploads.build(context) ?? const [],
+            typingUsers: _typing > 0
+                ? const [_assistant]
+                : args.typingUsers.build(context) ?? const [],
+            editing: args.editing.build(context),
+            firstLoad: args.firstLoad,
+            hasOlder: args.hasOlder,
+            now: args.now.build(context),
+            errorText: args.errorText.build(context),
+            placeholder: args.placeholder,
+            fieldLabel: args.fieldLabel,
+            emptyLabel: args.emptyLabel,
+            loadErrorText: args.loadErrorText,
+            retryLabel: args.retryLabel,
+            jumpToLatestLabel: args.jumpToLatestLabel,
+            newMessagesLabel: args.newMessagesLabel.build(context),
+            typingLabel: args.typingLabel.build(context),
+            replyLabel: args.replyLabel,
+            editedLabel: args.editedLabel,
+            deletedLabel: args.deletedLabel,
+            replyToLabel: args.replyToLabel.build(context),
+            closeLabel: args.closeLabel,
+            originalMessageLabel: args.originalMessageLabel,
+            messageOptionsLabel: args.messageOptionsLabel,
+            stopLabel: args.stopLabel,
+            copyLabel: args.copyLabel,
+            regenerateLabel: args.regenerateLabel,
+            alertNoteLabel: args.alertNoteLabel,
+            alertTipLabel: args.alertTipLabel,
+            alertImportantLabel: args.alertImportantLabel,
+            alertWarningLabel: args.alertWarningLabel,
+            alertCautionLabel: args.alertCautionLabel,
+            onSend: _send,
+            onLoadOlder: reportCallback(context, 'onLoadOlder'),
+            onLoadRetryPressed: reportCallback(context, 'onLoadRetryPressed'),
+            onJumpToUnreadPressed: reportCallback(
+              context,
+              'onJumpToUnreadPressed',
+            ),
+            onRetryPressed: args.pressable
+                ? reportValue(context, 'onRetryPressed')
+                : null,
+            onDiscardPressed: args.pressable
+                ? reportValue(context, 'onDiscardPressed')
+                : null,
+            onReply: args.pressable ? reportValue(context, 'onReply') : null,
+            onReactionPressed: args.pressable
+                ? (message, _) => reportCallback(context, 'onReactionPressed')()
+                : null,
+            onEditSubmitted: reportValue(context, 'onEditSubmitted'),
+            onEditCancelled: reportCallback(context, 'onEditCancelled'),
+            onQuotedMessageRequested: reportValue(
+              context,
+              'onQuotedMessageRequested',
+            ),
+            onStopPressed: _stop,
+            onCopyPressed: args.pressable
+                ? reportValue(context, 'onCopyPressed')
+                : null,
+            onRegeneratePressed: args.pressable
+                ? reportValue(context, 'onRegeneratePressed')
+                : null,
+            onCodeCopyPressed: reportValue(context, 'onCodeCopyPressed'),
+            onLinkOpened: reportValue(context, 'onLinkOpened'),
+            onLongPress: args.pressable
+                ? (message, _) => reportCallback(context, 'onLongPress')()
+                : null,
+            onSecondaryTap: args.pressable
+                ? (message, _) => reportCallback(context, 'onSecondaryTap')()
+                : null,
+            onMediaPressed: args.pressable
+                ? reportValue(context, 'onMediaPressed')
+                : null,
+            onFilePressed: args.pressable
+                ? reportValue(context, 'onFilePressed')
+                : null,
+            onUploadRemoved: reportValue(context, 'onUploadRemoved'),
+            onAttachFilePressed: reportCallback(context, 'onAttachFilePressed'),
+            onTakePhotoPressed: reportCallback(context, 'onTakePhotoPressed'),
+            onAddMediaPressed: reportCallback(context, 'onAddMediaPressed'),
+            onAddEmojiPressed: reportCallback(context, 'onAddEmojiPressed'),
+            customStyle: args.customStyle.build(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: fillingPlaygroundSetup,
-  builder: (context, args) => StratumChatView(
-    messages: args.messages.valueOf(context),
-    currentUser: args.currentUser.valueOf(context),
-    thread: args.thread.valueOf(context),
-    uploads: args.uploads.build(context) ?? const [],
-    typingUsers: args.typingUsers.build(context) ?? const [],
-    editing: args.editing.build(context),
-    firstLoad: args.firstLoad,
-    hasOlder: args.hasOlder,
-    now: args.now.build(context),
-    errorText: args.errorText.build(context),
-    placeholder: args.placeholder,
-    fieldLabel: args.fieldLabel,
-    emptyLabel: args.emptyLabel,
-    loadErrorText: args.loadErrorText,
-    retryLabel: args.retryLabel,
-    jumpToLatestLabel: args.jumpToLatestLabel,
-    newMessagesLabel: args.newMessagesLabel.build(context),
-    typingLabel: args.typingLabel.build(context),
-    replyLabel: args.replyLabel,
-    editedLabel: args.editedLabel,
-    deletedLabel: args.deletedLabel,
-    replyToLabel: args.replyToLabel.build(context),
-    closeLabel: args.closeLabel,
-    originalMessageLabel: args.originalMessageLabel,
-    messageOptionsLabel: args.messageOptionsLabel,
-    stopLabel: args.stopLabel,
-    copyLabel: args.copyLabel,
-    regenerateLabel: args.regenerateLabel,
-    alertNoteLabel: args.alertNoteLabel,
-    alertTipLabel: args.alertTipLabel,
-    alertImportantLabel: args.alertImportantLabel,
-    alertWarningLabel: args.alertWarningLabel,
-    alertCautionLabel: args.alertCautionLabel,
-    onSend: reportValue(context, 'onSend'),
-    onLoadOlder: reportCallback(context, 'onLoadOlder'),
-    onLoadRetryPressed: reportCallback(context, 'onLoadRetryPressed'),
-    onJumpToUnreadPressed: reportCallback(context, 'onJumpToUnreadPressed'),
-    onRetryPressed: args.pressable
-        ? reportValue(context, 'onRetryPressed')
-        : null,
-    onDiscardPressed: args.pressable
-        ? reportValue(context, 'onDiscardPressed')
-        : null,
-    onReply: args.pressable ? reportValue(context, 'onReply') : null,
-    onReactionPressed: args.pressable
-        ? (message, _) => reportCallback(context, 'onReactionPressed')()
-        : null,
-    onEditSubmitted: reportValue(context, 'onEditSubmitted'),
-    onEditCancelled: reportCallback(context, 'onEditCancelled'),
-    onQuotedMessageRequested: reportValue(context, 'onQuotedMessageRequested'),
-    onStopPressed: reportCallback(context, 'onStopPressed'),
-    onCopyPressed: args.pressable
-        ? reportValue(context, 'onCopyPressed')
-        : null,
-    onRegeneratePressed: args.pressable
-        ? reportValue(context, 'onRegeneratePressed')
-        : null,
-    onCodeCopyPressed: reportValue(context, 'onCodeCopyPressed'),
-    onLinkOpened: reportValue(context, 'onLinkOpened'),
-    onLongPress: args.pressable
-        ? (message, _) => reportCallback(context, 'onLongPress')()
-        : null,
-    onSecondaryTap: args.pressable
-        ? (message, _) => reportCallback(context, 'onSecondaryTap')()
-        : null,
-    onMediaPressed: args.pressable
-        ? reportValue(context, 'onMediaPressed')
-        : null,
-    onFilePressed: args.pressable
-        ? reportValue(context, 'onFilePressed')
-        : null,
-    onUploadRemoved: reportValue(context, 'onUploadRemoved'),
-    onAttachFilePressed: reportCallback(context, 'onAttachFilePressed'),
-    onTakePhotoPressed: reportCallback(context, 'onTakePhotoPressed'),
-    onAddMediaPressed: reportCallback(context, 'onAddMediaPressed'),
-    onAddEmojiPressed: reportCallback(context, 'onAddEmojiPressed'),
-    customStyle: args.customStyle.build(context),
+  setup: (context, _, args) => CallbackReport(
+    pinned: true,
+    child: PlaygroundFrame(
+      fill: true,
+      child: _PlaygroundChat(key: ValueKey(args.messages.name), args: args),
+    ),
   ),
+  builder: _frameChild,
 );
 
 final $Variants = _Story(

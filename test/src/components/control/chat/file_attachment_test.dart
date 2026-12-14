@@ -9,7 +9,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file
 import 'package:flutter_stratum_ui/src/components/common/model/file_attachment/stratum_file_attachment_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/file_attachment.dart';
-import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -125,13 +124,18 @@ Future<void> _onPlatform(
 /// The words of the link that holds focus, or `none`.
 String _focusedWords() {
   final context = FocusManager.instance.primaryFocus?.context;
-  final link = context?.findAncestorWidgetOfExactType<StratumLinkText>();
-  return link?.text ?? 'none';
+  final row = context?.findAncestorWidgetOfExactType<StratumInkWell>();
+  if (row == null) return 'none';
+  final text = find.descendant(
+    of: find.byWidget(row),
+    matching: find.byType(Text),
+  );
+  return (text.evaluate().single.widget as Text).data!;
 }
 
-Finder _link(String text) => find.byWidgetPredicate(
-  (widget) => widget is StratumLinkText && widget.text == text,
-);
+/// The one tap row of the file or count that shows [text].
+Finder _row(String text) =>
+    find.ancestor(of: _words(text), matching: find.byType(StratumInkWell));
 
 Finder _words(String text) => find.descendant(
   of: find.byType(StratumFileAttachment),
@@ -312,7 +316,7 @@ void main() {
     testWidgets('names read as plain text when no callback is set, so no '
         'dead link shows', (tester) async {
       await tester.pumpWidget(_host(_attachment(_five)));
-      expect(find.byType(StratumLinkText), findsNothing);
+      expect(find.byType(StratumInkWell), findsNothing);
       expect(_words('Report.pdf'), findsOneWidget);
     });
 
@@ -321,7 +325,7 @@ void main() {
       await tester.pumpWidget(
         _host(_attachment(_five, onFilePressed: _ignoreFile)),
       );
-      expect(_link('+ 3'), findsNothing);
+      expect(_row('+ 3'), findsNothing);
       expect(_words('+ 3'), findsOneWidget);
 
       var opened = 0;
@@ -334,8 +338,8 @@ void main() {
           ),
         ),
       );
-      expect(_link('+ 3'), findsOneWidget);
-      await tester.tap(_link('+ 3'));
+      expect(_row('+ 3'), findsOneWidget);
+      await tester.tap(_row('+ 3'));
       expect(opened, 1);
     });
 
@@ -424,9 +428,70 @@ void main() {
           ),
         ),
       );
-      await tester.tap(_link('Budget.xlsx'));
-      await tester.tap(_link('Report.pdf'));
+      await tester.tap(_row('Budget.xlsx'));
+      await tester.tap(_row('Report.pdf'));
       expect(pressed, ['Budget.xlsx', 'Report.pdf']);
+    });
+
+    testWidgets('a tap on the paperclip of a row fires onFilePressed with that '
+        'file', (tester) async {
+      final pressed = <String>[];
+      await tester.pumpWidget(
+        _host(
+          _attachment(
+            _five.take(2).toList(),
+            onFilePressed: (file) => pressed.add(file.id),
+          ),
+        ),
+      );
+      await tester.tap(find.byIcon(PhosphorIconsRegular.paperclip).last);
+      expect(pressed, ['Budget.xlsx']);
+    });
+
+    testWidgets('a tap in the row beyond the name fires onFilePressed', (
+      tester,
+    ) async {
+      await _onPlatform(TargetPlatform.android, () async {
+        var presses = 0;
+        await tester.pumpWidget(
+          _host(
+            _attachment(
+              _five.take(1).toList(),
+              onFilePressed: (_) => presses++,
+            ),
+          ),
+        );
+        final row = tester.getRect(_row('Report.pdf'));
+        await tester.tapAt(row.topLeft + const Offset(1, 1));
+        expect(presses, 1);
+      });
+    });
+
+    testWidgets('a row with no callback is not tappable', (tester) async {
+      await tester.pumpWidget(_host(_attachment(_five.take(1).toList())));
+      expect(find.byType(StratumInkWell), findsNothing);
+    });
+
+    testWidgets('Space on a focused row does not fire onFilePressed or '
+        'onOverflowPressed', (tester) async {
+      final pressed = <String>[];
+      var overflow = 0;
+      await tester.pumpWidget(
+        _keyboardHost(
+          _attachment(
+            _five,
+            onFilePressed: (file) => pressed.add(file.id),
+            onOverflowPressed: () => overflow++,
+          ),
+        ),
+      );
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+      }
+      expect(pressed, isEmpty);
+      expect(overflow, 0);
     });
 
     testWidgets('Enter on the focused name fires onFilePressed with that '
@@ -469,17 +534,14 @@ void main() {
     testWidgets('keyboard and focus: Tab moves across the names in reading '
         'order and the focused look differs from idle', (tester) async {
       await tester.pumpWidget(_keyboardHost(pressable()));
-      final idle = _ring(tester, _link('Report.pdf'));
+      final idle = _ring(tester, _row('Report.pdf'));
       final order = <String>[];
       for (var i = 0; i < 3; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
         order.add(_focusedWords());
         if (i == 0) {
-          expect(
-            _ring(tester, _link('Report.pdf')),
-            isNot(isSameColorAs(idle)),
-          );
+          expect(_ring(tester, _row('Report.pdf')), isNot(isSameColorAs(idle)));
         }
       }
       expect(order, ['Report.pdf', 'Budget.xlsx', '+ 3']);
@@ -520,7 +582,7 @@ void main() {
           await tester.pumpWidget(_host(pressable()));
           final minimum = TapTargetSize.minimumFor(platform, web: false);
           for (final text in ['Report.pdf', 'Budget.xlsx', '+ 3']) {
-            final size = tester.getSize(_link(text));
+            final size = tester.getSize(_row(text));
             expect(
               size.width,
               greaterThanOrEqualTo(minimum.width),
@@ -584,6 +646,24 @@ void main() {
           isEnabled: true,
         ),
       );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a row is one node with the name and a tap '
+        'action, and the paperclip adds none', (tester) async {
+      final handle = tester.ensureSemantics();
+      final pressed = <String>[];
+      await tester.pumpWidget(
+        _host(
+          _attachment(
+            _five.take(1).toList(),
+            onFilePressed: (file) => pressed.add(file.id),
+          ),
+        ),
+      );
+      expect(_readingOrder(tester), ['Report.pdf, document']);
+      tester.semantics.tap(find.semantics.byLabel('Report.pdf, document'));
+      expect(pressed, ['Report.pdf']);
       handle.dispose();
     });
 
@@ -658,7 +738,7 @@ void main() {
         _host(_attachment(_five.take(1).toList(), onFilePressed: _ignoreFile)),
       );
       expect(
-        await cursorAt(tester, tester.getCenter(_link('Report.pdf'))),
+        await cursorAt(tester, tester.getCenter(_row('Report.pdf'))),
         SystemMouseCursors.click,
       );
       await tester.pumpWidget(_host(_attachment(_five.take(1).toList())));
@@ -675,7 +755,7 @@ void main() {
           _attachment(_five.take(1).toList(), onFilePressed: (_) => presses++),
         ),
       );
-      await tester.tap(_link('Report.pdf'));
+      await tester.tap(_row('Report.pdf'));
       expect(presses, 1);
     });
 

@@ -23,7 +23,7 @@ final StratumChatMessageInputComponent =
       path: componentMeta.path ?? 'control',
       docsBuilder: componentMeta.docsBuilder,
       docComment: r'''The composer of a chat thread: a text field that grows with its text, the
-attachment chips above it, and the tools row under it, all in one box.
+tools row under it, and the attachment chips under that, all in one box.
 
 Also called: Chat input, Message composer.
 

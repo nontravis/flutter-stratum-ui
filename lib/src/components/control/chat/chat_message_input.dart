@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart'
     show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -42,7 +43,7 @@ const double _toolsOrder = 2;
 const double _chipsOrder = 3;
 
 /// The composer of a chat thread: a text field that grows with its text, the
-/// attachment chips above it, and the tools row under it, all in one box.
+/// tools row under it, and the attachment chips under that, all in one box.
 ///
 /// Also called: Chat input, Message composer.
 ///
@@ -145,8 +146,7 @@ class StratumChatMessageInput extends StratumStatefulWidget {
   /// The files attached to the message that is not sent yet, one chip each.
   final List<StratumChatUpload> uploads;
 
-  /// A widget over the chips and the field, such as a reply bar; null draws
-  /// none.
+  /// A widget over the field, such as a reply bar; null draws none.
   final Widget? above;
 
   /// The hint shown while the field is empty; null reads the built-in "Send a
@@ -339,9 +339,10 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
   String _fieldName(StratumLabels labels) =>
       widget.fieldLabel ?? labels.messageFieldLabel(widget.thread);
 
-  /// The one box of the composer: chips, editor, and tools, on the frame's
+  /// The one box of the composer: editor, tools, and chips, on the frame's
   /// border, hover, focus, and disabled looks. An error keeps the outlined
-  /// fill; its text shows under the box.
+  /// fill; its text shows under the box. Only focus draws the inside ring;
+  /// hover changes the border color alone.
   Widget _box(
     BuildContext context,
     StratumTheme theme,
@@ -352,21 +353,21 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
         ? state.fill
         : theme.color.background.control.inputOutlined;
     return StratumFocusBorder(
-      state: state.ringState,
+      state: state.isFocused ? FullWidgetState.focused : FullWidgetState.normal,
       borderRadius: state.borderRadius,
+      customStyle: state.ringStyle,
       child: ContainerLayout(
         style: state.boxStyle.copyWith(
           backgroundColor: fill,
-          padding: EdgeInsets.all(theme.space.xs4),
           clipBehavior: Clip.hardEdge,
         ),
         child: ColumnLayout(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (widget.uploads.isNotEmpty) _chips(theme, labels),
-            _field(context, labels),
+            _field(context, theme, labels),
             _tools(),
+            if (widget.uploads.isNotEmpty) _chips(theme, labels),
           ],
         ),
       ),
@@ -394,7 +395,11 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
     return ChatSizeChange(motion: motion, child: panel);
   }
 
-  Widget _field(BuildContext context, StratumLabels labels) {
+  Widget _field(
+    BuildContext context,
+    StratumTheme theme,
+    StratumLabels labels,
+  ) {
     final motion = conversationMotion(context, ConversationMoment.composerGrow);
     final editor = ConstrainedBox(
       key: _editorKey,
@@ -407,6 +412,12 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
         semanticLabel: _fieldName(labels),
         minLines: 1,
         maxLines: _maxLines,
+        textPadding: EdgeInsetsDirectional.fromSTEB(
+          theme.space.md,
+          theme.space.xs3,
+          theme.space.md,
+          theme.space.zero,
+        ),
       ),
     );
     return FocusTraversalOrder(
@@ -454,7 +465,14 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
       child: RowLayout(
         scroll: const Scroll(direction: Axis.horizontal),
         gap: theme.space.xs2,
-        style: WidgetStyle(padding: EdgeInsets.all(theme.space.xs2)),
+        style: WidgetStyle(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            theme.space.sm,
+            theme.space.xs2,
+            theme.space.sm,
+            theme.space.xs,
+          ),
+        ),
         children: [
           for (final upload in widget.uploads)
             KeyedSubtree(

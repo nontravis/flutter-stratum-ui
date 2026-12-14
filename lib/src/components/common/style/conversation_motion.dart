@@ -64,14 +64,14 @@ ConversationMotion conversationMotion(
 ) {
   final animation = StratumAnimation.of(context);
   final level = switch (moment) {
-    ConversationMoment.sendFlightVertical ||
-    ConversationMoment.sendFlightHorizontal ||
     ConversationMoment.commentInsert ||
-    ConversationMoment.replyFormOpen => StratumMotionLevel.slow,
+    ConversationMoment.replyFormOpen ||
     ConversationMoment.listShift ||
-    ConversationMoment.listInsert => StratumMotionLevel.verySlow,
+    ConversationMoment.listInsert => StratumMotionLevel.slow,
     ConversationMoment.statusTick ||
     ConversationMoment.counterDigit => StratumMotionLevel.fast,
+    ConversationMoment.sendFlightVertical ||
+    ConversationMoment.sendFlightHorizontal ||
     ConversationMoment.composerGrow ||
     ConversationMoment.panelAboveComposer ||
     ConversationMoment.bubbleChange ||

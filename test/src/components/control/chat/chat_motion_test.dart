@@ -207,7 +207,7 @@ void main() {
       expect(_animatedSizeIn(StratumChatMessage), findsNothing);
     });
 
-    testWidgets('the list inserts and shifts at the very slow level', (
+    testWidgets('the list inserts and shifts at the slow level', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -218,8 +218,8 @@ void main() {
       final list = tester.widget<engine.ChatAnimatedList>(
         find.byType(engine.ChatAnimatedList),
       );
-      expect(list.insertAnimationDuration, _verySlow);
-      expect(list.scrollToEndAnimationDuration, _verySlow);
+      expect(list.insertAnimationDuration, _slow);
+      expect(list.scrollToEndAnimationDuration, _slow);
     });
 
     testWidgets('the jump button appears on overshoot at the normal level', (
@@ -566,7 +566,7 @@ void main() {
       return (mid - start) / (end - start);
     }
 
-    testWidgets('the jump button scrolls on chat at the very slow level', (
+    testWidgets('the jump button scrolls on chat at the slow level', (
       tester,
     ) async {
       await open(tester, 40);
@@ -582,7 +582,7 @@ void main() {
         tester,
         () => tester.tap(find.byIcon(PhosphorIconsRegular.arrowDown)),
         0.5,
-        _verySlow,
+        _slow,
       );
 
       expect(share, closeTo(_chat.curve.transform(0.5), 0.06));
@@ -613,13 +613,13 @@ void main() {
     });
 
     testWidgets('a message that arrives grows and fades in on chat at the '
-        'very slow level', (tester) async {
+        'slow level', (tester) async {
       await open(tester, 3);
       await tester.pumpWidget(
         _host(conversationView([for (var i = 1; i <= 4; i++) message(i)])),
       );
       await tester.pump();
-      await tester.pump(_verySlow * 0.5);
+      await tester.pump(_slow * 0.5);
 
       final grow = tester.widget<SizeTransition>(
         find
@@ -710,7 +710,7 @@ void main() {
       await typeInComposer(tester, 'On my way');
       await tester.tap(find.byIcon(PhosphorIconsFill.paperPlaneRight));
       await tester.pump();
-      await tester.pump(_slow - const Duration(milliseconds: 10));
+      await tester.pump(_normal - const Duration(milliseconds: 10));
       return find
           .descendant(
             of: find.byType(ChatSendFlight),

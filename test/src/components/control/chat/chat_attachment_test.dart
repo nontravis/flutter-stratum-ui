@@ -1,7 +1,7 @@
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/file_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.dart';
-import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -83,7 +83,7 @@ void main() {
 
       expect(tapped, [files[1]]);
       expect(routes.pushes, pushedAtStart);
-      expect(find.byType(StratumLinkText), findsNWidgets(2));
+      expect(find.byType(StratumInkWell), findsNWidgets(2));
       expect(find.text('Report.pdf'), findsOneWidget);
       expect(find.text('Budget.xlsx'), findsOneWidget);
     });

@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat_tools/stratum_chat_tools_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/conversation_motion.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -29,6 +30,8 @@ const double _morphScaleFrom = 0.5;
 /// [canSend] is false or [onSendPressed] is null, and while [streaming] with
 /// [onStopPressed] set it becomes the stop button over the theme's send and
 /// stop morph, at once while motion is reduced.
+///
+/// The row draws its own inset, 8 px at the start and 4 px at the end.
 ///
 /// ## Use when
 ///
@@ -170,6 +173,12 @@ class StratumChatTools extends StratumStatelessWidget {
           mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           gap: theme.space.xs4,
+          style: WidgetStyle(
+            padding: EdgeInsetsDirectional.only(
+              start: theme.space.xs2,
+              end: theme.space.xs4,
+            ),
+          ),
           children: [
             if (bounded) Expanded(child: tools) else tools,
             send,

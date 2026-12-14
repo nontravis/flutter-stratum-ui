@@ -71,24 +71,16 @@ class _Row {
 final _rows = <_Row>[
   _Row(
     ConversationMoment.sendFlightVertical,
-    StratumMotionLevel.slow,
+    StratumMotionLevel.normal,
     (a) => a.chat,
   ),
   _Row(
     ConversationMoment.sendFlightHorizontal,
-    StratumMotionLevel.slow,
+    StratumMotionLevel.normal,
     (a) => a.emphasizedOut,
   ),
-  _Row(
-    ConversationMoment.listShift,
-    StratumMotionLevel.verySlow,
-    (a) => a.chat,
-  ),
-  _Row(
-    ConversationMoment.listInsert,
-    StratumMotionLevel.verySlow,
-    (a) => a.chat,
-  ),
+  _Row(ConversationMoment.listShift, StratumMotionLevel.slow, (a) => a.chat),
+  _Row(ConversationMoment.listInsert, StratumMotionLevel.slow, (a) => a.chat),
   _Row(
     ConversationMoment.composerGrow,
     StratumMotionLevel.normal,

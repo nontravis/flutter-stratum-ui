@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area_editor.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -283,6 +284,35 @@ Color _fillColor(WidgetTester tester) {
 
 Color _iconColor(WidgetTester tester, Finder icon) =>
     tester.widget<Icon>(icon).color!;
+
+/// One ring-like stroke the composer paints: its outer and inner edge and its
+/// color, in the composer's own coordinates.
+typedef _Stroke = ({RRect outer, RRect inner, Color color});
+
+/// Every rounded stroke painted under the composer, in paint order; the last
+/// is the focus ring, which paints over everything else.
+List<_Stroke> _strokes(WidgetTester tester) {
+  final strokes = <_Stroke>[];
+  expect(
+    tester.renderObject(
+      find.descendant(of: _subject, matching: find.byType(DecoratedBox)).first,
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        strokes.add((
+          outer: arguments[0] as RRect,
+          inner: arguments[1] as RRect,
+          color: (arguments[2] as Paint).color,
+        ));
+      }
+      return true;
+    }),
+  );
+  return strokes;
+}
+
+/// The focus ring the composer paints now.
+_Stroke _ring(WidgetTester tester) => _strokes(tester).last;
 
 /// A host that holds [initial] uploads and drops one when its remove runs.
 class _StatefulUploads extends StatefulWidget {
@@ -967,6 +997,172 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(_subject).width, _hostWidth);
     });
+  });
+
+  group('StratumChatMessageInput layout as Figma draws it', () {
+    const uploads = [
+      _done,
+      StratumChatUpload(id: 'c', name: 'menu.png'),
+      StratumChatUpload(id: 'd', name: 'plan.png'),
+    ];
+
+    /// The composer 340 px wide, the width Figma draws it at.
+    Future<void> pumpFigmaWidth(
+      WidgetTester tester, {
+      List<StratumChatUpload> uploads = const [],
+    }) => tester.pumpWidget(
+      _host(SizedBox(width: 340, child: _input(uploads: uploads))),
+    );
+
+    Rect rectOf(WidgetTester tester, Finder finder) => tester.getRect(finder);
+
+    Finder button(Finder icon) =>
+        find.ancestor(of: icon, matching: find.byType(StratumIconButton));
+
+    testWidgets('frame padding: the field and the tools fill the box to its '
+        'edge, and the border takes no room', (tester) async {
+      await pumpFigmaWidth(tester);
+      final box = rectOf(tester, _box);
+      expect(rectOf(tester, _area).topLeft, box.topLeft);
+      expect(rectOf(tester, _area).width, box.width);
+      expect(rectOf(tester, _tools).left, box.left);
+      expect(rectOf(tester, _tools).right, box.right);
+      expect(rectOf(tester, _tools).bottom, box.bottom);
+    });
+
+    testWidgets('border: the 1 px border is drawn on the edge of the box', (
+      tester,
+    ) async {
+      await pumpFigmaWidth(tester);
+      final box = rectOf(tester, _box);
+      final bordered = <Rect>[];
+      for (final decorated in tester.widgetList<DecoratedBox>(
+        find.descendant(of: _subject, matching: find.byType(DecoratedBox)),
+      )) {
+        final decoration = decorated.decoration;
+        if (decoration is BoxDecoration && decoration.border is Border) {
+          expect((decoration.border! as Border).top.width, 1);
+          bordered.add(rectOf(tester, find.byWidget(decorated)));
+        }
+      }
+      expect(bordered, [box]);
+    });
+
+    testWidgets('order: the field sits over the tools and the tools over the '
+        'attachments', (tester) async {
+      await pumpFigmaWidth(tester, uploads: uploads);
+      final field = rectOf(tester, _area);
+      final tools = rectOf(tester, _tools);
+      final chips = rectOf(tester, _chips.first);
+      expect(field.bottom, tools.top);
+      expect(tools.bottom, lessThan(chips.top));
+    });
+
+    testWidgets('attachments row: 8 over, 12 at the sides, 10 under, and 8 '
+        'between the tiles', (tester) async {
+      await pumpFigmaWidth(tester, uploads: uploads);
+      final box = rectOf(tester, _box);
+      final tools = rectOf(tester, _tools);
+      final first = rectOf(tester, _chips.first);
+      final second = rectOf(tester, _chips.at(1));
+      final last = rectOf(tester, _chips.last);
+      expect(first.top - tools.bottom, 8);
+      expect(first.left - box.left, 12);
+      expect(second.left - first.right, 8);
+      expect(box.right - last.right, 12);
+      expect(box.bottom - last.bottom, 10);
+    });
+
+    testWidgets('editor text: the text starts 16 in from the sides and 6 down '
+        'from the top', (tester) async {
+      await pumpFigmaWidth(tester);
+      final box = rectOf(tester, _box);
+      final hint = tester.getTopLeft(find.text('Send a message…'));
+      expect(hint - box.topLeft, const Offset(16, 6));
+      expect(tester.getTopLeft(_editable) - box.topLeft, const Offset(16, 6));
+    });
+
+    testWidgets('tools row: 8 in at the start and 4 in at the end', (
+      tester,
+    ) async {
+      await pumpFigmaWidth(tester);
+      final box = rectOf(tester, _box);
+      expect(rectOf(tester, button(_file)).left - box.left, 8);
+      expect(box.right - rectOf(tester, button(_send)).right, 4);
+    });
+
+    testWidgets('height: three attachments at 340 wide make 206, none make '
+        '88', (tester) async {
+      await pumpFigmaWidth(tester, uploads: uploads);
+      expect(tester.getSize(_subject), const Size(340, 206));
+      expect(tester.takeException(), isNull);
+      await pumpFigmaWidth(tester);
+      expect(tester.getSize(_subject), const Size(340, 88));
+    });
+  });
+
+  group('StratumChatMessageInput focus ring as Figma draws it', () {
+    Future<void> pumpFigmaWidth(WidgetTester tester) => tester.pumpWidget(
+      _host(SizedBox(width: 340, child: _input(uploads: const [_done]))),
+    );
+
+    testWidgets('focused: a 2 px ring in the normal border color sits on the '
+        'inside edge of the box', (tester) async {
+      await pumpFigmaWidth(tester);
+      await tester.showKeyboard(_editable);
+      await tester.pumpAndSettle();
+      final ring = _ring(tester);
+      final box = Offset.zero & tester.getSize(_box);
+      final theme = StratumTheme.of(tester.element(_subject));
+      expect(ring.outer.outerRect, box);
+      expect(ring.inner.outerRect, box.deflate(2));
+      expect(ring.color, isSameColorAs(theme.color.border.defaults.normal));
+    });
+
+    testWidgets('idle: the box paints no ring', (tester) async {
+      await pumpFigmaWidth(tester);
+      await tester.pumpAndSettle();
+      expect(_ring(tester).color.a, 0);
+    });
+
+    testWidgets('hovered: the box paints no ring', (tester) async {
+      await pumpFigmaWidth(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(_editable));
+      await tester.pumpAndSettle();
+      expect(_ring(tester).color.a, 0);
+      await mouse.removePointer();
+    });
+
+    // The Figma look: the ring is border.default.normal, a low-contrast ink,
+    // and no code makes it stronger or weaker; the ratios are what the two
+    // themes draw today, under the 3:1 of non-text contrast.
+    for (final (name, dark, recorded) in [
+      ('light', false, 1.25),
+      ('dark', true, 1.32),
+    ]) {
+      testWidgets('focused: the Figma look of the ring, the normal border '
+          'color on the input fill, keeps its recorded $recorded:1 in the '
+          '$name theme, under the 3:1 of non-text contrast', (tester) async {
+        await tester.pumpWidget(
+          _namedThemeHost(SizedBox(width: 340, child: _input()), name),
+        );
+        await tester.showKeyboard(_editable);
+        await tester.pumpAndSettle();
+        final theme = defaultThemeSet.pick(dark: dark, highContrast: false);
+        final fill = Color.alphaBlend(
+          theme.color.background.control.inputOutlined,
+          theme.color.background.defaults.normal,
+        );
+        final ratio = _contrast(
+          Color.alphaBlend(_ring(tester).color, fill),
+          fill,
+        );
+        expect(ratio, closeTo(recorded, 0.01));
+        expect(ratio, lessThan(3));
+      });
+    }
   });
 
   group('StratumChatMessageInput right to left', () {

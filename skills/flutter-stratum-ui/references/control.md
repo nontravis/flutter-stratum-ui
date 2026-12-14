@@ -2298,7 +2298,7 @@ send button. A chat input placed in a product screen takes the chat message inpu
   onSendPressed: send)`. The row is dumb: it reads no field, so the composer passes `canSend`, and the composer owns the
   rule for when a message can go. A tool shows only when its show flag (`showFile`, `showCamera`, `showMedia`,
   `showEmoji`, each true by default) is on and its callback (`onAttachFilePressed`, `onTakePhotoPressed`,
-  `onAddMediaPressed`, `onAddEmojiPressed`) is set, so none is a dead control. The tools sit side by side at the start and send at the end edge. Send always shows: `canSend` false, or a
+  `onAddMediaPressed`, `onAddEmojiPressed`) is set, so none is a dead control. The tools sit side by side at the start and send at the end edge, and the row insets itself 8 px at the start and 4 px at the end, so a standalone row needs no padding of its own. Send always shows: `canSend` false, or a
   null `onSendPressed`, disables it. While `streaming` is true and `onStopPressed` is set, send becomes stop, pressing `onStopPressed`, and the
   swap runs over the theme's send and stop motion, at once while the app reduces motion. `attachFileLabel`,
   `takePhotoLabel`, `addMediaLabel`, `addEmojiLabel`, `sendLabel`, and `stopLabel` replace the built-in names; none is
@@ -2341,7 +2341,7 @@ bubble. A system event such as "User joined" takes the inline alert, and the scr
   the `cover` (any widget, edge to edge), the `title` over a divider, the `above` slot, the text, the pictures, the files,
   and the `actions` (a list of buttons). The text shows whole, never cut; `textBuilder` draws it in place of `text`, and
   `below` sits under the bubble. `attachments` takes `StratumChatAttachment`s: the pictures show first, then the files.
-  A picture is a button only when `onMediaPressed` is set, and a file name a link only when `onFilePressed` is set; the
+  A picture is a button only when `onMediaPressed` is set, and a file row a link only when `onFilePressed` is set; the
   app opens them. `badge` puts a short word above the bubble.
 - **Time and status** — `time` reads "5 min ago" and "3 hr ago" for a day, then the short date and clock time of the
   locale, in English or Thai; `now` sets the moment it counts from (null reads the clock) and `showTime: false` hides it.
@@ -2393,8 +2393,9 @@ editor.
 - **`StratumChatMessageInput`** — add `StratumChatMessageInput(thread: 'Support team', onSend: send,
   onAttachFilePressed: pickFile)`. It takes the width its parent gives and sends nothing itself: `onSend` gets the text as
   typed, then the composer clears the field and keeps focus in it, so the next message can follow at once. The field is a text
-  editor, in one box with the chips and the tools, that grows from one line to five, then scrolls inside, at once while
-  the app reduces motion.
+  editor, in one box with the tools under it and the chips under the tools, that grows from one line to five, then scrolls
+  inside, at once while the app reduces motion. Focus draws a 2 px ring inside the box edge in the normal border color;
+  hover only changes the border color.
   `thread` names the field for a screen reader as "Message" and the thread; `fieldLabel` replaces that name and
   `placeholder` the built-in "Send a message…". A tool shows only when its callback (`onAttachFilePressed`,
   `onTakePhotoPressed`, `onAddMediaPressed`, `onAddEmojiPressed`) is set; a null `onSend` leaves send disabled. Send runs
@@ -2407,7 +2408,7 @@ editor.
   tool names; `removeUploadLabel` and `uploadingLabel` are functions of the file name that replace a chip's remove name
   and its name while it uploads. None is empty.
 - **`errorText`** — a non-null text draws the error look with the text and a glyph under the field, and announces it.
-- **`above`** — a slot over the chips and the field, where a reply bar goes; `onCancelled` runs on Esc.
+- **`above`** — a slot over the field, where a reply bar goes; `onCancelled` runs on Esc.
 - **`controller`, `focusNode`** — pass either to read the text or hold the focus; the composer keeps its own otherwise.
 - **`customStyle`** — a `StratumChatMessageInputCustomStyle` with `tools` (a `StratumChatToolsCustomStyle`) and
   `chipSide`; each null field keeps the theme's value.
@@ -2460,7 +2461,7 @@ fetches, stores, and sends nothing: the app owns the messages and answers what t
   a Retry button (named by `retryLabel`) only when `onLoadRetryPressed` is set, and `done` (the default) shows the
   messages, or `emptyLabel` above the composer when there are none.
 - **Message callbacks** — `onRetryPressed` and `onDiscardPressed` get the failed message, and show their button only when
-  set; `onMediaPressed` and `onFilePressed` get the tapped attachment, and make a picture a button and a file name a
+  set; `onMediaPressed` and `onFilePressed` get the tapped attachment, and make a picture a button and a file row a
   link only when set; the "+N" count of the attachments a message does not show stays plain text in the view, so the app
   opens the whole set from an attachment that shows. `now` sets the moment each message's time and day label count from; null reads the clock and the
   view words them again as a minute, an hour, or the day turns, while a passed `now` never refreshes by itself.
@@ -2548,8 +2549,8 @@ Images take the media attachment instead, and a user who must rename or delete f
 - **`StratumFileAttachment`** — add `StratumFileAttachment(files: message.files, onFilePressed: openFile)`. `files` (a
   non-empty list of `StratumChatAttachmentFile`) is required. The first `visible` files (default 2, at least 1) show
   after a paperclip, each with its full name and extension; the count of the rest follows as "+ 3", with a space before
-  the number. A name is a link only when `onFilePressed` is set: a tap or Enter calls it with that file, and the app
-  opens the file. The count is a link only when `onOverflowPressed` is set. With no callback each reads as plain text, so
+  the number. A file row (paperclip and name) is one link only when `onFilePressed` is set: a tap anywhere on it or Enter calls it
+  with that file, and the app opens the file. The count is a link only when `onOverflowPressed` is set. With no callback each reads as plain text, so
   no link is a dead control. The count shows "+ 3" and reads "3 more files"; `moreFilesLabel` (a function of the hidden
   number) replaces that text. `fileLabel` replaces the words a screen reader reads for a file, "Report.pdf, document"
   in English or Thai by default. `customStyle` (a `StratumFileAttachmentCustomStyle` with `linkColor` and `iconColor`,
