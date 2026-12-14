@@ -53,8 +53,8 @@ stop morph, at once while motion is reduced.
   presses the focused one
 - Each control grows to the platform's tap target minimum: 48 by 48 on
   Android, 44 by 44 on iOS, 24 by 24 on desktop and web
-- A disabled row draws the tools at 0.8 of the primary icon color, reads
-  each control as a disabled button, and runs no callback
+- A disabled row fades to half, draws the tools in the primary icon color,
+  reads each control as a disabled button, and runs no callback
 - Under high contrast every icon draws at full primary strength; a
   [customStyle] color replaces an icon color for a contrast exception''',
       stories: [

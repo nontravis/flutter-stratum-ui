@@ -48,6 +48,8 @@ void main() {
       CatalogFolder.checkbox,
       CatalogFolder.radio,
       CatalogFolder.toggle,
+      CatalogFolder.chat,
+      CatalogFolder.comment,
     ]) {
       expect(folder.split('/').first, CatalogSection.control.label);
     }

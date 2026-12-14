@@ -27,13 +27,14 @@ Retry and discard.
 Also called: Delivery status, Send status.
 
 Sits under a sent message's bubble, never under a received one. Sending
-draws a spinner, sent one check, and read two checks in half-strength
+draws a spinner, sent one check, and read two checks in the
 secondary icon color. Failed draws a Retry button and a discard icon
-button, each only when its callback is set, so none is a dead control; a
-failed status with neither callback draws a failure icon. The status
-follows what the app passes in [status]: the app resends or removes the
-message, then changes it. A change between looks swaps the glyph over the
-theme's status tick motion, and at once while motion is reduced.
+button in the destructive style, each only when its callback is set, so
+none is a dead control; a failed status with neither callback draws a
+failure icon. The status follows what the app passes in [status]: the app
+resends or removes the message, then changes it. A change between looks
+swaps the glyph over the theme's status tick motion, and at once while
+motion is reduced.
 
 ## Use when
 
@@ -52,7 +53,8 @@ theme's status tick motion, and at once while motion is reduced.
   against two, never by color alone
 - A change into failed announces [failedAnnouncement], else "Message not
   sent. Retry", once and assertively; a rebuild that stays failed, and a
-  status that starts failed, announce nothing
+  status that starts failed, announce nothing; inside a chat view the view
+  announces it, so this status stays silent
 - Retry and discard are buttons named [retryLabel] and [discardLabel], else
   the built-in words; Tab moves from Retry to discard, and Enter or Space
   presses the focused one

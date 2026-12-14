@@ -64,7 +64,7 @@ const meta = Meta(StratumCommentForm.new, argsType: CommentFormKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Comment form',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.comment,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

@@ -79,7 +79,7 @@ const meta = Meta(
 
 final componentMeta = ComponentMeta(
   name: 'Chat message input',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.chat,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

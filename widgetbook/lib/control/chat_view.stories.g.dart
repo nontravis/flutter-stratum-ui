@@ -59,6 +59,12 @@ that jumps to it. Chips show [StratumChatMessageData.reactions] and
 loads a message into the composer for [onEditSubmitted], and [onLongPress]
 and [onSecondaryTap] report where a menu belongs: the view draws none.
 
+A message with [StratumChatMessageData.isAssistant] draws its text as
+markdown with Copy and Regenerate buttons ([onCopyPressed],
+[onRegeneratePressed]), and reveals it at a steady pace while it
+[StratumChatMessageData.streaming]. While any message streams, the send
+button reads Stop and [onStopPressed] reports its press.
+
 ## Use when
 
 - A screen holds one thread the user reads and writes in

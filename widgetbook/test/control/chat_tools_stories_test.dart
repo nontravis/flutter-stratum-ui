@@ -20,7 +20,7 @@ Story _story(String name) =>
 
 void main() {
   test('the ChatTools page sits in the Control section', () {
-    expect(_page.path, CatalogSection.control.label);
+    expect(_page.path, CatalogFolder.chat);
   });
 
   test('the Playground has one knob per constructor param', () {

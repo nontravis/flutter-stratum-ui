@@ -52,8 +52,8 @@ final _loopingPages = <String>{
 /// first-load skeleton, the comment form's posting spinner); every other
 /// scenario of theirs still comes to rest.
 final _loopingHighContrastPages = <String>{
-  '${CatalogSection.control.label}/Chat view',
-  '${CatalogSection.control.label}/Comment form',
+  '${CatalogFolder.chat}/Chat view',
+  '${CatalogFolder.comment}/Comment form',
 };
 
 /// Whether the component of the catalog page at [path] animates without end

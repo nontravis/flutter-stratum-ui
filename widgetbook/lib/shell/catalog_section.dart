@@ -28,6 +28,15 @@ abstract final class CatalogFolder {
   /// them on its Toggle page.
   static const toggle = '$_controlLabel/Toggle';
 
+  /// The Control folder holding the Chat view, Chat message, Chat message
+  /// input, Chat tools, Chat status, Chat divider, File attachment, and Media
+  /// attachment pages.
+  static const chat = '$_controlLabel/Chat';
+
+  /// The Control folder holding the Comment, Comment form, and Comments block
+  /// pages.
+  static const comment = '$_controlLabel/Comment';
+
   /// The Disclosure folder holding the Accordion and Accordion group pages,
   /// as the Figma file groups them on its Accordion page.
   static const accordion = '$_disclosureLabel/Accordion';

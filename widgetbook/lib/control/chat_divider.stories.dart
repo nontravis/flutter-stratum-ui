@@ -59,7 +59,7 @@ const meta = Meta(StratumChatDivider.new, argsType: ChatDividerKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Chat divider',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.chat,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

@@ -69,7 +69,7 @@ const meta = Meta(StratumChatTools.new, argsType: ChatToolsKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Chat tools',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.chat,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

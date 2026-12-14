@@ -57,8 +57,9 @@ is a dead control. The package never opens a file: the app does.
   or a tap on a name runs [onFilePressed] with that file
 - Each link's target grows to the platform's smallest tap target around
   the drawn row
-- A link keeps its underline and the paperclip, so it never reads by color
-  alone; under high contrast the names draw at full strength
+- A name keeps its faint underline and the paperclip, so it never reads by
+  color alone; the count draws no underline; under high contrast the names
+  and their underline draw at full strength
 - The count shows "+ 3" and reads "3 more files", or [moreFilesLabel]''',
       stories: [
         $Playground..$generatedName = 'Playground',

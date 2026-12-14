@@ -31,9 +31,12 @@ at the indent of their depth, then the "Load more comments" button, then
 [form]. It is not a scroll view: it sits in the page's own scroll, builds
 every row at once, and fades in a comment that [comments] adds. Replies nest
 to any depth, and a reply deeper than the third level draws at the third.
-A long thread, or one that grows by pages, takes
-[StratumSliverCommentsBlock] in a `CustomScrollView`, which builds only the
-rows on screen.
+When the page's own lazy list scrolls the whole block off screen, the block
+is torn down and a draft in a form that has no `controller` is lost; pass
+the form a controller the app keeps, or use [StratumSliverCommentsBlock],
+which keeps its forms built. A long thread, or one that grows by pages,
+takes [StratumSliverCommentsBlock] in a `CustomScrollView`, which builds
+only the rows on screen.
 
 ## Use when
 

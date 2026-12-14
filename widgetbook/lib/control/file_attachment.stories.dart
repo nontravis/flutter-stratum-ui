@@ -68,7 +68,7 @@ const meta = Meta(StratumFileAttachment.new, argsType: FileAttachmentKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'File attachment',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.chat,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

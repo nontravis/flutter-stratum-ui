@@ -77,7 +77,7 @@ const meta = Meta(StratumChatMessage.new, argsType: ChatMessageKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Chat message',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.chat,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
