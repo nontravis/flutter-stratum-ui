@@ -9,7 +9,6 @@ test/src/themes/config/pipeline/yaml_gate_files_test.dart
 test/src/themes/icons/phosphor_icons_test.dart
 test/src/components/display/icon_logo/stratum_artwork_fidelity_test.dart
 test/src/themes/typography/typography_test.dart
-widgetbook/test/display/illustration_stories_test.dart
 
 # Dart sources scanned as text, or analyzed in a child process, without being imported.
 test/src/material_source_scan_test.dart
@@ -26,7 +25,7 @@ test/src/themes/value_model_test.dart
 test/src/components/display/icon_logo/stratum_artwork_unknown_name_test.dart
 test/src/themes/icons/phosphor_icons_unknown_name_test.dart
 test/src/leak_tracking_usage_test.dart
-widgetbook/test/matrix/knob_convention_test.dart
+widgetbook/test/render/render_sections_test.dart
 test/src/components/navigation/tabs/tabs_exports_test.dart
 test/src/components/navigation/tree_view/tree_view_exports_test.dart
 test/src/components/navigation/breadcrumb/breadcrumb_exports_test.dart

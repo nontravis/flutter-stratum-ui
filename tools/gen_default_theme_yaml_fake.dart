@@ -28,16 +28,11 @@ class FakeTarget {
   final String driftTest;
 }
 
-/// Every file the generator writes: the package's web-test fake and the
-/// catalog's, each a separate package that cannot import the other's.
+/// Every file the generator writes: the package's web-test fake.
 const fakeTargets = [
   FakeTarget(
     path: 'test/src/components/common/fakes/default_theme_yaml.g.dart',
     driftTest: 'default_theme_yaml_test.dart',
-  ),
-  FakeTarget(
-    path: 'widgetbook/test/utility/web_view_theme_yaml.g.dart',
-    driftTest: 'web_view_theme_yaml_test.dart',
   ),
 ];
 

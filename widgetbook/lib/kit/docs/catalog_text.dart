@@ -28,6 +28,9 @@ abstract final class CatalogText {
     en: "Do and Don't",
   );
   static const props = SampleText(th: 'พร็อพ', en: 'Props');
+  static const propName = SampleText(th: 'ชื่อ', en: 'Name');
+  static const propValue = SampleText(th: 'ค่า', en: 'Value');
+  static const propDescription = SampleText(th: 'คำอธิบาย', en: 'Description');
   static const accessibility = SampleText(
     th: 'การเข้าถึง',
     en: 'Accessibility',

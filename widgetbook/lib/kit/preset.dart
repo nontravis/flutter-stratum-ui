@@ -18,6 +18,9 @@ base class Preset<T> {
 
   final String name;
   final T? Function(BuildContext context) build;
+
+  @override
+  String toString() => name;
 }
 
 /// The build function of [Preset.none].

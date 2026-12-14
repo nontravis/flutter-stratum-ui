@@ -59,12 +59,14 @@ class ListItemRecipe extends StatelessWidget {
     gap: context.theme.space.md,
     children: [
       const StratumSlot(name: 'leading'),
-      ColumnLayout(
-        gap: context.theme.space.xs,
-        children: const [
-          StratumSlot(name: 'title'),
-          StratumSlot(name: 'subtitle'),
-        ],
+      Flexible(
+        child: ColumnLayout(
+          gap: context.theme.space.xs,
+          children: const [
+            StratumSlot(name: 'title'),
+            StratumSlot(name: 'subtitle'),
+          ],
+        ),
       ),
       const StratumSlot(name: 'trailing'),
     ],
@@ -81,7 +83,7 @@ class ToolbarRecipe extends StatelessWidget {
     gap: context.theme.space.md,
     children: const [
       StratumSlot(name: 'leading'),
-      StratumSlot(name: 'title'),
+      Flexible(child: StratumSlot(name: 'title')),
       StratumSlot(name: 'actions'),
     ],
   );
