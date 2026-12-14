@@ -806,7 +806,7 @@ void main() {
       });
 
       testWidgets('a prefix draws on the surface fill with the divider at '
-          'its end and the secondary text color at half', (tester) async {
+          'its end and the secondary text color', (tester) async {
         await tester.pumpWidget(
           _host(
             const StratumTextInput(
@@ -827,12 +827,12 @@ void main() {
         );
         expect(
           tester.widget<Text>(find.text(_prefix)).style!.color,
-          colors.text.defaults.secondary.withValues(alpha: 0.5),
+          colors.text.defaults.secondary,
         );
       });
 
       testWidgets('a suffix draws on the surface fill with the divider at '
-          'its start and the secondary text color at half', (tester) async {
+          'its start and the secondary text color', (tester) async {
         await tester.pumpWidget(
           _host(
             const StratumTextInput(
@@ -853,7 +853,7 @@ void main() {
         );
         expect(
           tester.widget<Text>(find.text(_suffix)).style!.color,
-          colors.text.defaults.secondary.withValues(alpha: 0.5),
+          colors.text.defaults.secondary,
         );
       });
 

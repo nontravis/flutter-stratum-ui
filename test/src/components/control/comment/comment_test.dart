@@ -150,8 +150,8 @@ double _contrastRatio(Color ink, Color backdrop) {
 }
 
 /// The themes whose time line misses text contrast at 4.00 to 1: Figma draws
-/// it in the secondary text color at half opacity, an accepted gap of the
-/// default theme. No high-contrast theme is on the list.
+/// it in the secondary text color, black at half opacity in the light theme,
+/// an accepted gap of the default theme. No high-contrast theme is on the list.
 const Set<String> _timeLineGapThemes = {'light'};
 
 /// Expects the text contrast guideline to hold in the theme named [theme],
@@ -657,31 +657,23 @@ void main() {
     );
 
     testWidgets(
-      'the time keeps its half-opacity secondary color in the dark theme',
+      'the time draws in the secondary text color as the theme gives it, in '
+      'the dark and high-contrast themes',
       (tester) async {
-        await tester.pumpWidget(_namedThemeHost(_comment(), 'dark'));
-        final secondary = defaultThemeSet.dark!.color.text.defaults.secondary;
-        expect(
-          tester.widget<Text>(find.textContaining('February 19')).style!.color,
-          isSameColorAs(secondary.withValues(alpha: 0.5)),
-        );
-      },
-    );
-
-    testWidgets(
-      'the time draws in the primary text color when the platform asks for '
-      'high contrast',
-      (tester) async {
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(highContrast: true),
-            child: themedHost(_comment()),
-          ),
-        );
-        expect(
-          tester.widget<Text>(find.textContaining('February 19')).style!.color,
-          isSameColorAs(fakeTheme.color.text.defaults.primary),
-        );
+        for (final name in ['dark', 'highContrastLight', 'highContrastDark']) {
+          await tester.pumpWidget(_namedThemeHost(_comment(), name));
+          final theme = defaultThemeSet.pick(
+            dark: name.endsWith('Dark') || name == 'dark',
+            highContrast: name.startsWith('highContrast'),
+          );
+          expect(
+            tester
+                .widget<Text>(find.textContaining('February 19'))
+                .style!
+                .color,
+            isSameColorAs(theme.color.text.defaults.secondary),
+          );
+        }
       },
     );
 

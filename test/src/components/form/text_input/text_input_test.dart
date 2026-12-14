@@ -802,8 +802,7 @@ void main() {
       expect(find.text(_placeholder), findsOneWidget);
       expect(
         tester.widget<Text>(find.text(_placeholder)).style?.color,
-        StratumTheme.of(tester.element(_subject)).color.text.defaults.secondary
-            .withValues(alpha: 0.5),
+        StratumTheme.of(tester.element(_subject)).color.text.defaults.secondary,
       );
       await tester.enterText(_editable, 'ann');
       await tester.pump();
@@ -1164,13 +1163,10 @@ void main() {
       );
     });
 
-    testWidgets('required: the mark takes the secondary text color at a half '
+    testWidgets('required: the mark takes the secondary text color '
         'enabled and the tertiary at a quarter disabled', (tester) async {
       await tester.pumpWidget(_host(const StratumTextInput(isRequired: true)));
-      expect(
-        _markColor(tester),
-        isSameColorAs(_text.secondary.withValues(alpha: 0.5)),
-      );
+      expect(_markColor(tester), isSameColorAs(_text.secondary));
       await tester.pumpWidget(
         _host(const StratumTextInput(isRequired: true, disabled: true)),
       );
@@ -1567,7 +1563,7 @@ void main() {
             color.a * _opacityAbove(tester, part);
         final fade = ancestorFades ? 0.5 : 1.0;
         final empty = ancestorFades
-            ? _text.secondary.withValues(alpha: 0.5)
+            ? _text.secondary
             : _text.tertiary.withValues(alpha: 0.25);
         final filled = ancestorFades
             ? _text.primary.withValues(alpha: 0.8)
@@ -2706,9 +2702,9 @@ void main() {
           low.add('$name ${ratio.toStringAsFixed(2)}:1');
         }
       }
-      // The placeholder takes Figma's `text.default.secondary` at half, which
-      // the theme keeps as drawn. Nothing else may fall short.
-      expect(low, ['light 3.98:1', 'highContrastLight 3.98:1']);
+      // The placeholder takes Figma's `text.default.secondary` as drawn, which
+      // the light theme keeps at half. Nothing else may fall short.
+      expect(low, ['light 3.98:1']);
       handle.dispose();
     });
 

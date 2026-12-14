@@ -192,9 +192,7 @@ class TextInputItem extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: textStyle
               .build(context)
-              .copyWith(
-                color: colors.text.defaults.secondary.withValues(alpha: 0.5),
-              ),
+              .copyWith(color: colors.text.defaults.secondary),
         ),
       ),
     );

@@ -514,9 +514,7 @@ class _StratumTextInputState extends State<StratumTextInput>
     if (StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context)) {
       return colors.tertiary.withValues(alpha: 0.25);
     }
-    return filled
-        ? colors.primary.withValues(alpha: 0.8)
-        : colors.secondary.withValues(alpha: 0.5);
+    return filled ? colors.primary.withValues(alpha: 0.8) : colors.secondary;
   }
 
   /// The end of the row, which follows the value, as [parts] says: the

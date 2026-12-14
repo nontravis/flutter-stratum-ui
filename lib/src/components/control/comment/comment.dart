@@ -403,7 +403,7 @@ class _StratumCommentState extends State<StratumComment>
           '$edited',
           style: StratumTextStyle.body.s12.regular.colorSecondary
               .build(context)
-              .copyWith(color: _timeColor(context, theme)),
+              .copyWith(color: _timeColor(theme)),
         ),
         if (_comment.highlighted)
           Text(
@@ -437,17 +437,13 @@ class _StratumCommentState extends State<StratumComment>
   }
 
   /// The time line color: the custom one, else the theme's secondary text
-  /// color at the half opacity Figma draws, and the primary text color under
-  /// high contrast or on the highlight fill, where that half opacity misses
-  /// the contrast ratio.
-  Color? _timeColor(BuildContext context, StratumTheme theme) {
+  /// color, and the primary text color on the highlight fill, where the
+  /// secondary color misses the contrast ratio.
+  Color? _timeColor(StratumTheme theme) {
     final custom = widget.customStyle?.timeColor;
     if (custom != null) return custom;
     final text = theme.color.text.defaults;
-    return StratumThemeApplication.isHighContrast(context) ||
-            _comment.highlighted
-        ? text.primary
-        : _fade(text.secondary, 0.5);
+    return _comment.highlighted ? text.primary : text.secondary;
   }
 
   Widget _editField(StratumLabels labels) {
