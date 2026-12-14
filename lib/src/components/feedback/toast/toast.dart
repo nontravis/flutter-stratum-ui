@@ -7,8 +7,7 @@
 library;
 
 export 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
-export 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart'
-    hide StratumToastRequest;
+export 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 export 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 export 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart'
     show StratumToastPlainLook;

@@ -1,0 +1,106 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_reflow.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_text_row.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The Figma InlineToast row of one notice: the icon, the title before the
+/// message, the buttons and the link, then the close button.
+///
+/// The parts come built; this only places them. When the text and the
+/// buttons do not fit one row, the message wraps and the buttons move under
+/// the text, from its start edge, while the close button keeps the end of
+/// the first row.
+class ToastInlineLook extends StatelessWidget {
+  const new({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.actions,
+    required this.close,
+    required this.iconSize,
+    required this.gap,
+    required this.textGap,
+    required this.lineHeight,
+    required this.textPadding,
+    required this.textLeastWidth,
+    required this.runGap,
+    required this.minHeight,
+  });
+
+  final Widget icon;
+
+  /// Null draws no title.
+  final Widget? title;
+  final Widget message;
+
+  /// The buttons and the link; null draws none.
+  final Widget? actions;
+  final Widget close;
+  final double iconSize;
+
+  /// The space between the icon, the text, the actions, and the close button.
+  final double gap;
+
+  /// The space between the title and the message.
+  final double textGap;
+
+  /// The height of the icon's box and of the first line's box.
+  final double lineHeight;
+
+  /// The space above and below the text inside the first line's box.
+  final double textPadding;
+
+  /// The least width the text keeps beside the actions.
+  final double textLeastWidth;
+
+  /// The space between the text and the actions moved under it.
+  final double runGap;
+
+  /// The least height of the row, inside the notice's padding.
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = this.title;
+    return MessageReflow(
+      gap: gap,
+      minHeight: minHeight,
+      actionsWrap: MessageActionsWrap(
+        inset: iconSize + gap,
+        textLeastWidth: textLeastWidth,
+        lineHeight: lineHeight,
+        runGap: runGap,
+      ),
+      message: RowLayout(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: gap,
+        children: [
+          SizedBox(
+            height: lineHeight,
+            child: Center(child: icon),
+          ),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: textPadding),
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                heightFactor: 1,
+                child: title == null
+                    ? message
+                    : MessageTextRow(
+                        gap: textGap,
+                        canStack: false,
+                        title: title,
+                        description: message,
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: actions,
+      close: close,
+    );
+  }
+}

@@ -1,5 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
@@ -33,7 +32,7 @@ const _callouts = <String, Widget Function()>{
 Widget _alert(FeedbackState kind) => StratumAlert(
   description: 'Text',
   feedbackState: kind,
-  accent: StratumAlertAccent.strong,
+  accent: StratumFeedbackAccent.strong,
   primaryAction: _primary,
   secondaryAction: _secondary,
 );
@@ -41,7 +40,7 @@ Widget _alert(FeedbackState kind) => StratumAlert(
 Widget _inlineAlert(FeedbackState kind) => StratumInlineAlert(
   description: 'Text',
   feedbackState: kind,
-  accent: StratumAlertAccent.strong,
+  accent: StratumFeedbackAccent.strong,
   primaryAction: _primary,
   secondaryAction: _secondary,
 );
@@ -53,28 +52,28 @@ const _mediumAlerts = <String, Widget Function()>{
 
 Widget _mediumAlert() => const StratumAlert(
   description: 'Text',
-  accent: StratumAlertAccent.medium,
+  accent: StratumFeedbackAccent.medium,
   primaryAction: _primary,
   secondaryAction: _secondary,
 );
 
 Widget _mediumInlineAlert() => const StratumInlineAlert(
   description: 'Text',
-  accent: StratumAlertAccent.medium,
+  accent: StratumFeedbackAccent.medium,
   primaryAction: _primary,
   secondaryAction: _secondary,
 );
 
 Widget _callout() => const StratumCallout(
   description: 'Text',
-  accent: StratumCalloutAccent.strong,
+  accent: StratumFeedbackAccent.strong,
   primaryAction: _primary,
   secondaryAction: _secondary,
 );
 
 Widget _inlineCallout() => const StratumInlineCallout(
   description: 'Text',
-  accent: StratumCalloutAccent.strong,
+  accent: StratumFeedbackAccent.strong,
   primaryAction: _primary,
   secondaryAction: _secondary,
 );

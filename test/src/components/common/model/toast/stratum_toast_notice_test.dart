@@ -1,6 +1,9 @@
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -13,6 +16,9 @@ void main() {
     StratumToastNotice notice({String message = 'Hi'}) => StratumToastNotice(
       message: message,
       kind: FeedbackState.info,
+      accent: StratumFeedbackAccent.light,
+      layout: StratumToastLayout.card,
+      size: WidgetSize.medium,
       placement: const StratumToastPlacement.solid(StratumToastEdge.bottom),
       insets: EdgeInsets.zero,
       pageSnack: null,
@@ -38,6 +44,9 @@ void main() {
     }) => StratumToastNotice(
       message: message,
       kind: FeedbackState.info,
+      accent: StratumFeedbackAccent.light,
+      layout: StratumToastLayout.card,
+      size: WidgetSize.medium,
       placement: const StratumToastPlacement.solid(StratumToastEdge.bottom),
       insets: EdgeInsets.zero,
       pageSnack: null,

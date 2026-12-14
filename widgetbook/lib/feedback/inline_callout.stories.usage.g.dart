@@ -9,7 +9,7 @@ const _$usage = <CatalogUsage>[
     build: _example,
   ),
   ShowUsage(
-    code: 'StratumInlineCallout(\n  accent: StratumCalloutAccent.medium,\n  title: \'Contains nuts\',\n  description: \'Made in a kitchen that handles peanuts.\',\n  onClose: () {},\n)',
+    code: 'StratumInlineCallout(\n  accent: StratumFeedbackAccent.medium,\n  title: \'Contains nuts\',\n  description: \'Made in a kitchen that handles peanuts.\',\n  onClose: () {},\n)',
     caption: null,
     build: _closable,
   ),

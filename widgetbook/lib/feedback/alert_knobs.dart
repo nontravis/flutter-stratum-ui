@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
@@ -24,7 +24,7 @@ class AlertKnobs {
     required this.primaryAction,
     required this.secondaryAction,
     required this.link,
-    this.accent = StratumAlertAccent.light,
+    this.accent = StratumFeedbackAccent.light,
     this.feedbackState,
     this.size,
     required this.customWidth,
@@ -43,7 +43,7 @@ class AlertKnobs {
   final Preset<StratumFeedbackAction> primaryAction;
   final Preset<StratumFeedbackAction> secondaryAction;
   final Preset<StratumFeedbackLink> link;
-  final StratumAlertAccent accent;
+  final StratumFeedbackAccent accent;
   final FeedbackState? feedbackState;
   final WidgetSize? size;
   final Preset<double> customWidth;

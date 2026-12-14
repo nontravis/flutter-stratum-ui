@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -29,7 +29,7 @@ void _noop() {}
 Finder get _subject => find.byType(StratumInlineCallout);
 
 Widget _callout({
-  StratumCalloutAccent accent = StratumCalloutAccent.light,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize? size,
   ThemeMode? themeMode,
 }) => StratumInlineCallout(
@@ -40,34 +40,34 @@ Widget _callout({
   themeMode: themeMode,
 );
 
-const List<StratumCalloutAccent> _accents = StratumCalloutAccent.values;
+const List<StratumFeedbackAccent> _accents = StratumFeedbackAccent.values;
 
 /// The accents that draw text under the 4.5:1 bar in each bundled theme, by
 /// the theme's name: the Figma colors, kept as drawn.
-const Map<String, Set<StratumCalloutAccent>> _figmaContrastGaps = {};
+const Map<String, Set<StratumFeedbackAccent>> _figmaContrastGaps = {};
 
 /// What the surface, border, icon, and text of one accent draw.
-MessageColors _expected(StratumCalloutAccent accent) {
+MessageColors _expected(StratumFeedbackAccent accent) {
   final c = fakeTheme.color;
   final border = c.border.defaults.normal;
   final softText = c.text.defaults.primary;
   final softIcon = c.icon.defaults.primary;
   return switch (accent) {
-    StratumCalloutAccent.light => (
+    StratumFeedbackAccent.light => (
       fill: c.background.control.popover,
       border: border,
       borderWidth: MessageLook.lightBorderWidth,
       icon: softIcon,
       text: softText,
     ),
-    StratumCalloutAccent.medium => (
+    StratumFeedbackAccent.medium => (
       fill: c.background.defaults.surface,
       border: border,
       borderWidth: MessageLook.thinBorderWidth,
       icon: softIcon,
       text: softText,
     ),
-    StratumCalloutAccent.strong => (
+    StratumFeedbackAccent.strong => (
       fill: c.background.defaults.normalInverse,
       border: null,
       borderWidth: 0,
@@ -230,7 +230,7 @@ void main() {
       );
     });
 
-    Widget withButtons(StratumCalloutAccent accent) => StratumInlineCallout(
+    Widget withButtons(StratumFeedbackAccent accent) => StratumInlineCallout(
       title: _title,
       description: _description,
       accent: accent,
@@ -250,7 +250,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           defaultSetHost(
-            withButtons(StratumCalloutAccent.medium),
+            withButtons(StratumFeedbackAccent.medium),
             themeMode: ThemeMode.light,
           ),
         );
@@ -279,7 +279,7 @@ void main() {
     messageActionTests(
       order: MessageRowOrder.inline,
       cases: [
-        for (final accent in StratumCalloutAccent.values)
+        for (final accent in StratumFeedbackAccent.values)
           for (final size in [WidgetSize.medium, WidgetSize.small])
             MessageActionCase(
               name: '${accent.name} ${size.name}',
@@ -295,13 +295,13 @@ void main() {
                     themeMode: themeMode,
                   ),
               primaryStyle: StratumButtonStyle.filledBrand,
-              secondaryStyle: accent == StratumCalloutAccent.strong
+              secondaryStyle: accent == StratumFeedbackAccent.strong
                   ? StratumButtonStyle.filled
                   : StratumButtonStyle.outline,
               buttonSize: WidgetSize.small,
               linkSize: size,
               gap: size == WidgetSize.medium ? 12 : 8,
-              linkColor: accent == StratumCalloutAccent.strong
+              linkColor: accent == StratumFeedbackAccent.strong
                   ? _expected(accent).text
                   : null,
             ),
@@ -504,7 +504,7 @@ void main() {
       ),
     );
 
-    final themed = _expected(StratumCalloutAccent.light);
+    final themed = _expected(StratumFeedbackAccent.light);
     expectMessageColors(
       tester,
       _subject,
@@ -539,7 +539,7 @@ void main() {
       ),
     );
 
-    final themed = _expected(StratumCalloutAccent.light);
+    final themed = _expected(StratumFeedbackAccent.light);
     expectMessageColors(
       tester,
       _subject,

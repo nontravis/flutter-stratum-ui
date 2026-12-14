@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
@@ -37,7 +37,7 @@ Widget _example(BuildContext context) => StratumInlineCallout(
 
 @UsageExample.show()
 Widget _closable(BuildContext context) => StratumInlineCallout(
-  accent: StratumCalloutAccent.medium,
+  accent: StratumFeedbackAccent.medium,
   title: 'Contains nuts',
   description: 'Made in a kitchen that handles peanuts.',
   onClose: () {},
@@ -144,7 +144,7 @@ StratumInlineCallout _frameChild(
 /// A callout with the texts the stories share.
 StratumInlineCallout _callout(
   BuildContext context, {
-  StratumCalloutAccent accent = StratumCalloutAccent.light,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize? size,
   bool showIcon = true,
   bool title = true,
@@ -173,7 +173,7 @@ StratumInlineCallout _callout(
 /// each flag turns one part off.
 StratumInlineCallout _figmaCallout(
   BuildContext context, {
-  StratumCalloutAccent accent = StratumCalloutAccent.light,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize? size,
   bool showIcon = true,
   bool title = true,
@@ -230,7 +230,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'accent',
       cells: [
-        for (final accent in StratumCalloutAccent.values)
+        for (final accent in StratumFeedbackAccent.values)
           _cell(accent.name, _figmaCallout(context, accent: accent)),
       ],
     ),
@@ -332,7 +332,7 @@ Widget _foodScene(BuildContext context) => _screen(
   callout: StratumInlineCallout(
     title: _nutsTitle.of(context),
     description: _nutsBody.of(context),
-    accent: StratumCalloutAccent.medium,
+    accent: StratumFeedbackAccent.medium,
     size: WidgetSize.small,
   ),
 );

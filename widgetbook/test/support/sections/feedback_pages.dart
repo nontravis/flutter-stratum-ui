@@ -12,6 +12,9 @@ import 'package:stratum_ui_widgetbook/feedback/inline_alert.stories.dart'
     show StratumInlineAlertComponent;
 import 'package:stratum_ui_widgetbook/feedback/inline_callout.stories.dart'
     show StratumInlineCalloutComponent;
+import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart'
+    as inline_toast
+    show StratumToastHostComponent;
 import 'package:stratum_ui_widgetbook/feedback/list_skeleton.stories.dart'
     show StratumListSkeletonComponent;
 import 'package:stratum_ui_widgetbook/feedback/loading_more.stories.dart'
@@ -51,6 +54,7 @@ final List<Component> feedbackPages = [
   StratumIndeterminateProgressBarComponent,
   StratumInlineAlertComponent,
   StratumInlineCalloutComponent,
+  inline_toast.StratumToastHostComponent,
   StratumListSkeletonComponent,
   StratumLoadingMoreComponent,
   StratumOvalSkeletonComponent,

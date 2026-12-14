@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,7 +116,7 @@ void main() {
     );
     expect(
       {for (final callout in callouts) callout.accent},
-      {...StratumCalloutAccent.values},
+      {...StratumFeedbackAccent.values},
     );
     expect(
       {for (final callout in callouts) callout.size},
@@ -162,7 +162,7 @@ void main() {
         );
       }
 
-      for (final accent in StratumCalloutAccent.values) {
+      for (final accent in StratumFeedbackAccent.values) {
         expectFigmaCell(
           alerts.where((alert) => alert.accent == accent),
           reason: accent.name,

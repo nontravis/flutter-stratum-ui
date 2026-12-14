@@ -1,0 +1,83 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The Figma Toast card of one notice: the icon beside the title above the
+/// message, the buttons and the link under the text, and the close button at
+/// the end of the first row.
+///
+/// The parts come built; this only places them. The text wraps and the card
+/// grows taller, and the buttons wrap onto more runs when they do not fit.
+class ToastCardLook extends StatelessWidget {
+  const new({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.actions,
+    required this.close,
+    required this.closeGap,
+    required this.iconGap,
+    required this.contentGap,
+    required this.textGap,
+  });
+
+  final Widget icon;
+
+  /// Null draws no title.
+  final Widget? title;
+  final Widget message;
+
+  /// The buttons and the link; null draws none.
+  final Widget? actions;
+  final Widget close;
+
+  /// The space between the content and the close button.
+  final double closeGap;
+
+  /// The space between the icon and the text.
+  final double iconGap;
+
+  /// The space between the text and the actions.
+  final double contentGap;
+
+  /// The space between the title and the message.
+  final double textGap;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = this.actions;
+    final text = ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: textGap,
+      children: [?title, message],
+    );
+    return RowLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: closeGap,
+      children: [
+        Expanded(
+          child: RowLayout(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            gap: iconGap,
+            children: [
+              icon,
+              Expanded(
+                child: actions == null
+                    ? text
+                    : ColumnLayout(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        gap: contentGap,
+                        children: [text, actions],
+                      ),
+              ),
+            ],
+          ),
+        ),
+        close,
+      ],
+    );
+  }
+}

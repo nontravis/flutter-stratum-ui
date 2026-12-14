@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -44,7 +44,7 @@ Finder get _subject => find.byType(StratumAlert);
 
 Widget _alert({
   FeedbackState? kind,
-  StratumAlertAccent accent = StratumAlertAccent.light,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize? size,
   ThemeMode? themeMode,
 }) => StratumAlert(
@@ -158,11 +158,11 @@ void main() {
     });
 
     for (final kind in FeedbackState.values) {
-      for (final accent in StratumAlertAccent.values) {
+      for (final accent in StratumFeedbackAccent.values) {
         testWidgets('draws the colors of each kind and accent: '
             '${kind.name} ${accent.name}', (tester) async {
           final onColor =
-              accent == StratumAlertAccent.strong &&
+              accent == StratumFeedbackAccent.strong &&
               kind != FeedbackState.warning;
           await tester.pumpWidget(
             themedHost(_alert(kind: kind, accent: accent)),
@@ -192,7 +192,7 @@ void main() {
         tester,
       ) async {
         await tester.pumpWidget(
-          themedHost(_alert(accent: StratumAlertAccent.strong, size: size)),
+          themedHost(_alert(accent: StratumFeedbackAccent.strong, size: size)),
         );
 
         final box = tester.getRect(_subject);
@@ -285,7 +285,7 @@ void main() {
       expect(fillColors(tester, _subject).single, isNot(isSameColorAs(light)));
     });
 
-    Widget withButtons(FeedbackState kind, StratumAlertAccent accent) =>
+    Widget withButtons(FeedbackState kind, StratumFeedbackAccent accent) =>
         StratumAlert(
           title: _title,
           description: _description,
@@ -305,7 +305,7 @@ void main() {
         'theme', (tester) async {
       await tester.pumpWidget(
         defaultSetHost(
-          withButtons(FeedbackState.info, StratumAlertAccent.medium),
+          withButtons(FeedbackState.info, StratumFeedbackAccent.medium),
           themeMode: ThemeMode.light,
         ),
       );
@@ -329,7 +329,7 @@ void main() {
     messageActionTests(
       order: MessageRowOrder.block,
       cases: [
-        for (final accent in StratumAlertAccent.values)
+        for (final accent in StratumFeedbackAccent.values)
           for (final size in [WidgetSize.medium, WidgetSize.small])
             MessageActionCase(
               name: '${accent.name} ${size.name}',
@@ -349,7 +349,7 @@ void main() {
               buttonSize: size,
               linkSize: size,
               gap: size == WidgetSize.medium ? 12 : 8,
-              linkColor: accent == StratumAlertAccent.strong
+              linkColor: accent == StratumFeedbackAccent.strong
                   ? expectedAlertColors(FeedbackState.info, accent).text
                   : null,
             ),
@@ -516,7 +516,7 @@ void main() {
             const StratumAlert(
               description: _description,
               feedbackState: FeedbackState.warning,
-              accent: StratumAlertAccent.strong,
+              accent: StratumFeedbackAccent.strong,
               onClose: _noop,
             ),
           ),
@@ -549,7 +549,7 @@ void main() {
 
     final themed = expectedAlertColors(
       FeedbackState.info,
-      StratumAlertAccent.light,
+      StratumFeedbackAccent.light,
     );
     expectMessageColors(
       tester,
@@ -587,7 +587,7 @@ void main() {
 
     final themed = expectedAlertColors(
       FeedbackState.info,
-      StratumAlertAccent.light,
+      StratumFeedbackAccent.light,
     );
     expectMessageColors(
       tester,

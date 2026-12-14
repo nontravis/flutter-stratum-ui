@@ -3,21 +3,27 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement.dart'
     show defaultToastPlacement;
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart'
-    show toastCloseTime;
+    show StratumToastPlainLook, toastCloseTime;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -273,7 +279,7 @@ void main() {
     );
   });
 
-  const undo = StratumToastAction(label: 'Undo', onPressed: _noop);
+  const undo = StratumFeedbackAction(label: 'Undo', onPressed: _noop);
 
   testWidgets('a notice with an action closes after 8 s', (tester) async {
     _view(tester);
@@ -281,7 +287,7 @@ void main() {
       _app(
         _button(
           'go',
-          (c) => c.showToast(message: 'Item deleted', action: undo),
+          (c) => c.showToast(message: 'Item deleted', primaryAction: undo),
         ),
       ),
     );
@@ -317,7 +323,12 @@ void main() {
       _view(tester);
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _app(_button('go', (c) => c.showToast(message: 'Both', action: undo))),
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'Both', primaryAction: undo),
+          ),
+        ),
       );
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -351,7 +362,7 @@ void main() {
       _app(
         _button(
           'go',
-          (c) => c.showToast(message: 'Item deleted', action: undo),
+          (c) => c.showToast(message: 'Item deleted', primaryAction: undo),
         ),
         media: (data) => data.copyWith(accessibleNavigation: true),
       ),
@@ -360,6 +371,133 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 30));
     expect(find.text('Item deleted'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the secondary action runs its callback and closes '
+      'the notice', (tester) async {
+    _view(tester);
+    var ran = 0;
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(
+            message: 'Item deleted',
+            secondaryAction: StratumFeedbackAction(
+              label: 'Details',
+              onPressed: () => ran++,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Details'));
+    await tester.pumpAndSettle();
+    expect(ran, 1);
+    expect(find.text('Item deleted'), findsNothing);
+  });
+
+  testWidgets('a tap on the link runs its callback and closes the notice', (
+    tester,
+  ) async {
+    _view(tester);
+    var ran = 0;
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(
+            message: 'Item deleted',
+            link: StratumFeedbackLink(
+              label: 'Learn more',
+              onPressed: () => ran++,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(StratumLinkText));
+    await tester.pumpAndSettle();
+    expect(ran, 1);
+    expect(find.text('Item deleted'), findsNothing);
+  });
+
+  testWidgets('a notice with only a link stays the longer close time', (
+    tester,
+  ) async {
+    _view(tester);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(
+            message: 'Item deleted',
+            link: const StratumFeedbackLink(
+              label: 'Learn more',
+              onPressed: _noop,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Item deleted'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Item deleted'), findsNothing);
+  });
+
+  testWidgets('a call with no kind reads no kind name before the message', (
+    tester,
+  ) async {
+    _view(tester);
+    final announced = _announceRecorder(tester);
+    await tester.pumpWidget(
+      _app(_button('go', (c) => c.showToast(message: 'Low battery'))),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(announced, ['Low battery']);
+  });
+
+  testWidgets('a call with a title reads the kind name, the title, then the '
+      'message', (tester) async {
+    _view(tester);
+    final announced = _announceRecorder(tester);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(
+            message: 'Low battery',
+            title: 'Power',
+            kind: FeedbackState.warning,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(announced, ['Warning, Power, Low battery']);
+  });
+
+  testWidgets('an empty title asserts in debug builds', (tester) async {
+    _view(tester);
+    var title = 'Power';
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) => c.showToast(message: 'Low battery', title: title)),
+      ),
+    );
+    title = '';
+    await tester.tap(find.text('go'));
+    expect(tester.takeException(), isAssertionNaming('showToast title'));
   });
 
   testWidgets('the action runs and the notice closes', (tester) async {
@@ -371,7 +509,7 @@ void main() {
           'go',
           (c) => c.showToast(
             message: 'Item deleted',
-            action: StratumToastAction(
+            primaryAction: StratumFeedbackAction(
               label: 'Undo',
               onPressed: () => undone++,
             ),
@@ -427,7 +565,7 @@ void main() {
             Focus(focusNode: field, child: const SizedBox.square(dimension: 1)),
             _button(
               'go',
-              (c) => c.showToast(message: 'Tab close', action: undo),
+              (c) => c.showToast(message: 'Tab close', primaryAction: undo),
             ),
           ],
         ),
@@ -536,6 +674,7 @@ void main() {
           c
             ..showToast(
               message: 'one',
+              kind: FeedbackState.info,
               placement: const StratumToastPlacement.solid(
                 StratumToastEdge.bottom,
               ),
@@ -565,7 +704,7 @@ void main() {
           (c) => c.showToast(
             message: 'Low battery',
             kind: FeedbackState.warning,
-            action: undo,
+            primaryAction: undo,
           ),
         ),
       ),
@@ -609,7 +748,12 @@ void main() {
             child: child!,
           ),
         ),
-        home: Scaffold(body: _button('go', (c) => c.showToast(message: 'x'))),
+        home: Scaffold(
+          body: _button(
+            'go',
+            (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+          ),
+        ),
       ),
     );
     await tester.tap(find.text('go'));
@@ -618,6 +762,53 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(find.text('mine: x'), findsNothing);
+  });
+
+  testWidgets("an app builder that wraps the Figma look keeps the host's "
+      'placement and timing', (tester) async {
+    _view(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(
+            builder: (context, notice) => Padding(
+              padding: const EdgeInsets.all(3),
+              child: StratumToastPlainLook(notice: notice),
+            ),
+            child: child!,
+          ),
+        ),
+        home: Scaffold(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Wrapped',
+              placement: const StratumToastPlacement.float(
+                StratumToastCorner.topCenter,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    final look = find.ancestor(
+      of: find.text('Wrapped'),
+      matching: find.byType(StratumToastPlainLook),
+    );
+    expect(look, findsOneWidget);
+    expect(
+      find.descendant(of: look, matching: find.byType(StratumModalCloseButton)),
+      findsOneWidget,
+    );
+    expect(tester.getRect(look).top, lessThan(_phone.height / 2));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrapped'), findsNothing);
   });
 
   testWidgets('color-only meaning: each of the four kinds '
@@ -752,7 +943,7 @@ void main() {
               'go',
               (c) => c.showToast(
                 message: 'Item deleted',
-                action: undo,
+                primaryAction: undo,
                 kind: kind,
               ),
             ),
@@ -818,7 +1009,12 @@ void main() {
       _view(tester);
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _app(_button('go', (c) => c.showToast(message: 'Tab', action: undo))),
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'Tab', primaryAction: undo),
+          ),
+        ),
       );
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -878,7 +1074,12 @@ void main() {
     _view(tester);
     final plain = await plainInkWellCursor(tester, _app);
     await tester.pumpWidget(
-      _app(_button('go', (c) => c.showToast(message: 'Hover', action: undo))),
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(message: 'Hover', primaryAction: undo),
+        ),
+      ),
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
@@ -973,7 +1174,12 @@ void main() {
             child: child!,
           ),
         ),
-        home: Scaffold(body: _button('go', (c) => c.showToast(message: 'x'))),
+        home: Scaffold(
+          body: _button(
+            'go',
+            (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+          ),
+        ),
       ),
     );
     await tester.tap(find.text('go'));
@@ -1004,7 +1210,10 @@ void main() {
     final announced = _announceRecorder(tester);
     await tester.pumpWidget(
       _app(
-        _button('go', (c) => c.showToast(message: 'x')),
+        _button(
+          'go',
+          (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+        ),
         locale: const Locale('ja'),
       ),
     );
@@ -1127,7 +1336,10 @@ void main() {
           Column(
             children: [
               TextField(focusNode: field),
-              _button('go', (c) => c.showToast(message: 'Hint', action: undo)),
+              _button(
+                'go',
+                (c) => c.showToast(message: 'Hint', primaryAction: undo),
+              ),
             ],
           ),
         ),
@@ -1164,7 +1376,12 @@ void main() {
     await _withTargetPlatform(TargetPlatform.linux, () async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _app(_button('go', (c) => c.showToast(message: 'Dlg', action: undo))),
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'Dlg', primaryAction: undo),
+          ),
+        ),
       );
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -1224,7 +1441,14 @@ void main() {
             body: Column(
               children: [
                 Focus(focusNode: field, child: const SizedBox()),
-                _button('go', (c) => c.showToast(message: 'x', action: undo)),
+                _button(
+                  'go',
+                  (c) => c.showToast(
+                    message: 'x',
+                    kind: FeedbackState.info,
+                    primaryAction: undo,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1247,7 +1471,16 @@ void main() {
     await _withTargetPlatform(TargetPlatform.macOS, () async {
       final announced = _announceRecorder(tester);
       await tester.pumpWidget(
-        _app(_button('go', (c) => c.showToast(message: 'x', action: undo))),
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(
+              message: 'x',
+              kind: FeedbackState.info,
+              primaryAction: undo,
+            ),
+          ),
+        ),
       );
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -1266,7 +1499,16 @@ void main() {
     await _withTargetPlatform(TargetPlatform.linux, () async {
       final announced = _announceRecorder(tester);
       await tester.pumpWidget(
-        _app(_button('go', (c) => c.showToast(message: 'x', action: undo))),
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(
+              message: 'x',
+              kind: FeedbackState.info,
+              primaryAction: undo,
+            ),
+          ),
+        ),
       );
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -1283,7 +1525,12 @@ void main() {
       await _withTargetPlatform(platform, () async {
         final announced = _announceRecorder(tester);
         await tester.pumpWidget(
-          _app(_button('go', (c) => c.showToast(message: 'x'))),
+          _app(
+            _button(
+              'go',
+              (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+            ),
+          ),
         );
         await tester.tap(find.text('go'));
         await tester.pumpAndSettle();
@@ -1306,7 +1553,12 @@ void main() {
               child: child!,
             ),
           ),
-          home: Scaffold(body: _button('go', (c) => c.showToast(message: 'x'))),
+          home: Scaffold(
+            body: _button(
+              'go',
+              (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+            ),
+          ),
         ),
       );
       await tester.tap(find.text('go'));
@@ -1329,7 +1581,12 @@ void main() {
             themeMode: ThemeMode.light,
             child: StratumToastHost(child: child!),
           ),
-          home: Scaffold(body: _button('go', (c) => c.showToast(message: 'x'))),
+          home: Scaffold(
+            body: _button(
+              'go',
+              (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+            ),
+          ),
         ),
       );
       await tester.tap(find.text('go'));
@@ -1357,7 +1614,12 @@ void main() {
               child: child!,
             ),
           ),
-          home: Scaffold(body: _button('go', (c) => c.showToast(message: 'x'))),
+          home: Scaffold(
+            body: _button(
+              'go',
+              (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+            ),
+          ),
         ),
       );
       await tester.tap(find.text('go'));
@@ -1395,7 +1657,10 @@ void main() {
             body: Column(
               children: [
                 Focus(focusNode: field, child: const SizedBox()),
-                _button('go', (c) => c.showToast(message: 'x')),
+                _button(
+                  'go',
+                  (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+                ),
               ],
             ),
           ),
@@ -1416,7 +1681,12 @@ void main() {
     _view(tester);
     await _withTargetPlatform(TargetPlatform.linux, () async {
       await tester.pumpWidget(
-        _app(_button('go', (c) => c.showToast(message: 'x'))),
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+          ),
+        ),
       );
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -1437,11 +1707,17 @@ void main() {
             c
               ..showToast(
                 message: 'First',
-                action: const StratumToastAction(label: 'A', onPressed: _noop),
+                primaryAction: const StratumFeedbackAction(
+                  label: 'A',
+                  onPressed: _noop,
+                ),
               )
               ..showToast(
                 message: 'Second',
-                action: const StratumToastAction(label: 'B', onPressed: _noop),
+                primaryAction: const StratumFeedbackAction(
+                  label: 'B',
+                  onPressed: _noop,
+                ),
               );
           }),
         ),
@@ -1481,7 +1757,14 @@ void main() {
             ),
           ),
           home: Scaffold(
-            body: _button('go', (c) => c.showToast(message: 'x', action: undo)),
+            body: _button(
+              'go',
+              (c) => c.showToast(
+                message: 'x',
+                kind: FeedbackState.info,
+                primaryAction: undo,
+              ),
+            ),
           ),
         ),
       );
@@ -1516,7 +1799,12 @@ void main() {
     final handle = tester.ensureSemantics();
     await _withTargetPlatform(TargetPlatform.linux, () async {
       await tester.pumpWidget(
-        _app(_button('go', (c) => c.showToast(message: 'Pop', action: undo))),
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'Pop', primaryAction: undo),
+          ),
+        ),
       );
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -1578,7 +1866,10 @@ void main() {
       );
       ctx.showToast(
         message: 'First',
-        action: const StratumToastAction(label: 'A', onPressed: _noop),
+        primaryAction: const StratumFeedbackAction(
+          label: 'A',
+          onPressed: _noop,
+        ),
       );
       await tester.pumpAndSettle();
       field.requestFocus();
@@ -1592,13 +1883,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Second'), findsOneWidget);
       _expectFocusedInRing(tester, find.text('A'));
-      // Focus inside holds the first notice past both close times.
+      // Focus inside expands the stack, which holds both notices past
+      // both close times.
       await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+      expect(find.text('Second'), findsOneWidget);
+      expect(find.text('First'), findsOneWidget);
+      // Focus leaves and the stack collapses: the later notice runs out its
+      // own close time while the first keeps the rest of its longer one.
+      field.requestFocus();
+      await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       expect(find.text('Second'), findsNothing);
       expect(find.text('First'), findsOneWidget);
       // The shortcut still reaches it once focus has left it.
-      field.requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.f8);
       await tester.pumpAndSettle();
@@ -1627,7 +1925,10 @@ void main() {
               for (final label in ['A', 'B', 'C']) {
                 c.showToast(
                   message: 'n$label',
-                  action: StratumToastAction(label: label, onPressed: _noop),
+                  primaryAction: StratumFeedbackAction(
+                    label: label,
+                    onPressed: _noop,
+                  ),
                 );
               }
             }),
@@ -1672,7 +1973,12 @@ void main() {
       final field = FocusNode(debugLabel: 'field');
       addTearDown(field.dispose);
       await tester.pumpWidget(
-        _app(_button('go', (c) => c.showToast(message: 'Gone', action: undo))),
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'Gone', primaryAction: undo),
+          ),
+        ),
       );
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -1727,7 +2033,10 @@ void main() {
                       )
                     : const SizedBox(),
               ),
-              _button('go', (c) => c.showToast(message: 'Gone', action: undo)),
+              _button(
+                'go',
+                (c) => c.showToast(message: 'Gone', primaryAction: undo),
+              ),
             ],
           ),
         ),
@@ -1843,6 +2152,7 @@ void main() {
             'go',
             (c) => c.showToast(
               message: 'Curved',
+              size: WidgetSize.medium,
               placement: const StratumToastPlacement.float(
                 StratumToastCorner.bottomStart,
               ),
@@ -1854,7 +2164,11 @@ void main() {
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
       final theme = tester.element(find.text('Curved')).theme;
-      final token = theme.radius.lg;
+      final token = StratumToastMetrics.radiusOf(
+        theme,
+        StratumToastLayout.card,
+        WidgetSize.medium,
+      );
       // On a phone the notice spans the window less the float margin, so
       // both bottom corners sit `space.lg` off a screen corner on each
       // axis; its top corners sit next to no screen corner.
@@ -1880,7 +2194,7 @@ void main() {
       _app(
         _button('go', (c) {
           for (final m in ['old', 'new']) {
-            c.showToast(message: m);
+            c.showToast(message: m, size: WidgetSize.medium);
           }
         }),
         media: (data) => _withScreenRadius(data, 55),
@@ -1889,7 +2203,13 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     final theme = tester.element(find.text('old')).theme;
-    final token = BorderRadius.circular(theme.radius.lg);
+    final token = BorderRadius.circular(
+      StratumToastMetrics.radiusOf(
+        theme,
+        StratumToastLayout.card,
+        WidgetSize.medium,
+      ),
+    );
     expect(_radius(tester, 'old'), token);
     expect(_radius(tester, 'new'), isNot(token));
     // Once the newer one closes, the older one is nearest and curves.
@@ -1905,15 +2225,29 @@ void main() {
   });
 
   testWidgets('with no screen radius reported every corner takes '
-      'radius.lg', (tester) async {
+      'the Figma radius of its layout and size', (tester) async {
     _view(tester);
     await tester.pumpWidget(
-      _app(_button('go', (c) => c.showToast(message: 'Plain'))),
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(message: 'Plain', size: WidgetSize.medium),
+        ),
+      ),
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     final theme = tester.element(find.text('Plain')).theme;
-    expect(_radius(tester, 'Plain'), BorderRadius.circular(theme.radius.lg));
+    expect(
+      _radius(tester, 'Plain'),
+      BorderRadius.circular(
+        StratumToastMetrics.radiusOf(
+          theme,
+          StratumToastLayout.card,
+          WidgetSize.medium,
+        ),
+      ),
+    );
   });
 
   // `context.dismissAllToasts()`.
@@ -2100,7 +2434,10 @@ void main() {
           Column(
             children: [
               TextField(focusNode: field),
-              _button('go', (c) => c.showToast(message: 'Held', action: undo)),
+              _button(
+                'go',
+                (c) => c.showToast(message: 'Held', primaryAction: undo),
+              ),
             ],
           ),
         ),

@@ -74,7 +74,7 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
     required Arg<Preset<StratumFeedbackAction>> primaryAction,
     required Arg<Preset<StratumFeedbackAction>> secondaryAction,
     required Arg<Preset<StratumFeedbackLink>> link,
-    Arg<StratumAlertAccent>? accent,
+    Arg<StratumFeedbackAccent>? accent,
     Arg<FeedbackState?>? feedbackState,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -102,9 +102,9 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
        this.accentArg = $initArg(
          'accent',
          accent,
-         EnumArg<StratumAlertAccent>(
-           StratumAlertAccent.light,
-           values: StratumAlertAccent.values,
+         EnumArg<StratumFeedbackAccent>(
+           StratumFeedbackAccent.light,
+           values: StratumFeedbackAccent.values,
          ),
        )!,
        this.feedbackStateArg = $initArg(
@@ -137,7 +137,7 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
     required Preset<StratumFeedbackAction> primaryAction,
     required Preset<StratumFeedbackAction> secondaryAction,
     required Preset<StratumFeedbackLink> link,
-    StratumAlertAccent accent = StratumAlertAccent.light,
+    StratumFeedbackAccent accent = StratumFeedbackAccent.light,
     FeedbackState? feedbackState = null,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -225,7 +225,7 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
 
   final Arg<Preset<StratumFeedbackLink>> linkArg;
 
-  final Arg<StratumAlertAccent> accentArg;
+  final Arg<StratumFeedbackAccent> accentArg;
 
   final Arg<FeedbackState?>? feedbackStateArg;
 
@@ -259,7 +259,7 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
 
   Preset<StratumFeedbackLink> get link => linkArg.value;
 
-  StratumAlertAccent get accent => accentArg.value;
+  StratumFeedbackAccent get accent => accentArg.value;
 
   FeedbackState? get feedbackState => feedbackStateArg?.value;
 

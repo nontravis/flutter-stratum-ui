@@ -15,6 +15,10 @@ along a screen edge, above every route; never make its action the only way to do
   An app that already wraps its root in its own `ToastificationWrapper` keeps it; the host adds none. One solid notice
   shows at a time (further ones queue in call order), and float notices stack up to 3 per corner, the newest nearest
   the screen edge; a fourth closes that corner's oldest.
+  Older float notices show as at most two slivers behind the newest, which hover, focus inside, a tap on a sliver, or
+  the focus shortcut expand to whole notices; every close timer pauses while the stack is expanded, a tap outside
+  collapses it, and an app `builder` look still gets the slivers. A sliver is drawn from the notice's kind, accent,
+  layout, and size, never from a builder look.
 
   ```dart
   MaterialApp(
@@ -27,12 +31,28 @@ along a screen edge, above every route; never make its action the only way to do
   );
   ```
 
-**Key props:** On the call, `message` (required), `kind`, `action`, `placement`, and `customStyle`.
+**Key props:** On the call, `message` (required), `title`, `kind`, `accent`, `layout`, `size`, `primaryAction`,
+`secondaryAction`, `link`, `placement`, and `customStyle`.
 
-- **`context.showToast`** — shows one notice from any context under the host: `message` (required), `kind`
-  (`FeedbackState.info`, the default, `.positive`, `.warning`, `.negative`), `action` (a `StratumToastAction` of label
-  and callback), and `placement`. A call with no host above throws a `FlutterError` naming `StratumToastHost`. An
-  empty `message`, or an empty `label` on the `StratumToastAction`, asserts in debug builds.
+- **`context.showToast`** — shows one notice from any context under the host: `message` (required), `title` (null draws
+  none), `kind` (`FeedbackState.info`, `.positive`, `.warning`, `.negative`, or null, the default: the neutral look with
+  the info icon, and no kind name read), `accent` (a `StratumFeedbackAccent`, the enum Alert, InlineAlert, Callout,
+  InlineCallout, and Toast share: `light` by default, `medium`, `strong`), `layout` (`StratumToastLayout.card` by
+  default, or `.inline`), `size` (`WidgetSize.medium` or `.small`; null takes the theme's default size for the window),
+  `primaryAction` and `secondaryAction` (each a `StratumFeedbackAction` of label and callback), `link` (a
+  `StratumFeedbackLink`), and `placement`. The notice picks each button's style and size from its own size and accent;
+  the call takes neither. A call with no host above throws a `FlutterError` naming `StratumToastHost`. An empty
+  `message` or `title`, or an empty `label` on a button or the link, asserts in debug builds.
+
+  ```dart
+  context.showToast(
+    title: 'Saved',
+    message: 'Your changes are saved.',
+    kind: FeedbackState.positive,
+    accent: StratumFeedbackAccent.medium,
+    primaryAction: StratumFeedbackAction(label: 'Undo', onPressed: undo),
+  );
+  ```
 - **`context.dismissAllToasts()`** — closes every notice at once, float and solid, and empties the solid queue, so no
   waiting notice shows later; it does nothing while none shows or waits, runs no exit animation under reduced motion,
   and returns focus from a notice that held it. Call it on logout and on account switch, as
@@ -46,7 +66,16 @@ along a screen edge, above every route; never make its action the only way to do
   }
   ```
 
-**Variants:** Float or solid placement, four kinds, and the plain look or the app's own.
+**Variants:** Two layouts, two sizes, three accents, four kinds or none, float or solid placement, and the Figma look or
+the app's own.
+
+- **`StratumToastLayout`** — `card` (the Figma Toast: the icon beside the title above the message, the buttons and the
+  link under the text, the close button at the top end) or `inline` (the Figma InlineToast: one row of the icon, the
+  title before the message, the link and the buttons, then the close button). An inline row that does not fit wraps the
+  message and moves the buttons under the text, as the inline alert does; no text is cut.
+- **`accent`** — `light` draws the popover fill with a thin border, `medium` adds a bar in the kind's icon color (on top
+  of a card, at the start of an inline row), and `strong` fills the notice with the kind's color, or the inverse surface
+  with no kind. A strong warning keeps the light theme's dark text on its yellow fill in every theme.
 
 - **`StratumToastPlacement`** — `const StratumToastPlacement.float(StratumToastCorner.bottomEnd)` for a corner
   (`topStart` … `bottomEnd`, start and end following the text direction), or
@@ -58,20 +87,24 @@ along a screen edge, above every route; never make its action the only way to do
   A page nested in another's body places it above the highest of its own and the outer pages' `footer` and `bottom`.
   While a `showModalLayout` route covers the page, a notice sits against the screen edges, not the page's areas; a
   route opened with `useRootNavigator: false` covers only the pages inside its navigator.
-- The plain look draws every value from theme tokens, each kind with its own icon as well as color; a float notice's
-  corner next to a rounded screen corner follows the screen's curve. Pass
-  `StratumToastHost(builder: (context, notice) => ...)` for your own look instead; placement, timing, and the
-  announcement stay the host's. A solid notice's plain-look fill declares itself under the status bar or home
-  indicator, as a page layout's fills do, so the bar icons stay readable over it; your own look declares its own
-  fill. `customStyle` on the call wins over the theme and the app-wide notice style, field by field.
-- **`StratumToastPlainLook(notice:)`** — the plain look is public. Wrap it inside your `builder` look
-  (`builder: (context, notice) => Padding(padding: ..., child: StratumToastPlainLook(notice: notice))`) to keep the
-  plain look at the host's placement, timing, and announcement. Or draw one notice alone, outside any host, from a
-  `StratumToastNotice` you build yourself (a catalog page does): it shows the kind's icon, the message, the action, and
-  the close button, with the kind's name and the close label from the notice and the platform tap target, but it
-  starts no timer and makes no announcement, so only the notice's `close` (run by the close button and by the action)
-  removes it. Give it a bounded width: it fills the width it gets, and an unbounded one (a `Row` child, a horizontal
-  list) throws a layout error.
+- The Figma look draws every value from theme tokens, each kind with its own icon as well as color, and every notice
+  draws its icon and its close button; a float notice's corner next to a rounded screen corner follows the screen's
+  curve. Pass `StratumToastHost(builder: (context, notice) => ...)` for your own look instead; placement, timing, and
+  the announcement stay the host's. A solid notice's Figma-look fill declares itself under the status bar or home
+  indicator, as a page layout's fills do, so the bar icons stay readable over it; your own look declares its own fill.
+  `customStyle` on the call wins over the theme and the app-wide notice style, field by field.
+- **`StratumToastPlainLook(notice:, corners:)`** — the Figma look is public and draws both layouts, by `notice.layout`.
+  Wrap it inside your `builder` look (`builder: (context, notice) => Padding(padding: ..., child:
+  StratumToastPlainLook(notice: notice))`) to keep the Figma look at the host's placement, timing, and announcement. Or
+  draw one notice alone, outside any host, from a `StratumToastNotice` you build yourself (a catalog page does): it
+  shows the kind's icon, the title, the message, the buttons and the link, and the close button, with the kind's name
+  and the close label from the notice and the platform tap target, but it starts no timer, adds no motion, and makes no
+  announcement, so only the notice's `close` (run by the close button and after a button's or the link's callback)
+  removes it. A null `corners` takes the Figma radius of the notice's layout and size. Give it a bounded width: it fills
+  the width it gets, and an unbounded one (a `Row` child, a horizontal list) throws a layout error.
+- **`StratumToastMetrics`** — `StratumToastMetrics.of(layout, size)` holds the lengths Figma leaves unbound (least width
+  and height, icon side, gaps, border widths), and `StratumToastMetrics.radiusOf(theme, layout, size)` the token-bound
+  corner radius; `WidgetSize.small` and below take the small step.
 
 **Slots:** `builder` on the host replaces the look of every notice.
 
@@ -89,23 +122,25 @@ Variants and Slots).
 **Accessibility:** Each notice announces once, closes by swipe, button, or Esc, and pauses while hovered, focused, or
 touched.
 
-- A notice closes after 4 s, or 8 s with `action: StratumToastAction(label: 'Undo', onPressed: undo)`; hover, focus,
-  and touch pause it, and a notice with an action never closes by itself while a screen reader runs. A swipe, the
-  close button, or Esc while focus is inside it closes a notice; a tap on the action runs its callback, then closes
-  it. Each notice announces once on show, the kind's name then the message, taking no focus.
+- A notice closes after 4 s, or 8 s with any button or link (`primaryAction: StratumFeedbackAction(label: 'Undo',
+  onPressed: undo)`); hover, focus, and touch pause it, and a notice with a button or a link never closes by itself
+  while a screen reader runs. A swipe, the close button, or Esc while focus is inside it closes a notice; a tap on a
+  button or the link runs its callback, then closes it. Each notice announces once on show, the kind's name, the title,
+  then the message, taking no focus. Tab and a screen reader reach the icon, the title, the message, the buttons and the
+  link in their drawn order, then the close button.
 - **`StratumToastHost(closeButtonLabel:, kindLabels:)`** — replace the built-in close-button label and, per
   `FeedbackState`, the kind's name; each reaches the announcement and the accessible names alike, and a kind missing
   from `kindLabels` keeps its built-in name. An empty `closeButtonLabel` or an empty name in `kindLabels` asserts in
   debug builds.
 - **`StratumToastHost(focusShortcuts:, focusShortcutHint:)`** — a host shortcut moves focus into the newest notice on
-  screen from any page or dialog, to its action, else its close button; it does nothing while no notice shows.
-  Platform-ordered by default: Option+T then F8 on macOS and iOS, since F8 is a media key there, and F8 then Alt+T
-  elsewhere. Pass your own `focusShortcuts` to replace the keys, `const []` to turn the shortcut off, and
+  screen from any page or dialog, to its first button or link, else its close button; it does nothing while no notice
+  shows. Platform-ordered by default: Option+T then F8 on macOS and iOS, since F8 is a media key there, and F8 then
+  Alt+T elsewhere. Pass your own `focusShortcuts` to replace the keys, `const []` to turn the shortcut off, and
   `focusShortcutHint` to replace the announcement's hint, which otherwise names the first key; the hint speaks on
   desktop and web only. An empty `focusShortcutHint` asserts in debug builds.
-- A notice's action is never the only way to do that action: offer it in your own page too, as Gmail offers undo on
-  its `z` key beside the notice's Undo, since a notice can close, or sit under a pushed route, before the end user
-  reaches it.
+- A notice's button or link is never the only way to do what it does: offer it in your own page too, as Gmail offers
+  undo on its `z` key beside the notice's Undo, since a notice can close, or sit under a pushed route, before the end
+  user reaches it.
 
 **Related:** App assembly in [setup.md](setup.md) passes `noticeHost:`. The Figma page Toast (Notification, Snackbar)
 holds the designed look; the index in [SKILL.md](../SKILL.md) gives its status.
@@ -753,7 +788,7 @@ continuing takes `StratumCallout`.
   last sync did not finish.')`. `description` is required. `title` is optional: null draws no headline. `showIcon`
   (default true) draws the kind's icon before the text: info, warning, warning diamond, or check circle for `info`,
   `negative`, `warning`, and `positive`. `feedbackState` picks the kind, `info` when null. `accent` is a
-  `StratumAlertAccent` (`light` by default, `medium`, `strong`): `light` is a plain popover surface with a faint border,
+  `StratumFeedbackAccent` (`light` by default, `medium`, `strong`): `light` is a plain popover surface with a faint border,
   `medium` a tinted surface with a thin border in the kind's color, `strong` the kind's solid color with no border. Each
   kind draws its own filled icon shape, so the kind never rests on color alone. `primaryAction` and `secondaryAction`
   are a `StratumFeedbackAction(label:, onPressed:)` each, drawn as a shaded and a ghost button under the text, and
@@ -802,7 +837,7 @@ continuing takes `StratumCallout`.
 section takes `StratumAlert`.
 
 - **`StratumInlineAlert`** — takes the same parameters as `StratumAlert`: `description` (required), `title` (null draws
-  no headline), `showIcon`, `accent` (`StratumAlertAccent`: `light`, `medium`, `strong`), `feedbackState` (null reads as
+  no headline), `showIcon`, `accent` (`StratumFeedbackAccent`: `light`, `medium`, `strong`), `feedbackState` (null reads as
   `info`), `primaryAction`, `secondaryAction`, `link`, `onClose`, `closeLabel`, `kindLabel`, and the shared base props.
   The actions sit at the end of the row, link first, then the secondary and the primary button, both small, and the
   close button comes last. The link is external by default, as on `StratumAlert` (`isExternal: false`,
@@ -845,7 +880,7 @@ status takes `StratumAlert`, and a message that fits on one line with no body te
 
 - **`StratumCallout`** — `StratumCallout(title: 'New terms apply', description: 'The terms change on the first of the
   month.')`. `description` is required. `title` is optional: null draws no headline. `showIcon` (default true) draws the
-  info icon before the text. `accent` is a `StratumCalloutAccent` (`light` by default, `medium`, `strong`): `light` is a
+  info icon before the text. `accent` is a `StratumFeedbackAccent` (`light` by default, `medium`, `strong`): `light` is a
   plain popover surface with a 1 px faint border, `medium` the page surface with a thin border, and `strong` the inverse
   surface (it flips in a dark theme) with inverse text and icon. It has no `feedbackState`: a callout has one kind and
   one info icon. `primaryAction` and `secondaryAction` are a `StratumFeedbackAction(label:, onPressed:)` each, drawn as
@@ -885,7 +920,7 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
 `StratumInlineAlert`.
 
 - **`StratumInlineCallout`** — takes the same parameters as `StratumCallout`: `description` (required), `title` (null
-  draws no headline), `showIcon`, `accent` (`StratumCalloutAccent`), `primaryAction`, `secondaryAction`, `link`,
+  draws no headline), `showIcon`, `accent` (`StratumFeedbackAccent`), `primaryAction`, `secondaryAction`, `link`,
   `onClose`, `closeLabel`, and the shared base props. The actions sit at the end of the row, link first, then the
   secondary and the primary button, both small, and the close button comes last. The link is external by default, as on
   `StratumCallout` (`isExternal: false`, `externalLabel:`); `onClose`, `closeLabel`, and the reading (one group of the

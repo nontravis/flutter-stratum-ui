@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
@@ -21,7 +21,7 @@ class InlineCalloutKnobs {
     required this.primaryAction,
     required this.secondaryAction,
     required this.link,
-    this.accent = StratumCalloutAccent.light,
+    this.accent = StratumFeedbackAccent.light,
     this.size,
     required this.customWidth,
     required this.customHeight,
@@ -37,7 +37,7 @@ class InlineCalloutKnobs {
   final Preset<StratumFeedbackAction> primaryAction;
   final Preset<StratumFeedbackAction> secondaryAction;
   final Preset<StratumFeedbackLink> link;
-  final StratumCalloutAccent accent;
+  final StratumFeedbackAccent accent;
   final WidgetSize? size;
   final Preset<double> customWidth;
   final Preset<double> customHeight;

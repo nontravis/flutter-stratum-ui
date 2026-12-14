@@ -20,7 +20,8 @@ final _fillPagePaths = {
   '${CatalogFolder.chat}/Chat view',
   '${CatalogSection.feedback.label}/Update gate',
   '${CatalogSection.feedback.label}/Placeholder page',
-  '${CatalogSection.feedback.label}/Toast',
+  '${CatalogFolder.toast}/Toast',
+  '${CatalogFolder.toast}/Inline toast',
   '${CatalogSection.utility.label}/Web view',
   '${CatalogSection.utility.label}/Web zoom',
 };

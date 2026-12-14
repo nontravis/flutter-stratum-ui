@@ -1,19 +1,26 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
+    show ToastSliver;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
+import 'package:stratum_ui_widgetbook/feedback/toast_story_parts.dart'
+    show toastExampleNotices, toastShowAgain;
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/description_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/do_dont_doc_block.dart';
@@ -30,7 +37,7 @@ import '../support/catalog_pages.dart';
 import '../support/motion_readout.dart';
 import '../support/open_story.dart';
 
-final _page = '${CatalogSection.feedback.label}/Toast';
+final _page = '${CatalogFolder.toast}/Toast';
 final _playground = '$_page/Playground';
 
 final _catalog = <Component>[StratumToastHostComponent];
@@ -82,15 +89,15 @@ class _SceneTexts {
 }
 
 const _sceneTexts = {
-  'Food delivery - rider is arriving': _SceneTexts(
+  'Food delivery: rider is arriving': _SceneTexts(
     screen: 'ไรเดอร์สมชาย',
     action: 'โทรหาไรเดอร์',
   ),
-  'Banking - transfer failed, retry': _SceneTexts(
+  'Banking: transfer failed, retry': _SceneTexts(
     screen: '฿1,250',
     action: 'ลองอีกครั้ง',
   ),
-  'Chat - message sent while offline': _SceneTexts(screen: 'พี่แดง'),
+  'Chat: message sent while offline': _SceneTexts(screen: 'พี่แดง'),
 };
 
 void main() {
@@ -105,19 +112,24 @@ void main() {
         'focusShortcuts',
         'focusShortcutHint',
         'message',
-        'action',
+        'title',
         'kind',
+        'accent',
+        'layout',
+        'size',
+        'primaryAction',
+        'secondaryAction',
+        'link',
         'placement',
         'customStyle',
       ],
     );
   });
 
-  test('a widget without size or disabled shows neither '
-      'knob', () {
+  test('the size knob is the showToast size, and no disabled knob shows', () {
     final names = [for (final arg in $Playground.args.list) arg?.name];
 
-    expect(names, isNot(contains('size')));
+    expect(names, contains('size'));
     expect(names, isNot(contains('disabled')));
   });
 
@@ -125,14 +137,20 @@ void main() {
     final args = $Playground.args;
 
     expect(args.childArg, isA<EnumArg<SlotPreset>>());
-    expect(args.kindArg, isA<EnumArg<FeedbackState>>());
+    expect(args.kindArg, isA<NullableEnumArg<FeedbackState>>());
+    expect(args.accentArg, isA<EnumArg<StratumFeedbackAccent>>());
+    expect(args.layoutArg, isA<EnumArg<StratumToastLayout>>());
+    expect(args.sizeArg, isA<NullableEnumArg<WidgetSize>>());
+    expect(args.titleArg, isA<PresetArg<String>>());
+    expect(args.secondaryActionArg, isA<PresetArg<StratumFeedbackAction>>());
+    expect(args.linkArg, isA<PresetArg<StratumFeedbackLink>>());
     expect(args.builderArg, isA<PresetArg<StratumToastBuilder>>());
     expect(args.closeButtonLabelArg, isA<PresetArg<String>>());
     expect(args.kindLabelsArg, isA<PresetArg<Map<FeedbackState, String>>>());
     expect(args.focusShortcutsArg, isA<PresetArg<List<SingleActivator>>>());
     expect(args.focusShortcutHintArg, isA<PresetArg<String>>());
     expect(args.messageArg, isA<RequiredPresetArg<String>>());
-    expect(args.actionArg, isA<PresetArg<StratumToastAction>>());
+    expect(args.primaryActionArg, isA<PresetArg<StratumFeedbackAction>>());
     expect(args.placementArg, isA<PresetArg<StratumToastPlacement>>());
     expect(args.customStyleArg, isA<PresetArg<WidgetStyle>>());
     expect(
@@ -166,25 +184,41 @@ void main() {
     expect((blocks[1] as FigmaLinkDocBlock).figma, _figma);
   });
 
-  test('the Toast page sits under Feedback', () {
-    expect(StratumToastHostComponent.path, CatalogSection.feedback.label);
+  test('the Toast page sits in the Toast folder and draws the card by '
+      'default', () {
+    expect(StratumToastHostComponent.path, CatalogFolder.toast);
     expect(StratumToastHostComponent.name, 'Toast');
+    expect($Playground.args.layoutArg.value, StratumToastLayout.card);
   });
 
-  testWidgets('the action reports onPressed called', (tester) async {
+  testWidgets('the buttons and the link report their callbacks, and the '
+      'title and kind show', (tester) async {
     await openStory<StratumToastHost>(
       tester,
       _playground,
-      knobs: {'action': 'With action'},
+      knobs: {
+        'title': 'Title',
+        'kind': 'warning',
+        'primaryAction': 'Primary',
+        'secondaryAction': 'Secondary',
+        'link': 'Internal',
+      },
       catalog: _catalog,
     );
     await _showToast(tester);
 
-    expect(find.text('onPressed called'), findsNothing);
-    await tester.tap(find.text('Label'));
-    await tester.pump();
-
-    expect(find.text('onPressed called'), findsOneWidget);
+    expect(find.text('Title'), findsOneWidget);
+    for (final (label, report) in [
+      ('View details', 'primaryAction called'),
+      ('Not now', 'secondaryAction called'),
+      ('Learn more', 'link called'),
+    ]) {
+      expect(find.text(report), findsNothing);
+      await tester.tap(find.text(label));
+      await tester.pump();
+      expect(find.text(report), findsOneWidget, reason: label);
+      await _showToast(tester);
+    }
     await _closeStory(tester);
   });
 
@@ -282,7 +316,7 @@ void main() {
       await openScenario<StratumToastHost>(
         tester,
         '$_page/Example',
-        name,
+        name.replaceFirst(": ", " - "),
         toolbar: {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
@@ -303,14 +337,14 @@ void main() {
   }
 
   group('the Example notice', () {
-    const scenario = 'Food delivery - rider is arriving';
+    const scenario = 'Food delivery: rider is arriving';
     final notice = toastExampleNotices[scenario]!;
 
     Future<void> openFood(WidgetTester tester) async {
       await openScenario<StratumToastHost>(
         tester,
         '$_page/Example',
-        scenario,
+        scenario.replaceFirst(": ", " - "),
         toolbar: {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
@@ -375,8 +409,8 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('the Toast Variants paint all eight notices, '
-      'each with its kind label, and none disappears', (tester) async {
+  testWidgets('the Toast Variants paint every kind at every accent as a '
+      'card, each with its kind label, and none disappears', (tester) async {
     final semantics = tester.ensureSemantics();
     await openStory<StratumToastPlainLook>(
       tester,
@@ -390,31 +424,45 @@ void main() {
       FeedbackState.warning: 'Warning',
       FeedbackState.positive: 'Success',
     };
-    expect(find.byType(StratumToastPlainLook), findsNWidgets(8));
+    final looks = tester.widgetList<StratumToastPlainLook>(
+      find.byType(StratumToastPlainLook),
+    );
+    expect(looks, hasLength(31));
+    expect(looks.map((look) => look.notice.layout).toSet(), {
+      StratumToastLayout.card,
+    });
+    expect({
+      for (final look in looks)
+        (look.notice.kind, look.notice.accent, look.notice.size),
+    }, hasLength(30));
+    expect(find.text('normal'), findsNWidgets(3));
     for (final MapEntry(:key, :value) in labels.entries) {
-      for (final frame in [key.name, '${key.name} with action']) {
-        expect(find.text(frame), findsOneWidget, reason: frame);
-        expect(
-          find.descendant(
-            of: find
-                .ancestor(
-                  of: find.text(frame),
-                  matching: find.byType(ColumnLayout),
-                )
-                .first,
-            matching: find.bySemanticsLabel(value),
-          ),
-          findsOneWidget,
-          reason: frame,
-        );
-      }
+      expect(find.text(key.name), findsNWidgets(3), reason: key.name);
+      // Three accents at each of two sizes, and the stacked cell's info notice.
+      final named = key == FeedbackState.info ? 7 : 6;
+      expect(find.bySemanticsLabel(value), findsNWidgets(named), reason: value);
     }
-    expect(find.text('Label'), findsNWidgets(4));
+    for (final accent in StratumFeedbackAccent.values) {
+      expect(find.text('accent ${accent.name}'), findsOneWidget);
+    }
+    expect(find.text('Short descriptive message'), findsNWidgets(31));
+    expect(find.text('normal small'), findsNWidgets(3));
+    expect(find.text('info small'), findsNWidgets(3));
+    for (final accent in StratumFeedbackAccent.values) {
+      expect(find.text('accent ${accent.name} small'), findsOneWidget);
+    }
+    expect(find.text('stacked'), findsNWidgets(2));
+    expect(find.byType(ToastSliver), findsNWidgets(2));
+    expect(
+      looks.where((look) => look.notice.size == WidgetSize.small),
+      hasLength(15),
+    );
+    expect(find.text('View details'), findsNWidgets(31));
+    expect(find.text('Not now'), findsNWidgets(31));
 
     await tester.pump(noticeCloseTime);
 
-    expect(find.byType(StratumToastPlainLook), findsNWidgets(8));
-    expect(find.text(_message), findsNWidgets(8));
+    expect(find.byType(StratumToastPlainLook), findsNWidgets(31));
     semantics.dispose();
   });
 

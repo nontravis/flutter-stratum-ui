@@ -179,7 +179,7 @@ Open only the reference your task needs.
 | `StratumModal`                    | Modal                      | planned             |
 | `StratumMarketingModal`           | Marketing modal            | planned             |
 | `StratumStateSection`             | State section              | built               |
-| `StratumToastHost`                | Toast                      | built, look pending |
+| `StratumToastHost`                | Toast                      | built               |
 | `StratumPlaceholderPage`          | Placeholder page           | built               |
 | `StratumUpdateGate`               | Update gate                | built               |
 

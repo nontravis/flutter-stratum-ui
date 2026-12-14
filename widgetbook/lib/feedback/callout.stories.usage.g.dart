@@ -9,7 +9,7 @@ const _$usage = <CatalogUsage>[
     build: _example,
   ),
   ShowUsage(
-    code: 'StratumCallout(\n  accent: StratumCalloutAccent.medium,\n  description: \'Prices on this page include VAT.\',\n  onClose: () {},\n)',
+    code: 'StratumCallout(\n  accent: StratumFeedbackAccent.medium,\n  description: \'Prices on this page include VAT.\',\n  onClose: () {},\n)',
     caption: null,
     build: _closable,
   ),

@@ -47,7 +47,10 @@ class _ToastShortcutFixtureState extends State<ToastShortcutFixture> {
                 builder: (context) => FilledButton(
                   onPressed: () => context.showToast(
                     message: 'Note saved',
-                    action: StratumToastAction(label: 'Undo', onPressed: () {}),
+                    primaryAction: StratumFeedbackAction(
+                      label: 'Undo',
+                      onPressed: () {},
+                    ),
                   ),
                   child: const Text('Show notice'),
                 ),

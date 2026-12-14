@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
@@ -39,7 +39,7 @@ Widget _example(BuildContext context) => StratumCallout(
 
 @UsageExample.show()
 Widget _closable(BuildContext context) => StratumCallout(
-  accent: StratumCalloutAccent.medium,
+  accent: StratumFeedbackAccent.medium,
   description: 'Prices on this page include VAT.',
   onClose: () {},
 );
@@ -143,7 +143,7 @@ StratumCallout _frameChild(BuildContext context, CalloutKnobsArgs args) =>
 /// A callout with the texts the stories share.
 StratumCallout _callout(
   BuildContext context, {
-  StratumCalloutAccent accent = StratumCalloutAccent.light,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize? size,
   bool showIcon = true,
   bool title = true,
@@ -172,7 +172,7 @@ StratumCallout _callout(
 /// each flag turns one part off.
 StratumCallout _figmaCallout(
   BuildContext context, {
-  StratumCalloutAccent accent = StratumCalloutAccent.light,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize? size,
   bool showIcon = true,
   bool title = true,
@@ -221,7 +221,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'accent',
       cells: [
-        for (final accent in StratumCalloutAccent.values)
+        for (final accent in StratumFeedbackAccent.values)
           _cell(accent.name, _figmaCallout(context, accent: accent)),
       ],
     ),
@@ -330,7 +330,7 @@ Widget _travelScene(BuildContext context) => _screen(
   callout: StratumCallout(
     title: _visaTitle.of(context),
     description: _visaBody.of(context),
-    accent: StratumCalloutAccent.medium,
+    accent: StratumFeedbackAccent.medium,
     link: quietLink(_checkRules, context),
   ),
 );
@@ -342,7 +342,7 @@ Widget _shopScene(BuildContext context) => _screen(
   callout: StratumCallout(
     title: _saleTitle.of(context),
     description: _saleBody.of(context),
-    accent: StratumCalloutAccent.strong,
+    accent: StratumFeedbackAccent.strong,
     secondaryAction: quietAction(_seePolicy, context),
     onClose: () {},
   ),

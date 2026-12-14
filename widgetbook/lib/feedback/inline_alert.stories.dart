@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
@@ -152,7 +152,7 @@ StratumInlineAlert _frameChild(
 StratumInlineAlert _alert(
   BuildContext context, {
   FeedbackState? feedbackState,
-  StratumAlertAccent accent = StratumAlertAccent.light,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize? size,
   bool showIcon = true,
   bool title = true,
@@ -184,7 +184,7 @@ StratumInlineAlert _alert(
 StratumInlineAlert _figmaAlert(
   BuildContext context, {
   FeedbackState? feedbackState,
-  StratumAlertAccent accent = StratumAlertAccent.light,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize? size,
   bool showIcon = true,
   bool title = true,
@@ -287,7 +287,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'accent',
       cells: [
-        for (final accent in StratumAlertAccent.values)
+        for (final accent in StratumFeedbackAccent.values)
           _cell(accent.name, _figmaAlert(context, accent: accent)),
       ],
     ),
@@ -391,7 +391,7 @@ Widget _shopScene(BuildContext context) => _screen(
       title: _stockTitle.of(context),
       description: _stockBody.of(context),
       announce: false,
-      accent: StratumAlertAccent.medium,
+      accent: StratumFeedbackAccent.medium,
       size: WidgetSize.small,
     ),
     Text(_cartTotal.of(context)),

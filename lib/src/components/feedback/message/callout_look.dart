@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -14,7 +14,7 @@ abstract final class CalloutLook {
   /// [strongBorder] false draws no border on the strong accent.
   static MessageLook of(
     StratumTheme theme,
-    StratumCalloutAccent accent, {
+    StratumFeedbackAccent accent, {
     required bool strongBorder,
   }) {
     final c = theme.color;
@@ -22,19 +22,19 @@ abstract final class CalloutLook {
     final softText = c.text.defaults.primary;
     final softIcon = c.icon.defaults.primary;
     return switch (accent) {
-      StratumCalloutAccent.light => MessageLook(
+      StratumFeedbackAccent.light => MessageLook(
         background: c.background.control.popover,
         icon: softIcon,
         text: softText,
         border: Border.all(color: border, width: MessageLook.lightBorderWidth),
       ),
-      StratumCalloutAccent.medium => MessageLook(
+      StratumFeedbackAccent.medium => MessageLook(
         background: c.background.defaults.surface,
         icon: softIcon,
         text: softText,
         border: Border.all(color: border, width: MessageLook.thinBorderWidth),
       ),
-      StratumCalloutAccent.strong => MessageLook(
+      StratumFeedbackAccent.strong => MessageLook(
         background: c.background.defaults.normalInverse,
         icon: c.icon.defaults.primaryInverse,
         text: c.text.defaults.primaryInverse,

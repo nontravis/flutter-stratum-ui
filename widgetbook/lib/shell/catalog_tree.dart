@@ -52,6 +52,7 @@ const _folderPageOrder = <String, List<String>>{
     'Toggle group',
     'Tile toggle',
   ],
+  CatalogFolder.toast: ['Toast', 'Inline toast'],
   CatalogFolder.file: ['File', 'File Icon'],
   CatalogFolder.chartAndGraphs: [
     'Line chart',

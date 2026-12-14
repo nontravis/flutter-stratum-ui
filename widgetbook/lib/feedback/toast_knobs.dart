@@ -1,8 +1,12 @@
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/preset.dart';
@@ -19,8 +23,14 @@ class ToastKnobs {
     required this.focusShortcuts,
     required this.focusShortcutHint,
     required this.message,
-    required this.action,
-    required this.kind,
+    required this.title,
+    this.kind,
+    this.accent = StratumFeedbackAccent.light,
+    this.layout = StratumToastLayout.card,
+    this.size,
+    required this.primaryAction,
+    required this.secondaryAction,
+    required this.link,
     required this.placement,
     required this.customStyle,
   });
@@ -32,8 +42,14 @@ class ToastKnobs {
   final Preset<List<SingleActivator>> focusShortcuts;
   final Preset<String> focusShortcutHint;
   final RequiredPreset<String> message;
-  final Preset<StratumToastAction> action;
-  final FeedbackState kind;
+  final Preset<String> title;
+  final FeedbackState? kind;
+  final StratumFeedbackAccent accent;
+  final StratumToastLayout layout;
+  final WidgetSize? size;
+  final Preset<StratumFeedbackAction> primaryAction;
+  final Preset<StratumFeedbackAction> secondaryAction;
+  final Preset<StratumFeedbackLink> link;
   final Preset<StratumToastPlacement> placement;
   final Preset<WidgetStyle> customStyle;
 }

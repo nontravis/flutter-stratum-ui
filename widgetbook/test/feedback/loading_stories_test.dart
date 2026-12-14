@@ -194,17 +194,23 @@ void main() {
     );
   });
 
-  test('the other Feedback pages stay directly under Feedback', () {
+  test('a Feedback page sits directly under Feedback or in a known Feedback '
+      'folder', () {
     final others = feedbackPages.where(
       (component) =>
           component.path.startsWith(CatalogSection.feedback.label) &&
           !_loadingPages.contains(component.name),
     );
+    final folders = {
+      for (final page in others)
+        if (page.path != CatalogSection.feedback.label) page.path,
+    };
 
     expect(others, isNotEmpty);
+    expect(folders, {CatalogFolder.toast});
     expect(
-      {for (final page in others) page.path},
-      {CatalogSection.feedback.label},
+      others.where((page) => page.path == CatalogSection.feedback.label),
+      isNotEmpty,
     );
   });
 

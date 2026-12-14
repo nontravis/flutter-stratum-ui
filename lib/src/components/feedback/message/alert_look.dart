@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -17,12 +17,12 @@ abstract final class AlertLook {
   static MessageLook of(
     StratumTheme theme,
     FeedbackState kind,
-    StratumAlertAccent accent,
+    StratumFeedbackAccent accent,
   ) {
     final c = theme.color;
     final softText = c.text.defaults.primary;
     return switch (accent) {
-      StratumAlertAccent.light => MessageLook(
+      StratumFeedbackAccent.light => MessageLook(
         background: c.background.control.popover,
         icon: _iconColor(c, kind),
         text: softText,
@@ -31,7 +31,7 @@ abstract final class AlertLook {
           width: MessageLook.lightBorderWidth,
         ),
       ),
-      StratumAlertAccent.medium => MessageLook(
+      StratumFeedbackAccent.medium => MessageLook(
         background: _pick(
           kind,
           info: c.background.subtle.blue,
@@ -52,7 +52,7 @@ abstract final class AlertLook {
           width: MessageLook.thinBorderWidth,
         ),
       ),
-      StratumAlertAccent.strong => switch (kind) {
+      StratumFeedbackAccent.strong => switch (kind) {
         FeedbackState.warning => MessageLook(
           background: c.background.color.warning,
           icon: c.icon.defaults.primary,

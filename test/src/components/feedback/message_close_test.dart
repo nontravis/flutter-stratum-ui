@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/services.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
@@ -47,7 +46,9 @@ final Map<String, _Case> _widgets = {
           closeLabel: closeLabel,
           primaryAction: primaryAction,
           themeMode: themeMode,
-          accent: strong ? StratumAlertAccent.strong : StratumAlertAccent.light,
+          accent: strong
+              ? StratumFeedbackAccent.strong
+              : StratumFeedbackAccent.light,
         ),
     strongX: () => fakeTheme.color.icon.defaults.primaryOnColor,
   ),
@@ -59,7 +60,9 @@ final Map<String, _Case> _widgets = {
           closeLabel: closeLabel,
           primaryAction: primaryAction,
           themeMode: themeMode,
-          accent: strong ? StratumAlertAccent.strong : StratumAlertAccent.light,
+          accent: strong
+              ? StratumFeedbackAccent.strong
+              : StratumFeedbackAccent.light,
         ),
     strongX: () => fakeTheme.color.icon.defaults.primaryOnColor,
   ),
@@ -72,8 +75,8 @@ final Map<String, _Case> _widgets = {
           primaryAction: primaryAction,
           themeMode: themeMode,
           accent: strong
-              ? StratumCalloutAccent.strong
-              : StratumCalloutAccent.light,
+              ? StratumFeedbackAccent.strong
+              : StratumFeedbackAccent.light,
         ),
     strongX: () => fakeTheme.color.icon.defaults.primaryInverse,
   ),
@@ -86,8 +89,8 @@ final Map<String, _Case> _widgets = {
           primaryAction: primaryAction,
           themeMode: themeMode,
           accent: strong
-              ? StratumCalloutAccent.strong
-              : StratumCalloutAccent.light,
+              ? StratumFeedbackAccent.strong
+              : StratumFeedbackAccent.light,
         ),
     strongX: () => fakeTheme.color.icon.defaults.primaryInverse,
   ),

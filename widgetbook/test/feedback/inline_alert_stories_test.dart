@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -134,7 +134,7 @@ void main() {
     );
     expect(
       {for (final alert in alerts) alert.accent},
-      {...StratumAlertAccent.values},
+      {...StratumFeedbackAccent.values},
     );
     expect(
       {for (final alert in alerts) alert.size},
@@ -186,7 +186,7 @@ void main() {
           reason: kind.name,
         );
       }
-      for (final accent in StratumAlertAccent.values) {
+      for (final accent in StratumFeedbackAccent.values) {
         expectFigmaCell(
           alerts.where(
             (alert) => alert.accent == accent && alert.feedbackState == null,

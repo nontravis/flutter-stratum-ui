@@ -60,6 +60,10 @@ abstract final class CatalogFolder {
   /// The Feedback folder holding the twelve Loading pages, as the Figma file
   /// groups them on its Loading page.
   static const loading = '$_feedbackLabel/Loading';
+
+  /// The Feedback folder holding the Toast and Inline toast pages, as the
+  /// Figma file groups them on its Toast page.
+  static const toast = '$_feedbackLabel/Toast';
 }
 
 /// One top-level section of the catalog tree, in the fixed display order

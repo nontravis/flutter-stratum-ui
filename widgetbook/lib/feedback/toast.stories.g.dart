@@ -71,8 +71,14 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     required Arg<Preset<List<SingleActivator>>> focusShortcuts,
     required Arg<Preset<String>> focusShortcutHint,
     required Arg<RequiredPreset<String>> message,
-    required Arg<Preset<StratumToastAction>> action,
-    Arg<FeedbackState>? kind,
+    required Arg<Preset<String>> title,
+    Arg<FeedbackState?>? kind,
+    Arg<StratumFeedbackAccent>? accent,
+    Arg<StratumToastLayout>? layout,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<StratumFeedbackAction>> primaryAction,
+    required Arg<Preset<StratumFeedbackAction>> secondaryAction,
+    required Arg<Preset<StratumFeedbackLink>> link,
     required Arg<Preset<StratumToastPlacement>> placement,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.childArg = $initArg(
@@ -98,15 +104,40 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
          null,
        )!,
        this.messageArg = $initArg('message', message, null)!,
-       this.actionArg = $initArg('action', action, null)!,
+       this.titleArg = $initArg('title', title, null)!,
        this.kindArg = $initArg(
          'kind',
          kind,
-         EnumArg<FeedbackState>(
-           FeedbackState.info,
-           values: FeedbackState.values,
+         NullableEnumArg<FeedbackState>(null, values: FeedbackState.values),
+       )!,
+       this.accentArg = $initArg(
+         'accent',
+         accent,
+         EnumArg<StratumFeedbackAccent>(
+           StratumFeedbackAccent.light,
+           values: StratumFeedbackAccent.values,
          ),
        )!,
+       this.layoutArg = $initArg(
+         'layout',
+         layout,
+         EnumArg<StratumToastLayout>(
+           StratumToastLayout.card,
+           values: StratumToastLayout.values,
+         ),
+       )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.primaryActionArg = $initArg('primaryAction', primaryAction, null)!,
+       this.secondaryActionArg = $initArg(
+         'secondaryAction',
+         secondaryAction,
+         null,
+       )!,
+       this.linkArg = $initArg('link', link, null)!,
        this.placementArg = $initArg('placement', placement, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
@@ -118,8 +149,14 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     required Preset<List<SingleActivator>> focusShortcuts,
     required Preset<String> focusShortcutHint,
     required RequiredPreset<String> message,
-    required Preset<StratumToastAction> action,
-    FeedbackState kind = FeedbackState.info,
+    required Preset<String> title,
+    FeedbackState? kind = null,
+    StratumFeedbackAccent accent = StratumFeedbackAccent.light,
+    StratumToastLayout layout = StratumToastLayout.card,
+    WidgetSize? size = null,
+    required Preset<StratumFeedbackAction> primaryAction,
+    required Preset<StratumFeedbackAction> secondaryAction,
+    required Preset<StratumFeedbackLink> link,
     required Preset<StratumToastPlacement> placement,
     required Preset<WidgetStyle> customStyle,
   }) : this.childArg = $initArg('child', Arg.fixed(child), null)!,
@@ -145,8 +182,30 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
          null,
        )!,
        this.messageArg = $initArg('message', Arg.fixed(message), null)!,
-       this.actionArg = $initArg('action', Arg.fixed(action), null)!,
-       this.kindArg = $initArg('kind', Arg.fixed(kind), null)!,
+       this.titleArg = $initArg('title', Arg.fixed(title), null)!,
+       this.kindArg = $initArg(
+         'kind',
+         kind == null ? null : Arg.fixed(kind),
+         null,
+       ),
+       this.accentArg = $initArg('accent', Arg.fixed(accent), null)!,
+       this.layoutArg = $initArg('layout', Arg.fixed(layout), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.primaryActionArg = $initArg(
+         'primaryAction',
+         Arg.fixed(primaryAction),
+         null,
+       )!,
+       this.secondaryActionArg = $initArg(
+         'secondaryAction',
+         Arg.fixed(secondaryAction),
+         null,
+       )!,
+       this.linkArg = $initArg('link', Arg.fixed(link), null)!,
        this.placementArg = $initArg('placement', Arg.fixed(placement), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
@@ -169,9 +228,21 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
 
   final Arg<RequiredPreset<String>> messageArg;
 
-  final Arg<Preset<StratumToastAction>> actionArg;
+  final Arg<Preset<String>> titleArg;
 
-  final Arg<FeedbackState> kindArg;
+  final Arg<FeedbackState?>? kindArg;
+
+  final Arg<StratumFeedbackAccent> accentArg;
+
+  final Arg<StratumToastLayout> layoutArg;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<StratumFeedbackAction>> primaryActionArg;
+
+  final Arg<Preset<StratumFeedbackAction>> secondaryActionArg;
+
+  final Arg<Preset<StratumFeedbackLink>> linkArg;
 
   final Arg<Preset<StratumToastPlacement>> placementArg;
 
@@ -192,9 +263,21 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
 
   RequiredPreset<String> get message => messageArg.value;
 
-  Preset<StratumToastAction> get action => actionArg.value;
+  Preset<String> get title => titleArg.value;
 
-  FeedbackState get kind => kindArg.value;
+  FeedbackState? get kind => kindArg?.value;
+
+  StratumFeedbackAccent get accent => accentArg.value;
+
+  StratumToastLayout get layout => layoutArg.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<StratumFeedbackAction> get primaryAction => primaryActionArg.value;
+
+  Preset<StratumFeedbackAction> get secondaryAction => secondaryActionArg.value;
+
+  Preset<StratumFeedbackLink> get link => linkArg.value;
 
   Preset<StratumToastPlacement> get placement => placementArg.value;
 
@@ -209,8 +292,14 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     focusShortcutsArg,
     focusShortcutHintArg,
     messageArg,
-    actionArg,
+    titleArg,
     kindArg,
+    accentArg,
+    layoutArg,
+    sizeArg,
+    primaryActionArg,
+    secondaryActionArg,
+    linkArg,
     placementArg,
     customStyleArg,
   ];

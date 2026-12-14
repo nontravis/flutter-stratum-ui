@@ -4,12 +4,20 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,18 +43,28 @@ void _view(WidgetTester tester, Size size) {
 
 /// [home] under the theme and the toast host above the app's navigator,
 /// as `MaterialApp.builder` places it, in [direction].
-Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
-    MaterialApp(
-      builder: (context, child) => StratumThemeApplication(
-        themes: StratumThemeSet(light: fakeTheme),
-        themeMode: ThemeMode.light,
-        child: Directionality(
-          textDirection: direction,
-          child: StratumToastHost(child: child!),
-        ),
+///
+/// [media] rewrites the window's media data, and [look] replaces the
+/// notice's look as an app `builder` does.
+Widget _app(
+  Widget home, {
+  TextDirection direction = TextDirection.ltr,
+  MediaQueryData Function(MediaQueryData)? media,
+  StratumToastBuilder? look,
+}) => MaterialApp(
+  builder: (context, child) => MediaQuery(
+    data: media?.call(MediaQuery.of(context)) ?? MediaQuery.of(context),
+    child: StratumThemeApplication(
+      themes: StratumThemeSet(light: fakeTheme),
+      themeMode: ThemeMode.light,
+      child: Directionality(
+        textDirection: direction,
+        child: StratumToastHost(builder: look, child: child!),
       ),
-      home: home,
-    );
+    ),
+  ),
+  home: home,
+);
 
 /// A button labeled [label] whose tap runs [show] with its context.
 Widget _button(String label, void Function(BuildContext) show) => Builder(
@@ -1512,6 +1530,189 @@ void main() {
       closeTo(footerTop - lg, 1),
     );
   });
+
+  // A solid notice in the Figma look: the full edge, one declared fill.
+
+  for (final edge in StratumToastEdge.values) {
+    for (final layout in StratumToastLayout.values) {
+      testWidgets('a solid ${edge.name} ${layout.name} notice spans the edge '
+          'with square corners and no sliver', (tester) async {
+        _view(tester, _phone);
+        await tester.pumpWidget(
+          _app(
+            _button(
+              'go',
+              (c) => c.showToast(
+                message: 'Edge',
+                layout: layout,
+                placement: StratumToastPlacement.solid(edge),
+              ),
+            ),
+            media: (data) => data.copyWith(
+              padding: const EdgeInsets.only(top: 47, bottom: 34),
+              viewPadding: const EdgeInsets.only(top: 47, bottom: 34),
+            ),
+          ),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+
+        final rect = tester.getRect(_fill('Edge'));
+        expect(rect.left, 0);
+        expect(rect.right, _phone.width);
+        expect(
+          tester.widget<ContainerLayout>(_fill('Edge')).style?.borderRadius,
+          BorderRadius.zero,
+        );
+        // Nothing peeks from behind it: a solid notice never stacks.
+        expect(find.byType(ToastStackSlot), findsNothing);
+        // The fill reaches the screen edge; the content clears the inset.
+        final text = tester.getRect(find.text('Edge'));
+        if (edge == StratumToastEdge.top) {
+          expect(rect.top, 0);
+          expect(text.top, greaterThanOrEqualTo(47));
+        } else {
+          expect(rect.bottom, _phone.height);
+          expect(text.bottom, lessThanOrEqualTo(_phone.height - 34));
+        }
+      });
+    }
+  }
+
+  testWidgets('a solid top notice in each kind and accent declares its fill '
+      'under the status bar', (tester) async {
+    _view(tester, _phone);
+    for (final kind in [null, ...FeedbackState.values]) {
+      for (final accent in StratumFeedbackAccent.values) {
+        final message = '${kind?.name} ${accent.name}';
+        await tester.pumpWidget(
+          _app(
+            _button(
+              'go',
+              (c) => c.showToast(
+                message: message,
+                kind: kind,
+                accent: accent,
+                placement: const StratumToastPlacement.solid(
+                  StratumToastEdge.top,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+
+        final fill = tester
+            .widget<ContainerLayout>(_fill(message))
+            .style
+            ?.backgroundColor;
+        final declared = tester
+            .widget<SystemBarFill>(
+              find
+                  .ancestor(
+                    of: find.text(message),
+                    matching: find.byType(SystemBarFill),
+                  )
+                  .first,
+            )
+            .color;
+        expect(fill, isNotNull, reason: message);
+        expect(declared, fill, reason: message);
+        expect(declared.a, 1, reason: message);
+        tester.element(find.text(message)).dismissAllToasts();
+        await tester.pumpAndSettle();
+      }
+    }
+  });
+
+  testWidgets('a solid notice under an app builder declares nothing', (
+    tester,
+  ) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(
+            message: 'Own',
+            placement: const StratumToastPlacement.solid(StratumToastEdge.top),
+          ),
+        ),
+        look: (context, notice) => Text(notice.message),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Own'), findsOneWidget);
+    expect(find.byType(SystemBarFill), findsNothing);
+  });
+
+  for (final (corner, atTop) in const [
+    (StratumToastCorner.bottomStart, false),
+    (StratumToastCorner.topEnd, true),
+  ]) {
+    for (final layout in StratumToastLayout.values) {
+      for (final size in [WidgetSize.medium, WidgetSize.small]) {
+        for (final screen in [55.0, 24.0]) {
+          testWidgets(
+            "a ${corner.name} float ${layout.name} ${size.name} notice's "
+            'corner next to a screen corner of radius $screen follows it, '
+            'floored at its layout and size radius',
+            (tester) async {
+              _view(tester, _phone);
+              await tester.pumpWidget(
+                _app(
+                  _button(
+                    'go',
+                    (c) => c.showToast(
+                      message: 'Curve',
+                      layout: layout,
+                      size: size,
+                      placement: StratumToastPlacement.float(corner),
+                    ),
+                  ),
+                  media: (data) => MediaQueryData(
+                    size: data.size,
+                    devicePixelRatio: data.devicePixelRatio,
+                    textScaler: data.textScaler,
+                    padding: data.padding,
+                    viewPadding: data.viewPadding,
+                    viewInsets: data.viewInsets,
+                    displayCornerRadii: BorderRadius.circular(screen),
+                  ),
+                ),
+              );
+              await tester.tap(find.text('go'));
+              await tester.pumpAndSettle();
+
+              final theme = tester.element(find.text('Curve')).theme;
+              final token = Radius.circular(
+                StratumToastMetrics.radiusOf(theme, layout, size),
+              );
+              final concentric = screen - theme.space.lg;
+              final curved = concentric > token.x
+                  ? Radius.circular(concentric)
+                  : token;
+              expect(
+                tester
+                    .widget<ContainerLayout>(_fill('Curve'))
+                    .style
+                    ?.borderRadius,
+                BorderRadius.only(
+                  topLeft: atTop ? curved : token,
+                  topRight: atTop ? curved : token,
+                  bottomLeft: atTop ? token : curved,
+                  bottomRight: atTop ? token : curved,
+                ),
+              );
+            },
+          );
+        }
+      }
+    }
+  }
 }
 
 /// A page route that runs [transitions] whatever the theme's map says.

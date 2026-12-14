@@ -1,43 +1,139 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../message_look_helpers.dart';
 
-// The plain look drawn alone: the toast symbols come through the public barrel
-// only, so a missing export fails to compile.
+const _message = 'Could not save';
+const _title = 'Upload failed';
+const _primary = 'Retry';
+const _secondary = 'Dismiss';
+const _link = 'Learn more';
+const _closeLabel = 'Close it';
+const _kindLabel = 'Error';
 
+const _float = StratumToastPlacement.float(StratumToastCorner.bottomEnd);
+
+void _noop() {}
+
+/// The kinds whose strong accent Figma draws under the text contrast bar in
+/// each bundled theme, by the theme's name: kept as drawn.
+const Map<String, Set<(FeedbackState?, StratumFeedbackAccent)>>
+_toastFigmaContrastGaps = {
+  'light': {
+    (FeedbackState.info, StratumFeedbackAccent.strong),
+    (FeedbackState.negative, StratumFeedbackAccent.strong),
+    (FeedbackState.positive, StratumFeedbackAccent.strong),
+  },
+  'dark': {
+    (FeedbackState.warning, StratumFeedbackAccent.strong),
+    (FeedbackState.positive, StratumFeedbackAccent.strong),
+  },
+  'highContrastLight': {
+    (FeedbackState.info, StratumFeedbackAccent.strong),
+    (FeedbackState.negative, StratumFeedbackAccent.strong),
+    (FeedbackState.positive, StratumFeedbackAccent.strong),
+  },
+  'highContrastDark': {
+    (FeedbackState.warning, StratumFeedbackAccent.strong),
+    (FeedbackState.positive, StratumFeedbackAccent.strong),
+  },
+};
+
+/// A notice of [layout], [size], [kind], and [accent], with each part the
+/// test passes.
 StratumToastNotice _notice({
-  FeedbackState kind = FeedbackState.negative,
+  FeedbackState? kind = FeedbackState.negative,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
+  StratumToastLayout layout = StratumToastLayout.card,
+  WidgetSize size = WidgetSize.medium,
+  String message = _message,
+  String? title,
+  StratumFeedbackAction? primaryAction,
+  StratumFeedbackAction? secondaryAction,
+  StratumFeedbackLink? link,
+  StratumToastPlacement placement = _float,
+  WidgetStyle? customStyle,
   VoidCallback? close,
-  StratumToastAction? action,
 }) => StratumToastNotice(
-  message: 'Could not save',
+  message: message,
+  title: title,
   kind: kind,
-  placement: const StratumToastPlacement.float(StratumToastCorner.bottomEnd),
+  accent: accent,
+  layout: layout,
+  size: size,
+  placement: placement,
   insets: EdgeInsets.zero,
   pageSnack: null,
-  customStyle: null,
-  close: close ?? () {},
-  closeLabel: 'Close it',
-  kindLabel: 'Error',
-  action: action,
+  customStyle: customStyle,
+  close: close ?? _noop,
+  closeLabel: _closeLabel,
+  kindLabel: kind == null ? null : _kindLabel,
+  primaryAction: primaryAction,
+  secondaryAction: secondaryAction,
+  link: link,
 );
+
+/// A notice with the title, both buttons, and the link.
+StratumToastNotice _fullNotice({
+  StratumToastLayout layout = StratumToastLayout.card,
+  String message = _message,
+  VoidCallback? onPrimary,
+  VoidCallback? onSecondary,
+  VoidCallback? onLink,
+  VoidCallback? close,
+}) => _notice(
+  layout: layout,
+  message: message,
+  title: _title,
+  primaryAction: StratumFeedbackAction(
+    label: _primary,
+    onPressed: onPrimary ?? _noop,
+  ),
+  secondaryAction: StratumFeedbackAction(
+    label: _secondary,
+    onPressed: onSecondary ?? _noop,
+  ),
+  link: StratumFeedbackLink(
+    label: _link,
+    onPressed: onLink ?? _noop,
+    isExternal: false,
+  ),
+  close: close,
+);
+
+/// The drawn order of the buttons and the link in [layout].
+List<String> _drawnActions(StratumToastLayout layout) => switch (layout) {
+  StratumToastLayout.card => [_primary, _secondary, _link],
+  StratumToastLayout.inline => [_link, _secondary, _primary],
+};
 
 /// Records every `announce` message of [SystemChannels.accessibility].
 List<String> _announceRecorder(WidgetTester tester) {
@@ -62,85 +158,107 @@ List<String> _announceRecorder(WidgetTester tester) {
   return announced;
 }
 
-Widget _app(Widget Function(BuildContext context) home) => MaterialApp(
+Widget _app(
+  Widget Function(BuildContext context) home, {
+  StratumThemeSet? themes,
+  ThemeMode themeMode = ThemeMode.light,
+}) => MaterialApp(
   builder: (context, child) => StratumThemeApplication(
-    themes: StratumThemeSet(light: fakeTheme),
-    themeMode: ThemeMode.light,
+    themes: themes ?? StratumThemeSet(light: fakeTheme),
+    themeMode: themeMode,
     child: child!,
   ),
   home: Scaffold(body: Builder(builder: home)),
 );
 
-const _thaiAction = 'โทรหาไรเดอร์';
-
-/// The notice of the layout cases: a long message with an action [label].
-StratumToastNotice _longNotice(String label) => StratumToastNotice(
-  message: 'Could not save ${'more ' * 10}',
-  kind: FeedbackState.negative,
-  placement: const StratumToastPlacement.float(StratumToastCorner.bottomEnd),
-  insets: EdgeInsets.zero,
-  pageSnack: null,
-  customStyle: null,
-  close: () {},
-  closeLabel: 'Close it',
-  kindLabel: 'Error',
-  action: StratumToastAction(label: label, onPressed: () {}),
+/// [look] [width] wide at the top of the page, at [scale]x the text size
+/// and in [direction].
+Widget _framed(
+  Widget look, {
+  double width = 360,
+  double scale = 1,
+  TextDirection direction = TextDirection.ltr,
+  bool disableAnimations = false,
+  StratumThemeSet? themes,
+  ThemeMode themeMode = ThemeMode.light,
+}) => _app(
+  (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(
+      textScaler: TextScaler.linear(scale),
+      disableAnimations: disableAnimations,
+    ),
+    child: Directionality(
+      textDirection: direction,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(width: width, child: look),
+      ),
+    ),
+  ),
+  themes: themes,
+  themeMode: themeMode,
 );
 
-/// Draws [notice] at [scale]x the text size in a 390 px window.
 Future<void> _pumpLook(
   WidgetTester tester,
   StratumToastNotice notice, {
+  double width = 360,
   double scale = 1,
+  TextDirection direction = TextDirection.ltr,
+  BorderRadius? corners,
 }) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = const Size(800, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    _app(
-      (context) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(scale)),
-        child: StratumToastPlainLook(notice: notice),
-      ),
+    _framed(
+      StratumToastPlainLook(notice: notice, corners: corners),
+      width: width,
+      scale: scale,
+      direction: direction,
     ),
   );
   await tester.pump();
 }
 
-/// Draws a notice with a long message and the Thai action at twice the text
-/// size in a 390 px window, where the action stacks under the message.
-Future<void> _pumpStacked(WidgetTester tester) =>
-    _pumpLook(tester, _longNotice(_thaiAction), scale: 2);
+/// The style the look's surface box draws.
+WidgetStyle _surface(WidgetTester tester) => tester
+    .widget<ContainerLayout>(
+      find
+          .descendant(
+            of: find.byType(StratumToastPlainLook),
+            matching: find.byType(ContainerLayout),
+          )
+          .first,
+    )
+    .style!;
 
-/// Draws a notice with a long message and a short action at 1x the text size
-/// in a 390 px window, where the action shares the line of the message.
-Future<void> _pumpInline(WidgetTester tester) =>
-    _pumpLook(tester, _longNotice('Undo'));
+/// The theme the look reads.
+StratumTheme _themeOf(WidgetTester tester) =>
+    tester.element(find.byType(StratumToastPlainLook)).theme;
 
-/// Whether the action [label] sits under the message, not beside it.
-bool _isStacked(WidgetTester tester, String label) {
-  final message = tester.getRect(find.textContaining('Could not save'));
-  final action = tester.getRect(find.text(label));
-  return action.top >= message.bottom;
-}
+Color _textColorOf(WidgetTester tester, String text) =>
+    tester.widget<Text>(find.text(text)).style!.color!;
 
-Finder _inkWellOf(Finder inner) =>
-    find.ancestor(of: inner, matching: find.byType(StratumInkWell));
-
-/// Whether the primary focus sits on [inkWell] or inside it.
-bool _focusIsIn(WidgetTester tester, Finder inkWell) {
-  final target = tester.element(inkWell);
-  final focused = FocusManager.instance.primaryFocus?.context;
-  if (focused == null) return false;
-  if (focused == target) return true;
-  var inside = false;
-  focused.visitAncestorElements((element) {
-    inside = element == target;
-    return !inside;
-  });
-  return inside;
-}
+Icon _kindIcon(WidgetTester tester) => tester.widget<Icon>(
+  find
+      .descendant(
+        of: find.byType(StratumToastPlainLook),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Icon &&
+              widget.icon != PhosphorIconsRegular.x &&
+              find
+                  .ancestor(
+                    of: find.byWidget(widget),
+                    matching: find.byType(StratumModalCloseButton),
+                  )
+                  .evaluate()
+                  .isEmpty,
+        ),
+      )
+      .first,
+);
 
 /// Every semantics label in the order a screen reader walks the tree.
 List<String> _readingOrderLabels(WidgetTester tester) {
@@ -158,67 +276,576 @@ List<String> _readingOrderLabels(WidgetTester tester) {
   return labels;
 }
 
+/// The Figma colors of [kind] on [accent]: fill, text, and icon.
+({Color fill, Color text, Color icon}) _figmaColors(
+  StratumTheme theme,
+  FeedbackState? kind,
+  StratumFeedbackAccent accent,
+) {
+  final c = theme.color;
+  final soft = switch (kind) {
+    null => c.icon.defaults.primary,
+    FeedbackState.info => c.icon.color.brand,
+    FeedbackState.negative => c.icon.color.negative,
+    FeedbackState.warning => c.icon.color.warning,
+    FeedbackState.positive => c.icon.color.positive,
+  };
+  if (accent != StratumFeedbackAccent.strong) {
+    return (
+      fill: c.background.control.popover,
+      text: c.text.defaults.primary,
+      icon: soft,
+    );
+  }
+  return switch (kind) {
+    null => (
+      fill: c.background.defaults.normalInverse,
+      text: c.text.defaults.primaryInverse,
+      icon: c.icon.defaults.primaryInverse,
+    ),
+    FeedbackState.warning => (
+      fill: c.background.color.warning,
+      text: c.text.defaults.primary,
+      icon: c.icon.defaults.primary,
+    ),
+    FeedbackState.info => (
+      fill: c.background.color.blue,
+      text: c.text.defaults.primaryOnColor,
+      icon: c.icon.defaults.primaryOnColor,
+    ),
+    FeedbackState.negative => (
+      fill: c.background.color.negative,
+      text: c.text.defaults.primaryOnColor,
+      icon: c.icon.defaults.primaryOnColor,
+    ),
+    FeedbackState.positive => (
+      fill: c.background.color.positive,
+      text: c.text.defaults.primaryOnColor,
+      icon: c.icon.defaults.primaryOnColor,
+    ),
+  };
+}
+
+/// The Figma border of a medium card of [kind] on [accent]: the light
+/// accent's thin ring, the medium accent's bar on top in the kind's icon
+/// color, and on the strong accent a thin ring on the no-kind notice alone.
+Border? _figmaCardBorder(
+  StratumTheme theme,
+  FeedbackState? kind,
+  StratumFeedbackAccent accent,
+) {
+  final ring = BorderSide(
+    color: theme.color.border.defaults.normal,
+    width: 0.5,
+  );
+  return switch (accent) {
+    StratumFeedbackAccent.light => Border.fromBorderSide(ring),
+    StratumFeedbackAccent.medium => Border(
+      top: BorderSide(color: _figmaColors(theme, kind, accent).icon, width: 4),
+    ),
+    StratumFeedbackAccent.strong =>
+      kind == null ? Border.fromBorderSide(ring) : null,
+  };
+}
+
+/// The color and the bounds of the ring the [control] paints, the last
+/// `drawDRRect` under its focus border.
+Color _ringColor(WidgetTester tester, Finder control) {
+  late Color color;
+  expect(
+    tester.renderObject(
+      find
+          .descendant(of: control, matching: find.byType(StratumFocusBorder))
+          .first,
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        color = arguments.whereType<Paint>().single.color;
+      }
+      return true;
+    }),
+  );
+  return color;
+}
+
+Finder _controlOf(String part) => switch (part) {
+  'close' => find.byType(StratumModalCloseButton),
+  _link => find.byType(StratumLinkText),
+  _ => find.widgetWithText(StratumButton, part),
+};
+
 void main() {
-  testWidgets('contrast and labels: drawn alone, '
-      'outside any host, it keeps the kind name and the close label', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    final announced = _announceRecorder(tester);
-    var closed = 0;
-    await tester.pumpWidget(
-      _app(
-        (_) => Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: 360,
-            child: StratumToastPlainLook(
-              notice: _notice(close: () => closed++),
-            ),
+  for (final layout in StratumToastLayout.values) {
+    testWidgets(
+      'contrast and labels: drawn alone in the ${layout.name} layout, the '
+      'text passes contrast and every tap target has a label',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pumpLook(tester, _fullNotice(layout: layout));
+
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'screen reader: the ${layout.name} layout exposes the kind name and the '
+      'close label',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pumpLook(tester, _fullNotice(layout: layout));
+
+        expect(find.bySemanticsLabel(_kindLabel), findsOneWidget);
+        expect(find.bySemanticsLabel(_closeLabel), findsOneWidget);
+        handle.dispose();
+      },
+    );
+
+    testWidgets('target size: in the ${layout.name} layout each button, the '
+        'link, and the close button meet the platform sizes', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pumpLook(tester, _fullNotice(layout: layout));
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: in the ${layout.name} layout Tab shows '
+        'the focus ring on each button, the link, and the close button', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        keyboardHost(
+          SizedBox(
+            width: 600,
+            child: StratumToastPlainLook(notice: _fullNotice(layout: layout)),
           ),
         ),
+      );
+      for (final part in [..._drawnActions(layout), 'close']) {
+        final idle = _ringColor(tester, _controlOf(part));
+        await tabUntil(tester, part);
+        await tester.pumpAndSettle();
+        expect(
+          _ringColor(tester, _controlOf(part)),
+          isNot(isSameColorAs(idle)),
+          reason: part,
+        );
+      }
+    });
+
+    testWidgets(
+      'screen reader: reading order is icon, title, message, buttons and link, '
+      'then the close button: ${layout.name}',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          keyboardHost(
+            SizedBox(
+              width: 600,
+              child: StratumToastPlainLook(notice: _fullNotice(layout: layout)),
+            ),
+          ),
+        );
+
+        final labels = _readingOrderLabels(tester);
+        final positions = [
+          for (final part in [
+            _kindLabel,
+            _title,
+            _message,
+            ..._drawnActions(layout),
+            _closeLabel,
+          ])
+            labels.indexWhere((label) => label.contains(part)),
+        ];
+        expect(
+          positions,
+          everyElement(greaterThanOrEqualTo(0)),
+          reason: '$labels',
+        );
+        expect(
+          positions,
+          orderedEquals([...positions]..sort()),
+          reason: '$labels',
+        );
+        expect(await tabStops(tester, 4), [..._drawnActions(layout), 'close']);
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'text scale: text at twice its size wraps with nothing cut off: '
+      '${layout.name}',
+      (tester) async {
+        await _pumpLook(
+          tester,
+          _fullNotice(
+            layout: layout,
+            message: 'Could not save ${'more ' * 12}',
+          ),
+          scale: 2,
+        );
+
+        expect(tester.takeException(), isNull);
+        for (final text in [_title, 'Could not save']) {
+          final widget = tester.widget<Text>(find.textContaining(text));
+          expect(widget.maxLines, isNull, reason: text);
+          expect(widget.overflow, isNot(TextOverflow.ellipsis), reason: text);
+        }
+        final message = tester.getRect(find.textContaining('Could not save'));
+        final look = tester.getRect(find.byType(StratumToastPlainLook));
+        expect(look.contains(message.bottomRight - const Offset(1, 1)), isTrue);
+      },
+    );
+
+    testWidgets('icon and close button are always present: a ${layout.name} '
+        'notice with no title, button, or link', (tester) async {
+      await _pumpLook(tester, _notice(layout: layout));
+
+      expect(find.byIcon(PhosphorIconsRegular.warningCircle), findsOneWidget);
+      expect(find.byType(StratumModalCloseButton), findsOneWidget);
+    });
+
+    testWidgets('a notice with no kind draws the info icon in the neutral icon '
+        'color and the neutral border: ${layout.name}', (tester) async {
+      await _pumpLook(tester, _notice(kind: null, layout: layout));
+
+      final theme = _themeOf(tester);
+      final icon = _kindIcon(tester);
+      expect(icon.icon, PhosphorIconsRegular.info);
+      expect(icon.color, isSameColorAs(theme.color.icon.defaults.primary));
+      final border = _surface(tester).border!;
+      expect(
+        border.top.color,
+        isSameColorAs(theme.color.border.defaults.normal),
+      );
+      expect(border.isUniform, isTrue);
+    });
+  }
+
+  testWidgets('contrast in every theme: text contrast passes in every '
+      'bundled theme', (tester) async {
+    await expectContrastInBundledThemes(
+      tester,
+      variants: [
+        for (final kind in [null, ...FeedbackState.values])
+          for (final accent in StratumFeedbackAccent.values) (kind, accent),
+      ],
+      build: (variant) => SizedBox(
+        width: 360,
+        child: StratumToastPlainLook(
+          notice: _notice(kind: variant.$1, accent: variant.$2, title: _title),
+        ),
+      ),
+      figmaGaps: _toastFigmaContrastGaps,
+      texts: find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            (widget.data == _title || widget.data == _message),
       ),
     );
-    await tester.pump();
+  });
 
-    expect(find.text('Could not save'), findsOneWidget);
-    expect(find.bySemanticsLabel('Error'), findsOneWidget);
-    expect(find.bySemanticsLabel('Close it'), findsOneWidget);
-    // No timer runs: the notice stays and no frame is left scheduled.
+  for (final (layout, size, radius) in [
+    (StratumToastLayout.card, WidgetSize.medium, 'radius.card-small'),
+    (StratumToastLayout.card, WidgetSize.small, 'radius.md'),
+    (StratumToastLayout.inline, WidgetSize.medium, 'radius.md'),
+    (StratumToastLayout.inline, WidgetSize.small, 'radius.sm'),
+  ]) {
+    testWidgets('a null corners takes the Figma radius of the ${layout.name} '
+        'layout at the ${size.name} size', (tester) async {
+      await _pumpLook(tester, _notice(layout: layout, size: size));
+
+      final tokens = _themeOf(tester).radius;
+      final expected = switch (radius) {
+        'radius.card-small' => tokens.cardSmall,
+        'radius.md' => tokens.md,
+        _ => tokens.sm,
+      };
+      expect(_surface(tester).borderRadius, BorderRadius.circular(expected));
+    });
+  }
+
+  testWidgets('corners passed in win over the Figma radius', (tester) async {
+    const corners = BorderRadius.only(topLeft: Radius.circular(3));
+    await _pumpLook(tester, _notice(), corners: corners);
+
+    expect(_surface(tester).borderRadius, corners);
+  });
+
+  testWidgets(
+    'corners passed in win over the square corners of a solid notice',
+    (tester) async {
+      const corners = BorderRadius.only(topLeft: Radius.circular(3));
+      await _pumpLook(
+        tester,
+        _notice(
+          placement: const StratumToastPlacement.solid(StratumToastEdge.top),
+        ),
+        corners: corners,
+      );
+
+      expect(_surface(tester).borderRadius, corners);
+    },
+  );
+
+  testWidgets('card layout draws the title above the message', (tester) async {
+    await _pumpLook(tester, _fullNotice());
+
+    final title = tester.getRect(find.text(_title));
+    final message = tester.getRect(find.text(_message));
+    expect(title.bottom, lessThanOrEqualTo(message.top));
+    expect(title.left, message.left);
+    final buttons = tester.getRect(find.text(_primary));
+    expect(buttons.top, greaterThanOrEqualTo(message.bottom));
+  });
+
+  testWidgets('inline layout draws the title before the message on one row', (
+    tester,
+  ) async {
+    await _pumpLook(
+      tester,
+      _notice(layout: StratumToastLayout.inline, title: _title),
+      width: 600,
+    );
+
+    final title = tester.getRect(find.text(_title));
+    final message = tester.getRect(find.text(_message));
+    expect(title.right, lessThanOrEqualTo(message.left));
+    expect(title.top, message.top);
+  });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('inline row that does not fit wraps the message and moves the '
+        'buttons under the text: ${direction.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _fullNotice(
+          layout: StratumToastLayout.inline,
+          message: 'Could not save ${'more ' * 10}',
+        ),
+        width: 320,
+        direction: direction,
+      );
+
+      expect(tester.takeException(), isNull);
+      final message = tester.getRect(find.textContaining('Could not save'));
+      final primary = tester.getRect(find.text(_primary));
+      final close = tester.getRect(find.byType(StratumModalCloseButton));
+      expect(message.height, greaterThan(primary.height));
+      expect(primary.top, greaterThanOrEqualTo(message.bottom));
+      expect(primary.overlaps(close), isFalse);
+      final isLtr = direction == TextDirection.ltr;
+      expect(
+        isLtr ? close.left > message.right : close.right < message.left,
+        isTrue,
+      );
+    });
+  }
+
+  for (final layout in StratumToastLayout.values) {
+    for (final kind in [null, ...FeedbackState.values]) {
+      for (final accent in StratumFeedbackAccent.values) {
+        testWidgets('each kind and accent draws the fill, border, text, and '
+            'icon tokens of Figma: ${layout.name} ${kind?.name ?? 'no kind'} '
+            '${accent.name}', (tester) async {
+          await _pumpLook(
+            tester,
+            _notice(kind: kind, accent: accent, layout: layout, title: _title),
+          );
+
+          final theme = _themeOf(tester);
+          final colors = _figmaColors(theme, kind, accent);
+          final surface = _surface(tester);
+          expect(surface.backgroundColor, isSameColorAs(colors.fill));
+          expect(_textColorOf(tester, _message), isSameColorAs(colors.text));
+          expect(_textColorOf(tester, _title), isSameColorAs(colors.text));
+          expect(_kindIcon(tester).color, isSameColorAs(colors.icon));
+          expect(surface.dropShadow, theme.shadow.level4);
+          final cardBorder = _figmaCardBorder(theme, kind, accent);
+          final border = surface.border;
+          switch ((layout, accent)) {
+            case (StratumToastLayout.card, _):
+              expect(border, cardBorder);
+            case (StratumToastLayout.inline, StratumFeedbackAccent.medium):
+              expect(border, Border(left: cardBorder!.top));
+            case (StratumToastLayout.inline, StratumFeedbackAccent.light):
+              expect(border, cardBorder);
+            case (StratumToastLayout.inline, StratumFeedbackAccent.strong):
+              expect(border, isNull);
+          }
+        });
+      }
+    }
+  }
+
+  for (final kind in [null, ...FeedbackState.values]) {
+    for (final accent in StratumFeedbackAccent.values) {
+      final primary = switch ((accent, kind)) {
+        (StratumFeedbackAccent.strong, null) => StratumButtonStyle.filledBrand,
+        (StratumFeedbackAccent.strong, _) => StratumButtonStyle.filled,
+        _ => StratumButtonStyle.shaded,
+      };
+      testWidgets('the buttons take the Figma style of the kind and accent: '
+          '${kind?.name ?? 'no kind'} ${accent.name} draws a ${primary.name} '
+          'primary and a ghost secondary', (tester) async {
+        await _pumpLook(
+          tester,
+          _notice(
+            kind: kind,
+            accent: accent,
+            primaryAction: const StratumFeedbackAction(
+              label: _primary,
+              onPressed: _noop,
+            ),
+            secondaryAction: const StratumFeedbackAction(
+              label: _secondary,
+              onPressed: _noop,
+            ),
+          ),
+        );
+
+        StratumButtonStyle? styleOf(String label) =>
+            tester.widget<StratumButton>(_controlOf(label)).style;
+        expect(styleOf(_primary), primary);
+        expect(styleOf(_secondary), StratumButtonStyle.ghost);
+      });
+    }
+  }
+
+  for (final (layout, size, button) in [
+    (StratumToastLayout.card, WidgetSize.medium, WidgetSize.medium),
+    (StratumToastLayout.card, WidgetSize.small, WidgetSize.small),
+    (StratumToastLayout.inline, WidgetSize.medium, WidgetSize.small),
+    (StratumToastLayout.inline, WidgetSize.small, WidgetSize.small),
+  ]) {
+    testWidgets('a ${size.name} ${layout.name} notice draws ${button.name} '
+        'buttons', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(
+          layout: layout,
+          size: size,
+          primaryAction: const StratumFeedbackAction(
+            label: _primary,
+            onPressed: _noop,
+          ),
+          secondaryAction: const StratumFeedbackAction(
+            label: _secondary,
+            onPressed: _noop,
+          ),
+        ),
+        width: 600,
+      );
+
+      for (final label in [_primary, _secondary]) {
+        expect(
+          tester.widget<StratumButton>(_controlOf(label)).size,
+          button,
+          reason: label,
+        );
+      }
+    });
+  }
+
+  testWidgets('a strong warning keeps the light content colors in the dark '
+      'theme', (tester) async {
+    await tester.pumpWidget(
+      _framed(
+        StratumToastPlainLook(
+          notice: _notice(
+            kind: FeedbackState.warning,
+            accent: StratumFeedbackAccent.strong,
+          ),
+        ),
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.dark,
+      ),
+    );
+
+    final light = defaultThemeSet.light.color;
+    expect(
+      _textColorOf(tester, _message),
+      isSameColorAs(light.text.defaults.primary),
+    );
+    expect(_kindIcon(tester).color, isSameColorAs(light.icon.defaults.primary));
+    expect(
+      _surface(tester).backgroundColor,
+      isSameColorAs(darkTheme.color.background.color.warning),
+    );
+  });
+
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('a small notice takes the small metrics: ${layout.name}', (
+      tester,
+    ) async {
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, size: WidgetSize.small, title: _title),
+      );
+
+      final theme = _themeOf(tester);
+      final space = theme.space;
+      final (padding, radius) = switch (layout) {
+        StratumToastLayout.card => (
+          EdgeInsets.fromLTRB(space.sm, space.sm, space.sm, space.md),
+          theme.radius.md,
+        ),
+        StratumToastLayout.inline => (
+          EdgeInsets.fromLTRB(space.xs2, space.xs4, space.xs2, space.xs4),
+          theme.radius.sm,
+        ),
+      };
+      final surface = _surface(tester);
+      expect(surface.padding?.resolve(TextDirection.ltr), padding);
+      expect(surface.borderRadius, BorderRadius.circular(radius));
+      expect(surface.minWidth, 220);
+      expect(_kindIcon(tester).size, 16);
+      final small = StratumTextStyle.body.s12.regular
+          .build(tester.element(find.text(_message)))
+          .fontSize;
+      expect(tester.widget<Text>(find.text(_message)).style!.fontSize, small);
+      expect(tester.widget<Text>(find.text(_title)).style!.fontSize, small);
+    });
+  }
+
+  testWidgets('the look drawn alone never closes by itself and is never '
+      'announced', (tester) async {
+    final announced = _announceRecorder(tester);
+    var closed = 0;
+    await _pumpLook(tester, _notice(close: () => closed++));
+
     await tester.pump(const Duration(seconds: 30));
-    expect(find.text('Could not save'), findsOneWidget);
+    expect(find.text(_message), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
     expect(closed, 0);
 
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-    await tester.tap(find.bySemanticsLabel('Close it'));
+    await tester.tap(find.bySemanticsLabel(_closeLabel));
     await tester.pump();
     expect(closed, 1);
-    // Drawn alone, it makes no announcement: the host owns that.
     expect(announced, isEmpty);
-    handle.dispose();
   });
 
-  testWidgets('target size: drawn alone, the close target meets the platform '
-      'sizes', (tester) async {
-    final handle = tester.ensureSemantics();
+  testWidgets('reduced motion: the look adds no animation of its own, so its '
+      'size and place are settled after one frame', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      _app(
-        (_) => Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: 360,
-            child: StratumToastPlainLook(notice: _notice()),
-          ),
-        ),
+      _framed(
+        StratumToastPlainLook(notice: _fullNotice()),
+        disableAnimations: true,
       ),
     );
     await tester.pump();
+    final first = tester.getRect(find.byType(StratumToastPlainLook));
 
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-    handle.dispose();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(StratumToastPlainLook)), first);
   });
 
   for (final (kind, glyph) in const [
@@ -227,74 +854,88 @@ void main() {
     (FeedbackState.warning, PhosphorIconsRegular.warning),
     (FeedbackState.negative, PhosphorIconsRegular.warningCircle),
   ]) {
-    testWidgets(
-      'a ${kind.name} notice draws its Figma kind glyph and the Figma X '
-      'close glyph',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            (_) => Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: 360,
-                child: StratumToastPlainLook(notice: _notice(kind: kind)),
-              ),
-            ),
-          ),
-        );
-
-        expect(find.byIcon(glyph), findsOneWidget);
-        expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
-      },
-    );
-  }
-
-  testWidgets(
-    'a notice an app draws in its own look shows that look glyph and none of '
-    'the package look glyphs',
-    (tester) async {
+    testWidgets('color-only meaning: a ${kind.name} notice draws its own '
+        'glyph under high contrast', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => StratumThemeApplication(
-            themes: StratumThemeSet(light: fakeTheme),
-            themeMode: ThemeMode.light,
-            child: StratumToastHost(
-              builder: (context, notice) =>
-                  const Icon(PhosphorIconsRegular.bell),
-              child: child!,
-            ),
-          ),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => context.showToast(message: 'Own look'),
-                child: const Text('go'),
-              ),
-            ),
+        highContrastHost(
+          SizedBox(
+            width: 360,
+            child: StratumToastPlainLook(notice: _notice(kind: kind)),
           ),
         ),
       );
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
 
-      expect(find.byIcon(PhosphorIconsRegular.bell), findsOneWidget);
-      expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
-      expect(find.byIcon(PhosphorIconsRegular.checkCircle), findsNothing);
-      expect(find.byIcon(PhosphorIconsRegular.info), findsNothing);
-      expect(find.byIcon(PhosphorIconsRegular.warning), findsNothing);
-      expect(find.byIcon(PhosphorIconsRegular.warningCircle), findsNothing);
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pumpAndSettle();
-    },
-  );
+      expect(find.byIcon(glyph), findsOneWidget);
+    });
+  }
+
+  for (final (part, layout) in [
+    (_primary, StratumToastLayout.card),
+    (_secondary, StratumToastLayout.inline),
+    (_link, StratumToastLayout.card),
+  ]) {
+    testWidgets('a tap on $part runs its callback, then closes the notice: '
+        '${layout.name}', (tester) async {
+      final pressed = <String>[];
+      await _pumpLook(
+        tester,
+        _fullNotice(
+          layout: layout,
+          onPrimary: () => pressed.add(_primary),
+          onSecondary: () => pressed.add(_secondary),
+          onLink: () => pressed.add(_link),
+          close: () => pressed.add('close'),
+        ),
+        width: 600,
+      );
+
+      await tester.tap(find.text(part));
+      await tester.pump();
+
+      expect(pressed, [part, 'close']);
+    });
+  }
+
+  testWidgets('a notice an app draws in its own look shows that look glyph and '
+      'none of the package look glyphs', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(
+            builder: (context, notice) => const Icon(PhosphorIconsRegular.bell),
+            child: child!,
+          ),
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => context.showToast(message: 'Own look'),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(PhosphorIconsRegular.bell), findsOneWidget);
+    expect(find.byType(StratumModalCloseButton), findsNothing);
+    expect(find.byIcon(PhosphorIconsRegular.info), findsNothing);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+  });
 
   for (final (size, windowSize, fill) in const [
     (Size(1300, 800), 'desktop', Color(0xFF000000)),
     (Size(400, 800), 'mobile', Color(0xFFFFFFFF)),
   ]) {
-    testWidgets('a solid notice whose '
-        'customStyle sets a fill in an .at(desktop:) override paints and '
-        'declares the $windowSize fill', (tester) async {
+    testWidgets('a solid notice whose customStyle sets a fill in an '
+        '.at(desktop:) override paints and declares the $windowSize fill', (
+      tester,
+    ) async {
       tester.view
         ..physicalSize = size
         ..devicePixelRatio = 1;
@@ -302,39 +943,31 @@ void main() {
       await tester.pumpWidget(
         _app(
           (_) => StratumToastPlainLook(
-            notice: StratumToastNotice(
-              message: 'Could not save',
-              kind: FeedbackState.negative,
+            notice: _notice(
               placement: const StratumToastPlacement.solid(
                 StratumToastEdge.bottom,
               ),
-              insets: EdgeInsets.zero,
-              pageSnack: null,
               customStyle: const WidgetStyle(backgroundColor: Color(0xFFFFFFFF))
                   .at(
                     desktop: const WidgetStyle(
                       backgroundColor: Color(0xFF000000),
                     ),
                   ),
-              close: () {},
-              closeLabel: 'Close it',
-              kindLabel: 'Error',
-              action: null,
             ),
           ),
         ),
       );
 
-      final look = find.byType(StratumToastPlainLook);
-      final surface = tester.widget<ContainerLayout>(
-        find.descendant(of: look, matching: find.byType(ContainerLayout)).first,
-      );
-      expect(surface.style?.backgroundColor, fill);
-      expect(surface.style?.hasWindowOverrides, isFalse);
+      final surface = _surface(tester);
+      expect(surface.backgroundColor, fill);
+      expect(surface.hasWindowOverrides, isFalse);
       expect(
         tester
             .widget<SystemBarFill>(
-              find.descendant(of: look, matching: find.byType(SystemBarFill)),
+              find.descendant(
+                of: find.byType(StratumToastPlainLook),
+                matching: find.byType(SystemBarFill),
+              ),
             )
             .color,
         fill,
@@ -342,184 +975,33 @@ void main() {
     });
   }
 
-  testWidgets('drawn alone in a bounded width, a long message '
-      'wraps and the close button keeps its label and tap target', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      _app(
-        (_) => Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: 320,
-            child: StratumToastPlainLook(
-              notice: StratumToastNotice(
-                message: 'long ' * 100,
-                kind: FeedbackState.negative,
-                placement: const StratumToastPlacement.float(
-                  StratumToastCorner.bottomEnd,
-                ),
-                insets: EdgeInsets.zero,
-                pageSnack: null,
-                customStyle: null,
-                close: () {},
-                closeLabel: 'Close it',
-                kindLabel: 'Error',
-                action: null,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    expect(tester.takeException(), isNull);
-    expect(tester.getSize(find.byType(StratumToastPlainLook)).width, 320);
-    expect(find.bySemanticsLabel('Close it'), findsOneWidget);
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    handle.dispose();
-  });
-
-  for (final (scale, label, stacked) in const [
-    (1.0, 'Undo', false),
-    (2.0, 'โทรหาไรเดอร์', true),
-  ]) {
-    testWidgets('text scale: drawn alone at ${scale}x the text size in a '
-        'mobile window, a notice with an action renders with no overflow and '
-        'the action ${stacked ? 'sits under' : 'shares the line of'} the '
-        'message', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        _app(
-          (context) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(scale)),
-            child: StratumToastPlainLook(
-              notice: _notice(
-                action: StratumToastAction(label: label, onPressed: () {}),
-              ),
-            ),
-          ),
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('intrinsic height: the ${layout.name} look inside an '
+        'IntrinsicHeight row lays out at its own height', (tester) async {
+      const barWidth = 8.0;
+      final look = StratumToastPlainLook(
+        notice: _fullNotice(
+          layout: layout,
+          message: 'Could not save ${'more ' * 10}',
         ),
       );
-      await tester.pump();
+      await _pumpLook(tester, look.notice, width: 382);
+      final alone = tester.getSize(find.byType(StratumToastPlainLook)).height;
 
-      expect(tester.takeException(), isNull);
-      final message = tester.getRect(find.text('Could not save'));
-      final action = tester.getRect(find.text(label));
-      if (stacked) {
-        expect(action.top, greaterThanOrEqualTo(message.bottom));
-      } else {
-        expect(action.top, lessThan(message.bottom));
-      }
-    });
-  }
-
-  for (final (layout, pump, label, stacked) in [
-    ('stacked at twice the text size', _pumpStacked, _thaiAction, true),
-    ('inline at the normal text size', _pumpInline, 'Undo', false),
-  ]) {
-    testWidgets('focus order: $layout, Tab moves to the action, then the '
-        'close button, and a reader reaches the kind, message, action, '
-        'close in that order', (tester) async {
-      final handle = tester.ensureSemantics();
-      await pump(tester);
-
-      expect(_isStacked(tester, label), stacked);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      expect(_focusIsIn(tester, _inkWellOf(find.text(label))), isTrue);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      expect(
-        _focusIsIn(tester, _inkWellOf(find.byIcon(PhosphorIconsRegular.x))),
-        isTrue,
-      );
-
-      final labels = _readingOrderLabels(tester);
-      final positions = [
-        for (final part in ['Error', 'Could not save', label, 'Close it'])
-          labels.indexWhere((text) => text.contains(part)),
-      ];
-      expect(positions, everyElement(greaterThanOrEqualTo(0)));
-      expect(positions, orderedEquals([...positions]..sort()));
-      handle.dispose();
-    });
-  }
-
-  for (final width in [40.0, 128.0, 136.0, 144.0]) {
-    testWidgets('a look ${width}dp wide with a short action stacks it under '
-        'the message and renders with no overflow', (tester) async {
       await tester.pumpWidget(
         _app(
           (_) => Align(
             alignment: Alignment.topLeft,
             child: SizedBox(
-              width: width,
-              child: StratumToastPlainLook(
-                notice: _notice(
-                  action: StratumToastAction(label: 'Ok', onPressed: () {}),
+              width: 390,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(width: barWidth),
+                    Expanded(child: look),
+                  ],
                 ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      expect(_isStacked(tester, 'Ok'), isTrue);
-    });
-  }
-
-  for (final (name, notice, scale) in [
-    ('an inline action', _longNotice('Undo'), 1.0),
-    ('a stacked action', _longNotice(_thaiAction), 2.0),
-  ]) {
-    testWidgets('intrinsic height: inside an IntrinsicHeight row, $name '
-        'renders with no exception at the height it has laid out alone', (
-      tester,
-    ) async {
-      const barWidth = 8.0;
-      Widget framed(BuildContext context, Widget child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(scale)),
-        child: child,
-      );
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final look = StratumToastPlainLook(notice: notice);
-
-      await tester.pumpWidget(
-        _app(
-          (context) => framed(
-            context,
-            Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(width: 390 - barWidth, child: look),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      final alone = tester.getSize(find.byType(StratumToastPlainLook)).height;
-
-      await tester.pumpWidget(
-        _app(
-          (context) => framed(
-            context,
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(width: barWidth),
-                  Expanded(child: look),
-                ],
               ),
             ),
           ),
@@ -530,139 +1012,32 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(StratumToastPlainLook)).height, alone);
     });
+
+    for (final width in [40.0, 200.0, 390.0]) {
+      testWidgets('dry layout: the ${layout.name} look at ${width}dp sizes the '
+          'same in dry and real layout', (tester) async {
+        await _pumpLook(
+          tester,
+          _fullNotice(
+            layout: layout,
+            message: 'Could not save ${'more ' * 10}',
+          ),
+          width: width,
+        );
+
+        expect(tester.takeException(), isNull);
+        final look = tester.renderObject<RenderBox>(
+          find.byType(StratumToastPlainLook),
+        );
+        expect(look.getDryLayout(look.constraints), look.size);
+      });
+    }
   }
 
-  for (final direction in TextDirection.values) {
-    testWidgets('target size: in ${direction.name} text, an action label wider '
-        'than the message slot wraps inside the look and clears the icon and '
-        'close button', (tester) async {
-      final label = 'Retry the whole upload ${'again ' * 20}';
-      await tester.pumpWidget(
-        _app(
-          (_) => Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 390,
-              child: Directionality(
-                textDirection: direction,
-                child: StratumToastPlainLook(
-                  notice: _notice(
-                    action: StratumToastAction(label: label, onPressed: () {}),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      final look = tester.getRect(find.byType(StratumToastPlainLook));
-      final action = tester.getRect(find.text(label));
-      final close = tester.getRect(
-        _inkWellOf(find.byIcon(PhosphorIconsRegular.x)),
-      );
-      final icon = tester.getRect(
-        find.byIcon(PhosphorIconsRegular.warningCircle),
-      );
-      expect(look.contains(action.topLeft), isTrue);
-      expect(look.contains(action.bottomRight), isTrue);
-      expect(action.overlaps(close), isFalse);
-      expect(action.overlaps(icon), isFalse);
-    });
-  }
-
-  for (final width in [40.0, 130.0, 200.0, 390.0]) {
-    testWidgets('dry layout: at ${width}dp wide with a label wider than the '
-        'row, the look sizes the same in dry and real layout', (tester) async {
-      await tester.pumpWidget(
-        _app(
-          (_) => Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: width,
-              child: StratumToastPlainLook(
-                notice: _longNotice('Retry ${'again ' * 20}'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      final look = tester.renderObject<RenderBox>(
-        find.byType(StratumToastPlainLook),
-      );
-      expect(look.getDryLayout(look.constraints), look.size);
-    });
-  }
-
-  testWidgets('baseline: a baseline-aligned parent sizes the same in dry and '
-      'real layout', (tester) async {
-    await tester.pumpWidget(
-      _app(
-        (_) => Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 390,
-            child: Row(
-              key: const Key('baseline row'),
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                const Text('Sibling', style: TextStyle(fontSize: 40)),
-                Expanded(
-                  child: StratumToastPlainLook(
-                    notice: _notice(
-                      action: StratumToastAction(
-                        label: 'Undo',
-                        onPressed: () {},
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    expect(tester.takeException(), isNull);
-    final row = tester.renderObject<RenderBox>(
-      find.byKey(const Key('baseline row')),
-    );
-    expect(row.getDryLayout(row.constraints), row.size);
-  });
-
-  testWidgets('target size: stacked at twice the text size, the action and '
-      'close button keep their labels and meet the platform sizes', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await _pumpStacked(tester);
-
-    expect(_isStacked(tester, _thaiAction), isTrue);
-    expect(tester.takeException(), isNull);
-    // The stacked column wraps its content, never filling the window height.
-    expect(
-      tester.getSize(find.byType(StratumToastPlainLook)).height,
-      lessThan(500),
-    );
-    expect(find.bySemanticsLabel(_thaiAction), findsOneWidget);
-    expect(find.bySemanticsLabel('Close it'), findsOneWidget);
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    handle.dispose();
-  });
-
-  testWidgets('drawn alone in an unbounded width, it reports a '
-      'layout error, as its doc says', (tester) async {
-    // One bad constraint cascades into later layout errors; the first
-    // one names the cause.
+  testWidgets('drawn alone in an unbounded width, it reports a layout error, '
+      'as its doc says', (tester) async {
+    // One bad constraint cascades into later layout errors; the first one
+    // names the cause.
     final reported = <String>[];
     final previous = FlutterError.onError;
     FlutterError.onError = (details) =>
@@ -675,78 +1050,5 @@ void main() {
 
     expect(reported, isNotEmpty);
     expect(reported.first, contains('BoxConstraints forces an infinite'));
-  });
-
-  testWidgets('the action runs its callback, then closes the '
-      'notice, as the close button does', (tester) async {
-    var closed = 0;
-    var pressed = 0;
-    await tester.pumpWidget(
-      _app(
-        (_) => Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: 360,
-            child: StratumToastPlainLook(
-              notice: _notice(
-                close: () => closed++,
-                action: StratumToastAction(
-                  label: 'Undo',
-                  onPressed: () => pressed++,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    await tester.tap(find.text('Undo'));
-    await tester.pump();
-
-    expect(pressed, 1);
-    expect(closed, 1);
-  });
-
-  testWidgets('an app builder that wraps the plain look renders '
-      'it inside the host', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => StratumThemeApplication(
-          themes: StratumThemeSet(light: fakeTheme),
-          themeMode: ThemeMode.light,
-          child: StratumToastHost(
-            builder: (context, notice) => Padding(
-              padding: const EdgeInsets.all(3),
-              child: StratumToastPlainLook(notice: notice),
-            ),
-            child: child!,
-          ),
-        ),
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => context.showToast(message: 'Wrapped'),
-              child: const Text('go'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Wrapped'), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.text('Wrapped'),
-        matching: find.byType(StratumToastPlainLook),
-      ),
-      findsOneWidget,
-    );
-    await tester.pump(const Duration(seconds: 10));
-    await tester.pumpAndSettle();
-    expect(find.text('Wrapped'), findsNothing);
   });
 }

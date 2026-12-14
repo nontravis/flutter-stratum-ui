@@ -4,9 +4,9 @@ library;
 
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -45,7 +45,7 @@ class StratumInlineCallout extends StratumStatelessWidget {
     this.primaryAction,
     this.secondaryAction,
     this.link,
-    this.accent = StratumCalloutAccent.light,
+    this.accent = StratumFeedbackAccent.light,
     super.size,
     super.customWidth,
     super.customHeight,
@@ -83,7 +83,7 @@ class StratumInlineCallout extends StratumStatelessWidget {
   final StratumFeedbackLink? link;
 
   /// How strongly the callout stands out.
-  final StratumCalloutAccent accent;
+  final StratumFeedbackAccent accent;
 
   /// Runs when the close button is pressed, after focus has moved to the
   /// next control outside the widget, else the previous one; null draws no
@@ -137,17 +137,17 @@ class StratumInlineCallout extends StratumStatelessWidget {
     secondary: secondaryAction,
     link: link,
     primaryStyle: StratumButtonStyle.filledBrand,
-    secondaryStyle: accent == StratumCalloutAccent.strong
+    secondaryStyle: accent == StratumFeedbackAccent.strong
         ? StratumButtonStyle.filled
         : StratumButtonStyle.outline,
     order: MessageRowOrder.inline,
     size: size,
     theme: theme,
     themeMode: themeMode,
-    secondaryThemeMode: accent == StratumCalloutAccent.strong
+    secondaryThemeMode: accent == StratumFeedbackAccent.strong
         ? ThemeMode.dark
         : themeMode,
-    linkColor: accent == StratumCalloutAccent.strong ? look.text : null,
+    linkColor: accent == StratumFeedbackAccent.strong ? look.text : null,
   );
 
   /// The least width the text keeps beside the actions before they move under

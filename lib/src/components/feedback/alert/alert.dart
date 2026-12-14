@@ -3,10 +3,10 @@
 library;
 
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -53,7 +53,7 @@ class StratumAlert extends StratumStatelessWidget {
     this.primaryAction,
     this.secondaryAction,
     this.link,
-    this.accent = StratumAlertAccent.light,
+    this.accent = StratumFeedbackAccent.light,
     super.feedbackState,
     super.size,
     super.customWidth,
@@ -110,7 +110,7 @@ class StratumAlert extends StratumStatelessWidget {
   final StratumFeedbackLink? link;
 
   /// How strongly the alert stands out.
-  final StratumAlertAccent accent;
+  final StratumFeedbackAccent accent;
 
   /// Runs when the close button is pressed, after focus has moved to the
   /// next control outside the widget, else the previous one; null draws no
@@ -190,14 +190,14 @@ class StratumAlert extends StratumStatelessWidget {
       themeMode: themeMode,
       primaryThemeMode: buttonMode,
       secondaryThemeMode: buttonMode,
-      linkColor: accent == StratumAlertAccent.strong ? look.text : null,
+      linkColor: accent == StratumFeedbackAccent.strong ? look.text : null,
     );
   }
 
   /// A strong alert draws its buttons in the dark mode, except on the warning
   /// kind, whose yellow fill keeps the light one.
   ThemeMode? _buttonModeOf(FeedbackState kind) {
-    if (accent != StratumAlertAccent.strong) return themeMode;
+    if (accent != StratumFeedbackAccent.strong) return themeMode;
     return kind == FeedbackState.warning ? ThemeMode.light : ThemeMode.dark;
   }
 

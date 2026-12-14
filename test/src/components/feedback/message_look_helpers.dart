@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -162,14 +162,14 @@ T byKind<T>(FeedbackState kind, T info, T negative, T warning, T positive) =>
 /// What an alert draws for [kind] and [accent], read from [fakeTheme].
 MessageColors expectedAlertColors(
   FeedbackState kind,
-  StratumAlertAccent accent,
+  StratumFeedbackAccent accent,
 ) {
   final c = fakeTheme.color;
   final onWarning =
-      kind == FeedbackState.warning && accent == StratumAlertAccent.strong;
+      kind == FeedbackState.warning && accent == StratumFeedbackAccent.strong;
   final softText = c.text.defaults.primary;
   return switch (accent) {
-    StratumAlertAccent.light => (
+    StratumFeedbackAccent.light => (
       fill: c.background.control.popover,
       border: c.border.defaults.normal,
       borderWidth: MessageLook.lightBorderWidth,
@@ -182,7 +182,7 @@ MessageColors expectedAlertColors(
       ),
       text: softText,
     ),
-    StratumAlertAccent.medium => (
+    StratumFeedbackAccent.medium => (
       fill: byKind(
         kind,
         c.background.subtle.blue,
@@ -207,7 +207,7 @@ MessageColors expectedAlertColors(
       ),
       text: softText,
     ),
-    StratumAlertAccent.strong => (
+    StratumFeedbackAccent.strong => (
       fill: byKind(
         kind,
         c.background.color.blue,
@@ -312,33 +312,33 @@ class _TextWidgetsContrast extends AccessibilityGuideline {
 }
 
 /// Every kind on each accent.
-final List<(FeedbackState, StratumAlertAccent)> alertKindsAndAccents = [
+final List<(FeedbackState, StratumFeedbackAccent)> alertKindsAndAccents = [
   for (final kind in FeedbackState.values)
-    for (final accent in StratumAlertAccent.values) (kind, accent),
+    for (final accent in StratumFeedbackAccent.values) (kind, accent),
 ];
 
 /// The kinds whose strong accent draws white or dark text under the 4.5:1
 /// bar in each bundled theme, by the theme's name: the Figma colors, kept as
 /// drawn.
-const Map<String, Set<(FeedbackState, StratumAlertAccent)>>
+const Map<String, Set<(FeedbackState, StratumFeedbackAccent)>>
 alertFigmaContrastGaps = {
   'light': {
-    (FeedbackState.info, StratumAlertAccent.strong),
-    (FeedbackState.negative, StratumAlertAccent.strong),
-    (FeedbackState.positive, StratumAlertAccent.strong),
+    (FeedbackState.info, StratumFeedbackAccent.strong),
+    (FeedbackState.negative, StratumFeedbackAccent.strong),
+    (FeedbackState.positive, StratumFeedbackAccent.strong),
   },
   'dark': {
-    (FeedbackState.warning, StratumAlertAccent.strong),
-    (FeedbackState.positive, StratumAlertAccent.strong),
+    (FeedbackState.warning, StratumFeedbackAccent.strong),
+    (FeedbackState.positive, StratumFeedbackAccent.strong),
   },
   'highContrastLight': {
-    (FeedbackState.info, StratumAlertAccent.strong),
-    (FeedbackState.negative, StratumAlertAccent.strong),
-    (FeedbackState.positive, StratumAlertAccent.strong),
+    (FeedbackState.info, StratumFeedbackAccent.strong),
+    (FeedbackState.negative, StratumFeedbackAccent.strong),
+    (FeedbackState.positive, StratumFeedbackAccent.strong),
   },
   'highContrastDark': {
-    (FeedbackState.warning, StratumAlertAccent.strong),
-    (FeedbackState.positive, StratumAlertAccent.strong),
+    (FeedbackState.warning, StratumFeedbackAccent.strong),
+    (FeedbackState.positive, StratumFeedbackAccent.strong),
   },
 };
 

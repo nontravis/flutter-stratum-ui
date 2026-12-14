@@ -5,7 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
@@ -14,7 +14,9 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.da
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -229,6 +231,48 @@ void main() {
     );
   });
 
+  testWidgets("a call with no size takes the theme's default size for the "
+      'window, a call with a size wins', (tester) async {
+    _view(tester, _phone);
+    final sizes = <String, WidgetSize>{};
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: StratumThemeSet(
+            light: fakeTheme.copyWith(
+              defaultWidgetSize: const StratumByWindowSize.all(
+                WidgetSize.small,
+              ),
+            ),
+          ),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(
+            builder: (context, notice) {
+              sizes[notice.message] = notice.size;
+              return Text(notice.message);
+            },
+            child: child!,
+          ),
+        ),
+        home: Scaffold(
+          body: Column(
+            children: [
+              _button('plain', (c) => c.showToast(message: 'plain')),
+              _button(
+                'sized',
+                (c) => c.showToast(message: 'sized', size: WidgetSize.medium),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('plain'));
+    await tester.tap(find.text('sized'));
+    await tester.pumpAndSettle();
+    expect(sizes, {'plain': WidgetSize.small, 'sized': WidgetSize.medium});
+  });
+
   testWidgets('a notice shown over a modal route draws above it when an '
       'earlier notice still shows', (tester) async {
     _view(tester, _phone);
@@ -248,7 +292,7 @@ void main() {
                     'notify',
                     (b) => b.showToast(
                       message: 'Later',
-                      action: StratumToastAction(
+                      primaryAction: StratumFeedbackAction(
                         label: 'Undo',
                         onPressed: () => acted++,
                       ),
@@ -981,6 +1025,26 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(find.text('Outer'), findsNothing);
+  });
+
+  testWidgets('a nested host disposed with a float notice open leaves no '
+      'error when the notice timer fires', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        StratumToastHost(
+          child: _button('inner', (c) => c.showToast(message: 'Inner')),
+        ),
+      ),
+    );
+    await tester.tap(find.text('inner'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('Inner'), findsOneWidget);
+    await tester.pumpWidget(_app(const SizedBox()));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a showToast call from initState defers past the build phase', (

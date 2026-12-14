@@ -1,33 +1,36 @@
-import 'dart:math' as math;
-
-import 'package:flutter/rendering.dart'
-    show
-        BoxHitTestResult,
-        BoxParentData,
-        ContainerBoxParentData,
-        ContainerRenderObjectMixin,
-        PaintingContext,
-        RenderBoxContainerDefaultsMixin;
 import 'package:flutter/semantics.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_card_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_inline_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_surface_colors.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The close time of a notice: 4 s with no action, 8 s with one, and none
-/// while a screen reader runs for a notice with an action.
+/// The close time of a notice: 4 s with no button or link, 8 s with any, and
+/// none while a screen reader runs for a notice with one.
 Duration? toastCloseTime({
   required bool hasAction,
   required bool screenReader,
@@ -36,24 +39,36 @@ Duration? toastCloseTime({
   return Duration(seconds: hasAction ? 8 : 4);
 }
 
-/// The share of the row's width the action may take beside the message; a
-/// wider action, or one that leaves the message less than its longest word,
-/// moves under the message.
-const double _kInlineActionShare = 1 / 3;
+/// The card's gap between the icon and the text, which Figma leaves unbound
+/// to a token.
+const double _mediumCardIconGap = 16;
+const double _smallCardIconGap = 8;
 
-// The reading order of the row's parts, each a semantics sort key.
+/// The least width the text of an inline row keeps beside its buttons before
+/// they move under it, which Figma binds to no token.
+const double _inlineTextLeastWidth = 120;
+
+// The reading order of the notice's parts, each a semantics sort key.
 const double _kIconOrder = 0;
-const double _kMessageOrder = 1;
-const double _kActionOrder = 2;
-const double _kCloseOrder = 3;
+const double _kTitleOrder = 1;
+const double _kMessageOrder = 2;
+const double _kActionsOrder = 3;
+const double _kCloseOrder = 4;
 
-/// The plain look of one notice: the kind's icon, the wrapping message, the
-/// action, and the close button, every visual value from theme tokens.
+// The tab order of the buttons and the link, which come before the close
+// button whatever the geometry.
+const double _kActionsFocusOrder = 0;
+const double _kCloseFocusOrder = 1;
+
+/// The Figma look of one notice in its layout, size, and accent: the kind's
+/// icon, the title and the message, the buttons and the link, and the close
+/// button, every visual value from theme tokens.
 ///
 /// The host builds it unless an app `builder` replaces it; an app also draws
 /// it on its own, outside any host, or inside its own look. Drawn alone it
-/// starts no timer and makes no announcement: the close button and the
-/// action both run the notice's `close`, which is the one way it leaves.
+/// starts no timer, makes no announcement, and adds no motion: a tap on a
+/// button or the link runs its callback, then the notice's `close`, which
+/// the close button runs too and which is the one way it leaves.
 /// Give it a bounded width, as a child of a `Column` or a box with a
 /// width: it fills the width it gets, so an unbounded width, as in a `Row`
 /// or a horizontal list, throws a layout error.
@@ -62,15 +77,24 @@ class StratumToastPlainLook extends StatelessWidget {
 
   final StratumToastNotice notice;
 
-  /// The surface's corners at the theme-token layer, null keeping
-  /// `radius.lg` on all four; the host passes a float notice's, curved
-  /// next to a screen corner.
+  /// The surface's corners at the theme-token layer, null keeping the Figma
+  /// radius of the notice's layout and size, and square for a solid notice;
+  /// the host passes a float notice's, curved next to a screen corner.
   final BorderRadius? corners;
 
   @override
   Widget build(BuildContext context) {
-    final style = _style(context);
-    final surface = _surface(context, style);
+    final theme = context.theme;
+    final colors = _ToastColors.of(context, theme, notice.kind, notice.accent);
+    final metrics = StratumToastMetrics.of(notice.layout, notice.size);
+    final style = _style(context, theme, colors, metrics);
+    final surface = ContainerLayout(
+      style: style.copyWith(width: double.infinity),
+      child: Padding(
+        padding: notice.insets,
+        child: _content(context, colors, metrics),
+      ),
+    );
     // A solid notice's surface declares the one solid color it paints,
     // opacity folded, on both edges.
     // The host sizes and places every look, so a float one is the surface
@@ -80,445 +104,435 @@ class StratumToastPlainLook extends StatelessWidget {
         : surface;
   }
 
-  /// The notice's surface style, each later source winning: theme tokens,
-  /// the app-wide notice defaults, the page's `snack` layer, then the
-  /// call's `customStyle`, resolved for the window size.
+  /// The notice's surface style, each later source winning: the Figma
+  /// tokens of its layout, size, kind, and accent, the app-wide notice
+  /// defaults, the page's `snack` layer, then the call's `customStyle`,
+  /// resolved for the window size.
   ///
   /// Resolved before the surface declares its fill to the system bars and
   /// sets its width: an `.at()` override replaces the whole field.
-  WidgetStyle _style(BuildContext context) {
-    final theme = context.theme;
-    return WidgetStyle(
-          backgroundColor: theme.color.background.defaults.normal,
-          border: Border.all(color: _kindBorder(theme, notice.kind)),
-          borderRadius: corners ?? BorderRadius.circular(theme.radius.lg),
-          dropShadow: theme.shadow.level4,
-          padding: EdgeInsets.all(theme.space.md),
-        )
-        .merge(
-          StratumComponentDefaults.partsOf<WidgetStyle>(
-            context,
-            StratumToastHost,
-          ),
-        )
-        .merge(notice.pageSnack)
-        .merge(notice.customStyle)
-        .resolvedIn(context);
+  WidgetStyle _style(
+    BuildContext context,
+    StratumTheme theme,
+    _ToastColors colors,
+    StratumToastMetrics metrics,
+  ) =>
+      WidgetStyle(
+            backgroundColor: colors.fill,
+            border: _border(context, colors, metrics),
+            borderRadius:
+                corners ??
+                (notice.placement is StratumToastSolid
+                    ? BorderRadius.zero
+                    : BorderRadius.circular(
+                        StratumToastMetrics.radiusOf(
+                          theme,
+                          notice.layout,
+                          notice.size,
+                        ),
+                      )),
+            dropShadow: theme.shadow.level4,
+            padding: _padding(theme),
+            minWidth: metrics.minWidth,
+            minHeight: metrics.minHeight,
+          )
+          .merge(
+            StratumComponentDefaults.partsOf<WidgetStyle>(
+              context,
+              StratumToastHost,
+            ),
+          )
+          .merge(notice.pageSnack)
+          .merge(notice.customStyle)
+          .resolvedIn(context);
+
+  /// The light accent's thin ring, the medium accent's bar in the kind's
+  /// icon color, on top of a card and at the start of an inline row, and on
+  /// the strong accent the ring of a medium card with no kind alone.
+  Border? _border(
+    BuildContext context,
+    _ToastColors colors,
+    StratumToastMetrics metrics,
+  ) {
+    final ring = Border.all(color: colors.ring, width: metrics.ringWidth);
+    final bar = BorderSide(color: colors.icon, width: metrics.barWidth);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return switch ((notice.accent, notice.layout)) {
+      (StratumFeedbackAccent.light, _) => ring,
+      (StratumFeedbackAccent.medium, StratumToastLayout.card) => Border(
+        top: bar,
+      ),
+      (StratumFeedbackAccent.medium, StratumToastLayout.inline) =>
+        isRtl ? Border(right: bar) : Border(left: bar),
+      (StratumFeedbackAccent.strong, StratumToastLayout.card) =>
+        notice.kind == null && !_isSmall ? ring : null,
+      (StratumFeedbackAccent.strong, StratumToastLayout.inline) => null,
+    };
   }
 
-  /// The kind's border color, `info` reading brand.
-  static Color _kindBorder(StratumTheme theme, FeedbackState kind) =>
-      switch (kind) {
-        FeedbackState.positive => theme.color.border.color.positive,
-        FeedbackState.negative => theme.color.border.color.negative,
-        FeedbackState.warning => theme.color.border.color.warning,
-        FeedbackState.info => theme.color.border.color.brand,
-      };
+  /// The Figma padding of the notice's layout, size, and accent; an inline
+  /// row's start side widens past its medium accent's bar.
+  EdgeInsetsGeometry _padding(StratumTheme theme) {
+    final space = theme.space;
+    final hasBar = notice.accent == StratumFeedbackAccent.medium;
+    return switch ((notice.layout, _isSmall)) {
+      (StratumToastLayout.card, false) => SpaceDirectional.insetAll(space.lg),
+      (StratumToastLayout.card, true) => SpaceDirectional.insetOnly(
+        start: space.sm,
+        top: space.sm,
+        end: space.sm,
+        bottom: space.md,
+      ),
+      (StratumToastLayout.inline, false) => SpaceDirectional.insetOnly(
+        start: hasBar ? space.md : space.sm,
+        top: space.xs2,
+        end: space.sm,
+        bottom: space.xs2,
+      ),
+      (StratumToastLayout.inline, true) => SpaceDirectional.insetOnly(
+        start: hasBar ? space.xs : space.xs2,
+        top: space.xs4,
+        end: space.xs2,
+        bottom: space.xs4,
+      ),
+    };
+  }
 
-  /// The kind's icon color, `info` reading brand.
-  static Color _kindIcon(StratumTheme theme, FeedbackState kind) =>
-      switch (kind) {
-        FeedbackState.positive => theme.color.icon.color.positive,
-        FeedbackState.negative => theme.color.icon.color.negative,
-        FeedbackState.warning => theme.color.icon.color.warning,
-        FeedbackState.info => theme.color.icon.color.brand,
-      };
+  bool get _isSmall => StratumToastMetrics.isSmallStep(notice.size);
+
+  /// The parts in the notice's layout, read and focused in the order icon,
+  /// title, message, buttons and link, then the close button.
+  Widget _content(
+    BuildContext context,
+    _ToastColors colors,
+    StratumToastMetrics metrics,
+  ) {
+    final theme = context.theme;
+    final space = theme.space;
+    final title = notice.title;
+    final titleWidget = title == null
+        ? null
+        : _ordered(_kTitleOrder, _text(context, title, colors, isTitle: true));
+    final message = _ordered(
+      _kMessageOrder,
+      _text(context, notice.message, colors, isTitle: false),
+    );
+    final icon = _icon(colors, metrics);
+    final actions = _actions(theme, colors);
+    final orderedActions = actions == null
+        ? null
+        : FocusTraversalOrder(
+            order: const NumericFocusOrder(_kActionsFocusOrder),
+            child: _ordered(_kActionsOrder, actions),
+          );
+    final close = FocusTraversalOrder(
+      order: const NumericFocusOrder(_kCloseFocusOrder),
+      child: _ordered(_kCloseOrder, _close(colors)),
+    );
+    final layout = switch (notice.layout) {
+      StratumToastLayout.card => ToastCardLook(
+        icon: icon,
+        title: titleWidget,
+        message: message,
+        actions: orderedActions,
+        close: close,
+        closeGap: space.md,
+        iconGap: _isSmall ? _smallCardIconGap : _mediumCardIconGap,
+        contentGap: _isSmall ? space.sm : space.md,
+        textGap: metrics.textGap,
+      ),
+      StratumToastLayout.inline => ToastInlineLook(
+        icon: icon,
+        title: titleWidget,
+        message: message,
+        actions: orderedActions,
+        close: close,
+        iconSize: metrics.iconSize,
+        gap: _isSmall ? space.xs2 : space.sm,
+        textGap: metrics.textGap,
+        lineHeight: space.xl3,
+        textPadding: _isSmall ? space.xs2 : space.xs4,
+        textLeastWidth: _inlineTextLeastWidth,
+        runGap: _isSmall ? space.zero : space.xs4,
+        minHeight: _rowMinHeight(theme, metrics),
+      ),
+    };
+    return FocusTraversalGroup(policy: OrderedTraversalPolicy(), child: layout);
+  }
+
+  /// The inline row's least height inside the padding.
+  double _rowMinHeight(StratumTheme theme, StratumToastMetrics metrics) {
+    final minHeight = metrics.minHeight ?? 0;
+    final vertical = _padding(theme).resolve(TextDirection.ltr).vertical;
+    return minHeight > vertical ? minHeight - vertical : 0;
+  }
+
+  /// The title or the message in the Figma type of the notice's layout and
+  /// size; it wraps and is never cut.
+  Widget _text(
+    BuildContext context,
+    String text,
+    _ToastColors colors, {
+    required bool isTitle,
+  }) {
+    final style = switch ((notice.layout, _isSmall, isTitle)) {
+      (_, false, true) => StratumTextStyle.body.s14.semiBold,
+      (_, true, true) => StratumTextStyle.body.s12.semiBold,
+      (StratumToastLayout.card, false, false) =>
+        StratumTextStyle.paragraph.s14.regular,
+      (StratumToastLayout.inline, false, false) =>
+        StratumTextStyle.body.s14.regular,
+      (_, true, false) => StratumTextStyle.body.s12.regular,
+    };
+    return Text(
+      text,
+      softWrap: true,
+      style: style
+          .color(colors.text)
+          .shadows(colors.textShadows)
+          .build(context),
+    );
+  }
+
+  /// The kind's icon, named by the kind's label for a screen reader; a
+  /// notice with no kind draws the info icon and names none.
+  Widget _icon(_ToastColors colors, StratumToastMetrics metrics) {
+    final icon = ExcludeSemantics(
+      child: Icon(
+        _iconOf(notice.kind),
+        color: colors.icon,
+        size: metrics.iconSize,
+      ),
+    );
+    final label = notice.kindLabel;
+    if (label == null) return icon;
+    // `container: true` gives the icon its own semantics node; a bare
+    // `Icon.semanticLabel` merges into the nearest node above it.
+    return Semantics(
+      container: true,
+      label: label,
+      sortKey: const OrdinalSortKey(_kIconOrder),
+      child: icon,
+    );
+  }
 
   /// The kind's icon: every kind differs by icon as well as color.
-  static IconData _iconOf(FeedbackState kind) => switch (kind) {
+  static IconData _iconOf(FeedbackState? kind) => switch (kind) {
     FeedbackState.positive => PhosphorIconsRegular.checkCircle,
-    FeedbackState.info => PhosphorIconsRegular.info,
+    FeedbackState.info || null => PhosphorIconsRegular.info,
     FeedbackState.warning => PhosphorIconsRegular.warning,
     FeedbackState.negative => PhosphorIconsRegular.warningCircle,
   };
 
-  /// The row: the kind icon, the message, the action, and the close button.
+  /// The buttons and the link in the Figma order of the layout, null with
+  /// none; a tap on any runs its callback, then closes the notice.
+  Widget? _actions(StratumTheme theme, _ToastColors colors) =>
+      MessageActionRow.maybe(
+        primary: _closing(notice.primaryAction),
+        secondary: _closing(notice.secondaryAction),
+        link: _closingLink(notice.link),
+        primaryStyle: _primaryStyle(notice.kind, notice.accent),
+        secondaryStyle: StratumButtonStyle.ghost,
+        order: switch (notice.layout) {
+          StratumToastLayout.card => MessageRowOrder.block,
+          StratumToastLayout.inline => MessageRowOrder.inline,
+        },
+        size: notice.size,
+        theme: theme,
+        themeMode: colors.contentMode,
+        primaryThemeMode: colors.primaryMode,
+        secondaryThemeMode: colors.secondaryMode,
+        linkColor: colors.link,
+      );
+
+  /// The primary button's Figma style: shaded on the light and medium
+  /// accents, and on the strong accent filled on a kind's color, or filled
+  /// brand on the inverse surface of a notice with no kind.
+  static StratumButtonStyle _primaryStyle(
+    FeedbackState? kind,
+    StratumFeedbackAccent accent,
+  ) => switch ((accent, kind)) {
+    (StratumFeedbackAccent.strong, null) => StratumButtonStyle.filledBrand,
+    (StratumFeedbackAccent.strong, _) => StratumButtonStyle.filled,
+    (StratumFeedbackAccent.light || StratumFeedbackAccent.medium, _) =>
+      StratumButtonStyle.shaded,
+  };
+
+  StratumFeedbackAction? _closing(StratumFeedbackAction? action) {
+    if (action == null) return null;
+    return StratumFeedbackAction(
+      label: action.label,
+      onPressed: () {
+        action.onPressed();
+        notice.close();
+      },
+    );
+  }
+
+  StratumFeedbackLink? _closingLink(StratumFeedbackLink? link) {
+    if (link == null) return null;
+    return StratumFeedbackLink(
+      label: link.label,
+      isExternal: link.isExternal,
+      externalLabel: link.externalLabel,
+      onPressed: () {
+        link.onPressed();
+        notice.close();
+      },
+    );
+  }
+
+  /// The close button, labeled by the notice's close label; a tap closes
+  /// the notice, and the host returns focus.
   ///
-  /// Focus and reading order follow the widget order, icon, message,
-  /// action, close, in both layouts: the stacked one puts the close button
-  /// beside the message, so geometry alone would sort it before the action.
-  Widget _row(BuildContext context, StratumTheme theme) {
-    final action = notice.action;
-    return FocusTraversalGroup(
-      policy: WidgetOrderTraversalPolicy(),
-      child: _ToastRow(
-        hasAction: action != null,
-        stackedGap: theme.space.xs2,
-        textDirection: Directionality.of(context),
-        children: [
-          // `container: true` gives the icon its own semantics node;
-          // a bare `Icon.semanticLabel` has no boundary of its own
-          // and merges into the row's nearest one, combining with
-          // the message text instead of staying its own node.
-          Semantics(
-            container: true,
-            label: notice.kindLabel,
-            sortKey: const OrdinalSortKey(_kIconOrder),
-            child: ExcludeSemantics(
-              child: Icon(
-                _iconOf(notice.kind),
-                color: _kindIcon(theme, notice.kind),
-              ),
-            ),
-          ),
-          _ordered(
-            _kMessageOrder,
-            Text(
-              notice.message,
-              softWrap: true,
-              style: TextStyle(color: theme.color.text.defaults.primary),
-            ),
-          ),
-          if (action != null)
-            _ordered(
-              _kActionOrder,
-              StratumInkWell(
-                onTap: () {
-                  action.onPressed();
-                  notice.close();
-                },
-                child: Text(
-                  action.label,
-                  style: TextStyle(color: theme.color.text.color.brand),
-                ),
-              ),
-            ),
-          _ordered(
-            _kCloseOrder,
-            StratumInkWell(
-              onTap: notice.close,
-              semantics: SemanticsProperties(label: notice.closeLabel),
-              child: const Icon(PhosphorIconsRegular.x),
-            ),
-          ),
-        ],
-      ),
+  /// It shows no tooltip: a tooltip opened by focus would take the first
+  /// Esc, which closes the notice.
+  Widget _close(_ToastColors colors) {
+    final color = colors.close;
+    return StratumModalCloseButton(
+      semanticLabel: notice.closeLabel,
+      tooltip: '',
+      showEscHint: false,
+      size: WidgetSize.small,
+      themeMode: colors.contentMode,
+      customStyle: color == null
+          ? null
+          : StratumModalCloseButtonCustomStyle(foreground: color),
+      onPressed: notice.close,
     );
   }
 
   /// [child] on its own semantics node, sorted at [order] among its
-  /// siblings so a screen reader keeps the widget order.
+  /// siblings so a screen reader keeps the Figma order.
   static Widget _ordered(double order, Widget child) =>
       Semantics(container: true, sortKey: OrdinalSortKey(order), child: child);
-
-  /// The notice's content: the kind icon, the wrapping message, the action,
-  /// and the close button, the message and icon on the theme's body
-  /// typography and primary text and icon colors.
-  Widget _surface(BuildContext context, WidgetStyle style) {
-    final theme = context.theme;
-    return ContainerLayout(
-      style: style.copyWith(width: double.infinity),
-      child: Padding(
-        padding: notice.insets,
-        child: DefaultTextStyle(
-          style: StratumTextStyle.body.s14.build(context),
-          child: IconTheme.merge(
-            data: IconThemeData(
-              color: theme.color.icon.defaults.primary,
-              size: theme.space.xl,
-            ),
-            child: _row(context, theme),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
-/// Lays the notice's parts out in one row, [children] in the order icon,
-/// message, action (only with [hasAction]), close button.
+/// The colors and theme modes one notice draws for its kind and accent, as
+/// Figma gives them for both layouts.
 ///
-/// The message takes the width the icon and close button leave, the action at
-/// the end of that width. The action moves under the message, at its start,
-/// when it is wider than [_kInlineActionShare] of the row or leaves the message
-/// less than its longest word. It measures the children themselves, so the
-/// tap target, text scale, and bold text count, and it answers every intrinsic
-/// and dry layout query, so it sits in an `IntrinsicHeight` or a `Table`.
-class _ToastRow extends MultiChildRenderObjectWidget {
+/// A warning on the strong accent is the one exception: its yellow fill
+/// keeps the light theme's text, icon, link, and close colors in every
+/// theme, and its secondary button follows them.
+class _ToastColors {
   const new({
-    required this.hasAction,
-    required this.stackedGap,
-    required this.textDirection,
-    required super.children,
-  });
-
-  final bool hasAction;
-
-  /// The space between the message and the action once it stacks.
-  final double stackedGap;
-
-  /// The side the icon sits on.
-  final TextDirection textDirection;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderToastRow(
-    hasAction: hasAction,
-    stackedGap: stackedGap,
-    textDirection: textDirection,
-  );
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderToastRow renderObject) {
-    renderObject
-      ..hasAction = hasAction
-      ..stackedGap = stackedGap
-      ..textDirection = textDirection;
-  }
-}
-
-/// How a [_RenderToastRow] sizes and places its children for one constraint.
-class _ToastFit {
-  const new({
+    required this.fill,
+    required this.text,
     required this.icon,
-    required this.message,
-    required this.action,
+    required this.ring,
+    required this.link,
+    required this.textShadows,
     required this.close,
-    required this.stacked,
-    required this.contentHeight,
-    required this.constraints,
-    required this.tops,
-    required this.size,
+    required this.contentMode,
+    required this.primaryMode,
+    required this.secondaryMode,
   });
 
-  final Size icon;
-  final Size message;
+  final Color fill;
 
-  /// Null without an action.
-  final Size? action;
-  final Size close;
+  /// The color of the title and the message.
+  final Color text;
+  final Color icon;
 
-  /// Whether the action sits under the message.
-  final bool stacked;
+  /// The color of the light accent's ring.
+  final Color ring;
+  final Color link;
+  final List<Shadow> textShadows;
 
-  /// The height of the message with the action, beside or under it.
-  final double contentHeight;
+  /// The color of the close button's X; null keeps the button's own.
+  final Color? close;
 
-  /// Per child, the constraints it was measured with.
-  final List<BoxConstraints> constraints;
+  /// The theme mode of the link and the close button; null follows the
+  /// app's.
+  final ThemeMode? contentMode;
 
-  /// Per child, its distance from the top of the row.
-  final List<double> tops;
-  final Size size;
-}
+  /// The theme mode of the primary button; null takes [contentMode].
+  final ThemeMode? primaryMode;
 
-/// The parent data of each child of a [_RenderToastRow].
-class _PartParentData extends ContainerBoxParentData<RenderBox>;
+  /// The theme mode of the secondary button; null takes [contentMode].
+  final ThemeMode? secondaryMode;
 
-/// The render object of [_ToastRow].
-class _RenderToastRow extends RenderBox
-    with
-        ContainerRenderObjectMixin<
-          RenderBox,
-          ContainerBoxParentData<RenderBox>
-        >,
-        RenderBoxContainerDefaultsMixin<
-          RenderBox,
-          ContainerBoxParentData<RenderBox>
-        > {
-  new({
-    required bool hasAction,
-    required double stackedGap,
-    required TextDirection textDirection,
-  }) : _hasAction = hasAction,
-       _stackedGap = stackedGap,
-       _textDirection = textDirection;
-
-  bool _hasAction;
-  set hasAction(bool value) {
-    if (_hasAction == value) return;
-    _hasAction = value;
-    markNeedsLayout();
-  }
-
-  double _stackedGap;
-  set stackedGap(double value) {
-    if (_stackedGap == value) return;
-    _stackedGap = value;
-    markNeedsLayout();
-  }
-
-  TextDirection _textDirection;
-  set textDirection(TextDirection value) {
-    if (_textDirection == value) return;
-    _textDirection = value;
-    markNeedsLayout();
-  }
-
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! ContainerBoxParentData<RenderBox>) {
-      child.parentData = _PartParentData();
-    }
-  }
-
-  List<RenderBox> get _parts {
-    final parts = <RenderBox>[];
-    for (var child = firstChild; child != null; child = childAfter(child)) {
-      parts.add(child);
-    }
-    return parts;
-  }
-
-  _ToastFit _fit(
-    BoxConstraints constraints,
-    Size Function(RenderBox child, BoxConstraints constraints) measure,
+  static _ToastColors of(
+    BuildContext context,
+    StratumTheme theme,
+    FeedbackState? kind,
+    StratumFeedbackAccent accent,
   ) {
-    final parts = _parts;
-    final messagePart = parts[1];
-    final width = constraints.maxWidth;
-    final loose = BoxConstraints(
-      maxWidth: width,
-      maxHeight: constraints.maxHeight,
-    );
-    final icon = measure(parts.first, loose);
-    final close = measure(parts.last, loose);
-    var actionConstraints = loose;
-    var action = _hasAction ? measure(parts[2], loose) : null;
-    final slot = math.max(0.0, width - icon.width - close.width);
-    final actionWidth = action?.width ?? 0;
-    final stacked =
-        action != null &&
-        !(actionWidth <= width * _kInlineActionShare &&
-            slot - actionWidth >=
-                messagePart.getMinIntrinsicWidth(double.infinity));
-    // A stacked action may be wider than the slot; its label wraps inside it.
-    if (stacked && actionWidth > slot) {
-      actionConstraints = BoxConstraints(
-        maxWidth: slot,
-        maxHeight: constraints.maxHeight,
-      );
-      action = measure(parts[2], actionConstraints);
-    }
-    final messageWidth = math.max(0.0, stacked ? slot : slot - actionWidth);
-    final messageConstraints = BoxConstraints(
-      minWidth: stacked || !messageWidth.isFinite ? 0 : messageWidth,
-      maxWidth: messageWidth,
-      maxHeight: constraints.maxHeight,
-    );
-    final message = measure(messagePart, messageConstraints);
-    final contentHeight = switch (action) {
-      null => message.height,
-      _ when stacked => message.height + _stackedGap + action.height,
-      _ => math.max(message.height, action.height),
-    };
-    final height = math.max(math.max(icon.height, close.height), contentHeight);
-    final size = constraints.constrain(Size(width, height));
-    double centered(Size part) => (size.height - part.height) / 2;
-    final contentTop = (size.height - contentHeight) / 2;
-    final messageTop = stacked ? contentTop : centered(message);
-    final actionTop = switch (action) {
-      null => null,
-      _ when stacked => contentTop + message.height + _stackedGap,
-      _ => centered(action),
-    };
-    return _ToastFit(
-      icon: icon,
-      message: message,
-      action: action,
-      close: close,
-      stacked: stacked,
-      contentHeight: contentHeight,
-      constraints: [
-        loose,
-        messageConstraints,
-        if (action != null) actionConstraints,
-        loose,
-      ],
-      tops: [centered(icon), messageTop, ?actionTop, centered(close)],
-      size: size,
-    );
-  }
-
-  @override
-  void performLayout() {
-    final fit = _fit(constraints, (child, childConstraints) {
-      child.layout(childConstraints, parentUsesSize: true);
-      return child.size;
-    });
-    size = fit.size;
-    final parts = _parts;
-    final slotStart = fit.icon.width;
-    final slotEnd = size.width - fit.close.width;
-    final action = fit.action;
-    _place(parts.first, 0, fit.tops.first);
-    _place(parts[1], slotStart, fit.tops[1]);
-    if (action != null) {
-      final start = fit.stacked ? slotStart : slotEnd - action.width;
-      _place(parts[2], start, fit.tops[2]);
-    }
-    _place(parts.last, slotEnd, fit.tops.last);
-  }
-
-  /// Puts [child] [start] from the icon's side, [top] from the top.
-  void _place(RenderBox child, double start, double top) {
-    final dx = switch (_textDirection) {
-      TextDirection.ltr => start,
-      TextDirection.rtl => size.width - start - child.size.width,
-    };
-    (child.parentData! as BoxParentData).offset = Offset(dx, top);
-  }
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) => _fit(
-    constraints,
-    (child, childConstraints) => child.getDryLayout(childConstraints),
-  ).size;
-
-  double _heightAt(double width) =>
-      computeDryLayout(BoxConstraints(maxWidth: width)).height;
-
-  @override
-  double computeMinIntrinsicHeight(double width) => _heightAt(width);
-
-  @override
-  double computeMaxIntrinsicHeight(double width) => _heightAt(width);
-
-  @override
-  double computeMinIntrinsicWidth(double height) {
-    final parts = _parts;
-    final beside = parts.sublist(1, parts.length - 1);
-    return parts.first.getMinIntrinsicWidth(height) +
-        parts.last.getMinIntrinsicWidth(height) +
-        beside.fold(
-          0.0,
-          (widest, child) =>
-              math.max(widest, child.getMinIntrinsicWidth(height)),
-        );
-  }
-
-  @override
-  double computeMaxIntrinsicWidth(double height) => _parts.fold(
-    0.0,
-    (sum, child) => sum + child.getMaxIntrinsicWidth(height),
-  );
-
-  @override
-  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
-      defaultComputeDistanceToHighestActualBaseline(baseline);
-
-  @override
-  double? computeDryBaseline(
-    covariant BoxConstraints constraints,
-    TextBaseline baseline,
-  ) {
-    final fit = _fit(constraints, (child, c) => child.getDryLayout(c));
-    double? highest;
-    for (final (index, child) in _parts.indexed) {
-      final distance = child.getDryBaseline(fit.constraints[index], baseline);
-      if (distance == null) continue;
-      highest = math.min(
-        highest ?? double.infinity,
-        distance + fit.tops[index],
+    final c = theme.color;
+    if (accent != StratumFeedbackAccent.strong) {
+      return _ToastColors(
+        fill: toastFillOf(theme, kind, accent),
+        text: c.text.defaults.primary,
+        icon: toastSoftIconOf(theme, kind),
+        ring: c.border.defaults.normal,
+        link: c.text.color.blue,
+        textShadows: const [],
+        close: null,
+        contentMode: null,
+        primaryMode: null,
+        secondaryMode: null,
       );
     }
-    return highest;
+    return switch (kind) {
+      null => _ToastColors(
+        fill: toastFillOf(theme, kind, accent),
+        text: c.text.defaults.primaryInverse,
+        icon: c.icon.defaults.primaryInverse,
+        ring: c.border.defaults.normal,
+        link: c.text.defaults.primaryInverse,
+        textShadows: const [],
+        close: c.icon.defaults.primaryInverse,
+        contentMode: null,
+        primaryMode: null,
+        secondaryMode: ThemeMode.dark,
+      ),
+      FeedbackState.warning => _lightOn(
+        context,
+        toastFillOf(theme, kind, accent),
+      ),
+      FeedbackState.info => _onColor(theme, toastFillOf(theme, kind, accent)),
+      FeedbackState.negative => _onColor(
+        theme,
+        toastFillOf(theme, kind, accent),
+      ),
+      FeedbackState.positive => _onColor(
+        theme,
+        toastFillOf(theme, kind, accent),
+      ),
+    };
   }
 
-  @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  /// A strong fill of a kind with the on-color text, icon, and link.
+  static _ToastColors _onColor(StratumTheme theme, Color fill) {
+    final c = theme.color;
+    return _ToastColors(
+      fill: fill,
+      text: c.text.defaults.primaryOnColor,
+      icon: c.icon.defaults.primaryOnColor,
+      ring: c.border.defaults.normal,
+      link: c.text.defaults.primaryOnColor,
+      textShadows: theme.shadow.text,
+      close: c.icon.defaults.primaryOnColor,
+      contentMode: null,
+      primaryMode: ThemeMode.dark,
+      secondaryMode: ThemeMode.dark,
+    );
+  }
 
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  /// The strong warning: [fill] under the light theme's content colors.
+  static _ToastColors _lightOn(BuildContext context, Color fill) {
+    final light = StratumTheme.of(context, themeMode: ThemeMode.light).color;
+    return _ToastColors(
+      fill: fill,
+      text: light.text.defaults.primary,
+      icon: light.icon.defaults.primary,
+      ring: light.border.defaults.normal,
+      link: light.text.defaults.primary,
+      textShadows: const [],
+      close: null,
+      contentMode: ThemeMode.light,
+      primaryMode: ThemeMode.dark,
+      secondaryMode: null,
+    );
+  }
 }
