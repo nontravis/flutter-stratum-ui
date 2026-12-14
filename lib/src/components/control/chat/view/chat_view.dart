@@ -569,10 +569,7 @@ class _StratumChatViewState extends State<StratumChatView> {
     super.didUpdateWidget(oldWidget);
     final loaded = widget.firstLoad != oldWidget.firstLoad;
     final switched = widget.thread != oldWidget.thread;
-    assert(() {
-      _assertIdsUnique(widget.messages);
-      return true;
-    }(), 'StratumChatView.messages must have unique ids');
+    if (_repeatsIdInDebug) return;
     if (switched) _startOver();
     _syncEditing(oldWidget.editing);
     _keepPlaceThroughTyping(oldWidget);
@@ -608,6 +605,18 @@ class _StratumChatViewState extends State<StratumChatView> {
     _input.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// Whether a debug build holds a repeated id; [build] raises it, because an
+  /// error thrown from [didUpdateWidget] leaves the element tree half-swapped.
+  bool get _repeatsIdInDebug {
+    var repeats = false;
+    assert(() {
+      final seen = <String>{};
+      repeats = widget.messages.any((data) => !seen.add(data.id));
+      return true;
+    }(), 'the debug check for a repeated id');
+    return repeats;
   }
 
   bool get _editActive => widget.editing != null && !_editEnded;
@@ -1232,6 +1241,10 @@ class _StratumChatViewState extends State<StratumChatView> {
 
   @override
   Widget build(BuildContext context) {
+    assert(() {
+      _assertIdsUnique(widget.messages);
+      return true;
+    }(), 'StratumChatView.messages must have unique ids');
     final theme = StratumTheme.of(context);
     return ChatViewScope(
       child: ColumnLayout(
