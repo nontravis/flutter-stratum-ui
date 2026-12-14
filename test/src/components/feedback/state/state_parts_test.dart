@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/brand_artwork/generated/stratum_logo_marks.g.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -399,6 +400,52 @@ Widget _wrap({
     ),
   ),
 );
+
+/// A [StateWrap] of a 40 px square graphic and [content], in a parent
+/// [width] wide.
+Widget _wrapAround({required double width, required Widget content}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: width,
+          child: StateWrap(
+            key: _wrapKey,
+            gap: 24,
+            contentMinWidth: 280,
+            graphic: const SizedBox.square(
+              key: _graphicKey,
+              dimension: _graphicSide,
+            ),
+            content: content,
+          ),
+        ),
+      ),
+    );
+
+/// Calls [onLayout] each time its render object lays out.
+class _CountingLayout extends SingleChildRenderObjectWidget {
+  const new({required this.onLayout, required super.child});
+
+  final VoidCallback onLayout;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCountingLayout(onLayout);
+}
+
+class _RenderCountingLayout extends RenderProxyBox {
+  new(this.onLayout);
+
+  final VoidCallback onLayout;
+
+  @override
+  void performLayout() {
+    onLayout();
+    super.performLayout();
+  }
+}
 
 Rect _rectOf(WidgetTester tester, Key key) {
   final origin = tester.getTopLeft(find.byKey(_wrapKey));
@@ -1152,6 +1199,94 @@ void main() {
       expect(content.left, 64);
       expect(content.width, 336);
       expect(content.top, graphic.top);
+    });
+
+    testWidgets('StateWrap stacks the content when beside the graphic it '
+        'would stand taller than stacked', (tester) async {
+      // 24 chips of 60 x 20: four to a row in the 292 px beside the graphic
+      // (6 rows, 120 px), six to a row stacked (4 rows, 20 + 8 + 80 px).
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 400,
+              child: StateWrap(
+                key: _wrapKey,
+                gap: 8,
+                contentMinWidth: 216,
+                graphic: const SizedBox(
+                  key: _graphicKey,
+                  width: 100,
+                  height: 20,
+                ),
+                content: Wrap(
+                  key: _contentKey,
+                  children: [
+                    for (var chip = 0; chip < 24; chip++)
+                      const SizedBox(width: 60, height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final content = _rectOf(tester, _contentKey);
+      expect(content.top, 28);
+      expect(content.left, 0);
+      expect(content.width, 400);
+      expect(tester.getSize(find.byKey(_wrapKey)).height, 108);
+    });
+
+    testWidgets('StateWrap lays the content out once per arrangement it '
+        'weighs, keeping the row it measured last', (tester) async {
+      var layouts = 0;
+      await tester.pumpWidget(
+        _wrapAround(
+          width: 400,
+          content: _CountingLayout(
+            onLayout: () => layouts++,
+            child: const SizedBox(key: _contentKey, height: _contentHeight),
+          ),
+        ),
+      );
+
+      expect(_rectOf(tester, _contentKey).left, 64);
+      expect(layouts, 2);
+    });
+
+    testWidgets('StateWrap lays the content out twice on a relayout that '
+        'keeps the stacked column', (tester) async {
+      var layouts = 0;
+      // 120 chips of 60 x 20: five to a row beside the graphic (480 px),
+      // six to a row stacked (40 + 24 + 400 px).
+      await tester.pumpWidget(
+        _wrapAround(
+          width: 400,
+          content: _CountingLayout(
+            onLayout: () => layouts++,
+            child: Wrap(
+              key: _contentKey,
+              children: [
+                for (var chip = 0; chip < 120; chip++)
+                  const SizedBox(width: 60, height: 20),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(_rectOf(tester, _contentKey).left, 0);
+
+      layouts = 0;
+      // The content itself changes, so no layout of it is a cached no-op.
+      tester.renderObject(find.byType(_CountingLayout)).markNeedsLayout();
+      await tester.pump();
+
+      expect(_rectOf(tester, _contentKey).left, 0);
+      expect(layouts, 2);
     });
 
     testWidgets('StateWrap raises the graphic to its least width', (

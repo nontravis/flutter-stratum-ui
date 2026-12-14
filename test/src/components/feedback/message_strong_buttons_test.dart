@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/callout.dart';
@@ -24,7 +25,7 @@ const _alerts = <String, Widget Function(FeedbackState)>{
   'inline alert': _inlineAlert,
 };
 
-const _callouts = <String, Widget Function()>{
+const _callouts = <String, Widget Function({ThemeMode? themeMode})>{
   'callout': _callout,
   'inline callout': _inlineCallout,
 };
@@ -64,19 +65,37 @@ Widget _mediumInlineAlert() => const StratumInlineAlert(
   secondaryAction: _secondary,
 );
 
-Widget _callout() => const StratumCallout(
+Widget _callout({ThemeMode? themeMode}) => StratumCallout(
   description: 'Text',
   accent: StratumFeedbackAccent.strong,
   primaryAction: _primary,
   secondaryAction: _secondary,
+  themeMode: themeMode,
 );
 
-Widget _inlineCallout() => const StratumInlineCallout(
+Widget _inlineCallout({ThemeMode? themeMode}) => StratumInlineCallout(
   description: 'Text',
   accent: StratumFeedbackAccent.strong,
   primaryAction: _primary,
   secondaryAction: _secondary,
+  themeMode: themeMode,
 );
+
+/// The least contrast a button fill keeps against the surface around it.
+const double _nonTextContrast = 3;
+
+double _contrastOf(Color a, Color b) {
+  final (lighter, darker) = a.computeLuminance() > b.computeLuminance()
+      ? (a, b)
+      : (b, a);
+  return (lighter.computeLuminance() + 0.05) /
+      (darker.computeLuminance() + 0.05);
+}
+
+/// The button labeled [label].
+Finder _buttonOf(String label) => find
+    .ancestor(of: find.text(label), matching: find.byType(StratumButton))
+    .first;
 
 void main() {
   for (final entry in _alerts.entries) {
@@ -122,16 +141,29 @@ void main() {
   }
 
   for (final entry in _callouts.entries) {
-    for (final appMode in [ThemeMode.light, ThemeMode.dark]) {
+    // The surface keeps its dark Figma look under an app light theme and
+    // turns light under an app dark one, or when given the dark mode.
+    for (final (appMode, givenMode, onDark) in [
+      (ThemeMode.light, null, true),
+      (ThemeMode.dark, null, false),
+      (ThemeMode.light, ThemeMode.dark, false),
+    ]) {
+      final where =
+          'under an app ${appMode.name} theme'
+          '${givenMode == null ? '' : ' given the ${givenMode.name} mode'}';
       testWidgets(
         'theme look: a strong ${entry.key} draws its secondary button in the '
-        'dark theme and keeps its primary button as is under an app '
-        '${appMode.name} theme',
+        'mode of its ${onDark ? 'dark' : 'light'} surface and keeps its '
+        'primary button as is $where',
         (tester) async {
           await tester.pumpWidget(
-            defaultSetHost(entry.value(), themeMode: appMode),
+            defaultSetHost(
+              entry.value(themeMode: givenMode),
+              themeMode: appMode,
+            ),
           );
 
+          final secondaryTheme = onDark ? darkTheme : defaultThemeSet.light;
           expect(
             textStyleOf(tester, _retry).color,
             isSameColorAs(
@@ -140,7 +172,31 @@ void main() {
           );
           expect(
             textStyleOf(tester, _dismiss).color,
-            isSameColorAs(darkTheme.color.text.defaults.primaryInverse),
+            isSameColorAs(secondaryTheme.color.text.defaults.primaryInverse),
+          );
+        },
+      );
+
+      testWidgets(
+        'contrast and labels: a strong ${entry.key} keeps its secondary fill '
+        'apart from its surface $where',
+        (tester) async {
+          await tester.pumpWidget(
+            defaultSetHost(
+              entry.value(themeMode: givenMode),
+              themeMode: appMode,
+            ),
+          );
+
+          final callout = find.byType(entry.value().runtimeType);
+          final surface = fillColors(tester, callout).first;
+          final fill = Color.alphaBlend(
+            fillColors(tester, _buttonOf(_dismiss)).first,
+            surface,
+          );
+          expect(
+            _contrastOf(fill, surface),
+            greaterThanOrEqualTo(_nonTextContrast),
           );
         },
       );

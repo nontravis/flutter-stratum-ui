@@ -17,9 +17,9 @@ mixin _$StratumStateSectionCustomStyle {
 
 /// The color of the title.
  Color? get titleColor;/// The color of the description.
- Color? get descriptionColor;/// The color of the icon graphic and of a package `StratumIllustration`;
-/// other widgets keep their colors, and the state icon follows
-/// `stateIconColor`.
+ Color? get descriptionColor;/// The color of the icon graphic and of a package `StratumIllustration`,
+/// which draws it at the vector's 95% opacity; other widgets keep their
+/// colors, and the state icon follows `stateIconColor`.
  Color? get iconColor;
 /// Create a copy of StratumStateSectionCustomStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -97,9 +97,9 @@ class _StratumStateSectionCustomStyle implements StratumStateSectionCustomStyle 
 @override final  Color? titleColor;
 /// The color of the description.
 @override final  Color? descriptionColor;
-/// The color of the icon graphic and of a package `StratumIllustration`;
-/// other widgets keep their colors, and the state icon follows
-/// `stateIconColor`.
+/// The color of the icon graphic and of a package `StratumIllustration`,
+/// which draws it at the vector's 95% opacity; other widgets keep their
+/// colors, and the state icon follows `stateIconColor`.
 @override final  Color? iconColor;
 
 /// Create a copy of StratumStateSectionCustomStyle

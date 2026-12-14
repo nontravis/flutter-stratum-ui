@@ -15,8 +15,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 const double _kFitSlack = 0.01;
 
 /// The graphic and the content of a state section: side by side while the
-/// content keeps its least width beside the graphic, else the content under
-/// the graphic at the full width.
+/// content keeps its least width beside the graphic and the row stands no
+/// taller than the stack, else the content under the graphic at the full
+/// width.
 ///
 /// It answers every intrinsic and dry layout query, so it sits in an
 /// `IntrinsicHeight`. It needs a bounded width.
@@ -84,9 +85,13 @@ class _Fit {
     required this.size,
     required this.constraints,
     required this.offsets,
+    required this.isBeside,
   });
 
   final Size size;
+
+  /// Whether the content sits beside the graphic, not under it.
+  final bool isBeside;
 
   /// Per child, the constraints it was last measured with.
   final List<BoxConstraints> constraints;
@@ -185,16 +190,48 @@ class _RenderStateWrap extends RenderBox
   bool _fitsBeside(double width, double graphicWidth) =>
       graphicWidth + _gap + _contentMinWidth <= width + _kFitSlack;
 
+  /// Whether the last layout picked the row; the next one weighs that
+  /// arrangement last, so a pick that holds is the one already laid out.
+  bool _lastPickedBeside = true;
+
+  /// The arrangement for [constraints]: beside while the content keeps its
+  /// least width there and the row stands no taller than the stacked column,
+  /// else stacked.
+  ///
+  /// Both arrangements are weighed with [measure], so a layout lays the
+  /// children out and a dry or intrinsic query asks only its own kind. The
+  /// last layout's pick is weighed last, so a layout that keeps it lays each
+  /// child out twice. An unbounded width has no stacked column to weigh, so
+  /// a fit keeps the row.
   _Fit _fit(
     BoxConstraints constraints,
     Size Function(RenderBox child, BoxConstraints constraints) measure,
   ) {
     final width = constraints.maxWidth;
     final graphicWidth = _graphicWidth(constraints.maxHeight);
-    return _fitsBeside(width, graphicWidth)
-        ? _beside(constraints, graphicWidth, measure)
-        : _stacked(constraints, graphicWidth, measure);
+    if (!_fitsBeside(width, graphicWidth)) {
+      return _stacked(constraints, graphicWidth, measure);
+    }
+    if (!width.isFinite) return _beside(constraints, graphicWidth, measure);
+    final _Fit row;
+    final _Fit column;
+    if (_lastPickedBeside) {
+      column = _stacked(constraints, graphicWidth, measure);
+      row = _beside(constraints, graphicWidth, measure);
+    } else {
+      row = _beside(constraints, graphicWidth, measure);
+      column = _stacked(constraints, graphicWidth, measure);
+    }
+    return row.size.height <= column.size.height + _kFitSlack ? row : column;
   }
+
+  /// [child]'s size at the widest of [constraints], read from its intrinsic
+  /// height.
+  static Size _intrinsicSize(RenderBox child, BoxConstraints constraints) =>
+      Size(
+        constraints.minWidth,
+        child.getMaxIntrinsicHeight(constraints.maxWidth),
+      );
 
   _Fit _beside(
     BoxConstraints constraints,
@@ -232,6 +269,7 @@ class _RenderStateWrap extends RenderBox
         _center || _centerVertically ? (size.height - part.height) / 2 : 0;
     final graphicStart = _center ? (slot - graphicSize.width) / 2 : 0.0;
     return _Fit(
+      isBeside: true,
       size: size,
       constraints: [graphicConstraints, contentConstraints],
       offsets: [
@@ -260,6 +298,7 @@ class _RenderStateWrap extends RenderBox
     final contentSize = measure(_content, contentConstraints);
     final graphicStart = _center ? (width - graphicSize.width) / 2 : 0.0;
     return _Fit(
+      isBeside: false,
       size: constraints.constrain(
         Size(width, graphicSize.height + _gap + contentSize.height),
       ),
@@ -275,7 +314,11 @@ class _RenderStateWrap extends RenderBox
       return child.size;
     });
     size = fit.size;
+    _lastPickedBeside = fit.isBeside;
     for (final (index, child) in [_graphic, _content].indexed) {
+      // A no-op for the arrangement measured last; lays the winner out again
+      // when the pick flips.
+      child.layout(fit.constraints[index], parentUsesSize: true);
       final offset = fit.offsets[index];
       final dx = switch (_textDirection) {
         TextDirection.ltr => offset.dx,
@@ -293,13 +336,8 @@ class _RenderStateWrap extends RenderBox
 
   /// The height at [width], from each child's intrinsic height at its slot
   /// width, so a child that fixes its own height never asks its descendants.
-  double _heightAt(double width) => _fit(
-    BoxConstraints(maxWidth: width),
-    (child, constraints) => Size(
-      constraints.minWidth,
-      child.getMaxIntrinsicHeight(constraints.maxWidth),
-    ),
-  ).size.height;
+  double _heightAt(double width) =>
+      _fit(BoxConstraints(maxWidth: width), _intrinsicSize).size.height;
 
   @override
   double computeMinIntrinsicHeight(double width) => _heightAt(width);

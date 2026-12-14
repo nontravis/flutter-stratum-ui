@@ -83,7 +83,7 @@ const meta = Meta(StratumAlert.new, argsType: AlertKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Alert',
-  path: CatalogSection.feedback.label,
+  path: CatalogFolder.alert,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

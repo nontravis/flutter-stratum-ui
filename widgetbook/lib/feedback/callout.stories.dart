@@ -81,7 +81,7 @@ const meta = Meta(StratumCallout.new, argsType: CalloutKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Callout',
-  path: CatalogSection.feedback.label,
+  path: CatalogFolder.callout,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

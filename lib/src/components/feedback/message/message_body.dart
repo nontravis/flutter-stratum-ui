@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_close_button.dart';
@@ -192,49 +193,53 @@ class MessageBody extends StatelessWidget {
       explicitChildNodes: true,
       child: FocusTraversalGroup(
         policy: OrderedTraversalPolicy(),
-        child: ContainerLayout(
-          style: WidgetStyle(
-            width: customWidth ?? double.infinity,
-            minWidth: style.minWidth,
-            minHeight: isInline ? null : customHeight,
-            padding: style.padding,
-            backgroundColor: look.background,
-            border: look.border,
-            borderRadius: BorderRadius.circular(style.radius),
-          ),
-          child: isInline
-              ? _inlineRow(
-                  icon: iconWidget,
-                  text: _status(
-                    titleText == null
-                        ? descriptionText
-                        : MessageTextRow(
-                            gap: style.textGap,
-                            canStack: style.textCanStack,
-                            title: titleText,
-                            description: descriptionText,
-                          ),
-                  ),
-                  actions: orderedActions,
-                  close: orderedClose,
-                )
-              : RowLayout(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  gap: style.closeGap,
-                  children: [
-                    Expanded(
-                      child: RowLayout(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        gap: style.iconGap,
-                        children: [
-                          ?iconWidget,
-                          Expanded(child: _textColumn(texts, orderedActions)),
-                        ],
-                      ),
+        // A pressed ghost button blurs its backdrop; near the surface's edge
+        // the blur would read the page past it.
+        child: BackdropRoot(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              width: customWidth ?? double.infinity,
+              minWidth: style.minWidth,
+              minHeight: isInline ? null : customHeight,
+              padding: style.padding,
+              backgroundColor: look.background,
+              border: look.border,
+              borderRadius: BorderRadius.circular(style.radius),
+            ),
+            child: isInline
+                ? _inlineRow(
+                    icon: iconWidget,
+                    text: _status(
+                      titleText == null
+                          ? descriptionText
+                          : MessageTextRow(
+                              gap: style.textGap,
+                              canStack: style.textCanStack,
+                              title: titleText,
+                              description: descriptionText,
+                            ),
                     ),
-                    ?orderedClose,
-                  ],
-                ),
+                    actions: orderedActions,
+                    close: orderedClose,
+                  )
+                : RowLayout(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    gap: style.closeGap,
+                    children: [
+                      Expanded(
+                        child: RowLayout(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          gap: style.iconGap,
+                          children: [
+                            ?iconWidget,
+                            Expanded(child: _textColumn(texts, orderedActions)),
+                          ],
+                        ),
+                      ),
+                      ?orderedClose,
+                    ],
+                  ),
+          ),
         ),
       ),
     );

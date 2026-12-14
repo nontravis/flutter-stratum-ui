@@ -17,9 +17,9 @@ abstract class StratumStateSectionCustomStyle
     /// The color of the description.
     Color? descriptionColor,
 
-    /// The color of the icon graphic and of a package `StratumIllustration`;
-    /// other widgets keep their colors, and the state icon follows
-    /// `stateIconColor`.
+    /// The color of the icon graphic and of a package `StratumIllustration`,
+    /// which draws it at the vector's 95% opacity; other widgets keep their
+    /// colors, and the state icon follows `stateIconColor`.
     Color? iconColor,
   }) = _StratumStateSectionCustomStyle;
 }

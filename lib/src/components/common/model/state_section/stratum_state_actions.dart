@@ -23,5 +23,9 @@ sealed class StratumStateActions with _$StratumStateActions {
 
   /// The caller's [child] in place of the buttons, unwrapped; it keeps its
   /// own size, tap, and label.
+  ///
+  /// Where the graphic can sit beside the text, each layout measures [child]
+  /// at the stacked width and at the width beside the graphic, so a child
+  /// that picks its widgets by width builds at both.
   const factory slot(Widget child) = StratumStateSlot;
 }

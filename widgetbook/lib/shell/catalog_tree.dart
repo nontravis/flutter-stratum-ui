@@ -52,6 +52,9 @@ const _folderPageOrder = <String, List<String>>{
     'Toggle group',
     'Tile toggle',
   ],
+  CatalogFolder.alert: ['Alert', 'Inline alert'],
+  CatalogFolder.callout: ['Callout', 'Inline callout'],
+  CatalogFolder.state: ['State section', 'Empty state section'],
   CatalogFolder.toast: ['Toast', 'Inline toast'],
   CatalogFolder.file: ['File', 'File Icon'],
   CatalogFolder.chartAndGraphs: [

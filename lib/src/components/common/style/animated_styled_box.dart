@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -266,7 +267,9 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
         ),
         child: current,
       );
-      current = BackdropFilter.grouped(filter: blur.blur, child: current);
+      current = BackdropReader(
+        child: BackdropFilter.grouped(filter: blur.blur, child: current),
+      );
     }
     current = _clip(
       style,

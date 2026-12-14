@@ -29,6 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/rendered_pixels.dart';
 import '../message_look_helpers.dart';
 
 const _message = 'Could not save';
@@ -366,6 +367,12 @@ Color _ringColor(WidgetTester tester, Finder control) {
     }),
   );
   return color;
+}
+
+Color _pixelAt(RenderedPixels pixels, int x, int y) {
+  final i = (y * pixels.width + x) * 4;
+  final rgba = pixels.rgba;
+  return Color.fromARGB(rgba[i + 3], rgba[i], rgba[i + 1], rgba[i + 2]);
 }
 
 Finder _controlOf(String part) => switch (part) {
@@ -750,6 +757,66 @@ void main() {
       }
     });
   }
+
+  testWidgets(
+    'paints the pressed ghost button of a small inline notice flat, with no '
+    'page color pulled in past its edge',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final boundary = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: _framed(
+            StratumToastPlainLook(
+              notice: _notice(
+                kind: FeedbackState.info,
+                accent: StratumFeedbackAccent.strong,
+                layout: StratumToastLayout.inline,
+                size: WidgetSize.small,
+                primaryAction: const StratumFeedbackAction(
+                  label: _primary,
+                  onPressed: _noop,
+                ),
+                secondaryAction: const StratumFeedbackAction(
+                  label: _secondary,
+                  onPressed: _noop,
+                ),
+              ),
+            ),
+            width: 600,
+          ),
+        ),
+      );
+      await tester.pump();
+      final ghost = tester.getRect(_controlOf(_secondary));
+      // Inside the button's side padding: clear of its corners and label.
+      final x = tester.getRect(find.text(_secondary)).left.round() - 2;
+      final centerY = ghost.center.dy.round();
+      final rest = await pixelsOf(tester, find.byKey(boundary));
+
+      await tester.startGesture(ghost.center);
+      await tester.pumpAndSettle();
+      final pixels = await pixelsOf(tester, find.byKey(boundary));
+
+      final center = _pixelAt(pixels, x, centerY);
+      expect(
+        center,
+        isNot(isSameColorAs(_pixelAt(rest, x, centerY))),
+        reason: 'the press fill shows',
+      );
+      for (var y = ghost.top.round(); y < ghost.bottom.round(); y++) {
+        expect(
+          _pixelAt(pixels, x, y),
+          isSameColorAs(center, threshold: 2 / 255),
+          reason: 'y $y',
+        );
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets('a strong warning keeps the light content colors in the dark '
       'theme', (tester) async {

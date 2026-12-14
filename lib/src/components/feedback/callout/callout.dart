@@ -150,7 +150,7 @@ class StratumCallout extends StratumStatelessWidget {
     theme: theme,
     themeMode: themeMode,
     secondaryThemeMode: accent == StratumFeedbackAccent.strong
-        ? ThemeMode.dark
+        ? CalloutLook.strongButtonModeOn(look.background)
         : themeMode,
     linkColor: accent == StratumFeedbackAccent.strong ? look.text : null,
   );

@@ -57,9 +57,21 @@ abstract final class CatalogFolder {
   /// its Chart & Graphs page.
   static const chartAndGraphs = '$_displayLabel/Chart & Graphs';
 
+  /// The Feedback folder holding the Alert and Inline alert pages, as the
+  /// Figma file groups them on its Alert page.
+  static const alert = '$_feedbackLabel/Alert';
+
+  /// The Feedback folder holding the Callout and Inline callout pages, as the
+  /// Figma file groups them on its Callout page.
+  static const callout = '$_feedbackLabel/Callout';
+
   /// The Feedback folder holding the twelve Loading pages, as the Figma file
   /// groups them on its Loading page.
   static const loading = '$_feedbackLabel/Loading';
+
+  /// The Feedback folder holding the State section and Empty state section
+  /// pages, as the Figma file groups them on its State page.
+  static const state = '$_feedbackLabel/State';
 
   /// The Feedback folder holding the Toast and Inline toast pages, as the
   /// Figma file groups them on its Toast page.

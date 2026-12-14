@@ -1,5 +1,7 @@
 import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_custom_style.dart';
@@ -135,8 +137,13 @@ List<SemanticsNode> _childrenOf(SemanticsNode node) {
   return children;
 }
 
-/// Expects every part of the drawn [_artSvg] to paint [token] at full strength.
+/// The layer opacity Figma draws the illustration vector at, over its color.
+const double _vectorOpacity = 0.95;
+
+/// Expects every part of the drawn [_artSvg] to paint [token] at the vector's
+/// layer opacity.
 void _expectArtIn(WidgetTester tester, RenderedPixels pixels, Color token) {
+  final drawn = token.withValues(alpha: token.a * _vectorOpacity);
   final art = tester.getRect(
     find.descendant(
       of: find.byType(StratumIllustration),
@@ -150,7 +157,7 @@ void _expectArtIn(WidgetTester tester, RenderedPixels pixels, Color token) {
           point.dx / _artSize.width * art.width,
           point.dy / _artSize.height * art.height,
         );
-    expect(pixels.colorAt(at), isPaintedAs(token), reason: part);
+    expect(pixels.colorAt(at), isPaintedAs(drawn), reason: part);
   }
 }
 
@@ -376,8 +383,8 @@ void main() {
     }
 
     for (final accent in _accents) {
-      testWidgets("draws the illustration in the accent's full icon token: "
-          '${accent.name}', (tester) async {
+      testWidgets("draws the illustration in the accent's icon token at the "
+          "vector's opacity: ${accent.name}", (tester) async {
         final pixels = await pixelsOnPage(
           tester,
           await _artHost(
@@ -402,7 +409,7 @@ void main() {
 
     testWidgets(
       "draws an illustration wrapped in another widget in the accent's "
-      'full icon token',
+      "icon token at the vector's opacity",
       (tester) async {
         const accent = StratumStateSectionAccent.strong;
         final pixels = await pixelsOnPage(
@@ -1145,6 +1152,82 @@ void main() {
         });
       }
     }
+
+    for (final size in [WidgetSize.small, WidgetSize.large]) {
+      testWidgets('text scale: twice the text size stacks a centered strong '
+          'illustration and its text when beside it they would stand taller: '
+          '${size.name}', (tester) async {
+        void noop() {}
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              SingleChildScrollView(
+                child: SizedBox(
+                  width: 600,
+                  child: StratumStateSection(
+                    title: _title,
+                    description: '$_description ' * 3,
+                    illustration: const SizedBox.expand(key: _illustrationKey),
+                    size: size,
+                    center: true,
+                    actions: StratumStateActions.buttons(
+                      primary: StratumFeedbackAction(
+                        label: 'Retry',
+                        onPressed: noop,
+                      ),
+                      secondary: StratumFeedbackAction(
+                        label: 'Back',
+                        onPressed: noop,
+                      ),
+                      tertiary: StratumFeedbackAction(
+                        label: 'Help',
+                        onPressed: noop,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getRect(find.text(_title)).top,
+          greaterThan(tester.getRect(_illustration).bottom),
+        );
+      });
+    }
+
+    testWidgets('lays out a slot that sizes itself by its width beside the '
+        'graphic', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 600,
+            child: StratumStateSection(
+              title: _title,
+              description: _description,
+              illustration: const SizedBox.expand(key: _illustrationKey),
+              center: false,
+              actions: StratumStateActions.slot(
+                LayoutBuilder(
+                  builder: (context, constraints) =>
+                      SizedBox(width: constraints.maxWidth, height: 20),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.text(_title)).left,
+        greaterThan(tester.getRect(_illustration).right),
+      );
+    });
 
     testWidgets('text scale: twice the text size at a custom width wraps the '
         'description and grows the height with no overflow', (tester) async {

@@ -1,5 +1,7 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show ClipRectLayer, ColorFilterLayer, Layer, RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
@@ -68,6 +70,25 @@ StratumInlineAlert _strongWithGhost(WidgetSize size) => StratumInlineAlert(
     onPressed: _noop,
   ),
 );
+
+/// The layers that paint into their own save layer: a color filter or a
+/// clip that saves a layer.
+List<Layer> _saveLayers(WidgetTester tester) => [
+  for (final layer in tester.layers)
+    if (layer is ColorFilterLayer ||
+        (layer is ClipRectLayer &&
+            layer.clipBehavior == Clip.antiAliasWithSaveLayer))
+      layer,
+];
+
+/// Whether the focused node sits on the ghost button.
+bool _ghostHasFocus(WidgetTester tester) {
+  final focused = FocusManager.instance.primaryFocus;
+  if (focused == null || focused.context == null) return false;
+  final ghost = tester.getRect(_ghost).inflate(1);
+  return ghost.contains(focused.rect.topLeft) &&
+      ghost.contains(focused.rect.bottomRight);
+}
 
 /// The ghost secondary button of [_strongWithGhost].
 Finder get _ghost => find.ancestor(
@@ -510,7 +531,113 @@ void main() {
         },
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
+
+      testWidgets(
+        'paints the pressed ghost button flat at the minimum row height, and '
+        'isolates the alert only while the press blurs: ${size.name}',
+        (tester) async {
+          tester.view.physicalSize = const Size(1000, 200);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final boundary = GlobalKey();
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: boundary,
+              child: _onWhitePage(_strongWithGhost(size)),
+            ),
+          );
+          await tester.pump();
+          expect(tester.getSize(_subject).height, rowHeight);
+          expect(_saveLayers(tester), isEmpty, reason: 'at rest');
+          final ghost = tester.getRect(_ghost);
+          final x = tester.getRect(find.text(_dismiss)).left.round() - 2;
+          final centerY = ghost.center.dy.round();
+          final rest = await pixelsOf(tester, find.byKey(boundary));
+
+          Future<void> expectFlatColumn(String when) async {
+            final pixels = await pixelsOf(tester, find.byKey(boundary));
+            final center = _pixelAt(pixels, x, centerY);
+            for (var y = ghost.top.round(); y < ghost.bottom.round(); y++) {
+              expect(
+                _pixelAt(pixels, x, y),
+                isSameColorAs(center, threshold: _flatChannelGap),
+                reason: '$when, y $y',
+              );
+            }
+          }
+
+          final gesture = await tester.startGesture(ghost.center);
+          await tester.pumpAndSettle();
+          expect(
+            _pixelAt(await pixelsOf(tester, find.byKey(boundary)), x, centerY),
+            isNot(isSameColorAs(_pixelAt(rest, x, centerY))),
+            reason: 'the press fill shows',
+          );
+          await expectFlatColumn('pressed');
+          expect(_saveLayers(tester), isNotEmpty, reason: 'pressed');
+
+          await gesture.up();
+          await tester.pump(const Duration(milliseconds: 16));
+          await expectFlatColumn('releasing');
+          await tester.pumpAndSettle();
+          expect(_saveLayers(tester), isEmpty, reason: 'released');
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
     }
+
+    testWidgets(
+      'keyboard and focus: holding Space on the focused ghost button in the '
+      'small row paints its whole focus ring',
+      (tester) async {
+        tester.view.physicalSize = const Size(1000, 200);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final boundary = GlobalKey();
+        await tester.pumpWidget(
+          // The app's shortcuts move focus on Tab and press on Space.
+          RepaintBoundary(
+            key: boundary,
+            child: MaterialApp(
+              home: _onWhitePage(_strongWithGhost(WidgetSize.small)),
+            ),
+          ),
+        );
+        for (var tab = 0; tab < 8 && !_ghostHasFocus(tester); tab++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+        }
+        expect(_ghostHasFocus(tester), isTrue);
+        final ghost = tester.getRect(_ghost);
+        final alert = tester.getRect(_subject);
+        // The ring reaches past the alert's top and bottom edges here.
+        final rows = [alert.top.round() - 1, alert.bottom.round()];
+        final x = ghost.center.dx.round();
+        final focused = await pixelsOf(tester, find.byKey(boundary));
+        for (final y in rows) {
+          expect(
+            _pixelAt(focused, x, y),
+            isNot(isSameColorAs(const Color(0xFFFFFFFF))),
+            reason: 'the ring shows at y $y',
+          );
+        }
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        final held = await pixelsOf(tester, find.byKey(boundary));
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+
+        for (final y in rows) {
+          expect(
+            _pixelAt(held, x, y),
+            isSameColorAs(_pixelAt(focused, x, y), threshold: _flatChannelGap),
+            reason: 'y $y',
+          );
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
   });
 
   group('close', () {

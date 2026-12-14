@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
@@ -90,9 +91,14 @@ class StratumToastPlainLook extends StatelessWidget {
     final style = _style(context, theme, colors, metrics);
     final surface = ContainerLayout(
       style: style.copyWith(width: double.infinity),
-      child: Padding(
-        padding: notice.insets,
-        child: _content(context, colors, metrics),
+      // A pressed ghost button blurs its backdrop; near the edge the blur
+      // would read the page past the notice. Inside the box, so the drop
+      // shadow stays out of the layer.
+      child: BackdropRoot(
+        child: Padding(
+          padding: notice.insets,
+          child: _content(context, colors, metrics),
+        ),
       ),
     );
     // A solid notice's surface declares the one solid color it paints,

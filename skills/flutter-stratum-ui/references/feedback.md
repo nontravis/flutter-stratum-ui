@@ -829,7 +829,7 @@ continuing takes `StratumCallout`.
 **Key props:** `description`, `title`, `showIcon`, `accent`, `feedbackState`, `primaryAction`, `secondaryAction`,
 `link`, `onClose`, `closeLabel`, `kindLabel`, `announce`, and `customStyle`.
 
-**Catalog path:** Feedback / Alert
+**Catalog path:** Feedback / Alert / Alert
 
 ## Inline alert
 
@@ -871,7 +871,7 @@ section takes `StratumAlert`.
 **Key props:** `description`, `title`, `showIcon`, `accent`, `feedbackState`, `primaryAction`, `secondaryAction`,
 `link`, `onClose`, `closeLabel`, `kindLabel`, `announce`, and `customStyle`.
 
-**Catalog path:** Feedback / Inline alert
+**Catalog path:** Feedback / Alert / Inline alert
 
 ## Callout
 
@@ -884,7 +884,7 @@ status takes `StratumAlert`, and a message that fits on one line with no body te
   plain popover surface with a 1 px faint border, `medium` the page surface with a thin border, and `strong` the inverse
   surface (it flips in a dark theme) with inverse text and icon. It has no `feedbackState`: a callout has one kind and
   one info icon. `primaryAction` and `secondaryAction` are a `StratumFeedbackAction(label:, onPressed:)` each, drawn as
-  a filled brand button and an outline button (a filled one on `strong`, drawn in the dark theme mode) under the text,
+  a filled brand button and an outline button (a filled one on `strong`, drawn in the theme mode that matches the surface's brightness: dark on the dark surface, light once a dark theme flips the surface light) under the text,
   and `link` is a `StratumFeedbackLink(label:, onPressed:)` drawn after them; each is null by default and draws no row
   and no gap when none is passed. A link is external by default: it draws the external mark and speaks "opens in a new
   tab"; pass `isExternal: false` for a link inside the app, and `externalLabel:` to replace the spoken words. `onClose`
@@ -911,7 +911,7 @@ status takes `StratumAlert`, and a message that fits on one line with no body te
 **Key props:** `description`, `title`, `showIcon`, `accent`, `primaryAction`, `secondaryAction`, `link`, `onClose`,
 `closeLabel`, and `customStyle`.
 
-**Catalog path:** Feedback / Callout
+**Catalog path:** Feedback / Callout / Callout
 
 ## Inline callout
 
@@ -924,8 +924,8 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
   `onClose`, `closeLabel`, and the shared base props. The actions sit at the end of the row, link first, then the
   secondary and the primary button, both small, and the close button comes last. The link is external by default, as on
   `StratumCallout` (`isExternal: false`, `externalLabel:`); `onClose`, `closeLabel`, and the reading (one group of the
-  title then the description, icon hidden) act as on `StratumCallout`, and so does the `strong` secondary button's dark
-  theme mode. It draws the same accents as `StratumCallout` in a compact row, except that `strong` has no border, and
+  title then the description, icon hidden) act as on `StratumCallout`, and so does the `strong` secondary button's
+  theme mode, which follows the surface's brightness. It draws the same accents as `StratumCallout` in a compact row, except that `strong` has no border, and
   lays out as `StratumInlineAlert` does: the same top-aligned title and description with the same padding (at both sizes
   as on a `small` inline alert: the title keeps its one-line width and the description takes the rest and wraps, the
   title wraps only to leave the description its longest word, and the two stack once their two longest words cannot sit
@@ -945,7 +945,7 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
 **Key props:** `description`, `title`, `showIcon`, `accent`, `primaryAction`, `secondaryAction`, `link`, `onClose`,
 `closeLabel`, and `customStyle`.
 
-**Catalog path:** Feedback / Inline callout
+**Catalog path:** Feedback / Callout / Inline callout
 
 ## State section
 
@@ -957,10 +957,12 @@ description, and optional actions. A panel, list, sidebar, or modal body that ha
   illustration: art)` draws the `illustration` for `type: StratumStateSectionType.illustration` (the default) or an icon
   for `StratumStateSectionType.icon`; `accent` is a `StratumStateSectionAccent` (`strong` by default, `medium`,
   `light`); `center` (true by default) stacks the graphic above the text and centers both, except a `strong`
-  illustration, which sits beside the text, both centered, once the text keeps the least width of its size there;
+  illustration, which sits beside the text, both centered, once the text keeps the least width of its size there and
+  the row stands no taller than the stack;
   `center: false` draws the graphic before the text at the start edge, an illustration at `medium` and `large` centered
   on the text vertically and every other graphic at the top with it, and moves the text under the graphic, at the full
-  width, when the text cannot keep the least width of its size beside the graphic. The `light` text, and the `medium`
+  width, when the text cannot keep the least width of its size beside the graphic or the row would stand taller than
+  the stack. The `light` text, and the `medium`
   text in the light themes, is drawn below the contrast bar, as Figma draws it. The section takes `customWidth` when
   set, else its parent's width, raises a `customWidth` below the least width of its size to it (a narrower parent still
   wins), and hugs its text, so longer text or a larger text scale makes it taller; only the graphic keeps its size.
@@ -968,7 +970,7 @@ description, and optional actions. A panel, list, sidebar, or modal body that ha
   `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. A screen reader finds one group: the title as a
   heading node, then the description as its own node. The graphic, an illustration or an icon, has no node, so the title
   carries the message; the section announces nothing on its own. A `StratumIllustration`, also one wrapped in another
-  widget, draws in the accent's icon color; any other widget you pass as `illustration` keeps its own colors.
+  widget, draws in the accent's icon color at 95% opacity; any other widget you pass as `illustration` keeps its own colors.
   `stateKind` (`StratumStateKind`, `positive` by default), `stateIconColor`, `brandMark`, and `actions`
   (`StratumStateActions.buttons(...)` or `.slot(widget)`, null for no row) work as in `StratumEmptyStateSection`,
   drawing and tabbing tertiary, secondary, then primary at `end`, `center`, and `fullWidth`; the kind shows only where
@@ -988,7 +990,7 @@ description, and optional actions. A panel, list, sidebar, or modal body that ha
 **Key props:** `title`, `description`, `type`, `illustration`, `accent`, `center`, `stateKind`, `actions`, and
 `customStyle`.
 
-**Catalog path:** Feedback / State section
+**Catalog path:** Feedback / State / State section
 
 ## Empty state section
 
@@ -1003,7 +1005,8 @@ and content that is still loading takes `StratumListSkeleton`.
   in every theme, and the `medium` text below it in the light themes, as Figma draws them. The `strong` accent draws the
   state icon at `large` and `medium` and the logo at `small`. `center` true (default) draws the icon above the text with
   both centered, `center` false draws the icon before the text at the start edge, and moves the text under the icon, at
-  the full width, when the text cannot keep the least width of its size beside the icon. `size` takes
+  the full width, when the text cannot keep the least width of its size beside the icon or the row would stand taller
+  than the stack. `size` takes
   `WidgetSize.large`, `WidgetSize.medium`, or `WidgetSize.small`, which sets the icon side, the gap, the text styles,
   and the least width (280, 216, and 216 px). The section takes `customWidth` when set, else the parent's width (a tight
   parent still wins), and hugs its text, so longer text or a larger text scale makes it taller and only the graphic
@@ -1038,7 +1041,7 @@ and content that is still loading takes `StratumListSkeleton`.
 
 **Key props:** `title`, `description`, `accent`, `center`, `stateKind`, `actions`, and `customStyle`.
 
-**Catalog path:** Feedback / Empty state section
+**Catalog path:** Feedback / State / Empty state section
 
 ## Planned
 

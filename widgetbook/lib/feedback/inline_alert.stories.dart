@@ -84,7 +84,7 @@ const meta = Meta(StratumInlineAlert.new, argsType: InlineAlertKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Inline alert',
-  path: CatalogSection.feedback.label,
+  path: CatalogFolder.alert,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

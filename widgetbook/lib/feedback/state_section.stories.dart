@@ -95,7 +95,7 @@ const meta = Meta(StratumStateSection.new, argsType: StateSectionKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'State section',
-  path: CatalogSection.feedback.label,
+  path: CatalogFolder.state,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

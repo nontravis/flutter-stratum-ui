@@ -45,4 +45,15 @@ abstract final class CalloutLook {
       ),
     };
   }
+
+  /// The mode a strong callout's secondary button draws in: the brightness of
+  /// the [surface] it sits on.
+  ///
+  /// Figma pins the button dark on the dark strong surface; when the app's
+  /// mode turns that surface light, the pin turns with it.
+  static ThemeMode strongButtonModeOn(Color surface) =>
+      switch (ThemeData.estimateBrightnessForColor(surface)) {
+        Brightness.dark => ThemeMode.dark,
+        Brightness.light => ThemeMode.light,
+      };
 }

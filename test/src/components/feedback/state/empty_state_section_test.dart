@@ -708,10 +708,14 @@ void main() {
             final graphic = tester.getRect(
               _graphicOf(StratumEmptyStateSectionAccent.strong, size),
             );
-            expect(
-              tester.getRect(find.text(_title)).left,
-              greaterThan(graphic.right),
-            );
+            final title = tester.getRect(find.text(_title));
+            // Beside the large icon the text column wraps so far that the
+            // row would stand taller than the stack, so it stacks.
+            if (size == WidgetSize.large) {
+              expect(title.top, greaterThan(graphic.bottom));
+            } else {
+              expect(title.left, greaterThan(graphic.right));
+            }
           }
         });
       }

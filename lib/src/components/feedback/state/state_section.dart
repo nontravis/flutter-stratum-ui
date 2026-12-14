@@ -70,15 +70,16 @@ class StratumStateSection extends StratumStatelessWidget {
   /// The artwork drawn when [type] is [StratumStateSectionType.illustration];
   /// ignored for the icon type. It is drawn in a box that sets its size. A
   /// [StratumIllustration], also one wrapped in another widget, draws in the
-  /// accent's icon color; any other widget keeps its own colors. Null draws no
-  /// graphic.
+  /// accent's icon color at 95% opacity; any other widget keeps its own
+  /// colors. Null draws no graphic.
   final Widget? illustration;
 
   /// Whether the graphic sits above the text and both center, instead of the
   /// graphic sitting before the text.
   ///
   /// A centered strong illustration sits beside the text, both centered, once
-  /// the text keeps its least width there.
+  /// the text keeps its least width there and the row stands no taller than
+  /// the stack.
   ///
   /// Also seats actions with no position at the center. Defaults to true.
   final bool center;
@@ -108,6 +109,9 @@ class StratumStateSection extends StratumStatelessWidget {
   final StratumStateSectionCustomStyle? customStyle;
 
   static const double _textInset = 2;
+
+  /// The layer opacity Figma draws the illustration vector at, over its color.
+  static const double _illustrationOpacity = 0.95;
 
   StratumStateSectionMetrics _metricsOf(WidgetSize size) =>
       StratumStateSectionMetrics.of(size, type: type, accent: accent);
@@ -172,10 +176,10 @@ class StratumStateSection extends StratumStatelessWidget {
   }
 
   /// The graphic and [content]: beside each other while the text keeps its
-  /// least width, else the graphic above; centered, only a strong
-  /// illustration sits beside. Beside, an illustration above the small step
-  /// and the text center on each other, and every other graphic sits at the
-  /// top with the text.
+  /// least width and the row stands no taller, else the graphic above;
+  /// centered, only a strong illustration sits beside. Beside, an
+  /// illustration above the small step and the text center on each other,
+  /// and every other graphic sits at the top with the text.
   Widget _arrange(
     Widget graphic,
     Widget content, {
@@ -297,8 +301,12 @@ class StratumStateSection extends StratumStatelessWidget {
       height: metrics.illustrationHeight,
       child: artwork,
     );
+    final color = _iconColor(theme);
+    // Under the srcIn tint, the tint's alpha times the layer opacity draws
+    // what an opacity layer over the tinted art would, with no extra layer.
+    final tint = color.withValues(alpha: color.a * _illustrationOpacity);
     return ExcludeSemantics(
-      child: IllustrationTint(color: _iconColor(theme), child: box),
+      child: IllustrationTint(color: tint, child: box),
     );
   }
 }
