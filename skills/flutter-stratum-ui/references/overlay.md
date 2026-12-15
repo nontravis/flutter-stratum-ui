@@ -12,6 +12,8 @@ Every overlay component takes these three types; each is public.
   sits in or around has a long press or a long-press drag, Stratum or not (a `GestureDetector`, a `ListTile`, a
   reorderable item), a long-press runs it and opens no tooltip, which still opens on hover and keyboard focus, and a
   screen reader still reads its text; a long press that waits longer (for example `LongPressDraggable(delay: Duration(seconds: 1))`) loses to the tooltip.
+  So an icon-only button inside such a control never shows its hint to a touch user: give it a visible label, or move
+  its action into the control's menu.
 - `StratumOverlaySide`: `top`, `bottom`, `start`, or `end`, the side of its trigger an overlay opens on. `start` and
   `end` mirror in a right-to-left app. An overlay takes the opposite side when its own side lacks room.
 
