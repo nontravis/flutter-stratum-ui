@@ -261,9 +261,6 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// [_closed] is the one transition out of it.
   final Map<ToastificationItem, _OpenNotice> _open = {};
 
-  /// A float corner holds at most this many notices.
-  static const int _floatCap = 3;
-
   /// Each float alignment's peek stack, made on its first notice and kept
   /// for the host's life, so a notice leaving it still reads its last shape.
   final Map<Alignment, ToastFloatStack> _stacks = {};
@@ -739,7 +736,7 @@ class StratumToastHostState extends State<StratumToastHost> {
             when at == corner)
           item,
     ];
-    if (atCorner.length <= _floatCap) return;
+    if (atCorner.length <= ToastFloatStack.cap) return;
     final oldest = atCorner.first;
     _closed(oldest);
     // WORKAROUND: toastification adds each item in a post-frame callback
@@ -880,13 +877,15 @@ class StratumToastHostState extends State<StratumToastHost> {
     };
   }
 
-  /// Closes [item] with no removal animation: every close path of a look
-  /// (close button, Esc, swipe, and an action tap) ends here, so a
-  /// dismissed `Dismissible` never remounts, then runs [_closed] as a
-  /// timer close does.
-  void _closeItem(ToastificationItem item) {
+  /// Closes [item] with no removal animation of `toastification`: every
+  /// close path of a look (close button, Esc, swipe, and an action tap)
+  /// ends here, then runs [_closed] as a timer close does. A float notice
+  /// leaves on its corner's timeline, except one [swiped] away, whose drag
+  /// already carried it off and whose dismissed `Dismissible` must never
+  /// remount.
+  void _closeItem(ToastificationItem item, {bool swiped = false}) {
     toastification.dismiss(item, showRemoveAnimation: false);
-    _closed(item, atOnce: true);
+    _closed(item, atOnce: swiped);
   }
 
   @override
@@ -1261,8 +1260,9 @@ class _ToastViewState extends State<_ToastView>
   static const Duration _swipeSettle = Duration(milliseconds: 200);
   static const Duration _swipeResize = Duration(milliseconds: 300);
 
-  /// The look's own fade-in under reduced motion, where a notice lands in
-  /// zero time; it rests at full opacity otherwise.
+  /// The notice's own fade-in under reduced motion, where a notice lands
+  /// in zero time: a solid notice's whole look, a float notice's content;
+  /// it rests at full opacity otherwise.
   late final AnimationController _reducedMotionFade = AnimationController(
     vsync: this,
     value: 1,
@@ -1299,7 +1299,8 @@ class _ToastViewState extends State<_ToastView>
   /// Closes the notice through the host's single close path
   /// ([StratumToastHostState._closeItem] then
   /// [StratumToastHostState._closed]), the one a timer close takes too.
-  void _close() => widget.host._closeItem(widget.item);
+  void _close({bool swiped = false}) =>
+      widget.host._closeItem(widget.item, swiped: swiped);
 
   /// The notice as its look reads it, with [context] resolving the
   /// close button and kind labels, a passed prop winning over the built-in
@@ -1334,9 +1335,14 @@ class _ToastViewState extends State<_ToastView>
   Widget _look(BuildContext context) {
     final builder = widget.host.widget.builder;
     final notice = _notice(context);
-    return builder != null
-        ? builder(context, notice)
-        : StratumToastPlainLook(notice: notice, corners: _corners(context));
+    if (builder == null) {
+      return StratumToastPlainLook(notice: notice, corners: _corners(context));
+    }
+    final look = builder(context, notice);
+    // A stacked card takes the newest card's height; an app look fits it.
+    return widget.placement is StratumToastFloat
+        ? ToastCardFit(atTop: widget.item.alignment.y < 0, child: look)
+        : look;
   }
 
   /// The plain look's corners: a float notice's corners follow its screen
@@ -1371,10 +1377,8 @@ class _ToastViewState extends State<_ToastView>
     return ToastStackSlot(
       stack: stack,
       item: widget.item,
-      kind: widget.request.kind,
-      accent: widget.request.accent,
-      layout: widget.request.layout,
       size: widget.size,
+      contentFade: _opacity,
       onTapOutside: () => widget.host._collapseOnTapOutside(stack),
       child: view,
     );
@@ -1390,7 +1394,7 @@ class _ToastViewState extends State<_ToastView>
       // settle after release, and no resize of the notices beside it.
       movementDuration: reducesMotion ? Duration.zero : _swipeSettle,
       resizeDuration: reducesMotion ? null : _swipeResize,
-      onDismissed: (_) => _close(),
+      onDismissed: (_) => _close(swiped: true),
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -1420,7 +1424,11 @@ class _ToastViewState extends State<_ToastView>
               // notice; every look fills the slot the margin builder sized.
               child: SizedBox(
                 width: double.infinity,
-                child: ToastFade(opacity: _opacity, child: _look(context)),
+                // A float notice's card enters opaque: the stack fades in its
+                // content alone.
+                child: widget.placement is StratumToastFloat
+                    ? _look(context)
+                    : ToastFade(opacity: _opacity, child: _look(context)),
               ),
             ),
           ),

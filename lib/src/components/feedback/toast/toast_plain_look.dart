@@ -20,6 +20,8 @@ import 'package:flutter_stratum_ui/src/components/feedback/message/message_actio
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_card_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_inline_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
+    show ToastCardContent;
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_surface_colors.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
@@ -89,7 +91,10 @@ class StratumToastPlainLook extends StatelessWidget {
     final colors = _ToastColors.of(context, theme, notice.kind, notice.accent);
     final metrics = StratumToastMetrics.of(notice.layout, notice.size);
     final style = _style(context, theme, colors, metrics);
-    final surface = ContainerLayout(
+    final band = style.border == null
+        ? _accentBand(context, style, colors, metrics)
+        : null;
+    final box = ContainerLayout(
       style: style.copyWith(width: double.infinity),
       // A pressed ghost button blurs its backdrop; near the edge the blur
       // would read the page past the notice. Inside the box, so the drop
@@ -97,10 +102,13 @@ class StratumToastPlainLook extends StatelessWidget {
       child: BackdropRoot(
         child: Padding(
           padding: notice.insets,
-          child: _content(context, colors, metrics),
+          child: ToastCardContent(child: _content(context, colors, metrics)),
         ),
       ),
     );
+    final surface = band == null
+        ? box
+        : CustomPaint(foregroundPainter: band, child: box);
     // A solid notice's surface declares the one solid color it paints,
     // opacity folded, on both edges.
     // The host sizes and places every look, so a float one is the surface
@@ -125,7 +133,7 @@ class StratumToastPlainLook extends StatelessWidget {
   ) =>
       WidgetStyle(
             backgroundColor: colors.fill,
-            border: _border(context, colors, metrics),
+            border: _border(colors, metrics),
             borderRadius:
                 corners ??
                 (notice.placement is StratumToastSolid
@@ -152,28 +160,44 @@ class StratumToastPlainLook extends StatelessWidget {
           .merge(notice.customStyle)
           .resolvedIn(context);
 
-  /// The light accent's thin ring, the medium accent's bar in the kind's
-  /// icon color, on top of a card and at the start of an inline row, and on
-  /// the strong accent the ring of a medium card with no kind alone.
-  Border? _border(
-    BuildContext context,
-    _ToastColors colors,
-    StratumToastMetrics metrics,
-  ) {
+  /// The light accent's thin ring, and on the strong accent the ring of a
+  /// medium card with no kind alone; the medium accent's bar is
+  /// [_accentBand].
+  Border? _border(_ToastColors colors, StratumToastMetrics metrics) {
     final ring = Border.all(color: colors.ring, width: metrics.ringWidth);
-    final bar = BorderSide(color: colors.icon, width: metrics.barWidth);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return switch ((notice.accent, notice.layout)) {
       (StratumFeedbackAccent.light, _) => ring,
-      (StratumFeedbackAccent.medium, StratumToastLayout.card) => Border(
-        top: bar,
-      ),
-      (StratumFeedbackAccent.medium, StratumToastLayout.inline) =>
-        isRtl ? Border(right: bar) : Border(left: bar),
+      (StratumFeedbackAccent.medium, _) => null,
       (StratumFeedbackAccent.strong, StratumToastLayout.card) =>
         notice.kind == null && !_isSmall ? ring : null,
       (StratumFeedbackAccent.strong, StratumToastLayout.inline) => null,
     };
+  }
+
+  /// The medium accent's bar in the kind's icon color, on top of a card and
+  /// at the start of an inline row, clipped by the surface's corners as
+  /// Figma's inside stroke on one side draws it; null for any other accent.
+  _AccentBand? _accentBand(
+    BuildContext context,
+    WidgetStyle style,
+    _ToastColors colors,
+    StratumToastMetrics metrics,
+  ) {
+    if (notice.accent != StratumFeedbackAccent.medium) return null;
+    final direction = Directionality.of(context);
+    return _AccentBand(
+      color: colors.icon,
+      width: metrics.barWidth,
+      side: switch (notice.layout) {
+        StratumToastLayout.card => AxisDirection.up,
+        StratumToastLayout.inline =>
+          direction == TextDirection.rtl
+              ? AxisDirection.right
+              : AxisDirection.left,
+      },
+      corners: style.borderRadius?.resolve(direction) ?? BorderRadius.zero,
+      margin: style.margin?.resolve(direction) ?? EdgeInsets.zero,
+    );
   }
 
   /// The Figma padding of the notice's layout, size, and accent; an inline
@@ -324,10 +348,10 @@ class StratumToastPlainLook extends StatelessWidget {
 
   /// The kind's icon: every kind differs by icon as well as color.
   static IconData _iconOf(FeedbackState? kind) => switch (kind) {
-    FeedbackState.positive => PhosphorIconsRegular.checkCircle,
-    FeedbackState.info || null => PhosphorIconsRegular.info,
-    FeedbackState.warning => PhosphorIconsRegular.warning,
-    FeedbackState.negative => PhosphorIconsRegular.warningCircle,
+    FeedbackState.positive => PhosphorIconsFill.checkCircle,
+    FeedbackState.info || null => PhosphorIconsFill.info,
+    FeedbackState.warning => PhosphorIconsFill.warning,
+    FeedbackState.negative => PhosphorIconsFill.warningCircle,
   };
 
   /// The buttons and the link in the Figma order of the layout, null with
@@ -541,4 +565,68 @@ class _ToastColors {
       secondaryMode: null,
     );
   }
+}
+
+/// Paints one side's accent bar inside the surface, clipped by its rounded
+/// corners: its outer edge on the corner curves, its inner edge straight.
+class _AccentBand extends CustomPainter {
+  const new({
+    required this.color,
+    required this.width,
+    required this.side,
+    required this.corners,
+    required this.margin,
+  });
+
+  final Color color;
+
+  /// The bar's thickness, in logical px.
+  final double width;
+
+  /// The surface side the bar runs along.
+  final AxisDirection side;
+
+  final BorderRadius corners;
+
+  /// The space around the surface inside the painted box.
+  final EdgeInsets margin;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final card = margin.deflateRect(Offset.zero & size);
+    final band = switch (side) {
+      AxisDirection.up => Rect.fromLTWH(card.left, card.top, card.width, width),
+      AxisDirection.down => Rect.fromLTWH(
+        card.left,
+        card.bottom - width,
+        card.width,
+        width,
+      ),
+      AxisDirection.left => Rect.fromLTWH(
+        card.left,
+        card.top,
+        width,
+        card.height,
+      ),
+      AxisDirection.right => Rect.fromLTWH(
+        card.right - width,
+        card.top,
+        width,
+        card.height,
+      ),
+    };
+    canvas
+      ..save()
+      ..clipRRect(corners.toRRect(card))
+      ..drawRect(band, Paint()..color = color)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_AccentBand oldDelegate) =>
+      color != oldDelegate.color ||
+      width != oldDelegate.width ||
+      side != oldDelegate.side ||
+      corners != oldDelegate.corners ||
+      margin != oldDelegate.margin;
 }

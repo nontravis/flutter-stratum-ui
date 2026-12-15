@@ -17,6 +17,8 @@ import 'package:flutter_stratum_ui/src/components/control/modal_close_button/mod
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
+    show ToastContentOpacity, ToastFade;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -512,7 +514,7 @@ void main() {
         'notice with no title, button, or link', (tester) async {
       await _pumpLook(tester, _notice(layout: layout));
 
-      expect(find.byIcon(PhosphorIconsRegular.warningCircle), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsFill.warningCircle), findsOneWidget);
       expect(find.byType(StratumModalCloseButton), findsOneWidget);
     });
 
@@ -522,7 +524,7 @@ void main() {
 
       final theme = _themeOf(tester);
       final icon = _kindIcon(tester);
-      expect(icon.icon, PhosphorIconsRegular.info);
+      expect(icon.icon, PhosphorIconsFill.info);
       expect(icon.color, isSameColorAs(theme.color.icon.defaults.primary));
       final border = _surface(tester).border!;
       expect(
@@ -575,6 +577,45 @@ void main() {
       expect(_surface(tester).borderRadius, BorderRadius.circular(expected));
     });
   }
+
+  testWidgets('a stacked card scope fades the content out and keeps the '
+      'surface, at the card height it gets', (tester) async {
+    double contentOpacity() => find
+        .ancestor(of: find.text(_message), matching: find.byType(ToastFade))
+        .evaluate()
+        .map((element) => (element.widget as ToastFade).opacity.value)
+        .fold(1.0, (product, opacity) => product * opacity);
+    final surface = find
+        .descendant(
+          of: find.byType(StratumToastPlainLook),
+          matching: find.byType(ContainerLayout),
+        )
+        .first;
+
+    await _pumpLook(tester, _fullNotice());
+    expect(contentOpacity(), 1, reason: 'no scope draws it whole');
+    final whole = tester.getRect(surface);
+
+    await tester.pumpWidget(
+      _framed(
+        ToastContentOpacity(
+          opacity: const AlwaysStoppedAnimation(0),
+          child: SizedBox(
+            height: whole.height / 2,
+            child: StratumToastPlainLook(notice: _fullNotice()),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(contentOpacity(), 0);
+    expect(
+      find.ancestor(of: surface, matching: find.byType(ToastFade)),
+      findsNothing,
+      reason: 'the surface stays',
+    );
+    expect(tester.getRect(surface).height, closeTo(whole.height / 2, 0.01));
+  });
 
   testWidgets('corners passed in win over the Figma radius', (tester) async {
     const corners = BorderRadius.only(topLeft: Radius.circular(3));
@@ -675,10 +716,36 @@ void main() {
           final cardBorder = _figmaCardBorder(theme, kind, accent);
           final border = surface.border;
           switch ((layout, accent)) {
+            case (_, StratumFeedbackAccent.medium):
+              // The bar is a band clipped by the corners, not a border.
+              expect(border, isNull);
+              final bar = cardBorder!.top;
+              final band = tester.renderObject(
+                find
+                    .descendant(
+                      of: find.byType(StratumToastPlainLook),
+                      matching: find.byWidgetPredicate(
+                        (widget) =>
+                            widget is CustomPaint &&
+                            widget.foregroundPainter != null,
+                      ),
+                    )
+                    .first,
+              );
+              final box = tester.getSize(find.byType(StratumToastPlainLook));
+              expect(
+                band,
+                paints
+                  ..clipRRect()
+                  ..rect(
+                    rect: layout == StratumToastLayout.card
+                        ? Rect.fromLTWH(0, 0, box.width, bar.width)
+                        : Rect.fromLTWH(0, 0, bar.width, box.height),
+                    color: bar.color,
+                  ),
+              );
             case (StratumToastLayout.card, _):
               expect(border, cardBorder);
-            case (StratumToastLayout.inline, StratumFeedbackAccent.medium):
-              expect(border, Border(left: cardBorder!.top));
             case (StratumToastLayout.inline, StratumFeedbackAccent.light):
               expect(border, cardBorder);
             case (StratumToastLayout.inline, StratumFeedbackAccent.strong):
@@ -757,6 +824,106 @@ void main() {
       }
     });
   }
+
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('a medium ${layout.name} accent bar is clipped by the card '
+        'corners: its inner edge straight, nothing running into the next '
+        'edge', (tester) async {
+      tester.view.physicalSize = const Size(800, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final boundary = GlobalKey();
+      await tester.pumpWidget(
+        _framed(
+          RepaintBoundary(
+            key: boundary,
+            child: StratumToastPlainLook(
+              notice: _notice(
+                kind: FeedbackState.positive,
+                accent: StratumFeedbackAccent.medium,
+                layout: layout,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final pixels = await pixelsOf(tester, find.byKey(boundary));
+      const bar = 4;
+      final isInline = layout == StratumToastLayout.inline;
+      // Maps an (along, across) point from the start-top corner: along the
+      // bar's edge, and across into the card past the bar.
+      Color at(int along, int across) => isInline
+          ? _pixelAt(pixels, across, along)
+          : _pixelAt(pixels, along, across);
+      final accent = at(pixels.height ~/ 2, 1);
+      bool isAccent(Color color) =>
+          (color.r - accent.r).abs() < 0.2 &&
+          (color.g - accent.g).abs() < 0.2 &&
+          (color.b - accent.b).abs() < 0.2 &&
+          color.a > 0.5;
+      // Just past the bar's inner edge, near the corner: the card, never
+      // the accent.
+      for (var along = 0; along < 4; along++) {
+        for (final across in [bar + 1, bar + 2]) {
+          expect(
+            isAccent(at(along, across)),
+            isFalse,
+            reason: 'accent at ($along, $across) past the inner edge',
+          );
+        }
+      }
+      // Inside the curve, the bar fills its band.
+      expect(isAccent(at(8, 3)), isTrue, reason: 'the bar fills the curve');
+    });
+  }
+
+  /// The accent band painter of the plain look, if it draws one.
+  Finder band() => find.descendant(
+    of: find.byType(StratumToastPlainLook),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.foregroundPainter.runtimeType.toString() == '_AccentBand',
+    ),
+  );
+
+  testWidgets('a custom style border replaces the medium accent bar', (
+    tester,
+  ) async {
+    final border = Border.all(color: const Color(0xFF123456), width: 2);
+    await _pumpLook(
+      tester,
+      _notice(
+        accent: StratumFeedbackAccent.medium,
+        layout: StratumToastLayout.inline,
+        customStyle: WidgetStyle(border: border),
+      ),
+    );
+    expect(_surface(tester).border, border);
+    expect(band(), findsNothing);
+  });
+
+  testWidgets('a medium inline accent bar sits at the start in RTL', (
+    tester,
+  ) async {
+    await _pumpLook(
+      tester,
+      _notice(
+        accent: StratumFeedbackAccent.medium,
+        layout: StratumToastLayout.inline,
+      ),
+      direction: TextDirection.rtl,
+    );
+    final size = tester.getSize(find.byType(StratumToastPlainLook));
+    const width = 4.0;
+    expect(
+      tester.renderObject(band().first),
+      paints
+        ..clipRRect()
+        ..rect(rect: Rect.fromLTWH(size.width - width, 0, width, size.height)),
+    );
+  });
 
   testWidgets(
     'paints the pressed ghost button of a small inline notice flat, with no '
@@ -916,10 +1083,10 @@ void main() {
   });
 
   for (final (kind, glyph) in const [
-    (FeedbackState.positive, PhosphorIconsRegular.checkCircle),
-    (FeedbackState.info, PhosphorIconsRegular.info),
-    (FeedbackState.warning, PhosphorIconsRegular.warning),
-    (FeedbackState.negative, PhosphorIconsRegular.warningCircle),
+    (FeedbackState.positive, PhosphorIconsFill.checkCircle),
+    (FeedbackState.info, PhosphorIconsFill.info),
+    (FeedbackState.warning, PhosphorIconsFill.warning),
+    (FeedbackState.negative, PhosphorIconsFill.warningCircle),
   ]) {
     testWidgets('color-only meaning: a ${kind.name} notice draws its own '
         'glyph under high contrast', (tester) async {
@@ -933,6 +1100,32 @@ void main() {
       );
 
       expect(find.byIcon(glyph), findsOneWidget);
+    });
+  }
+
+  for (final (kind, glyph) in const [
+    (FeedbackState.positive, PhosphorIconsFill.checkCircle),
+    (FeedbackState.info, PhosphorIconsFill.info),
+    (FeedbackState.warning, PhosphorIconsFill.warning),
+    (FeedbackState.negative, PhosphorIconsFill.warningCircle),
+    (null, PhosphorIconsFill.info),
+  ]) {
+    testWidgets('a ${kind?.name ?? 'no-kind'} notice draws its kind icon at '
+        'the fill weight, the close button stays regular', (tester) async {
+      await _pumpLook(tester, _notice(kind: kind));
+
+      expect(_kindIcon(tester).icon, glyph);
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(
+                of: find.byType(StratumModalCloseButton),
+                matching: find.byType(Icon),
+              ),
+            )
+            .icon,
+        PhosphorIconsRegular.x,
+      );
     });
   }
 
@@ -990,7 +1183,7 @@ void main() {
 
     expect(find.byIcon(PhosphorIconsRegular.bell), findsOneWidget);
     expect(find.byType(StratumModalCloseButton), findsNothing);
-    expect(find.byIcon(PhosphorIconsRegular.info), findsNothing);
+    expect(find.byIcon(PhosphorIconsFill.info), findsNothing);
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
   });

@@ -16,7 +16,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
-    show ToastSliverBar, ToastStackColumn;
+    show ToastStackPreview;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -235,30 +235,22 @@ Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
   ),
 );
 
-/// The newest notice with the slivers of the second and third notice
-/// above it, as a bottom corner of the host draws a stack of three, built
-/// from the host's own stack pieces.
+/// Three notices stacked as a bottom corner of the host draws them at
+/// rest: the newest whole, each older one the same card scaled down behind
+/// it, built from the host's own stack layout.
 Widget _stackedNotice(BuildContext context, StratumToastLayout layout) =>
-    ToastStackColumn(
-      atTop: false,
-      children: [
-        for (final depth in [2, 1])
-          ToastSliverBar(
-            depth: depth,
-            kind: FeedbackState.info,
-            accent: StratumFeedbackAccent.light,
-            layout: layout,
-            size: WidgetSize.medium,
-            atTop: false,
+    ToastStackPreview(
+      size: WidgetSize.medium,
+      looks: [
+        for (var index = 0; index < 3; index++)
+          StratumToastPlainLook(
+            notice: toastNoticeOf(
+              context,
+              kind: FeedbackState.info,
+              layout: layout,
+              figmaDefault: true,
+            ),
           ),
-        StratumToastPlainLook(
-          notice: toastNoticeOf(
-            context,
-            kind: FeedbackState.info,
-            layout: layout,
-            figmaDefault: true,
-          ),
-        ),
       ],
     );
 

@@ -15,10 +15,10 @@ along a screen edge, above every route; never make its action the only way to do
   An app that already wraps its root in its own `ToastificationWrapper` keeps it; the host adds none. One solid notice
   shows at a time (further ones queue in call order), and float notices stack up to 3 per corner, the newest nearest
   the screen edge; a fourth closes that corner's oldest.
-  Older float notices show as at most two slivers behind the newest, which hover, focus inside, a tap on a sliver, or
-  the focus shortcut expand to whole notices; every close timer pauses while the stack is expanded, a tap outside
-  collapses it, and an app `builder` look still gets the slivers. A sliver is drawn from the notice's kind, accent,
-  layout, and size, never from a builder look.
+  Up to two older float notices sit behind the newest, each the same card scaled down and peeking past the card in
+  front; an app `builder` look scales and moves back the same way. The plain look's content fades out behind the
+  newest, while a builder look's content stays. Hover, focus inside, a tap on an older card, or the focus shortcut
+  expand the stack to whole notices; every close timer pauses while it is expanded, and a tap outside collapses it.
 
   ```dart
   MaterialApp(
