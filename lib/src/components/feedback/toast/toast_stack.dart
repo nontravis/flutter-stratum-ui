@@ -204,11 +204,12 @@ final class ToastFloatStack extends ChangeNotifier {
 ///   ones, its card opaque from the first frame while only its content
 ///   fades in; each older one stays the same card, scaled back as its
 ///   content fades out.
-/// - A notice pushed past the cap scales back one more step with no peek,
-///   or stays whole at the far end of an expanded stack, while the whole
-///   card fades out, then drops once the timeline settles.
+/// - A notice pushed past the cap, or an older card of a collapsed corner
+///   that closes, scales back one more step with no peek (or stays whole at
+///   the far end of an expanded stack) while the whole card fades out, then
+///   drops once the timeline settles; the cards behind it move forward.
 /// - A whole notice that leaves slides out to the screen edge as it fades;
-///   an older card that leaves, or a notice closed at once, drops at once.
+///   a notice closed at once drops at once.
 class ToastFloatCorner extends StatefulWidget {
   const new({
     super.key,
@@ -331,10 +332,13 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     final live = stack.notices;
     for (final entry in _entries) {
       if (entry.leaving || live.contains(entry.item)) continue;
+      final atOnce = stack.closesAtOnce(entry.item);
       if (entry.isPastLastBack) {
         entry.evict();
+      } else if (entry.isBack && !atOnce) {
+        entry.leaveBehind();
       } else {
-        entry.leave(atOnce: entry.isBack || stack.closesAtOnce(entry.item));
+        entry.leave(atOnce: atOnce);
       }
     }
     _entries.removeWhere((entry) => entry.gone);
@@ -396,8 +400,9 @@ final class _CornerEntry {
   /// Whether the notice has left its stack and runs its exit.
   bool leaving = false;
 
-  /// Whether the notice left as the stack's overflow: it scales back one
-  /// more step while it fades out, then drops once the timeline settles.
+  /// Whether the notice left from behind the newest, as the overflow or a
+  /// close: it scales back one more step while it fades out, then drops once
+  /// the timeline settles.
   bool evicting = false;
 
   /// Whether the notice has left with no exit to run.
@@ -437,7 +442,14 @@ final class _CornerEntry {
     gone = atOnce;
   }
 
-  /// Marks the notice left as the overflow: it fades out behind the others
+  /// Marks a notice that closes from behind the newest: it takes one more
+  /// step back than the place it held, then fades out as an overflow does.
+  void leaveBehind() {
+    depth++;
+    evict();
+  }
+
+  /// Marks the notice left from behind: it fades out behind the others
   /// and hands the outermost card's tap band to the one in front of it.
   void evict() {
     leaving = true;
@@ -1107,6 +1119,7 @@ class _RenderCorner extends RenderBox
           return data.from!.extent != data.rest!.extent;
         });
     size = constraints.constrain(Size(width, _heightOf(cards, t)));
+    _backToFront = _orderBackToFront(cards);
     _settle(t);
   }
 
@@ -1139,13 +1152,35 @@ class _RenderCorner extends RenderBox
     return changed;
   }
 
+  /// Orders cards from the screen edge out; a card leaving from behind sits
+  /// behind the card that took its depth.
+  static int _byDepth(RenderBox a, RenderBox b) {
+    final (first, second) = (_dataOf(a), _dataOf(b));
+    final byDepth = first.depth.compareTo(second.depth);
+    if (byDepth != 0) return byDepth;
+    return (first.evicting ? 1 : 0).compareTo(second.evicting ? 1 : 0);
+  }
+
+  /// The cards in paint order, the deepest first and the newest last, so a
+  /// card leaving from behind paints and takes a hit behind the card that
+  /// took its depth; set by each layout, the only time a depth changes.
+  List<RenderBox> _backToFront = const [];
+
+  static List<RenderBox> _orderBackToFront(List<RenderBox> cards) {
+    final position = {for (final (i, card) in cards.indexed) card: i};
+    return [...cards]..sort((a, b) {
+      final order = _byDepth(b, a);
+      return order != 0 ? order : position[a]!.compareTo(position[b]!);
+    });
+  }
+
   /// Where each card rests: the stacked ones from the screen edge out, the
   /// leaving ones where their exit ends.
   Map<RenderBox, _Pose> _restsOf(List<RenderBox> cards) {
     final stacked = [
       for (final card in cards)
         if (_dataOf(card).isStacked) card,
-    ]..sort((a, b) => _dataOf(a).depth.compareTo(_dataOf(b).depth));
+    ]..sort(_byDepth);
     final front = stacked.firstOrNull;
     _front = front;
     final frontHeight = front == null ? 0.0 : _dataOf(front).natural;
@@ -1190,7 +1225,7 @@ class _RenderCorner extends RenderBox
     }
     return _Pose(
       far: far + (data.evicting ? 0 : data.peek),
-      scale: 1 - _scalePerDepth * index,
+      scale: 1 - _scalePerDepth * data.depth,
       extent: front,
     );
   }
@@ -1254,7 +1289,7 @@ class _RenderCorner extends RenderBox
   void paint(PaintingContext context, Offset offset) {
     final t = _progress.value;
     if (t != _settledAt) _settle(t);
-    for (final card in _cards) {
+    for (final card in _backToFront) {
       final data = _dataOf(card);
       data.layer.layer = context.pushTransform(
         needsCompositing,
@@ -1272,9 +1307,8 @@ class _RenderCorner extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    for (var card = lastChild; card != null; card = childBefore(card)) {
-      final hit = _hitCard(result, card, position, inBand: false);
-      if (hit) return true;
+    for (final card in _backToFront.reversed) {
+      if (_hitCard(result, card, position, inBand: false)) return true;
     }
     final band = _bandCard;
     if (band == null || !_band.contains(position)) return false;

@@ -7,7 +7,8 @@ import 'package:flutter/rendering.dart'
         RenderBox,
         RenderObject,
         RendererBinding,
-        SemanticsNode;
+        SemanticsNode,
+        TransformLayer;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
@@ -266,6 +267,29 @@ int _paintIndex(WidgetTester tester, Finder finder) {
 
   visit(tester.binding.renderViews.single);
   return order.indexOf(tester.renderObject(finder));
+}
+
+/// The layers of the cards of the corner the screen paints through, first
+/// painted first: the transform layers that share one parent and number as
+/// many as the cards on screen.
+List<TransformLayer> _cardLayers() {
+  final cards = find.byType(ToastStackSlot).evaluate().length;
+  List<TransformLayer>? found;
+  void visit(Layer? layer) {
+    if (layer is! ContainerLayer) return;
+    final siblings = <Layer>[];
+    for (var c = layer.firstChild; c != null; c = c.nextSibling) {
+      siblings.add(c);
+    }
+    if (siblings.length == cards &&
+        siblings.every((l) => l is TransformLayer)) {
+      found = siblings.cast<TransformLayer>();
+    }
+    siblings.forEach(visit);
+  }
+
+  visit(RendererBinding.instance.renderViews.first.debugLayer);
+  return found!;
 }
 
 /// The timeline's share at [fraction] of its time.
@@ -1801,6 +1825,142 @@ void main() {
     _expectWhole(tester, 'b');
     expect(_scaleOf(tester, 'a'), closeTo(1 - scalePerDepth, 0.001));
     expect(_peekPast(tester, 'a', 'b'), closeTo(mediumPeek, 0.01));
+    await _drain(tester);
+  });
+
+  testWidgets('an older card of a collapsed corner that closes leaves by '
+      'shrinking and fading, not at once', (tester) async {
+    _view(tester);
+    late BuildContext context;
+    await _showFrom(
+      tester,
+      _appWith(['a'], (c) => context = c, withActions: true),
+    );
+    // Only b holds no action, so it alone closes on its timer.
+    context
+      ..showToast(message: 'b', placement: _bottomEnd)
+      ..showToast(
+        message: 'c',
+        placement: _bottomEnd,
+        primaryAction: _action('c'),
+      );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('b'), findsOneWidget, reason: 'its exit is under way');
+    await tester.pump();
+    final duration = stackDuration(tester);
+    await tester.pump(duration * 0.5);
+    expect(find.text('b'), findsOneWidget, reason: 'still painted');
+    _expectScaleBetween(
+      tester,
+      'b',
+      from: 1 - scalePerDepth,
+      to: 1 - scalePerDepth * 2,
+    );
+    expect(_opacityOf(tester, _fill('b')), closeTo(1 - _eased(0.5), 0.02));
+    _expectWhole(tester, 'c');
+    _expectScaleBetween(
+      tester,
+      'a',
+      from: 1 - scalePerDepth * 2,
+      to: 1 - scalePerDepth,
+    );
+    final cards = _cardLayers();
+    expect(
+      cards.first.transform!.getTranslation().y,
+      greaterThan(cards[1].transform!.getTranslation().y),
+      reason: 'the closing card paints first, behind the one moving forward',
+    );
+    await _passTimeline(tester, duration * 0.5);
+    expect(find.text('b'), findsNothing);
+    _expectWhole(tester, 'c');
+    expect(_scaleOf(tester, 'a'), closeTo(1 - scalePerDepth, 0.001));
+    expect(_peekPast(tester, 'a', 'c'), closeTo(mediumPeek, 0.01));
+    await _drain(tester);
+  });
+
+  testWidgets('the oldest card of a collapsed corner that closes shrinks one '
+      'more step than its depth while it fades', (tester) async {
+    _view(tester);
+    late BuildContext context;
+    await _showFrom(tester, _appWith(['a'], (c) => context = c));
+    context
+      ..showToast(
+        message: 'b',
+        placement: _bottomEnd,
+        primaryAction: _action('b'),
+      )
+      ..showToast(
+        message: 'c',
+        placement: _bottomEnd,
+        primaryAction: _action('c'),
+      );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('a'), findsOneWidget, reason: 'its exit is under way');
+    await tester.pump();
+    final duration = stackDuration(tester);
+    await tester.pump(duration * 0.5);
+    _expectScaleBetween(
+      tester,
+      'a',
+      from: 1 - scalePerDepth * 2,
+      to: 1 - scalePerDepth * 3,
+    );
+    expect(_opacityOf(tester, _fill('a')), closeTo(1 - _eased(0.5), 0.02));
+    await _passTimeline(tester, duration * 0.5);
+    expect(find.text('a'), findsNothing);
+    _expectBack(tester, 'b');
+    await _drain(tester);
+  });
+
+  testWidgets('an older card of a collapsed corner that closes at once '
+      'drops at once while the card behind it moves forward', (tester) async {
+    _view(tester);
+    await _showFrom(tester, _app(_go(['a', 'b', 'c'], withActions: true)));
+    tester
+        .widget<ToastFloatCorner>(find.byType(ToastFloatCorner))
+        .stack
+        .remove(tester.widget<ToastStackSlot>(_slot('b')).item, atOnce: true);
+    await tester.pump();
+    expect(find.text('b'), findsNothing);
+    final duration = stackDuration(tester);
+    await tester.pump(duration * 0.5);
+    _expectScaleBetween(
+      tester,
+      'a',
+      from: 1 - scalePerDepth * 2,
+      to: 1 - scalePerDepth,
+    );
+    _expectWhole(tester, 'c');
+    await _drain(tester);
+  });
+
+  testWidgets('reduced motion: an older card of a collapsed corner that '
+      'closes goes at once', (tester) async {
+    _view(tester);
+    late BuildContext context;
+    await _showFrom(
+      tester,
+      _appWith(
+        ['a'],
+        (c) => context = c,
+        withActions: true,
+        media: (data) => data.copyWith(disableAnimations: true),
+      ),
+    );
+    context
+      ..showToast(message: 'b', placement: _bottomEnd)
+      ..showToast(
+        message: 'c',
+        placement: _bottomEnd,
+        primaryAction: _action('c'),
+      );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('b'), findsNothing, reason: 'gone in the closing frame');
+    expect(_scaleOf(tester, 'a'), closeTo(1 - scalePerDepth, 0.001));
+    _expectWhole(tester, 'c');
     await _drain(tester);
   });
 
