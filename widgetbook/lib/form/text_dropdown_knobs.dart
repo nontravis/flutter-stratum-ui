@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 
 /// One field per `StratumTextDropdown` constructor param, the `argsType` of
@@ -25,6 +26,8 @@ class TextDropdownKnobs {
     required this.emptyLabel,
     this.style = StratumTextDropdownStyle.ghost,
     this.size,
+    required this.customWidth,
+    required this.customHeight,
     this.disabled = false,
   });
 
@@ -38,5 +41,19 @@ class TextDropdownKnobs {
   final Preset<String> emptyLabel;
   final StratumTextDropdownStyle style;
   final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
   final bool disabled;
 }
+
+/// The `customWidth` presets of the text dropdown: `None`, then 160 and 240 px
+/// of trigger width.
+final textDropdownCustomWidthPresets = customSizePresets(const [160.0, 240.0]);
+
+/// The `customHeight` presets of the text dropdown: `None`, then 32, 48, and
+/// 56 px of trigger height.
+final textDropdownCustomHeightPresets = customSizePresets(const [
+  32.0,
+  48.0,
+  56.0,
+]);

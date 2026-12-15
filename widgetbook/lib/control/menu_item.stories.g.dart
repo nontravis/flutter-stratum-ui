@@ -56,6 +56,9 @@ class MenuItemRowStory extends Story<MenuItemRow, MenuItemKnobsArgs> {
 class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
   MenuItemKnobsArgs({
     Arg<MenuRowKind>? item,
+    Arg<SlotPreset>? moreButton,
+    Arg<bool>? isInMenu,
+    Arg<bool?>? isExpanded,
     Arg<WidgetSize>? size,
     Arg<String>? label,
     Arg<String>? description,
@@ -69,6 +72,17 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          'item',
          item,
          EnumArg<MenuRowKind>(MenuRowKind.action, values: MenuRowKind.values),
+       )!,
+       this.moreButtonArg = $initArg(
+         'moreButton',
+         moreButton,
+         EnumArg<SlotPreset>(SlotPreset.none, values: SlotPreset.values),
+       )!,
+       this.isInMenuArg = $initArg('isInMenu', isInMenu, BoolArg(false))!,
+       this.isExpandedArg = $initArg(
+         'isExpanded',
+         isExpanded,
+         NullableBoolArg(null),
        )!,
        this.sizeArg = $initArg(
          'size',
@@ -102,6 +116,9 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   MenuItemKnobsArgs.fixed({
     MenuRowKind item = MenuRowKind.action,
+    SlotPreset moreButton = SlotPreset.none,
+    bool isInMenu = false,
+    bool? isExpanded = null,
     WidgetSize size = WidgetSize.large,
     String label = 'Menu item',
     String description = 'Helpful description of the option',
@@ -112,6 +129,17 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     bool disabled = false,
     bool loading = false,
   }) : this.itemArg = $initArg('item', Arg.fixed(item), null)!,
+       this.moreButtonArg = $initArg(
+         'moreButton',
+         Arg.fixed(moreButton),
+         null,
+       )!,
+       this.isInMenuArg = $initArg('isInMenu', Arg.fixed(isInMenu), null)!,
+       this.isExpandedArg = $initArg(
+         'isExpanded',
+         isExpanded == null ? null : Arg.fixed(isExpanded),
+         null,
+       ),
        this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
        this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.descriptionArg = $initArg(
@@ -132,6 +160,12 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   final Arg<MenuRowKind> itemArg;
 
+  final Arg<SlotPreset> moreButtonArg;
+
+  final Arg<bool> isInMenuArg;
+
+  final Arg<bool?>? isExpandedArg;
+
   final Arg<WidgetSize> sizeArg;
 
   final Arg<String> labelArg;
@@ -151,6 +185,12 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
   final Arg<bool> loadingArg;
 
   MenuRowKind get item => itemArg.value;
+
+  SlotPreset get moreButton => moreButtonArg.value;
+
+  bool get isInMenu => isInMenuArg.value;
+
+  bool? get isExpanded => isExpandedArg?.value;
 
   WidgetSize get size => sizeArg.value;
 
@@ -173,6 +213,9 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
   @override
   List<Arg?> get list => [
     itemArg,
+    moreButtonArg,
+    isInMenuArg,
+    isExpandedArg,
     sizeArg,
     labelArg,
     descriptionArg,

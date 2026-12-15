@@ -1,4 +1,6 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart'
+    show ItemExtentBuilder, SliverLayoutDimensions;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
@@ -49,12 +51,14 @@ const _docs = CatalogDocs(
     recipeWindowDo,
   ],
   donts: [
-    'Set gap without an itemCount, or beside itemExtent, prototypeItem, or '
-        'semanticChildCount; the constructor asserts it, so the Playground '
-        'drops the gap while those are set.',
-    'Set primary beside an explicit controller, prototypeItem beside '
-        'itemExtent, or semanticChildCount above itemCount; the builders '
-        'assert on each, so the Playground drops or clamps the losing knob.',
+    'Set gap without an itemCount, or beside itemExtent, itemExtentBuilder, '
+        'prototypeItem, or semanticChildCount; the constructor asserts it, so '
+        'the Playground drops the gap while those are set.',
+    'Set primary beside an explicit controller, itemExtentBuilder beside '
+        'itemExtent, prototypeItem beside either, or semanticChildCount '
+        'above itemCount; the builders assert on each, so the Playground '
+        'drops or clamps the losing knob. The item extent knobs win in the '
+        'order itemExtent, itemExtentBuilder, prototypeItem.',
     'Put the list inside an unbounded height along its scroll direction; '
         'give the page or column a bounded height first.',
   ],
@@ -86,6 +90,7 @@ ListViewLayoutKnobsArgs _knobs() => ListViewLayoutKnobsArgs(
     name: 'prototypeItem',
     values: SlotPreset.values,
   ),
+  itemExtentBuilder: presetKnob('itemExtentBuilder', _itemExtentBuilders),
   itemCount: slotCountKnob('itemCount', initial: 3),
   itemBuilder: presetKnob('itemBuilder', slotItemBuilders),
   findChildIndexCallback: presetKnob(
@@ -102,12 +107,21 @@ ListViewLayoutKnobsArgs _fixedKnobs() => ListViewLayoutKnobsArgs.fixed(
   style: widgetStylePresets.first,
   controller: scrollControllerPresets.first,
   physics: scrollPhysicsPresets.first,
+  itemExtentBuilder: _itemExtentBuilders.first,
   itemBuilder: slotItemBuilders.first,
   findChildIndexCallback: findChildIndexPresets.first,
   scrollCacheExtent: scrollCacheExtentPresets.first,
   semanticsLabel: scrollSemanticsLabelPresets.first,
   scrollFocusStyle: scrollFocusStylePresets.first,
 );
+
+final _itemExtentBuilders = <Preset<ItemExtentBuilder?>>[
+  const Preset.none(),
+  const Preset('Fixed 64 px', _fixed64),
+];
+
+ItemExtentBuilder? _fixed64(BuildContext context) =>
+    (_, _) => 64;
 
 /// The height the scroll stories give the view, since a vertical scroll
 /// needs a bounded height.
@@ -139,14 +153,21 @@ final $Playground = _BuilderStory(
     final picked = args.prototypeItem == SlotPreset.none
         ? null
         : args.prototypeItem;
+    // One of the three item-extent knobs, by priority: itemExtent, then
+    // itemExtentBuilder, then prototypeItem.
+    final itemExtent = args.itemExtent;
+    final itemExtentBuilder = itemExtent == null
+        ? args.itemExtentBuilder.build(context)
+        : null;
     final prototype = ScrollKnobGuards.prototypeItem(
       prototypeItem: picked,
-      itemExtent: args.itemExtent,
-      itemExtentBuilder: null,
+      itemExtent: itemExtent,
+      itemExtentBuilder: itemExtentBuilder,
     );
     final gap = ScrollKnobGuards.gap(
       gap: args.gap,
-      itemExtent: args.itemExtent,
+      itemExtent: itemExtent,
+      itemExtentBuilder: itemExtentBuilder,
       prototypeItem: prototype,
       semanticChildCount: args.semanticChildCount,
     );
@@ -163,7 +184,8 @@ final $Playground = _BuilderStory(
       physics: args.physics.build(context),
       showScrollbar: args.showScrollbar,
       shrinkWrap: args.shrinkWrap,
-      itemExtent: args.itemExtent,
+      itemExtent: itemExtent,
+      itemExtentBuilder: itemExtentBuilder,
       prototypeItem: slotFor(
         context,
         prototype ?? SlotPreset.none,

@@ -73,6 +73,8 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
     Arg<bool>? shrinkWrap,
     Arg<double?>? itemExtent,
     Arg<SlotPreset>? prototypeItem,
+    required Arg<Preset<double? Function(int, SliverLayoutDimensions)?>>
+    itemExtentBuilder,
     Arg<int>? itemCount,
     required Arg<Preset<Widget? Function(BuildContext, int)>> itemBuilder,
     required Arg<Preset<int? Function(Key)>> findChildIndexCallback,
@@ -114,6 +116,11 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
          'prototypeItem',
          prototypeItem,
          EnumArg<SlotPreset>(SlotPreset.none, values: SlotPreset.values),
+       )!,
+       this.itemExtentBuilderArg = $initArg(
+         'itemExtentBuilder',
+         itemExtentBuilder,
+         null,
        )!,
        this.itemCountArg = $initArg('itemCount', itemCount, IntArg(0))!,
        this.itemBuilderArg = $initArg('itemBuilder', itemBuilder, null)!,
@@ -201,6 +208,8 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
     bool shrinkWrap = false,
     double? itemExtent = null,
     SlotPreset prototypeItem = SlotPreset.none,
+    required Preset<double? Function(int, SliverLayoutDimensions)?>
+    itemExtentBuilder,
     int itemCount = 0,
     required Preset<Widget? Function(BuildContext, int)> itemBuilder,
     required Preset<int? Function(Key)> findChildIndexCallback,
@@ -253,6 +262,11 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
        this.prototypeItemArg = $initArg(
          'prototypeItem',
          Arg.fixed(prototypeItem),
+         null,
+       )!,
+       this.itemExtentBuilderArg = $initArg(
+         'itemExtentBuilder',
+         Arg.fixed(itemExtentBuilder),
          null,
        )!,
        this.itemCountArg = $initArg('itemCount', Arg.fixed(itemCount), null)!,
@@ -350,6 +364,9 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
 
   final Arg<SlotPreset> prototypeItemArg;
 
+  final Arg<Preset<double? Function(int, SliverLayoutDimensions)?>>
+  itemExtentBuilderArg;
+
   final Arg<int> itemCountArg;
 
   final Arg<Preset<Widget? Function(BuildContext, int)>> itemBuilderArg;
@@ -402,6 +419,9 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
 
   SlotPreset get prototypeItem => prototypeItemArg.value;
 
+  Preset<double? Function(int, SliverLayoutDimensions)?>
+  get itemExtentBuilder => itemExtentBuilderArg.value;
+
   int get itemCount => itemCountArg.value;
 
   Preset<Widget? Function(BuildContext, int)> get itemBuilder =>
@@ -449,6 +469,7 @@ class ListViewLayoutKnobsArgs extends StoryArgs<ListViewLayout> {
     shrinkWrapArg,
     itemExtentArg,
     prototypeItemArg,
+    itemExtentBuilderArg,
     itemCountArg,
     itemBuilderArg,
     findChildIndexCallbackArg,

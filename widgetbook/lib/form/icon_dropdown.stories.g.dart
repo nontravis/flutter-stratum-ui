@@ -83,22 +83,24 @@ class IconDropdownKnobsArgs<T extends Object>
   IconDropdownKnobsArgs({
     required Arg<RequiredPreset<List<StratumDropdownOption<String>>>> options,
     required Arg<Preset<String>> value,
-    Arg<String>? semanticLabel,
     required Arg<RequiredPreset<IconData>> icon,
+    Arg<String>? semanticLabel,
     required Arg<Preset<int>> badgeCount,
     required Arg<Preset<List<StratumKey>>> shortcut,
     required Arg<Preset<String>> emptyLabel,
     Arg<StratumIconDropdownStyle>? style,
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
     Arg<bool>? disabled,
   }) : this.optionsArg = $initArg('options', options, null)!,
        this.valueArg = $initArg('value', value, null)!,
+       this.iconArg = $initArg('icon', icon, null)!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          semanticLabel,
          StringArg('Sort by'),
        )!,
-       this.iconArg = $initArg('icon', icon, null)!,
        this.badgeCountArg = $initArg('badgeCount', badgeCount, null)!,
        this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.emptyLabelArg = $initArg('emptyLabel', emptyLabel, null)!,
@@ -115,27 +117,31 @@ class IconDropdownKnobsArgs<T extends Object>
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!;
 
   IconDropdownKnobsArgs.fixed({
     required RequiredPreset<List<StratumDropdownOption<String>>> options,
     required Preset<String> value,
-    String semanticLabel = 'Sort by',
     required RequiredPreset<IconData> icon,
+    String semanticLabel = 'Sort by',
     required Preset<int> badgeCount,
     required Preset<List<StratumKey>> shortcut,
     required Preset<String> emptyLabel,
     StratumIconDropdownStyle style = StratumIconDropdownStyle.outline,
     WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
     bool disabled = false,
   }) : this.optionsArg = $initArg('options', Arg.fixed(options), null)!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
+       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          Arg.fixed(semanticLabel),
          null,
        )!,
-       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
        this.badgeCountArg = $initArg(
          'badgeCount',
          Arg.fixed(badgeCount),
@@ -153,15 +159,25 @@ class IconDropdownKnobsArgs<T extends Object>
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!;
 
   final Arg<RequiredPreset<List<StratumDropdownOption<String>>>> optionsArg;
 
   final Arg<Preset<String>> valueArg;
 
-  final Arg<String> semanticLabelArg;
-
   final Arg<RequiredPreset<IconData>> iconArg;
+
+  final Arg<String> semanticLabelArg;
 
   final Arg<Preset<int>> badgeCountArg;
 
@@ -173,6 +189,10 @@ class IconDropdownKnobsArgs<T extends Object>
 
   final Arg<WidgetSize?>? sizeArg;
 
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
+
   final Arg<bool> disabledArg;
 
   RequiredPreset<List<StratumDropdownOption<String>>> get options =>
@@ -180,9 +200,9 @@ class IconDropdownKnobsArgs<T extends Object>
 
   Preset<String> get value => valueArg.value;
 
-  String get semanticLabel => semanticLabelArg.value;
-
   RequiredPreset<IconData> get icon => iconArg.value;
+
+  String get semanticLabel => semanticLabelArg.value;
 
   Preset<int> get badgeCount => badgeCountArg.value;
 
@@ -194,19 +214,25 @@ class IconDropdownKnobsArgs<T extends Object>
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
   bool get disabled => disabledArg.value;
 
   @override
   List<Arg?> get list => [
     optionsArg,
     valueArg,
-    semanticLabelArg,
     iconArg,
+    semanticLabelArg,
     badgeCountArg,
     shortcutArg,
     emptyLabelArg,
     styleArg,
     sizeArg,
+    customWidthArg,
+    customHeightArg,
     disabledArg,
   ];
 }

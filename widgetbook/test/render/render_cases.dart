@@ -1,7 +1,30 @@
 import 'package:stratum_ui_widgetbook/components.g.dart' show components;
+import 'package:stratum_ui_widgetbook/kit/story_set.dart' show StoryNames;
 import 'package:widgetbook/widgetbook.dart' show Component, Scenario, Story;
 
 import '../support/catalog_pages.dart';
+
+/// The toolbar settings a case opens under unless it sets its own: the mobile
+/// window in Thai.
+const defaultRenderToolbar = {
+  'viewport': {'name': 'mobile'},
+  'locale': {'name': 'th'},
+};
+
+const _largeTextToolbar = {
+  ...defaultRenderToolbar,
+  'text-scale': {'factor': '2.00'},
+};
+
+/// The toolbar of the Example pass in English, dark, and right to left, at
+/// large text.
+const _englishDarkRtlToolbar = {
+  'viewport': {'name': 'mobile'},
+  'text-scale': {'factor': '2.00'},
+  'locale': {'name': 'en'},
+  'theme': {'name': 'default · Dark'},
+  'right-to-left': {'enabled': 'true'},
+};
 
 /// What a [RenderCase] opens.
 enum RenderKind { story, scenario, docs }
@@ -15,6 +38,9 @@ class RenderCase {
     required this.label,
     this.story,
     this.scenario,
+    this.toolbar = defaultRenderToolbar,
+    this.expectsNoThai = false,
+    this.expectsThai = false,
   });
 
   final Component component;
@@ -32,11 +58,21 @@ class RenderCase {
 
   /// The test name.
   final String label;
+
+  /// The toolbar settings the case opens under, by addon query key.
+  final Map<String, Map<String, String>> toolbar;
+
+  /// Whether the Example scene must draw no Thai text, as it opens in English.
+  final bool expectsNoThai;
+
+  /// Whether the Example scene must draw Thai text, as it opens in Thai.
+  final bool expectsThai;
 }
 
 /// The catalog's pages by section, keyed as [groupBySection] does.
 ///
-/// Each key has one `<key>_test.dart` here that opens its pages.
+/// Each key has one `<key>_test.dart` here that opens its pages, or
+/// `<key>_<part>_test.dart` parts that divide them by [sectionPart].
 final Map<String, List<Component>> renderedSections = groupBySection(
   components,
 );
@@ -55,7 +91,9 @@ Map<String, List<Component>> groupBySection(List<Component> pages) {
 }
 
 /// One case per story, per scenario, and per component Docs page of
-/// [components], leaving out the pages that draw only in a browser.
+/// [components], leaving out the pages that draw only in a browser; each
+/// Example scenario also opens at large text in Thai, and in English, dark,
+/// and right to left.
 List<RenderCase> renderCases(List<Component> components) => [
   for (final component in components)
     if (!needsBrowser(component.fullPath)) ...[
@@ -67,7 +105,7 @@ List<RenderCase> renderCases(List<Component> components) => [
           route: story.path,
           label: story.path,
         ),
-        for (final scenario in story.scenarios)
+        for (final scenario in story.scenarios) ...[
           RenderCase(
             component: component,
             kind: RenderKind.scenario,
@@ -75,6 +113,29 @@ List<RenderCase> renderCases(List<Component> components) => [
             route: scenario.path,
             label: scenario.path,
           ),
+          if (story.name == StoryNames.example) ...[
+            RenderCase(
+              component: component,
+              kind: RenderKind.scenario,
+              scenario: scenario,
+              route: scenario.path,
+              label: '${scenario.path} at 2.00x text in Thai',
+              toolbar: _largeTextToolbar,
+              expectsThai: true,
+            ),
+            RenderCase(
+              component: component,
+              kind: RenderKind.scenario,
+              scenario: scenario,
+              route: scenario.path,
+              label:
+                  '${scenario.path} at 2.00x text in English, dark, '
+                  'right to left',
+              toolbar: _englishDarkRtlToolbar,
+              expectsNoThai: true,
+            ),
+          ],
+        ],
       ],
       RenderCase(
         component: component,
@@ -84,3 +145,33 @@ List<RenderCase> renderCases(List<Component> components) => [
       ),
     ],
 ];
+
+/// The pages of [section] that part [part] of [parts] opens (1-based).
+///
+/// Pages go largest first, by case count and then by path, each to the part
+/// with the fewest cases so far, so the parts stay balanced as pages grow and
+/// every page lands in exactly one part. The result keeps [section]'s order.
+List<Component> sectionPart(List<Component> section, int part, int parts) {
+  assert(part >= 1 && part <= parts, 'part $part is outside 1..$parts');
+  final sized = [
+    for (final page in section) (page: page, size: renderCases([page]).length),
+  ];
+  sized.sort((a, b) {
+    final bySize = b.size.compareTo(a.size);
+    return bySize != 0 ? bySize : a.page.fullPath.compareTo(b.page.fullPath);
+  });
+  final load = List.filled(parts, 0);
+  final mine = <Component>{};
+  for (final (:page, :size) in sized) {
+    var lightest = 0;
+    for (var i = 1; i < parts; i++) {
+      if (load[i] < load[lightest]) lightest = i;
+    }
+    load[lightest] += size;
+    if (lightest == part - 1) mine.add(page);
+  }
+  return [
+    for (final page in section)
+      if (mine.contains(page)) page,
+  ];
+}

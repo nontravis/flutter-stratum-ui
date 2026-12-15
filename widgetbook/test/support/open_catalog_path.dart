@@ -1,3 +1,5 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as sdk;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/shell/catalog_config.dart';
@@ -24,12 +26,20 @@ const _defaultWindow = Size(1200, 800);
 /// resolved to; a path that resolves to none opens the home page, which this
 /// does not fail on.
 ///
+/// [knobs] sets the story's knobs by arg name, each to its `value` field (a
+/// preset name, `true`). A value that does not decode to itself fails, as the
+/// story would open at its default and the test would pass against it. Every
+/// open of a story registers [resetArgsWhenTestEnds].
+///
 /// [catalog] holds the pages the test opens, so its imports name each one.
 ///
 /// [windowSize] is the window the app opens in, 1200x800 when null; below
 /// 840 px wide Widgetbook switches to its phone layout, whose workbench fills
 /// the window. A Docs page sits outside the viewport addon, so only the window
 /// sets its width.
+///
+/// [paneMode] sets the theme mode of Widgetbook's own docs pane, which no
+/// toolbar addon reaches; null keeps the catalog's default.
 ///
 /// A frame callback does the later check, as a test teardown runs after the
 /// tree is gone; so a route opened by a test's last action shows only if the
@@ -41,28 +51,44 @@ Future<WidgetbookState> openCatalogPath(
   WidgetTester tester,
   String path, {
   Map<String, Map<String, String>> toolbar = const {},
+  Map<String, String> knobs = const {},
   required List<Component> catalog,
   Size? windowSize,
+  sdk.ThemeMode? paneMode,
 }) async {
   tester.view.physicalSize = windowSize ?? _defaultWindow;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // The binding never clears the process-wide image cache, so a picture that
+  // never completes would make every later open in the isolate wait for it.
+  addTearDown(imageCache.clear);
 
   final set = await loadDefaultThemeSet();
   final route = Uri(
     path: '/',
     queryParameters: {
       'path': path,
+      for (final MapEntry(:key, :value) in knobs.entries)
+        key: QueryGroup({'value': value}).toParam(),
       for (final MapEntry(:key, :value) in toolbar.entries)
         key: QueryGroup(value).toParam(),
     },
   ).toString();
-  final config = catalogConfig(
+  var config = catalogConfig(
     components: catalog,
     themes: {'default': set},
     initialRoute: route,
   );
+  if (paneMode != null) {
+    config = Config(
+      initialRoute: config.initialRoute,
+      foldersExpandedByDefault: config.foldersExpandedByDefault,
+      components: config.components,
+      addons: config.addons,
+      themeMode: paneMode,
+    );
+  }
   _expectToolbar(config.addons ?? const [], toolbar);
   NavigatorState? rootNavigator;
   var watching = true;
@@ -76,11 +102,76 @@ Future<WidgetbookState> openCatalogPath(
   });
   addTearDown(() => watching = false);
   await tester.pumpWidget(WidgetbookApp(key: UniqueKey(), config: config));
-  await _settle(tester);
+  // Register the reset before any check below can throw, so a failed open
+  // still hands the next test the default knob values.
+  var resetRegistered = _registerReset(tester);
+  await settleCatalog(tester, failOnPendingPictures: true);
+  if (!resetRegistered) resetRegistered = _registerReset(tester);
 
   rootNavigator = Navigator.of(_workbench(tester), rootNavigator: true);
   _expectNoRootRoute(rootNavigator, path);
-  return WidgetbookState.of(_workbench(tester));
+  final state = catalogState(tester);
+  expectKnobs(state.story, knobs);
+  return state;
+}
+
+/// Registers the reset when the opened route holds a story; true when it did.
+bool _registerReset(WidgetTester tester) {
+  // ignore: invalid_use_of_internal_member
+  if (find.byType(Workbench).evaluate().isEmpty) return false;
+  final story = catalogState(tester).story;
+  if (story == null) return false;
+  resetArgsWhenTestEnds(story);
+  return true;
+}
+
+/// The Widgetbook state of the catalog [openCatalogPath] opened.
+WidgetbookState catalogState(WidgetTester tester) =>
+    WidgetbookState.of(_workbench(tester));
+
+/// Puts the story's knobs back to their defaults when the test ends.
+///
+/// Widgetbook writes a decoded knob value into the story's arg, and the
+/// catalog's stories are top-level values that every test of an isolate
+/// shares, so a bundled run would hand the next test the picked value.
+void resetArgsWhenTestEnds(Story story) {
+  // ignore: invalid_use_of_internal_member, no public reset exists; Widgetbook calls it when a story changes.
+  addTearDown(story.resetArgs);
+}
+
+/// Picks [value] for [arg] on the open story, in place, as the knobs panel
+/// does, and fails when the arg does not hold [value] afterwards.
+Future<void> pickArg(
+  WidgetTester tester,
+  Arg<Object?> arg,
+  Object? value,
+) async {
+  catalogState(tester)
+      .updateQueryGroup(arg.groupName, arg.valueToQueryGroup(value));
+  await settleCatalog(tester);
+  expect(arg.value, value, reason: 'Knob "${arg.name}" did not take $value.');
+}
+
+/// Fails when a knob in [knobs] did not reach [story]: Widgetbook ignores a
+/// key that names no knob and decodes a value it does not know as the
+/// default.
+void expectKnobs(Story? story, Map<String, String> knobs) {
+  if (knobs.isEmpty) return;
+  if (story == null) {
+    fail('Knobs $knobs were given but the path opens no story.');
+  }
+  final args = {for (final arg in story.args.safeList) arg.name: arg};
+  for (final MapEntry(:key, :value) in knobs.entries) {
+    final arg = args[key];
+    if (arg == null) {
+      fail('No knob "$key"; the story has ${args.keys.toList()}.');
+    }
+    expect(
+      arg.toQueryGroup()?.toParam(),
+      QueryGroup({'value': value}).toParam(),
+      reason: 'Knob "$key" did not decode "$value".',
+    );
+  }
 }
 
 /// Fails when a [toolbar] value did not reach its addon: the addon is not on
@@ -120,14 +211,30 @@ const _imageLoadBound = Duration(seconds: 5);
 /// [_settleBound] passes; then, while pictures are still loading, waits for
 /// them in real time (up to [_imageLoadBound]) and settles again.
 ///
+/// A picture still loading at that bound fails when [failOnPendingPictures]
+/// is set, which an open sets: a page that opens with a picture pending is
+/// not at rest. A knob pick leaves it off, as a knob may hold a picture
+/// pending on purpose (the Image page's never-arriving load).
+///
 /// The first step advances fake time, so a ready timer fires even when no
 /// frame is scheduled. Unlike `pumpAndSettle`, it does not throw on an
 /// animation that loops without end, such as a spinner or a shimmer.
-Future<void> _settle(WidgetTester tester) async {
+Future<void> settleCatalog(
+  WidgetTester tester, {
+  bool failOnPendingPictures = false,
+}) async {
   await _pumpUntilIdle(tester);
   if (imageCache.pendingImageCount == 0) return;
   await _awaitPendingImages(tester);
   await _pumpUntilIdle(tester);
+  if (!failOnPendingPictures) return;
+  expect(
+    imageCache.pendingImageCount,
+    0,
+    reason:
+        'pictures still loading after ${_imageLoadBound.inSeconds} s; the '
+        'page would fail later on a frame that is still scheduled',
+  );
 }
 
 Future<void> _pumpUntilIdle(WidgetTester tester) async {

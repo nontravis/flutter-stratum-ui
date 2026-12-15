@@ -67,6 +67,7 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
     required Arg<RequiredPreset<List<StratumMenuItem>>> items,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
     Arg<bool>? disabled,
     Arg<ThemeMode?>? themeMode,
   }) : this.triggerLabelArg = $initArg(
@@ -81,6 +82,7 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
        this.themeModeArg = $initArg(
          'themeMode',
@@ -93,6 +95,7 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
     required RequiredPreset<List<StratumMenuItem>> items,
     WidgetSize? size = null,
     required Preset<double> customWidth,
+    required Preset<double> customHeight,
     bool disabled = false,
     ThemeMode? themeMode = null,
   }) : this.triggerLabelArg = $initArg(
@@ -111,6 +114,11 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
          Arg.fixed(customWidth),
          null,
        )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.themeModeArg = $initArg(
          'themeMode',
@@ -126,6 +134,8 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
 
   final Arg<Preset<double>> customWidthArg;
 
+  final Arg<Preset<double>> customHeightArg;
+
   final Arg<bool> disabledArg;
 
   final Arg<ThemeMode?>? themeModeArg;
@@ -138,6 +148,8 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
 
   Preset<double> get customWidth => customWidthArg.value;
 
+  Preset<double> get customHeight => customHeightArg.value;
+
   bool get disabled => disabledArg.value;
 
   ThemeMode? get themeMode => themeModeArg?.value;
@@ -148,6 +160,7 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
     itemsArg,
     sizeArg,
     customWidthArg,
+    customHeightArg,
     disabledArg,
     themeModeArg,
   ];

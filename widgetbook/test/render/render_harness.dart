@@ -1,23 +1,32 @@
-import 'package:flutter/widgets.dart' show Locale, Size;
+import 'package:flutter/widgets.dart'
+    show Locale, Navigator, RenderBox, RichText;
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
+import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
+import 'package:stratum_ui_widgetbook/kit/playground_frame.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';
 import 'package:widgetbook/widgetbook.dart' show Component, WidgetbookState;
 
+import '../support/catalog_pages.dart';
 import '../support/open_catalog_path.dart';
+import 'knob_driver.dart';
 import 'render_cases.dart';
 
-const _localeName = 'th';
-const _locale = Locale(_localeName);
+/// The locale of the Run button labels a Docs page draws.
+const _locale = Locale('th');
 
-const _toolbar = {
-  'viewport': {'name': 'mobile'},
-  'locale': {'name': _localeName},
-};
+/// Any Thai letter, vowel, tone mark, or digit: the Thai block except the
+/// baht sign (U+0E3F), which English prices show too.
+final _thaiScript = RegExp('[\u0E00-\u0E3E\u0E40-\u0E7F]');
 
-/// The window a Docs page opens in; a story takes the toolbar's viewport.
-const _docsWindow = Size(390, 844);
+/// The window a Docs page opens in; a story takes the toolbar's viewport. It
+/// is the mobile window the catalog's toolbar starts on.
+final _docsWindow = catalogWindowSizes[WindowSize.mobile]!;
 
 /// Long enough for a timer a page starts at build to fire.
 const _lateWindow = Duration(seconds: 1);
@@ -26,24 +35,216 @@ const _lateWindow = Duration(seconds: 1);
 /// when the route does not reach the case's own page, or the page throws, even
 /// after the first frame, or leaves a route on the root navigator.
 ///
-/// A Docs page also taps each Run button once.
+/// [toolbar] replaces the case's own toolbar.
+///
+/// A case that [RenderCase.expectsNoThai] also fails on Thai text in the
+/// Example scene, and one that [RenderCase.expectsThai] on a scene with none.
+/// Both Thai checks read [RichText] only, so a scene that draws its text
+/// through a `TextPainter` (chart labels) shows them nothing, and one Thai
+/// [RichText] of a built-in label passes a scene whose own copy stays
+/// English. An Accessibility scenario also fails when a frame is still
+/// scheduled once it opens, unless the looping table names its page.
+///
+/// A Playground also fails unless it sits centered or fills the stage as its
+/// page allows.
+///
+/// A Docs page also taps each Run button once; a Playground story or tile grid
+/// also picks every value of every knob.
 Future<void> expectOpens(
   WidgetTester tester,
   RenderCase c, {
-  Map<String, Map<String, String>> toolbar = _toolbar,
+  Map<String, Map<String, String>>? toolbar,
 }) async {
   final state = await openCatalogPath(
     tester,
     c.route,
-    toolbar: toolbar,
+    toolbar: toolbar ?? c.toolbar,
     catalog: [c.component],
     windowSize: c.kind == RenderKind.docs ? _docsWindow : null,
   );
   _expectReached(state, c);
+  if (_isAccessibilityScenario(c)) _expectAtRest(tester, c);
+  if (_isFramedPlayground(c)) expectPlaygroundFrame(tester, c.component);
   if (c.kind == RenderKind.docs) await _tapRunButtons(tester);
+  if (_drivesKnobs(c)) await driveKnobs(tester, c.story!, c.label);
   await tester.pump(_lateWindow);
   expect(tester.takeException(), isNull, reason: c.label);
+  if (c.expectsNoThai) _expectNoThai(tester, c);
+  if (c.expectsThai) _expectThai(tester, c);
 }
+
+/// The mobile window a Playground frame sits in.
+final _mobileStage = catalogWindowSizes[WindowSize.mobile]!;
+
+/// The pages whose component is a whole screen or an overlay host, so its
+/// Playground fills the stage; every other page's component hugs its content.
+final _fillPagePaths = {
+  '${CatalogFolder.chat}/Chat view',
+  '${CatalogSection.feedback.label}/Update gate',
+  '${CatalogSection.feedback.label}/Placeholder page',
+  '${CatalogFolder.toast}/Toast',
+  '${CatalogFolder.toast}/Inline toast',
+  '${CatalogSection.utility.label}/Web zoom',
+};
+
+/// The Layout page that hugs and places its layout by the `type` knob, so it
+/// is neither centered nor filling; its own page test checks the placement.
+final _hugLayoutPagePath = '${CatalogSection.layout.label}/ModalLayout';
+
+/// The pages [_fillPagePaths] and [_chipSizes] name, by page path.
+Set<String> get harnessTablePaths => {..._fillPagePaths, ..._chipSizes.keys};
+
+bool _fills(Component component) =>
+    (component.path.split('/').first == CatalogSection.layout.label &&
+        component.fullPath != _hugLayoutPagePath) ||
+    _fillPagePaths.contains(component.fullPath);
+
+/// The content size of a chip a Playground draws: [width] when fixed, else any
+/// width under [_chipWidthLimit].
+class _ChipSize {
+  const _ChipSize(this.height, [this.width]);
+
+  final double height;
+  final double? width;
+}
+
+const _chipWidthLimit = 200.0;
+
+/// The chip pages whose Playground draws at its content size, by page path.
+final _chipSizes = {
+  '${CatalogSection.display.label}/Counter': const _ChipSize(20, 20),
+  '${CatalogSection.display.label}/Status dot': const _ChipSize(8, 8),
+  '${CatalogSection.display.label}/Status indicator': const _ChipSize(24),
+  '${CatalogSection.display.label}/Badge': const _ChipSize(20),
+  '${CatalogSection.display.label}/Tag': const _ChipSize(24),
+};
+
+/// Whether [c] is the Playground of a page that draws one in a frame.
+bool _isFramedPlayground(RenderCase c) =>
+    c.kind == RenderKind.story &&
+    c.story!.name == StoryNames.playground &&
+    !isFoundation(c.component) &&
+    !isTileGridPage(c.component);
+
+/// Fails unless [page]'s open Playground has one [PlaygroundFrame] that fills
+/// the stage where the page's table says so, and otherwise hands its component
+/// loose constraints and centers it.
+void expectPlaygroundFrame(WidgetTester tester, Component page) {
+  final frame = find.byType(PlaygroundFrame);
+  expect(
+    frame,
+    findsOneWidget,
+    reason: '${page.fullPath} does not draw exactly one frame',
+  );
+  final fills = _fills(page);
+  final actual = tester.widget<PlaygroundFrame>(frame).fill;
+  expect(
+    actual,
+    fills,
+    reason:
+        '${page.fullPath}: the frame fills $actual, the page table says '
+        '$fills',
+  );
+
+  final stage = find
+      .ancestor(of: frame, matching: find.byType(Navigator))
+      .first;
+  expect(tester.getSize(stage), _mobileStage, reason: 'the stage size');
+  final child = find.descendant(
+    of: frame,
+    matching: find.byWidget(tester.widget<PlaygroundFrame>(frame).child),
+  );
+  if (fills) {
+    expect(tester.getSize(child), _mobileStage, reason: 'the filling child');
+    return;
+  }
+  // A component may fill its own width, as a bar does; the frame must still
+  // hand it loose constraints on both axes.
+  final given = tester.renderObject<RenderBox>(child).constraints;
+  expect(given.minWidth, 0, reason: 'stretched on width: $given');
+  expect(given.minHeight, 0, reason: 'stretched on height: $given');
+  final chip = _chipSizes[page.fullPath];
+  if (chip != null) {
+    final size = tester.getSize(child);
+    expect(size.height, chip.height, reason: '${page.fullPath}: chip height');
+    if (chip.width case final width?) {
+      expect(size.width, width, reason: '${page.fullPath}: chip width');
+    } else {
+      expect(size.width, lessThan(_chipWidthLimit), reason: 'chip width');
+    }
+  }
+  if (page.fullPath != _hugLayoutPagePath) {
+    final off = tester.getCenter(child) - tester.getCenter(stage);
+    expect(off.distance, lessThan(0.5), reason: 'off center by $off');
+  }
+}
+
+/// Whether [c] opens a scenario of its page's Accessibility story.
+bool _isAccessibilityScenario(RenderCase c) =>
+    c.kind == RenderKind.scenario &&
+    c.component.stories.any(
+      (story) =>
+          story.name == StoryNames.accessibility &&
+          story.scenarios.any((scenario) => identical(scenario, c.scenario)),
+    );
+
+/// Fails when the scene is still animating after the open settled, unless the
+/// page loops on purpose, and fails a scene the looping table names that has
+/// come to rest.
+void _expectAtRest(WidgetTester tester, RenderCase c) {
+  final loops = loopReason(c.component.fullPath, c.scenario!.name) != null;
+  expect(
+    tester.binding.hasScheduledFrame,
+    loops,
+    reason: loops
+        ? '${c.label}: no frame is scheduled; remove it from the looping table'
+        : '${c.label}: a frame is still scheduled',
+  );
+}
+
+/// Fails when the Example scene draws no Thai letter, vowel, mark, or digit.
+void _expectThai(WidgetTester tester, RenderCase c) {
+  final scene = find.byKey(exampleSceneKey);
+  expect(scene, findsOneWidget, reason: '${c.label} draws no Example scene');
+  final hasThai = tester
+      .widgetList<RichText>(
+        find.descendant(of: scene, matching: find.byType(RichText)),
+      )
+      .any((text) => _thaiScript.hasMatch(text.text.toPlainText()));
+  expect(
+    hasThai,
+    isTrue,
+    reason: '${c.label}: the Thai scene shows no Thai text',
+  );
+}
+
+/// Fails when the Example scene draws a Thai letter, vowel, mark, or digit.
+void _expectNoThai(WidgetTester tester, RenderCase c) {
+  final scene = find.byKey(exampleSceneKey);
+  expect(scene, findsOneWidget, reason: '${c.label} draws no Example scene');
+  final thaiTexts = [
+    for (final text in tester.widgetList<RichText>(
+      find.descendant(of: scene, matching: find.byType(RichText)),
+    ))
+      if (_thaiScript.hasMatch(text.text.toPlainText()))
+        text.text.toPlainText(),
+  ];
+  expect(
+    thaiTexts,
+    isEmpty,
+    reason: '${c.label}: the English scene shows Thai text',
+  );
+}
+
+/// The name of the one story of a tile-grid page.
+const _gridStoryName = 'Grid';
+
+/// Whether [c] is a story whose knobs the render test drives: a Playground, or
+/// the grid story of a tile-grid page.
+bool _drivesKnobs(RenderCase c) =>
+    c.kind == RenderKind.story &&
+    (c.story!.name == StoryNames.playground ||
+        (isTileGridPage(c.component) && c.story!.name == _gridStoryName));
 
 /// Fails when the app opened on another page than [c]'s: an unresolved route
 /// opens the home page, and a repeated name opens the first of its twins.
@@ -89,8 +290,12 @@ int _runExampleCount(WidgetTester tester) => find
     .length;
 
 /// Declares one test per case of [section], named by its label.
-void renderSection(List<Component> section) {
-  for (final c in renderCases(section)) {
+///
+/// With [parts] above one, declares only the cases of the pages that
+/// [sectionPart] gives [part].
+void renderSection(List<Component> section, {int part = 1, int parts = 1}) {
+  final pages = parts == 1 ? section : sectionPart(section, part, parts);
+  for (final c in renderCases(pages)) {
     testWidgets(c.label, (tester) => expectOpens(tester, c));
   }
 }

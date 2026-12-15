@@ -58,6 +58,7 @@ class StratumTag extends StratumStatelessWidget {
     this.avatar,
     this.maxLines,
     this.removeLabel,
+    @internal this.closeMinimumTarget,
     this.variant = StratumTagVariant.shaded,
     super.size,
     super.customWidth,
@@ -67,7 +68,6 @@ class StratumTag extends StratumStatelessWidget {
     this.customStyle,
     this.metrics,
     this.closeButtonMetrics,
-    @internal this.closeMinimumTarget,
   }) : assert(label != '', 'A StratumTag needs a label.'),
        assert(removeLabel != '', 'A StratumTag removeLabel must not be empty.');
 

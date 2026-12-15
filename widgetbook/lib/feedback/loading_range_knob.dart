@@ -20,6 +20,30 @@ NullableDoubleArg loadingValueKnob({double initial = 0.4}) => NullableDoubleArg(
   style: const SliderDoubleArgStyle(min: 0, max: 1, divisions: 100),
 );
 
+/// A nullable slider knob that rests on its own minimum while unset.
+///
+/// Widgetbook draws a nullable double slider at `0.0` while unset, which
+/// asserts when the slider starts above zero.
+class _MinRestingSliderArg extends NullableDoubleArg {
+  _MinRestingSliderArg(
+    super.value, {
+    super.name,
+    required SliderDoubleArgStyle super.style,
+  });
+
+  @override
+  Field<double> get field {
+    final slider = style as SliderDoubleArgStyle;
+    return DoubleSliderField(
+      name: 'value',
+      initialValue: value ?? slider.min,
+      min: slider.min,
+      max: slider.max,
+      divisions: slider.divisions,
+    );
+  }
+}
+
 /// The `dimension` knob of a skeleton shape: a slider from [min] to [max] px
 /// in steps of [step], starting at [initial].
 NullableDoubleArg skeletonDimensionKnob({
@@ -27,7 +51,7 @@ NullableDoubleArg skeletonDimensionKnob({
   double min = 8,
   double max = 128,
   double step = 4,
-}) => NullableDoubleArg(
+}) => _MinRestingSliderArg(
   initial,
   name: 'dimension',
   style: SliderDoubleArgStyle(

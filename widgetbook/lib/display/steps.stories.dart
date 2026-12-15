@@ -186,12 +186,21 @@ List<StratumStep> _knobSteps(BuildContext context, StepsKnobsArgs args) {
 }
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
-StepsKnobsArgs _knobs() => StepsKnobsArgs(
+StepsKnobsArgs _knobs() {
+  late final _StyleArg style;
+  final size = _SizeArg(() => style.value);
+  style = _StyleArg(() => size.value);
+  return _stepsKnobs(style, size);
+}
+
+StepsKnobsArgs _stepsKnobs(_StyleArg style, _SizeArg size) => StepsKnobsArgs(
   steps: IntArg(
     3,
     name: 'steps',
     style: const SliderIntArgStyle(min: 2, max: 5, divisions: 3),
   ),
+  style: style,
+  size: size,
   customSize: presetKnob('customSize', stepsCustomSizePresets),
   customStyle: presetKnob('customStyle', widgetStylePresets),
   currentStep: IntArg(
@@ -251,13 +260,82 @@ Widget _staged(BuildContext context) => _inStage(
   ),
 );
 
+/// The sizes Figma draws steps at, smallest first.
+const _stepSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
+
+/// The `size` knob: offers only the sizes that draw the picked style, since
+/// Figma draws each style at some sizes only and a debug build stops on any
+/// other pair.
+class _SizeArg extends NullableEnumArg<WidgetSize> {
+  _SizeArg(this._style) : super(null, name: 'size', values: WidgetSize.values);
+
+  final StratumStepStyle? Function() _style;
+
+  @override
+  Field<WidgetSize> get field {
+    final style = _style();
+    return ObjectDropdownField<WidgetSize>(
+      name: 'value',
+      values: [
+        for (final size in values)
+          if (style == null ||
+              StratumStepsMetrics.stylesOf(size).contains(style))
+            size,
+      ],
+      initialValue: value,
+      labelBuilder: EnumArg.enumLabelBuilder,
+    );
+  }
+}
+
+/// The `style` knob: offers only the styles the picked size draws.
+class _StyleArg extends NullableEnumArg<StratumStepStyle> {
+  _StyleArg(this._size)
+    : super(null, name: 'style', values: StratumStepStyle.values);
+
+  final WidgetSize? Function() _size;
+
+  @override
+  Field<StratumStepStyle> get field {
+    final size = _size();
+    return ObjectDropdownField<StratumStepStyle>(
+      name: 'value',
+      values: [
+        for (final style in values)
+          if (size == null ||
+              StratumStepsMetrics.stylesOf(size).contains(style))
+            style,
+      ],
+      initialValue: value,
+      labelBuilder: EnumArg.enumLabelBuilder,
+    );
+  }
+}
+
+/// The size the Playground draws at when no size is picked: the theme's
+/// default size, or when that size does not draw the picked style, the
+/// smallest size that does. A picked size always draws the picked style, as
+/// the two knobs offer only values that fit each other.
+WidgetSize? _sizeDrawing(BuildContext context, StepsKnobsArgs args) {
+  final style = args.style;
+  if (style == null || args.size != null) return args.size;
+  final size = context
+      .themeData(null)
+      .defaultWidgetSize
+      .valueForWindow(() => context.windowSize);
+  if (StratumStepsMetrics.stylesOf(size).contains(style)) return null;
+  return _stepSizes.firstWhere(
+    (step) => StratumStepsMetrics.stylesOf(step).contains(style),
+  );
+}
+
 final $Playground = _Story(
   args: _knobs(),
   setup: (context, child, args) =>
       playgroundSetup(context, _inStage(child), args),
   builder: (context, args) => StratumSteps(
     axis: args.axis,
-    size: args.size,
+    size: _sizeDrawing(context, args),
     customSize: args.customSize.build(context),
     style: args.style,
     colored: args.colored,

@@ -23,8 +23,8 @@ enum MenuRowKind {
 /// The leading mark the Playground gives a row that takes one.
 enum MenuRowLead { none, icon, avatar }
 
-/// One field per `MenuItemRow` constructor param, then one per part of the
-/// row the Playground sets, the `argsType` of its stories.
+/// One field per `MenuItemRow` constructor param but the focus node, then one
+/// per part of the row the Playground sets, the `argsType` of its stories.
 ///
 /// `item` picks the kind of the row the Playground builds, and the fields after
 /// `size` fill the parts that kind draws: a kind ignores a part it never shows.
@@ -33,6 +33,9 @@ enum MenuRowLead { none, icon, avatar }
 class MenuItemKnobs {
   const MenuItemKnobs({
     this.item = MenuRowKind.action,
+    this.moreButton = SlotPreset.none,
+    this.isInMenu = false,
+    this.isExpanded,
     this.size = WidgetSize.large,
     this.label = 'Menu item',
     this.description = 'Helpful description of the option',
@@ -45,6 +48,13 @@ class MenuItemKnobs {
   });
 
   final MenuRowKind item;
+
+  /// The button an action row draws at its end; a kind with none ignores it.
+  final SlotPreset moreButton;
+  final bool isInMenu;
+
+  /// Null for a row with no submenu, which reports no expanded state.
+  final bool? isExpanded;
   final WidgetSize size;
   final String label;
 

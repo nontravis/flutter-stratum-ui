@@ -1,12 +1,27 @@
 import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:stratum_ui_widgetbook/components.g.dart' show components;
+import 'package:stratum_ui_widgetbook/kit/custom_size_presets.dart';
+import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
+import 'package:stratum_ui_widgetbook/kit/playground_frame.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
+import 'package:stratum_ui_widgetbook/kit/preset.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+import 'package:widgetbook/src/core/widgetbook_app.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/catalog_pages.dart';
 import '../support/open_catalog_path.dart';
+import 'knob_driver.dart';
 import 'render_cases.dart';
 import 'render_harness.dart';
 
@@ -23,6 +38,7 @@ class _StubStory extends Story<Widget, _NoArgs> {
     String name,
     Widget Function(BuildContext) build, {
     super.scenarios,
+    super.setup,
   }) : super(
          name: name,
          args: const _NoArgs(),
@@ -72,6 +88,51 @@ Component _withScenarios(List<String> names) => Component(
 RenderCase _scenarioCase(Component component) =>
     renderCases([component]).firstWhere((c) => c.kind == RenderKind.scenario);
 
+/// Draws a box that animates without end.
+class _Loops extends StatefulWidget {
+  const _Loops();
+
+  @override
+  State<_Loops> createState() => _LoopsState();
+}
+
+class _LoopsState extends State<_Loops> with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _controller,
+    child: const SizedBox(width: 10, height: 10),
+  );
+}
+
+/// A page whose one Accessibility scenario, named [scenario], draws [scene].
+Component _accessibilityPage(
+  String path,
+  String name,
+  Widget scene, {
+  String scenario = 'Default',
+}) => Component(
+  name: name,
+  path: path,
+  stories: [
+    _StubStory(
+      StoryNames.accessibility,
+      (_) => scene,
+      scenarios: [Scenario<Widget, _NoArgs>(name: scenario)],
+    ),
+  ],
+);
+
 class _Throws extends StatelessWidget {
   const _Throws();
 
@@ -119,11 +180,719 @@ class _PushesRouteState extends State<_PushesRoute> {
   Widget build(BuildContext context) => const SizedBox();
 }
 
+/// Story args of [_KnobStory]: one bool knob named `on`.
+class _OnArgs extends StoryArgs<Widget> {
+  _OnArgs();
+
+  final on = BoolArg(false, name: 'on');
+
+  @override
+  List<Arg?> get list => [on];
+}
+
+class _KnobStory extends Story<Widget, _OnArgs> {
+  _KnobStory()
+    : super(
+        name: 'Story',
+        args: _OnArgs(),
+        builder: (context, args) => Text(args.on.value ? 'is on' : 'is off'),
+      );
+}
+
+final _knobStory = _KnobStory();
+final _knobComponent = Component(
+  name: 'Knobbed',
+  path: 'Foundation',
+  stories: [_knobStory],
+);
+final _knobPath = renderCases([_knobComponent])
+    .firstWhere((c) => c.kind == RenderKind.story)
+    .route;
+
+/// Story args of a [_playground]: the knobs it is given.
+class _ListArgs extends StoryArgs<Widget> {
+  _ListArgs(this.knobs);
+
+  final List<Arg> knobs;
+
+  @override
+  List<Arg?> get list => knobs;
+}
+
+class _ListStory extends Story<Widget, _ListArgs> {
+  _ListStory(List<Arg> knobs, Widget Function(BuildContext) build)
+    : super(
+        name: 'Playground',
+        args: _ListArgs(knobs),
+        builder: (context, _) => build(context),
+      );
+}
+
+/// A component whose one story is a Playground over [knobs], drawn by [build].
+Component _playground(List<Arg> knobs, Widget Function(BuildContext) build) =>
+    Component(
+      name: 'Driven',
+      path: 'Foundation',
+      stories: [_ListStory(knobs, build)],
+    );
+
+int _one(BuildContext _) => 1;
+
+/// Matches a [TestFailure] whose message holds [text].
+Matcher _failureWith(String text) => isA<TestFailure>().having(
+  (failure) => failure.message,
+  'message',
+  contains(text),
+);
+
+/// A picture whose load never completes.
+class _NeverImage extends ImageProvider<_NeverImage> {
+  @override
+  Future<_NeverImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _NeverImage key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(
+    codec: Completer<ui.Codec>().future,
+    scale: 1,
+  );
+}
+
+/// A component with the shared size props that draws nothing.
+class _SizedStub extends StratumStatelessWidget {
+  const _SizedStub({super.customWidth, super.customHeight});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+/// A sized page's Playground: a `size` knob and [knobs], drawn by [build].
+Component _sizedPlayground(
+  List<Arg> knobs,
+  Widget Function(BuildContext) build,
+) => Component(
+  name: 'Sized',
+  path: CatalogSection.display.label,
+  stories: [
+    _ListStory([
+      NullableEnumArg<WidgetSize>(
+        null,
+        name: 'size',
+        values: const [WidgetSize.small, WidgetSize.large],
+      ),
+      ...knobs,
+    ], (context) => PlaygroundFrame(child: build(context))),
+  ],
+);
+
+/// A page whose Example story draws one scene per entry of [scenes], by name.
+Component _exampleScenes(Map<String, WidgetBuilder> scenes) => Component(
+  name: 'Examples',
+  path: 'Foundation',
+  stories: [
+    _StubStory(
+      StoryNames.example,
+      (_) => const SizedBox(),
+      setup: exampleSetup,
+      scenarios: [
+        for (final MapEntry(:key, :value) in scenes.entries)
+          ExampleScenario<Widget, _NoArgs>(name: key, scene: value),
+      ],
+    ),
+  ],
+);
+
+RenderCase _exampleCase(Component component, String labelEnd) =>
+    renderCases([component]).firstWhere(
+      (c) => c.kind == RenderKind.scenario && c.label.endsWith(labelEnd),
+    );
+
+/// A page of [section] whose Playground draws [frame].
+Component _framedPlayground(String section, PlaygroundFrame frame) => Component(
+  name: 'Framed',
+  path: section,
+  stories: [_StubStory(StoryNames.playground, (_) => frame)],
+);
+
 void main() {
+  testWidgets('an open with a knob in the route draws the story with that '
+      'knob value', (tester) async {
+    await openCatalogPath(
+      tester,
+      _knobPath,
+      knobs: {'on': 'true'},
+      catalog: [_knobComponent],
+    );
+
+    expect(find.text('is on'), findsOneWidget);
+  });
+
+  testWidgets('an open fails when a knob value does not decode to itself', (
+    tester,
+  ) async {
+    await expectLater(
+      openCatalogPath(
+        tester,
+        _knobPath,
+        knobs: {'on': 'maybe'},
+        catalog: [_knobComponent],
+      ),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
+  testWidgets('an open puts every knob back when the test ends', (
+    tester,
+  ) async {
+    final arg = _knobStory.args.on;
+    // Teardowns run last in, first out: this one runs after the open's reset.
+    addTearDown(() => expect(arg.value, arg.initialValue));
+
+    await openCatalogPath(
+      tester,
+      _knobPath,
+      knobs: {'on': 'true'},
+      catalog: [_knobComponent],
+    );
+
+    expect(arg.value, isTrue);
+  });
+
+  testWidgets('picking an arg value redraws the story in place', (
+    tester,
+  ) async {
+    await openCatalogPath(tester, _knobPath, catalog: [_knobComponent]);
+    // ignore: invalid_use_of_internal_member, the app element is the one that must stay.
+    final app = tester.element(find.byType(WidgetbookApp));
+    expect(find.text('is off'), findsOneWidget);
+
+    await pickArg(tester, _knobStory.args.on, true);
+
+    expect(find.text('is on'), findsOneWidget);
+    // ignore: invalid_use_of_internal_member, the app element is the one that must stay.
+    expect(tester.element(find.byType(WidgetbookApp)), same(app));
+  });
+
+  testWidgets('the knob driver fails when one preset throws', (tester) async {
+    final knob = PresetArg<int>(
+      const Preset('Fine', _one),
+      name: 'size',
+      values: [
+        const Preset('Fine', _one),
+        Preset('Boom', (_) => throw StateError('boom')),
+      ],
+    );
+    final component = _playground([
+      knob,
+    ], (context) => Text('${knob.value.build(context)}'));
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
+  testWidgets('the knob driver fails when a bool value throws', (tester) async {
+    final knob = BoolArg(false, name: 'on');
+    final component = _playground([
+      knob,
+    ], (_) => knob.value ? const _Throws() : const SizedBox());
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
+  testWidgets('the knob driver fails when a value pushes a root route', (
+    tester,
+  ) async {
+    final knob = BoolArg(false, name: 'on');
+    final component = _playground([
+      knob,
+    ], (_) => knob.value ? const _PushesRoute() : const SizedBox());
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
+  testWidgets('the knob driver leaves every knob at its default', (
+    tester,
+  ) async {
+    // Both start on true, so the last value each is tried with (false) is not
+    // its default: only the driver's reset puts it back.
+    final first = BoolArg(true, name: 'first');
+    final second = BoolArg(true, name: 'second');
+    final drawn = <(bool, bool)>{};
+    final component = _playground([first, second], (_) {
+      drawn.add((first.value, second.value));
+      return const SizedBox();
+    });
+
+    await expectOpens(tester, _storyCase(component));
+
+    expect(drawn, {(true, true), (false, true), (true, false)});
+    expect([first.value, second.value], [true, true]);
+  });
+
+  testWidgets('an arg of an unknown field type fails the driver', (
+    tester,
+  ) async {
+    final component = _playground([
+      IterableArg<int>([1], name: 'many', values: [1, 2]),
+    ], (_) => const SizedBox());
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(isA<StateError>()),
+    );
+  });
+
+  testWidgets('the custom size check fails when a preset does not reach the '
+      'component', (tester) async {
+    final width = presetKnob<double>('customWidth', customSizePresets([40]));
+    final height = presetKnob<double>('customHeight', customSizePresets([40]));
+    // Reads the height preset but drops the width one.
+    final component = _sizedPlayground([
+      width,
+      height,
+    ], (context) => _SizedStub(customHeight: height.value.build(context)));
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(_failureWith('customWidth = 40')),
+    );
+  });
+
+  testWidgets('the custom size check fails when a sized Playground lacks the '
+      'width knob', (tester) async {
+    final height = presetKnob<double>('customHeight', customSizePresets([40]));
+    final component = _sizedPlayground([
+      height,
+    ], (context) => _SizedStub(customHeight: height.value.build(context)));
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(_failureWith('custom size knobs held')),
+    );
+  });
+
+  testWidgets('the custom size check passes when both presets reach the '
+      'component', (tester) async {
+    final width = presetKnob<double>('customWidth', customSizePresets([40]));
+    final height = presetKnob<double>('customHeight', customSizePresets([40]));
+    final component = _sizedPlayground([width, height], (context) {
+      return _SizedStub(
+        customWidth: width.value.build(context),
+        customHeight: height.value.build(context),
+      );
+    });
+
+    await expectOpens(tester, _storyCase(component));
+  });
+
+  testWidgets('the custom size check fails when a mark-side preset reaches '
+      'the width', (tester) async {
+    final side = presetKnob<double>('customSize', customSizePresets([40]));
+    // Steps sets an inner mark's side, so its width must stay null.
+    final component = Component(
+      name: 'Steps',
+      path: CatalogSection.display.label,
+      stories: [
+        _ListStory(
+          [
+            NullableEnumArg<WidgetSize>(
+              null,
+              name: 'size',
+              values: const [WidgetSize.small, WidgetSize.large],
+            ),
+            side,
+          ],
+          (context) {
+            final value = side.value.build(context);
+            return PlaygroundFrame(
+              child: _SizedStub(customWidth: value, customHeight: value),
+            );
+          },
+        ),
+      ],
+    );
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(_failureWith('customSize = 40')),
+    );
+  });
+
+  test('every page the custom size tables name is a current catalog page', () {
+    final pages = {for (final page in components) page.fullPath};
+
+    expect(customSizeTablePaths.difference(pages), isEmpty);
+  });
+
+  test('every page the harness tables name is a current catalog page', () {
+    final pages = {for (final page in components) page.fullPath};
+    final named = {
+      ...harnessTablePaths,
+      ...loopingPagePaths,
+      ...browserOnlyPagePaths,
+    };
+
+    expect(named.difference(pages), isEmpty);
+  });
+
+  test('knobValues lists a slider by its minimum and maximum', () {
+    final arg = IntArg(
+      3,
+      name: 'count',
+      style: const SliderIntArgStyle(min: 1, max: 5, divisions: 4),
+    );
+
+    expect(knobValues(arg), [1, 5]);
+  });
+
+  test('knobValues adds null for a nullable knob', () {
+    final arg = NullableEnumArg<WidgetSize>(
+      null,
+      name: 'size',
+      values: const [WidgetSize.small, WidgetSize.large],
+    );
+
+    expect(knobValues(arg), [WidgetSize.small, WidgetSize.large, null]);
+  });
+
+  test('knobValues gives a text knob one long sample', () {
+    final values = knobValues(StringArg('', name: 'label'));
+
+    expect(values, hasLength(1));
+    expect((values.single! as String).length, greaterThan(40));
+  });
+
+  test('knobValues leaves a knob with no known valid range unlisted', () {
+    final args = <Arg<Object?>>[
+      IntArg(1, name: 'count'),
+      DoubleArg(1, name: 'ratio'),
+      ColorArg(const Color(0xFF000000), name: 'color'),
+      DurationArg(Duration.zero, name: 'wait'),
+      DateTimeArg(DateTime(2020), name: 'day'),
+    ];
+
+    for (final arg in args) {
+      expect(knobValues(arg), isEmpty, reason: arg.name);
+    }
+  });
+
+  testWidgets('the English pass fails on Thai text in the scene', (
+    tester,
+  ) async {
+    final page = _exampleScenes({'Greeting': (_) => const Text('สวัสดี')});
+
+    await expectLater(
+      expectOpens(
+        tester,
+        _exampleCase(page, 'in English, dark, right to left'),
+      ),
+      throwsA(
+        isA<TestFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('the English scene shows Thai text'),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('the Thai pass fails when the scene shows no Thai text', (
+    tester,
+  ) async {
+    final page = _exampleScenes({'Greeting': (_) => const Text('Hello')});
+
+    await expectLater(
+      expectOpens(tester, _exampleCase(page, 'in Thai')),
+      throwsA(
+        isA<TestFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('the Thai scene shows no Thai text'),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('the Thai pass passes a scene that shows Thai text', (
+    tester,
+  ) async {
+    final page = _exampleScenes({'Greeting': (_) => const Text('สวัสดี')});
+
+    await expectOpens(tester, _exampleCase(page, 'in Thai'));
+  });
+
+  testWidgets('the English pass fails when the page draws no Example scene', (
+    tester,
+  ) async {
+    final base = _storyCase(_component('Plain', (_) => const Text('hello')));
+    final c = RenderCase(
+      component: base.component,
+      kind: base.kind,
+      story: base.story,
+      route: base.route,
+      label: base.label,
+      expectsNoThai: true,
+    );
+
+    await expectLater(
+      expectOpens(tester, c),
+      throwsA(
+        isA<TestFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('draws no Example scene'),
+        ),
+      ),
+    );
+  });
+
+  test('the toolbar passes open each Example scenario twice more', () {
+    final page = _exampleScenes({
+      'First': (_) => const SizedBox(),
+      'Second': (_) => const SizedBox(),
+    });
+    final other = Component(
+      name: 'Other',
+      path: 'Foundation',
+      stories: [
+        _StubStory(
+          'Story',
+          (_) => const SizedBox(),
+          scenarios: [Scenario<Widget, _NoArgs>(name: 'Left')],
+        ),
+      ],
+    );
+
+    expect(
+      [
+        for (final c in renderCases([page, other]))
+          if (c.kind == RenderKind.scenario) c.label,
+      ],
+      [
+        'Foundation/Examples/Example/First',
+        'Foundation/Examples/Example/First at 2.00x text in Thai',
+        'Foundation/Examples/Example/First at 2.00x text in English, dark, '
+            'right to left',
+        'Foundation/Examples/Example/Second',
+        'Foundation/Examples/Example/Second at 2.00x text in Thai',
+        'Foundation/Examples/Example/Second at 2.00x text in English, dark, '
+            'right to left',
+        'Foundation/Other/Story/Left',
+      ],
+    );
+  });
+
+  testWidgets('the dark right-to-left pass reaches the scene', (tester) async {
+    final page = _exampleScenes({
+      'Probe': (context) => Text(
+        '${Directionality.of(context).name} '
+        '${Theme.of(context).brightness.name} '
+        '${MediaQuery.textScalerOf(context).scale(10)}',
+      ),
+    });
+    final c = _exampleCase(page, 'in English, dark, right to left');
+
+    await expectOpens(tester, c);
+
+    expect(
+      find.descendant(
+        of: find.byKey(exampleSceneKey),
+        matching: find.text('rtl dark 20.0'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the rest check fails on an Accessibility scene that keeps '
+      'animating', (tester) async {
+    final page = _accessibilityPage('Foundation', 'Busy', const _Loops());
+
+    await expectLater(
+      expectOpens(tester, _scenarioCase(page)),
+      throwsA(_failureWith('a frame is still scheduled')),
+    );
+  });
+
+  testWidgets('the rest check lets a page that loops on purpose keep '
+      'animating', (tester) async {
+    final page = _accessibilityPage(
+      CatalogFolder.loading,
+      'Spinner',
+      const _Loops(),
+      scenario: StoryNames.contrastAndLabels,
+    );
+
+    await expectOpens(tester, _scenarioCase(page));
+  });
+
+  testWidgets('the rest check fails a scenario of a looping page that does '
+      'not loop on purpose', (tester) async {
+    final page = _accessibilityPage(
+      CatalogFolder.loading,
+      'Spinner',
+      const _Loops(),
+      scenario: StoryNames.reducedMotion,
+    );
+
+    await expectLater(
+      expectOpens(tester, _scenarioCase(page)),
+      throwsA(_failureWith('a frame is still scheduled')),
+    );
+  });
+
+  testWidgets('the rest check fails a looping-table scenario that comes to '
+      'rest', (tester) async {
+    final page = _accessibilityPage(
+      CatalogFolder.loading,
+      'Spinner',
+      const Text('hello'),
+      scenario: StoryNames.contrastAndLabels,
+    );
+
+    await expectLater(
+      expectOpens(tester, _scenarioCase(page)),
+      throwsA(_failureWith('remove it from the looping table')),
+    );
+  });
+
+  testWidgets('the rest check passes an Accessibility scene that stops', (
+    tester,
+  ) async {
+    final page = _accessibilityPage('Foundation', 'Still', const Text('hello'));
+
+    await expectOpens(tester, _scenarioCase(page));
+  });
+
+  testWidgets('the frame check fails when a hug page fills the stage', (
+    tester,
+  ) async {
+    final page = _framedPlayground(
+      CatalogSection.display.label,
+      const PlaygroundFrame(fill: true, child: SizedBox(width: 10, height: 10)),
+    );
+
+    await expectLater(
+      expectOpens(tester, _storyCase(page)),
+      throwsA(_failureWith('the page table says false')),
+    );
+  });
+
+  testWidgets('the frame check fails when a fill page does not fill', (
+    tester,
+  ) async {
+    final page = _framedPlayground(
+      CatalogSection.layout.label,
+      const PlaygroundFrame(child: SizedBox(width: 10, height: 10)),
+    );
+
+    await expectLater(
+      expectOpens(tester, _storyCase(page)),
+      throwsA(_failureWith('the page table says true')),
+    );
+  });
+
+  testWidgets('the frame check fails when a hug Playground is not centered', (
+    tester,
+  ) async {
+    final page = _framedPlayground(
+      CatalogSection.display.label,
+      const PlaygroundFrame(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 10, height: 10),
+      ),
+    );
+
+    await expectLater(
+      expectOpens(tester, _storyCase(page)),
+      throwsA(_failureWith('off center by')),
+    );
+  });
+
+  testWidgets('the frame check fails on a Playground with two frames', (
+    tester,
+  ) async {
+    final page = Component(
+      name: 'Framed',
+      path: CatalogSection.display.label,
+      stories: [
+        _StubStory(
+          StoryNames.playground,
+          (_) => const Column(
+            children: [
+              PlaygroundFrame(child: SizedBox()),
+              PlaygroundFrame(child: SizedBox()),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    await expectLater(
+      expectOpens(tester, _storyCase(page)),
+      throwsA(_failureWith('does not draw exactly one frame')),
+    );
+  });
+
+  testWidgets('the frame check fails when a chip stretches itself', (
+    tester,
+  ) async {
+    final page = Component(
+      name: 'Counter',
+      path: CatalogSection.display.label,
+      stories: [
+        _StubStory(
+          StoryNames.playground,
+          (_) => const PlaygroundFrame(child: SizedBox(width: 30, height: 30)),
+        ),
+      ],
+    );
+
+    await expectLater(
+      expectOpens(tester, _storyCase(page)),
+      throwsA(_failureWith('chip height')),
+    );
+  });
+
+  testWidgets('the frame check passes a Playground centered at its size', (
+    tester,
+  ) async {
+    final page = _framedPlayground(
+      CatalogSection.display.label,
+      const PlaygroundFrame(child: SizedBox(width: 10, height: 10)),
+    );
+
+    await expectOpens(tester, _storyCase(page));
+  });
+
   testWidgets('passes on a story that renders', (tester) async {
     await expectOpens(
       tester,
       _storyCase(_component('Plain', (_) => const Text('hello'))),
+    );
+  });
+
+  testWidgets('reports a picture that is still loading at the wait bound', (
+    tester,
+  ) async {
+    final component = _component(
+      'Never loads',
+      (_) => Image(image: _NeverImage()),
+    );
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(_failureWith('pictures still loading')),
     );
   });
 

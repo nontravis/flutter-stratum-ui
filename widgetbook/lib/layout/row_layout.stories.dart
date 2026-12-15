@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -70,17 +72,59 @@ final componentMeta = ComponentMeta(
   ),
 );
 
+/// The most slots a row draws without overflowing the phone-wide stage; a row
+/// does not wrap, so a longer run needs the scroll knob.
+const _fittingSlots = 5;
+
+/// The most slots the `children` knob offers.
+const _mostSlots = 8;
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
-FlexAxisKnobsArgs _knobs() => FlexAxisKnobsArgs(
-  style: styleKnob(),
-  transform: transformKnob(),
-  transformAlignment: transformAlignmentKnob(),
-  semantics: semanticsKnob(),
-  interaction: interactionKnob(),
-  scroll: scrollKnob(),
-  focusGroup: focusGroupKnob(),
-  children: slotCountKnob('children', initial: 2),
-);
+FlexAxisKnobsArgs _knobs() {
+  final scroll = scrollKnob();
+  return FlexAxisKnobsArgs(
+    style: styleKnob(),
+    transform: transformKnob(),
+    transformAlignment: transformAlignmentKnob(),
+    semantics: semanticsKnob(),
+    interaction: interactionKnob(),
+    scroll: scroll,
+    focusGroup: focusGroupKnob(),
+    children: _ChildrenArg(() => scroll.value),
+  );
+}
+
+/// The `children` knob: offers only as many slots as the stage fits while
+/// `scroll` is None, since a row does not wrap and overflows without it.
+class _ChildrenArg extends IntArg {
+  _ChildrenArg(this._scroll)
+    : super(
+        2,
+        name: 'children',
+        style: const SliderIntArgStyle(
+          min: 1,
+          max: _mostSlots,
+          divisions: _mostSlots - 1,
+        ),
+      );
+
+  final Preset<Scroll> Function() _scroll;
+
+  @override
+  Field<int> get field {
+    final max = _slotLimit(_scroll());
+    return IntSliderField(
+      name: 'value',
+      initialValue: math.min(value, max),
+      min: 1,
+      max: max,
+      divisions: max - 1,
+    );
+  }
+}
+
+int _slotLimit(Preset<Scroll> scroll) =>
+    scroll == scrollPresets.first ? _fittingSlots : _mostSlots;
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 FlexAxisKnobsArgs _fixedKnobs() => FlexAxisKnobsArgs.fixed(
@@ -129,7 +173,7 @@ final $Playground = _Story(
     crossAxisIntrinsic: args.crossAxisIntrinsic,
     gap: args.gap,
     focusGroup: args.focusGroup.build(context),
-    children: slotChildren(args.children),
+    children: slotChildren(math.min(args.children, _slotLimit(args.scroll))),
   ),
 );
 

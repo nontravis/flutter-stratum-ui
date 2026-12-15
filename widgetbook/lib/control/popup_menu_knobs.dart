@@ -21,6 +21,7 @@ class PopupMenuKnobs {
     required this.items,
     this.size,
     required this.customWidth,
+    required this.customHeight,
     this.disabled = false,
     this.themeMode,
   });
@@ -29,6 +30,7 @@ class PopupMenuKnobs {
   final RequiredPreset<List<StratumMenuItem>> items;
   final WidgetSize? size;
   final Preset<double> customWidth;
+  final Preset<double> customHeight;
   final bool disabled;
   final ThemeMode? themeMode;
 }
@@ -132,3 +134,7 @@ final popupMenuItemsPresets = <RequiredPreset<List<StratumMenuItem>>>[
 /// The `customWidth` presets: `None`, which hugs the rows from 280 px, then
 /// 320 and 400 px.
 final popupMenuCustomWidthPresets = customSizePresets(const [320.0, 400.0]);
+
+/// The `customHeight` presets: `None`, which grows with the rows, then 120 and
+/// 200 px, the tallest the surface grows before its rows scroll.
+final popupMenuCustomHeightPresets = customSizePresets(const [120.0, 200.0]);

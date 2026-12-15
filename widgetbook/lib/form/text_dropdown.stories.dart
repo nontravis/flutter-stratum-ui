@@ -245,6 +245,8 @@ TextDropdownKnobsArgs<String> _knobs() => TextDropdownKnobsArgs<String>(
   badgeCount: presetKnob('badgeCount', _badgeCounts),
   shortcut: presetKnob('shortcut', _shortcuts),
   emptyLabel: presetKnob('emptyLabel', _emptyLabels),
+  customWidth: presetKnob('customWidth', textDropdownCustomWidthPresets),
+  customHeight: presetKnob('customHeight', textDropdownCustomHeightPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -257,6 +259,8 @@ TextDropdownKnobsArgs<String> _fixedKnobs() =>
       badgeCount: _badgeCounts.first,
       shortcut: _shortcuts.first,
       emptyLabel: _emptyLabels.first,
+      customWidth: textDropdownCustomWidthPresets.first,
+      customHeight: textDropdownCustomHeightPresets.first,
     );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -373,19 +377,19 @@ Widget _variantsGrid() => VariantsGrid(
   ],
 );
 
-const _filterScenario = 'Filter trigger with a badge';
-const _sortScenario = 'Sort order trigger in a list header';
-const _openScenario = 'Trigger while its list is open';
+const _filterScenario = 'Catalog: filter trigger with a badge';
+const _sortScenario = 'Inbox: sort order trigger in a list header';
+const _openScenario = 'Reports: trigger while its list is open';
 
-const _sortTitle = SampleText(th: 'รายการสั่งซื้อ', en: 'Orders');
-const _sortLine = SampleText(th: '128 รายการ', en: '128 orders');
-const _openTitle = SampleText(th: 'รายการสั่งซื้อ', en: 'Orders');
+const _sortTitle = SampleText(th: 'กล่องจดหมาย', en: 'Inbox');
+const _sortLine = SampleText(th: '128 ข้อความ', en: '128 messages');
+const _openTitle = SampleText(th: 'รายงาน', en: 'Reports');
 const _openLine = SampleText(
   th: 'แตะปุ่มเพื่อเปิดรายการ',
   en: 'Tap the trigger to open its list',
 );
-const _filterTitle = SampleText(th: 'ไฟล์ทั้งหมด', en: 'All files');
-const _filterLine = SampleText(th: 'กรองด้วย 3 เงื่อนไข', en: 'Filtered by 3');
+const _filterTitle = SampleText(th: 'แคตตาล็อกสินค้า', en: 'Product catalog');
+const _filterLine = SampleText(th: 'กรองอยู่ 3 เงื่อนไข', en: '3 filters on');
 
 /// A scene: [title], a line of context, then [field] under it.
 Widget _scene(
@@ -418,6 +422,8 @@ StratumTextDropdown<String> _playgroundField(
   emptyLabel: args.emptyLabel.build(context),
   style: args.style,
   size: args.size,
+  customWidth: args.customWidth.build(context),
+  customHeight: args.customHeight.build(context),
   disabled: args.disabled,
 );
 

@@ -237,6 +237,8 @@ IconDropdownKnobsArgs<String> _knobs() => IconDropdownKnobsArgs<String>(
   badgeCount: presetKnob('badgeCount', _badgeCounts),
   shortcut: presetKnob('shortcut', _shortcuts),
   emptyLabel: presetKnob('emptyLabel', _emptyLabels),
+  customWidth: presetKnob('customWidth', iconDropdownCustomWidthPresets),
+  customHeight: presetKnob('customHeight', iconDropdownCustomHeightPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -248,6 +250,8 @@ IconDropdownKnobsArgs<String> _fixedKnobs() =>
       badgeCount: _badgeCounts.first,
       shortcut: _shortcuts.first,
       emptyLabel: _emptyLabels.first,
+      customWidth: iconDropdownCustomWidthPresets.first,
+      customHeight: iconDropdownCustomHeightPresets.first,
     );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -359,17 +363,22 @@ Widget _variantsGrid() => VariantsGrid(
   ],
 );
 
-const _settingsScenario = 'Settings switch in a toolbar';
-const _viewScenario = 'View switch in a table row';
-const _filterScenario = 'Filter switch with a count of active filters';
-const _openScenario = 'Trigger while its list is open';
-const _disabledScenario = 'Trigger the user may not use now';
+const _settingsScenario = 'Toolbar: settings switch';
+const _viewScenario = 'Table: view switch in a row';
+const _filterScenario = 'Search: filter switch with a count of active filters';
+const _openScenario = 'Menu bar: trigger while its list is open';
+const _disabledScenario = 'Editor: trigger the user may not use now';
 
-const _settingsTitle = SampleText(th: 'รายการสั่งซื้อ', en: 'Orders');
-const _settingsLine = SampleText(th: '128 รายการ', en: '128 orders');
+const _settingsTitle = SampleText(th: 'แถบเครื่องมือ', en: 'Toolbar');
+const _settingsLine = SampleText(
+  th: 'ตั้งค่ามุมมองนี้',
+  en: 'Settings for this view',
+);
+const _menuBarTitle = SampleText(th: 'แถบเมนู', en: 'Menu bar');
+const _editorTitle = SampleText(th: 'ตัวแก้ไข', en: 'Editor');
 const _viewTitle = SampleText(th: 'ตารางไฟล์', en: 'File table');
 const _viewLine = SampleText(th: 'เลือกมุมมองของแถว', en: 'Pick the row view');
-const _filterTitle = SampleText(th: 'ไฟล์ทั้งหมด', en: 'All files');
+const _filterTitle = SampleText(th: 'ผลการค้นหา', en: 'Search results');
 const _filterLine = SampleText(th: 'กรองด้วย 3 เงื่อนไข', en: 'Filtered by 3');
 const _openLine = SampleText(
   th: 'แตะปุ่มเพื่อเปิดรายการ',
@@ -410,6 +419,8 @@ StratumIconDropdown<String> _playgroundField(
   emptyLabel: args.emptyLabel.build(context),
   style: args.style,
   size: args.size,
+  customWidth: args.customWidth.build(context),
+  customHeight: args.customHeight.build(context),
   disabled: args.disabled,
 );
 
@@ -504,7 +515,7 @@ final $Example = _Story<String>(
       name: _openScenario,
       scene: (context) => _scene(
         context,
-        title: _settingsTitle,
+        title: _menuBarTitle,
         line: _openLine,
         field: _trigger(),
       ),
@@ -513,7 +524,7 @@ final $Example = _Story<String>(
       name: _disabledScenario,
       scene: (context) => _scene(
         context,
-        title: _settingsTitle,
+        title: _editorTitle,
         line: _disabledLine,
         field: _trigger(disabled: true),
       ),

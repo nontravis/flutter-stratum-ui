@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 
 /// One field per `StratumIconDropdown` constructor param, the `argsType` of
@@ -17,24 +18,44 @@ class IconDropdownKnobs {
   const IconDropdownKnobs({
     required this.options,
     required this.value,
-    this.semanticLabel = 'Sort by',
     required this.icon,
+    this.semanticLabel = 'Sort by',
     required this.badgeCount,
     required this.shortcut,
     required this.emptyLabel,
     this.style = StratumIconDropdownStyle.outline,
     this.size,
+    required this.customWidth,
+    required this.customHeight,
     this.disabled = false,
   });
 
   final RequiredPreset<List<StratumDropdownOption<String>>> options;
   final Preset<String> value;
-  final String semanticLabel;
   final RequiredPreset<IconData> icon;
+  final String semanticLabel;
   final Preset<int> badgeCount;
   final Preset<List<StratumKey>> shortcut;
   final Preset<String> emptyLabel;
   final StratumIconDropdownStyle style;
   final WidgetSize? size;
+  final Preset<double> customWidth;
+  final Preset<double> customHeight;
   final bool disabled;
 }
+
+/// The `customWidth` presets of the icon dropdown: `None`, then 180 and 240 px
+/// of trigger width.
+///
+/// Each clears the widest content the Playground shows (icon, badge, shortcut,
+/// and caret at any size, 165 px); the trigger overflows a width below its
+/// content.
+final iconDropdownCustomWidthPresets = customSizePresets(const [180.0, 240.0]);
+
+/// The `customHeight` presets of the icon dropdown: `None`, then 32, 48, and
+/// 56 px of trigger height.
+final iconDropdownCustomHeightPresets = customSizePresets(const [
+  32.0,
+  48.0,
+  56.0,
+]);

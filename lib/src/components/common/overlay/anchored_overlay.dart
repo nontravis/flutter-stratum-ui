@@ -48,8 +48,8 @@ class AnchoredOverlay extends StatefulWidget {
     this.kind = OverlayKind.tooltip,
     this.gap = 0,
     this.matchTriggerWidth = false,
-    this.onEscape,
     this.anchorPoint,
+    this.onEscape,
   });
 
   /// The control the overlay points at.

@@ -118,7 +118,8 @@ List<StratumTabItem> _withBadge(List<StratumTabItem> items) => [
     index == 0 ? item.copyWith(badge: const StratumCounter(count: 3)) : item,
 ];
 
-/// [items] with the Playground's icon and disabled knobs applied.
+/// [items] with the Playground's icon and disabled knobs applied; a tab that
+/// hides its label keeps an icon, as a tab needs one of the two.
 List<StratumTabItem> _decorated(
   List<StratumTabItem> items, {
   required bool showIcon,
@@ -128,7 +129,9 @@ List<StratumTabItem> _decorated(
 }) => [
   for (final (index, item) in items.indexed)
     item.copyWith(
-      icon: showIcon ? const Icon(PhosphorIconsRegular.gear) : null,
+      icon: showIcon || !showLabel
+          ? const Icon(PhosphorIconsRegular.gear)
+          : null,
       disabled: showDisabled && index == items.length - 1,
       showLabel: showLabel,
       semanticsLabel: showLabel
@@ -140,7 +143,30 @@ List<StratumTabItem> _decorated(
 String? _textOrNull(String? value) => value?.isEmpty ?? true ? null : value;
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
-TabsKnobsArgs _knobs() => TabsKnobsArgs(
+TabsKnobsArgs _knobs() {
+  final showLabel = BoolArg(true);
+  return _tabsKnobs(showLabel, _ShowIconArg(() => showLabel.value));
+}
+
+/// The `showIcon` knob: offers only `on` while the label is off, since a tab
+/// needs a label or an icon.
+class _ShowIconArg extends BoolArg {
+  _ShowIconArg(this._showLabel) : super(false, name: 'showIcon');
+
+  final bool Function() _showLabel;
+
+  @override
+  Field<bool> get field => _showLabel()
+      ? super.field
+      : ObjectDropdownField<bool>(
+          name: 'value',
+          values: const [true],
+          initialValue: true,
+          labelBuilder: (value) => 'true',
+        );
+}
+
+TabsKnobsArgs _tabsKnobs(BoolArg showLabel, BoolArg showIcon) => TabsKnobsArgs(
   items: requiredPresetKnob('items', _items),
   direction: EnumArg<StratumTabsDirection>(
     StratumTabsDirection.horizontal,
@@ -160,9 +186,9 @@ TabsKnobsArgs _knobs() => TabsKnobsArgs(
   customHeight: presetKnob('customHeight', tabsCustomHeightPresets),
   metrics: presetKnob('metrics', tabsMetricsPresets),
   showBadge: BoolArg(false),
-  showIcon: BoolArg(false),
+  showIcon: showIcon,
   showDisabled: BoolArg(false),
-  showLabel: BoolArg(true),
+  showLabel: showLabel,
 );
 
 final $Playground = _Story(

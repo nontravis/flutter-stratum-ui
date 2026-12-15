@@ -35,18 +35,25 @@ class SampleLoadTracker {
   /// back as it is.
   ImageProvider? apply(SampleLoad load, ImageProvider? picture) {
     if (picture == null || load == SampleLoad.instant) {
-      _current = null;
+      reset();
       return picture;
     }
     final current = _current;
     if (current != null && current.picture == picture && current.load == load) {
       return current;
     }
+    reset();
     return _current = LoadingPicture(picture, load);
   }
 
-  /// Forgets the load in flight, so the next choice starts a new one.
-  void reset() => _current = null;
+  /// Forgets the load in flight, so the next choice starts a new one, and
+  /// evicts its picture from the image cache: a [SampleLoad.never] picture
+  /// would stay pending there for the rest of the process.
+  void reset() {
+    final current = _current;
+    if (current != null) imageCache.evict(current);
+    _current = null;
+  }
 }
 
 /// The tracker of the open Playground.

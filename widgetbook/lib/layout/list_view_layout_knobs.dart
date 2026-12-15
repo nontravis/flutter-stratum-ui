@@ -1,4 +1,6 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart'
+    show ItemExtentBuilder, ScrollCacheExtent;
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -21,6 +23,7 @@ class ListViewLayoutKnobs {
     this.shrinkWrap = false,
     this.itemExtent,
     this.prototypeItem = SlotPreset.none,
+    required this.itemExtentBuilder,
     required this.itemCount,
     required this.itemBuilder,
     required this.findChildIndexCallback,
@@ -51,6 +54,7 @@ class ListViewLayoutKnobs {
   final bool shrinkWrap;
   final double? itemExtent;
   final SlotPreset prototypeItem;
+  final Preset<ItemExtentBuilder?> itemExtentBuilder;
   final int itemCount;
   final Preset<Widget? Function(BuildContext context, int index)> itemBuilder;
   final Preset<ChildIndexGetter> findChildIndexCallback;

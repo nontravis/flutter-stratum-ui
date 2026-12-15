@@ -104,12 +104,14 @@ PopupMenuKnobsArgs _knobs() => PopupMenuKnobsArgs(
   items: requiredPresetKnob('items', popupMenuItemsPresets),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: _menuSizes),
   customWidth: presetKnob('customWidth', popupMenuCustomWidthPresets),
+  customHeight: presetKnob('customHeight', popupMenuCustomHeightPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 PopupMenuKnobsArgs _fixedKnobs() => PopupMenuKnobsArgs.fixed(
   items: popupMenuItemsPresets.first,
   customWidth: popupMenuCustomWidthPresets.first,
+  customHeight: popupMenuCustomHeightPresets.first,
 );
 
 /// The button that opens a menu in the stories.
@@ -256,6 +258,7 @@ final $Playground = _Story(
     items: args.items.valueOf(context),
     size: args.size,
     customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     disabled: args.disabled,
     themeMode: args.themeMode,
     child: _trigger(context, args.triggerLabel),

@@ -470,11 +470,11 @@ Widget _variantsGrid() => VariantsGrid(
 );
 
 const _assigneesScenario = 'Task: three assignees picked';
-const _labelsScenario = 'Task: labels not picked yet';
+const _labelsScenario = 'Issue: labels not picked yet';
 const _requiredScenario = 'Form: required field left empty';
 const _searchScenario = 'Search: shaded field with a search icon';
-const _loadingScenario = 'Form: options still loading';
-const _disabledScenario = 'Form: field the user may not change';
+const _loadingScenario = 'Settings: options still loading';
+const _disabledScenario = 'Account: field the user may not change';
 const _profileScenario = 'Profile: pick your skills';
 const _filterScenario = 'Toolbar: filter by skill';
 

@@ -129,7 +129,7 @@ class _OverflowTooltipState extends State<OverflowTooltip> {
 /// text short when it last painted.
 @internal
 class CutReporter extends SingleChildRenderObjectWidget {
-  const new({super.key, required this.onChanged, super.child});
+  const new({super.key, super.child, required this.onChanged});
 
   /// Called with the new state each time the paragraph starts or stops being
   /// cut.

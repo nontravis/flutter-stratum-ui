@@ -92,15 +92,15 @@ class MenuList extends StatefulWidget {
     required this.items,
     required this.scopeNode,
     required this.semanticLabel,
+    @internal this.initialFocusIndex,
+    @internal this.isLazy = false,
+    @internal this.fitsWidestRow = false,
+    @internal this.busyLabel,
     required this.size,
     this.customWidth,
     this.customHeight,
     required this.onClose,
     this.onLeave,
-    @internal this.initialFocusIndex,
-    @internal this.isLazy = false,
-    @internal this.fitsWidestRow = false,
-    @internal this.busyLabel,
   });
 
   /// The rows to draw, top to bottom.

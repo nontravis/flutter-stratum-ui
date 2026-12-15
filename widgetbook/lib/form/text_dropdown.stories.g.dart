@@ -88,6 +88,8 @@ class TextDropdownKnobsArgs<T extends Object>
     required Arg<Preset<String>> emptyLabel,
     Arg<StratumTextDropdownStyle>? style,
     Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
     Arg<bool>? disabled,
   }) : this.optionsArg = $initArg('options', options, null)!,
        this.valueArg = $initArg('value', value, null)!,
@@ -114,6 +116,8 @@ class TextDropdownKnobsArgs<T extends Object>
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!;
 
   TextDropdownKnobsArgs.fixed({
@@ -127,6 +131,8 @@ class TextDropdownKnobsArgs<T extends Object>
     required Preset<String> emptyLabel,
     StratumTextDropdownStyle style = StratumTextDropdownStyle.ghost,
     WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
     bool disabled = false,
   }) : this.optionsArg = $initArg('options', Arg.fixed(options), null)!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
@@ -158,6 +164,16 @@ class TextDropdownKnobsArgs<T extends Object>
          size == null ? null : Arg.fixed(size),
          null,
        ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!;
 
   final Arg<RequiredPreset<List<StratumDropdownOption<String>>>> optionsArg;
@@ -179,6 +195,10 @@ class TextDropdownKnobsArgs<T extends Object>
   final Arg<StratumTextDropdownStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
 
   final Arg<bool> disabledArg;
 
@@ -203,6 +223,10 @@ class TextDropdownKnobsArgs<T extends Object>
 
   WidgetSize? get size => sizeArg?.value;
 
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
   bool get disabled => disabledArg.value;
 
   @override
@@ -217,6 +241,8 @@ class TextDropdownKnobsArgs<T extends Object>
     emptyLabelArg,
     styleArg,
     sizeArg,
+    customWidthArg,
+    customHeightArg,
     disabledArg,
   ];
 }

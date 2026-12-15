@@ -450,9 +450,9 @@ Widget _variantsGrid() => VariantsGrid(
 const _hintScenario = 'Form: country with a hint';
 const _categoryScenario = 'Booking: picked category with an icon';
 const _sortScenario = 'Listing: sort order the user may clear';
-const _requiredScenario = 'Form: required field left empty';
-const _loadingScenario = 'Form: options still loading';
-const _disabledScenario = 'Form: field the user may not change';
+const _requiredScenario = 'Registration: required field left empty';
+const _loadingScenario = 'Settings: options still loading';
+const _disabledScenario = 'Account: field the user may not change';
 const _signupScenario = 'Sign-up: home country';
 const _checkoutScenario = 'Checkout: delivery country';
 const _filterScenario = 'Toolbar: filter by country';
@@ -502,8 +502,36 @@ const _checkoutLine = SampleText(
   en: 'We ship to every country in the list',
 );
 const _checkoutLabel = SampleText(th: 'ประเทศจัดส่ง', en: 'Shipping country');
-const _filterTitle = SampleText(th: 'รายการสั่งซื้อ', en: 'Orders');
-const _filterLine = SampleText(th: '128 รายการ', en: '128 orders');
+const _bookingTitle = SampleText(th: 'จองการเดินทาง', en: 'Book a trip');
+const _bookingLine = SampleText(
+  th: 'เลือกประเภทการเดินทางที่ต้องการ',
+  en: 'Pick the kind of trip you want',
+);
+const _listingTitle = SampleText(th: 'รายการสินค้า', en: 'Product listing');
+const _listingLine = SampleText(
+  th: 'เลือกลำดับการเรียง หรือล้างค่าเพื่อกลับไปลำดับเดิม',
+  en: 'Pick a sort order, or clear it to restore the default',
+);
+const _registrationTitle = SampleText(th: 'สมัครสมาชิก', en: 'Register');
+const _registrationLine = SampleText(
+  th: 'ต้องเลือกประเภทงานก่อนส่งแบบฟอร์ม',
+  en: 'Choose a work type before you submit',
+);
+const _settingsTitle = SampleText(th: 'การตั้งค่า', en: 'Settings');
+const _settingsLine = SampleText(
+  th: 'กำลังโหลดตัวเลือกของช่องนี้',
+  en: 'The options for this field are still loading',
+);
+const _accountTitle = SampleText(th: 'บัญชีของฉัน', en: 'My account');
+const _accountLine = SampleText(
+  th: 'ช่องนี้แก้ไขไม่ได้',
+  en: 'This field cannot be changed',
+);
+const _filterTitle = SampleText(th: 'แถบเครื่องมือ', en: 'Toolbar');
+const _filterLine = SampleText(
+  th: 'กรองรายการตามประเทศ',
+  en: 'Filter the list by country',
+);
 
 /// A scene: [title], a line of context, then [field] under it.
 Widget _scene(
@@ -622,8 +650,8 @@ final $Example = _Story<String>(
       name: _categoryScenario,
       scene: (context) => _scene(
         context,
-        title: _formTitle,
-        line: _formLine,
+        title: _bookingTitle,
+        line: _bookingLine,
         field: _field(
           label: _categoryLabel,
           options: _named(_categories),
@@ -637,8 +665,8 @@ final $Example = _Story<String>(
       name: _sortScenario,
       scene: (context) => _scene(
         context,
-        title: _filterTitle,
-        line: _filterLine,
+        title: _listingTitle,
+        line: _listingLine,
         field: _field(
           label: _sortLabel,
           options: _named(_sorts),
@@ -652,8 +680,8 @@ final $Example = _Story<String>(
       name: _requiredScenario,
       scene: (context) => _scene(
         context,
-        title: _formTitle,
-        line: _formLine,
+        title: _registrationTitle,
+        line: _registrationLine,
         field: _field(
           label: _workLabel,
           options: _named(_workTypes),
@@ -666,8 +694,8 @@ final $Example = _Story<String>(
       name: _loadingScenario,
       scene: (context) => _scene(
         context,
-        title: _formTitle,
-        line: _formLine,
+        title: _settingsTitle,
+        line: _settingsLine,
         field: _field(loading: true),
       ),
     ),
@@ -675,8 +703,8 @@ final $Example = _Story<String>(
       name: _disabledScenario,
       scene: (context) => _scene(
         context,
-        title: _formTitle,
-        line: _formLine,
+        title: _accountTitle,
+        line: _accountLine,
         field: _field(disabled: true),
       ),
     ),

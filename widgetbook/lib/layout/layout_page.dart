@@ -292,15 +292,20 @@ abstract final class ScrollKnobGuards {
     return count < itemCount ? count : itemCount;
   }
 
-  /// [gap] while no [itemExtent], [prototypeItem], or [semanticChildCount]
-  /// is set, else null: `ListViewLayout` asserts on each beside a gap.
+  /// [gap] while no [itemExtent], [itemExtentBuilder], [prototypeItem], or
+  /// [semanticChildCount] is set, else null: `ListViewLayout` asserts on each
+  /// beside a gap.
   static double? gap({
     required double? gap,
     required double? itemExtent,
+    required Object? itemExtentBuilder,
     required Object? prototypeItem,
     required int? semanticChildCount,
   }) =>
-      itemExtent == null && prototypeItem == null && semanticChildCount == null
+      itemExtent == null &&
+          itemExtentBuilder == null &&
+          prototypeItem == null &&
+          semanticChildCount == null
       ? gap
       : null;
 

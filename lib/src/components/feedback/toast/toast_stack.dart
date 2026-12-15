@@ -542,10 +542,10 @@ class ToastStackSlot extends StatelessWidget {
     super.key,
     required this.stack,
     required this.item,
-    required this.size,
-    this.contentFade = kAlwaysCompleteAnimation,
-    required this.onTapOutside,
     required this.child,
+    this.contentFade = kAlwaysCompleteAnimation,
+    required this.size,
+    required this.onTapOutside,
   });
 
   final ToastFloatStack stack;
@@ -621,7 +621,7 @@ class ToastStackSlot extends StatelessWidget {
 /// A corner's resting stack of [looks], oldest first, drawn still as a
 /// collapsed bottom corner draws it: the catalog's stacked look.
 class ToastStackPreview extends StatelessWidget {
-  const new({super.key, required this.size, required this.looks});
+  const new({super.key, required this.looks, required this.size});
 
   /// The size of every notice, which sets how far each older card peeks.
   final WidgetSize size;

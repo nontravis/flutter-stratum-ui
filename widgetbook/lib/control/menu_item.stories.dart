@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -137,6 +138,19 @@ MenuItemRow _menuRow(
   WidgetSize size = WidgetSize.large,
 ]) => MenuItemRow(item: item, size: size);
 
+/// The Playground's row around [item], with the params [args] sets.
+MenuItemRow _playgroundMenuRow(
+  BuildContext context,
+  MenuItemKnobsArgs args,
+  StratumMenuItem item,
+) => MenuItemRow(
+  item: item,
+  moreButton: slotFor(context, args.moreButton, name: 'moreButton'),
+  isInMenu: args.isInMenu,
+  isExpanded: args.isExpanded,
+  size: args.size,
+);
+
 /// The row of [kind], given every part that kind draws.
 StratumMenuItem _itemOf(
   MenuRowKind kind, {
@@ -262,7 +276,9 @@ MenuItemRow _playgroundRow(
   bool value = false,
   ValueChanged<bool>? onChanged,
   VoidCallback? onPressed,
-}) => _menuRow(
+}) => _playgroundMenuRow(
+  context,
+  args,
   _itemOf(
     args.item,
     label: args.label,
@@ -285,7 +301,6 @@ MenuItemRow _playgroundRow(
     onChanged: onChanged,
     onPressed: onPressed,
   ),
-  args.size,
 );
 
 /// The Playground's stage: a host that keeps the value the user flips until
@@ -302,18 +317,28 @@ Widget _playgroundSetup(
     builder: (context, value, set) {
       final reportPressed = reportCallback(context, 'onPressed');
       final reportChanged = reportValue<bool>(context, 'onChanged');
+      final row = _playgroundRow(
+        context,
+        args,
+        value: value,
+        onPressed: reportPressed,
+        onChanged: (next) {
+          reportChanged(next);
+          set(next);
+        },
+      );
       return _frame(
         context,
-        _playgroundRow(
-          context,
-          args,
-          value: value,
-          onPressed: reportPressed,
-          onChanged: (next) {
-            reportChanged(next);
-            set(next);
-          },
-        ),
+        // A row that reads by a menu role needs the menu around it.
+        args.isInMenu
+            ? Semantics(
+                container: true,
+                explicitChildNodes: true,
+                role: SemanticsRole.menu,
+                label: args.label,
+                child: row,
+              )
+            : row,
       );
     },
   ),
