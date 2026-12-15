@@ -69,14 +69,6 @@ class StratumPopoverContainer extends StratumStatefulWidget {
       _StratumPopoverContainerState();
 }
 
-/// The edge of a popover opened on [side] of its trigger that faces it.
-StratumOverlaySide _towardTrigger(StratumOverlaySide side) => switch (side) {
-  StratumOverlaySide.top => StratumOverlaySide.bottom,
-  StratumOverlaySide.bottom => StratumOverlaySide.top,
-  StratumOverlaySide.start => StratumOverlaySide.end,
-  StratumOverlaySide.end => StratumOverlaySide.start,
-};
-
 class _StratumPopoverContainerState extends State<StratumPopoverContainer> {
   Widget _buildPopover(
     BuildContext context,
@@ -95,7 +87,7 @@ class _StratumPopoverContainerState extends State<StratumPopoverContainer> {
         primaryLabel: popover.primaryLabel,
         secondaryLabel: popover.secondaryLabel,
         tertiaryLabel: popover.tertiaryLabel,
-        tailSide: _towardTrigger(side),
+        tailSide: tailSideToward(side),
         tailOffset: arrowOffset,
         type: popover.type,
         primaryClosesPopover: popover.primaryClosesPopover,

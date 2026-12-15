@@ -17,6 +17,15 @@ const double richTooltipTailHeight = 6;
 @internal
 const double popoverTailHeight = 8;
 
+/// The side of a bubble that faces a trigger the bubble sits [side] of.
+@internal
+StratumOverlaySide tailSideToward(StratumOverlaySide side) => switch (side) {
+  StratumOverlaySide.top => StratumOverlaySide.bottom,
+  StratumOverlaySide.bottom => StratumOverlaySide.top,
+  StratumOverlaySide.start => StratumOverlaySide.end,
+  StratumOverlaySide.end => StratumOverlaySide.start,
+};
+
 /// The outline of an overlay bubble: a rounded rectangle with an optional
 /// pointing tail on one side, drawn as one path so the fill, the stroke, and
 /// the shadow follow the tail with no seam.

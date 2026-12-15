@@ -108,7 +108,8 @@ Future<void> _focusProjectRow(WidgetTester tester) async {
   expect(_hasFocusIn(_row('Project')), isTrue);
 }
 
-/// Whether the 'Project' row paints the pointer's hover tint on its face.
+/// Whether the 'Project' row paints the pointer's hover tint on its own face,
+/// not the hover fill of the button inside it.
 bool _isRowTinted(WidgetTester tester) => find
     .descendant(
       of: _row('Project'),
@@ -121,7 +122,12 @@ bool _isRowTinted(WidgetTester tester) => find
       ),
     )
     .evaluate()
-    .isNotEmpty;
+    .any(
+      (face) => find
+          .descendant(of: _button, matching: find.byWidget(face.widget))
+          .evaluate()
+          .isEmpty,
+    );
 
 /// The part of the button that paints, in screen space.
 Rect _drawnRect(WidgetTester tester) {

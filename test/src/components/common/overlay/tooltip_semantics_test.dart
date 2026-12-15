@@ -1,7 +1,10 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +15,7 @@ const _triggerKey = Key('trigger');
 const _name = 'Save';
 const _hint = 'Save the draft';
 const _other = 'Bold';
+const _outer = 'Menu';
 const _busy = 'Loading';
 const _percent = '40%';
 
@@ -57,6 +61,19 @@ class _ProbeState extends State<_Probe> {
   @override
   Widget build(BuildContext context) => const SizedBox(width: 24, height: 24);
 }
+
+/// A trigger that names nothing, around [child].
+Widget _unnaming(Widget child) => TooltipTrigger(
+  controller: StratumOverlayController(),
+  side: StratumOverlaySide.top,
+  triggerLabel: _other,
+  description: _other,
+  namesTrigger: false,
+  touchTrigger: StratumTouchTrigger.longPress,
+  interactive: false,
+  overlayBuilder: (context, side, arrowOffset) => const SizedBox(),
+  child: child,
+);
 
 /// A child that is not a Stratum control.
 Widget _plain() => const SizedBox(key: _triggerKey, width: 24, height: 24);
@@ -192,6 +209,28 @@ void main() {
         expect(reading.single.tooltip, isEmpty);
       });
     }
+
+    _semanticsTest('a trigger that names nothing passes the name of the '
+        'trigger above on to its child', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          TriggerSemanticsScope(
+            label: _outer,
+            description: null,
+            isExpanded: null,
+            claim: TriggerClaim(),
+            isTooltip: false,
+            child: _unnaming(_glyph()),
+          ),
+        ),
+      );
+
+      final reading = _nodes(tester);
+
+      expect(reading, hasLength(1));
+      expect(reading.single.label, _outer);
+      expect(reading.single.tooltip, isEmpty);
+    });
 
     _semanticsTest('a plain child gets one merged node named by the label', (
       tester,

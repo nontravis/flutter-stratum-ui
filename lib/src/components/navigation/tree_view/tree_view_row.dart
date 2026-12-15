@@ -10,12 +10,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_level_space.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -551,28 +553,36 @@ class TreeViewRow extends StatelessWidget {
                       ),
                     ),
                   Expanded(
-                    child: ColumnLayout(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _labelOf(step)
-                              .color(theme.color.text.defaults.primary)
-                              .build(context),
-                        ),
-                        if (bottom != null)
-                          Text(
-                            bottom,
+                    // The tree is one Tab stop, so the row, not a tap surface,
+                    // tells its cut texts it holds keyboard focus; the first
+                    // cut one opens.
+                    child: TooltipHostFocus(
+                      hasKeyboardFocus: focused && showsRing,
+                      child: ColumnLayout(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          StratumText(
+                            label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: StratumTextStyle.body.s12
-                                .color(secondary)
+                            tooltipOnOverflow: true,
+                            style: _labelOf(step)
+                                .color(theme.color.text.defaults.primary)
                                 .build(context),
                           ),
-                      ],
+                          if (bottom != null)
+                            StratumText(
+                              bottom,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              tooltipOnOverflow: true,
+                              style: StratumTextStyle.body.s12
+                                  .color(secondary)
+                                  .build(context),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   if (trailing != null)

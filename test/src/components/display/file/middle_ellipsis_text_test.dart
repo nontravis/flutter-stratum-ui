@@ -1,5 +1,8 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -134,6 +137,40 @@ void main() {
 
       expect(find.bySemanticsLabel(_name), findsOneWidget);
       handle.dispose();
+    });
+
+    testWidgets('a name shortened in the middle shows its full name with the '
+        'extension after a rest', (tester) async {
+      final bubble = find.descendant(
+        of: find.byType(StratumSimpleTooltip),
+        matching: find.text(_name),
+      );
+      await tester.pumpWidget(_host(_boxed(_name, 100)));
+      await tester.pump();
+      expect(bubble, findsNothing);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(Text)));
+      await tester.pump(tooltipHoverDelay);
+      await tester.pumpAndSettle();
+
+      expect(bubble, findsOneWidget);
+    });
+
+    testWidgets('a name that fits opens nothing', (tester) async {
+      await tester.pumpWidget(_host(_boxed('budget.xlsx', 200)));
+      await tester.pump();
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(Text)));
+      await tester.pump(tooltipHoverDelay);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
     });
 
     testWidgets('a wider box shows more of the name', (tester) async {

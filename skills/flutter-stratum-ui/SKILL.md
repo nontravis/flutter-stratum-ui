@@ -1,6 +1,6 @@
 ---
 name: flutter-stratum-ui
-description: Use when building or changing a Flutter app on Stratum UI (screen, layout, taps, hover, keyboard and focus, theme, app start, or any Stratum* widget). Layout triggers are *Layout primitives (ColumnLayout, ContainerLayout.builder), showModalLayout, reorderable lists, and Space spacing. Interaction triggers are Interaction, HoverBuilder, FocusBuilder, and focus rings (StratumFocusBorder). Theme triggers are StratumThemeController install, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens (border, shadow, blur), and context.* reads (context.themeData, KeyboardVisibilityScope.setVisibleForTesting). Widget triggers are StratumWebView, StratumWebZoom, page transitions (StratumTransitionPage), StratumCaret, ColorEnum, Thai labels and supportedLocales, Show, Swap, disabled dimming, StratumPlaceholderPage, update prompts (StratumUpdateGate, UpdateChecker), Figma icons (PhosphorIconsRegular), and flags and bank logos (StratumCircleFlags, StratumBankLogos, byCode).
+description: Use when building or changing a Flutter app on Stratum UI (screen, layout, taps, hover, keyboard and focus, theme, app start, or any Stratum* widget). For layout, *Layout primitives (ColumnLayout, ContainerLayout.builder), showModalLayout, reorderable lists, and Space spacing. For interaction, Interaction, HoverBuilder, FocusBuilder, and focus rings (StratumFocusBorder). For theme, StratumThemeController install, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens (border, shadow, blur), and context.* reads (context.themeData, KeyboardVisibilityScope.setVisibleForTesting). For widgets, StratumText (truncated-label tooltip), StratumWebView, StratumWebZoom, page transitions (StratumTransitionPage), StratumCaret, ColorEnum, Thai labels and supportedLocales, Show, Swap, disabled dimming, StratumPlaceholderPage, update prompts (StratumUpdateGate, UpdateChecker), Figma icons (PhosphorIconsRegular), and flags and bank logos (StratumCircleFlags, StratumBankLogos, byCode).
 ---
 
 # Stratum Flutter UI
@@ -39,7 +39,7 @@ Open only the reference your task needs.
 | Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section | [references/feedback.md](references/feedback.md) |
 | Form components | [references/form.md](references/form.md) |
 | Navigation components | [references/navigation.md](references/navigation.md) |
-| Overlay components | [references/overlay.md](references/overlay.md) |
+| Overlay components; `StratumText` for a label cut short that shows its full text in a tooltip | [references/overlay.md](references/overlay.md) |
 
 ## Component index
 
@@ -220,6 +220,7 @@ Open only the reference your task needs.
 | `StratumSimpleTooltipContainer` | SimpleTooltipContainer | built   |
 | `StratumRichTooltip`            | RichTooltip            | built   |
 | `StratumRichTooltipContainer`   | RichTooltipContainer   | built   |
+| `StratumText`                   | —                      | built   |
 | `StratumBasePopover`            | BasePopover            | built   |
 | `StratumPopover`                | Popover                | built   |
 | `StratumPopoverContainer`       | PopoverContainer       | built   |

@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
@@ -612,7 +613,8 @@ class _StratumInkWellState extends State<StratumInkWell>
   }
 
   void _handleFocusVisibility() {
-    if (widget.focusType == FocusType.focusedVisible && _focusNode.hasFocus) {
+    // A `focused` ring stays, but the keyboard focus it publishes follows.
+    if (_hasRing && _focusNode.hasFocus) {
       setState(() {});
     }
   }
@@ -1118,7 +1120,15 @@ class _StratumInkWellState extends State<StratumInkWell>
                 : _longPressBySemantics,
             child: Actions(
               actions: _inertActivation,
-              child: TriggerSemanticsScope.none(child: widget.child),
+              // A `focused` ring shows after a click too, so the last input
+              // must be a key: a cut label inside opens on a Tab stop and
+              // never on a click.
+              child: TooltipHostFocus(
+                hasKeyboardFocus: canFocus
+                    ? ringVisible && FocusVisibility.instance.value
+                    : null,
+                child: TriggerSemanticsScope.none(child: widget.child),
+              ),
             ),
           ),
         ),

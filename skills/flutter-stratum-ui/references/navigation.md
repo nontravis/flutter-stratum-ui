@@ -27,6 +27,9 @@ StratumBreadcrumb(
 - In a parent narrower than the row, the middle labels shrink first, each to at least an ellipsis, then the first
   and last labels shrink to a minimum; past that the row scrolls sideways, so every section stays reachable.
   `customWidth` sets the width in px; without it the breadcrumb fills the width its parent gives.
+- A cut label shows its full text in a tooltip on a pointer rest, on a link's keyboard focus, or on a long press; the
+  page shown and a plain section open on a rest or a long press only. A long press never follows the link. The tooltip
+  needs an `Overlay` above the breadcrumb, as an app's `MaterialApp` or `WidgetsApp` gives.
 
 **Variants:** Three separators and the drawn size steps.
 
@@ -156,6 +159,9 @@ SizedBox(
   `trailingCaption`, `bottomCaption`, `icon`, `disabled`, `expandable`, `loading`, and `children`. An `expandable`
   node shows its chevron before it has `children`, so you can fetch them when the user opens it; a `loading` node
   draws a spinner at the end of its row.
+- A label or `bottomCaption` cut short shows its full text in a tooltip on a pointer rest or a long press; on the
+  row's keyboard focus the label's opens when the label is cut, else the cut caption's. A `trailingCaption` opens
+  none. A long press never selects the row. The tooltip needs an `Overlay` above the tree, as an app gives.
 - The tree scrolls its own rows and only rows on screen build, so its parent must bound its height: a debug build
   asserts otherwise. It takes the full width its parent gives, or `customWidth` in px.
 - Keyboard: the tree is one Tab stop that tracks one row. The up and down arrows move to the previous and next

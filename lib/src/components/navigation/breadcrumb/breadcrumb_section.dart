@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -169,7 +170,12 @@ class BreadcrumbSection extends StatelessWidget {
     final held = isCurrent ? FullWidgetState.normal : state;
     final section = ContainerLayout(
       style: WidgetStyle(borderRadius: radius),
-      interaction: isLink ? itemInteractionOf(state, onTap: onPressed) : null,
+      interaction: isLink
+          ? itemInteractionOf(
+              state,
+              onTap: onPressed,
+            ).copyWith(mouseCursor: SystemMouseCursors.click)
+          : null,
       semantics: isLink ? SemanticsProperties(link: true, label: label) : null,
       builder: (context, surface) {
         final style = styleOf(
@@ -232,14 +238,16 @@ class BreadcrumbSection extends StatelessWidget {
   }
 
   /// The label takes the width the link is given, up to its natural width, and
-  /// ends in an ellipsis where it is narrower.
+  /// ends in an ellipsis, with its full text in a tooltip, where it is
+  /// narrower.
   Widget _label(BuildContext context, Color foreground) => Flexible(
-    child: Text(
+    child: StratumText(
       label,
-      style: _textOf(step).color(foreground).build(context),
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
+      tooltipOnOverflow: true,
+      style: _textOf(step).color(foreground).build(context),
     ),
   );
 }

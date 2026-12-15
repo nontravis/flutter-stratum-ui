@@ -783,7 +783,9 @@ void main() {
       final finger = await tester.startGesture(
         tester.getCenter(find.byType(StratumInkWell)),
       );
-      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 1));
+      await tester.pump(
+        tooltipLongPressTimeout + const Duration(milliseconds: 1),
+      );
       expect(controller.isOpen, isTrue);
 
       await finger.up();

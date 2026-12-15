@@ -4,7 +4,8 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderParagraph, RendererBinding;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,8 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
+    show tooltipHoverDelay, tooltipTouchHold;
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -25,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart'
     show debugTreeViewRefocusOverride;
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -2300,6 +2304,62 @@ void main() {
   });
 
   group('StratumTreeView accessibility gate', () {
+    testWidgets('mouse cursor: a mouse on the label or the chevron of an '
+        'enabled row shows the tap surface cursor, and on a disabled row '
+        'the forbidden one', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        _tree(
+          nodes: const [
+            StratumTreeNode(
+              id: 'on',
+              label: 'On',
+              children: [StratumTreeNode(id: 'kid', label: 'Kid')],
+            ),
+            StratumTreeNode(
+              id: 'off',
+              label: 'Off',
+              disabled: true,
+              children: [StratumTreeNode(id: 'kin', label: 'Kin')],
+            ),
+          ],
+          expandedIds: const {},
+          onSelected: (_) {},
+          onExpandChanged: (_, _) {},
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      Future<MouseCursor> cursorAt(Offset location) async {
+        await mouse.moveTo(location);
+        await tester.pump();
+        return RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(
+          1,
+        )!;
+      }
+
+      // The tap surfaces give the click cursor on web only; a vm run reaches
+      // the native rule, so the click branch runs when this file runs on
+      // chrome.
+      const enabled = kIsWeb
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic;
+      for (final at in [
+        tester.getCenter(find.text('On')),
+        tester.getCenter(_chevronOf('On')),
+      ]) {
+        expect(await cursorAt(at), enabled);
+      }
+      for (final at in [
+        tester.getCenter(find.text('Off')),
+        tester.getCenter(_chevronOf('Off')),
+      ]) {
+        expect(await cursorAt(at), SystemMouseCursors.forbidden);
+      }
+    });
+
     for (final step in _steps) {
       testWidgets('text scale: at twice the text size the ${step.size.name} '
           'rows grow past their step height, a captioned row grows taller '
@@ -4259,5 +4319,314 @@ void main() {
 
       expect(announced, isEmpty);
     });
+  });
+
+  group('a cut row label', () {
+    final long = 'A very long folder name ' * 5;
+    final longCaption = 'A very long caption ' * 5;
+
+    Finder bubbleOf(String text) => find.descendant(
+      of: find.byType(StratumSimpleTooltip),
+      matching: find.text(text),
+    );
+
+    Future<TestGesture> rest(WidgetTester tester, Finder at) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(at));
+      await tester.pump(tooltipHoverDelay);
+      return mouse;
+    }
+
+    Future<void> pumpTree(
+      WidgetTester tester,
+      List<StratumTreeNode> nodes, {
+      ValueChanged<String>? onSelected,
+    }) async {
+      await tester.pumpWidget(
+        _tree(nodes: nodes, expandedIds: const {}, onSelected: onSelected),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a cut row label shows its full text after a pointer rest', (
+      tester,
+    ) async {
+      await pumpTree(tester, [StratumTreeNode(id: 'a', label: long)]);
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
+
+      await rest(tester, find.text(long));
+
+      expect(bubbleOf(long), findsOneWidget);
+    });
+
+    testWidgets('a cut bottom caption shows its full text', (tester) async {
+      await pumpTree(tester, [
+        StratumTreeNode(id: 'a', label: 'Short', bottomCaption: longCaption),
+      ]);
+
+      await rest(tester, find.text(longCaption));
+
+      expect(bubbleOf(longCaption), findsOneWidget);
+    });
+
+    testWidgets('a cut right caption opens nothing', (tester) async {
+      await pumpTree(tester, [
+        StratumTreeNode(id: 'a', label: 'Short', trailingCaption: longCaption),
+      ]);
+
+      await rest(tester, find.text(longCaption));
+      await tester.longPress(find.text(longCaption));
+      await tester.pump(tooltipHoverDelay);
+
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
+    });
+
+    testWidgets('keyboard and focus: arrowing onto a row with a cut label '
+        'opens its tooltip at once', (tester) async {
+      await tester.pumpWidget(
+        Shortcuts(
+          shortcuts: WidgetsApp.defaultShortcuts,
+          child: Actions(
+            actions: WidgetsApp.defaultActions,
+            child: FocusScope(
+              autofocus: true,
+              child: _tree(
+                nodes: [
+                  const StratumTreeNode(id: 'a', label: 'Short'),
+                  StratumTreeNode(id: 'b', label: long),
+                ],
+                expandedIds: const {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump();
+
+      expect(bubbleOf(long), findsOneWidget);
+    });
+
+    Widget keyedTree(List<StratumTreeNode> nodes, {double width = 300}) =>
+        Shortcuts(
+          shortcuts: WidgetsApp.defaultShortcuts,
+          child: Actions(
+            actions: WidgetsApp.defaultActions,
+            child: FocusScope(
+              autofocus: true,
+              child: _tree(nodes: nodes, expandedIds: const {}, width: width),
+            ),
+          ),
+        );
+
+    /// Tabs onto the tree and arrows onto its second row.
+    Future<void> focusSecondRow(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('keyboard and focus: a row whose label fits opens its cut '
+        'bottom caption', (tester) async {
+      await tester.pumpWidget(
+        keyedTree([
+          const StratumTreeNode(id: 'a', label: 'Short'),
+          StratumTreeNode(id: 'b', label: 'Fits', bottomCaption: longCaption),
+        ]),
+      );
+      await tester.pump();
+
+      await focusSecondRow(tester);
+
+      expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+      expect(bubbleOf(longCaption), findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: a width change that lets the label fit '
+        'moves the open tooltip to the cut bottom caption', (tester) async {
+      const label = 'Quarterly budget folder';
+      final nodes = [
+        const StratumTreeNode(id: 'a', label: 'Short'),
+        StratumTreeNode(id: 'b', label: label, bottomCaption: longCaption),
+      ];
+      await tester.pumpWidget(keyedTree(nodes, width: 200));
+      await tester.pump();
+      await focusSecondRow(tester);
+      expect(bubbleOf(label), findsOneWidget);
+
+      await tester.pumpWidget(keyedTree(nodes, width: 800));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+      expect(bubbleOf(longCaption), findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: a width change that cuts the label moves '
+        'the open tooltip from the bottom caption to the label', (
+      tester,
+    ) async {
+      const label = 'Quarterly budget folder';
+      final nodes = [
+        const StratumTreeNode(id: 'a', label: 'Short'),
+        StratumTreeNode(id: 'b', label: label, bottomCaption: longCaption),
+      ];
+      await tester.pumpWidget(keyedTree(nodes, width: 800));
+      await tester.pump();
+      await focusSecondRow(tester);
+      expect(bubbleOf(longCaption), findsOneWidget);
+
+      await tester.pumpWidget(keyedTree(nodes, width: 200));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+      expect(bubbleOf(label), findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: a row with a cut label and a cut bottom '
+        'caption opens only the label tooltip', (tester) async {
+      await tester.pumpWidget(
+        keyedTree([
+          const StratumTreeNode(id: 'a', label: 'Short'),
+          StratumTreeNode(id: 'b', label: long, bottomCaption: longCaption),
+        ]),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+      expect(bubbleOf(long), findsOneWidget);
+      expect(bubbleOf(longCaption), findsNothing);
+    });
+
+    testWidgets('a cut bottom caption beside a cut label still opens on a '
+        'pointer rest', (tester) async {
+      await pumpTree(tester, [
+        StratumTreeNode(id: 'a', label: long, bottomCaption: longCaption),
+      ]);
+
+      await rest(tester, find.text(longCaption));
+      await tester.pumpAndSettle();
+
+      expect(bubbleOf(longCaption), findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: a pointer press on a row with a cut '
+        'label opens no tooltip', (tester) async {
+      await tester.pumpWidget(
+        keyedTree([StratumTreeNode(id: 'a', label: long)]),
+      );
+      await tester.pump();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      final at = tester.getCenter(find.text(long));
+      await mouse.moveTo(at);
+      await tester.pump();
+
+      await mouse.down(at);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
+
+      await mouse.up();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
+    });
+
+    testWidgets('a tap on a cut label still selects the row', (tester) async {
+      final selected = <String>[];
+      await pumpTree(tester, [
+        StratumTreeNode(id: 'a', label: long),
+      ], onSelected: selected.add);
+
+      await tester.tap(find.text(long));
+      await tester.pump(tooltipHoverDelay);
+
+      expect(selected, ['a']);
+    });
+
+    testWidgets('pointer and drag: a long press on a cut label opens its '
+        'tooltip and never selects the row', (tester) async {
+      final selected = <String>[];
+      await pumpTree(tester, [
+        StratumTreeNode(id: 'a', label: long),
+      ], onSelected: selected.add);
+
+      await tester.longPress(find.text(long));
+      await tester.pump();
+
+      expect(bubbleOf(long), findsOneWidget);
+      expect(selected, isEmpty);
+      await tester.pump(tooltipTouchHold);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('screen reader: a row with a cut label reads as before', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _tree(
+          nodes: [
+            StratumTreeNode(
+              id: 'a',
+              label: long,
+              trailingCaption: '12',
+              bottomCaption: 'Note',
+            ),
+          ],
+          expandedIds: const {},
+          levelLabel: (level) => 'Level $level',
+          positionLabel: (position, count) => '$position of $count',
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        tester.getSemantics(find.text(long)).label,
+        '$long, 12, Note, Level 1, 1 of 1',
+      );
+      handle.dispose();
+    });
+
+    for (final (name, node) in [
+      ('a disabled', StratumTreeNode(id: 'a', label: long, disabled: true)),
+      ('a loading', StratumTreeNode(id: 'a', label: long, loading: true)),
+    ]) {
+      testWidgets(
+        "$name row's cut label follows the trigger's ${name.split(' ').last} "
+        'rule',
+        (tester) async {
+          await pumpTree(tester, [node]);
+
+          final mouse = await rest(tester, find.text(long));
+          expect(bubbleOf(long), findsOneWidget);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await mouse.moveTo(Offset.zero);
+          await pumpTree(tester, [node]);
+          expect(find.byType(StratumSimpleTooltip), findsNothing);
+
+          await tester.longPress(find.text(long));
+          await tester.pump(const Duration(seconds: 1));
+
+          expect(bubbleOf(long), findsOneWidget);
+        },
+      );
+    }
   });
 }

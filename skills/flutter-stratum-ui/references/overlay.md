@@ -7,7 +7,11 @@ Every overlay component takes these three types; each is public.
 - `StratumOverlayController`: a `ChangeNotifier` with `open()`, `close()`, and `isOpen`. Pass one to an overlay
   component to open or close it from code, and dispose it yourself.
 - `StratumTouchTrigger`: `longPress` or `tap`, the touch gesture that opens an overlay. A tooltip defaults to
-  `longPress`, a popover to `tap`.
+  `longPress`, a popover to `tap`. A long-press that opens a tooltip wins over the control's own tap, so the control's
+  press never runs on that lift; a tap still presses it. A control's own long press wins only when it fires at Flutter's default long-press timeout or sooner: when any control a tooltip
+  sits in or around has a long press or a long-press drag, Stratum or not (a `GestureDetector`, a `ListTile`, a
+  reorderable item), a long-press runs it and opens no tooltip, which still opens on hover and keyboard focus, and a
+  screen reader still reads its text; a long press that waits longer (for example `LongPressDraggable(delay: Duration(seconds: 1))`) loses to the tooltip.
 - `StratumOverlaySide`: `top`, `bottom`, `start`, or `end`, the side of its trigger an overlay opens on. `start` and
   `end` mirror in a right-to-left app. An overlay takes the opposite side when its own side lacks room.
 
@@ -169,6 +173,33 @@ StratumRichTooltipContainer(
 - A tooltip that sets `tailSide` or `tailOffset` asserts in a debug build.
 
 **Catalog path:** Overlay / Rich tooltip container
+
+## StratumText
+
+**When to use and not:** Draw a label as plain text under the Stratum name; never use it for text of several styles in
+one run, which takes `Text.rich`.
+
+**Short example:**
+
+```dart
+StratumText(
+  'Quarterly report',
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+);
+```
+
+**Key props:** `data` (required, the first argument), `maxLines`, `overflow`, `softWrap`, `textAlign`,
+`semanticsLabel`, `tooltipOnOverflow`, `style`.
+
+- It draws, sizes, reads, and answers intrinsic widths exactly as Flutter `Text` with the same arguments; a null
+  `style` inherits the surrounding `DefaultTextStyle`.
+- `tooltipOnOverflow: true` opens a simple tooltip with the whole text on a pointer rest or a touch long-press, only
+  while the text is cut short by `maxLines`; a text that fits opens nothing. It needs an app-level overlay, as every
+  tooltip does.
+- A cut label also opens at once when the Stratum tap surface around it takes keyboard focus: any Stratum control, or
+  your own `ContainerLayout(interaction: Interaction(onTap: …))`. A mouse or touch press that focuses the surface opens
+  nothing. With several cut labels in one surface, only the first in reading order opens on its focus.
 
 ## StratumPopoverContainer
 

@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.da
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 
@@ -222,24 +223,28 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
     if (widget.kind == OverlayKind.tooltip && !trigger.overlaps(screen)) {
       _closeAfterFrame();
     }
-    return OverlayWindowSizeScope(
-      child: OverlaySafeArea(
-        overlaySize: info.overlaySize,
-        builder: (context, safeArea) => _PlacedLayout(
-          anchor: _Anchor(
-            trigger: trigger,
-            safeArea: safeArea,
-            side: widget.side,
-            direction: Directionality.of(context),
-            gap: widget.gap,
-            matchTriggerWidth: widget.matchTriggerWidth,
-            alignStart: point != null,
+    // The overlay is built in the trigger's context, so a cut label in it
+    // would otherwise open on the focus of a control around the trigger.
+    return TooltipHostBoundary(
+      child: OverlayWindowSizeScope(
+        child: OverlaySafeArea(
+          overlaySize: info.overlaySize,
+          builder: (context, safeArea) => _PlacedLayout(
+            anchor: _Anchor(
+              trigger: trigger,
+              safeArea: safeArea,
+              side: widget.side,
+              direction: Directionality.of(context),
+              gap: widget.gap,
+              matchTriggerWidth: widget.matchTriggerWidth,
+              alignStart: point != null,
+            ),
+            kind: widget.kind,
+            content: widget.overlayBuilder,
+            revision: _revision,
+            isOpen: _isOpen,
+            onGone: _hideWhenGone,
           ),
-          kind: widget.kind,
-          content: widget.overlayBuilder,
-          revision: _revision,
-          isOpen: _isOpen,
-          onGone: _hideWhenGone,
         ),
       ),
     );

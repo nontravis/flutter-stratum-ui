@@ -886,7 +886,9 @@ not an image the user should see (use `StratumImage`). `StratumFileIcon` is the 
 - **`name`** — the file name, such as `budget.xlsx`. The extension after the last dot, compared without case, picks the
   mark: a known one shows that format's label in its color (PDF, DOCX, XLSX, and so on). Any other name shows the glyph
   of `kind`, or the plain file glyph when `kind` is null. A long name shortens in the middle on one line and keeps its
-  extension.
+  extension, and the shortened name shows in full, extension included, in a tooltip on a pointer rest, on a pressable
+  item's keyboard focus, or on a long press, which never presses the item. The tooltip needs an `Overlay` above the
+  file, as an app's `MaterialApp` or `WidgetsApp` gives.
 - **`kind`** — a `StratumFileKind`: `bitmap`, `vector`, `video`, `docs`, `spreadsheet`, `music`, `code`, or `other`; the
   glyph and tint of a name with no format mark.
 - **`style`** — a `StratumFileStyle`: `outline` (default, a plain tile with a hairline), `shaded` (a tinted tile with the

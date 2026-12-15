@@ -24,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
     show menuMoreButtonSide;
@@ -494,7 +495,7 @@ class MenuItemRow extends StratumStatelessWidget {
       StratumMenuItemDivider() => _divider(theme),
       final StratumMenuItemTextField field => _textField(theme, field),
       final StratumMenuItemSlot slot => _slot(context, theme, slot),
-      _ => _pressableRow(context, theme),
+      _ => _hoverScoped(context, theme),
     };
   }
 
@@ -543,7 +544,23 @@ class MenuItemRow extends StratumStatelessWidget {
     );
   }
 
-  Widget _pressableRow(BuildContext context, StratumTheme theme) {
+  /// A row with a more button takes its hover from a region around the whole
+  /// row, so the pointer resting on the button keeps the row hovered; a row
+  /// without one takes it from its own face.
+  Widget _hoverScoped(BuildContext context, StratumTheme theme) {
+    if (moreButton == null) return _pressableRow(context, theme);
+    return HoverBuilder(
+      onHover: onHover,
+      builder: (context, hovered, _) =>
+          _pressableRow(context, theme, regionHovered: hovered),
+    );
+  }
+
+  Widget _pressableRow(
+    BuildContext context,
+    StratumTheme theme, {
+    bool? regionHovered,
+  }) {
     final row = _RowParts.of(item);
     final blocked = row.disabled || row.loading;
     final radius = BorderRadius.circular(_radiusOf(theme));
@@ -552,7 +569,9 @@ class MenuItemRow extends StratumStatelessWidget {
       style: WidgetStyle(borderRadius: radius),
       interaction: Interaction(
         onTap: blocked ? null : () => _press(row),
-        onHover: onHover ?? _ignoreHover,
+        onHover: regionHovered == null
+            ? (onHover ?? _ignoreHover)
+            : _ignoreHover,
         focusNode: focusNode,
         disabled: blocked,
         disabledPressAnimation: true,
@@ -560,7 +579,7 @@ class MenuItemRow extends StratumStatelessWidget {
       ),
       semantics: _semanticsOf(row),
       builder: (context, surface) {
-        final highlight = isHighlighted;
+        final highlight = isHighlighted ?? regionHovered;
         final shown = highlight == null
             ? surface
             : surface.copyWith(hovered: highlight);

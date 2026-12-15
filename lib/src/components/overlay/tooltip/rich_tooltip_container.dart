@@ -69,14 +69,6 @@ class StratumRichTooltipContainer extends StratumStatefulWidget {
       _StratumRichTooltipContainerState();
 }
 
-/// The side of the bubble that faces a trigger the bubble sits [side] of.
-StratumOverlaySide _towardTrigger(StratumOverlaySide side) => switch (side) {
-  StratumOverlaySide.top => StratumOverlaySide.bottom,
-  StratumOverlaySide.bottom => StratumOverlaySide.top,
-  StratumOverlaySide.start => StratumOverlaySide.end,
-  StratumOverlaySide.end => StratumOverlaySide.start,
-};
-
 bool _isShown(String? text) => text != null && text.isNotEmpty;
 
 class _StratumRichTooltipContainerState
@@ -132,7 +124,7 @@ class _StratumRichTooltipContainerState
       shortcutKeys: tooltip.shortcutKeys,
       primaryActionLabel: tooltip.primaryActionLabel,
       secondaryActionLabel: tooltip.secondaryActionLabel,
-      tailSide: _towardTrigger(side),
+      tailSide: tailSideToward(side),
       tailOffset: arrowOffset,
       customWidth: tooltip.customWidth,
       themeMode: tooltip.themeMode ?? widget.themeMode,

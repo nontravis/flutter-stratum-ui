@@ -30,6 +30,14 @@ const Duration tooltipSkipWindow = Duration(milliseconds: 300);
 /// How long a tooltip opened by touch stays after the finger lifts.
 const Duration tooltipTouchHold = Duration(milliseconds: 1500);
 
+/// How long a finger rests on the trigger before the tooltip opens.
+///
+/// It runs just past [kLongPressTimeout], so a control's own long press or
+/// long-press drag in or around the trigger wins the gesture arena first, and
+/// stays under the [kLongPressTimeout] + [kPressTimeout] a long press holds.
+final Duration tooltipLongPressTimeout =
+    kLongPressTimeout + const Duration(milliseconds: 10);
+
 /// Whether a pointer of [kind] presses as a finger does: a touch or a stylus.
 @internal
 bool isTouchLikePointer(PointerDeviceKind kind) =>
@@ -423,6 +431,8 @@ class TooltipTrigger extends StatefulWidget {
     required this.triggerLabel,
     this.description,
     this.isEnabled = true,
+    this.namesTrigger = true,
+    this.hostHasKeyboardFocus,
     required this.controller,
     required this.touchTrigger,
     required this.interactive,
@@ -452,10 +462,28 @@ class TooltipTrigger extends StatefulWidget {
   /// tooltip that comes and goes.
   final bool isEnabled;
 
+  /// Whether the trigger gives [child] a screen-reader name and description;
+  /// false leaves [child]'s own nodes as they are, for a child that already
+  /// reads the tooltip text.
+  final bool namesTrigger;
+
+  /// Whether the control that hosts the trigger holds keyboard focus; null
+  /// leaves the trigger's own focus to open it.
+  ///
+  /// Non-null, it stands in for that focus: true opens the tooltip at once and
+  /// keeps it open until it turns false or Escape closes it, and no focus
+  /// moves when it closes.
+  final bool? hostHasKeyboardFocus;
+
   /// Opens and closes the tooltip.
   final StratumOverlayController controller;
 
   /// The touch gesture that opens the tooltip.
+  ///
+  /// A long-press opens it only when no control in or around the trigger has
+  /// a long press or long-press drag of its own, which then runs instead.
+  /// A long-press that opens it wins over [child]'s own tap, which then never
+  /// runs.
   final StratumTouchTrigger touchTrigger;
 
   /// Whether the bubble holds actions.
@@ -479,8 +507,12 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   Timer? _openTimer;
   Timer? _closeTimer;
   Timer? _holdTimer;
-  Timer? _pressTimer;
   Timer? _skipTimer;
+
+  /// Opens the tooltip on a touch long-press it wins in the gesture arena, so
+  /// a control's tap never runs; a control's own long press, which waits
+  /// less, wins over it.
+  LongPressGestureRecognizer? _longPress;
   final TriggerClaim _claim = TriggerClaim();
   final FocusNode _bubbleNode = FocusNode(
     debugLabel: 'TooltipTrigger bubble',
@@ -524,6 +556,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     _wasOpen = widget.controller.isOpen;
     widget.controller.addListener(_onControllerChanged);
     _updateCanPop();
+    if (widget.hostHasKeyboardFocus ?? false) _followHostFocusAfterFrame();
   }
 
   @override
@@ -531,13 +564,16 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     super.didChangeDependencies();
     _backGuard.attach(context);
     _isYielding = TriggerSemanticsScope.maybeOf(context)?.isTooltip ?? false;
-    _closeWhenInactive();
+    _stopWhenInactive();
   }
 
   @override
   void didUpdateWidget(TooltipTrigger oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _closeWhenInactive();
+    _stopWhenInactive();
+    if (oldWidget.hostHasKeyboardFocus != widget.hostHasKeyboardFocus) {
+      _followHostFocusAfterFrame();
+    }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onControllerChanged);
       _backGuard.controller = widget.controller;
@@ -553,7 +589,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     _openTimer?.cancel();
     _closeTimer?.cancel();
     _holdTimer?.cancel();
-    _pressTimer?.cancel();
+    _longPress?.dispose();
     _endSkipWindow();
     _claim.dispose();
     _bubbleNode.dispose();
@@ -565,10 +601,14 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   /// Whether the tooltip opens and names the trigger.
   bool get _isActive => widget.isEnabled && !_isYielding;
 
-  /// Closes an open tooltip that may no longer open, once the build that
-  /// may be running ends.
-  void _closeWhenInactive() {
-    if (_isActive || !widget.controller.isOpen) return;
+  /// Leaves a long-press in progress at once, so the press goes back to the
+  /// child, and closes an open tooltip once the build that may be running
+  /// ends; both only once the tooltip may no longer open.
+  void _stopWhenInactive() {
+    if (_isActive) return;
+    _longPress?.dispose();
+    _longPress = null;
+    if (!widget.controller.isOpen) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_isActive) widget.controller.close();
     });
@@ -680,22 +720,38 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   }
 
   void _onFocusChange(bool hasFocus) {
-    if (hasFocus) {
-      final isKeyboardFocus =
-          FocusManager.instance.highlightMode ==
-              FocusHighlightMode.traditional &&
-          !_isPointerPressed;
-      if (isKeyboardFocus) {
-        _open();
-        _isOpenByFocus = true;
+    if (widget.hostHasKeyboardFocus != null) return;
+    if (!hasFocus) return _closeByFocusLoss();
+    final isKeyboardFocus =
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional &&
+        !_isPointerPressed;
+    if (isKeyboardFocus) _openByFocus();
+  }
+
+  /// Acts on a change of the host's focus once the build that reported it
+  /// ends.
+  void _followHostFocusAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.hostHasKeyboardFocus ?? false) {
+        if (!_isPointerPressed) _openByFocus();
+      } else {
+        _closeByFocusLoss();
       }
-    } else {
-      _isOpenByFocus = false;
-      if (!_isPointerOnTrigger && !_isPointerOnBubble) {
-        _cancelOpen();
-        widget.controller.close();
-      }
-    }
+    });
+  }
+
+  void _openByFocus() {
+    _open();
+    _isOpenByFocus = widget.controller.isOpen;
+  }
+
+  /// Closes the tooltip unless the pointer is on the trigger or the bubble.
+  void _closeByFocusLoss() {
+    _isOpenByFocus = false;
+    if (_isPointerOnTrigger || _isPointerOnBubble) return;
+    _cancelOpen();
+    widget.controller.close();
   }
 
   void _releasePointerAfterFrame() {
@@ -713,21 +769,24 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     _pressPointer = event.pointer;
     _pressOrigin = event.position;
     _isPressTap = true;
-    if (widget.touchTrigger == StratumTouchTrigger.longPress) {
-      _pressTimer = Timer(kLongPressTimeout, () {
-        _pressTimer = null;
-        _isPressOpen = true;
-        _open();
-      });
+    if (widget.touchTrigger != StratumTouchTrigger.longPress || !_isActive) {
+      return;
     }
+    (_longPress ??= LongPressGestureRecognizer(
+      duration: tooltipLongPressTimeout,
+      debugOwner: this,
+    )..onLongPress = _openByLongPress).addPointer(event);
+  }
+
+  void _openByLongPress() {
+    _isPressOpen = true;
+    _open();
   }
 
   void _onPointerMove(PointerMoveEvent event) {
     if (event.pointer != _pressPointer) return;
     if ((event.position - _pressOrigin).distance > kTouchSlop) {
       _isPressTap = false;
-      _pressTimer?.cancel();
-      _pressTimer = null;
     }
   }
 
@@ -749,8 +808,6 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   }
 
   void _resetPress() {
-    _pressTimer?.cancel();
-    _pressTimer = null;
     _pressPointer = null;
     _isPressTap = false;
     _isPressOpen = false;
@@ -893,6 +950,11 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
 
   Widget _buildTrigger(BuildContext context, Widget? child) {
     final outer = TriggerSemanticsScope.maybeOf(context);
+    if (!widget.namesTrigger) {
+      return outer == null
+          ? TriggerSemanticsScope.none(child: child!)
+          : TriggerSemanticsScope.passOn(outer, child: child!);
+    }
     if (outer != null && outer.isTooltip) {
       return TriggerSemanticsScope.passOn(
         outer,
@@ -1016,8 +1078,9 @@ class _TriggerPointerRegion extends MouseRegion {
   }
 }
 
-/// The render object of [_TriggerPointerRegion]; it is hit wherever its child
-/// is, without stopping the hit test of what lies below.
+/// The render object of [_TriggerPointerRegion]; it is hit anywhere in its
+/// box, and answers its parent as its child does, so what lies around and
+/// below the trigger is hit as though the trigger were not there.
 class _RenderTriggerPointerRegion extends RenderMouseRegion
     implements PassesDisabledBlock {
   new({
@@ -1033,6 +1096,17 @@ class _RenderTriggerPointerRegion extends RenderMouseRegion
   PointerMoveEventListener onPointerMove;
   PointerUpEventListener onPointerUp;
   PointerCancelEventListener onPointerCancel;
+
+  // A mouse region that is not opaque answers false even when its child is
+  // hit, which hides the press from a listener around it that defers to its
+  // child, such as a reorderable item's long-press drag.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    final isChildHit = hitTestChildren(result, position: position);
+    result.add(BoxHitTestEntry(this, position));
+    return isChildHit;
+  }
 
   @override
   void handleEvent(PointerEvent event, HitTestEntry entry) {

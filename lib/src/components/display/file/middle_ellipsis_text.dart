@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/overflow_tooltip.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The mark that stands for the characters cut from the middle of a name.
@@ -60,7 +61,9 @@ String middleEllipsize(
 /// Shows [name] on one line, shortened in the middle when the space is too
 /// narrow, with the extension kept.
 ///
-/// The screen reader reads the whole [name].
+/// The screen reader reads the whole [name]; a shortened name shows in full in
+/// a tooltip on a pointer rest, a long press, and the keyboard focus of the
+/// control above it.
 class MiddleEllipsisText extends StatelessWidget {
   const new(this.name, {super.key, this.style});
 
@@ -93,12 +96,16 @@ class MiddleEllipsisText extends StatelessWidget {
             scaler,
             direction,
           );
-          return Text(
-            shown,
-            style: style,
-            maxLines: 1,
-            softWrap: false,
-            semanticsLabel: shown == name ? null : name,
+          return OverflowTooltip(
+            text: name,
+            isCut: shown != name,
+            child: Text(
+              shown,
+              style: style,
+              maxLines: 1,
+              softWrap: false,
+              semanticsLabel: shown == name ? null : name,
+            ),
           );
         },
       ),

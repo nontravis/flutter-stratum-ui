@@ -12,6 +12,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -19,6 +21,8 @@ import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcru
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_section.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
@@ -32,6 +36,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:yaml/yaml.dart';
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/item_icon_probes.dart';
 import '../../common/fakes/semantics_probes.dart';
@@ -2083,6 +2088,292 @@ void main() {
         findsOneWidget,
         reason: 'the first Tab stop is the section that has an action',
       );
+      handle.dispose();
+    });
+  });
+  group('mouse cursor', () {
+    testWidgets('mouse cursor: a section link shows the click cursor, a '
+        'disabled link the forbidden cursor, and a plain section and the '
+        'current page the arrow', (tester) async {
+      await tester.pumpWidget(
+        _pageHost(
+          StratumBreadcrumb(
+            items: [
+              StratumBreadcrumbItem(label: 'Home', onPressed: () {}),
+              StratumBreadcrumbItem(
+                label: 'Shop',
+                onPressed: () {},
+                disabled: true,
+              ),
+              const StratumBreadcrumbItem(label: 'Ware'),
+              const StratumBreadcrumbItem(label: 'Shoes'),
+            ],
+          ),
+        ),
+      );
+
+      Future<MouseCursor> cursorOver(int section) =>
+          cursorAt(tester, tester.getCenter(_sections.at(section)));
+
+      expect(await cursorOver(0), SystemMouseCursors.click, reason: 'link');
+      expect(
+        await cursorOver(1),
+        SystemMouseCursors.forbidden,
+        reason: 'disabled link',
+      );
+      expect(await cursorOver(2), SystemMouseCursors.basic, reason: 'plain');
+      expect(await cursorOver(3), SystemMouseCursors.basic, reason: 'current');
+    });
+  });
+  group('a cut section label', () {
+    final cut = List.filled(15, 'Waterproof').join(' ');
+    const hostWidth = 260.0;
+
+    Widget trail({
+      bool linkIsDisabled = false,
+      VoidCallback? onPressed,
+      VoidCallback? onLast,
+    }) => Shortcuts(
+      shortcuts: WidgetsApp.defaultShortcuts,
+      child: Actions(
+        actions: WidgetsApp.defaultActions,
+        child: FocusScope(
+          autofocus: true,
+          child: _pageHost(
+            SizedBox(
+              width: hostWidth,
+              child: StratumBreadcrumb(
+                items: [
+                  StratumBreadcrumbItem(
+                    label: cut,
+                    onPressed: onPressed ?? () {},
+                    disabled: linkIsDisabled,
+                  ),
+                  StratumBreadcrumbItem(label: cut, onPressed: onLast),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Finder labelOf(Finder section) =>
+        find.descendant(of: section, matching: find.byType(StratumText));
+
+    final bubble = find.descendant(
+      of: find.byType(StratumSimpleTooltip),
+      matching: find.text(cut),
+    );
+
+    Future<TestGesture> rest(WidgetTester tester, Finder section) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(labelOf(section)));
+      await tester.pump(tooltipHoverDelay);
+      await tester.pumpAndSettle();
+      return mouse;
+    }
+
+    Future<void> closeBubble(WidgetTester tester) async {
+      await tester.pump(tooltipTouchHold);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a cut link label shows its full text after a pointer rest', (
+      tester,
+    ) async {
+      await tester.pumpWidget(trail());
+      await tester.pump();
+      expect(bubble, findsNothing);
+
+      await rest(tester, _sections.first);
+
+      expect(bubble, findsOneWidget);
+    });
+
+    testWidgets('pointer and drag: a long press on a cut link opens its '
+        'tooltip and never runs the link, while a tap still does', (
+      tester,
+    ) async {
+      var pressed = 0;
+      await tester.pumpWidget(trail(onPressed: () => pressed++));
+      await tester.pump();
+
+      await tester.longPress(labelOf(_sections.first));
+      await tester.pump();
+      expect(bubble, findsOneWidget);
+      expect(pressed, 0);
+      await closeBubble(tester);
+
+      await tester.tap(labelOf(_sections.first));
+      await tester.pump();
+      expect(pressed, 1);
+    });
+
+    testWidgets(
+      'a cut current-page label opens on a rest and on a long press',
+      (tester) async {
+        await tester.pumpWidget(trail());
+        await tester.pump();
+        final mouse = await rest(tester, _sections.last);
+        expect(bubble, findsOneWidget);
+
+        await mouse.moveTo(const Offset(5, 5));
+        await tester.pump(tooltipLeaveDelay * 3);
+        await tester.pumpAndSettle();
+        expect(bubble, findsNothing);
+
+        await tester.longPress(labelOf(_sections.last));
+        await tester.pump();
+        expect(bubble, findsOneWidget);
+        await closeBubble(tester);
+      },
+    );
+
+    testWidgets('a cut current page keeps its plain-text interaction', (
+      tester,
+    ) async {
+      var pressed = 0;
+      await tester.pumpWidget(trail(onLast: () => pressed++));
+      await tester.pump();
+      final last = _sections.last;
+
+      final mouse = await rest(tester, last);
+      expect(paintedFill(tester, last), isNull);
+      await mouse.down(tester.getCenter(labelOf(last)));
+      await tester.pump();
+      expect(paintedFill(tester, last), isNull);
+      await mouse.up();
+      await tester.pump();
+
+      expect(pressed, 0);
+      expect(
+        find.descendant(of: last, matching: find.byType(StratumInkWell)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: last, matching: find.byType(TooltipHostFocus)),
+        findsNothing,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: last,
+          matching: find.byWidget(
+            FocusManager.instance.primaryFocus!.context!.widget,
+          ),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('keyboard and focus: tabbing onto a cut link opens its '
+        'tooltip at once', (tester) async {
+      await tester.pumpWidget(trail());
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pump();
+
+      expect(bubble, findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: a pointer press on a cut link opens '
+        'nothing through its focus', (tester) async {
+      await tester.pumpWidget(trail());
+      await tester.pump();
+      final first = _sections.first;
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      final center = tester.getCenter(labelOf(first));
+
+      await mouse.moveTo(center);
+      await tester.pump();
+      await mouse.down(center);
+      Focus.of(tester.element(labelOf(first))).requestFocus();
+      await tester.pump();
+      await mouse.up();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.descendant(
+          of: first,
+          matching: find.byWidget(
+            FocusManager.instance.primaryFocus!.context!.widget,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(bubble, findsNothing);
+      await tester.pump(tooltipHoverDelay);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets("a disabled section's cut label opens on a rest and on a "
+        'long press, and takes no tap or Tab stop', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(
+        trail(linkIsDisabled: true, onPressed: () => pressed++),
+      );
+      await tester.pump();
+      final first = _sections.first;
+      final mouse = await rest(tester, first);
+      expect(bubble, findsOneWidget);
+
+      await mouse.moveTo(const Offset(5, 5));
+      await tester.pump(tooltipLeaveDelay * 3);
+      await tester.pumpAndSettle();
+      await tester.longPress(labelOf(first));
+      await tester.pump();
+      expect(bubble, findsOneWidget);
+      await closeBubble(tester);
+
+      await tester.tap(first);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pump();
+
+      expect(pressed, 0);
+      expect(bubble, findsNothing);
+      expect(
+        find.descendant(
+          of: first,
+          matching: find.byWidget(
+            FocusManager.instance.primaryFocus!.context!.widget,
+          ),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('screen reader: a cut link and a cut current page read as '
+        'before', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(trail());
+      await tester.pump();
+
+      final link = tester.getSemantics(_sections.first).getSemanticsData();
+      final current = tester.getSemantics(_sections.last).getSemanticsData();
+      expect(link.label, cut);
+      expect(link.flagsCollection.isLink, isTrue);
+      expect(current.label, startsWith('$cut, '));
+      expect(current.flagsCollection.isLink, isFalse);
+
+      await rest(tester, _sections.first);
+      expect(bubble, findsOneWidget);
+      expect(
+        tester.getSemantics(_sections.first).getSemanticsData().label,
+        cut,
+      );
+      expect(find.bySemanticsLabel(cut), findsOneWidget);
       handle.dispose();
     });
   });

@@ -1,4 +1,6 @@
-import 'package:flutter/semantics.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -6,12 +8,15 @@ import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -151,6 +156,7 @@ void main() {
   _sizeTests();
   _styleTests();
   _pressTests();
+  _tooltipTests();
   _gateTests();
 }
 
@@ -1317,6 +1323,29 @@ void _pressTests() {
     expect(presses, 3);
   });
 
+  testWidgets('a max width wider than the content keeps the item box at that '
+      'width and presses at its far end', (tester) async {
+    var presses = 0;
+    await tester.pumpWidget(
+      _keyboardHost(
+        Align(
+          alignment: Alignment.topLeft,
+          child: StratumFile(
+            name: 'a.pdf',
+            customStyle: const WidgetStyle(maxWidth: 300),
+            onPressed: () => presses++,
+          ),
+        ),
+      ),
+    );
+
+    final box = find.byKey(const ValueKey('content'));
+    expect(tester.getSize(box).width, 300);
+
+    await tester.tapAt(tester.getTopRight(box) + const Offset(-2, 10));
+    expect(presses, 1);
+  });
+
   testWidgets('row without onPressed is inert', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_keyboardHost(const StratumFile(name: 'a.pdf')));
@@ -1748,6 +1777,205 @@ void _gateRows() {
       );
       await tester.pump(const Duration(seconds: 1));
       expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  testWidgets('mouse cursor: a pressable row shows the adaptive hand on the '
+      'mark and on the name, and an inert or loading row shows the arrow', (
+    tester,
+  ) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(1, 1));
+    addTearDown(mouse.removePointer);
+
+    Future<MouseCursor?> cursorOver(StratumFile file, Finder target) async {
+      await tester.pumpWidget(themedHost(file));
+      await mouse.moveTo(const Offset(1, 1));
+      await tester.pump();
+      await mouse.moveTo(tester.getCenter(target));
+      await tester.pump();
+      return RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+    }
+
+    const hand = kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic;
+    final pressable = StratumFile(name: 'a.pdf', onPressed: () {});
+    expect(await cursorOver(pressable, find.text('PDF')), hand, reason: 'mark');
+    expect(
+      await cursorOver(pressable, find.text('a.pdf')),
+      hand,
+      reason: 'name',
+    );
+    expect(
+      await cursorOver(const StratumFile(name: 'a.pdf'), find.text('a.pdf')),
+      SystemMouseCursors.basic,
+      reason: 'inert row',
+    );
+    expect(
+      await cursorOver(
+        StratumFile(name: 'a.pdf', loading: true, onPressed: () {}),
+        find.byType(StratumFile),
+      ),
+      SystemMouseCursors.basic,
+      reason: 'loading row',
+    );
+  });
+}
+
+/// A name too wide for [_tooltipWidth], so the row shortens it.
+const _longName = 'quarterly-budget-report-final-version-2026-draft.xlsx';
+
+const _tooltipWidth = 200.0;
+
+Widget _tooltipRow({VoidCallback? onPressed, String name = _longName}) =>
+    _keyboardHost(
+      SizedBox(
+        width: _tooltipWidth,
+        child: StratumFile(name: name, onPressed: onPressed),
+      ),
+    );
+
+void _tooltipTests() {
+  final bubble = find.descendant(
+    of: find.byType(StratumSimpleTooltip),
+    matching: find.text(_longName),
+  );
+  final name = find.byType(MiddleEllipsisText);
+
+  Future<TestGesture> newMouse(WidgetTester tester) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    return mouse;
+  }
+
+  group('a shortened name tooltip', () {
+    testWidgets('keyboard and focus: tabbing onto a pressable file with a '
+        'shortened name opens its tooltip at once', (tester) async {
+      await tester.pumpWidget(_tooltipRow(onPressed: () {}));
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pump();
+
+      expect(bubble, findsOneWidget);
+    });
+
+    testWidgets('a pointer press on a pressable file with a shortened name '
+        'opens nothing at once', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(_tooltipRow(onPressed: () => presses++));
+      await tester.pump();
+      final mouse = await newMouse(tester);
+      final center = tester.getCenter(name);
+
+      await mouse.moveTo(center);
+      await tester.pump();
+      await mouse.down(center);
+      Focus.of(tester.element(name)).requestFocus();
+      await tester.pump();
+      await mouse.up();
+      await tester.pump();
+      await tester.pump();
+
+      expect(presses, 1);
+      expect(
+        find.descendant(
+          of: find.byType(StratumFile),
+          matching: find.byWidget(
+            FocusManager.instance.primaryFocus!.context!.widget,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(bubble, findsNothing);
+      await tester.pump(tooltipHoverDelay);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('pointer and drag: a long press on a shortened name opens the '
+        'tooltip and never opens the file, while a tap still does', (
+      tester,
+    ) async {
+      var presses = 0;
+      await tester.pumpWidget(_tooltipRow(onPressed: () => presses++));
+      await tester.pump();
+
+      await tester.longPress(name);
+      await tester.pump();
+
+      expect(bubble, findsOneWidget);
+      expect(presses, 0);
+      await tester.pump(tooltipTouchHold);
+      await tester.pumpAndSettle();
+
+      await tester.tap(name);
+      await tester.pump();
+      expect(presses, 1);
+    });
+
+    testWidgets('a pointer rest on a shortened name opens the tooltip', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_tooltipRow());
+      await tester.pump();
+      final mouse = await newMouse(tester);
+
+      await mouse.moveTo(tester.getCenter(name));
+      await tester.pump(tooltipHoverDelay);
+      await tester.pumpAndSettle();
+
+      expect(bubble, findsOneWidget);
+    });
+
+    testWidgets('a row with no press action publishes no keyboard focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_tooltipRow());
+      await tester.pump();
+
+      expect(
+        find.descendant(
+          of: find.byType(StratumFile),
+          matching: find.byType(TooltipHostFocus),
+        ),
+        findsNothing,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pump();
+      expect(bubble, findsNothing);
+    });
+
+    testWidgets("screen reader: a shortened name's reading is unchanged", (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_tooltipRow(onPressed: () {}));
+      await tester.pump();
+      const label = '$_longName, spreadsheet';
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        matchesSemantics(
+          label: label,
+          isButton: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
+      );
+      expect(find.bySemanticsLabel(_longName), findsNothing);
+      expect(find.textContaining('…'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pump();
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+      expect(find.bySemanticsLabel(_longName), findsNothing);
       handle.dispose();
     });
   });

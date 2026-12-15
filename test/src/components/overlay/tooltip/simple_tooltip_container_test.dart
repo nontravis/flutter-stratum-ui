@@ -243,6 +243,36 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('pointer and drag: a long-press on a control with a long press '
+        'of its own runs that long press, opens nothing, and runs no tap', (
+      tester,
+    ) async {
+      var taps = 0;
+      var longPresses = 0;
+      await tester.pumpWidget(
+        _app(
+          _container(
+            StratumInkWell(
+              key: _triggerKey,
+              onTap: () => taps++,
+              onLongPress: () => longPresses++,
+              child: const SizedBox.square(dimension: 48),
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+
+      await tester.longPress(_trigger);
+      await tester.pump();
+
+      expect(longPresses, 1);
+      expect(taps, 0);
+      expect(controller.isOpen, isFalse);
+      await tester.pump(tooltipTouchHold + _tick);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('an icon-only trigger reads the hint as its name', (
       tester,
     ) async {

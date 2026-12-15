@@ -45,8 +45,10 @@ TooltipTrigger _trigger({
   OverlayChildBuilder builder = _bubble,
   bool isEnabled = true,
   bool interactive = false,
+  bool? hostHasKeyboardFocus,
 }) => TooltipTrigger(
   isEnabled: isEnabled,
+  hostHasKeyboardFocus: hostHasKeyboardFocus,
   controller: controller,
   side: StratumOverlaySide.bottom,
   gap: 6,
@@ -546,6 +548,69 @@ void main() {
     });
   });
 
+  group('host focus', () {
+    Future<void> pumpHost(WidgetTester tester, {bool? hasFocus}) async {
+      await tester.pumpWidget(
+        _app(
+          _trigger(
+            controller: controller,
+            hostHasKeyboardFocus: hasFocus,
+            child: _target('trigger'),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('opens at once when the host gains keyboard focus and closes '
+        'when it loses it', (tester) async {
+      await pumpHost(tester, hasFocus: false);
+
+      await pumpHost(tester, hasFocus: true);
+      expect(controller.isOpen, isTrue);
+
+      await pumpHost(tester, hasFocus: false);
+      expect(controller.isOpen, isFalse);
+    });
+
+    testWidgets('opens when it mounts with a host that holds focus', (
+      tester,
+    ) async {
+      await pumpHost(tester, hasFocus: true);
+      await tester.pump();
+
+      expect(controller.isOpen, isTrue);
+    });
+
+    testWidgets('stays open when the host loses focus under a resting '
+        'pointer', (tester) async {
+      await pumpHost(tester, hasFocus: true);
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(_center(tester, 'trigger'));
+      await tester.pump();
+
+      await pumpHost(tester, hasFocus: false);
+
+      expect(controller.isOpen, isTrue);
+    });
+
+    testWidgets('a pointer press keeps the host focus from opening it', (
+      tester,
+    ) async {
+      await pumpHost(tester, hasFocus: false);
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(_center(tester, 'trigger'));
+      await mouse.down(_center(tester, 'trigger'));
+
+      await pumpHost(tester, hasFocus: true);
+      await tester.pump();
+
+      expect(controller.isOpen, isFalse);
+      await mouse.up();
+      await tester.pump();
+    });
+  });
+
   group('touch', () {
     testWidgets('opens on a long-press and closes after the hold', (
       tester,
@@ -555,7 +620,7 @@ void main() {
       );
 
       final finger = await tester.startGesture(_center(tester, 'trigger'));
-      await tester.pump(kLongPressTimeout - _tick);
+      await tester.pump(tooltipLongPressTimeout - _tick);
       expect(controller.isOpen, isFalse);
       await tester.pump(_tick * 2);
       expect(controller.isOpen, isTrue);
@@ -581,7 +646,7 @@ void main() {
         _center(tester, 'trigger'),
         kind: PointerDeviceKind.stylus,
       );
-      await tester.pump(kLongPressTimeout + _tick);
+      await tester.pump(tooltipLongPressTimeout + _tick);
       await stylus.up();
 
       expect(controller.isOpen, isTrue);
@@ -594,7 +659,7 @@ void main() {
 
       final finger = await tester.startGesture(_center(tester, 'trigger'));
       await finger.moveBy(const Offset(0, 80));
-      await tester.pump(kLongPressTimeout + _tick);
+      await tester.pump(tooltipLongPressTimeout + _tick);
       await finger.up();
 
       expect(controller.isOpen, isFalse);
@@ -613,7 +678,7 @@ void main() {
       );
 
       final finger = await tester.startGesture(_center(tester, 'trigger'));
-      await tester.pump(kLongPressTimeout + _tick);
+      await tester.pump(tooltipLongPressTimeout + _tick);
       await finger.up();
 
       expect(controller.isOpen, isTrue);
@@ -654,6 +719,101 @@ void main() {
       await tester.pump(tooltipHoverDelay);
 
       expect(controller.isOpen, isFalse);
+    });
+
+    Widget pressableTrigger(VoidCallback onTap, {bool isEnabled = true}) =>
+        _app(
+          _trigger(
+            controller: controller,
+            isEnabled: isEnabled,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: _target('trigger'),
+            ),
+          ),
+        );
+
+    testWidgets("a long-press opens it and never runs the child's tap, while "
+        'a tap still does', (tester) async {
+      var childTaps = 0;
+      await tester.pumpWidget(pressableTrigger(() => childTaps++));
+
+      await tester.longPress(find.byKey(const Key('trigger')));
+      await tester.pump();
+      expect(controller.isOpen, isTrue);
+      expect(childTaps, 0);
+      await tester.pump(tooltipTouchHold + _tick);
+      await _afterFade(tester);
+
+      await tester.tap(find.byKey(const Key('trigger')));
+      await tester.pump();
+      expect(childTaps, 1);
+    });
+
+    testWidgets('a long-press on a child with a long press of its own runs '
+        'that long press only: it opens nothing and runs no tap', (
+      tester,
+    ) async {
+      var childTaps = 0;
+      var childLongPresses = 0;
+      await tester.pumpWidget(
+        _app(
+          _trigger(
+            controller: controller,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => childTaps++,
+              onLongPress: () => childLongPresses++,
+              child: _target('trigger'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.longPress(find.byKey(const Key('trigger')));
+      await tester.pump();
+
+      expect(controller.isOpen, isFalse);
+      expect(childLongPresses, 1);
+      expect(childTaps, 0);
+      await tester.pump(tooltipTouchHold + _tick);
+      await _afterFade(tester);
+    });
+
+    testWidgets("an inactive trigger leaves a long-press to the child's tap", (
+      tester,
+    ) async {
+      var childTaps = 0;
+      await tester.pumpWidget(
+        pressableTrigger(() => childTaps++, isEnabled: false),
+      );
+
+      await tester.longPress(find.byKey(const Key('trigger')));
+      await tester.pump();
+
+      expect(controller.isOpen, isFalse);
+      expect(childTaps, 1);
+    });
+
+    testWidgets('a trigger that turns inactive during a hold leaves the '
+        "press to the child's tap", (tester) async {
+      var childTaps = 0;
+      await tester.pumpWidget(pressableTrigger(() => childTaps++));
+      final press = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('trigger'))),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.pumpWidget(
+        pressableTrigger(() => childTaps++, isEnabled: false),
+      );
+      await tester.pump(kLongPressTimeout);
+      await press.up();
+      await tester.pump();
+
+      expect(controller.isOpen, isFalse);
+      expect(childTaps, 1);
     });
 
     testWidgets('a mouse click does not open it when the tap trigger is set', (
@@ -869,7 +1029,7 @@ void main() {
       );
 
       final finger = await tester.startGesture(_center(tester, 'trigger'));
-      await tester.pump(kLongPressTimeout + _tick);
+      await tester.pump(tooltipLongPressTimeout + _tick);
       await finger.up();
       expect(TooltipActionScope.maybeOf(inside), isNull);
       await tester.pump(tooltipTouchHold + _tick);
@@ -1261,7 +1421,7 @@ void main() {
       );
       await tester.pumpWidget(app(isEnabled: true));
       final finger = await tester.startGesture(_center(tester, 'trigger'));
-      await tester.pump(kLongPressTimeout + _tick);
+      await tester.pump(tooltipLongPressTimeout + _tick);
       await finger.up();
       await tester.pump(_tick);
 
