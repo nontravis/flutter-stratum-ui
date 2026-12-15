@@ -253,4 +253,72 @@ as VoidCallback?,
 
 }
 
+/// @nodoc
+
+
+class StratumTextInputRightDropdown implements StratumTextInputRightItem {
+  const StratumTextInputRightDropdown(this.dropdown);
+  
+
+ final  Widget dropdown;
+
+/// Create a copy of StratumTextInputRightItem
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$StratumTextInputRightDropdownCopyWith<StratumTextInputRightDropdown> get copyWith => _$StratumTextInputRightDropdownCopyWithImpl<StratumTextInputRightDropdown>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumTextInputRightDropdown&&(identical(other.dropdown, dropdown) || other.dropdown == dropdown));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,dropdown);
+}
+
+@override
+String toString() {
+    return 'StratumTextInputRightItem.dropdown(dropdown: $dropdown)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $StratumTextInputRightDropdownCopyWith<$Res> implements $StratumTextInputRightItemCopyWith<$Res> {
+  factory $StratumTextInputRightDropdownCopyWith(StratumTextInputRightDropdown value, $Res Function(StratumTextInputRightDropdown) _then) = _$StratumTextInputRightDropdownCopyWithImpl;
+@useResult
+$Res call({
+ Widget dropdown
+});
+
+
+
+
+}
+/// @nodoc
+class _$StratumTextInputRightDropdownCopyWithImpl<$Res>
+    implements $StratumTextInputRightDropdownCopyWith<$Res> {
+  _$StratumTextInputRightDropdownCopyWithImpl(this._self, this._then);
+
+  final StratumTextInputRightDropdown _self;
+  final $Res Function(StratumTextInputRightDropdown) _then;
+
+/// Create a copy of StratumTextInputRightItem
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? dropdown = null,}) {
+  return _then(StratumTextInputRightDropdown(
+null == dropdown ? _self.dropdown : dropdown // ignore: cast_nullable_to_non_nullable
+as Widget,
+  ));
+}
+
+
+}
+
 // dart format on

@@ -1,0 +1,663 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/item_icon_probes.dart';
+
+const _copy = 'Copy';
+
+Widget _app({
+  required StratumOverlayController controller,
+  required List<StratumMenuItem> items,
+}) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  home: StratumThemeApplication(
+    themes: defaultThemeSet,
+    themeMode: ThemeMode.light,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: StratumPopupMenu(
+          triggerLabel: 'Edit',
+          items: items,
+          controller: controller,
+          child: StratumInkWell(
+            onTap: () {},
+            child: const SizedBox.square(dimension: 48),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+Finder get _copyRow => find.widgetWithText(MenuItemRow, _copy);
+
+Finder get _pasteRow => find.widgetWithText(MenuItemRow, 'Paste');
+
+/// Whether primary focus sits on or inside [target].
+bool _hasFocusIn(Finder target) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return false;
+  final element = target.evaluate().single;
+  var found = identical(focused, element);
+  focused.visitAncestorElements((ancestor) {
+    found = found || identical(ancestor, element);
+    return !found;
+  });
+  return found;
+}
+
+void main() {
+  late StratumOverlayController controller;
+  late int pressed;
+  late List<StratumMenuItem> items;
+
+  setUp(() {
+    controller = StratumOverlayController();
+    pressed = 0;
+    items = [
+      StratumMenuItem.action(
+        label: _copy,
+        shortcut: const [StratumKey.control(), StratumKey.character('C')],
+        onPressed: () => pressed++,
+      ),
+      const StratumMenuItem.action(label: 'Paste'),
+    ];
+    addTearDown(controller.dispose);
+  });
+
+  Future<void> openMenu(WidgetTester tester) async {
+    await tester.pumpWidget(_app(controller: controller, items: items));
+    controller.open();
+    await tester.pumpAndSettle();
+    expect(controller.isOpen, isTrue);
+  }
+
+  group('an action row press', () {
+    testWidgets('a tap runs the press action once and closes the menu', (
+      tester,
+    ) async {
+      await openMenu(tester);
+
+      await tester.tap(_copyRow);
+      await tester.pumpAndSettle();
+
+      expect(pressed, 1);
+      expect(controller.isOpen, isFalse);
+    });
+
+    for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+      testWidgets('${key.debugName} on the focused row runs the press action '
+          'once and closes the menu', (tester) async {
+        await openMenu(tester);
+
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+
+        expect(pressed, 1);
+        expect(controller.isOpen, isFalse);
+      });
+    }
+
+    testWidgets('a row with no press action closes the menu on a press', (
+      tester,
+    ) async {
+      await openMenu(tester);
+
+      await tester.tap(find.widgetWithText(MenuItemRow, 'Paste'));
+      await tester.pumpAndSettle();
+
+      expect(controller.isOpen, isFalse);
+    });
+
+    testWidgets('a row that opens a submenu leaves the menu open on a press', (
+      tester,
+    ) async {
+      items = [
+        const StratumMenuItem.action(
+          label: 'Share',
+          submenu: [StratumMenuItem.action(label: 'Email')],
+        ),
+        const StratumMenuItem.action(label: 'Paste'),
+      ];
+      await openMenu(tester);
+
+      await tester.tap(find.widgetWithText(MenuItemRow, 'Share'));
+      await tester.pumpAndSettle();
+
+      expect(controller.isOpen, isTrue);
+    });
+
+    testWidgets('a disabled row runs nothing and leaves the menu open', (
+      tester,
+    ) async {
+      items = [
+        StratumMenuItem.action(
+          label: _copy,
+          disabled: true,
+          onPressed: () => pressed++,
+        ),
+        const StratumMenuItem.action(label: 'Paste'),
+      ];
+      await openMenu(tester);
+
+      await tester.tap(_copyRow, warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(pressed, 0);
+      expect(controller.isOpen, isTrue);
+    });
+  });
+
+  group('a selection row press', () {
+    late List<bool> changes;
+
+    setUp(() => changes = []);
+
+    StratumMenuItem selection(
+      String kind, {
+      required bool value,
+      bool disabled = false,
+    }) => switch (kind) {
+      'checkbox' => StratumMenuItem.checkbox(
+        label: 'Bold',
+        value: value,
+        disabled: disabled,
+        onChanged: changes.add,
+      ),
+      'radio' => StratumMenuItem.radio(
+        label: 'Bold',
+        value: value,
+        disabled: disabled,
+        onChanged: changes.add,
+      ),
+      _ => StratumMenuItem.toggle(
+        label: 'Bold',
+        value: value,
+        disabled: disabled,
+        onChanged: changes.add,
+      ),
+    };
+
+    Finder nestedControl(String kind) => switch (kind) {
+      'checkbox' => find.byType(StratumCheckbox),
+      'radio' => find.byType(StratumRadio<bool>),
+      _ => find.byType(StratumToggle),
+    };
+
+    for (final kind in ['checkbox', 'toggle']) {
+      for (final value in [false, true]) {
+        final press = <String, Future<void> Function(WidgetTester)>{
+          'a tap': (tester) => tester.tap(find.text('Bold')),
+          'a tap on the nested control': (tester) =>
+              tester.tapAt(tester.getCenter(nestedControl(kind))),
+          'Enter': (tester) => tester.sendKeyEvent(LogicalKeyboardKey.enter),
+          'Space': (tester) => tester.sendKeyEvent(LogicalKeyboardKey.space),
+        };
+        for (final MapEntry(key: how, value: act) in press.entries) {
+          testWidgets('a $kind row at $value sends ${!value} on $how and '
+              'leaves the menu open', (tester) async {
+            items = [selection(kind, value: value)];
+            await openMenu(tester);
+
+            await act(tester);
+            await tester.pumpAndSettle();
+
+            expect(changes, [!value]);
+            expect(controller.isOpen, isTrue);
+          });
+        }
+      }
+    }
+
+    for (final kind in ['checkbox', 'radio', 'toggle']) {
+      testWidgets('a disabled $kind row sends nothing and leaves the menu '
+          'open on a press', (tester) async {
+        items = [
+          selection(kind, value: false, disabled: true),
+          const StratumMenuItem.action(label: 'Paste'),
+        ];
+        await openMenu(tester);
+
+        await tester.tap(find.text('Bold'), warnIfMissed: false);
+        await tester.tap(nestedControl(kind), warnIfMissed: false);
+        await tester.pumpAndSettle();
+
+        expect(changes, isEmpty);
+        expect(controller.isOpen, isTrue);
+      });
+    }
+
+    final radioPress = <String, Future<void> Function(WidgetTester)>{
+      'a tap on the nested control': (tester) =>
+          tester.tapAt(tester.getCenter(nestedControl('radio'))),
+      'Space': (tester) => tester.sendKeyEvent(LogicalKeyboardKey.space),
+    };
+    for (final MapEntry(key: how, value: act) in radioPress.entries) {
+      testWidgets('a radio row sends true and closes the menu on $how', (
+        tester,
+      ) async {
+        items = [selection('radio', value: false)];
+        await openMenu(tester);
+
+        await act(tester);
+        await tester.pumpAndSettle();
+
+        expect(changes, [true]);
+        expect(controller.isOpen, isFalse);
+      });
+    }
+
+    for (final value in [false, true]) {
+      testWidgets('a radio row at $value sends true and closes the menu '
+          'on a tap', (tester) async {
+        items = [selection('radio', value: value)];
+        await openMenu(tester);
+
+        await tester.tap(find.text('Bold'));
+        await tester.pumpAndSettle();
+
+        expect(changes, [true]);
+        expect(controller.isOpen, isFalse);
+      });
+
+      testWidgets('a radio row at $value sends true and closes the menu '
+          'on Enter', (tester) async {
+        items = [selection('radio', value: value)];
+        await openMenu(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        expect(changes, [true]);
+        expect(controller.isOpen, isFalse);
+      });
+    }
+
+    for (final kind in ['checkbox', 'radio', 'toggle']) {
+      testWidgets('a $kind row gives the menu one Tab stop, none for its '
+          'nested control', (tester) async {
+        items = [
+          selection(kind, value: false),
+          const StratumMenuItem.action(label: 'Paste'),
+        ];
+        await openMenu(tester);
+
+        final scope = FocusManager.instance.primaryFocus!.nearestScope!;
+        final stops = scope.traversalDescendants.toList();
+
+        expect(stops, hasLength(2));
+        expect(_hasFocusIn(find.widgetWithText(MenuItemRow, 'Bold')), isTrue);
+      });
+    }
+  });
+
+  group('loading rows', () {
+    /// Opens the menu with fixed pumps: a running shimmer never settles.
+    Future<void> openShimmering(WidgetTester tester) async {
+      await tester.pumpWidget(_app(controller: controller, items: items));
+      controller.open();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(controller.isOpen, isTrue);
+    }
+
+    setUp(() {
+      items = const [
+        StratumMenuItem.action(label: 'Cut', loading: true),
+        StratumMenuItem.action(label: _copy, loading: true),
+        StratumMenuItem.action(label: 'Undo', loading: true),
+        StratumMenuItem.action(label: 'Paste'),
+      ];
+    });
+
+    testWidgets('screen reader: three in a row read as one busy node with '
+        'the loading label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openShimmering(tester);
+
+      expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+      for (final label in ['Cut', _copy, 'Undo']) {
+        expect(find.bySemanticsLabel(label), findsNothing);
+      }
+      expect(find.bySemanticsLabel('Paste'), findsOneWidget);
+
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a ready row between two runs splits them '
+        'into two busy nodes', (tester) async {
+      items = const [
+        StratumMenuItem.action(label: 'Cut', loading: true),
+        StratumMenuItem.action(label: 'Paste'),
+        StratumMenuItem.action(label: 'Undo', loading: true),
+      ];
+      final handle = tester.ensureSemantics();
+      await openShimmering(tester);
+
+      expect(find.bySemanticsLabel('Loading'), findsNWidgets(2));
+
+      handle.dispose();
+    });
+
+    testWidgets('a row keeps its element while it or a neighbor starts and '
+        'stops loading', (tester) async {
+      List<StratumMenuItem> rows({required bool cutLoads}) => [
+        StratumMenuItem.action(label: 'Cut', loading: cutLoads),
+        const StratumMenuItem.action(label: 'Paste'),
+        const StratumMenuItem.action(label: 'Undo', disabled: true),
+      ];
+      items = rows(cutLoads: false);
+      await openMenu(tester);
+      final cut = tester.element(find.byType(MenuItemRow).first);
+      final paste = tester.element(_pasteRow);
+      final undo = tester.element(find.widgetWithText(MenuItemRow, 'Undo'));
+
+      await tester.pumpWidget(
+        _app(controller: controller, items: rows(cutLoads: true)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.element(find.byType(MenuItemRow).first), same(cut));
+      expect(tester.element(_pasteRow), same(paste));
+      expect(
+        tester.element(find.widgetWithText(MenuItemRow, 'Undo')),
+        same(undo),
+      );
+
+      await tester.pumpWidget(
+        _app(controller: controller, items: rows(cutLoads: false)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.element(find.byType(MenuItemRow).first), same(cut));
+      expect(tester.element(_pasteRow), same(paste));
+      expect(
+        tester.element(find.widgetWithText(MenuItemRow, 'Undo')),
+        same(undo),
+      );
+    });
+
+    testWidgets('reduced motion: the shimmer stops on the base color', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await openShimmering(tester);
+
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('the shimmer runs while motion is allowed', (tester) async {
+      await openShimmering(tester);
+
+      expect(tester.hasRunningAnimations, isTrue);
+    });
+  });
+
+  group('a row shortcut', () {
+    testWidgets('binds no key: Ctrl+C with the menu closed runs nothing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(controller: controller, items: items));
+      expect(controller.isOpen, isFalse);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+
+      expect(pressed, 0);
+    });
+
+    testWidgets('reads in words as one phrase of its key names', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await openMenu(tester);
+
+      expect(find.bySemanticsLabel('Control C'), findsOneWidget);
+
+      handle.dispose();
+    });
+
+    testWidgets('leaves the row label as the only other node, with the '
+        'badge count and description given no node of their own', (
+      tester,
+    ) async {
+      items = [
+        const StratumMenuItem.action(
+          label: _copy,
+          description: 'Copies the selection',
+          badgeCount: 7,
+          shortcut: [StratumKey.control(), StratumKey.character('C')],
+        ),
+        const StratumMenuItem.action(label: 'Paste'),
+      ];
+      final handle = tester.ensureSemantics();
+      await openMenu(tester);
+
+      expect(find.bySemanticsLabel(_copy), findsOneWidget);
+      expect(find.bySemanticsLabel('Control C'), findsOneWidget);
+      expect(find.bySemanticsLabel('7'), findsNothing);
+      expect(find.bySemanticsLabel('Copies the selection'), findsNothing);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_copy)).hint,
+        'Copies the selection',
+      );
+
+      handle.dispose();
+    });
+
+    testWidgets('binds no key: Ctrl+C with the menu open runs nothing and '
+        'leaves the menu open', (tester) async {
+      await openMenu(tester);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+
+      expect(pressed, 0);
+      expect(controller.isOpen, isTrue);
+    });
+  });
+
+  group('a row under the pointer', () {
+    testWidgets('moves focus to a row the pointer rests on', (tester) async {
+      await openMenu(tester);
+      expect(_hasFocusIn(_copyRow), isTrue);
+
+      await hoverOver(tester, _pasteRow);
+      await tester.pump(menuHoverRest);
+
+      expect(_hasFocusIn(_pasteRow), isTrue);
+    });
+
+    testWidgets('after the rows change, a resting pointer focuses a live row '
+        'and never a row that went', (tester) async {
+      await openMenu(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(_pasteRow));
+
+      await tester.pumpWidget(
+        _app(
+          controller: controller,
+          items: const [
+            StratumMenuItem.action(label: _copy),
+            StratumMenuItem.groupHeading('More'),
+            StratumMenuItem.action(label: 'Paste'),
+          ],
+        ),
+      );
+      await tester.pump(menuHoverRest * 2);
+
+      expect(tester.takeException(), isNull);
+      expect(_hasFocusIn(_copyRow), isTrue);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      await mouse.moveTo(tester.getCenter(_pasteRow));
+      await tester.pump(menuHoverRest);
+
+      expect(_hasFocusIn(_pasteRow), isTrue);
+    });
+
+    testWidgets('disposes the focus node of a row that went', (tester) async {
+      await openMenu(tester);
+      await hoverOver(tester, _pasteRow);
+      await tester.pump(menuHoverRest);
+      final node = FocusManager.instance.primaryFocus!;
+      expect(_hasFocusIn(_pasteRow), isTrue);
+
+      await tester.pumpWidget(_app(controller: controller, items: [items[0]]));
+      await tester.pump();
+
+      expect(() => node.addListener(() {}), throwsFlutterError);
+    });
+
+    testWidgets('keeps focus on a row when rows are added above it', (
+      tester,
+    ) async {
+      await openMenu(tester);
+      expect(_hasFocusIn(_copyRow), isTrue);
+
+      await tester.pumpWidget(
+        _app(
+          controller: controller,
+          items: [
+            const StratumMenuItem.action(label: 'Cut'),
+            ...items,
+          ],
+        ),
+      );
+      await tester.pump();
+
+      expect(_hasFocusIn(_copyRow), isTrue);
+    });
+
+    testWidgets('leaves focus where it is when the pointer only passes over '
+        'a row', (tester) async {
+      await openMenu(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      await mouse.moveTo(tester.getCenter(_pasteRow));
+      await tester.pump(menuHoverRest ~/ 2);
+      await mouse.moveTo(const Offset(700, 500));
+      await tester.pump(menuHoverRest * 2);
+
+      expect(_hasFocusIn(_copyRow), isTrue);
+      expect(_hasFocusIn(_pasteRow), isFalse);
+    });
+  });
+
+  group('a text field row', () {
+    late TextEditingController text;
+    final field = find.byType(StratumTextInput);
+
+    setUp(() {
+      text = TextEditingController();
+      addTearDown(text.dispose);
+      items = [
+        const StratumMenuItem.action(label: 'Apple'),
+        StratumMenuItem.textField(controller: text, semanticLabel: 'Search'),
+        const StratumMenuItem.action(label: 'Cherry'),
+        const StratumMenuItem.action(label: 'Pear'),
+      ];
+    });
+
+    Future<void> openWithFocusInField(WidgetTester tester) async {
+      await openMenu(tester);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(field), isTrue);
+    }
+
+    testWidgets(
+      'takes the typed text and moves focus to no row by type-ahead',
+      (tester) async {
+        await openWithFocusInField(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyP, character: 'p');
+        await tester.enterText(field, 'pe');
+        await tester.pumpAndSettle();
+
+        expect(text.text, 'pe');
+        expect(_hasFocusIn(field), isTrue);
+        expect(_hasFocusIn(find.widgetWithText(MenuItemRow, 'Pear')), isFalse);
+      },
+    );
+
+    testWidgets('Down Arrow and Up Arrow leave the field for the next and the '
+        'previous row', (tester) async {
+      await openWithFocusInField(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(find.widgetWithText(MenuItemRow, 'Cherry')), isTrue);
+
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(find.widgetWithText(MenuItemRow, 'Apple')), isTrue);
+    });
+
+    testWidgets('Left Arrow, Right Arrow, Home, and End stay in the field', (
+      tester,
+    ) async {
+      await openWithFocusInField(tester);
+
+      for (final key in [
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.home,
+        LogicalKeyboardKey.end,
+      ]) {
+        await tester.sendKeyEvent(key);
+      }
+      await tester.pumpAndSettle();
+
+      expect(_hasFocusIn(field), isTrue);
+    });
+
+    testWidgets('screen reader: the field reads its semanticLabel as its own '
+        'name, once', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openMenu(tester);
+
+      expect(find.bySemanticsLabel('Search'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Search')),
+        isSemantics(label: 'Search', isTextField: true),
+      );
+
+      handle.dispose();
+    });
+  });
+}

@@ -1,25 +1,45 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
+
+import '../fakes/fake_stratum_theme.dart' show defaultThemeSet;
 
 const _childKey = Key('child');
+const _menuScale = 0.95;
 
 class _Harness {
-  new({bool isOpen = true}) : isOpen = ValueNotifier<bool>(isOpen);
+  new({bool isOpen = true, this.kind = OverlayKind.tooltip})
+    : isOpen = ValueNotifier<bool>(isOpen);
 
   final ValueNotifier<bool> isOpen;
+  final OverlayKind kind;
   int goneCount = 0;
 
   Widget build({MediaQueryData data = const MediaQueryData()}) {
+    final isMenu = kind == OverlayKind.menu;
+    final fade = OverlayFade(
+      isOpen: isOpen,
+      kind: kind,
+      fromScale: isMenu ? _menuScale : 1,
+      scaleAlignment: Alignment.topCenter,
+      onGone: () => goneCount++,
+      child: const SizedBox(key: _childKey, width: 10, height: 10),
+    );
     return Directionality(
       textDirection: TextDirection.ltr,
       child: MediaQuery(
         data: data,
-        child: OverlayFade(
-          isOpen: isOpen,
-          onGone: () => goneCount++,
-          child: const SizedBox(key: _childKey, width: 10, height: 10),
-        ),
+        child: isMenu
+            ? StratumThemeApplication(
+                themes: defaultThemeSet,
+                themeMode: ThemeMode.light,
+                child: fade,
+              )
+            : fade,
       ),
     );
   }
@@ -28,6 +48,16 @@ class _Harness {
 double _opacity(WidgetTester tester) {
   final fade = tester.widget<FadeTransition>(find.byType(FadeTransition));
   return fade.opacity.value;
+}
+
+double _scale(WidgetTester tester) {
+  final scale = tester.widget<ScaleTransition>(
+    find.ancestor(
+      of: find.byKey(_childKey),
+      matching: find.byType(ScaleTransition),
+    ),
+  );
+  return scale.scale.value;
 }
 
 Duration _fraction(Duration whole, double part) =>
@@ -114,6 +144,148 @@ void main() {
       );
       expect(ignore.ignoring, isTrue);
       expect(exclude.excluding, isTrue);
+    });
+  });
+
+  group('menu', () {
+    final fast = defaultThemeSet.light.animation.fast.duration!;
+
+    testWidgets('each change runs on the theme fast level, scaling from the '
+        'scale to full size on an ease-in-out sine curve', (tester) async {
+      final harness = _Harness(kind: OverlayKind.menu);
+      await tester.pumpWidget(harness.build());
+      expect(_opacity(tester), 0);
+      expect(_scale(tester), _menuScale);
+
+      await tester.pump();
+      await tester.pump(_fraction(fast, 0.5));
+      expect(_opacity(tester), closeTo(0.5, 0.03));
+      expect(_scale(tester), closeTo((_menuScale + 1) / 2, 0.005));
+
+      await tester.pump(fast);
+      expect(_opacity(tester), 1);
+      expect(_scale(tester), 1);
+
+      harness.isOpen.value = false;
+      await tester.pump();
+      await tester.pump(_fraction(fast, 0.5));
+      expect(_opacity(tester), closeTo(0.5, 0.03));
+      expect(_scale(tester), closeTo((_menuScale + 1) / 2, 0.005));
+
+      await tester.pump(fast);
+      expect(_opacity(tester), 0);
+      expect(_scale(tester), _menuScale);
+    });
+
+    testWidgets('a theme whose fast level names no duration fades on the '
+        'shared overlay timing without throwing', (tester) async {
+      final light = defaultThemeSet.light;
+      final themes = StratumThemeSet(
+        light: light.copyWith(
+          animation: light.animation.copyWith(
+            fast: const AnimationStyle(curve: Curves.linear),
+          ),
+        ),
+      );
+      final isOpen = ValueNotifier<bool>(true);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: StratumThemeApplication(
+            themes: themes,
+            themeMode: ThemeMode.light,
+            child: OverlayFade(
+              isOpen: isOpen,
+              kind: OverlayKind.menu,
+              onGone: () {},
+              child: const SizedBox(key: _childKey, width: 10, height: 10),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(overlayFadeInDuration);
+      expect(tester.takeException(), isNull);
+      expect(_opacity(tester), 1);
+
+      isOpen.value = false;
+      await tester.pump();
+      await tester.pump(overlayFadeOutDuration);
+      expect(_opacity(tester), 0);
+    });
+
+    testWidgets('scales from the edge facing the trigger', (tester) async {
+      final harness = _Harness(kind: OverlayKind.menu);
+      await tester.pumpWidget(harness.build());
+
+      final scale = tester.widget<ScaleTransition>(
+        find.ancestor(
+          of: find.byKey(_childKey),
+          matching: find.byType(ScaleTransition),
+        ),
+      );
+      expect(scale.alignment, Alignment.topCenter);
+    });
+
+    testWidgets('reduced motion: shows at once and hides at once at full '
+        'size', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final harness = _Harness(kind: OverlayKind.menu);
+      await tester.pumpWidget(harness.build());
+      await tester.pump();
+      expect(_opacity(tester), 1);
+      expect(_scale(tester), 1);
+
+      harness.isOpen.value = false;
+      await tester.pump();
+      expect(find.byKey(_childKey), findsNothing);
+      expect(harness.goneCount, 1);
+    });
+
+    testWidgets('a menu fade turned into a tooltip fade takes the tooltip '
+        'timing back', (tester) async {
+      final isOpen = ValueNotifier<bool>(true);
+      Widget fade(OverlayKind kind) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          child: OverlayFade(
+            isOpen: isOpen,
+            kind: kind,
+            onGone: () {},
+            child: const SizedBox(key: _childKey, width: 10, height: 10),
+          ),
+        ),
+      );
+      await tester.pumpWidget(fade(OverlayKind.menu));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(fade(OverlayKind.tooltip));
+
+      isOpen.value = false;
+      await tester.pump();
+      await tester.pump(overlayFadeOutDuration);
+
+      expect(_opacity(tester), 0);
+    });
+
+    testWidgets('a tooltip fade keeps its own timing and does not scale', (
+      tester,
+    ) async {
+      final harness = _Harness();
+      await tester.pumpWidget(harness.build());
+
+      expect(
+        find.ancestor(
+          of: find.byKey(_childKey),
+          matching: find.byType(ScaleTransition),
+        ),
+        findsNothing,
+      );
     });
   });
 

@@ -11,6 +11,10 @@ enum OverlayKind {
 
   /// A panel the user works in; it closes any open tooltip.
   popover,
+
+  /// A list of choices; it closes any open tooltip and takes the place of any
+  /// panel it does not sit inside, as a popover does.
+  menu,
 }
 
 /// An overlay the [OverlayRegistry] can close.
@@ -35,12 +39,12 @@ abstract interface class OverlayParticipant {
   void dismissByEscape();
 }
 
-/// The open overlays, oldest first, shared by every tooltip and popover.
+/// The open overlays, oldest first, shared by every tooltip, popover, and menu.
 ///
-/// It keeps one tooltip open at a time, closes tooltips when a popover opens,
-/// keeps one popover chain open at a time, and answers Escape for the topmost
-/// overlay before any focused widget sees the key, so the key goes no further
-/// while an overlay is open.
+/// It keeps one tooltip open at a time, closes tooltips when a popover or menu
+/// opens, keeps one popover and menu chain open at a time, and answers Escape
+/// for the topmost overlay before any focused widget sees the key, so the key
+/// goes no further while an overlay is open.
 @internal
 class OverlayRegistry {
   /// The registry every overlay of the app shares.
@@ -66,8 +70,8 @@ class OverlayRegistry {
   }
 
   /// Records [overlay] as the topmost open overlay and closes what it
-  /// replaces: a tooltip closes the tooltips, and a popover closes the
-  /// tooltips and every popover it does not sit inside.
+  /// replaces: a tooltip closes the tooltips, and a popover or menu closes the
+  /// tooltips and every popover and menu it does not sit inside.
   void opened(OverlayParticipant overlay) {
     _open.remove(overlay);
     for (final other in List.of(_open)) {
@@ -80,8 +84,8 @@ class OverlayRegistry {
   static bool _replaces(OverlayParticipant opening, OverlayParticipant other) =>
       switch (other.kind) {
         OverlayKind.tooltip => true,
-        OverlayKind.popover =>
-          opening.kind == OverlayKind.popover && !_sitsInside(opening, other),
+        OverlayKind.popover || OverlayKind.menu =>
+          opening.kind != OverlayKind.tooltip && !_sitsInside(opening, other),
       };
 
   /// Whether [inner]'s host is built inside [outer]'s overlay content.

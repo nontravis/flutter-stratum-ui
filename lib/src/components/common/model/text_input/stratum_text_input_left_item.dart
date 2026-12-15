@@ -26,4 +26,9 @@ sealed class StratumTextInputLeftItem with _$StratumTextInputLeftItem {
   /// A [text] before the value, such as `https://`, on the Figma surface
   /// with its divider; it takes no Tab stop.
   const factory prefix(String text) = StratumTextInputLeftPrefix;
+
+  /// A [dropdown] beside the value: the one `StratumTextDropdown` it takes,
+  /// drawn at the field's size step with its own Tab stop. The dropdown sets
+  /// no `size` of its own, else the field does not build.
+  const factory dropdown(Widget dropdown) = StratumTextInputLeftDropdown;
 }

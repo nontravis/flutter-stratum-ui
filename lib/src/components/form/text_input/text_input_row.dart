@@ -11,6 +11,10 @@ enum _RowPart {
   /// Keeps its natural width until the value has none left, then shrinks.
   shrinkable,
 
+  /// Keeps its natural width until the value has only its reserve left, then
+  /// shrinks, so the value keeps room to type.
+  bounded,
+
   /// Keeps its natural width and draws nothing the value must stay off, so
   /// the value paints under it.
   space,
@@ -39,26 +43,37 @@ class _BoxRowParentData extends ContainerBoxParentData<RenderBox> {
 }
 
 /// The box row: its parts in reading order, each stretched to the row
-/// height. The value narrows first; once it has no width left, the
-/// shrinkable parts give up width, the start one first. Parts that still do
-/// not fit clip at the row edge, marked in debug as a flex row marks them.
+/// height. The value narrows first, down to [valueReserve]; the bounded parts
+/// give up width beyond that, the start one first, down to the least each
+/// reports; once the value has no width
+/// left, the shrinkable parts give up width, the start one first. Parts that
+/// still do not fit clip at the row edge, marked in debug as a flex row marks
+/// them.
 /// The value paints under the space beside it and clips at the near edge of
 /// the nearest part, or [borderInset] in from the row edge with no part.
 class _BoxRow extends MultiChildRenderObjectWidget {
-  const new({required this.borderInset, required super.children});
+  const new({
+    required this.borderInset,
+    required this.valueReserve,
+    required super.children,
+  });
 
   /// How far the box border reaches into the row on each side.
   final double borderInset;
 
+  /// The width the bounded parts leave the value.
+  final double valueReserve;
+
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderBoxRow(Directionality.of(context), borderInset);
+      _RenderBoxRow(Directionality.of(context), borderInset, valueReserve);
 
   @override
   void updateRenderObject(BuildContext context, _RenderBoxRow renderObject) {
     renderObject
       ..textDirection = Directionality.of(context)
-      ..borderInset = borderInset;
+      ..borderInset = borderInset
+      ..valueReserve = valueReserve;
   }
 }
 
@@ -67,7 +82,7 @@ class _RenderBoxRow extends RenderBox
         ContainerRenderObjectMixin<RenderBox, _BoxRowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _BoxRowParentData>,
         DebugOverflowIndicatorMixin {
-  new(this._textDirection, this._borderInset);
+  new(this._textDirection, this._borderInset, this._valueReserve);
 
   final _clipRectLayer = LayerHandle<ClipRectLayer>();
   final _valueClipLayer = LayerHandle<ClipRectLayer>();
@@ -89,6 +104,13 @@ class _RenderBoxRow extends RenderBox
     if (_borderInset == value) return;
     _borderInset = value;
     markNeedsPaint();
+  }
+
+  double _valueReserve;
+  set valueReserve(double value) {
+    if (_valueReserve == value) return;
+    _valueReserve = value;
+    markNeedsLayout();
   }
 
   // MARK: - Intrinsics
@@ -192,9 +214,15 @@ class _RenderBoxRow extends RenderBox
   List<double> _widths(double available) {
     final widths = <double>[];
     final parts = <_RowPart>[];
+    final floors = <double>[];
     for (var child = firstChild; child != null; child = childAfter(child)) {
       final part = _partOf(child);
       parts.add(part);
+      floors.add(
+        part == _RowPart.bounded
+            ? child.getMinIntrinsicWidth(double.infinity)
+            : 0,
+      );
       widths.add(
         part == _RowPart.value
             ? 0
@@ -202,8 +230,16 @@ class _RenderBoxRow extends RenderBox
       );
     }
     if (!available.isFinite) return widths;
-    final taken = widths.fold<double>(0, (sum, width) => sum + width);
+    var taken = widths.fold<double>(0, (sum, width) => sum + width);
     final valueIndex = parts.indexOf(_RowPart.value);
+    var squeeze = taken - (available - _valueReserve);
+    for (var i = 0; i < widths.length && squeeze > 0; i++) {
+      if (parts[i] != _RowPart.bounded) continue;
+      final cut = min(squeeze, max(0, widths[i] - floors[i]));
+      widths[i] -= cut;
+      squeeze -= cut;
+      taken -= cut;
+    }
     if (taken <= available) {
       if (valueIndex >= 0) widths[valueIndex] = available - taken;
       return widths;

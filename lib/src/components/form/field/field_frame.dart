@@ -50,6 +50,7 @@ class StratumFieldFrame extends StatefulWidget {
     required this.builder,
     this.style = StratumFieldStyle.outline,
     this.size,
+    this.labelSize,
   });
 
   /// The name shown above the box and read as the field's name; null shows
@@ -75,6 +76,10 @@ class StratumFieldFrame extends StatefulWidget {
   /// by the small radius and sets the label in the 12 point type; a larger one,
   /// or null, uses the medium radius and the 14 point type.
   final WidgetSize? size;
+
+  /// The step whose type sets the label, when it differs from [size]; null
+  /// follows [size].
+  final WidgetSize? labelSize;
 
   /// Whether the frame draws the focus ring around the box; false leaves the
   /// ring to the field, which draws it from [StratumFieldFrameState.ringState]
@@ -239,7 +244,8 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
   Widget? _label(BuildContext context) {
     final label = widget.label;
     if (label == null) return null;
-    final small = widget.size != null && widget.size! <= WidgetSize.small;
+    final labelStep = widget.labelSize ?? widget.size;
+    final small = labelStep != null && labelStep <= WidgetSize.small;
     final type = small
         ? StratumTextStyle.body.s12.semiBold
         : StratumTextStyle.body.s14.semiBold;

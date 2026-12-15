@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// How long an overlay takes to fade in.
 const Duration overlayFadeInDuration = Duration(milliseconds: 150);
@@ -8,19 +10,36 @@ const Duration overlayFadeInDuration = Duration(milliseconds: 150);
 /// How long an overlay takes to fade out.
 const Duration overlayFadeOutDuration = Duration(milliseconds: 75);
 
+/// The size a menu starts at when it fades in, as a fraction of its full size.
+const double menuFadeFromScale = 0.95;
+
 /// Fades its child in while [isOpen] holds and out when it stops, then tells
 /// its owner it is gone; with motion reduced it jumps.
 ///
-/// Opening again during the fade-out reverses from the current opacity.
+/// Opening again during the fade-out reverses from the current opacity. A
+/// [OverlayKind.menu] fade runs both ways on the theme's fast level, and a
+/// [fromScale] below 1 grows the child from [scaleAlignment] alongside it.
 class OverlayFade extends StatefulWidget {
   const new({
     super.key,
     required this.isOpen,
     required this.child,
+    this.kind = OverlayKind.tooltip,
+    this.fromScale = 1,
+    this.scaleAlignment = Alignment.center,
     required this.onGone,
   });
 
   final ValueListenable<bool> isOpen;
+
+  /// The kind of overlay, which decides the fade's timing.
+  final OverlayKind kind;
+
+  /// The size the child has while fully faded out, as a fraction of its size.
+  final double fromScale;
+
+  /// The point of the child that stays put while it scales.
+  final Alignment scaleAlignment;
   final Widget child;
 
   /// Called after a frame once the fade-out is over, or at once when motion
@@ -57,6 +76,7 @@ class _OverlayFadeState extends State<OverlayFade>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reducesMotion = context.reducesMotion;
+    _applyDurations();
     if (_isFirstBuild) {
       _isFirstBuild = false;
       _follow();
@@ -66,10 +86,24 @@ class _OverlayFadeState extends State<OverlayFade>
   @override
   void didUpdateWidget(OverlayFade oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.kind != widget.kind) _applyDurations();
     if (oldWidget.isOpen != widget.isOpen) {
       oldWidget.isOpen.removeListener(_follow);
       widget.isOpen.addListener(_follow);
       _follow();
+    }
+  }
+
+  void _applyDurations() {
+    if (widget.kind == OverlayKind.menu) {
+      final fast = StratumTheme.of(context).animation.fast.duration;
+      _controller
+        ..duration = fast ?? overlayFadeInDuration
+        ..reverseDuration = fast ?? overlayFadeOutDuration;
+    } else {
+      _controller
+        ..duration = overlayFadeInDuration
+        ..reverseDuration = overlayFadeOutDuration;
     }
   }
 
@@ -123,7 +157,16 @@ class _OverlayFadeState extends State<OverlayFade>
                 child: FadeTransition(
                   opacity: _opacity,
                   alwaysIncludeSemantics: true,
-                  child: child,
+                  child: widget.fromScale == 1
+                      ? child
+                      : ScaleTransition(
+                          scale: Tween<double>(
+                            begin: widget.fromScale,
+                            end: 1,
+                          ).animate(_opacity),
+                          alignment: widget.scaleAlignment,
+                          child: child,
+                        ),
                 ),
               ),
             ),

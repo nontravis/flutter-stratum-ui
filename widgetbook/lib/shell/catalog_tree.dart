@@ -56,6 +56,12 @@ const _folderPageOrder = <String, List<String>>{
   CatalogFolder.callout: ['Callout', 'Inline callout'],
   CatalogFolder.state: ['State section', 'Empty state section'],
   CatalogFolder.toast: ['Toast', 'Inline toast'],
+  CatalogFolder.dropdown: [
+    'Dropdown',
+    'Tag dropdown',
+    'Text dropdown',
+    'Icon dropdown',
+  ],
   CatalogFolder.file: ['File', 'File Icon'],
   CatalogFolder.chartAndGraphs: [
     'Line chart',

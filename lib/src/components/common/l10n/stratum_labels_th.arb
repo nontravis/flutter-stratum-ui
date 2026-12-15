@@ -174,5 +174,8 @@
   "replyPlaceholder": "เขียนคำตอบกลับ…",
   "commentLabel": "แสดงความคิดเห็น",
   "moreImagesLabel": "{count, plural, other{รูปภาพอีก {count} รูป}}",
-  "moreFilesLabel": "{count, plural, other{ไฟล์อีก {count} ไฟล์}}"
+  "moreFilesLabel": "{count, plural, other{ไฟล์อีก {count} ไฟล์}}",
+  "noOptionsLabel": "ไม่มีตัวเลือก",
+  "pickedCountPhrase": "{count, plural, other{เลือกแล้ว {count} รายการ}}",
+  "moreItemsPhrase": "{count, plural, other{อีก {count} รายการ}}"
 }

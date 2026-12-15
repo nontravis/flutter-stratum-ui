@@ -1,4 +1,8 @@
 export 'combobox/combobox.dart';
+export 'dropdown/dropdown.dart';
+export 'dropdown/icon_dropdown.dart';
+export 'dropdown/tag_dropdown.dart';
+export 'dropdown/text_dropdown.dart';
 export 'editable_text/inline_editable_text.dart';
 export 'field/field.dart';
 export 'number_input/number_input.dart';

@@ -1,14 +1,23 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
-import 'package:flutter/rendering.dart' show RenderParagraph, RenderProxyBox;
+import 'package:flutter/rendering.dart'
+    show RenderBox, RenderParagraph, RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +116,20 @@ bool _focusIsIn<T extends Widget>() =>
     FocusManager.instance.primaryFocus!.context!
         .findAncestorWidgetOfExactType<T>() !=
     null;
+
+/// The first error [widget] reports while it pumps; a build that fails also
+/// fails the layout under it, and those later errors are dropped.
+Future<Object?> _firstError(WidgetTester tester, Widget widget) async {
+  final errors = <Object>[];
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) => errors.add(details.exception);
+  try {
+    await tester.pumpWidget(widget);
+  } finally {
+    FlutterError.onError = previous;
+  }
+  return errors.firstOrNull;
+}
 
 void main() {
   group('StratumTextInput items', () {
@@ -954,6 +977,344 @@ void main() {
         final dry = row.getDryLayout(loose);
         row.layout(loose, parentUsesSize: true);
         expect(row.size, dry);
+      });
+    });
+
+    group('dropdown item', () {
+      const options = [
+        StratumDropdownOption(value: 0, label: 'Newest'),
+        StratumDropdownOption(value: 1, label: 'Oldest'),
+      ];
+      StratumTextDropdown<int> dropdown({
+        FocusNode? focusNode,
+        WidgetSize? size,
+      }) => StratumTextDropdown<int>(
+        options: options,
+        value: 0,
+        semanticLabel: 'Sort by',
+        focusNode: focusNode,
+        size: size,
+      );
+
+      for (final step in _steps) {
+        testWidgets('size: a ${step.name} field draws a dropdown item on each '
+            'side at the field step', (tester) async {
+          await tester.pumpWidget(
+            _host(
+              StratumTextInput(
+                size: step,
+                leftItem: StratumTextInputLeftItem.dropdown(dropdown()),
+                rightItem: StratumTextInputRightItem.dropdown(dropdown()),
+              ),
+            ),
+          );
+          final triggers = find.byType(StratumTextDropdown<int>);
+          expect(triggers, findsNWidgets(2));
+          final height = StratumDropdownMetrics.of(step).height;
+          for (final trigger in [triggers.first, triggers.last]) {
+            final drawn = find
+                .descendant(of: trigger, matching: find.byType(ContainerLayout))
+                .first;
+            final box = tester.renderObject<RenderBox>(drawn);
+            expect(drawnRectOf(box).height, height);
+            expect(
+              tester
+                  .widget<StratumPopupMenu>(
+                    find.descendant(
+                      of: trigger,
+                      matching: find.byType(StratumPopupMenu),
+                    ),
+                  )
+                  .size,
+              step,
+            );
+          }
+          expect(tester.getSize(_box).height, height);
+          expect(
+            tester.getRect(triggers.first).right,
+            lessThan(tester.getRect(_editable).left + 1),
+          );
+          expect(
+            tester.getRect(triggers.last).left,
+            greaterThan(tester.getRect(_editable).right - 1),
+          );
+        });
+      }
+
+      for (final step in _steps) {
+        testWidgets('narrow field: a ${step.name} field 120 px wide cuts a '
+            'dropdown item no further than its padding, caret, and ellipsis', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            _host(
+              StratumTextInput(
+                size: step,
+                customWidth: 120,
+                rightItem: const StratumTextInputRightItem.dropdown(
+                  StratumTextDropdown<int>(
+                    semanticLabel: 'Code',
+                    value: 1,
+                    options: [StratumDropdownOption(value: 1, label: '+66')],
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          final box = tester.getRect(_box);
+          final caret = tester.getRect(find.byType(StratumCaret));
+          expect(caret.width, greaterThan(0));
+          expect(caret.right, lessThanOrEqualTo(box.right));
+        });
+      }
+
+      testWidgets(
+        'narrow field: a large field that leaves the value its reserve '
+        'keeps a short code whole',
+        (tester) async {
+          await tester.pumpWidget(
+            _host(
+              const StratumTextInput(
+                size: WidgetSize.large,
+                customWidth: 180,
+                rightItem: StratumTextInputRightItem.dropdown(
+                  StratumTextDropdown<int>(
+                    semanticLabel: 'Code',
+                    value: 1,
+                    options: [StratumDropdownOption(value: 1, label: '+66')],
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          final text = find.descendant(
+            of: find.byType(StratumTextDropdown<int>),
+            matching: find.text('+66'),
+          );
+          expect(
+            tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+            isFalse,
+          );
+        },
+      );
+
+      for (final side in ['left', 'right']) {
+        testWidgets('long label: a $side dropdown item picked with a label '
+            'wider than the field ellipsizes it and leaves the value room to '
+            'type', (tester) async {
+          const long =
+              'United Kingdom of Great Britain and Northern Ireland (+44)';
+          const item = StratumTextDropdown<int>(
+            semanticLabel: 'Code',
+            value: 1,
+            options: [StratumDropdownOption(value: 1, label: long)],
+          );
+          await tester.pumpWidget(
+            _host(
+              StratumTextInput(
+                customWidth: 300,
+                leftItem: side == 'left'
+                    ? const StratumTextInputLeftItem.dropdown(item)
+                    : null,
+                rightItem: side == 'right'
+                    ? const StratumTextInputRightItem.dropdown(item)
+                    : null,
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          final box = tester.getRect(_box);
+          final editable = tester.getRect(_editable);
+          expect(editable.width, greaterThanOrEqualTo(24));
+          final trigger = tester.getRect(find.byType(StratumTextDropdown<int>));
+          expect(trigger.left, greaterThanOrEqualTo(box.left));
+          expect(trigger.right, lessThanOrEqualTo(box.right));
+        });
+      }
+
+      for (final step in _steps) {
+        testWidgets('target size: at ${step.name} a dropdown item takes a '
+            'tap area of at least 24 x 24 px on every platform', (
+          tester,
+        ) async {
+          for (final platform in TargetPlatform.values) {
+            debugDefaultTargetPlatformOverride = platform;
+            try {
+              await tester.pumpWidget(
+                _host(
+                  StratumTextInput(
+                    size: step,
+                    rightItem: StratumTextInputRightItem.dropdown(dropdown()),
+                  ),
+                ),
+              );
+              final area = tester.getSize(
+                find
+                    .descendant(
+                      of: find.byType(StratumTextDropdown<int>),
+                      matching: find.byType(TapTargetPadding),
+                    )
+                    .first,
+              );
+              expect(area.width, greaterThanOrEqualTo(24), reason: '$platform');
+              expect(
+                area.height,
+                greaterThanOrEqualTo(24),
+                reason: '$platform',
+              );
+            } finally {
+              debugDefaultTargetPlatformOverride = null;
+            }
+          }
+        });
+      }
+
+      for (final step in [WidgetSize.medium, WidgetSize.small]) {
+        testWidgets(
+          'target size: at ${step.name} a dropdown item takes the platform '
+          'tap minimum',
+          (tester) async {
+            debugDefaultTargetPlatformOverride = TargetPlatform.android;
+            try {
+              await tester.pumpWidget(
+                _host(
+                  StratumTextInput(
+                    size: step,
+                    rightItem: StratumTextInputRightItem.dropdown(dropdown()),
+                  ),
+                ),
+              );
+              final area = tester.getSize(
+                find
+                    .descendant(
+                      of: find.byType(StratumTextDropdown<int>),
+                      matching: find.byType(TapTargetPadding),
+                    )
+                    .first,
+              );
+              expect(area.height, greaterThanOrEqualTo(48));
+            } finally {
+              debugDefaultTargetPlatformOverride = null;
+            }
+          },
+          skip: true, // awaits the owner's target-size ruling
+        );
+      }
+
+      testWidgets('press: a tap on a disabled dropdown item focuses the '
+          'field', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumTextInput(
+              leftItem: StratumTextInputLeftItem.dropdown(
+                StratumTextDropdown<int>(
+                  options: [StratumDropdownOption(value: 0, label: 'Newest')],
+                  value: 0,
+                  semanticLabel: 'Sort by',
+                  disabled: true,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byType(StratumTextDropdown<int>));
+        await tester.pump();
+        expect(
+          tester.state<EditableTextState>(_editable).widget.focusNode.hasFocus,
+          isTrue,
+        );
+      });
+
+      testWidgets('Tab reaches the left dropdown, then the field, then the '
+          'right dropdown, then leaves', (tester) async {
+        final before = FocusNode();
+        final left = FocusNode();
+        final field = FocusNode();
+        final right = FocusNode();
+        final after = FocusNode();
+        addTearDown(before.dispose);
+        addTearDown(left.dispose);
+        addTearDown(field.dispose);
+        addTearDown(right.dispose);
+        addTearDown(after.dispose);
+        await tester.pumpWidget(
+          _host(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                StratumTextInput(focusNode: before),
+                StratumTextInput(
+                  focusNode: field,
+                  leftItem: StratumTextInputLeftItem.dropdown(
+                    dropdown(focusNode: left),
+                  ),
+                  rightItem: StratumTextInputRightItem.dropdown(
+                    dropdown(focusNode: right),
+                  ),
+                ),
+                StratumTextInput(focusNode: after),
+              ],
+            ),
+          ),
+        );
+        before.requestFocus();
+        await tester.pump();
+        for (final node in [left, field, right, after]) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(node.hasFocus, isTrue);
+        }
+      });
+
+      testWidgets('at 200% text the small field grows with the dropdown line '
+          'and nothing overflows', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            scale: 2,
+            StratumTextInput(
+              size: WidgetSize.small,
+              leftItem: StratumTextInputLeftItem.dropdown(dropdown()),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final unscaled = StratumDropdownMetrics.of(WidgetSize.small).height;
+        expect(tester.getSize(_box).height, greaterThan(unscaled));
+      });
+
+      testWidgets('a dropdown that sets its own size does not build', (
+        tester,
+      ) async {
+        final error = await _firstError(
+          tester,
+          _host(
+            StratumTextInput(
+              leftItem: StratumTextInputLeftItem.dropdown(
+                dropdown(size: WidgetSize.small),
+              ),
+            ),
+          ),
+        );
+        expect(error, isA<AssertionError>());
+      });
+
+      testWidgets('a widget that is not a text dropdown does not build', (
+        tester,
+      ) async {
+        final error = await _firstError(
+          tester,
+          _host(
+            const StratumTextInput(
+              rightItem: StratumTextInputRightItem.dropdown(SizedBox()),
+            ),
+          ),
+        );
+        expect(error, isA<AssertionError>());
       });
     });
   });

@@ -61,6 +61,7 @@ class ChipRow extends StatefulWidget {
     this.labelPaddingEnd = 0,
     this.closeBox,
     this.closeGlyphInset,
+    this.closeMinimumTarget,
     required this.size,
     this.customWidth,
     this.customHeight,
@@ -144,6 +145,10 @@ class ChipRow extends StatefulWidget {
   /// The space the close glyph is centered inside, in [closeBox]; null centers
   /// it in the box.
   final EdgeInsetsGeometry? closeGlyphInset;
+
+  /// The side of the close button's least tap area; null keeps the close
+  /// button's own 24 px.
+  final double? closeMinimumTarget;
 
   /// The chip's own style over the defaults above, field by field.
   final StratumChipStyle? customStyle;
@@ -287,6 +292,7 @@ class _ChipRowState extends State<ChipRow> {
                 metrics: widget.closeButtonMetrics,
                 box: widget.closeBox,
                 glyphInset: widget.closeGlyphInset,
+                minimumTarget: widget.closeMinimumTarget,
               ),
           ],
         ),

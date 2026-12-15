@@ -2,6 +2,7 @@ const _controlLabel = '─── Control ─────────────
 const _disclosureLabel = '─── Disclosure ──────────────';
 const _displayLabel = '─── Display ─────────────────';
 const _feedbackLabel = '─── Feedback ────────────────';
+const _formLabel = '─── Form ────────────────────';
 
 /// The path of a catalog folder that lists its pages in a set order.
 abstract final class CatalogFolder {
@@ -76,6 +77,10 @@ abstract final class CatalogFolder {
   /// The Feedback folder holding the Toast and Inline toast pages, as the
   /// Figma file groups them on its Toast page.
   static const toast = '$_feedbackLabel/Toast';
+
+  /// The Form folder holding the Dropdown, Tag dropdown, Text dropdown, and
+  /// Icon dropdown pages, as the Figma file groups them on its Dropdown page.
+  static const dropdown = '$_formLabel/Dropdown';
 }
 
 /// One top-level section of the catalog tree, in the fixed display order
@@ -91,7 +96,7 @@ enum CatalogSection {
   disclosure(_disclosureLabel),
   display(_displayLabel),
   feedback(_feedbackLabel),
-  form('─── Form ────────────────────'),
+  form(_formLabel),
   navigation('─── Navigation ──────────────'),
   overlay('─── Overlay ─────────────────');
 

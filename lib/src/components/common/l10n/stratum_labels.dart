@@ -1166,6 +1166,24 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 more file} other{{count} more files}}'**
   String moreFilesLabel(int count);
+
+  /// No options label: the text of a dropdown's empty row.
+  ///
+  /// In en, this message translates to:
+  /// **'No options'**
+  String get noOptionsLabel;
+
+  /// Picked count phrase: the announcement of a tag dropdown's picked set, with the number of picked values.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} selected}}'**
+  String pickedCountPhrase(int count);
+
+  /// More items phrase: the reading of a tag dropdown's overflow count, with the number of hidden items.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} more}}'**
+  String moreItemsPhrase(int count);
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

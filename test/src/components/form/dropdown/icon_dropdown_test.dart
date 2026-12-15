@@ -1,0 +1,1228 @@
+import 'dart:ui' show CheckedState, Tristate;
+
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_icon_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/icon_dropdown.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/cursor_probe.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _parentWidth = 300.0;
+const _name = 'Sort by';
+
+const List<StratumDropdownOption<int>> _options = [
+  StratumDropdownOption(value: 0, label: 'Newest first'),
+  StratumDropdownOption(value: 1, label: 'Oldest first'),
+  StratumDropdownOption(value: 2, label: 'Name'),
+];
+
+List<StratumDropdownOption<int>> _numbered(int count) => [
+  for (var i = 0; i < count; i++)
+    StratumDropdownOption(value: i, label: 'Option $i'),
+];
+
+/// [child] in a parent [_parentWidth] px wide, at text scale [scale], over a
+/// surface that every tap hits, as an app's page is.
+Widget _host(Widget child, {double scale = 1, StratumThemeData? theme}) =>
+    TapRegionSurface(
+      child: ColoredBox(
+        color: const Color(0x00000000),
+        child: themedHost(
+          theme: theme,
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: SizedBox(width: _parentWidth, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+
+/// [child] under the app's default Tab keys, in a focused scope so the first
+/// Tab press reaches them.
+Widget _keyboardHost(Widget child) => Shortcuts(
+  shortcuts: WidgetsApp.defaultShortcuts,
+  child: Actions(
+    actions: WidgetsApp.defaultActions,
+    child: FocusScope(autofocus: true, child: _host(child)),
+  ),
+);
+
+/// An icon dropdown that holds its own value, as an app does, and logs each
+/// value it hears.
+class _Holder extends StatefulWidget {
+  const new({
+    required this.log,
+    this.options = _options,
+    this.value,
+    this.focusNode,
+    this.size,
+    this.customWidth,
+    this.customHeight,
+    this.style = StratumIconDropdownStyle.outline,
+    this.badgeCount,
+    this.shortcut,
+    this.emptyLabel,
+    this.disabled = false,
+  });
+
+  final List<int> log;
+  final List<StratumDropdownOption<int>> options;
+  final int? value;
+  final FocusNode? focusNode;
+  final WidgetSize? size;
+  final double? customWidth;
+  final double? customHeight;
+  final StratumIconDropdownStyle style;
+  final int? badgeCount;
+  final List<StratumKey>? shortcut;
+  final String? emptyLabel;
+  final bool disabled;
+
+  @override
+  State<_Holder> createState() => _HolderState();
+}
+
+class _HolderState extends State<_Holder> {
+  int? _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = widget.value;
+  }
+
+  @override
+  Widget build(BuildContext context) => StratumIconDropdown<int>(
+    semanticLabel: _name,
+    options: widget.options,
+    value: _value,
+    focusNode: widget.focusNode,
+    size: widget.size,
+    customWidth: widget.customWidth,
+    customHeight: widget.customHeight,
+    style: widget.style,
+    icon: Icons.sort,
+    badgeCount: widget.badgeCount,
+    shortcut: widget.shortcut,
+    emptyLabel: widget.emptyLabel,
+    disabled: widget.disabled,
+    onChanged: (next) {
+      widget.log.add(next);
+      setState(() => _value = next);
+    },
+  );
+}
+
+Finder get _subject => find.byType(StratumIconDropdown<int>);
+
+/// The box the trigger draws: the first container under it.
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
+
+/// The part of the trigger that paints, in global space, without the tap area
+/// grown around it.
+Rect _drawn(WidgetTester tester) {
+  final box = tester.renderObject<RenderBox>(_box);
+  return box.localToGlobal(Offset.zero) & drawnRectOf(box).size;
+}
+
+Finder _row(String label) => find.widgetWithText(MenuItemRow, label);
+
+Color? _fill(WidgetTester tester) =>
+    tester.widget<ContainerLayout>(_box).style?.backgroundColor;
+
+Color? _borderColor(WidgetTester tester) {
+  final border = tester.widget<ContainerLayout>(_box).style?.border;
+  return border?.top.color;
+}
+
+StratumCaretDirection _caretDirection(WidgetTester tester) => tester
+    .widget<StratumCaret>(
+      find.descendant(of: _subject, matching: find.byType(StratumCaret)),
+    )
+    .direction;
+
+/// The state the focus ring around the box shows.
+FullWidgetState _ringState(WidgetTester tester) => tester
+    .widget<StratumFocusBorder>(
+      find
+          .descendant(of: _subject, matching: find.byType(StratumFocusBorder))
+          .first,
+    )
+    .state;
+
+/// Every semantics node with [role].
+List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
+  final found = <SemanticsNode>[];
+  void visit(SemanticsNode node) {
+    if (node.getSemanticsData().role == role) found.add(node);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  return found;
+}
+
+/// Every semantics node that carries [label].
+List<SemanticsNode> _nodesLabeled(WidgetTester tester, String label) {
+  final found = <SemanticsNode>[];
+  void visit(SemanticsNode node) {
+    if (node.label == label) found.add(node);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  return found;
+}
+
+/// The product of every opacity above [target].
+double _opacityAbove(WidgetTester tester, Finder target) {
+  var product = 1.0;
+  final layers = find.ancestor(
+    of: target,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Opacity || widget is FadeTransition,
+    ),
+  );
+  for (final element in layers.evaluate()) {
+    final widget = element.widget;
+    product *= widget is Opacity
+        ? widget.opacity
+        : (widget as FadeTransition).opacity.value;
+  }
+  return product;
+}
+
+/// Whether primary focus sits on or inside [target].
+bool _hasFocusIn(Finder target) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return false;
+  final element = target.evaluate().single;
+  var found = identical(focused, element);
+  focused.visitAncestorElements((ancestor) {
+    found = found || identical(ancestor, element);
+    return !found;
+  });
+  return found;
+}
+
+Future<void> _tabToTrigger(WidgetTester tester) async {
+  await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('StratumIconDropdown', () {
+    group('draw:', () {
+      for (final (size, height) in [
+        (WidgetSize.large, 48.0),
+        (WidgetSize.medium, 40.0),
+        (WidgetSize.small, 32.0),
+      ]) {
+        testWidgets('size: ${size.name} hugs its icon and caret at $height px '
+            'high', (tester) async {
+          await tester.pumpWidget(
+            _host(_Holder(log: const [], value: 0, size: size)),
+          );
+
+          final drawn = _drawn(tester);
+          expect(drawn.height, height);
+          expect(drawn.width, lessThan(_parentWidth / 2));
+          expect(
+            find.descendant(of: _subject, matching: find.byIcon(Icons.sort)),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: _subject, matching: find.byType(StratumCaret)),
+            findsOneWidget,
+          );
+          expect(find.text('Newest first'), findsNothing);
+        });
+      }
+
+      testWidgets('a custom width and height set the trigger box', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              customWidth: 200,
+              customHeight: 60,
+            ),
+          ),
+        );
+
+        expect(_drawn(tester).size, const Size(200, 60));
+      });
+
+      testWidgets('style: outline is the default and draws the outlined fill '
+          'and border', (tester) async {
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 0)));
+
+        expect(_fill(tester), fakeTheme.color.background.control.inputOutlined);
+        expect(_borderColor(tester), fakeTheme.color.border.defaults.normal);
+      });
+
+      testWidgets('style: shaded draws the shaded fill and its faint '
+          'border', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              style: StratumIconDropdownStyle.shaded,
+            ),
+          ),
+        );
+
+        expect(_fill(tester), fakeTheme.color.button.shaded.normal);
+        expect(_borderColor(tester), fakeTheme.color.border.control.shaded);
+      });
+
+      testWidgets('style: simple draws no fill and no border', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              style: StratumIconDropdownStyle.simple,
+            ),
+          ),
+        );
+
+        expect(_fill(tester), isNull);
+        expect(_borderColor(tester), isNull);
+      });
+    });
+
+    group('expanded:', () {
+      for (final (style, active) in [
+        (
+          StratumIconDropdownStyle.outline,
+          Color.alphaBlend(
+            fakeTheme.color.button.secondary.active,
+            fakeTheme.color.background.control.inputOutlined,
+          ),
+        ),
+        (StratumIconDropdownStyle.shaded, fakeTheme.color.button.shaded.active),
+        (
+          StratumIconDropdownStyle.simple,
+          fakeTheme.color.button.secondary.active,
+        ),
+      ]) {
+        testWidgets('fill: ${style.name} takes its expanded fill while the '
+            'list is open with the caret still, and loses it on close', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            _host(_Holder(log: const [], value: 0, style: style)),
+          );
+          final idle = _fill(tester);
+          expect(_caretDirection(tester), StratumCaretDirection.down);
+
+          await tester.tap(_box);
+          await tester.pumpAndSettle();
+
+          expect(_fill(tester), isSameColorAs(active));
+          expect(_caretDirection(tester), StratumCaretDirection.down);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+
+          expect(_fill(tester), idle);
+        });
+      }
+
+      testWidgets('border: outline takes its active border while open', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 0)));
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
+      });
+
+      for (final (source, app, platform, reduced) in [
+        ('the app setting', true, false, true),
+        ('the platform setting', false, true, true),
+        ('no setting', false, false, false),
+      ]) {
+        testWidgets('reduced motion: with $source the fill '
+            '${reduced ? 'changes at once' : 'fades on the fast level'}', (
+          tester,
+        ) async {
+          if (platform) {
+            tester.platformDispatcher.accessibilityFeaturesTestValue =
+                const FakeAccessibilityFeatures(reduceMotion: true);
+            addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+            );
+          }
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(disableAnimations: app),
+              child: _host(const _Holder(log: [], value: 0)),
+            ),
+          );
+
+          await tester.tap(_box);
+          await tester.pump();
+
+          final duration = tester
+              .widget<ContainerLayout>(_box)
+              .style!
+              .animationStyle!
+              .duration!;
+          expect(
+            duration,
+            reduced ? Duration.zero : greaterThan(Duration.zero),
+          );
+          await tester.pumpAndSettle();
+        });
+      }
+    });
+
+    group('badge and keys:', () {
+      testWidgets('a badge count and shortcut keys draw beside the icon', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              badgeCount: 3,
+              shortcut: [StratumKey.control(), StratumKey.character('K')],
+            ),
+          ),
+        );
+
+        expect(
+          tester.widget<StratumBadge>(find.byType(StratumBadge)).label,
+          '3',
+        );
+        expect(
+          tester
+              .widget<StratumShortcutGroup>(find.byType(StratumShortcutGroup))
+              .keys,
+          const [StratumKey.control(), StratumKey.character('K')],
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('no badge count and no keys draw neither', (tester) async {
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 0)));
+
+        expect(find.byType(StratumBadge), findsNothing);
+        expect(find.byType(StratumShortcutGroup), findsNothing);
+      });
+
+      testWidgets('Ctrl+K binds to nothing: the list stays closed and the '
+          'app hears nothing', (tester) async {
+        final log = <int>[];
+        await tester.pumpWidget(
+          _keyboardHost(
+            _Holder(
+              log: log,
+              value: 0,
+              shortcut: const [StratumKey.control(), StratumKey.character('K')],
+            ),
+          ),
+        );
+        await _tabToTrigger(tester);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+        expect(log, isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    });
+
+    group('tap area:', () {
+      testWidgets(
+        'target size: a 32 px trigger takes the tap area of its platform '
+        'around its drawn size',
+        (tester) async {
+          final platform = defaultTargetPlatform;
+          await tester.pumpWidget(
+            _host(const _Holder(log: [], value: 0, size: WidgetSize.small)),
+          );
+
+          final minimum = TapTargetSize.minimumFor(platform);
+          final padded = tester.getSize(find.byType(TapTargetPadding));
+          expect(_drawn(tester).height, 32);
+          expect(padded.height, greaterThanOrEqualTo(minimum.height));
+          expect(padded.width, greaterThanOrEqualTo(minimum.width));
+          final reach = (padded.height - 32) / 2;
+          if (reach > 0) {
+            await tester.tapAt(
+              _drawn(tester).center + Offset(0, 16 + reach - 1),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(MenuItemRow), findsWidgets);
+          }
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+          TargetPlatform.macOS,
+          TargetPlatform.windows,
+          TargetPlatform.linux,
+        }),
+      );
+    });
+
+    group('list:', () {
+      testWidgets('width: the list is at least 280 px wide and grows to its '
+          'widest row', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              options: [
+                StratumDropdownOption(value: 0, label: 'A'),
+                StratumDropdownOption(value: 1, label: 'B'),
+              ],
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(find.byType(MenuList)).width, 280);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              options: [
+                StratumDropdownOption(value: 0, label: 'Short'),
+                StratumDropdownOption(
+                  value: 1,
+                  label:
+                      'A very long option label that keeps going to push the '
+                      'list wider than its minimum width of two hundred and '
+                      'eighty pixels',
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        final width = tester.getSize(find.byType(MenuList)).width;
+        expect(width, greaterThan(280));
+        expect(width, lessThanOrEqualTo(800));
+      });
+
+      testWidgets('lazy: 500 options build only the rows near the viewport, '
+          'and the list is as wide as its widest label', (tester) async {
+        const longest = 'A label at the far end of the list';
+        await tester.pumpWidget(
+          _host(
+            _Holder(
+              log: const [],
+              value: 0,
+              options: [
+                ..._numbered(499),
+                const StratumDropdownOption(value: 499, label: longest),
+              ],
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow).evaluate().length, lessThan(40));
+        expect(_row(longest), findsNothing);
+        final style = tester
+            .renderObject<RenderParagraph>(
+              find.descendant(
+                of: _row('Option 0'),
+                matching: find.text('Option 0'),
+              ),
+            )
+            .text
+            .style;
+        final painter = TextPainter(
+          text: TextSpan(text: longest, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final label = painter.width;
+        painter.dispose();
+        final width = tester.getSize(find.byType(MenuList)).width;
+        expect(width, greaterThan(280));
+        expect(width, greaterThan(label));
+        expect(width, lessThan(label + 120));
+      });
+
+      testWidgets('a tap opens one radio row per option, scrolled to the '
+          'picked row with focus on it', (tester) async {
+        await tester.pumpWidget(
+          _host(_Holder(log: const [], options: _numbered(60), value: 40)),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        final list = tester.getRect(find.byType(MenuList));
+        final picked = tester.getRect(_row('Option 40'));
+        expect(list.contains(picked.center), isTrue);
+        expect(_hasFocusIn(_row('Option 40')), isTrue);
+        final row = tester.widget<MenuItemRow>(_row('Option 40'));
+        expect((row.item as StratumMenuItemRadio).value, isTrue);
+      });
+
+      for (final (name, key) in [
+        ('Enter', LogicalKeyboardKey.enter),
+        ('Space', LogicalKeyboardKey.space),
+        ('Down Arrow', LogicalKeyboardKey.arrowDown),
+      ]) {
+        testWidgets('keys: $name opens the list with focus on the picked '
+            'row', (tester) async {
+          await tester.pumpWidget(
+            _keyboardHost(
+              _Holder(log: const [], options: _numbered(5), value: 3),
+            ),
+          );
+          await _tabToTrigger(tester);
+
+          await tester.sendKeyEvent(key);
+          await tester.pumpAndSettle();
+
+          expect(_hasFocusIn(_row('Option 3')), isTrue);
+        });
+      }
+
+      testWidgets('keys: with no pick Down Arrow opens on the first enabled '
+          'row', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(
+            const _Holder(
+              log: [],
+              options: [
+                StratumDropdownOption(value: 0, label: 'A', disabled: true),
+                StratumDropdownOption(value: 1, label: 'B'),
+              ],
+            ),
+          ),
+        );
+        await _tabToTrigger(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_row('B')), isTrue);
+      });
+    });
+
+    group('pick:', () {
+      testWidgets('a tap on a row closes the list, returns focus, sends the '
+          'value once, and shows the label', (tester) async {
+        final log = <int>[];
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          _host(_Holder(log: log, value: 0, focusNode: focusNode)),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        await tester.tap(_row('Name'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+        expect(focusNode.hasPrimaryFocus, isTrue);
+        expect(log, [2]);
+      });
+
+      testWidgets('Enter on the focused row picks it', (tester) async {
+        final log = <int>[];
+        await tester.pumpWidget(_keyboardHost(_Holder(log: log, value: 0)));
+        await _tabToTrigger(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        expect(log, [1]);
+        expect(find.byType(MenuItemRow), findsNothing);
+      });
+
+      testWidgets('the current value closes the list and sends nothing', (
+        tester,
+      ) async {
+        final log = <int>[];
+        await tester.pumpWidget(_host(_Holder(log: log, value: 0)));
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        await tester.tap(_row('Newest first'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+        expect(log, isEmpty);
+      });
+    });
+
+    group('disabled:', () {
+      testWidgets('the trigger draws faded, takes no focus, and reads as '
+          'disabled', (tester) async {
+        final handle = tester.ensureSemantics();
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          _keyboardHost(
+            _Holder(
+              log: const [],
+              value: 0,
+              focusNode: focusNode,
+              disabled: true,
+            ),
+          ),
+        );
+
+        expect(_opacityAbove(tester, find.byIcon(Icons.sort)), lessThan(1));
+        focusNode.requestFocus();
+        await tester.pump();
+        expect(focusNode.hasFocus, isFalse);
+        final nodes = _nodesLabeled(tester, _name);
+        expect(nodes, isNotEmpty);
+        for (final node in nodes) {
+          expect(
+            node.getSemanticsData().flagsCollection.isEnabled,
+            Tristate.isFalse,
+          );
+        }
+        handle.dispose();
+      });
+
+      testWidgets('the trigger draws the disabled fill, a tertiary caret, and '
+          'fades only the icon and badge once', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(log: [], value: 0, badgeCount: 3, disabled: true),
+          ),
+        );
+
+        expect(_fill(tester), fakeTheme.color.background.control.inputDisabled);
+        expect(
+          tester.widget<StratumCaret>(find.byType(StratumCaret)).customColor,
+          fakeTheme.color.icon.defaults.tertiary,
+        );
+        expect(_opacityAbove(tester, find.byIcon(Icons.sort)), 0.5);
+        expect(_opacityAbove(tester, find.byType(StratumBadge)), 0.5);
+        expect(_opacityAbove(tester, find.byType(StratumCaret)), 1);
+      });
+
+      testWidgets('a tap, a key, and a screen reader tap leave the list '
+          'closed', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _keyboardHost(const _Holder(log: [], value: 0, disabled: true)),
+        );
+
+        await tester.tap(_box, warnIfMissed: false);
+        await tester.pumpAndSettle();
+        for (final key in [
+          LogicalKeyboardKey.tab,
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.space,
+          LogicalKeyboardKey.arrowDown,
+        ]) {
+          await tester.sendKeyEvent(key);
+          await tester.pumpAndSettle();
+        }
+        for (final node in _nodesLabeled(tester, _name)) {
+          tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
+            node.id,
+            SemanticsAction.tap,
+          );
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+        handle.dispose();
+      });
+
+      testWidgets('a trigger that turns disabled while open closes its list', (
+        tester,
+      ) async {
+        Widget field({required bool disabled}) => _host(
+          StratumIconDropdown<int>(
+            semanticLabel: _name,
+            icon: Icons.sort,
+            options: _options,
+            disabled: disabled,
+          ),
+        );
+        await tester.pumpWidget(field(disabled: false));
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        expect(find.byType(MenuItemRow), findsWidgets);
+
+        await tester.pumpWidget(field(disabled: true));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+      });
+    });
+
+    group('empty:', () {
+      testWidgets('an empty list shows one disabled row with the built-in '
+          'text, read by a screen reader', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(const _Holder(log: [], options: [])));
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsOneWidget);
+        expect(_row('No options'), findsOneWidget);
+        final nodes = _nodesLabeled(tester, 'No options');
+        expect(nodes, isNotEmpty);
+        for (final node in nodes) {
+          expect(
+            node.getSemanticsData().flagsCollection.isEnabled,
+            Tristate.isFalse,
+          );
+        }
+        handle.dispose();
+      });
+
+      testWidgets('the row reads in the language of the app', (tester) async {
+        await tester.pumpWidget(
+          Localizations(
+            locale: const Locale('th'),
+            delegates: const [DefaultWidgetsLocalizations.delegate],
+            child: _host(const _Holder(log: [], options: [])),
+          ),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(
+          _row(lookupStratumLabels(const Locale('th')).noOptionsLabel),
+          findsOneWidget,
+        );
+        expect(_row('No options'), findsNothing);
+      });
+
+      testWidgets("the Developer's label replaces the built-in text", (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(log: [], options: [], emptyLabel: 'Nothing here'),
+          ),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(_row('Nothing here'), findsOneWidget);
+        expect(_row('No options'), findsNothing);
+      });
+    });
+
+    group('screen reader:', () {
+      testWidgets('the trigger reads one button node with its name, its '
+          'picked value, and its collapsed state', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 1)));
+
+        final nodes = _nodesLabeled(tester, _name);
+        expect(nodes, hasLength(1));
+        final data = nodes.single.getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.flagsCollection.isExpanded, Tristate.isFalse);
+        expect(data.value, 'Oldest first');
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        expect(data.role, isNot(SemanticsRole.comboBox));
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+
+      testWidgets('the same node reads expanded while the list is open', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 1)));
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        final data = _nodesLabeled(tester, _name)
+            .singleWhere(
+              (node) => node.getSemanticsData().flagsCollection.isButton,
+            )
+            .getSemanticsData();
+        expect(data.flagsCollection.isExpanded, Tristate.isTrue);
+        expect(data.value, 'Oldest first');
+        handle.dispose();
+      });
+
+      testWidgets('a trigger with no pick reads its name with no value', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(const _Holder(log: [])));
+
+        final data = _nodesLabeled(tester, _name).single.getSemanticsData();
+        expect(data.value, isEmpty);
+        handle.dispose();
+      });
+
+      testWidgets('the open list reads as a menu whose rows are menu item '
+          'radios, the picked row checked and the others not checked', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 1)));
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(_nodesWithRole(tester, SemanticsRole.menu), hasLength(1));
+        expect(_nodesWithRole(tester, SemanticsRole.comboBox), isEmpty);
+        final rows = _nodesWithRole(tester, SemanticsRole.menuItemRadio);
+        expect(
+          {
+            for (final row in rows)
+              row.label: row.getSemanticsData().flagsCollection.isChecked,
+          },
+          {
+            'Newest first': CheckedState.isFalse,
+            'Oldest first': CheckedState.isTrue,
+            'Name': CheckedState.isFalse,
+          },
+        );
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+
+      test('a trigger with an empty screen-reader name does not build', () {
+        expect(
+          () => StratumIconDropdown<int>(
+            icon: Icons.sort,
+            semanticLabel: '',
+            options: _options,
+          ),
+          throwsAssertionError,
+        );
+      });
+    });
+
+    group('accessibility gate:', () {
+      /// [child] on the page background of [theme], else the fake theme's.
+      Widget pageHost(Widget child, {StratumThemeData? theme}) {
+        final data = theme ?? fakeTheme;
+        return _host(
+          ColoredBox(
+            color: data.color.background.defaults.normal,
+            child: child,
+          ),
+          theme: data,
+        );
+      }
+
+      testWidgets('contrast and labels: the trigger and its open list pass', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(pageHost(const _Holder(log: [], value: 0)));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+
+      testWidgets('keyboard and focus: Tab reaches the trigger and its '
+          'focus ring shows', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(const _Holder(log: [], value: 0)),
+        );
+        expect(_ringState(tester), FullWidgetState.normal);
+
+        await _tabToTrigger(tester);
+
+        expect(_ringState(tester), FullWidgetState.focused);
+      });
+
+      testWidgets('text scale: twice the text size shows no overflow, '
+          'closed or open, and the icon trigger keeps its height', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(log: [], value: 0, size: WidgetSize.small),
+            scale: 2,
+          ),
+        );
+        final height = _drawn(tester).height;
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(height, 32);
+      });
+
+      testWidgets(
+        'target size: each platform takes its guideline around the trigger',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            _host(const _Holder(log: [], value: 0, size: WidgetSize.small)),
+          );
+
+          await expectLater(
+            tester,
+            meetsGuideline(switch (defaultTargetPlatform) {
+              TargetPlatform.iOS => iOSTapTargetGuideline,
+              TargetPlatform.android => androidTapTargetGuideline,
+              _ => const MinimumTapTargetGuideline(
+                size: Size(24, 24),
+                link: '',
+              ),
+            }),
+          );
+          handle.dispose();
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+          TargetPlatform.macOS,
+          TargetPlatform.windows,
+          TargetPlatform.linux,
+        }),
+      );
+
+      testWidgets('screen reader: the trigger reads its name, can focus and '
+          'tap, and reports whether the list is open', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 0)));
+        SemanticsNode trigger() => _nodesLabeled(tester, _name).singleWhere(
+          (node) =>
+              node.getSemanticsData().flagsCollection.isExpanded !=
+              Tristate.none,
+        );
+        var data = trigger().getSemanticsData();
+        expect(data.flagsCollection.isExpanded, Tristate.isFalse);
+        expect(data.flagsCollection.isFocused, isNot(Tristate.none));
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        data = trigger().getSemanticsData();
+        expect(data.flagsCollection.isExpanded, Tristate.isTrue);
+        handle.dispose();
+      });
+
+      testWidgets('contrast in every theme: the list rows reach 4.5:1', (
+        tester,
+      ) async {
+        double contrast(Color ink, Color page) {
+          final shown = Color.alphaBlend(ink, page).computeLuminance();
+          final back = page.computeLuminance();
+          final lighter = shown > back ? shown : back;
+          final darker = shown > back ? back : shown;
+          return (lighter + 0.05) / (darker + 0.05);
+        }
+
+        final themes = [
+          ('light', defaultThemeSet.light),
+          ('dark', defaultThemeSet.dark!),
+          ('highContrastLight', defaultThemeSet.highContrastLight!),
+          ('highContrastDark', defaultThemeSet.highContrastDark!),
+        ];
+        final low = <String>[];
+        for (final (name, theme) in themes) {
+          await tester.pumpWidget(
+            pageHost(const _Holder(log: [], value: 0), theme: theme),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(_box);
+          await tester.pumpAndSettle();
+          final surface = Color.alphaBlend(
+            theme.color.background.control.popover,
+            theme.color.background.defaults.normal,
+          );
+          final row = tester.widget<Text>(find.text('Name')).style!.color!;
+          final ratio = contrast(row, surface);
+          if (ratio < 4.5) low.add('$name: ${ratio.toStringAsFixed(2)}:1');
+          await tester.pumpWidget(const SizedBox());
+        }
+
+        expect(low, isEmpty);
+      });
+
+      testWidgets('color-only meaning: the open trigger pairs its fill with '
+          'the list beside it, and the picked row shows a radio dot, under '
+          'high contrast', (tester) async {
+        await tester.pumpWidget(
+          StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            highContrast: StratumHighContrastMode.on,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Overlay.wrap(
+                child: const Center(
+                  child: SizedBox(
+                    width: _parentWidth,
+                    child: _Holder(log: [], value: 1),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuList), findsOneWidget);
+        final picked = tester.widget<MenuItemRow>(_row('Oldest first'));
+        expect((picked.item as StratumMenuItemRadio).value, isTrue);
+        expect(
+          find.descendant(
+            of: _row('Oldest first'),
+            matching: find.byType(StratumRadio<bool>),
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('pointer and drag: a tap on the trigger and on a row does '
+          'each action, so no drag is needed', (tester) async {
+        final log = <int>[];
+        await tester.pumpWidget(_host(_Holder(log: log, value: 0)));
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        await tester.tap(_row('Name'));
+        await tester.pumpAndSettle();
+
+        expect(log, [2]);
+      });
+
+      testWidgets('mouse cursor: the trigger shows the hand and a disabled '
+          'trigger the forbidden cursor', (tester) async {
+        final plain = await plainInkWellCursor(tester, _host);
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 0)));
+        expect(await cursorAt(tester, tester.getCenter(_box)), plain);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(const _Holder(log: [], value: 0, disabled: true)),
+        );
+        expect(
+          await cursorAt(tester, tester.getCenter(_box)),
+          SystemMouseCursors.forbidden,
+        );
+      });
+
+      testWidgets('theme look: the shaded fill follows the theme with no '
+          'custom style', (tester) async {
+        Widget shaded(StratumThemeData theme) => pageHost(
+          const _Holder(
+            log: [],
+            value: 0,
+            style: StratumIconDropdownStyle.shaded,
+          ),
+          theme: theme,
+        );
+        await tester.pumpWidget(shaded(defaultThemeSet.light));
+        await tester.pumpAndSettle();
+        final light = _fill(tester)!;
+
+        await tester.pumpWidget(shaded(defaultThemeSet.dark!));
+        await tester.pumpAndSettle();
+
+        expect(_fill(tester), isNot(isSameColorAs(light)));
+      });
+    });
+
+    group('right to left:', () {
+      testWidgets('the caret sits at the end, after the icon', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            textDirection: TextDirection.rtl,
+            const SizedBox(
+              width: _parentWidth,
+              child: _Holder(log: []),
+            ),
+          ),
+        );
+
+        final icon = tester.getCenter(
+          find.descendant(of: _subject, matching: find.byIcon(Icons.sort)),
+        );
+        final caret = tester.getCenter(
+          find.descendant(of: _subject, matching: find.byType(StratumCaret)),
+        );
+
+        expect(caret.dx, lessThan(icon.dx));
+        expect(_caretDirection(tester), StratumCaretDirection.down);
+      });
+    });
+  });
+}

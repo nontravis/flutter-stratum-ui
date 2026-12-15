@@ -41,7 +41,9 @@ import 'package:stratum_ui_widgetbook/control/left_toggle.stories.dart' as _stra
 import 'package:stratum_ui_widgetbook/control/link_text.stories.dart' as _stratum_ui_widgetbook_control_link_text_stories;
 import 'package:stratum_ui_widgetbook/control/linkified_text.stories.dart' as _stratum_ui_widgetbook_control_linkified_text_stories;
 import 'package:stratum_ui_widgetbook/control/media_attachment.stories.dart' as _stratum_ui_widgetbook_control_media_attachment_stories;
+import 'package:stratum_ui_widgetbook/control/menu_item.stories.dart' as _stratum_ui_widgetbook_control_menu_item_stories;
 import 'package:stratum_ui_widgetbook/control/modal_close_button.stories.dart' as _stratum_ui_widgetbook_control_modal_close_button_stories;
+import 'package:stratum_ui_widgetbook/control/popup_menu.stories.dart' as _stratum_ui_widgetbook_control_popup_menu_stories;
 import 'package:stratum_ui_widgetbook/control/radio.stories.dart' as _stratum_ui_widgetbook_control_radio_stories;
 import 'package:stratum_ui_widgetbook/control/radio_card.stories.dart' as _stratum_ui_widgetbook_control_radio_card_stories;
 import 'package:stratum_ui_widgetbook/control/radio_group.stories.dart' as _stratum_ui_widgetbook_control_radio_group_stories;
@@ -113,10 +115,14 @@ import 'package:stratum_ui_widgetbook/feedback/text_skeleton.stories.dart' as _s
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart' as _stratum_ui_widgetbook_feedback_toast_stories;
 import 'package:stratum_ui_widgetbook/feedback/update_gate.stories.dart' as _stratum_ui_widgetbook_feedback_update_gate_stories;
 import 'package:stratum_ui_widgetbook/form/combobox.stories.dart' as _stratum_ui_widgetbook_form_combobox_stories;
+import 'package:stratum_ui_widgetbook/form/dropdown.stories.dart' as _stratum_ui_widgetbook_form_dropdown_stories;
+import 'package:stratum_ui_widgetbook/form/icon_dropdown.stories.dart' as _stratum_ui_widgetbook_form_icon_dropdown_stories;
 import 'package:stratum_ui_widgetbook/form/inline_editable_text.stories.dart' as _stratum_ui_widgetbook_form_inline_editable_text_stories;
 import 'package:stratum_ui_widgetbook/form/number_input.stories.dart' as _stratum_ui_widgetbook_form_number_input_stories;
 import 'package:stratum_ui_widgetbook/form/stepper.stories.dart' as _stratum_ui_widgetbook_form_stepper_stories;
+import 'package:stratum_ui_widgetbook/form/tag_dropdown.stories.dart' as _stratum_ui_widgetbook_form_tag_dropdown_stories;
 import 'package:stratum_ui_widgetbook/form/text_area.stories.dart' as _stratum_ui_widgetbook_form_text_area_stories;
+import 'package:stratum_ui_widgetbook/form/text_dropdown.stories.dart' as _stratum_ui_widgetbook_form_text_dropdown_stories;
 import 'package:stratum_ui_widgetbook/form/text_input.stories.dart' as _stratum_ui_widgetbook_form_text_input_stories;
 import 'package:stratum_ui_widgetbook/foundation/tokens.stories.dart' as _stratum_ui_widgetbook_foundation_tokens_stories;
 import 'package:stratum_ui_widgetbook/foundation/widget_style.stories.dart' as _stratum_ui_widgetbook_foundation_widget_style_stories;
@@ -190,7 +196,9 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_link_text_stories.StratumLinkTextComponent,
   _stratum_ui_widgetbook_control_linkified_text_stories.LinkifiedTextComponent,
   _stratum_ui_widgetbook_control_media_attachment_stories.StratumMediaAttachmentComponent,
+  _stratum_ui_widgetbook_control_menu_item_stories.MenuItemRowComponent,
   _stratum_ui_widgetbook_control_modal_close_button_stories.StratumModalCloseButtonComponent,
+  _stratum_ui_widgetbook_control_popup_menu_stories.StratumPopupMenuComponent,
   _stratum_ui_widgetbook_control_radio_stories.StratumRadioComponent,
   _stratum_ui_widgetbook_control_radio_card_stories.StratumRadioCardComponent,
   _stratum_ui_widgetbook_control_radio_group_stories.StratumRadioGroupComponent,
@@ -262,10 +270,14 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_feedback_toast_stories.StratumToastHostComponent,
   _stratum_ui_widgetbook_feedback_update_gate_stories.StratumUpdateGateComponent,
   _stratum_ui_widgetbook_form_combobox_stories.StratumComboboxComponent,
+  _stratum_ui_widgetbook_form_dropdown_stories.StratumDropdownComponent,
+  _stratum_ui_widgetbook_form_icon_dropdown_stories.StratumIconDropdownComponent,
   _stratum_ui_widgetbook_form_inline_editable_text_stories.StratumInlineEditableTextComponent,
   _stratum_ui_widgetbook_form_number_input_stories.StratumNumberInputComponent,
   _stratum_ui_widgetbook_form_stepper_stories.StratumStepperComponent,
+  _stratum_ui_widgetbook_form_tag_dropdown_stories.StratumTagDropdownComponent,
   _stratum_ui_widgetbook_form_text_area_stories.StratumTextAreaComponent,
+  _stratum_ui_widgetbook_form_text_dropdown_stories.StratumTextDropdownComponent,
   _stratum_ui_widgetbook_form_text_input_stories.StratumTextInputComponent,
   _stratum_ui_widgetbook_foundation_tokens_stories.TokensPageComponent,
   _stratum_ui_widgetbook_foundation_widget_style_stories.ContainerLayoutComponent,

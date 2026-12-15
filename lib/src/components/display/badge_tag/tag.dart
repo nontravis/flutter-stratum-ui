@@ -67,6 +67,7 @@ class StratumTag extends StratumStatelessWidget {
     this.customStyle,
     this.metrics,
     this.closeButtonMetrics,
+    @internal this.closeMinimumTarget,
   }) : assert(label != '', 'A StratumTag needs a label.'),
        assert(removeLabel != '', 'A StratumTag removeLabel must not be empty.');
 
@@ -100,8 +101,15 @@ class StratumTag extends StratumStatelessWidget {
 
   /// The close button's glyph in place of its step's; null draws the step.
   /// Its `box` has no effect on a tag, which draws the `closeBox` of
-  /// [metrics]. The tap area stays 24 px square, or the drawn box when larger.
+  /// [metrics]. The tap area is at least 24 px square, or the drawn box when
+  /// larger, and a field that lays tags out may grow it.
   final StratumBadgeCloseButtonMetrics? closeButtonMetrics;
+
+  /// The side of the close button's least tap area, in place of 24 px; the
+  /// drawn button stays. A field that lays tags out grows it to its
+  /// platform's target.
+  @internal
+  final double? closeMinimumTarget;
 
   /// The tag's own style over the theme's, field by field.
   final StratumChipStyle? customStyle;
@@ -141,6 +149,7 @@ class StratumTag extends StratumStatelessWidget {
       onRemove: onRemove == null ? null : () => _remove(context),
       removeLabel: removeLabel,
       closeButtonMetrics: closeButtonMetrics,
+      closeMinimumTarget: closeMinimumTarget,
       labelPaddingStart: _labelStartOf(theme, step, size),
       labelPaddingEnd: _labelEndOf(step),
       closeBox: step.closeBox,

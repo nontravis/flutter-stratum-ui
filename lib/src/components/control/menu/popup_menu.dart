@@ -1,0 +1,486 @@
+import 'package:flutter/foundation.dart' show internal;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_back_guard.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/point_menu_controller.dart';
+
+/// Opens a floating list of [items] beside [child] on a tap, a click, Enter,
+/// Space, or Down Arrow, and names [child] for a screen reader.
+///
+/// ## Accessibility
+///
+/// - [triggerLabel] is the trigger's screen-reader name, and the trigger reads
+///   as expanded while the menu is open
+/// - Opening moves focus to the first enabled row, passing over a disabled
+///   first row
+/// - Esc, an outside tap, or a route pop closes the menu with no change and
+///   returns focus to the trigger; Tab closes it with no change and moves
+///   focus to the next stop after the trigger, and Shift+Tab returns it to
+///   the trigger
+/// - While [disabled] is true a press leaves the menu closed
+class StratumPopupMenu extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.child,
+    required this.triggerLabel,
+    required this.items,
+    this.controller,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    super.disabled,
+    super.themeMode,
+    @internal this.initialFocusIndex,
+    @internal this.matchesTriggerWidth = false,
+    @internal this.fitsWidestRow = false,
+    @internal this.listLabel,
+    @internal this.busyLabel,
+  }) : assert(
+         controller is! StratumPointMenuController,
+         'A StratumPointMenuController opens StratumPopupMenu.atPoint.',
+       ),
+       _isAtPoint = false;
+
+  /// Opens a menu of [items] at a window point, with no trigger of its own.
+  ///
+  /// Place it anywhere in the tree, where it takes no room, and call
+  /// [StratumPointMenuController.openAt] on [controller] from a gesture
+  /// callback such as a long press or a right click. The menu is placed and
+  /// flipped above the point to fit the window as a trigger-anchored menu is,
+  /// with its start corner at the point: top left in a left-to-right layout,
+  /// top right in a right-to-left one.
+  ///
+  /// ## Accessibility
+  ///
+  /// - [label] is the menu's screen-reader name, as no trigger names it
+  /// - Opening moves focus to the first enabled row; Esc, an outside tap, Tab,
+  ///   Shift+Tab, or a route change closes the menu with no change and returns
+  ///   focus to the widget that held it before the menu opened
+  const new atPoint({
+    super.key,
+    required String label,
+    required this.items,
+    required StratumPointMenuController this.controller,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    super.themeMode,
+  }) : child = const SizedBox.shrink(),
+       triggerLabel = label,
+       initialFocusIndex = null,
+       matchesTriggerWidth = false,
+       fitsWidestRow = false,
+       listLabel = null,
+       busyLabel = null,
+       _isAtPoint = true;
+
+  /// The control that opens the menu.
+  final Widget child;
+
+  /// The trigger's screen-reader name.
+  final String triggerLabel;
+
+  /// The name the open list reads; null takes [triggerLabel].
+  final String? listLabel;
+
+  /// What a screen reader reads for a run of loading rows; null takes the
+  /// built-in loading label.
+  final String? busyLabel;
+
+  /// The rows of the menu, top to bottom.
+  final List<StratumMenuItem> items;
+
+  /// Opens and closes the menu from code; null uses one the widget owns.
+  ///
+  /// Never a [StratumPointMenuController]; that opens
+  /// [StratumPopupMenu.atPoint].
+  final StratumOverlayController? controller;
+
+  /// The index in [items] of the row that takes focus on opening, scrolled to
+  /// the middle of the list; null takes the first row that takes focus.
+  final int? initialFocusIndex;
+
+  /// Whether the list is as wide as [child] and builds only the rows near its
+  /// viewport, so a long list opens at once; false hugs the rows.
+  final bool matchesTriggerWidth;
+
+  /// Whether the list builds only the rows near its viewport and is as wide
+  /// as its widest row, at least the menu minimum, so a long list opens at
+  /// once; false hugs the rows by laying every one out. Ignored with
+  /// [matchesTriggerWidth].
+  final bool fitsWidestRow;
+
+  final bool _isAtPoint;
+
+  @override
+  State<StratumPopupMenu> createState() => _StratumPopupMenuState();
+}
+
+class _StratumPopupMenuState extends State<StratumPopupMenu> {
+  StratumOverlayController? _ownedController;
+  final TriggerClaim _claim = TriggerClaim();
+  final FocusNode _triggerNode = FocusNode(
+    debugLabel: 'StratumPopupMenu trigger',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  final FocusScopeNode _menuNode = FocusScopeNode(
+    debugLabel: 'StratumPopupMenu menu',
+    skipTraversal: true,
+  );
+  final Object _tapGroup = Object();
+  FocusNode? _returnFocus;
+  late final OverlayBackGuard _backGuard = OverlayBackGuard(
+    controller: _controller,
+    onBack: _close,
+  );
+  bool _isDisabledAbove = false;
+  bool _wasOpen = false;
+  bool _isListeningForKeys = false;
+
+  /// How many times the menu has opened, so each opening draws a fresh list
+  /// that takes its initial focus again, even over a list still fading out.
+  int _openCount = 0;
+
+  /// The activation key pressed while focus sat in the trigger, whose release
+  /// toggles the menu; null while none is down.
+  PhysicalKeyboardKey? _activationKey;
+
+  StratumOverlayController get _controller =>
+      widget.controller ?? (_ownedController ??= StratumOverlayController());
+
+  @override
+  void initState() {
+    super.initState();
+    _wasOpen = _controller.isOpen;
+    _backGuard.isBlocking = _wasOpen;
+    _controller.addListener(_onControllerChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _backGuard.attach(context);
+    _isDisabledAbove = StratumDisabledScope.of(context);
+    _closeWhenDisabled();
+  }
+
+  /// Whether the menu takes no input: its own `disabled`, or a disabled
+  /// component above it.
+  bool get _isDisabled => widget.disabled || _isDisabledAbove;
+
+  void _closeWhenDisabled() {
+    if (!_isDisabled || !_controller.isOpen) return;
+    // The build may be running, so the menu closes after it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isDisabled) _controller.close();
+    });
+  }
+
+  @override
+  void didUpdateWidget(StratumPopupMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      final old = oldWidget.controller ?? _ownedController;
+      old?.removeListener(_onControllerChanged);
+      _controller.addListener(_onControllerChanged);
+      _backGuard.controller = _controller;
+      _onControllerChanged();
+    }
+    _closeWhenDisabled();
+  }
+
+  @override
+  void dispose() {
+    if (_isListeningForKeys) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
+    }
+    _controller.removeListener(_onControllerChanged);
+    _backGuard.dispose();
+    _ownedController?.dispose();
+    _claim.dispose();
+    _triggerNode.dispose();
+    _menuNode.dispose();
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    final isOpen = _controller.isOpen;
+    _backGuard.isBlocking = isOpen;
+    if (isOpen == _wasOpen) return;
+    _wasOpen = isOpen;
+    if (isOpen) {
+      _openCount++;
+      // The point moves with each opening, so the overlay builds again.
+      if (widget._isAtPoint) setState(() {});
+      _returnFocus = widget._isAtPoint
+          ? _focusedOutsideMenu()
+          : _focusedInTrigger();
+      _moveFocusIn();
+    } else {
+      _restoreFocus();
+      _returnFocus = null;
+    }
+  }
+
+  /// The focused node when it sits in the trigger, outside the menu.
+  FocusNode? _focusedInTrigger() {
+    final primary = FocusManager.instance.primaryFocus;
+    final isInTrigger =
+        primary != null &&
+        primary.ancestors.contains(_triggerNode) &&
+        !_isInMenu(primary);
+    return isInTrigger ? primary : null;
+  }
+
+  /// The focused node when it sits outside the menu, since a menu with no
+  /// trigger takes focus back to whatever held it.
+  FocusNode? _focusedOutsideMenu() {
+    final primary = FocusManager.instance.primaryFocus;
+    return _isInMenu(primary) ? null : primary;
+  }
+
+  bool _isInMenu(FocusNode? node) => isFocusWithin(node, _menuNode);
+
+  /// The node focus returns to: the one that held it before the menu took it,
+  /// else the trigger's first focusable node.
+  FocusNode? get _focusTarget {
+    final left = _returnFocus;
+    if (left != null && left.context != null) return left;
+    return firstFocusableOutside(_triggerNode, _menuNode);
+  }
+
+  /// Puts focus back on the trigger when it sits in the menu about to go,
+  /// whichever way the menu closed.
+  void _restoreFocus() {
+    if (_isInMenu(FocusManager.instance.primaryFocus)) {
+      _focusTarget?.requestFocus();
+    }
+  }
+
+  /// Moves focus to the menu's first enabled row once the menu has been laid
+  /// out.
+  void _moveFocusIn() {
+    // The list moves focus to its own initial row.
+    if (widget.initialFocusIndex != null) return;
+    focusFirstInAfterFrame(
+      _menuNode,
+      isActive: () => mounted && _controller.isOpen,
+    );
+  }
+
+  void _toggleByPointer(PointerDeviceKind _) => _toggle();
+
+  /// Opens or closes the menu. It ends the Enter or Space press it overlaps,
+  /// so that key's release toggles nothing a second time.
+  void _toggle() {
+    _activationKey = null;
+    if (_isDisabled) return;
+    _controller.isOpen ? _controller.close() : _controller.open();
+  }
+
+  /// Follows keys only while focus sits in the trigger or its menu, since a
+  /// tap surface below handles Enter and Space itself, before a handler on the
+  /// trigger's own focus node could see them.
+  void _onFocusChange(bool hasFocus) {
+    if (hasFocus == _isListeningForKeys) return;
+    _isListeningForKeys = hasFocus;
+    _activationKey = null;
+    if (hasFocus) {
+      FocusManager.instance.addEarlyKeyEventHandler(_onKey);
+    } else {
+      FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
+    }
+  }
+
+  /// Toggles on the release of Enter or Space pressed in the trigger, as the
+  /// trigger's own control completes its press. A chord with a modifier arms
+  /// nothing. Every key passes on.
+  KeyEventResult _onKey(KeyEvent event) {
+    if (event.physicalKey == _activationKey) {
+      if (event is KeyUpEvent) {
+        _activationKey = null;
+        if (!event.synthesized) _toggle();
+      }
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    final isActivation =
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter ||
+        key == LogicalKeyboardKey.space;
+    final isPressInTrigger =
+        event is KeyDownEvent &&
+        !event.synthesized &&
+        isActivation &&
+        !_isChord &&
+        !_isInMenu(FocusManager.instance.primaryFocus);
+    if (isPressInTrigger) _activationKey = event.physicalKey;
+    return KeyEventResult.ignored;
+  }
+
+  static bool get _isChord {
+    final keyboard = HardwareKeyboard.instance;
+    return keyboard.isShiftPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed;
+  }
+
+  /// Opens the menu on Down Arrow from the trigger, and closes it on Tab,
+  /// moving focus on from the trigger; Shift+Tab closes it and returns focus
+  /// to the trigger.
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final keyboard = HardwareKeyboard.instance;
+    final key = event.logicalKey;
+    final isOpen = _controller.isOpen;
+    if (key == LogicalKeyboardKey.arrowDown &&
+        !isOpen &&
+        !_isChord &&
+        !_isInMenu(FocusManager.instance.primaryFocus)) {
+      _toggle();
+      return KeyEventResult.handled;
+    }
+    final isPlainTab =
+        key == LogicalKeyboardKey.tab &&
+        !keyboard.isControlPressed &&
+        !keyboard.isAltPressed &&
+        !keyboard.isMetaPressed;
+    if (!isOpen || !isPlainTab) return KeyEventResult.ignored;
+    keyboard.isShiftPressed || widget._isAtPoint
+        ? _controller.close()
+        : _leaveForward();
+    return KeyEventResult.handled;
+  }
+
+  /// Closes the menu and moves focus on from the trigger to the element after
+  /// it.
+  void _leaveForward() {
+    final target = _focusTarget;
+    _controller.close();
+    if (target != null) moveFocusAfterFrame(target, isForward: true);
+  }
+
+  void _close() => _controller.close();
+
+  void _onTapOutside(PointerDownEvent event) => _controller.close();
+
+  Widget _buildMenu(
+    BuildContext context,
+    StratumOverlaySide side,
+    double arrowOffset,
+  ) {
+    // A menu opened from inside a popover counts as inside it, so a tap in
+    // the menu leaves the popover open.
+    final outer = PopoverTapGroup.of(context);
+    final menu = PopoverTapGroup.join(
+      context,
+      TapRegion(
+        groupId: _tapGroup,
+        behavior: HitTestBehavior.translucent,
+        onTapOutside: _onTapOutside,
+        child: PopoverTapGroup(
+          groups: [...outer, _tapGroup],
+          child: ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) => ExcludeFocus(
+              excluding: !_controller.isOpen,
+              child: MenuList(
+                key: ValueKey(_openCount),
+                items: widget.items,
+                size: widget.resolveDefaultSize(context),
+                scopeNode: _menuNode,
+                semanticLabel: widget.listLabel ?? widget.triggerLabel,
+                busyLabel: widget.busyLabel,
+                onClose: _close,
+                customWidth: widget.customWidth,
+                customHeight: widget.customHeight,
+                initialFocusIndex: widget.initialFocusIndex,
+                isLazy: widget.matchesTriggerWidth || widget.fitsWidestRow,
+                fitsWidestRow:
+                    widget.fitsWidestRow && !widget.matchesTriggerWidth,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return TriggerSemanticsScope.none(child: menu);
+  }
+
+  Widget _buildTrigger(BuildContext context, Widget? child) {
+    final isExpanded = _controller.isOpen;
+    final onTap = _isDisabled ? null : _toggle;
+    return TriggerSemanticsScope(
+      label: widget.triggerLabel,
+      description: null,
+      isExpanded: isExpanded,
+      onTap: onTap,
+      onPointerTap: _toggleByPointer,
+      claim: _claim,
+      isTooltip: false,
+      child: TriggerSemantics(
+        isActive: true,
+        label: widget.triggerLabel,
+        description: null,
+        isExpanded: isExpanded,
+        onTap: onTap,
+        claim: _claim,
+        child: Semantics(enabled: _isDisabled ? false : null, child: child),
+      ),
+    );
+  }
+
+  Offset? get _point {
+    final controller = widget.controller;
+    return controller is StratumPointMenuController ? controller.point : null;
+  }
+
+  Widget _buildTriggerSurface() => TapRegion(
+    groupId: _tapGroup,
+    // A tap in the gesture arena, so a control nested in the trigger that
+    // claims the press keeps it and never toggles the menu.
+    child: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      excludeFromSemantics: true,
+      onTap: _toggle,
+      child: ListenableBuilder(
+        listenable: _controller,
+        builder: _buildTrigger,
+        child: widget.child,
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      focusNode: _triggerNode,
+      onFocusChange: _onFocusChange,
+      onKeyEvent: _onKeyEvent,
+      child: AnchoredOverlay(
+        controller: _controller,
+        kind: OverlayKind.menu,
+        side: StratumOverlaySide.bottom,
+        matchTriggerWidth: widget.matchesTriggerWidth,
+        overlayBuilder: _buildMenu,
+        anchorPoint: widget._isAtPoint ? _point : null,
+        child: widget._isAtPoint ? widget.child : _buildTriggerSurface(),
+      ),
+    );
+  }
+}

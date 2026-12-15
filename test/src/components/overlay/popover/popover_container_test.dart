@@ -365,6 +365,27 @@ void main() {
       });
     }
 
+    testWidgets('a click that overlaps a held Space press on a plain trigger '
+        'opens the popover once when the click is released first', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(_container(_plain(), controller: controller)),
+      );
+      await _tab(tester);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      final click = await tester.startGesture(tester.getCenter(_trigger));
+      await click.up();
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isTrue);
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+
+      expect(controller.isOpen, isTrue);
+    });
+
     testWidgets("the trigger's own tap handler still runs", (tester) async {
       var taps = 0;
       await tester.pumpWidget(
@@ -375,6 +396,40 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(taps, 1);
+      expect(controller.isOpen, isTrue);
+    });
+
+    testWidgets('a press on a control nested in the trigger runs that control '
+        'and leaves the popover as it was, while a press on the trigger '
+        'toggles it', (tester) async {
+      var nested = 0;
+      await tester.pumpWidget(
+        _app(
+          _container(
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _glyph(),
+                _glyph(key: _innerKey, onTap: () => nested++),
+              ],
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(_innerKey));
+      await tester.pumpAndSettle();
+      expect(nested, 1);
+      expect(controller.isOpen, isFalse);
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isTrue);
+
+      await tester.tap(find.byKey(_innerKey));
+      await tester.pumpAndSettle();
+      expect(nested, 2);
       expect(controller.isOpen, isTrue);
     });
 
@@ -426,6 +481,37 @@ void main() {
 
       await tester.longPress(_trigger);
       await tester.pumpAndSettle();
+      expect(controller.isOpen, isTrue);
+    });
+
+    testWidgets('a long-press set in place of the tap lets the gesture arena '
+        'decide a hold of a control nested in the trigger: the hold opens the '
+        'popover and the control gets no tap', (tester) async {
+      var nested = 0;
+      await tester.pumpWidget(
+        _app(
+          _container(
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _glyph(),
+                _glyph(key: _innerKey, onTap: () => nested++),
+              ],
+            ),
+            touchTrigger: StratumTouchTrigger.longPress,
+            controller: controller,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(_innerKey));
+      await tester.pumpAndSettle();
+      expect(nested, 1);
+      expect(controller.isOpen, isFalse);
+
+      await tester.longPress(find.byKey(_innerKey));
+      await tester.pumpAndSettle();
+      expect(nested, 1);
       expect(controller.isOpen, isTrue);
     });
 

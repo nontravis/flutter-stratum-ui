@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart' show SemanticsRole;
@@ -103,11 +101,6 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     controller: _controller,
     onBack: _close,
   );
-  Timer? _pressTimer;
-  int? _pressPointer;
-  Offset _pressOrigin = Offset.zero;
-  bool _isPressTap = false;
-  bool _isPressOpen = false;
   bool _wasOpen = false;
   bool _isListeningForKeys = false;
 
@@ -159,7 +152,6 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     _controller.removeListener(_onControllerChanged);
     _backGuard.dispose();
     _ownedController?.dispose();
-    _pressTimer?.cancel();
     _claim.dispose();
     _triggerNode.dispose();
     _popoverNode.dispose();
@@ -190,9 +182,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     return isInTrigger ? primary : null;
   }
 
-  bool _isInPopover(FocusNode? node) =>
-      node != null &&
-      (identical(node, _popoverNode) || node.ancestors.contains(_popoverNode));
+  bool _isInPopover(FocusNode? node) => isFocusWithin(node, _popoverNode);
 
   /// The node focus returns to: the one that held it before the popover took
   /// it, else the trigger's first focusable node.
@@ -225,7 +215,10 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     });
   }
 
+  /// Opens or closes the popover. It ends the Enter or Space press it
+  /// overlaps, so that key's release toggles nothing a second time.
   void _toggle() {
+    _activationKey = null;
     if (widget.disabled) return;
     _controller.isOpen ? _controller.close() : _controller.open();
   }
@@ -340,53 +333,39 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
 
   void _onTapOutside(PointerDownEvent event) => _controller.close();
 
-  void _onPointerDown(PointerDownEvent event) {
-    _resetPress();
-    final isTouch = isTouchLikePointer(event.kind);
-    if (!isTouch && event.buttons != kPrimaryButton) return;
-    _pressPointer = event.pointer;
-    _pressOrigin = event.position;
-    _isPressTap = true;
-    if (isTouch && widget.touchTrigger == StratumTouchTrigger.longPress) {
-      _pressTimer = Timer(kLongPressTimeout, () {
-        _pressTimer = null;
-        _isPressOpen = true;
-        _toggle();
-      });
+  /// Toggles on a tap the trigger wins in the gesture arena: a click, or a
+  /// touch while a tap is the touch trigger.
+  void _onTap(PointerDeviceKind kind) {
+    if (isTouchLikePointer(kind) &&
+        widget.touchTrigger != StratumTouchTrigger.tap) {
+      return;
     }
+    _toggle();
   }
 
-  void _onPointerMove(PointerMoveEvent event) {
-    if (event.pointer != _pressPointer) return;
-    if ((event.position - _pressOrigin).distance > kTouchSlop) {
-      _isPressTap = false;
-      _pressTimer?.cancel();
-      _pressTimer = null;
-    }
-  }
-
-  void _onPointerUp(PointerUpEvent event) {
-    if (event.pointer != _pressPointer) return;
-    final isTapOpen =
-        _isPressTap &&
-        !_isPressOpen &&
-        (!isTouchLikePointer(event.kind) ||
-            widget.touchTrigger == StratumTouchTrigger.tap);
-    if (isTapOpen) _toggle();
-    _resetPress();
-  }
-
-  void _onPointerCancel(PointerCancelEvent event) {
-    if (event.pointer == _pressPointer) _resetPress();
-  }
-
-  void _resetPress() {
-    _pressTimer?.cancel();
-    _pressTimer = null;
-    _pressPointer = null;
-    _isPressTap = false;
-    _isPressOpen = false;
-  }
+  /// The tap, and while a long press is the touch trigger a touch long press,
+  /// both decided in the gesture arena, so a control nested in the trigger
+  /// that claims the press keeps it.
+  Map<Type, GestureRecognizerFactory> get _gestures => {
+    TapGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+          TapGestureRecognizer.new,
+          (recognizer) =>
+              recognizer.onTapUp = (details) => _onTap(details.kind),
+        ),
+    if (widget.touchTrigger == StratumTouchTrigger.longPress)
+      LongPressGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+            () => LongPressGestureRecognizer(
+              supportedDevices: {
+                PointerDeviceKind.touch,
+                PointerDeviceKind.stylus,
+                PointerDeviceKind.invertedStylus,
+              },
+            ),
+            (recognizer) => recognizer.onLongPress = _toggle,
+          ),
+  };
 
   Widget _buildPopover(
     BuildContext context,
@@ -445,6 +424,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
       description: description,
       isExpanded: isExpanded,
       onTap: _toggle,
+      onPointerTap: _onTap,
       claim: _claim,
       isTooltip: isTooltip,
       child: TriggerSemantics(
@@ -473,12 +453,10 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
         overlayBuilder: _buildPopover,
         child: TapRegion(
           groupId: _tapGroup,
-          child: Listener(
+          child: RawGestureDetector(
             behavior: HitTestBehavior.translucent,
-            onPointerDown: _onPointerDown,
-            onPointerMove: _onPointerMove,
-            onPointerUp: _onPointerUp,
-            onPointerCancel: _onPointerCancel,
+            excludeFromSemantics: true,
+            gestures: _gestures,
             child: ListenableBuilder(
               listenable: _controller,
               builder: _buildTrigger,

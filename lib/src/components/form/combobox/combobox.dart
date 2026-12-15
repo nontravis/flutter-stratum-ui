@@ -11,16 +11,13 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/combobox/stratum_combobox_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
@@ -29,14 +26,13 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
-import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 String _defaultString(Object option) => option.toString();
@@ -50,13 +46,12 @@ String _defaultString(Object option) => option.toString();
 /// slower answer to an older text never replaces the answer to a newer one. A
 /// builder that throws or returns a failing future is reported through
 /// [FlutterError.reportError] and leaves the list closed; telling the user
-/// stays the Developer's job, through [errorText]. The list shows one text row
-/// per option from [displayStringForOption], and one "no results" row when
-/// nothing matches typed text. Picking a row fills the field with its text,
-/// calls [onSelected] once, and closes the list; text the list lacks stays in
-/// the field and picks nothing, so the Developer checks it and reports the
-/// result
-/// through [errorText].
+/// stays the Developer's job, through [errorText]. The list shows one radio
+/// Menu row per option from [displayStringForOption], and one "no results" row
+/// when nothing matches typed text. Picking a row fills the field with its
+/// text, calls [onSelected] once, and closes the list; text the list lacks
+/// stays in the field and picks nothing, so the Developer checks it and reports
+/// the result through [errorText].
 ///
 /// The Developer holds the pick, as with a slider: the field shows [value]
 /// whenever it changes and after each pick, and a change to any value, null
@@ -89,8 +84,8 @@ String _defaultString(Object option) => option.toString();
 ///   the last row, Up and Down Arrow move the highlighted row while focus
 ///   stays in the field, Enter picks it and keeps focus, and Esc or Alt+Up
 ///   closes the list and keeps the text
-/// - The highlighted row draws a ring beside its fill, and the picked row
-///   shows a check mark and reads as selected
+/// - The highlighted row draws a ring beside its tint, and the picked row
+///   shows a radio dot and reads as selected
 /// - The small clear button draws a 24 x 24 px frame, which is also its hit box
 /// - A disabled field takes no focus and no pointer input
 /// - Ring, fill, status color, and list fade changes jump when motion is
@@ -764,7 +759,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
               child: OverlaySafeArea(
                 overlaySize: info.overlaySize,
                 builder: (context, safeArea) =>
-                    _buildPopup(context, info, safeArea, state, metrics, step),
+                    _buildPopup(context, info, safeArea, metrics, step),
               ),
             ),
             child: SizedBox(
@@ -806,7 +801,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     BuildContext context,
     OverlayChildLayoutInfo info,
     Rect safeArea,
-    StratumFieldFrameState state,
     StratumComboboxMetrics metrics,
     WidgetSize step,
   ) {
@@ -835,12 +829,12 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                   : _PopupBody<T>(
                       rows: data.rows,
                       highlighted: data.highlighted,
+                      onHighlight: data.onHighlight,
                       picked: widget.value ?? _picked,
                       displayOf: _displayOf,
                       onTap: data.onSelected,
                       metrics: metrics,
                       step: step,
-                      borderRadius: state.borderRadius,
                     ),
             ),
           ),
@@ -1108,13 +1102,17 @@ class _PopupData<T extends Object> {
   const new({
     required this.rows,
     required this.highlighted,
+    required this.onHighlight,
     required this.onSelected,
   });
 
   final List<_Row<T>> rows;
 
-  /// The index of the row the keyboard highlights.
+  /// The index of the row the keyboard or the pointer highlights.
   final int highlighted;
+
+  /// Moves the highlight to the row at an index.
+  final ValueChanged<int> onHighlight;
   final AutocompleteOnSelected<_Row<T>> onSelected;
 }
 
@@ -1159,9 +1157,13 @@ class _OptionsViewState<T extends Object> extends State<_OptionsView<T>> {
 
   @override
   Widget build(BuildContext context) {
+    final highlight = context
+        .dependOnInheritedWidgetOfExactType<AutocompleteHighlightedOption>()
+        ?.notifier;
     final data = _PopupData<T>(
       rows: widget.rows,
-      highlighted: AutocompleteHighlightedOption.of(context),
+      highlighted: highlight?.value ?? 0,
+      onHighlight: (index) => highlight?.value = index,
       onSelected: widget.onSelected,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1221,207 +1223,198 @@ class _PopupLayout extends SingleChildLayoutDelegate {
       oldDelegate.gap != gap;
 }
 
-/// The popup: the rows on the popover surface, inset by the theme's `space.xs2`
-/// on every side, as tall as the rows need up to the popup's tallest, with the
-/// rows built as they scroll into view.
+/// The popup: the rows on the Menu surface, as tall as the rows need up to the
+/// popup's tallest, with the rows built as they scroll into view.
 ///
-/// Where the platform draws a scrollbar over the list, the rows stop short of
-/// its bar, so the bar never covers a row.
-class _PopupBody<T extends Object> extends StatelessWidget {
+/// Each row's height is measured, so the list knows where every row sits and
+/// scrolls the highlighted one fully into view, built yet or not, in either
+/// direction. The surface draws the scrollbar inside its padding, so the bar
+/// never covers a row.
+class _PopupBody<T extends Object> extends StatefulWidget {
   const new({
     required this.rows,
     required this.highlighted,
+    required this.onHighlight,
     required this.picked,
     required this.displayOf,
     required this.onTap,
     required this.metrics,
     required this.step,
-    required this.borderRadius,
   });
 
   final List<_Row<T>> rows;
   final int highlighted;
 
-  /// The option the field holds, which its row marks with a check.
+  /// Moves the highlight to the row at an index.
+  final ValueChanged<int> onHighlight;
+
+  /// The option the field holds, which its row marks with a radio dot.
   final T? picked;
   final String Function(_Row<T> row) displayOf;
   final AutocompleteOnSelected<_Row<T>> onTap;
   final StratumComboboxMetrics metrics;
   final WidgetSize step;
-  final BorderRadius borderRadius;
+
+  @override
+  State<_PopupBody<T>> createState() => _PopupBodyState<T>();
+}
+
+class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
+  final ScrollController _scroll = ScrollController();
+
+  /// The heights of an option row and of the no-results row, and the padding
+  /// before the first row, as the last build measured them; null while a row
+  /// is not measured.
+  double? _optionExtent;
+  double? _emptyExtent;
+  double _padding = 0;
+
+  /// The row the pointer last moved the highlight to, which is on screen
+  /// already, so the list does not scroll to it and fight a scroll the pointer
+  /// is making.
+  int? _hovered;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealAfterFrame();
+  }
+
+  @override
+  void didUpdateWidget(_PopupBody<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final highlightMoved =
+        oldWidget.highlighted != widget.highlighted &&
+        widget.highlighted != _hovered;
+    if (highlightMoved) _hovered = null;
+    if (highlightMoved || oldWidget.rows.length != widget.rows.length) {
+      _revealAfterFrame();
+    }
+  }
+
+  /// Moves the highlight to the row the pointer moved over. Only a pointer
+  /// that moves counts: a row that slides under a resting pointer as the keys
+  /// scroll the list takes no highlight.
+  void _highlightOnPointer(int index) {
+    if (index == widget.highlighted) return;
+    _hovered = index;
+    widget.onHighlight(index);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _revealAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reveal();
+    });
+  }
+
+  double? _extentOf(int index) =>
+      widget.rows[index].option == null ? _emptyExtent : _optionExtent;
+
+  /// Jumps to the least offset that shows the highlighted row whole: the
+  /// padding before the first row and after the last shows with it.
+  void _reveal() {
+    final index = widget.highlighted;
+    final extent = _optionExtent == null ? null : _extentOf(index);
+    if (!_scroll.hasClients || extent == null) return;
+    final position = _scroll.position;
+    final top = _padding + index * _optionExtent!;
+    final from = index == 0 ? 0.0 : top;
+    final to = top + extent + (index == widget.rows.length - 1 ? _padding : 0);
+    var target = position.pixels;
+    if (from < position.pixels) {
+      target = from;
+    } else if (to > position.pixels + position.viewportDimension) {
+      target = to - position.viewportDimension;
+    }
+    if (target == position.pixels) return;
+    _scroll.jumpTo(
+      target.clamp(position.minScrollExtent, position.maxScrollExtent),
+    );
+  }
+
+  double? _measure(
+    BuildContext context,
+    StratumMenuItem item,
+    WidgetSize step,
+  ) {
+    final probe = MenuItemRow(item: item, size: step);
+    return probe.measureHeight(
+      context,
+      0,
+      labelHeight: probe.labelLineHeight(context),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: metrics.popupMaxHeight),
-      child: StratumBasePopover(
-        child: ContainerLayout(
-          style: WidgetStyle(
-            padding: EdgeInsets.all(theme.space.xs2),
-            borderRadius: BorderRadius.circular(theme.radius.xl3),
-            clipBehavior: Clip.antiAlias,
-          ),
-          child: ListViewLayout.builder(
-            style: WidgetStyle(
-              padding: EdgeInsetsDirectional.only(
-                end: _scrollbarGutter(context),
-              ),
-            ),
-            shrinkWrap: true,
-            primary: false,
-            focusable: false,
-            itemCount: rows.length,
-            itemBuilder: (context, index) => _buildRow(
-              context,
-              rows[index],
-              isHighlighted: index == highlighted,
-            ),
-          ),
-        ),
-      ),
+    final rowStep = menuStepFor(widget.step);
+    _padding = menuSurfacePadding(theme, rowStep);
+    _optionExtent = _measure(
+      context,
+      StratumMenuItem.radio(label: '', value: false, onChanged: (_) {}),
+      rowStep,
     );
-  }
-
-  /// The width the list's scrollbar takes at the end of the list, or 0 where
-  /// the platform draws none.
-  double _scrollbarGutter(BuildContext context) {
-    final drawsScrollbar = switch (resolveScrollBehavior(context)
-        .getPlatform(context)) {
-      TargetPlatform.linux ||
-      TargetPlatform.macOS ||
-      TargetPlatform.windows => true,
-      _ => false,
-    };
-    if (!drawsScrollbar) return 0;
-    return StratumScrollbarMetrics.of(StratumScrollbarLook.custom).barThickness;
+    _emptyExtent = _measure(
+      context,
+      const StratumMenuItem.action(label: '', disabled: true),
+      rowStep,
+    );
+    final optionExtent = _optionExtent;
+    return ListViewLayout.builder(
+      controller: _scroll,
+      style: menuSurfaceStyle(
+        theme,
+        rowStep,
+        maxHeight: widget.metrics.popupMaxHeight,
+      ),
+      shrinkWrap: true,
+      primary: false,
+      focusable: false,
+      itemCount: widget.rows.length,
+      itemExtentBuilder: optionExtent == null
+          ? null
+          : (index, dimensions) => _extentOf(index),
+      itemBuilder: (context, index) =>
+          _buildRow(context, widget.rows[index], rowStep, index),
+    );
   }
 
   Widget _buildRow(
     BuildContext context,
-    _Row<T> row, {
-    required bool isHighlighted,
-  }) {
+    _Row<T> row,
+    WidgetSize rowStep,
+    int index,
+  ) {
     final option = row.option;
     if (option == null) {
-      return _NoResultsRow(
-        text: Text(
-          builtInLabelsOf(context).noResultsLabel,
-          style: _textStyle.colorSecondary.build(context),
+      return MenuItemRow(
+        item: StratumMenuItem.action(
+          label: builtInLabelsOf(context).noResultsLabel,
+          disabled: true,
         ),
-        metrics: metrics,
+        size: rowStep,
       );
     }
-    return _OptionRow(
-      text: Text(displayOf(row), style: _textStyle.build(context)),
-      isHighlighted: isHighlighted,
-      isPicked: option == picked,
-      onTap: () => onTap(row),
-      metrics: metrics,
-      borderRadius: borderRadius,
-    );
-  }
-
-  StratumTextStyle get _textStyle => switch (step) {
-    WidgetSize.extraTiny ||
-    WidgetSize.tiny ||
-    WidgetSize.small => StratumTextStyle.body.s12,
-    WidgetSize.medium => StratumTextStyle.body.s14,
-    WidgetSize.large ||
-    WidgetSize.huge ||
-    WidgetSize.extraHuge => StratumTextStyle.body.s16,
-  };
-}
-
-/// One option: its text, a check mark when it is the picked one, and the
-/// highlight the keyboard moves, drawn as a fill and a ring.
-class _OptionRow extends StatelessWidget {
-  const new({
-    required this.text,
-    required this.isHighlighted,
-    required this.isPicked,
-    required this.onTap,
-    required this.metrics,
-    required this.borderRadius,
-  });
-
-  static const _ringStyle = StratumFocusBorderStyle(
-    placement: StratumFocusBorderPlacement.inside,
-  );
-
-  final Widget text;
-  final bool isHighlighted;
-  final bool isPicked;
-  final VoidCallback onTap;
-  final StratumComboboxMetrics metrics;
-  final BorderRadius borderRadius;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = StratumTheme.of(context);
-    if (isHighlighted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) Scrollable.ensureVisible(context);
-      });
-    }
-    return StratumFocusBorder(
-      state: isHighlighted ? FullWidgetState.focused : FullWidgetState.normal,
-      borderRadius: borderRadius,
-      customStyle: _ringStyle,
-      child: StratumInkWell(
-        onTap: onTap,
-        canRequestFocus: false,
-        tapTargetSize: TapTargetSize.shrinkWrap,
-        borderRadius: borderRadius,
-        semantics: SemanticsProperties(selected: isPicked),
-        child: ContainerLayout(
-          style: WidgetStyle(
-            minHeight: metrics.optionHeight,
-            alignment: AlignmentDirectional.centerStart,
-            padding: EdgeInsetsDirectional.symmetric(
-              horizontal: metrics.horizontalPadding,
-            ),
-            backgroundColor: isHighlighted ? theme.color.state.hover : null,
-            borderRadius: borderRadius,
-          ),
-          child: RowLayout(
-            gap: metrics.gap,
-            children: [
-              Expanded(child: text),
-              if (isPicked)
-                ExcludeSemantics(
-                  child: Icon(
-                    PhosphorIconsRegular.check,
-                    size: metrics.checkSize,
-                    color: theme.color.icon.defaults.primary,
-                  ),
-                ),
-            ],
-          ),
+    final isPicked = option == widget.picked;
+    return MouseRegion(
+      onHover: (_) => _highlightOnPointer(index),
+      child: MenuItemRow(
+        item: StratumMenuItem.radio(
+          label: widget.displayOf(row),
+          value: isPicked,
+          onChanged: (_) => widget.onTap(row),
         ),
+        size: rowStep,
+        isHighlighted: index == widget.highlighted,
+        isSelected: isPicked,
       ),
-    );
-  }
-}
-
-/// The one row shown when no option matches the typed text; it picks nothing.
-class _NoResultsRow extends StatelessWidget {
-  const new({required this.text, required this.metrics});
-
-  final Widget text;
-  final StratumComboboxMetrics metrics;
-
-  @override
-  Widget build(BuildContext context) {
-    return ContainerLayout(
-      style: WidgetStyle(
-        minHeight: metrics.optionHeight,
-        alignment: AlignmentDirectional.centerStart,
-        padding: EdgeInsetsDirectional.symmetric(
-          horizontal: metrics.horizontalPadding,
-        ),
-      ),
-      child: text,
     );
   }
 }

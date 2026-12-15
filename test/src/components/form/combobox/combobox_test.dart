@@ -12,18 +12,18 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
-import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -106,6 +106,13 @@ Widget _combobox({
   customWidth: customWidth,
   customHeight: customHeight,
 );
+
+/// The inset the open list's surface leaves around its rows.
+double _surfaceGap(WidgetTester tester) {
+  final theme = StratumTheme.of(tester.element(_list));
+  final step = tester.widget<MenuItemRow>(find.byType(MenuItemRow).first).size;
+  return menuSurfacePadding(theme, step);
+}
 
 /// A combobox that keeps the option it reports, as a parent does.
 Widget _controlled({
@@ -224,10 +231,12 @@ Finder get _arrow => find.ancestor(
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 Finder _row(String text) =>
     find.descendant(of: _list, matching: find.text(text));
-Finder get _check => find.descendant(
+
+/// The radio dots the rows draw: one per row that is the pick.
+Finder get _dot => find.descendant(
   of: _list,
   matching: find.byWidgetPredicate(
-    (w) => w is Icon && w.icon == PhosphorIconsRegular.check,
+    (w) => w is RadioGroup<bool> && (w.groupValue ?? false),
   ),
 );
 Finder get _clear => find.byWidgetPredicate(
@@ -327,16 +336,14 @@ Color _ringColor(WidgetTester tester) {
   return color;
 }
 
-/// The row whose text is [text], as the nearest inside ring around it: the
-/// one the row draws, never the field's own.
+/// The ring the row whose text is [text] draws for the keyboard highlight: the
+/// outermost one in its Menu row, never the tap surface's own.
 Finder _ringOf(String text) => find
-    .ancestor(
-      of: _row(text),
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w is StratumFocusBorder &&
-            w.customStyle?.placement == StratumFocusBorderPlacement.inside,
-      ),
+    .descendant(
+      of: find
+          .ancestor(of: _row(text), matching: find.byType(MenuItemRow))
+          .first,
+      matching: find.byType(StratumFocusBorder),
     )
     .first;
 
@@ -927,6 +934,26 @@ void main() {
       expect(_list, findsNothing);
     });
 
+    testWidgets('pointer: hovering a row moves the highlight to it, and '
+        'Enter then picks the hovered row', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(_keyboardHost(_controlled(log: log)));
+      await tester.tap(_editable);
+      await _type(tester, 'b');
+      expect(_isHighlighted(tester, 'Berlin'), isTrue);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(_row('Bogota')));
+      await _frames(tester);
+      expect(_isHighlighted(tester, 'Bogota'), isTrue);
+      expect(_isHighlighted(tester, 'Berlin'), isFalse);
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(log, ['Bogota']);
+    });
+
     testWidgets('keys: Esc closes the list and keeps the typed text', (
       tester,
     ) async {
@@ -1023,7 +1050,11 @@ void main() {
       await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
       await tester.tap(_arrow);
       await _frames(tester);
-      expect(_rows(tester), _cities);
+      // The Menu rows are taller, so the last ones wait below the popup's
+      // tallest.
+      final shown = _rows(tester);
+      expect(shown.length, greaterThanOrEqualTo(4));
+      expect(shown, _cities.take(shown.length));
       expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
 
       await tester.tap(_arrow);
@@ -1091,7 +1122,7 @@ void main() {
       expect(announced, ['1 result']);
     });
 
-    testWidgets('picked: the row shows a check mark and reads as selected', (
+    testWidgets('picked: the row shows a radio dot and reads as selected', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -1101,10 +1132,10 @@ void main() {
       await tester.tap(_arrow);
       await _frames(tester);
 
-      expect(_check, findsOneWidget);
+      expect(_dot, findsOneWidget);
       expect(
         find.descendant(
-          of: find.ancestor(of: _check, matching: find.byType(RowLayout)).first,
+          of: find.ancestor(of: _dot, matching: find.byType(MenuItemRow)).first,
           matching: find.text('Bern'),
         ),
         findsOneWidget,
@@ -1112,10 +1143,18 @@ void main() {
       expect(
         tester.getSemantics(_row('Bern')),
         isSemantics(
+          label: 'Bern',
           isSelected: true,
           hasSelectedState: true,
+          hasCheckedState: false,
+          hasEnabledState: true,
+          isEnabled: true,
           hasTapAction: true,
         ),
+      );
+      expect(
+        tester.getSemantics(_row('Bern')).getSemanticsData().role,
+        SemanticsRole.none,
       );
       expect(
         tester
@@ -1126,6 +1165,47 @@ void main() {
         isNot(isTrue),
       );
       handle.dispose();
+    });
+
+    testWidgets('picked: with no pick no row shows a dot', (tester) async {
+      await tester.pumpWidget(
+        _host(_controlled(optionsBuilder: (_) => _cities)),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+
+      expect(find.byType(MenuItemRow), findsWidgets);
+      expect(_dot, findsNothing);
+    });
+
+    testWidgets('rows: each option is a radio Menu row on the Menu surface, '
+        'and no results is a disabled action row', (tester) async {
+      await tester.pumpWidget(
+        _host(_controlled(optionsBuilder: (_) => _cities)),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+
+      final rows = tester.widgetList<MenuItemRow>(find.byType(MenuItemRow));
+      expect(rows, isNotEmpty);
+      for (final row in rows) {
+        expect(row.item, isA<StratumMenuItemRadio>());
+      }
+      final theme = StratumTheme.of(tester.element(_list));
+      expect(
+        tester.widget<ListViewLayout>(_list).style,
+        menuSurfaceStyle(
+          theme,
+          tester.widget<MenuItemRow>(find.byType(MenuItemRow).first).size,
+          maxHeight: 240,
+        ),
+      );
+
+      await tester.pumpWidget(_host(_combobox()));
+      await _type(tester, 'zzz');
+      final empty = tester.widget<MenuItemRow>(find.byType(MenuItemRow));
+      expect(empty.item, isA<StratumMenuItemAction>());
+      expect((empty.item as StratumMenuItemAction).disabled, isTrue);
     });
 
     testWidgets('highlight: the highlighted row draws the focus ring', (
@@ -1257,10 +1337,7 @@ void main() {
       await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
       await tester.tap(_arrow);
       await _frames(tester);
-      expect(
-        tester.getSize(find.byType(StratumBasePopover)).width,
-        tester.getSize(_box).width,
-      );
+      expect(tester.getSize(_list).width, tester.getSize(_box).width);
     });
   });
 
@@ -1280,7 +1357,7 @@ void main() {
       ),
     );
 
-    Finder popover() => find.byType(StratumBasePopover);
+    Finder popover() => _list;
 
     testWidgets('list: the popup opens below the field and draws the popover '
         'surface with no arrow', (tester) async {
@@ -1289,7 +1366,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(popover(), findsOneWidget);
-      expect(tester.widget<StratumBasePopover>(popover()).tailSide, isNull);
       expect(
         tester.getRect(popover()).top,
         greaterThanOrEqualTo(tester.getRect(_box).bottom),
@@ -1323,38 +1399,41 @@ void main() {
       );
     });
 
-    testWidgets('list: the first and last row and the scrollbar sit 8 px '
-        'inside the popup surface on every side', (tester) async {
+    testWidgets('list: a long list keeps its first row inside the surface '
+        'padding of the Menu step and stays within the popup height', (
+      tester,
+    ) async {
       final many = [for (var i = 0; i < 40; i++) 'City $i'];
       await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => many)));
       await tester.tap(_arrow);
       await tester.pumpAndSettle();
 
       final surface = tester.getRect(popover());
-      final list = tester.getRect(_list);
-      final gap = StratumTheme.of(tester.element(popover())).space.xs2;
-      expect(list.left - surface.left, gap);
-      expect(surface.right - list.right, gap);
-      expect(list.top - surface.top, gap);
-      expect(surface.bottom - list.bottom, gap);
-      expect(
-        tester.getRect(find.text('City 0')).top,
-        greaterThanOrEqualTo(list.top),
-      );
+      final first = tester.getRect(find.byType(MenuItemRow).first);
+      final gap = _surfaceGap(tester);
+      expect(first.top - surface.top, gap);
+      expect(first.left - surface.left, gap);
+      expect(surface.right - first.right, gap);
       expect(surface.height, lessThanOrEqualTo(240));
     });
 
-    testWidgets('list: a short list is inset 8 px too, and its popup grows by '
-        '16 px', (tester) async {
-      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
+    testWidgets('list: a short list is inset by the surface padding on every '
+        'side', (tester) async {
+      await tester.pumpWidget(
+        _host(_combobox(optionsBuilder: (_) => _cities.take(2))),
+      );
       await tester.tap(_arrow);
       await tester.pumpAndSettle();
 
       final surface = tester.getRect(popover());
-      final list = tester.getRect(_list);
-      final gap = StratumTheme.of(tester.element(popover())).space.xs2;
-      expect(list.top - surface.top, gap);
-      expect(surface.bottom - list.bottom, gap);
+      final rows = find.byType(MenuItemRow);
+      final first = tester.getRect(rows.first);
+      final last = tester.getRect(rows.last);
+      final gap = _surfaceGap(tester);
+      expect(first.top - surface.top, gap);
+      expect(first.left - surface.left, gap);
+      expect(surface.right - first.right, gap);
+      expect(surface.bottom - last.bottom, gap);
     });
 
     testWidgets('list: the popup stays 8 px inside the screen edge', (
@@ -1413,6 +1492,122 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
       expect(popover(), findsNothing);
+    });
+  });
+
+  group('StratumCombobox highlight reveal', () {
+    final many = [for (var i = 0; i < 200; i++) 'City $i'];
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.pumpWidget(
+        _keyboardHost(_controlled(optionsBuilder: (_) => many)),
+      );
+      await tester.tap(_editable);
+      await _type(tester, 'City');
+    }
+
+    void expectHighlightShown(WidgetTester tester, String text) {
+      final highlighted = find.byWidgetPredicate(
+        (w) => w is MenuItemRow && (w.isHighlighted ?? false),
+      );
+      expect(highlighted, findsOneWidget);
+      expect(
+        find.descendant(of: highlighted, matching: find.text(text)),
+        findsOneWidget,
+      );
+      final row = tester.getRect(highlighted);
+      final list = tester.getRect(_list);
+      expect(row.top, greaterThanOrEqualTo(list.top));
+      expect(row.bottom, lessThanOrEqualTo(list.bottom));
+    }
+
+    testWidgets('Down then Up the same number of times shows the highlight '
+        'again at the top', (tester) async {
+      await open(tester);
+      for (var i = 0; i < 8; i++) {
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      expectHighlightShown(tester, 'City 8');
+      for (var i = 0; i < 8; i++) {
+        await _key(tester, LogicalKeyboardKey.arrowUp);
+      }
+      expectHighlightShown(tester, 'City 0');
+    });
+
+    testWidgets('rows that slide under a resting pointer while the keys '
+        'scroll the list never take the highlight', (tester) async {
+      await open(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: tester.getCenter(_list));
+      await tester.pump();
+
+      for (var i = 0; i < 20; i++) {
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+      }
+
+      expectHighlightShown(tester, 'City 20');
+    });
+
+    testWidgets('a hovered highlight, then keys back to it, still show the '
+        'row', (tester) async {
+      await open(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('City 3')));
+      await _frames(tester);
+      for (var i = 0; i < 30; i++) {
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      for (var i = 0; i < 27; i++) {
+        await _key(tester, LogicalKeyboardKey.arrowUp);
+      }
+
+      expectHighlightShown(tester, 'City 6');
+    });
+
+    testWidgets('Up Arrow on a closed list opens it on the last row, shown', (
+      tester,
+    ) async {
+      await open(tester);
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+
+      expectHighlightShown(tester, 'City 199');
+    });
+
+    testWidgets('the key that jumps to the last row shows it', (tester) async {
+      await open(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+
+      expectHighlightShown(tester, 'City 199');
+    });
+
+    testWidgets('Page Down moves the highlight past the built rows and shows '
+        'it', (tester) async {
+      await open(tester);
+      for (var i = 0; i < 6; i++) {
+        await _key(tester, LogicalKeyboardKey.pageDown);
+      }
+      await tester.pumpAndSettle();
+
+      final highlighted = find.byWidgetPredicate(
+        (w) => w is MenuItemRow && (w.isHighlighted ?? false),
+      );
+      expect(highlighted, findsOneWidget);
+      final row = tester.getRect(highlighted);
+      final list = tester.getRect(_list);
+      expect(row.top, greaterThanOrEqualTo(list.top));
+      expect(row.bottom, lessThanOrEqualTo(list.bottom));
+      expect(
+        find.descendant(of: highlighted, matching: find.text('City 0')),
+        findsNothing,
+      );
     });
   });
 
@@ -1793,7 +1988,7 @@ void main() {
     });
 
     testWidgets('color-only meaning: each status shows a glyph and its text, '
-        'the picked row a check mark, and the highlighted row a painted ring, '
+        'the picked row a radio dot, and the highlighted row a painted ring, '
         'under high contrast', (tester) async {
       for (final (text, glyph, error, warning, success) in [
         (_error, '⚠', _error, null, null),
@@ -1813,9 +2008,14 @@ void main() {
       await tester.tap(_editable);
       await _type(tester, 'be');
       await tester.pumpAndSettle();
-      expect(_check, findsOneWidget);
+      expect(_dot, findsOneWidget);
       expect(
-        find.descendant(of: _ringOf('Bern'), matching: _check),
+        find.descendant(
+          of: find
+              .ancestor(of: _row('Bern'), matching: find.byType(MenuItemRow))
+              .first,
+          matching: _dot,
+        ),
         findsOneWidget,
       );
       expect(_rowRings(tester, 'Berlin'), isNotEmpty);
@@ -1837,9 +2037,9 @@ void main() {
       );
       await tester.tap(_arrow);
       await _frames(tester);
-      await tester.tap(_row('Boston'));
+      await tester.tap(_row('Berlin'));
       await _frames(tester);
-      expect(log, ['Boston']);
+      expect(log, ['Berlin']);
       await tester.tap(_clear);
       await tester.pump();
       expect(cleared, 1);
@@ -2233,18 +2433,21 @@ void main() {
     // the field.
     Finder popup() => _list.last;
     Finder rows() =>
-        find.descendant(of: popup(), matching: find.byType(StratumInkWell));
+        find.descendant(of: popup(), matching: find.byType(MenuItemRow));
 
     Future<void> expectListHugsRows(WidgetTester tester) async {
       await _type(tester, 'b');
       final list = tester.getRect(popup());
       final first = tester.getRect(rows().first);
       final last = tester.getRect(rows().last);
-      expect(first.top, list.top);
-      expect(list.height, last.bottom - first.top);
+      final theme = StratumTheme.of(tester.element(popup()));
+      final step = tester.widget<MenuItemRow>(rows().first).size;
+      final inset = menuSurfacePadding(theme, step);
+      expect(first.top, list.top + inset);
+      expect(list.height, last.bottom - first.top + 2 * inset);
     }
 
-    testWidgets('puts the first row at the list top and no blank band '
+    testWidgets('puts the first row at the surface padding and no blank band '
         'around the rows with the field in the body', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -2255,7 +2458,7 @@ void main() {
       await expectListHugsRows(tester);
     });
 
-    testWidgets('puts the first row at the list top and no blank band '
+    testWidgets('puts the first row at the surface padding and no blank band '
         'around the rows with the field inside a list', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -2404,18 +2607,19 @@ void main() {
       return shapes;
     }
 
-    testWidgets('the highlighted row paints its fill as a rounded box with '
-        'the field radius on every corner', (tester) async {
+    testWidgets('the highlighted row paints the hover tint as a rounded box '
+        'with the Menu row radius on every corner', (tester) async {
       await tester.pumpWidget(_keyboardHost(_controlled()));
       await tester.tap(_editable);
       await _type(tester, 'b');
 
+      final theme = StratumTheme.of(tester.element(_list));
       final radius = tester
           .widget<StratumFocusBorder>(_ringOf('Berlin'))
           .borderRadius!
           .resolve(TextDirection.ltr);
-      expect(radius.topLeft.x, greaterThan(0));
-      final shapes = fillOf(tester, 'Berlin', fakeHover);
+      expect(radius.topLeft.x, theme.radius.lg);
+      final shapes = fillOf(tester, 'Berlin', theme.color.state.hoverLight);
       expect(shapes, hasLength(1));
       for (final corner in [
         shapes.single.tlRadius,

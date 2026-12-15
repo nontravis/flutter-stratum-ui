@@ -1,0 +1,1152 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show internal;
+import 'package:flutter/semantics.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/checkbox/stratum_checkbox_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/radio/stratum_radio_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toggle/stratum_toggle_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
+    show menuMoreButtonSide;
+import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The opacity of a disabled row's label.
+const double _disabledLabelOpacity = 0.4;
+
+/// The opacity of a disabled plain row's description.
+const double _disabledDescriptionOpacity = 0.7;
+
+/// The opacity of a destructive row's description, and of a disabled
+/// destructive medium row's.
+const double _destructiveDescriptionOpacity = 0.6;
+
+/// The opacity of a disabled destructive row's description, except at medium.
+const double _disabledDestructiveDescriptionOpacity = 0.4;
+
+/// The inset above and below a row's right slot.
+const double _rightInset = 8;
+
+/// The opacity of a disabled row's lead, badge, shortcut, and caret.
+const double _disabledPartOpacity = 0.5;
+
+/// The start inset of a medium or small row's text, which Figma leaves
+/// unbound to a spacing token.
+const double _contentStartInset = 4;
+
+/// The side of the caret that opens a submenu.
+const double _caretSide = 16;
+
+/// The opacity of a disabled row's checkbox, radio, or toggle.
+const double _disabledControlOpacity = 0.7;
+
+/// The size step Figma draws for [size]; the undrawn sizes take the nearest.
+WidgetSize _menuControlSize(WidgetSize size) => switch (size) {
+  WidgetSize.extraTiny ||
+  WidgetSize.tiny ||
+  WidgetSize.small => WidgetSize.small,
+  WidgetSize.medium => WidgetSize.medium,
+  WidgetSize.large ||
+  WidgetSize.huge ||
+  WidgetSize.extraHuge => WidgetSize.large,
+};
+
+void _ignoreChange(Object? _) {}
+
+/// The control a selection row nests.
+enum _SelectionKind { checkbox, radio, toggle }
+
+/// The parts every kind of row shares, read from the row's item.
+class _RowParts {
+  const new({
+    required this.label,
+    this.description,
+    this.lead,
+    this.badgeCount,
+    this.shortcut,
+    this.right,
+    this.hasSubmenu = false,
+    this.isDestructive = false,
+    required this.disabled,
+    required this.loading,
+    this.onTap,
+    this.selection,
+    this.value = false,
+  });
+
+  /// The parts of [item], an action, checkbox, radio, or toggle row.
+  static _RowParts of(StratumMenuItem item) => switch (item) {
+    StratumMenuItemAction() => _RowParts(
+      label: item.label,
+      description: item.description,
+      lead: item.lead,
+      badgeCount: item.badgeCount,
+      shortcut: item.shortcut,
+      right: item.right,
+      hasSubmenu: item.submenu != null,
+      isDestructive: item.isDestructive,
+      disabled: item.disabled,
+      loading: item.loading,
+      onTap: item.onPressed,
+    ),
+    StratumMenuItemCheckbox(:final onChanged, :final value) => _RowParts(
+      label: item.label,
+      description: item.description,
+      lead: item.lead,
+      badgeCount: item.badgeCount,
+      shortcut: item.shortcut,
+      disabled: item.disabled,
+      loading: item.loading,
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      selection: _SelectionKind.checkbox,
+      value: value,
+    ),
+    StratumMenuItemRadio(:final onChanged, :final value) => _RowParts(
+      label: item.label,
+      description: item.description,
+      lead: item.lead,
+      badgeCount: item.badgeCount,
+      shortcut: item.shortcut,
+      disabled: item.disabled,
+      loading: item.loading,
+      onTap: onChanged == null ? null : () => onChanged(true),
+      selection: _SelectionKind.radio,
+      value: value,
+    ),
+    StratumMenuItemToggle(:final onChanged, :final value) => _RowParts(
+      label: item.label,
+      description: item.description,
+      lead: item.lead,
+      badgeCount: item.badgeCount,
+      shortcut: item.shortcut,
+      disabled: item.disabled,
+      loading: item.loading,
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      selection: _SelectionKind.toggle,
+      value: value,
+    ),
+    _ => throw ArgumentError.value(item, 'item', 'Not a drawn row kind'),
+  };
+
+  final String label;
+  final String? description;
+  final StratumMenuItemLead? lead;
+  final int? badgeCount;
+  final List<StratumKey>? shortcut;
+  final Widget? right;
+  final bool hasSubmenu;
+  final bool isDestructive;
+  final bool disabled;
+  final bool loading;
+
+  /// Runs on a press; null leaves the row with no press.
+  final VoidCallback? onTap;
+
+  /// The control a checkbox, radio, or toggle row nests; null on an action.
+  final _SelectionKind? selection;
+
+  /// Whether the nested control is on.
+  final bool value;
+}
+
+/// One row of a menu, drawn as an action, a destructive action, a checkbox, a
+/// radio, a toggle, a group heading, a divider, a text field, or a slot.
+///
+/// Reads every nested part's size from [size], so no nested style is exposed.
+/// A selection row nests its control as a picture: the row's one tap surface
+/// takes the press and the focus, and the control takes neither. A group
+/// heading and a divider build with no focus node, so arrow traversal passes
+/// over them.
+///
+/// Internal: no barrel exports this file, so it changes with no deprecation.
+class MenuItemRow extends StratumStatelessWidget {
+  const new({
+    super.key,
+    required this.item,
+    this.focusNode,
+    this.moreButton,
+    this.isInMenu = false,
+    this.isExpanded,
+    @internal this.isHighlighted,
+    @internal this.isSelected,
+    required WidgetSize size,
+    this.onPressed,
+    this.onHover,
+  }) : _step = size,
+       assert(
+         item is StratumMenuItemAction ||
+             item is StratumMenuItemCheckbox ||
+             item is StratumMenuItemRadio ||
+             item is StratumMenuItemToggle ||
+             item is StratumMenuItemGroupHeading ||
+             item is StratumMenuItemDivider ||
+             item is StratumMenuItemTextField ||
+             item is StratumMenuItemSlot,
+         'MenuItemRow draws every row kind but the submenu and more popover.',
+       );
+
+  /// The row to draw.
+  final StratumMenuItem item;
+
+  /// Runs after the row's own press action, on every press of an enabled
+  /// row; null adds nothing.
+  final VoidCallback? onPressed;
+
+  /// The focus node of the row's tap surface, so the list around it can move
+  /// focus to the row; null leaves the surface its own. Passed only to a row
+  /// that [takesFocus].
+  final FocusNode? focusNode;
+
+  /// Called with true as the pointer enters the row and false as it leaves.
+  final ValueChanged<bool>? onHover;
+
+  /// The more button an action row draws at its end, which the list builds so
+  /// it can move focus to it; null draws none. The row reserves the button's
+  /// place and leaves its tap area to grow over the row's own height, so the
+  /// button never makes the row taller.
+  final Widget? moreButton;
+
+  /// Whether a menu's semantics hold the row, which then reads by a menu role
+  /// as the framework requires of one; false reads a row that stands alone as
+  /// a plain tap target.
+  final bool isInMenu;
+
+  /// Whether the submenu the row opens is open; null for a row with no
+  /// submenu, which reports no expanded state.
+  final bool? isExpanded;
+
+  /// Whether a list that keeps focus elsewhere highlights the row: true draws
+  /// the hover tint and the focus ring the row draws once focused, false draws
+  /// the row at rest even under the pointer; null leaves the look to the
+  /// pointer and focus.
+  final bool? isHighlighted;
+
+  /// Whether the row reads as selected, for a list whose rows are options; the
+  /// row then reports `selected` in place of `checked` or its menu role. Null
+  /// keeps the row's own reading.
+  final bool? isSelected;
+
+  final WidgetSize _step;
+
+  /// Whether the row for [item] takes focus: a pressable row that is neither
+  /// disabled nor loading. A heading, a divider, and a text field take none.
+  static bool takesFocus(StratumMenuItem item) {
+    if (item is StratumMenuItemSlot) {
+      return !item.disabled && item.onPressed != null;
+    }
+    if (item is StratumMenuItemGroupHeading ||
+        item is StratumMenuItemDivider ||
+        item is StratumMenuItemTextField) {
+      return false;
+    }
+    final row = _RowParts.of(item);
+    return !row.disabled && !row.loading;
+  }
+
+  /// Whether [item] draws as a loading row.
+  static bool isLoading(StratumMenuItem item) => switch (item) {
+    StratumMenuItemAction(:final loading) ||
+    StratumMenuItemCheckbox(:final loading) ||
+    StratumMenuItemRadio(:final loading) ||
+    StratumMenuItemToggle(:final loading) => loading,
+    _ => false,
+  };
+
+  /// The height this row draws at [width], read from the row's own sizes and
+  /// text rather than by laying it out; null for a row with a part this does
+  /// not measure: a loading row, a badge, a shortcut, a right slot, a submenu,
+  /// a more button, or a kind other than action, checkbox, radio, or toggle.
+  ///
+  /// A list that knows its row heights scrolls to any row at once.
+  double? measureHeight(
+    BuildContext context,
+    double width, {
+    double? labelHeight,
+  }) {
+    final row = _measuredParts();
+    if (row == null) return null;
+    final theme = StratumTheme.of(context);
+    final padding = _paddingOf(theme);
+    final lead = row.lead == null ? 0.0 : _slotSide + theme.space.xs4;
+    final control = switch (row.selection) {
+      _SelectionKind.checkbox =>
+        StratumCheckboxMetrics.of(_drawn).side + _boxPaddingOf(theme).vertical,
+      _SelectionKind.radio =>
+        StratumRadioMetrics.of(_drawn).side + _boxPaddingOf(theme).vertical,
+      _SelectionKind.toggle =>
+        StratumToggleMetrics.of(_drawn).height +
+            _togglePaddingOf(theme).vertical,
+      null => 0.0,
+    };
+    final firstLine = math.max(
+      math.max(_slotSide, control),
+      labelHeight ?? labelLineHeight(context),
+    );
+    final description = row.description;
+    final text = description == null
+        ? firstLine
+        : firstLine +
+              theme.space.xs5 +
+              _textHeight(
+                context,
+                StratumTextStyle.body.s12.colorSecondary.build(context),
+                description,
+                2,
+                width - 2 * padding - lead - _contentStartOf(theme),
+              );
+    return 2 * padding + math.max(row.lead == null ? 0 : _slotSide, text);
+  }
+
+  /// The parts of this row when it is one this class measures, else null: an
+  /// action, checkbox, radio, or toggle row with no loading, badge, shortcut,
+  /// right slot, submenu, or more button.
+  _RowParts? _measuredParts() {
+    final isMeasured = switch (item) {
+      StratumMenuItemAction(:final right, :final submenu, :final morePopover) =>
+        right == null && submenu == null && morePopover == null,
+      StratumMenuItemCheckbox() ||
+      StratumMenuItemRadio() ||
+      StratumMenuItemToggle() => true,
+      _ => false,
+    };
+    if (!isMeasured || moreButton != null) return null;
+    final row = _RowParts.of(item);
+    if (row.loading || row.badgeCount != null || row.shortcut != null) {
+      return null;
+    }
+    return row;
+  }
+
+  /// The width this row hugs to, from its own sizes and text rather than by
+  /// laying it out: the row's padding around its lead, its selection control,
+  /// and the wider of its one-line label and description. Null for a row that
+  /// [measureHeight] does not measure.
+  ///
+  /// A list that does not lay its rows out takes its width from the widest.
+  double? measureWidth(BuildContext context) {
+    final row = _measuredParts();
+    if (row == null) return null;
+    final theme = StratumTheme.of(context);
+    final lead = row.lead == null ? 0.0 : _slotSide + theme.space.xs4;
+    final controlWidth = switch (row.selection) {
+      _SelectionKind.checkbox =>
+        StratumCheckboxMetrics.of(_drawn).side +
+            _boxPaddingOf(theme).horizontal,
+      _SelectionKind.radio =>
+        StratumRadioMetrics.of(_drawn).side + _boxPaddingOf(theme).horizontal,
+      _SelectionKind.toggle =>
+        StratumToggleMetrics.of(_drawn).width +
+            _togglePaddingOf(theme).horizontal,
+      null => 0.0,
+    };
+    final firstLine =
+        _textWidth(context, _labelType.build(context), row.label) +
+        (row.selection == null ? 0.0 : theme.space.xs2 + controlWidth);
+    final description = row.description;
+    final text = description == null
+        ? firstLine
+        : math.max(
+            firstLine,
+            _textWidth(
+              context,
+              StratumTextStyle.body.s12.colorSecondary.build(context),
+              description,
+            ),
+          );
+    return 2 * _paddingOf(theme) + lead + _contentStartOf(theme) + text;
+  }
+
+  /// The height of the one line a label draws: a label never wraps, so it is
+  /// the same for every label of this row's size at the text scale above
+  /// [context], and a list measures it once.
+  double labelLineHeight(BuildContext context) =>
+      _textHeight(context, _labelType.build(context), 'Ag', 1, null);
+
+  /// The sizes and text styles of the theme that [measureHeight] reads, the
+  /// same for every row of one size.
+  Object measureThemeKey(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    return (
+      theme.space.sm,
+      theme.space.xs2,
+      theme.space.xs4,
+      theme.space.xs5,
+      _labelType.build(context),
+      StratumTextStyle.body.s12.colorSecondary.build(context),
+    );
+  }
+
+  /// What [measureHeight] reads from the row itself, so a row whose key is
+  /// unchanged measures the same: its kind, label, description, lead, and the
+  /// parts that keep it from being measured.
+  Object measureKey() {
+    final row = switch (item) {
+      StratumMenuItemAction() ||
+      StratumMenuItemCheckbox() ||
+      StratumMenuItemRadio() ||
+      StratumMenuItemToggle() => _RowParts.of(item),
+      _ => null,
+    };
+    return (
+      item.runtimeType,
+      row?.label,
+      row?.description,
+      row?.lead != null,
+      row?.loading,
+      row?.badgeCount != null,
+      row?.shortcut != null,
+      row?.right != null,
+      row?.hasSubmenu,
+      item is StratumMenuItemAction &&
+          (item as StratumMenuItemAction).morePopover != null,
+    );
+  }
+
+  static double _textWidth(BuildContext context, TextStyle style, String text) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  static double _textHeight(
+    BuildContext context,
+    TextStyle style,
+    String text,
+    int maxLines,
+    double? width,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: maxLines,
+    )..layout(maxWidth: width ?? double.infinity);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  @override
+  WidgetSize get size => _step;
+
+  @override
+  bool get disabled => switch (item) {
+    StratumMenuItemAction(:final disabled) ||
+    StratumMenuItemCheckbox(:final disabled) ||
+    StratumMenuItemRadio(:final disabled) ||
+    StratumMenuItemToggle(:final disabled) ||
+    StratumMenuItemSlot(:final disabled) => disabled,
+    _ => false,
+  };
+
+  @override
+  bool get dimsWhenDisabled => false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    return switch (item) {
+      StratumMenuItemGroupHeading(:final label, :final badgeCount) => _heading(
+        context,
+        theme,
+        label,
+        badgeCount,
+      ),
+      StratumMenuItemDivider() => _divider(theme),
+      final StratumMenuItemTextField field => _textField(theme, field),
+      final StratumMenuItemSlot slot => _slot(context, theme, slot),
+      _ => _pressableRow(context, theme),
+    };
+  }
+
+  AnimationStyle _animationOf(BuildContext context, StratumTheme theme) =>
+      context.reducesMotion
+      ? AnimationStyle.noAnimation
+      : AnimationStyle(
+          duration: theme.animation.fast.duration,
+          curve: Curves.easeInOutSine,
+        );
+
+  /// Runs the row's own action, which an enabled row with none lacks yet still
+  /// takes the press and focus, then [onPressed].
+  void _press(_RowParts row) {
+    row.onTap?.call();
+    onPressed?.call();
+  }
+
+  /// What a screen reader reads of a pressable row: its label, its badge count
+  /// as the value, its description as the hint, and whether it is enabled,
+  /// since a disabled row has no press to report it. In a menu it also reads
+  /// by its kind as a menu role, with the checked state of a checkbox or
+  /// radio, or the on state of a toggle.
+  SemanticsProperties _semanticsOf(_RowParts row) {
+    final blocked = row.disabled || row.loading;
+    final selection = isInMenu && isSelected == null ? row.selection : null;
+    return SemanticsProperties(
+      label: row.label,
+      hint: row.description,
+      value: row.badgeCount?.toString(),
+      enabled: !blocked,
+      expanded: isExpanded,
+      selected: isSelected,
+      role: !isInMenu
+          ? null
+          : switch (selection) {
+              _SelectionKind.checkbox => SemanticsRole.menuItemCheckbox,
+              _SelectionKind.radio => SemanticsRole.menuItemRadio,
+              _ => SemanticsRole.menuItem,
+            },
+      checked: switch (selection) {
+        _SelectionKind.checkbox || _SelectionKind.radio => row.value,
+        _ => null,
+      },
+      toggled: selection == _SelectionKind.toggle ? row.value : null,
+    );
+  }
+
+  Widget _pressableRow(BuildContext context, StratumTheme theme) {
+    final row = _RowParts.of(item);
+    final blocked = row.disabled || row.loading;
+    final radius = BorderRadius.circular(_radiusOf(theme));
+    final animation = _animationOf(context, theme);
+    final surface = ContainerLayout(
+      style: WidgetStyle(borderRadius: radius),
+      interaction: Interaction(
+        onTap: blocked ? null : () => _press(row),
+        onHover: onHover ?? _ignoreHover,
+        focusNode: focusNode,
+        disabled: blocked,
+        disabledPressAnimation: true,
+        tapTargetSize: TapTargetSize.shrinkWrap,
+      ),
+      semantics: _semanticsOf(row),
+      builder: (context, surface) {
+        final highlight = isHighlighted;
+        final shown = highlight == null
+            ? surface
+            : surface.copyWith(hovered: highlight);
+        return ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsetsDirectional.all(_paddingOf(theme)),
+            borderRadius: radius,
+            backgroundColor: blocked ? null : _fillOf(theme, shown),
+            animationStyle: animation,
+          ),
+          child: _content(context, theme, row, _controlStateOf(row, shown)),
+        );
+      },
+    );
+    final highlight = isHighlighted;
+    final ringed = highlight == null
+        ? surface
+        : StratumFocusBorder(
+            state: highlight ? FullWidgetState.focused : FullWidgetState.normal,
+            borderRadius: radius,
+            child: surface,
+          );
+    final more = moreButton;
+    if (more == null) return ringed;
+    return StackLayout(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [ringed, _moreSlot(theme, more)],
+    );
+  }
+
+  /// [more] centered on the end slot the row reserves for it, in line with the
+  /// first line of text.
+  ///
+  /// The button's tap area is as big as the platform sets, so its box starts
+  /// above and before the slot by half of what it exceeds it, never past the
+  /// row's own edge: the area grows over the row's padding and leaves the row
+  /// as tall as it was.
+  Widget _moreSlot(StratumTheme theme, Widget more) {
+    final padding = _paddingOf(theme);
+    final area = TapTargetSize.currentMinimum;
+    final overWidth = math.max(0, area.width - menuMoreButtonSide);
+    final overHeight = math.max(0, area.height - menuMoreButtonSide);
+    return PositionedDirectional(
+      top: math.max(
+        0,
+        padding + (_slotSide - menuMoreButtonSide - overHeight) / 2,
+      ),
+      end: math.max(0, padding - overWidth / 2),
+      child: more,
+    );
+  }
+
+  /// The row's face: the padding and corner radius every kind draws.
+  Widget _face(
+    StratumTheme theme, {
+    required EdgeInsetsDirectional padding,
+    required Widget child,
+    Color? fill,
+    AnimationStyle? animation,
+  }) => ContainerLayout(
+    style: WidgetStyle(
+      padding: padding,
+      borderRadius: BorderRadius.circular(_radiusOf(theme)),
+      backgroundColor: fill,
+      animationStyle: animation,
+    ),
+    child: child,
+  );
+
+  Widget _heading(
+    BuildContext context,
+    StratumTheme theme,
+    String label,
+    int? badgeCount,
+  ) {
+    final space = theme.space;
+    final padding = _drawn == WidgetSize.large
+        ? EdgeInsetsDirectional.fromSTEB(
+            space.md,
+            space.md,
+            space.md,
+            space.xs3,
+          )
+        : EdgeInsetsDirectional.fromSTEB(
+            space.sm,
+            space.xs,
+            space.sm,
+            space.xs3,
+          );
+    return Semantics(
+      container: true,
+      header: true,
+      label: label,
+      value: badgeCount?.toString(),
+      child: ExcludeSemantics(
+        child: _face(
+          theme,
+          padding: padding,
+          child: ContainerLayout(
+            style: WidgetStyle(minHeight: _slotSide),
+            child: RowLayout(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              gap: space.xs2,
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _labelType.colorSecondary.build(context),
+                  ),
+                ),
+                if (badgeCount != null)
+                  StratumBadge(label: '$badgeCount', size: _step),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _divider(StratumTheme theme) {
+    final space = theme.space;
+    final padding = switch (_drawn) {
+      WidgetSize.large => EdgeInsetsDirectional.symmetric(
+        horizontal: space.sm,
+        vertical: space.md,
+      ),
+      WidgetSize.medium => EdgeInsetsDirectional.symmetric(
+        horizontal: space.xs2,
+        vertical: space.sm,
+      ),
+      _ => EdgeInsetsDirectional.all(space.xs2),
+    };
+    return _face(theme, padding: padding, child: const StratumDivider());
+  }
+
+  Widget _textField(StratumTheme theme, StratumMenuItemTextField field) {
+    final space = theme.space;
+    final padding = switch (_drawn) {
+      WidgetSize.large => EdgeInsetsDirectional.symmetric(
+        horizontal: space.sm,
+        vertical: space.md,
+      ),
+      WidgetSize.medium => EdgeInsetsDirectional.symmetric(
+        horizontal: space.xs,
+        vertical: space.xs2,
+      ),
+      _ => EdgeInsetsDirectional.symmetric(
+        horizontal: space.xs,
+        vertical: space.xs3,
+      ),
+    };
+    // The field draws no label of its own, so its node takes the name here,
+    // and the merge leaves one node for a screen reader to stop on.
+    return MergeSemantics(
+      child: Semantics(
+        label: field.semanticLabel,
+        child: _face(
+          theme,
+          padding: padding,
+          child: StratumTextInput(
+            controller: field.controller,
+            placeholder: field.placeholder,
+            onChanged: field.onChanged,
+            leftItem: const StratumTextInputLeftItem.icon(
+              icon: PhosphorIconsRegular.magnifyingGlass,
+            ),
+            size: _drawn,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _slot(
+    BuildContext context,
+    StratumTheme theme,
+    StratumMenuItemSlot slot,
+  ) {
+    final radius = BorderRadius.circular(_radiusOf(theme));
+    final child = ClipRRect(
+      borderRadius: radius,
+      child: ContainerLayout(
+        style: WidgetStyle(
+          opacity: slot.disabled ? _disabledPartOpacity : null,
+        ),
+        child: slot.child,
+      ),
+    );
+    final padding = EdgeInsetsDirectional.all(_paddingOf(theme));
+    final onPressed = slot.onPressed;
+    if (onPressed == null) {
+      return _face(theme, padding: padding, child: child);
+    }
+    final animation = _animationOf(context, theme);
+    return ContainerLayout(
+      style: WidgetStyle(borderRadius: radius),
+      interaction: Interaction(
+        onTap: slot.disabled ? null : onPressed,
+        onHover: onHover ?? _ignoreHover,
+        focusNode: focusNode,
+        disabled: slot.disabled,
+        disabledPressAnimation: true,
+        tapTargetSize: TapTargetSize.shrinkWrap,
+      ),
+      semantics: SemanticsProperties(
+        label: slot.semanticLabel,
+        enabled: !slot.disabled,
+        role: isInMenu ? SemanticsRole.menuItem : null,
+      ),
+      builder: (context, surface) => _face(
+        theme,
+        padding: padding,
+        fill: slot.disabled ? null : _fillOf(theme, surface),
+        animation: animation,
+        child: ExcludeSemantics(child: child),
+      ),
+    );
+  }
+
+  static void _ignoreHover(bool hovered) {}
+
+  /// The size step Figma draws for [size]; the undrawn sizes take the nearest.
+  WidgetSize get _drawn => _menuControlSize(_step);
+
+  /// The side of the lead, the height of the first line, and the height of the
+  /// caret slot: 24 px at large and medium, 16 px at small.
+  double get _slotSide => _drawn == WidgetSize.small ? 16 : 24;
+
+  double _radiusOf(StratumTheme theme) => switch (_drawn) {
+    WidgetSize.small => theme.radius.md,
+    _ => theme.radius.lg,
+  };
+
+  double _paddingOf(StratumTheme theme) => switch (_drawn) {
+    WidgetSize.large => theme.space.sm,
+    _ => theme.space.xs2,
+  };
+
+  double _contentStartOf(StratumTheme theme) => switch (_drawn) {
+    WidgetSize.large => theme.space.xs4,
+    _ => _contentStartInset,
+  };
+
+  StratumTextStyle get _labelType => switch (_drawn) {
+    WidgetSize.large => StratumTextStyle.body.s16,
+    WidgetSize.medium => StratumTextStyle.body.s14,
+    _ => StratumTextStyle.body.s12,
+  };
+
+  FontSize get _labelFontSize => switch (_drawn) {
+    WidgetSize.large => FontSize.s16,
+    WidgetSize.medium => FontSize.s14,
+    _ => FontSize.s12,
+  };
+
+  /// The hover or press tint of the pointer on [surface]; null at rest.
+  Color? _fillOf(StratumTheme theme, InteractionState surface) =>
+      switch (_stateOf(surface)) {
+        FullWidgetState.pressed => theme.color.state.pressLight,
+        FullWidgetState.hovered => theme.color.state.hoverLight,
+        _ => null,
+      };
+
+  FullWidgetState _stateOf(InteractionState surface) => surface.pressed
+      ? FullWidgetState.pressed
+      : surface.hovered
+      ? FullWidgetState.hovered
+      : FullWidgetState.normal;
+
+  /// The state the nested control draws, which follows the row's pointer.
+  FullWidgetState _controlStateOf(_RowParts row, InteractionState surface) =>
+      row.disabled || row.loading ? FullWidgetState.normal : _stateOf(surface);
+
+  Widget _content(
+    BuildContext context,
+    StratumTheme theme,
+    _RowParts row,
+    FullWidgetState controlState,
+  ) {
+    final lead = row.lead;
+    return RowLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: theme.space.xs4,
+      children: [
+        if (lead != null)
+          ExcludeSemantics(child: _leadSlot(context, theme, row, lead)),
+        Expanded(child: _text(context, theme, row, controlState)),
+        if (row.right case final right?)
+          ExcludeSemantics(child: _rightSlot(right)),
+        if (row.hasSubmenu && !row.loading)
+          ExcludeSemantics(child: _caret(theme, row)),
+        if (moreButton != null)
+          const ContainerLayout(style: WidgetStyle(width: menuMoreButtonSide)),
+      ],
+    );
+  }
+
+  Widget _leadSlot(
+    BuildContext context,
+    StratumTheme theme,
+    _RowParts row,
+    StratumMenuItemLead lead,
+  ) {
+    final side = _slotSide;
+    return ContainerLayout(
+      style: WidgetStyle(
+        width: side,
+        height: side,
+        opacity: row.disabled ? _disabledPartOpacity : null,
+      ),
+      child: row.loading
+          ? StratumOvalSkeleton(dimension: side)
+          : switch (lead) {
+              StratumMenuItemLeadIcon(:final icon) => Icon(
+                icon,
+                size: side,
+                color: _iconColorOf(theme, row),
+              ),
+              StratumMenuItemLeadAvatar(:final name, :final image) =>
+                StratumCircleAvatar.decorative(
+                  name: name,
+                  image: image,
+                  customSize: side,
+                ),
+            },
+    );
+  }
+
+  Color _iconColorOf(StratumTheme theme, _RowParts row) => row.isDestructive
+      ? theme.color.icon.color.negative
+      : theme.color.icon.defaults.primary;
+
+  Widget _text(
+    BuildContext context,
+    StratumTheme theme,
+    _RowParts row,
+    FullWidgetState controlState,
+  ) {
+    final description = row.description;
+    return ContainerLayout(
+      style: WidgetStyle(
+        padding: EdgeInsetsDirectional.only(start: _contentStartOf(theme)),
+      ),
+      child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: theme.space.xs5,
+        children: [
+          _firstLine(context, theme, row, controlState),
+          if (description != null)
+            ExcludeSemantics(
+              child: _description(context, theme, row, description),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _firstLine(
+    BuildContext context,
+    StratumTheme theme,
+    _RowParts row,
+    FullWidgetState controlState,
+  ) {
+    final badgeCount = row.badgeCount;
+    final shortcut = row.shortcut;
+    final showsExtras = !row.loading;
+    final selection = row.selection;
+    final controlLeads =
+        selection == _SelectionKind.checkbox ||
+        selection == _SelectionKind.radio;
+    return ContainerLayout(
+      style: WidgetStyle(minHeight: _slotSide),
+      child: RowLayout(
+        crossAxisAlignment: controlLeads && !row.loading
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        gap: theme.space.xs2,
+        children: [
+          if (selection != null && controlLeads)
+            ExcludeSemantics(
+              child: _controlSlot(theme, row, selection, controlState),
+            ),
+          Expanded(child: ExcludeSemantics(child: _label(context, theme, row))),
+          if (showsExtras && badgeCount != null)
+            ExcludeSemantics(
+              child: _dimmed(
+                row,
+                StratumBadge(label: '$badgeCount', size: _step),
+              ),
+            ),
+          if (showsExtras && shortcut != null)
+            _dimmed(row, StratumShortcutGroup(keys: shortcut, size: _step)),
+          if (selection != null && !controlLeads)
+            ExcludeSemantics(
+              child: _controlSlot(theme, row, selection, controlState),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The control of a selection row, drawn only: it takes no press, focus, or
+  /// reading of its own, so the row stays one tap target.
+  Widget _controlSlot(
+    StratumTheme theme,
+    _RowParts row,
+    _SelectionKind selection,
+    FullWidgetState state,
+  ) {
+    final step = _drawn;
+    final label = row.label;
+    final isToggle = selection == _SelectionKind.toggle;
+    final slotPadding = isToggle
+        ? _togglePaddingOf(theme)
+        : _boxPaddingOf(theme);
+    final box = switch (selection) {
+      _SelectionKind.checkbox => Size.square(
+        StratumCheckboxMetrics.of(step).side,
+      ),
+      _SelectionKind.radio => Size.square(StratumRadioMetrics.of(step).side),
+      _SelectionKind.toggle => Size(
+        StratumToggleMetrics.of(step).width,
+        StratumToggleMetrics.of(step).height,
+      ),
+    };
+    final control = row.loading
+        ? ContainerLayout(
+            style: WidgetStyle(width: box.width, height: box.height),
+            child: const StratumSquareSkeleton(),
+          )
+        : ExcludeFocus(
+            child: IgnorePointer(
+              child: ContainerLayout(
+                style: WidgetStyle(
+                  width: box.width,
+                  height: box.height,
+                  opacity: row.disabled ? _disabledControlOpacity : null,
+                ),
+                child: switch (selection) {
+                  _SelectionKind.checkbox => StratumCheckbox(
+                    value: row.value,
+                    semanticLabel: label,
+                    size: step,
+                    state: state,
+                    onChanged: _ignoreChange,
+                  ),
+                  _SelectionKind.radio => RadioGroup<bool>(
+                    groupValue: row.value ? true : null,
+                    onChanged: _ignoreChange,
+                    child: StratumRadio<bool>(
+                      value: true,
+                      semanticLabel: label,
+                      size: step,
+                      state: state,
+                    ),
+                  ),
+                  _SelectionKind.toggle => StratumToggle(
+                    value: row.value,
+                    semanticLabel: label,
+                    size: step,
+                    state: state,
+                    onChanged: _ignoreChange,
+                  ),
+                },
+              ),
+            ),
+          );
+    return ContainerLayout(
+      style: WidgetStyle(padding: slotPadding),
+      child: control,
+    );
+  }
+
+  /// The padding around a checkbox or radio, which Figma draws by size.
+  EdgeInsetsDirectional _boxPaddingOf(StratumTheme theme) => switch (_drawn) {
+    WidgetSize.large => EdgeInsetsDirectional.fromSTEB(
+      theme.space.xs5,
+      theme.space.xs5,
+      theme.space.xs4,
+      theme.space.xs5,
+    ),
+    WidgetSize.medium => EdgeInsetsDirectional.all(theme.space.xs4),
+    _ => EdgeInsetsDirectional.fromSTEB(
+      theme.space.xs5,
+      theme.space.xs5,
+      0,
+      theme.space.xs5,
+    ),
+  };
+
+  /// The padding around a toggle: none at its start.
+  EdgeInsetsDirectional _togglePaddingOf(StratumTheme theme) {
+    final inset = _drawn == WidgetSize.medium
+        ? theme.space.xs4
+        : theme.space.xs5;
+    return EdgeInsetsDirectional.only(top: inset, end: inset, bottom: inset);
+  }
+
+  Widget _label(BuildContext context, StratumTheme theme, _RowParts row) {
+    if (row.loading) {
+      return StratumTextSkeleton(
+        fontSize: _labelFontSize,
+        length: StratumTextSkeletonLength.half,
+      );
+    }
+    final type = row.isDestructive
+        ? _labelType.color(theme.color.text.color.negative)
+        : _labelType;
+    return ContainerLayout(
+      style: WidgetStyle(opacity: row.disabled ? _disabledLabelOpacity : null),
+      child: Text(
+        row.label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: type.build(context),
+      ),
+    );
+  }
+
+  Widget _description(
+    BuildContext context,
+    StratumTheme theme,
+    _RowParts row,
+    String description,
+  ) {
+    if (row.loading) {
+      return const StratumTextSkeleton(
+        fontSize: FontSize.s12,
+        length: StratumTextSkeletonLength.twoFifths,
+      );
+    }
+    final type = row.isDestructive
+        ? StratumTextStyle.body.s12.color(theme.color.text.color.negative)
+        : StratumTextStyle.body.s12.colorSecondary;
+    return ContainerLayout(
+      style: WidgetStyle(opacity: _descriptionOpacityOf(row)),
+      child: Text(
+        description,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: type.build(context),
+      ),
+    );
+  }
+
+  double? _descriptionOpacityOf(_RowParts row) {
+    if (!row.isDestructive) {
+      return row.disabled ? _disabledDescriptionOpacity : null;
+    }
+    if (!row.disabled || _drawn == WidgetSize.medium) {
+      return _destructiveDescriptionOpacity;
+    }
+    return _disabledDestructiveDescriptionOpacity;
+  }
+
+  Widget _rightSlot(Widget right) => ContainerLayout(
+    style: const WidgetStyle(
+      padding: EdgeInsetsDirectional.symmetric(vertical: _rightInset),
+    ),
+    child: right,
+  );
+
+  Widget _caret(StratumTheme theme, _RowParts row) => _dimmed(
+    row,
+    ContainerLayout(
+      style: WidgetStyle(
+        width: _caretSide,
+        height: _slotSide,
+        alignment: Alignment.center,
+      ),
+      child: StratumCaret(
+        direction: StratumCaretDirection.end,
+        customSize: _caretSide,
+        customColor: theme.color.icon.defaults.primary,
+      ),
+    ),
+  );
+
+  /// [child] at the opacity of a disabled part while [row] is disabled.
+  Widget _dimmed(_RowParts row, Widget child) => ContainerLayout(
+    style: WidgetStyle(opacity: row.disabled ? _disabledPartOpacity : null),
+    child: child,
+  );
+}

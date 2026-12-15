@@ -194,7 +194,8 @@ named by it), and `popover` are required; `side` (`StratumOverlaySide.bottom`), 
 (`StratumTouchTrigger.tap`), `controller`, `disabled`, `themeMode`.
 
 - A tap, a click, Enter, or Space opens it; Escape or an outside tap closes it. `disabled` set beside the control's own
-  flag opens nothing.
+  flag opens nothing. A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector`
+  or a second Stratum tap surface, runs that control and leaves the popover as it was.
 - A popover that sets `tailSide` or `tailOffset` asserts in a debug build.
 
 **Catalog path:** Overlay / Popover container

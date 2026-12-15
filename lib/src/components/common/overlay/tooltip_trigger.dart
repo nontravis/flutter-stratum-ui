@@ -53,6 +53,7 @@ class TriggerSemanticsScope extends InheritedWidget {
     required this.isTooltip,
     required super.child,
     this.onTap,
+    this.onPointerTap,
   });
 
   /// A scope that names nothing.
@@ -61,6 +62,7 @@ class TriggerSemanticsScope extends InheritedWidget {
       description = null,
       isExpanded = null,
       onTap = null,
+      onPointerTap = null,
       claim = null,
       isTooltip = false;
 
@@ -71,6 +73,7 @@ class TriggerSemanticsScope extends InheritedWidget {
       description = outer.description,
       isExpanded = outer.isExpanded,
       onTap = outer.onTap,
+      onPointerTap = outer.onPointerTap,
       claim = outer.claim,
       isTooltip = outer.isTooltip;
 
@@ -87,6 +90,12 @@ class TriggerSemanticsScope extends InheritedWidget {
   /// What a screen reader's tap on the trigger runs besides the control's
   /// own action; null runs nothing more.
   final VoidCallback? onTap;
+
+  /// What a pointer tap on the control that holds the trigger's name runs
+  /// besides its own action, given the kind of the pointer; null for a trigger
+  /// that decides the tap itself. A trigger that takes its tap in the gesture
+  /// arena sets it, since the control below wins the press there.
+  final ValueChanged<PointerDeviceKind>? onPointerTap;
 
   /// Tells the trigger that a control below names its own node.
   final TriggerClaim? claim;
@@ -108,6 +117,7 @@ class TriggerSemanticsScope extends InheritedWidget {
       description != oldWidget.description ||
       isExpanded != oldWidget.isExpanded ||
       onTap != oldWidget.onTap ||
+      onPointerTap != oldWidget.onPointerTap ||
       isTooltip != oldWidget.isTooltip;
 }
 
@@ -911,6 +921,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
       description: shown,
       isExpanded: isExpanded,
       onTap: onTap,
+      onPointerTap: outer?.onPointerTap,
       claim: claim,
       isTooltip: true,
       child: TriggerSemantics(

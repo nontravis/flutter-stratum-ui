@@ -1,0 +1,154 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'popup_menu.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component = Component<StratumPopupMenu, StoryArgs<StratumPopupMenu>>;
+typedef _Scenario = StratumPopupMenuScenario;
+typedef _Defaults = StratumPopupMenuDefaults;
+typedef _Story = StratumPopupMenuStory;
+typedef _Args = PopupMenuKnobsArgs;
+final StratumPopupMenuComponent =
+    Component<StratumPopupMenu, StoryArgs<StratumPopupMenu>>(
+      name: componentMeta.name ?? 'StratumPopupMenu',
+      path: componentMeta.path ?? 'control',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''Opens a floating list of [items] beside [child] on a tap, a click, Enter,
+Space, or Down Arrow, and names [child] for a screen reader.
+
+## Accessibility
+
+- [triggerLabel] is the trigger's screen-reader name, and the trigger reads
+  as expanded while the menu is open
+- Opening moves focus to the first enabled row, passing over a disabled
+  first row
+- Esc, an outside tap, or a route pop closes the menu with no change and
+  returns focus to the trigger; Tab closes it with no change and moves
+  focus to the next stop after the trigger, and Shift+Tab returns it to
+  the trigger
+- While [disabled] is true a press leaves the menu closed''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef StratumPopupMenuScenario =
+    Scenario<StratumPopupMenu, PopupMenuKnobsArgs>;
+typedef StratumPopupMenuDefaults =
+    Defaults<StratumPopupMenu, PopupMenuKnobsArgs>;
+
+class StratumPopupMenuStory
+    extends Story<StratumPopupMenu, PopupMenuKnobsArgs> {
+  StratumPopupMenuStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    required super.args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  });
+}
+
+class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
+  PopupMenuKnobsArgs({
+    Arg<String>? triggerLabel,
+    required Arg<RequiredPreset<List<StratumMenuItem>>> items,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    Arg<bool>? disabled,
+    Arg<ThemeMode?>? themeMode,
+  }) : this.triggerLabelArg = $initArg(
+         'triggerLabel',
+         triggerLabel,
+         StringArg('Edit'),
+       )!,
+       this.itemsArg = $initArg('items', items, null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.disabledArg = $initArg('disabled', disabled, BoolArg(false))!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!;
+
+  PopupMenuKnobsArgs.fixed({
+    String triggerLabel = 'Edit',
+    required RequiredPreset<List<StratumMenuItem>> items,
+    WidgetSize? size = null,
+    required Preset<double> customWidth,
+    bool disabled = false,
+    ThemeMode? themeMode = null,
+  }) : this.triggerLabelArg = $initArg(
+         'triggerLabel',
+         Arg.fixed(triggerLabel),
+         null,
+       )!,
+       this.itemsArg = $initArg('items', Arg.fixed(items), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       );
+
+  final Arg<String> triggerLabelArg;
+
+  final Arg<RequiredPreset<List<StratumMenuItem>>> itemsArg;
+
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<bool> disabledArg;
+
+  final Arg<ThemeMode?>? themeModeArg;
+
+  String get triggerLabel => triggerLabelArg.value;
+
+  RequiredPreset<List<StratumMenuItem>> get items => itemsArg.value;
+
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  bool get disabled => disabledArg.value;
+
+  ThemeMode? get themeMode => themeModeArg?.value;
+
+  @override
+  List<Arg?> get list => [
+    triggerLabelArg,
+    itemsArg,
+    sizeArg,
+    customWidthArg,
+    disabledArg,
+    themeModeArg,
+  ];
+}

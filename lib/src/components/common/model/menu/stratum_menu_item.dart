@@ -1,0 +1,122 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/themes/value_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'generated/stratum_menu_item.freezed.dart';
+
+/// One row of a menu.
+///
+/// Each kind takes only the parts it draws, so a part a kind never shows
+/// cannot be passed. A null optional part is hidden. A `badgeCount` is a
+/// number only, and a `shortcut` only displays keys the app binds itself.
+@valueModel
+sealed class StratumMenuItem with _$StratumMenuItem {
+  /// A command or destination, closing the menu on press.
+  ///
+  /// [submenu] shows a caret and opens beside the row; the row then runs no
+  /// action of its own. [morePopover] adds a more button that opens it, named
+  /// by [moreButtonLabel] for a screen reader; a row takes a [submenu] or a
+  /// [morePopover], never both. [isDestructive] draws the row for an action
+  /// that deletes or cannot be undone.
+  @Assert(
+    'morePopover == null || '
+        '(moreButtonLabel != null && moreButtonLabel.length > 0)',
+    'A more popover needs a moreButtonLabel',
+  )
+  @Assert(
+    'submenu == null || onPressed == null',
+    'A row with a submenu runs no onPressed of its own',
+  )
+  @Assert(
+    'submenu == null || morePopover == null',
+    'A row takes a submenu or a more popover, not both',
+  )
+  const factory action({
+    required String label,
+    String? description,
+    StratumMenuItemLead? lead,
+    int? badgeCount,
+    List<StratumKey>? shortcut,
+    Widget? right,
+    List<StratumMenuItem>? submenu,
+    Widget? morePopover,
+    String? moreButtonLabel,
+    @Default(false) bool isDestructive,
+    @Default(false) bool disabled,
+    @Default(false) bool loading,
+    VoidCallback? onPressed,
+  }) = StratumMenuItemAction;
+
+  /// A row that flips [value] and keeps the menu open.
+  const factory checkbox({
+    required String label,
+    String? description,
+    StratumMenuItemLead? lead,
+    int? badgeCount,
+    List<StratumKey>? shortcut,
+    required bool value,
+    @Default(false) bool disabled,
+    @Default(false) bool loading,
+    required ValueChanged<bool>? onChanged,
+  }) = StratumMenuItemCheckbox;
+
+  /// A row that picks one value out of several and closes the menu.
+  ///
+  /// It sends the app a pick (true), never a clear.
+  const factory radio({
+    required String label,
+    String? description,
+    StratumMenuItemLead? lead,
+    int? badgeCount,
+    List<StratumKey>? shortcut,
+    required bool value,
+    @Default(false) bool disabled,
+    @Default(false) bool loading,
+    required ValueChanged<bool>? onChanged,
+  }) = StratumMenuItemRadio;
+
+  /// A row that flips a setting in place and keeps the menu open.
+  const factory toggle({
+    required String label,
+    String? description,
+    StratumMenuItemLead? lead,
+    int? badgeCount,
+    List<StratumKey>? shortcut,
+    required bool value,
+    @Default(false) bool disabled,
+    @Default(false) bool loading,
+    required ValueChanged<bool>? onChanged,
+  }) = StratumMenuItemToggle;
+
+  /// A search field with a magnifier, read as [semanticLabel].
+  @Assert('semanticLabel.length > 0', 'A text field row needs a semanticLabel')
+  const factory textField({
+    TextEditingController? controller,
+    String? placeholder,
+    required String semanticLabel,
+    ValueChanged<String>? onChanged,
+  }) = StratumMenuItemTextField;
+
+  /// A title over a group of rows; it takes no focus and no tap.
+  const factory groupHeading(String label, {int? badgeCount}) =
+      StratumMenuItemGroupHeading;
+
+  /// A line between groups; it takes no focus.
+  const factory divider() = StratumMenuItemDivider;
+
+  /// A row the app draws as [child].
+  ///
+  /// A slot with [onPressed] needs a [semanticLabel] a screen reader reads.
+  @Assert(
+    'onPressed == null || (semanticLabel != null && semanticLabel.length > 0)',
+    'A slot with onPressed needs a semanticLabel',
+  )
+  const factory slot({
+    required Widget child,
+    String? semanticLabel,
+    @Default(false) bool disabled,
+    VoidCallback? onPressed,
+  }) = StratumMenuItemSlot;
+}

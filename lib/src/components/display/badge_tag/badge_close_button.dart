@@ -59,6 +59,7 @@ class StratumBadgeCloseButton extends StratumStatefulWidget {
     this.glyphShadows = const [],
     this.box,
     this.glyphInset,
+    this.minimumTarget,
     required WidgetSize super.size,
     super.state,
     this.onPressed,
@@ -93,6 +94,10 @@ class StratumBadgeCloseButton extends StratumStatefulWidget {
   /// The space inside the box the glyph is centered in; null centers the
   /// glyph in the box.
   final EdgeInsetsGeometry? glyphInset;
+
+  /// The side of the least tap area, in place of 24 px; the drawn glyph and
+  /// box stay. Null keeps 24 px.
+  final double? minimumTarget;
 
   /// The glyph box's style over the theme's.
   final WidgetStyle? customStyle;
@@ -145,7 +150,9 @@ class _StratumBadgeCloseButtonState extends State<StratumBadgeCloseButton> {
         style.padding?.resolve(Directionality.of(context)) ?? EdgeInsets.zero;
     return CloseTargetBox(
       footprint: Size.square(footprint),
-      target: Size.square(math.max(footprint, _minimumTarget)),
+      target: Size.square(
+        math.max(footprint, widget.minimumTarget ?? _minimumTarget),
+      ),
       glyphOffset: Offset(
         (padding.left - padding.right) / 2,
         (padding.top - padding.bottom) / 2,

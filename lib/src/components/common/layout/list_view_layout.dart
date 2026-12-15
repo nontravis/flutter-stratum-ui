@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show ItemExtentBuilder;
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -27,6 +28,7 @@ class ListViewLayout extends StatelessWidget {
     this.shrinkWrap = false,
     this.itemExtent,
     this.prototypeItem,
+    this.itemExtentBuilder,
     required this.itemCount,
     required this.itemBuilder,
     this.findChildIndexCallback,
@@ -48,9 +50,10 @@ class ListViewLayout extends StatelessWidget {
              (itemCount != null &&
                  itemExtent == null &&
                  prototypeItem == null &&
+                 itemExtentBuilder == null &&
                  semanticChildCount == null),
          'gap needs an itemCount and takes no itemExtent, prototypeItem, '
-         'or semanticChildCount',
+         'itemExtentBuilder, or semanticChildCount',
        ),
        assert(
          semanticsLabel != '',
@@ -73,6 +76,10 @@ class ListViewLayout extends StatelessWidget {
   final bool shrinkWrap;
   final double? itemExtent;
   final Widget? prototypeItem;
+
+  /// The extent of the item at an index, for items of differing extents the
+  /// caller knows; the list then positions any item at once.
+  final ItemExtentBuilder? itemExtentBuilder;
   final int? itemCount;
   final NullableIndexedWidgetBuilder itemBuilder;
 
@@ -154,6 +161,7 @@ class ListViewLayout extends StatelessWidget {
       padding: padding,
       itemExtent: itemExtent,
       prototypeItem: prototypeItem,
+      itemExtentBuilder: itemExtentBuilder,
       itemBuilder: itemBuilder,
       findChildIndexCallback: findChildIndexCallback,
       itemCount: itemCount,

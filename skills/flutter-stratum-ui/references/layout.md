@@ -115,6 +115,9 @@ beside `style`, which draws the box.
   `removeRight` for a horizontal one; a box layout with `scroll:` opts out the same way.
   Keyboard: the shared line-mode scrolling, each key over the theme's `fast` level on its
   `standard` curve, or a jump when `MediaQuery` or the platform asks for reduced motion.
+  `ListViewLayout.builder` takes `itemExtent`, `prototypeItem`, or `itemExtentBuilder` (the extent of each index, which
+  the caller must know exactly), so a jump to a far item builds none of the items before it; none of the three works with
+  `gap`.
 - **`PageViewLayout`** (children or `.builder`) — one page per viewport, with `scrollDirection`, `controller`,
   `pageSnapping`, `onPageChanged`; `style.padding` insets the viewport rather than scrolling. Null `implicitScrolling`
   builds no neighbor page ahead; `implicitScrolling: ImplicitScrolling()` turns it on with a cache extent of one

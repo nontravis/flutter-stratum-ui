@@ -51,7 +51,7 @@ field set takes the same enum.
 ## Combobox
 
 **When to use and not:** Let the user type to filter a long list, such as countries or cities, and pick one option, or
-keep a value the list lacks. A short list the user only picks from takes the planned Dropdown, picked values that stay
+keep a value the list lacks. A short list the user only picks from takes Dropdown, picked values that stay
 visible as removable tags take a tag dropdown, and a field with no predefined options takes Text input.
 
 - **`StratumCombobox<T>`** — a field you build the list of: `StratumCombobox<City>(label: 'City', placeholder:
@@ -60,7 +60,7 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   `label`, `helperText`, `errorText`, `warningText`, `successText`, and `style` work as that frame states.
 - **Options** — `optionsBuilder` gets the typed text and returns the matching options now or as a `Future`; it also
   gets the empty text, so return nothing for it to keep the list closed until the user types, or every option to show
-  them on focus and on the arrow. The list shows one plain text row per option, from `displayStringForOption` (the
+  them on focus and on the arrow. The list shows one radio Menu row per option on the Menu surface, from `displayStringForOption` (the
   option's `toString()` by default), and one "no results" row, read in the app's language, when nothing matches typed
   text. While a `Future` is pending the field shows a spinner. `optionsBuilder` runs once per change of the text, so a caret move asks nothing again. A slower answer to an older text never replaces the answer
   to a newer one. A builder that throws, or a failing `Future`, is reported through `FlutterError.reportError` and leaves the list closed; tell the user through `errorText`.
@@ -81,7 +81,7 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   list is as wide as the field; `customHeight` sets the height of the box and picks the step that fits it.
 - **`StratumComboboxMetrics`** — `StratumComboboxMetrics.of(size)` holds the sizes the field draws: `width`, `height`,
   `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`,
-  `optionHeight`, `checkSize`, `dividerThickness`, `horizontalPadding`, `gap`, `popupOffset`, and `popupMaxHeight`.
+  `dividerThickness`, `horizontalPadding`, `gap`, `popupOffset`, and `popupMaxHeight`.
 - **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the arrow
   and clear buttons included; the mouse shows the forbidden cursor over the box.
 - **Needs an `Overlay`** — the list and a text selection menu open on one, which a `MaterialApp`, a `WidgetsApp`, or a
@@ -105,18 +105,258 @@ button, the leading `icon`, the loading spinner, and `disabled`.
 **Accessibility:** A screen reader reads a text field with its `label` as the name, its text as the value, whether the
 list is open, and the status message or helper text as the hint; no `combobox` role is set, since the SDK in use has
 none. Tab reaches the field and shows the focus ring; the arrow button is no Tab stop. Down Arrow or Alt+Down opens the
-list, Up Arrow opens it on the last row, Up and Down Arrow move the highlighted row while focus stays in the field,
+list, Up Arrow opens it on the last row, Up and Down Arrow, or a pointer over a row, move the highlighted row while focus stays in the field,
 Enter picks it and keeps focus in the field, and Esc or Alt+Up closes the list and keeps the typed text. It hears the number of matching options when the list changes, "no results" when none match, and that options are
-loading. The picked row shows a check mark and reads as selected, and the highlighted row draws a ring beside its fill.
+loading. The picked row shows a radio dot and reads as selected, and the highlighted row draws a ring beside its tint.
 The arrow button keeps its own node, named "Show <label> options", and says whether the list is open; the clear button
 keeps its own node named "Clear". The small clear button's hit box is at least 24 x 24 px around its drawn size. The list
-fades in and out on the theme's `fast` level and shows and hides at once under reduced motion. Rows are plain text in theme colors until
-the Menu look lands.
+fades in and out on the theme's `fast` level and shows and hides at once under reduced motion.
 
 **Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumSpinnerIndeterminate` in `feedback.md` draws
 the spinner.
 
 **Catalog path:** Form / Combobox
+
+## Dropdown
+
+**When to use and not:** Pick one value from a fixed list in a form, such as a country, with a label, helper text, and
+a status message. A list the user filters by typing takes Combobox, and a list of actions rather than a value takes
+`StratumPopupMenu` in `control.md`.
+
+- **`StratumDropdown<T>`** — a field you hold the value of: `StratumDropdown<String>(label: 'Country', placeholder:
+  'Select a country', options: const [StratumDropdownOption(value: 'de', label: 'Germany')], value: country,
+  onChanged: (next) => setState(() => country = next))`. It wraps itself in `StratumFieldFrame`, so `label`,
+  `helperText`, `errorText`, `warningText`, `successText`, and `style` work as that frame states.
+- **Options** — `options` is a list of `StratumDropdownOption<T>(value:, label:, description:, icon:, disabled:)`; the
+  list draws one radio row per option, in order, with the row of `value` marked. A `value` no option holds, or null,
+  shows `placeholder` in the box in place of a label; write it as a prompt, never as a real option.
+- **The list** — a tap, Enter, Space, or Down Arrow opens it, as wide as the field and no taller than the window, and
+  scrolls inside past that. It opens on the picked row, else on the first row that is not disabled, with focus on that
+  row. Rows are built as they scroll into view, so a list of hundreds of options opens at once. Esc, a tap outside, or Tab
+  closes it with no change.
+- **Picking** — a pick closes the list, puts focus back on the field, and calls `onChanged` with the option's value
+  once; picking the value the field already holds sends nothing. You hold the pick: the field shows `value`.
+- **Empty** — an empty `options` list opens with one disabled row reading `emptyLabel`, else the built-in "No
+  options" in English or Thai.
+- **Loading** — `loading: true` draws the spinner at the end of the box and opens the list with three loading rows in
+  place of the options. A screen reader reads the field's name, then `loadingLabel` (else the built-in "Loading"), as
+  busy. The field holds no timer: you set `loading` back to false when the options arrive.
+- **Clear** — `isClearable: true` draws a clear button before the caret while an option is picked, and not while the
+  field loads or is disabled. One press calls `onChanged(null)`, then `onCleared`, keeps focus on the field, never
+  opens the list, and leaves an open one open. The button takes no Tab stop and a tap of at least 24 × 24 px on every platform; a screen
+  reader reads `clearButtonLabel` (else the built-in "Clear") and then the field's name. You hold the value, so set it
+  to null in `onChanged`.
+- **Disabled** — `disabled: true` draws the box with the disabled fill, the text in the tertiary color, and the label
+  and helper text faded by the Figma opacities; the field takes no focus and no tap, does not open, and reads as
+  disabled to a screen reader.
+- **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high), and the theme's default
+  applies when null; the box grows taller with large text. `customHeight` sets the box height and picks the largest
+  step that fits it. The field fills the width of its parent; `customWidth` (logical px, finite and above 0) sets it
+  instead, and a narrower parent wins.
+- **`StratumDropdownOption<T>`** — the value model of one option; two options with the same fields are equal. `label`
+  must not be empty (an assert fails). When options share a value, the first one is the picked option.
+- **`StratumDropdownMetrics`** — `StratumDropdownMetrics.of(size)` holds the sizes the field draws: `height`,
+  `textStyle`, `horizontalPadding`, `iconSize`, `iconEndPadding`, `requiredMarkStyle`, `requiredMarkEndPadding`, `spinnerSize`,
+  `spinnerEndPadding`, `clearSide`, `clearGlyphSize`, and `shortcutEndPadding`.
+- **Screen reader** — the field reads as one menu button: its name, the picked option's label as the value, and whether
+  the list is open; the helper text or status message reads as its hint. The name is `label`, else `semanticLabel`, and
+  the field needs one of them, else it does not build. The open list reads as a menu whose rows are menu item radios,
+  the picked row checked.
+- **Required** — `isRequired: true` draws a ✱ at the end of the box while no option is picked, and not while it loads;
+  a screen reader reads the field as required either way.
+- **Icon** — `icon` (an `IconData`) draws a decorative glyph at the start of the box; a screen reader skips it.
+- **Shortcut** — `shortcut` (a `List<StratumKey>`) draws a subtle key hint before the caret while no option is picked
+  and the field is not loading; it is display only and binds no key.
+- **Look** — `style` `outline` draws the page fill, with the hover or focus tint over it and a darker border; `shaded`
+  draws the shaded button fill and keeps its faint border while hovered or focused. A status message tints an outline
+  fill and colors both borders.
+- **Focus** — Tab reaches the field and shows the focus ring on any focus; the field keeps its focused look while its
+  list is open. `focusNode` owns the focus and `autofocus` takes it when the field first shows.
+- **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
+
+**Short example:** `StratumDropdown<String>(label: 'Country', placeholder: 'Select a country', options: countries,
+value: country, errorText: countryError, onChanged: (next) => setState(() => country = next))`
+
+**Key props:** `options`, `value`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
+`successText`, `isRequired`, `icon`, `shortcut`, `style`, `size`, `customWidth`, `customHeight`, `focusNode`, `autofocus`,
+`semanticLabel`, `emptyLabel`, `loadingLabel`, `loading`, `isClearable`, `clearButtonLabel`, `onCleared`, and `disabled`, each
+described above.
+
+**Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), and `loading`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Tab reaches the field and shows the focus ring; Enter, Space, or Down Arrow opens the list on the
+picked row, and Up and Down Arrow, Home, End, and a typed letter move between rows. The clear button takes no Tab
+stop. A disabled field takes no focus.
+
+**Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumPopupMenu` and `StratumMenuItem` in
+`control.md` draw the list; `StratumCaret` in `utility.md` draws the arrow.
+
+**Catalog path:** Form / Dropdown / Dropdown
+
+## Text dropdown
+
+**When to use and not:** A light text trigger that opens a list for a quick filter, sort, or view switch in a toolbar or
+list header. A form field with a label and a status message takes `StratumDropdown`; `StratumPopupMenu` in `control.md`
+takes a list of actions rather than a value.
+
+- **`StratumTextDropdown<T>`** — a trigger you hold the value of: `StratumTextDropdown<String>(semanticLabel: 'Sort by',
+  placeholder: 'Sort by', options: const [StratumDropdownOption(value: 'new', label: 'Newest first')], value: sort,
+  onChanged: (next) => setState(() => sort = next))`. `semanticLabel` is required and not empty: it names what the list sets, and a
+  screen reader reads one menu button with that name, the picked option's label as the value, and whether the list is
+  open.
+- **Look** — `style` is `StratumTextDropdownStyle.ghost` (no fill until hovered or open) or `shaded` (a shaded fill and a
+  faint border). The trigger hugs its text and caret and stands 48, 40, or 32 px high by `size`; `icon`, `badgeCount`,
+  and `shortcut` (display only, bound to no key) add a leading glyph, a small count, and a key hint. The theme's
+  default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
+- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 280 px wide and growing to
+  its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
+  only the rows near its viewport, so hundreds of options open at once. While it
+  is open the trigger takes its expanded fill and the caret stays still. A pick closes it, returns focus to the
+  trigger, and calls `onChanged` once; the current value sends nothing.
+- **Empty and disabled** — an empty `options` opens one disabled row reading `emptyLabel`, else the built-in "No
+  options" in English or Thai. `disabled: true` fades the trigger and takes no focus and no tap. There is no loading
+  state.
+- **Tap area** — a 32 px trigger takes a tap area of at least 24, 44, or 48 px by platform around its drawn size.
+- **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
+
+**Short example:** `StratumTextDropdown<String>(semanticLabel: 'Sort by', options: sorts, value: sort, badgeCount: 3,
+onChanged: (next) => setState(() => sort = next))`
+
+**Key props:** `options`, `value`, `semanticLabel`, `placeholder`, `focusNode`, `icon`, `badgeCount`, `shortcut`,
+`emptyLabel`, `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
+
+**Variants:** `style` (`ghost` or `shaded`) and `size`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Tab reaches the trigger and shows the focus ring; Enter, Space, or Down Arrow opens the list on the
+picked row, and Up and Down Arrow, Home, End, and a typed letter move between rows. A disabled trigger takes no focus.
+
+**Related:** `StratumDropdown` draws the form field; `StratumPopupMenu` and `StratumMenuItem` in `control.md` draw the
+list; `StratumCaret` in `utility.md` draws the arrow.
+
+**Catalog path:** Form / Dropdown / Text dropdown
+
+## Icon dropdown
+
+**When to use and not:** An icon-only trigger that opens a list for a quick view or setting switch in a dense toolbar or
+table row, where the icon is clear in context. When the icon alone may not tell users what the list changes, use
+`StratumTextDropdown`; a form field takes `StratumDropdown`; a list of actions takes `StratumPopupMenu` in `control.md`.
+
+- **`StratumIconDropdown<T>`** — a trigger you hold the value of: `StratumIconDropdown<String>(icon:
+  PhosphorIconsRegular.sortAscending, semanticLabel: 'Sort by', options: const [StratumDropdownOption(value: 'new',
+  label: 'Newest first')], value: sort, onChanged: (next) => setState(() => sort = next))`. `icon` and `semanticLabel`
+  are required: the icon is decorative and never the name, so `semanticLabel` names what the list changes, and a screen
+  reader reads one menu button with that name, the picked option's label as the value, and whether the list is open.
+- **Look** — `style` is `StratumIconDropdownStyle.outline` (a page fill and a border), `shaded` (a shaded fill and a
+  faint border), or `simple` (no fill and no border until hovered or open). The trigger hugs its icon and caret and
+  stands 48, 40, or 32 px high by `size`; `badgeCount` and `shortcut` (display only, bound to no key) add a small count
+  and a key hint. The theme's default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
+- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 280 px wide and growing to
+  its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
+  only the rows near its viewport, so hundreds of options open at once. While it
+  is open the trigger takes its expanded fill and the caret stays still. A pick closes it, returns focus to the
+  trigger, and calls `onChanged` once; the current value sends nothing.
+- **Empty and disabled** — an empty `options` opens one disabled row reading `emptyLabel`, else the built-in "No
+  options" in English or Thai. `disabled: true` fades the trigger and takes no focus and no tap. There is no loading
+  state.
+- **Tap area** — a 32 px trigger takes a tap area of at least 24, 44, or 48 px by platform around its drawn size.
+- **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
+
+**Short example:** `StratumIconDropdown<String>(icon: PhosphorIconsRegular.funnel, semanticLabel: 'Filter by', options:
+filters, value: filter, badgeCount: 3, onChanged: (next) => setState(() => filter = next))`
+
+**Key props:** `options`, `value`, `icon`, `semanticLabel`, `focusNode`, `badgeCount`, `shortcut`, `emptyLabel`,
+`style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
+
+**Variants:** `style` (`outline`, `shaded`, or `simple`) and `size`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Tab reaches the trigger and shows the focus ring; Enter, Space, or Down Arrow opens the list on the
+picked row, and Up and Down Arrow, Home, End, and a typed letter move between rows. A disabled trigger takes no focus.
+
+**Related:** `StratumTextDropdown` shows the picked text; `StratumDropdown` draws the form field; `StratumPopupMenu` and
+`StratumMenuItem` in `control.md` draw the list; `StratumCaret` in `utility.md` draws the arrow.
+
+**Catalog path:** Form / Dropdown / Icon dropdown
+
+## Tag dropdown
+
+**When to use and not:** Pick several values from a fixed list in a form, such as skills or assignees, and see each as a
+removable tag in the field. One value takes `StratumDropdown`; a list the user filters by typing takes Combobox.
+
+- **`StratumTagDropdown<T>`** — a field you hold the set of: `StratumTagDropdown<String>(label: 'Skills', placeholder:
+  'Select skills', options: const [StratumDropdownOption(value: 'design', label: 'Design')], value: skills,
+  onChanged: (next) => setState(() => skills = next))`. It wraps itself in `StratumFieldFrame`, so `label`,
+  `helperText`, `errorText`, `warningText`, `successText`, and `style` work as that frame states.
+- **Picking** — a tap, Enter, Space, or Down Arrow opens one checkbox row per option, the rows of `value` ticked, as
+  wide as the field. Ticking or unticking a row keeps the list open and calls `onChanged` with the whole new set, always
+  a new `Set` and never the one you passed. You hold the set: the field shows `value`, as one tag per value in the order
+  of the set. A value no option holds draws no tag and stays in the set you receive.
+- **Tags** — each tag's remove button unticks its row and calls `onChanged`; it takes no Tab stop and a tap area of 24,
+  44, or 48 px by platform, cut at the box's top and bottom edges and reaching past the tag's end only as far as the
+  gap to the next tag (the theme's `space.xs2` at large and `space.xs3` at medium and small), which gives large the
+  tag end it needs for 44 and 48 px and leaves less at medium and small. A press on a remove button never opens the list and leaves an open one open. Backspace in
+  the focused field removes the last tag; typed characters change nothing.
+- **One line** — the tags stay on one line however many you pick. Those that do not fit collapse into a "+N" tag that
+  counts the hidden ones, and the box keeps its height; large text grows the box, never a second line.
+- **Open focus** — the list opens with focus on the first ticked row in list order, else on the first row that is not
+  disabled.
+- **Screen reader** — the field reads as one menu button, open or closed, with its label (else `semanticLabel`, and the
+  field needs one of them, else it does not build), then each tag's label, then the hidden count ("2 more") and the picked
+  count ("3 selected"). After each change to `value` a screen reader hears the picked count, in English or Thai.
+  `pickedCountLabel` replaces that phrase in both places; set it again whenever the count changes. Each remove button
+  reads "Remove" and its tag's label, and a screen reader reaches it though it takes no Tab stop; `removeLabel` replaces
+  the word "Remove" (`removeLabel: 'Delete'` reads "Delete Design").
+- **Items** — `leftItem` and `rightItem` take the kinds `StratumTextInput` takes (an icon, a prefix or suffix, a right
+  button, a text dropdown) and draw them at the field's size step, one on each side. An item that acts takes its own Tab stop, before
+  the field for `leftItem` and after it for `rightItem`, and a tap of at least 24 × 24 px on every platform; a press on
+  it never opens the list.
+- **Shortcut** — `shortcut` (a list of `StratumKey`) draws a display-only key hint before the caret while no tag shows and
+  the field is not loading; it binds no key, and a screen reader skips it. A box too narrow for its items and caret clips
+  them at its edge.
+- **Empty and loading** — an empty `options` list opens with one disabled row reading `emptyLabel`, else the built-in
+  "No options". `loading: true` draws the spinner at the end of the box and opens the list with three loading rows; a
+  screen reader reads the field's name, then `loadingLabel` (else "Loading"), as busy. You set `loading` back to false
+  when the options arrive.
+- **Disabled** — `disabled: true` fades the box and its tags, takes no focus and no tap, does not open, and reads as
+  disabled to a screen reader.
+- **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high) and the tags take the same step;
+  `customHeight` and `customWidth` work as on `StratumDropdown`.
+- **Required** — `isRequired: true` draws a ✱ while no tag shows; a screen reader reads the field as required either way.
+- **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
+
+**Short example:** `StratumTagDropdown<String>(label: 'Skills', placeholder: 'Select skills', options: skillOptions,
+value: skills, onChanged: (next) => setState(() => skills = next))`
+
+**Key props:** `options`, `value`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
+`successText`, `isRequired`, `leftItem`, `rightItem`, `shortcut`, `emptyLabel`, `loadingLabel`, `loading`,
+`semanticLabel`, `pickedCountLabel`, `removeLabel`, `style`, `size`, `customWidth`, `customHeight`, `focusNode`, `autofocus`, and `disabled`, each described
+above.
+
+**Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), and `loading`.
+
+**Slots:** `leftItem` and `rightItem`.
+
+**Responsive props:** —
+
+**Accessibility:** Tab reaches the field and shows the focus ring; Enter, Space, or Down Arrow opens the list, where Up
+and Down Arrow, Home, End, and a typed letter move between rows. A remove button takes no Tab stop. A disabled field
+takes no focus.
+
+**Related:** `StratumDropdown` picks one value; `StratumFieldFrame` draws the label, ring, and message;
+`StratumPopupMenu` and `StratumMenuItem` in `control.md` draw the list; `StratumTag` in `display.md` draws a tag; `StratumTextInput` shares the item kinds.
+
+**Catalog path:** Form / Dropdown / Tag dropdown
 
 ## Inline editable text
 
@@ -398,16 +638,19 @@ Number input.
   `rightIconPadding`, `prefixTextStyle`, `suffixTextStyle`, `affixPadding`, `dividerWidth`, `buttonPadding`,
   `buttonSize`, `buttonHeight`, and `buttonContentPadding`.
 - **Items** — `leftItem` takes a `StratumTextInputLeftItem` (`.icon(icon:, semanticLabel:, onPressed:)` or
-  `.prefix('https://')`) and `rightItem` a `StratumTextInputRightItem` (`.icon(...)`, `.suffix('kg')`, or
-  `.button(label: 'Copy', onPressed: copy)`); null draws none. Each side takes only its own kinds, so a suffix on the
+  `.prefix('https://')`, or `.dropdown(StratumTextDropdown(...))`) and `rightItem` a `StratumTextInputRightItem`
+  (`.icon(...)`, `.suffix('kg')`, `.button(label: 'Copy', onPressed: copy)`, or `.dropdown(...)`); null draws none. Each side takes only its own kinds, so a suffix on the
   left does not compile, and each item draws at the field's size step. An icon with no `onPressed` is decorative and
   unread; with `onPressed` it is a ghost icon button that needs `semanticLabel` (an assert fails without one) and shows
-  it as its tooltip. A prefix
+  it as its tooltip. A dropdown item takes one
+  `StratumTextDropdown`, drawn at the field's size step with its own Tab stop; one that sets its own `size`, or any other
+  widget, does not build (a debug assert fails). A prefix
   or suffix draws its text on the Figma surface with the divider facing the value. The left item sits at the start and
   the right item at the end, so both swap under right-to-left text. Items keep their width and the value narrows
-  first; at larger text the button grows with its label. Read the item with a Dart `switch` on its case classes
-  (`StratumTextInputLeftIcon`, `StratumTextInputLeftPrefix`, `StratumTextInputRightIcon`, `StratumTextInputRightSuffix`,
-  `StratumTextInputRightButton`).
+  first, except that a dropdown item shortens its label with an ellipsis before the value drops below one box height
+  of width; at larger text the button grows with its label. Read the item with a Dart `switch` on its case classes
+  (`StratumTextInputLeftIcon`, `StratumTextInputLeftPrefix`, `StratumTextInputLeftDropdown`, `StratumTextInputRightIcon`,
+  `StratumTextInputRightSuffix`, `StratumTextInputRightButton`, `StratumTextInputRightDropdown`).
 - **Required** — `isRequired: true` reads the field as required and draws a ✱ at the end of the box while the value is
   empty; a tap on the mark focuses the field, and a screen reader hears no extra node for it.
 - **Disabled** — `disabled: true` takes the field out of Tab order and refuses its pointer input; the box takes the
@@ -439,7 +682,7 @@ const [AutofillHints.email], errorText: emailError, onChanged: (text) => email =
 described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), `disabled`, and
-the left item (icon or prefix) and right item (icon, suffix, or button).
+the left item (icon, prefix, or dropdown) and right item (icon, suffix, button, or dropdown).
 
 **Slots:** —
 
@@ -461,7 +704,6 @@ stays out of the tree. Ring, fill, and status color changes jump under reduced m
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
 - `StratumDateInputAndCalendar` (Date input and calendar): planned
-- `StratumDropdown` (Dropdown): planned
 - `StratumFileUploader` (File uploader): planned
 - `StratumRichTextEditor` (Rich text editor): planned
 - `StratumTimeInput` (Time input): planned

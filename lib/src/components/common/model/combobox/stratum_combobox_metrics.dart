@@ -34,20 +34,13 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     /// The side of the clear button's glyph.
     required double clearGlyphSize,
 
-    /// The least height of one popup row.
-    required double optionHeight,
-
-    /// The side of the check mark a picked row shows.
-    required double checkSize,
-
     /// The thickness of the line before the arrow button.
     @Default(1.0) double dividerThickness,
 
     /// The space between the box edge and the text, at the start and end.
     @Default(12.0) double horizontalPadding,
 
-    /// The space between the parts of the box, and between a row's check mark
-    /// and its text.
+    /// The space between the parts of the box.
     @Default(4.0) double gap,
 
     /// The space between the box and its popup.
@@ -73,8 +66,6 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     spinnerSize: 16,
     clearSide: 24,
     clearGlyphSize: 16,
-    optionHeight: 32,
-    checkSize: 16,
   );
 
   static const _medium = StratumComboboxMetrics(
@@ -84,8 +75,6 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     spinnerSize: 20,
     clearSide: 32,
     clearGlyphSize: 20,
-    optionHeight: 36,
-    checkSize: 16,
   );
 
   static const _large = StratumComboboxMetrics(
@@ -95,7 +84,5 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     spinnerSize: 20,
     clearSide: 36,
     clearGlyphSize: 24,
-    optionHeight: 40,
-    checkSize: 20,
   );
 }

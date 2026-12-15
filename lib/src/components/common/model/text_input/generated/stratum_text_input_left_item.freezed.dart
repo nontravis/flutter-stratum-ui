@@ -183,4 +183,72 @@ as String,
 
 }
 
+/// @nodoc
+
+
+class StratumTextInputLeftDropdown implements StratumTextInputLeftItem {
+  const StratumTextInputLeftDropdown(this.dropdown);
+  
+
+ final  Widget dropdown;
+
+/// Create a copy of StratumTextInputLeftItem
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$StratumTextInputLeftDropdownCopyWith<StratumTextInputLeftDropdown> get copyWith => _$StratumTextInputLeftDropdownCopyWithImpl<StratumTextInputLeftDropdown>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumTextInputLeftDropdown&&(identical(other.dropdown, dropdown) || other.dropdown == dropdown));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,dropdown);
+}
+
+@override
+String toString() {
+    return 'StratumTextInputLeftItem.dropdown(dropdown: $dropdown)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $StratumTextInputLeftDropdownCopyWith<$Res> implements $StratumTextInputLeftItemCopyWith<$Res> {
+  factory $StratumTextInputLeftDropdownCopyWith(StratumTextInputLeftDropdown value, $Res Function(StratumTextInputLeftDropdown) _then) = _$StratumTextInputLeftDropdownCopyWithImpl;
+@useResult
+$Res call({
+ Widget dropdown
+});
+
+
+
+
+}
+/// @nodoc
+class _$StratumTextInputLeftDropdownCopyWithImpl<$Res>
+    implements $StratumTextInputLeftDropdownCopyWith<$Res> {
+  _$StratumTextInputLeftDropdownCopyWithImpl(this._self, this._then);
+
+  final StratumTextInputLeftDropdown _self;
+  final $Res Function(StratumTextInputLeftDropdown) _then;
+
+/// Create a copy of StratumTextInputLeftItem
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? dropdown = null,}) {
+  return _then(StratumTextInputLeftDropdown(
+null == dropdown ? _self.dropdown : dropdown // ignore: cast_nullable_to_non_nullable
+as Widget,
+  ));
+}
+
+
+}
+
 // dart format on

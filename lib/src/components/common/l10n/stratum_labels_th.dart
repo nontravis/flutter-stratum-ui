@@ -696,4 +696,27 @@ class StratumLabelsTh extends StratumLabels {
     );
     return '$_temp0';
   }
+
+  @override
+  String get noOptionsLabel => 'ไม่มีตัวเลือก';
+
+  @override
+  String pickedCountPhrase(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เลือกแล้ว $count รายการ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moreItemsPhrase(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'อีก $count รายการ',
+    );
+    return '$_temp0';
+  }
 }

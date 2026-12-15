@@ -59,7 +59,8 @@ class OverlayPlacement {
 /// It keeps the [preferred] side, takes the opposite side when the preferred
 /// one lacks room and the opposite one has more, then shifts along the edge to
 /// stay [overlayScreenMargin] inside [safeArea]. [gap] is the distance between
-/// trigger and overlay.
+/// trigger and overlay. With [alignStart] a `top` or `bottom` overlay puts its
+/// start edge at the trigger's start edge instead of centering on the trigger.
 @internal
 OverlayPlacement placeOverlay({
   required Rect trigger,
@@ -68,6 +69,7 @@ OverlayPlacement placeOverlay({
   required StratumOverlaySide preferred,
   required TextDirection direction,
   required double gap,
+  bool alignStart = false,
 }) {
   final side = _resolveSide(
     trigger: trigger,
@@ -99,6 +101,8 @@ OverlayPlacement placeOverlay({
     size: size,
     safeArea: safeArea,
     gap: gap,
+    alignStart: alignStart,
+    direction: direction,
   );
 
   return OverlayPlacement(
@@ -175,6 +179,8 @@ Offset _originFor({
   required Size size,
   required Rect safeArea,
   required double gap,
+  required bool alignStart,
+  required TextDirection direction,
 }) {
   double shifted(double ideal, double min, double max) =>
       max < min ? min : ideal.clamp(min, max);
@@ -184,13 +190,19 @@ Offset _originFor({
   final minY = safeArea.top + overlayScreenMargin;
   final maxY = safeArea.bottom - overlayScreenMargin - size.height;
 
+  final idealX = alignStart
+      ? (direction == TextDirection.rtl
+            ? trigger.right - size.width
+            : trigger.left)
+      : trigger.center.dx - size.width / 2;
+
   return switch (physical) {
     _PhysicalSide.top => Offset(
-      shifted(trigger.center.dx - size.width / 2, minX, maxX),
+      shifted(idealX, minX, maxX),
       trigger.top - gap - size.height,
     ),
     _PhysicalSide.bottom => Offset(
-      shifted(trigger.center.dx - size.width / 2, minX, maxX),
+      shifted(idealX, minX, maxX),
       trigger.bottom + gap,
     ),
     _PhysicalSide.left => Offset(

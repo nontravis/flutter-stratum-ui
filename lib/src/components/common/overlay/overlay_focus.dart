@@ -21,3 +21,25 @@ void moveFocusAfterFrame(FocusNode node, {required bool isForward}) {
     isForward ? node.nextFocus() : node.previousFocus();
   });
 }
+
+/// Whether [node] is [scope] or sits below it in the focus tree.
+@internal
+bool isFocusWithin(FocusNode? node, FocusNode scope) =>
+    node != null && (identical(node, scope) || node.ancestors.contains(scope));
+
+/// Moves focus to the first focusable node of [scope] once the frame that lays
+/// it out has run, while [isActive] still holds; does nothing when [scope] has
+/// no node in the tree by then.
+@internal
+void focusFirstInAfterFrame(
+  FocusScopeNode scope, {
+  required bool Function() isActive,
+}) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final scopeContext = scope.context;
+    if (!isActive() || scopeContext == null) return;
+    FocusTraversalGroup.of(scopeContext)
+        .findFirstFocus(scope, ignoreCurrentFocus: true)
+        ?.requestFocus();
+  });
+}

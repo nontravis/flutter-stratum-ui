@@ -345,6 +345,9 @@ class _StratumInkWellState extends State<StratumInkWell>
   /// The tooltip trigger above that names this surface's node, if any.
   TriggerSemanticsScope? _trigger;
 
+  /// The kind of the pointer that last pressed the surface.
+  PointerDeviceKind _lastPointerKind = PointerDeviceKind.touch;
+
   /// The claim this surface holds, or waits on, at that trigger.
   TriggerClaim? _heldClaim;
 
@@ -648,12 +651,18 @@ class _StratumInkWellState extends State<StratumInkWell>
     widget.onTap?.call();
   }
 
-  void _handlePointerTap() => _runPointerGesture(
-    _handleTap,
-    sessions: [?_gestureSession],
-    isPrimary: true,
-    feedback: Feedback.forTap,
-  );
+  /// A tap by pointer: the action, then the one a trigger above that takes
+  /// its tap in the gesture arena asks for when this surface holds its name,
+  /// since this surface wins the press there.
+  void _handlePointerTap() {
+    final didRun = _runPointerGesture(
+      _handleTap,
+      sessions: [?_gestureSession],
+      isPrimary: true,
+      feedback: Feedback.forTap,
+    );
+    if (didRun) _trigger?.onPointerTap?.call(_lastPointerKind);
+  }
 
   void _handlePointerDoubleTap() => _runPointerGesture(
     widget.onDoubleTap,
@@ -680,22 +689,23 @@ class _StratumInkWellState extends State<StratumInkWell>
   /// Resolves [sessions], the ones InkWell's gesture ends, runs [action] with
   /// its [feedback], and spends them. An overlapping pointer and key press run
   /// once: a primary [action] skips a spent session, and a run ends the held
-  /// key press it overlaps.
-  void _runPointerGesture(
+  /// key press it overlaps. Returns whether [action] ran.
+  bool _runPointerGesture(
     VoidCallback? action, {
     required List<_TouchSession> sessions,
     required bool isPrimary,
     Future<void> Function(BuildContext context)? feedback,
   }) {
     sessions.forEach(_resolveSession);
-    if (action == null) return;
-    if (isPrimary && sessions.any((session) => session.isSpent)) return;
+    if (action == null) return false;
+    if (isPrimary && sessions.any((session) => session.isSpent)) return false;
     if (sessions.any((session) => session.overlapsKey)) _cancelKeyPress();
     for (final session in sessions) {
       session.isSpent = true;
     }
     if (widget.enableFeedback) unawaited(feedback?.call(context));
     action();
+    return true;
   }
 
   /// The session with a pointer down, the newest, since a down while one is
@@ -732,6 +742,7 @@ class _StratumInkWellState extends State<StratumInkWell>
   }
 
   void _handlePointerDown(PointerDownEvent event) {
+    _lastPointerKind = event.kind;
     if (!_gesturesTrack(event)) return;
     final session =
         _openSession ??

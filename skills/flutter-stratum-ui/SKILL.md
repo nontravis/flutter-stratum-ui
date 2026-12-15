@@ -99,7 +99,8 @@ Open only the reference your task needs.
 | `StratumCommentsBlock`       | CommentsBlock       | built   |
 | `StratumEmojiRating`         | EmojiRating         | built   |
 | `StratumLinkText`            | Link                | built   |
-| `StratumMenu`                | Menu                | planned |
+| `StratumMenu`                | Menu                | planned, its row values `StratumMenuItem` and `StratumMenuItemLead` built |
+| `StratumPopupMenu`           | Menu                | built, opens `StratumMenuItem` rows from a trigger or at a point with `StratumPointMenuController` |
 | `StratumRadio`               | Radio               | built   |
 | `StratumLeftRadio`           | LeftRadio           | built   |
 | `StratumRightRadio`          | RightRadio          | built   |
@@ -189,7 +190,7 @@ Open only the reference your task needs.
 |-------------------------------|-------------------------|---------|
 | `StratumCombobox`             | Combobox                | built   |
 | `StratumDateInputAndCalendar` | Date input and calendar | planned |
-| `StratumDropdown`             | Dropdown                | planned |
+| `StratumDropdown`             | Dropdown                | built   |
 | `StratumInlineEditableText`   | Editable text           | built   |
 | `StratumFileUploader`         | File uploader           | planned |
 | `StratumNumberInput`          | Number input            | built   |

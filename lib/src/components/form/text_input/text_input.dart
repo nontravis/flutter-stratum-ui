@@ -31,6 +31,7 @@ import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_grou
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -196,6 +197,10 @@ class _StratumTextInputState extends State<StratumTextInput>
     with TouchSelectionHandles<StratumTextInput> {
   static const _requiredMark = '\u2731';
   static const _disabledOpacity = 0.5;
+
+  /// How many box heights of width a dropdown item leaves the value, so a long
+  /// picked label ellipsizes before the value runs out of room to type.
+  static const _valueReserveHeights = 1;
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -369,12 +374,15 @@ class _StratumTextInputState extends State<StratumTextInput>
             constraints: BoxConstraints(minHeight: height),
             child: _BoxRow(
               borderInset: state.borderColor == null ? 0 : state.borderWidth,
+              valueReserve: _valueReserveHeights * metrics.height,
               children: [
                 if (leftItem != null)
                   _RowSlot(
-                    part: leftItem is StratumTextInputLeftPrefix
-                        ? _RowPart.shrinkable
-                        : _RowPart.fixed,
+                    part: switch (leftItem) {
+                      StratumTextInputLeftPrefix() => _RowPart.shrinkable,
+                      StratumTextInputLeftDropdown() => _RowPart.bounded,
+                      _ => _RowPart.fixed,
+                    },
                     child: _selectableUnlessActs(
                       leftItem,
                       TextInputItem.left(
@@ -404,9 +412,11 @@ class _StratumTextInputState extends State<StratumTextInput>
                 ),
                 if (rightItem != null)
                   _RowSlot(
-                    part: rightItem is StratumTextInputRightSuffix
-                        ? _RowPart.shrinkable
-                        : _RowPart.fixed,
+                    part: switch (rightItem) {
+                      StratumTextInputRightSuffix() => _RowPart.shrinkable,
+                      StratumTextInputRightDropdown() => _RowPart.bounded,
+                      _ => _RowPart.fixed,
+                    },
                     child: _selectableUnlessActs(
                       rightItem,
                       TextInputItem.right(
@@ -457,12 +467,19 @@ class _StratumTextInputState extends State<StratumTextInput>
   Widget _selectableUnlessActs(Object item, Widget child) {
     final acts = switch (item) {
       StratumTextInputLeftIcon(:final onPressed) => onPressed != null,
+      StratumTextInputLeftDropdown(:final dropdown) ||
+      StratumTextInputRightDropdown(
+        :final dropdown,
+      ) => _isEnabledDropdown(dropdown),
       StratumTextInputRightIcon(:final onPressed) => onPressed != null,
       StratumTextInputRightButton(:final onPressed) => onPressed != null,
       _ => false,
     };
     return acts ? child : _selectable(child);
   }
+
+  static bool _isEnabledDropdown(Widget dropdown) =>
+      dropdown is StratumTextDropdown && !dropdown.disabled;
 
   /// [child] centered on the row's height at its own width.
   Widget _centered(Widget child) => Center(widthFactor: 1, child: child);

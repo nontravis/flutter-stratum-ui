@@ -1,0 +1,519 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_look.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+late StratumTheme _tokens;
+late BuildContext _context;
+
+Future<DropdownLook> _resolve(
+  WidgetTester tester, {
+  StratumFieldStyle style = StratumFieldStyle.outline,
+  WidgetSize size = WidgetSize.large,
+  DropdownLookState state = DropdownLookState.normal,
+  bool isFilled = false,
+}) async {
+  late DropdownLook look;
+  await tester.pumpWidget(
+    themedHost(
+      Builder(
+        builder: (context) {
+          _tokens = StratumTheme.of(context);
+          _context = context;
+          look = DropdownLook.resolve(
+            context,
+            style: style,
+            size: size,
+            state: state,
+            isFilled: isFilled,
+          );
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  return look;
+}
+
+const List<StratumDropdownOption<String>> _options = [
+  StratumDropdownOption(value: 'de', label: 'Germany'),
+];
+
+Finder get _subject => find.byType(StratumDropdown<String>);
+
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
+
+/// The product of the fades above [target].
+double _fadeAbove(WidgetTester tester, Finder target) {
+  var product = 1.0;
+  for (final element
+      in find.ancestor(of: target, matching: find.byType(Opacity)).evaluate()) {
+    product *= (element.widget as Opacity).opacity;
+  }
+  return product;
+}
+
+void main() {
+  group('DropdownLook', () {
+    final color = fakeTheme.color;
+    final statuses = {
+      DropdownLookState.negative: (
+        color.background.subtle.negative,
+        color.border.color.negative,
+      ),
+      DropdownLookState.warning: (
+        color.background.subtle.warning,
+        color.border.color.warning,
+      ),
+      DropdownLookState.positive: (
+        color.background.subtle.positive,
+        color.border.color.positive,
+      ),
+    };
+
+    for (final (state, fill, tint, border) in [
+      (
+        DropdownLookState.normal,
+        color.background.control.inputOutlined,
+        null,
+        color.border.defaults.normal,
+      ),
+      (
+        DropdownLookState.disabled,
+        color.background.control.inputDisabled,
+        null,
+        color.border.defaults.normal,
+      ),
+      (
+        DropdownLookState.hovered,
+        color.background.control.inputOutlined,
+        color.button.secondary.hover,
+        color.border.defaults.hover,
+      ),
+      (
+        DropdownLookState.focused,
+        color.background.control.inputOutlined,
+        color.button.secondary.active,
+        color.border.defaults.active,
+      ),
+      for (final entry in statuses.entries)
+        (entry.key, entry.value.$1, null, entry.value.$2),
+    ]) {
+      testWidgets('fill and border: outline ${state.name} takes its theme '
+          'tokens', (tester) async {
+        final look = await _resolve(tester, state: state);
+
+        expect(look.fill, fill);
+        expect(look.tint, tint);
+        expect(look.border.color, border);
+        expect(look.border.width, _tokens.data.border.md);
+      });
+    }
+
+    for (final (state, fill, border) in [
+      (
+        DropdownLookState.normal,
+        color.button.shaded.normal,
+        color.border.control.shaded,
+      ),
+      (
+        DropdownLookState.disabled,
+        color.background.control.inputDisabled,
+        color.border.control.shaded,
+      ),
+      (
+        DropdownLookState.hovered,
+        color.button.shaded.hover,
+        color.border.control.shaded,
+      ),
+      (
+        DropdownLookState.focused,
+        color.button.shaded.active,
+        color.border.control.shaded,
+      ),
+      for (final entry in statuses.entries)
+        (entry.key, color.button.shaded.normal, entry.value.$2),
+    ]) {
+      testWidgets('fill and border: shaded ${state.name} takes its theme '
+          'tokens and lays no tint', (tester) async {
+        final look = await _resolve(
+          tester,
+          style: StratumFieldStyle.shaded,
+          state: state,
+        );
+
+        expect(look.fill, fill);
+        expect(look.tint, isNull);
+        expect(look.border.color, border);
+      });
+    }
+
+    testWidgets('fill: a hovered outline box draws its tint over the page '
+        'fill', (tester) async {
+      final look = await _resolve(tester, state: DropdownLookState.hovered);
+
+      expect(
+        look.composedFill,
+        Color.alphaBlend(
+          color.button.secondary.hover,
+          color.background.control.inputOutlined,
+        ),
+      );
+    });
+
+    for (final (state, isFilled, ink) in [
+      (DropdownLookState.normal, false, color.text.defaults.secondary),
+      (
+        DropdownLookState.normal,
+        true,
+        color.text.defaults.primary.withValues(alpha: 0.8),
+      ),
+      (
+        DropdownLookState.disabled,
+        true,
+        color.text.defaults.tertiary.withValues(alpha: 0.25),
+      ),
+      (
+        DropdownLookState.disabled,
+        false,
+        color.text.defaults.tertiary.withValues(alpha: 0.25),
+      ),
+    ]) {
+      testWidgets('text: ${isFilled ? 'a picked' : 'an empty'} ${state.name} '
+          'field reads in its own ink', (tester) async {
+        final look = await _resolve(tester, state: state, isFilled: isFilled);
+
+        expect(look.valueStyle.color, ink);
+      });
+    }
+
+    for (final (size, height, text, icon, spinner, clear, shortcutEnd) in [
+      (
+        WidgetSize.large,
+        48.0,
+        StratumTextStyle.body.s16.regular,
+        24.0,
+        28.0,
+        36.0,
+        8.0,
+      ),
+      (
+        WidgetSize.medium,
+        40.0,
+        StratumTextStyle.body.s14.regular,
+        20.0,
+        26.0,
+        32.0,
+        6.0,
+      ),
+      (
+        WidgetSize.small,
+        32.0,
+        StratumTextStyle.body.s12.regular,
+        16.0,
+        18.0,
+        24.0,
+        4.0,
+      ),
+    ]) {
+      testWidgets('size: ${size.name} resolves its box, text, icon, spinner, '
+          'clear button, and shortcut', (tester) async {
+        final look = await _resolve(tester, size: size);
+        final metrics = StratumDropdownMetrics.of(size);
+
+        expect(metrics.height, height);
+        final line = text.build(_context);
+        expect(look.valueStyle.fontSize, line.fontSize);
+        expect(look.iconSize, icon);
+        expect(metrics.spinnerSize + metrics.spinnerEndPadding, spinner);
+        expect(metrics.clearSide, clear);
+        expect(metrics.shortcutEndPadding, shortcutEnd);
+        expect(
+          look.radius,
+          BorderRadius.circular(
+            size == WidgetSize.small ? _tokens.radius.sm : _tokens.radius.md,
+          ),
+        );
+        expect(look.inputPadding.start, metrics.horizontalPadding);
+        expect(look.inputPadding.end, metrics.horizontalPadding);
+        expect(
+          look.inputPadding.vertical + line.fontSize! * line.height!,
+          closeTo(height, 0.001),
+        );
+      });
+    }
+
+    testWidgets('size: a box shorter than its step takes less room above and '
+        'below the line', (tester) async {
+      late DropdownLook short;
+      late DropdownLook plain;
+      await tester.pumpWidget(
+        themedHost(
+          Builder(
+            builder: (context) {
+              short = DropdownLook.resolve(
+                context,
+                style: StratumFieldStyle.outline,
+                size: WidgetSize.small,
+                state: DropdownLookState.normal,
+                isFilled: false,
+                boxHeight: 28,
+              );
+              plain = DropdownLook.resolve(
+                context,
+                style: StratumFieldStyle.outline,
+                size: WidgetSize.small,
+                state: DropdownLookState.normal,
+                isFilled: false,
+              );
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(
+        short.inputPadding.vertical,
+        lessThan(plain.inputPadding.vertical),
+      );
+    });
+
+    testWidgets('opacity: only a disabled box fades its parts, at the '
+        'disabled level', (tester) async {
+      final enabled = await _resolve(tester);
+      final disabled = await _resolve(
+        tester,
+        state: DropdownLookState.disabled,
+      );
+
+      expect(enabled.partOpacity, 1);
+      expect(disabled.partOpacity, fakeTheme.opacity.disabled);
+    });
+  });
+
+  group('StratumDropdown look', () {
+    Widget field({
+      StratumFieldStyle style = StratumFieldStyle.outline,
+      WidgetSize size = WidgetSize.large,
+      bool disabled = false,
+      bool loading = false,
+      String? value,
+      String? helper,
+      String? error,
+      List<StratumKey>? shortcut,
+      FocusNode? focusNode,
+      String? label,
+    }) => themedHost(
+      Center(
+        child: SizedBox(
+          width: 300,
+          child: StratumDropdown<String>(
+            semanticLabel: 'Country',
+            label: label,
+            options: _options,
+            style: style,
+            size: size,
+            disabled: disabled,
+            loading: loading,
+            value: value,
+            helperText: helper,
+            errorText: error,
+            shortcut: shortcut,
+            focusNode: focusNode,
+            icon: Icons.public,
+            isRequired: true,
+          ),
+        ),
+      ),
+    );
+
+    for (final (size, end) in [
+      (WidgetSize.large, 8.0),
+      (WidgetSize.medium, 6.0),
+      (WidgetSize.small, 4.0),
+    ]) {
+      testWidgets('icon: ${size.name} puts $end px between the icon and the '
+          'text', (tester) async {
+        await tester.pumpWidget(field(size: size, value: 'de'));
+
+        expect(StratumDropdownMetrics.of(size).iconEndPadding, end);
+        expect(
+          tester.getTopLeft(find.text('Germany')).dx -
+              tester.getTopRight(find.byIcon(Icons.public)).dx,
+          closeTo(end, 0.5),
+        );
+      });
+    }
+
+    testWidgets('caret: it keeps the secondary ink and fades at the disabled '
+        'level while disabled', (tester) async {
+      await tester.pumpWidget(field(disabled: true));
+      final caret = find.descendant(
+        of: _subject,
+        matching: find.byType(StratumCaret),
+      );
+
+      expect(
+        tester.widget<StratumCaret>(caret).customColor,
+        fakeTheme.color.icon.defaults.secondary,
+      );
+      expect(_fadeAbove(tester, caret), fakeTheme.opacity.disabled);
+    });
+
+    testWidgets('label: it draws the 14 point type at the small step too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(field(size: WidgetSize.small, label: 'Country'));
+
+      expect(
+        tester.widget<Text>(find.text('Country')).style!.fontSize,
+        StratumTextStyle.body.s14.semiBold
+            .build(tester.element(_subject))
+            .fontSize,
+      );
+    });
+
+    testWidgets('fill: the shaded box draws the shaded button fill and its '
+        'faint border', (tester) async {
+      await tester.pumpWidget(field(style: StratumFieldStyle.shaded));
+      final style = tester.widget<ContainerLayout>(_box).style!;
+
+      expect(style.backgroundColor, fakeTheme.color.button.shaded.normal);
+      expect(style.border!.top.color, fakeTheme.color.border.control.shaded);
+    });
+
+    testWidgets('hover: a pointer over the outline box lays the hover tint '
+        'over its fill and darkens its border', (tester) async {
+      await tester.pumpWidget(field());
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(_box));
+      await tester.pumpAndSettle();
+      final style = tester.widget<ContainerLayout>(_box).style!;
+
+      expect(
+        style.backgroundColor,
+        Color.alphaBlend(
+          fakeTheme.color.button.secondary.hover,
+          fakeTheme.color.background.control.inputOutlined,
+        ),
+      );
+      expect(style.border!.top.color, fakeTheme.color.border.defaults.hover);
+    });
+
+    testWidgets('disabled: the icon, the required mark, and the shortcut '
+        'fade to the disabled level and the focus ring stays off', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        field(
+          disabled: true,
+          shortcut: const [StratumKey.character('K')],
+          focusNode: focusNode,
+        ),
+      );
+      focusNode.requestFocus();
+      await tester.pump();
+      final fade = fakeTheme.opacity.disabled;
+
+      expect(_fadeAbove(tester, find.byIcon(Icons.public)), fade);
+      expect(_fadeAbove(tester, find.text('✱')), fade);
+      expect(_fadeAbove(tester, find.byType(StratumShortcutGroup)), fade);
+      expect(
+        tester
+            .widget<StratumFocusBorder>(
+              find.descendant(
+                of: _subject,
+                matching: find.byType(StratumFocusBorder),
+              ),
+            )
+            .state,
+        FullWidgetState.normal,
+      );
+    });
+
+    testWidgets('disabled: the loading arc fades to the disabled level', (
+      tester,
+    ) async {
+      await tester.pumpWidget(field(disabled: true, loading: true));
+
+      expect(
+        _fadeAbove(tester, find.byType(StratumSpinnerIndeterminate)),
+        fakeTheme.opacity.disabled,
+      );
+    });
+
+    testWidgets('shortcut: the keys show while no value is picked and hide '
+        'once one is, or while loading', (tester) async {
+      const keys = [StratumKey.character('K')];
+
+      await tester.pumpWidget(field(shortcut: keys));
+      expect(find.byType(StratumShortcutGroup), findsOneWidget);
+
+      await tester.pumpWidget(field(shortcut: keys, value: 'de'));
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+
+      await tester.pumpWidget(field(shortcut: keys, loading: true));
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+    });
+
+    for (final (name, theme) in [
+      ('light', defaultThemeSet.light),
+      ('dark', defaultThemeSet.dark ?? defaultThemeSet.light),
+    ]) {
+      testWidgets('contrast: both styles with a pick, a placeholder, and a '
+          'status read at the text ratio in the $name theme', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          themedHost(
+            theme: theme,
+            ColoredBox(
+              color: theme.color.background.defaults.normal,
+              child: Column(
+                children: [
+                  for (final style in StratumFieldStyle.values) ...[
+                    for (final value in ['de', null])
+                      StratumDropdown<String>(
+                        semanticLabel: 'Country',
+                        placeholder: 'Select',
+                        options: _options,
+                        style: style,
+                        value: value,
+                      ),
+                    StratumDropdown<String>(
+                      semanticLabel: 'Country',
+                      options: _options,
+                      style: style,
+                      errorText: 'Choose one',
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+      });
+    }
+  });
+}

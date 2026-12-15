@@ -39,27 +39,38 @@ AnchoredOverlay _anchored(
   OverlayChildBuilder builder = _bubble,
   VoidCallback? onEscape,
   Widget? child,
+  bool matchTriggerWidth = false,
 }) => AnchoredOverlay(
   controller: controller,
   side: side,
   kind: kind,
   gap: _gap,
+  matchTriggerWidth: matchTriggerWidth,
   overlayBuilder: builder,
   onEscape: onEscape,
   child: child ?? _trigger(),
 );
 
-Widget _app(Widget home, {ThemeMode mode = ThemeMode.light}) => WidgetsApp(
+Widget _app(
+  Widget home, {
+  ThemeMode mode = ThemeMode.light,
+  TextDirection? direction,
+}) => WidgetsApp(
   color: _black,
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
     settings: settings,
     pageBuilder: (context, _, _) => builder(context),
   ),
-  builder: (context, child) => StratumThemeApplication(
-    themes: defaultThemeSet,
-    themeMode: mode,
-    child: child!,
-  ),
+  builder: (context, child) {
+    final themed = StratumThemeApplication(
+      themes: defaultThemeSet,
+      themeMode: mode,
+      child: child!,
+    );
+    return direction == null
+        ? themed
+        : Directionality(textDirection: direction, child: themed);
+  },
   home: Focus(autofocus: true, child: home),
 );
 
@@ -149,6 +160,80 @@ void main() {
         tester.getTopLeft(_bubbleFinder).dy,
         tester.getBottomLeft(find.byKey(_triggerKey)).dy + _gap,
       );
+    });
+
+    testWidgets('matchTriggerWidth gives the overlay the width the trigger '
+        'draws', (tester) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: _anchored(
+              controller,
+              kind: OverlayKind.menu,
+              matchTriggerWidth: true,
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(_bubbleFinder).width, _triggerSize.width);
+      expect(
+        tester.getTopLeft(_bubbleFinder).dx,
+        tester.getTopLeft(find.byKey(_triggerKey)).dx,
+      );
+    });
+
+    testWidgets('matchTriggerWidth keeps the overlay inside the window edge '
+        'when the trigger is wider than the window', (tester) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: _anchored(
+              controller,
+              kind: OverlayKind.menu,
+              matchTriggerWidth: true,
+              child: const SizedBox(key: _triggerKey, width: 500, height: 40),
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pumpAndSettle();
+
+      final bubble = tester.getRect(_bubbleFinder);
+      expect(bubble.left, greaterThanOrEqualTo(overlayScreenMargin));
+      expect(
+        bubble.right,
+        lessThanOrEqualTo(_phone.width - overlayScreenMargin),
+      );
+    });
+
+    testWidgets('matchTriggerWidth leaves the width alone on a start or end '
+        'side', (tester) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: _anchored(
+              controller,
+              side: StratumOverlaySide.end,
+              kind: OverlayKind.menu,
+              matchTriggerWidth: true,
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(_bubbleFinder).width, _bubbleSize.width);
     });
 
     testWidgets('follows a trigger that scrolls', (tester) async {
@@ -838,6 +923,184 @@ void main() {
       expect(fill(), isNot(light));
       expect(controller.isOpen, isTrue);
       expect(_bubbleFinder, findsOneWidget);
+    });
+  });
+
+  group('menu fade', () {
+    for (final (side, direction, alignment) in [
+      (StratumOverlaySide.top, TextDirection.ltr, Alignment.bottomCenter),
+      (StratumOverlaySide.bottom, TextDirection.ltr, Alignment.topCenter),
+      (StratumOverlaySide.start, TextDirection.ltr, Alignment.centerRight),
+      (StratumOverlaySide.end, TextDirection.ltr, Alignment.centerLeft),
+      (StratumOverlaySide.start, TextDirection.rtl, Alignment.centerLeft),
+      (StratumOverlaySide.end, TextDirection.rtl, Alignment.centerRight),
+    ]) {
+      testWidgets(
+        'a menu on the ${side.name} side in ${direction.name} starts at the '
+        'menu scale from the edge facing the trigger',
+        (tester) async {
+          _view(tester, _phone);
+          await tester.pumpWidget(
+            _app(
+              Center(
+                child: _anchored(
+                  controller,
+                  side: side,
+                  kind: OverlayKind.menu,
+                ),
+              ),
+              direction: direction,
+            ),
+          );
+
+          controller.open();
+          await tester.pump();
+
+          final scale = tester.widget<ScaleTransition>(
+            find.ancestor(
+              of: _bubbleFinder,
+              matching: find.byType(ScaleTransition),
+            ),
+          );
+          expect(scale.scale.value, menuFadeFromScale);
+          expect(scale.alignment, alignment);
+        },
+      );
+    }
+  });
+
+  group('a route pushed over the host', () {
+    for (final (kind, closes) in [
+      (OverlayKind.menu, true),
+      (OverlayKind.popover, false),
+    ]) {
+      testWidgets(
+        'a ${kind.name} ${closes ? 'closes' : 'stays open'} when a route is '
+        'pushed over its host',
+        (tester) async {
+          await tester.pumpWidget(
+            _app(Center(child: _anchored(controller, kind: kind))),
+          );
+          controller.open();
+          await tester.pumpAndSettle();
+
+          Navigator.of(tester.element(find.byKey(_triggerKey))).push<void>(
+            PageRouteBuilder<void>(
+              pageBuilder: (context, _, _) => const SizedBox.expand(),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(controller.isOpen, !closes);
+        },
+      );
+    }
+  });
+
+  group('overlay kinds', () {
+    const room = SizedBox(width: 60, height: 40);
+
+    Widget host(StratumOverlayController c, OverlayKind kind) =>
+        _anchored(c, kind: kind, child: room);
+
+    Widget twoHosts(
+      StratumOverlayController first,
+      OverlayKind firstKind,
+      StratumOverlayController second,
+      OverlayKind secondKind,
+    ) => Column(
+      textDirection: TextDirection.ltr,
+      children: [host(first, firstKind), host(second, secondKind)],
+    );
+
+    late StratumOverlayController other;
+
+    setUp(() {
+      other = StratumOverlayController();
+      addTearDown(other.dispose);
+    });
+
+    testWidgets('opening a menu closes an open tooltip', (tester) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        _app(
+          twoHosts(controller, OverlayKind.tooltip, other, OverlayKind.menu),
+        ),
+      );
+      controller.open();
+      await tester.pump();
+
+      other.open();
+      await tester.pump();
+
+      expect(controller.isOpen, isFalse);
+      expect(other.isOpen, isTrue);
+    });
+
+    testWidgets('opening a menu replaces a popover it does not sit inside', (
+      tester,
+    ) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        _app(
+          twoHosts(controller, OverlayKind.popover, other, OverlayKind.menu),
+        ),
+      );
+      controller.open();
+      await tester.pump();
+
+      other.open();
+      await tester.pump();
+
+      expect(controller.isOpen, isFalse);
+      expect(other.isOpen, isTrue);
+    });
+
+    testWidgets('opening a menu replaces another menu it does not sit inside', (
+      tester,
+    ) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        _app(twoHosts(controller, OverlayKind.menu, other, OverlayKind.menu)),
+      );
+      controller.open();
+      await tester.pump();
+
+      other.open();
+      await tester.pump();
+
+      expect(controller.isOpen, isFalse);
+      expect(other.isOpen, isTrue);
+    });
+
+    testWidgets('a menu opened from inside a menu leaves its parent open', (
+      tester,
+    ) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: _anchored(
+              controller,
+              kind: OverlayKind.menu,
+              child: room,
+              builder: (context, side, arrowOffset) => SizedBox(
+                width: 120,
+                height: 80,
+                child: Center(child: host(other, OverlayKind.menu)),
+              ),
+            ),
+          ),
+        ),
+      );
+      controller.open();
+      await tester.pump();
+
+      other.open();
+      await tester.pump();
+
+      expect(controller.isOpen, isTrue);
+      expect(other.isOpen, isTrue);
     });
   });
 

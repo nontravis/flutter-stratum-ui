@@ -1,0 +1,2144 @@
+import 'dart:ui' show CheckedState, Tristate;
+
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/cursor_probe.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _parentWidth = 300.0;
+const _label = 'Country';
+const _helper = 'Where you live';
+const _placeholder = 'Select a country';
+const _requiredMark = '✱';
+
+const List<StratumDropdownOption<String>> _options = [
+  StratumDropdownOption(value: 'de', label: 'Germany'),
+  StratumDropdownOption(value: 'fr', label: 'France'),
+  StratumDropdownOption(value: 'it', label: 'Italy'),
+];
+
+/// [child] in a parent [_parentWidth] px wide, at text scale [scale], over a
+/// surface that every tap hits, as an app's page is.
+Widget _host(Widget child, {double scale = 1, StratumThemeData? theme}) =>
+    TapRegionSurface(
+      child: ColoredBox(
+        color: const Color(0x00000000),
+        child: themedHost(
+          theme: theme,
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: SizedBox(width: _parentWidth, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+
+Finder get _subject =>
+    find.byWidgetPredicate((widget) => widget is StratumDropdown);
+
+/// The box the field draws: the first container under it.
+Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
+
+BoxBorder? _border(WidgetTester tester) =>
+    tester.widget<ContainerLayout>(_box).style?.border;
+
+Color? _fill(WidgetTester tester) =>
+    tester.widget<ContainerLayout>(_box).style?.backgroundColor;
+
+Color _borderColor(WidgetTester tester) =>
+    (_border(tester)! as Border).top.color;
+
+/// The state the focus ring around the box shows.
+FullWidgetState _ringState(WidgetTester tester) => tester
+    .widget<StratumFocusBorder>(
+      find
+          .descendant(of: _subject, matching: find.byType(StratumFocusBorder))
+          .first,
+    )
+    .state;
+
+/// Every semantics node that carries [label].
+List<SemanticsNode> _nodesLabeled(WidgetTester tester, String label) {
+  final found = <SemanticsNode>[];
+  void visit(SemanticsNode node) {
+    if (node.label == label) found.add(node);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  return found;
+}
+
+/// Every semantics node with [role].
+List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
+  final found = <SemanticsNode>[];
+  void visit(SemanticsNode node) {
+    if (node.getSemanticsData().role == role) found.add(node);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  return found;
+}
+
+Color _paintedTextColor(WidgetTester tester, String text) =>
+    tester.renderObject<RenderParagraph>(find.text(text)).text.style!.color!;
+
+List<StratumDropdownOption<int>> _numbered(
+  int count, {
+  Set<int> disabled = const {},
+}) => [
+  for (var i = 0; i < count; i++)
+    StratumDropdownOption(
+      value: i,
+      label: 'Option $i',
+      disabled: disabled.contains(i),
+    ),
+];
+
+/// [child] under the app's default Tab keys, in a focused scope so the first
+/// Tab press reaches them.
+Widget _keyboardHost(Widget child) => Shortcuts(
+  shortcuts: WidgetsApp.defaultShortcuts,
+  child: Actions(
+    actions: WidgetsApp.defaultActions,
+    child: FocusScope(autofocus: true, child: _host(child)),
+  ),
+);
+
+/// A dropdown of [options] that holds its own value, as an app does, and
+/// logs each value it hears.
+class _Holder extends StatefulWidget {
+  const new({
+    required this.options,
+    required this.log,
+    this.value,
+    this.focusNode,
+    this.customWidth,
+    this.disabled = false,
+  });
+
+  final List<StratumDropdownOption<int>> options;
+  final List<int> log;
+  final int? value;
+  final FocusNode? focusNode;
+  final double? customWidth;
+  final bool disabled;
+
+  @override
+  State<_Holder> createState() => _HolderState();
+}
+
+class _HolderState extends State<_Holder> {
+  int? _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = widget.value;
+  }
+
+  @override
+  Widget build(BuildContext context) => StratumDropdown<int>(
+    label: _label,
+    options: widget.options,
+    value: _value,
+    focusNode: widget.focusNode,
+    customWidth: widget.customWidth,
+    disabled: widget.disabled,
+    onChanged: (next) {
+      widget.log.add(next!);
+      setState(() => _value = next);
+    },
+  );
+}
+
+/// A clearable dropdown of the three countries that holds its own value, as an
+/// app does, and logs each change and clear it hears in order.
+class _ClearableHolder extends StatefulWidget {
+  const new({
+    required this.calls,
+    this.value = 1,
+    this.focusNode,
+    this.size,
+    this.clearButtonLabel,
+    this.loading = false,
+    this.disabled = false,
+  });
+
+  final List<String> calls;
+  final int? value;
+  final FocusNode? focusNode;
+  final WidgetSize? size;
+  final String? clearButtonLabel;
+  final bool loading;
+  final bool disabled;
+
+  @override
+  State<_ClearableHolder> createState() => _ClearableHolderState();
+}
+
+class _ClearableHolderState extends State<_ClearableHolder> {
+  int? _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = widget.value;
+  }
+
+  @override
+  Widget build(BuildContext context) => StratumDropdown<int>(
+    label: _label,
+    options: _numbered(3),
+    value: _value,
+    focusNode: widget.focusNode,
+    size: widget.size,
+    isClearable: true,
+    clearButtonLabel: widget.clearButtonLabel,
+    loading: widget.loading,
+    disabled: widget.disabled,
+    onChanged: (next) {
+      widget.calls.add('changed:$next');
+      setState(() => _value = next);
+    },
+    onCleared: () => widget.calls.add('cleared'),
+  );
+}
+
+Finder _row(String label) => find.widgetWithText(MenuItemRow, label);
+
+/// Whether primary focus sits on or inside [target].
+bool _hasFocusIn(Finder target) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return false;
+  final element = target.evaluate().single;
+  var found = identical(focused, element);
+  focused.visitAncestorElements((ancestor) {
+    found = found || identical(ancestor, element);
+    return !found;
+  });
+  return found;
+}
+
+Future<void> _tabToField(WidgetTester tester) async {
+  await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  await tester.pumpAndSettle();
+}
+
+/// The product of every opacity above [target].
+double _opacityAbove(WidgetTester tester, Finder target) {
+  var product = 1.0;
+  final layers = find.ancestor(
+    of: target,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Opacity || widget is FadeTransition,
+    ),
+  );
+  for (final element in layers.evaluate()) {
+    final widget = element.widget;
+    product *= widget is Opacity
+        ? widget.opacity
+        : (widget as FadeTransition).opacity.value;
+  }
+  return product;
+}
+
+void _view(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  group('StratumDropdown', () {
+    testWidgets('frame: the label, helper, and required mark draw around the '
+        'box in the outline style', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumDropdown<String>(
+            options: _options,
+            label: _label,
+            helperText: _helper,
+            isRequired: true,
+            placeholder: _placeholder,
+          ),
+        ),
+      );
+
+      expect(find.text(_label), findsOneWidget);
+      expect(find.text(_helper), findsOneWidget);
+      expect(find.text(_requiredMark), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(_label)).dy,
+        lessThan(tester.getTopLeft(_box).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text(_helper)).dy,
+        greaterThan(tester.getBottomLeft(_box).dy - 1),
+      );
+      expect(_fill(tester), fakeTheme.color.background.control.inputOutlined);
+    });
+
+    for (final (name, text, glyph) in [
+      ('error', 'Choose one', '⚠'),
+      ('warning', 'Check it', '⚠'),
+      ('success', 'Saved', '✓'),
+    ]) {
+      testWidgets('frame: a $name status shows its glyph beside its message', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<String>(
+              semanticLabel: _label,
+              options: _options,
+              helperText: _helper,
+              errorText: name == 'error' ? text : null,
+              warningText: name == 'warning' ? text : null,
+              successText: name == 'success' ? text : null,
+            ),
+          ),
+        );
+
+        expect(find.text(text), findsOneWidget);
+        expect(find.text(glyph), findsOneWidget);
+        expect(find.text(_helper), findsNothing);
+      });
+    }
+
+    testWidgets('style: the shaded style draws the shaded fill', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            style: StratumFieldStyle.shaded,
+          ),
+        ),
+      );
+
+      expect(_fill(tester), fakeTheme.color.button.shaded.normal);
+    });
+
+    testWidgets('value: the placeholder shows while no value is picked and '
+        'the picked label replaces it', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            placeholder: _placeholder,
+          ),
+        ),
+      );
+      expect(find.text(_placeholder), findsOneWidget);
+      expect(find.text('France'), findsNothing);
+
+      await tester.pumpWidget(
+        _host(
+          const StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            placeholder: _placeholder,
+            value: 'fr',
+          ),
+        ),
+      );
+      expect(find.text(_placeholder), findsNothing);
+      expect(find.text('France'), findsOneWidget);
+      expect(find.text(_requiredMark), findsNothing);
+    });
+
+    testWidgets('required: the mark hides once a value is picked', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            isRequired: true,
+            value: 'de',
+          ),
+        ),
+      );
+
+      expect(find.text(_requiredMark), findsNothing);
+    });
+
+    for (final (size, height) in [
+      (WidgetSize.large, 48.0),
+      (WidgetSize.medium, 40.0),
+      (WidgetSize.small, 32.0),
+    ]) {
+      testWidgets('size: ${size.name} draws a $height px box', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<String>(
+              semanticLabel: _label,
+              options: _options,
+              size: size,
+            ),
+          ),
+        );
+
+        expect(tester.getSize(_box).height, height);
+      });
+    }
+
+    testWidgets('text scale: at 200% text the box grows taller and no text '
+        'clips', (tester) async {
+      const field = StratumDropdown<String>(
+        semanticLabel: _label,
+        options: _options,
+        value: 'de',
+      );
+      await tester.pumpWidget(_host(field));
+      final plainHeight = tester.getSize(_box).height;
+
+      await tester.pumpWidget(_host(field, scale: 2));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_box).height, greaterThan(plainHeight));
+      expect(
+        tester.getSize(_box).height,
+        greaterThanOrEqualTo(tester.getSize(find.text('Germany')).height),
+      );
+    });
+
+    testWidgets('size: a custom height takes the largest inner step that fits '
+        'it', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            value: 'de',
+            customHeight: 36,
+          ),
+        ),
+      );
+
+      expect(tester.getSize(_box).height, 36);
+      final small = StratumDropdownMetrics.of(WidgetSize.small).textStyle
+          .build(tester.element(_box));
+      expect(
+        tester.widget<Text>(find.text('Germany')).style?.fontSize,
+        small.fontSize,
+      );
+    });
+
+    for (final (customWidth, width) in [
+      (null, _parentWidth),
+      (200.0, 200.0),
+      (400.0, _parentWidth),
+    ]) {
+      testWidgets('width: a custom width of $customWidth in a $_parentWidth '
+          'px parent draws a $width px box', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<String>(
+              semanticLabel: _label,
+              options: _options,
+              customWidth: customWidth,
+            ),
+          ),
+        );
+
+        expect(tester.getSize(_box).width, width);
+      });
+    }
+
+    testWidgets(
+      'keyboard and focus: Tab draws the focused look and a blur takes it '
+      'away',
+      (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          Shortcuts(
+            shortcuts: WidgetsApp.defaultShortcuts,
+            child: Actions(
+              actions: WidgetsApp.defaultActions,
+              child: FocusScope(
+                autofocus: true,
+                child: _host(
+                  StratumDropdown<String>(
+                    semanticLabel: _label,
+                    options: _options,
+                    focusNode: focusNode,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final idle = _borderColor(tester);
+        expect(idle, fakeTheme.color.border.defaults.normal);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(focusNode.hasPrimaryFocus, isTrue);
+        expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
+        expect(_ringState(tester), FullWidgetState.focused);
+
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        expect(_borderColor(tester), idle);
+        expect(_ringState(tester), FullWidgetState.normal);
+      },
+    );
+
+    testWidgets('open: the field keeps its focused look while the list is '
+        'open, and focus returns to the field once it closes', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _host(
+          StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            focusNode: focusNode,
+          ),
+        ),
+      );
+      expect(_borderColor(tester), fakeTheme.color.border.defaults.normal);
+
+      await tester.tap(_box);
+      await tester.pumpAndSettle();
+      expect(find.byType(MenuItemRow), findsNWidgets(_options.length));
+      expect(focusNode.hasPrimaryFocus, isFalse);
+      expect(focusNode.hasFocus, isFalse);
+      expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
+      expect(_ringState(tester), FullWidgetState.focused);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(MenuItemRow), findsNothing);
+      expect(focusNode.hasFocus, isTrue);
+      expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
+    });
+
+    testWidgets('frame: the placeholder reads in the secondary text color', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            placeholder: _placeholder,
+          ),
+        ),
+      );
+
+      expect(
+        _paintedTextColor(tester, _placeholder),
+        fakeTheme.color.text.defaults.secondary,
+      );
+    });
+
+    group('list:', () {
+      testWidgets('a tap opens one radio row per option, scrolled to the '
+          'picked row', (tester) async {
+        final log = <int>[];
+        await tester.pumpWidget(
+          _host(_Holder(options: _numbered(60), log: log, value: 40)),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        final list = tester.getRect(find.byType(MenuList));
+        final picked = tester.getRect(_row('Option 40'));
+        expect(list.contains(picked.center), isTrue);
+        expect(_hasFocusIn(_row('Option 40')), isTrue);
+        expect(log, isEmpty);
+      });
+
+      testWidgets('500 options build fewer than 40 rows, with or without a '
+          'pick', (tester) async {
+        for (final value in [null, 450]) {
+          await tester.pumpWidget(
+            _host(
+              StratumDropdown<int>(
+                semanticLabel: _label,
+                options: _numbered(500),
+                value: value,
+              ),
+            ),
+          );
+          await tester.tap(_box);
+          await tester.pumpAndSettle();
+
+          expect(find.byType(MenuItemRow).evaluate().length, lessThan(40));
+          expect(_row('Option ${value ?? 0}'), findsOneWidget);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+        }
+      });
+
+      for (final (name, key) in [
+        ('Enter', LogicalKeyboardKey.enter),
+        ('Space', LogicalKeyboardKey.space),
+        ('Down Arrow', LogicalKeyboardKey.arrowDown),
+      ]) {
+        testWidgets('$name opens the list with focus on the picked row', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            _keyboardHost(
+              _Holder(options: _numbered(60), log: const [], value: 33),
+            ),
+          );
+          await _tabToField(tester);
+
+          await tester.sendKeyEvent(key);
+          await tester.pumpAndSettle();
+
+          expect(_hasFocusIn(_row('Option 33')), isTrue);
+        });
+      }
+
+      testWidgets('with no pick the list opens with focus on the first '
+          'enabled row', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(
+            _Holder(
+              options: _numbered(5, disabled: {0}),
+              log: const [],
+            ),
+          ),
+        );
+        await _tabToField(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_row('Option 1')), isTrue);
+      });
+
+      testWidgets('reopening while the last list still fades takes focus on '
+          'the picked row again', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(
+            _Holder(options: _numbered(60), log: const [], value: 33),
+          ),
+        );
+        await _tabToField(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump(const Duration(milliseconds: 10));
+        expect(find.byType(MenuItemRow), findsWidgets);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_row('Option 33')), isTrue);
+      });
+
+      for (final (name, described) in [
+        ('one row with a description', (int i) => i == 3),
+        ('every row with a description', (int i) => true),
+      ]) {
+        testWidgets('500 options with $name open on the pick 400 without '
+            'building the rows before it', (tester) async {
+          final options = [
+            for (var i = 0; i < 500; i++)
+              StratumDropdownOption(
+                value: i,
+                label: 'Option $i',
+                description: described(i) ? 'About option $i' : null,
+              ),
+          ];
+          await tester.pumpWidget(
+            _host(_Holder(options: options, log: const [], value: 400)),
+          );
+          final built = <String>{};
+          debugOnRebuildDirtyWidget = (element, _) {
+            final widget = element.widget;
+            if (widget is MenuItemRow) {
+              built.add((widget.item as StratumMenuItemRadio).label);
+            }
+          };
+          addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+          await tester.tap(_box);
+          await tester.pumpAndSettle();
+
+          expect(built.length, lessThan(40));
+          expect(_hasFocusIn(_row('Option 400')), isTrue);
+        });
+      }
+
+      testWidgets('a focused row scrolled out of the list keeps focus, so '
+          'Down Arrow moves on from it', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(
+            _Holder(options: _numbered(500), log: const [], value: 5),
+          ),
+        );
+        await _tabToField(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(_row('Option 5')), isTrue);
+
+        tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byType(MenuList),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position
+            .jumpTo(8000);
+        await tester.pumpAndSettle();
+        expect(
+          find.widgetWithText(MenuItemRow, 'Option 5', skipOffstage: false),
+          findsOneWidget,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_row('Option 6')), isTrue);
+      });
+
+      testWidgets('rows with descriptions, whose heights differ, still open '
+          'on the picked row', (tester) async {
+        final options = [
+          for (var i = 0; i < 120; i++)
+            StratumDropdownOption(
+              value: i,
+              label: 'Option $i',
+              description: i.isEven ? 'About option $i' : null,
+            ),
+        ];
+        await tester.pumpWidget(
+          _host(_Holder(options: options, log: const [], value: 100)),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_row('Option 100')), isTrue);
+        expect(find.byType(MenuItemRow).evaluate().length, lessThan(40));
+      });
+
+      testWidgets('rows with wrapping descriptions fill the list at their own '
+          'height under a desktop scrollbar', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final options = [
+          for (var i = 0; i < 40; i++)
+            StratumDropdownOption(
+              value: i,
+              label: 'Option $i',
+              description: i.isEven
+                  ? 'A description long enough to wrap onto a second line '
+                        'and then to be cut short by the two line limit'
+                  : 'Short $i',
+            ),
+        ];
+        await tester.pumpWidget(
+          _host(_Holder(options: options, log: const [], value: 20)),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final rows = find.byType(MenuItemRow).evaluate();
+        expect(rows, isNotEmpty);
+        for (final element in rows) {
+          final row = element.widget as MenuItemRow;
+          final size = tester.getSize(find.byWidget(row));
+          expect(
+            MenuItemRow(
+              item: row.item,
+              size: row.size,
+            ).measureHeight(element, size.width),
+            moreOrLessEquals(size.height),
+          );
+        }
+      });
+
+      testWidgets('the list opens with a screen reader on and reads its rows', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(_Holder(options: _numbered(500), log: const [], value: 250)),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.bySemanticsLabel('Option 250'), findsWidgets);
+        handle.dispose();
+      });
+
+      testWidgets('rows with and without an icon stand equally high', (
+        tester,
+      ) async {
+        const options = [
+          StratumDropdownOption(value: 0, label: 'Plain'),
+          StratumDropdownOption(
+            value: 1,
+            label: 'With icon',
+            icon: IconData(0xe000),
+          ),
+        ];
+        await tester.pumpWidget(
+          _host(
+            const StratumDropdown<int>(semanticLabel: _label, options: options),
+          ),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSize(_row('Plain')).height,
+          tester.getSize(_row('With icon')).height,
+        );
+      });
+
+      testWidgets('a picked option that is disabled opens the list on the '
+          'first enabled row', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(
+            _Holder(
+              options: _numbered(5, disabled: {0, 3}),
+              log: const [],
+              value: 3,
+            ),
+          ),
+        );
+        await _tabToField(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_row('Option 1')), isTrue);
+      });
+
+      for (final customWidth in [null, 200.0]) {
+        testWidgets('width: the list is as wide as its field '
+            '(custom width $customWidth)', (tester) async {
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                options: _numbered(5),
+                log: const [],
+                customWidth: customWidth,
+              ),
+            ),
+          );
+
+          await tester.tap(_box);
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.getSize(find.byType(MenuList)).width,
+            customWidth ?? _parentWidth,
+          );
+        });
+      }
+
+      testWidgets('width: rows that outgrow the window stop at its edge and '
+          'scroll inside', (tester) async {
+        _view(tester, const Size(800, 300));
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              semanticLabel: _label,
+              options: _numbered(500),
+            ),
+          ),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(tester.getSize(find.byType(MenuList)).height, lessThan(300));
+        expect(
+          find.descendant(
+            of: find.byType(MenuList),
+            matching: find.byType(Scrollable),
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('keys: the arrows reach a row the list has not built, '
+          'and End reaches the last', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(_Holder(options: _numbered(500), log: const [])),
+        );
+        await _tabToField(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.end);
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_row('Option 499')), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(_row('Option 498')), isTrue);
+      });
+
+      for (final (name, close) in [
+        ('Esc', (WidgetTester t) => t.sendKeyEvent(LogicalKeyboardKey.escape)),
+        ('an outside tap', (WidgetTester t) => t.tapAt(const Offset(5, 5))),
+        ('Tab', (WidgetTester t) => t.sendKeyEvent(LogicalKeyboardKey.tab)),
+      ]) {
+        testWidgets('$name closes the list with no change', (tester) async {
+          final log = <int>[];
+          await tester.pumpWidget(
+            _keyboardHost(_Holder(options: _numbered(5), log: log, value: 2)),
+          );
+          await _tabToField(tester);
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pumpAndSettle();
+          expect(find.byType(MenuItemRow), findsWidgets);
+
+          await close(tester);
+          await tester.pumpAndSettle();
+
+          expect(find.byType(MenuItemRow), findsNothing);
+          expect(log, isEmpty);
+          expect(find.text('Option 2'), findsOneWidget);
+        });
+      }
+    });
+
+    group('pick:', () {
+      testWidgets('a tap on a row closes the list, returns focus, sends the '
+          'value once, and shows the label', (tester) async {
+        final log = <int>[];
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          _host(
+            _Holder(
+              options: _numbered(5),
+              log: log,
+              value: 1,
+              focusNode: focusNode,
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        await tester.tap(_row('Option 3'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+        expect(focusNode.hasPrimaryFocus, isTrue);
+        expect(log, [3]);
+        expect(find.text('Option 3'), findsOneWidget);
+      });
+
+      testWidgets('Enter on the focused row picks it', (tester) async {
+        final log = <int>[];
+        await tester.pumpWidget(
+          _keyboardHost(_Holder(options: _numbered(5), log: log, value: 1)),
+        );
+        await _tabToField(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        expect(log, [2]);
+        expect(find.byType(MenuItemRow), findsNothing);
+      });
+
+      testWidgets('the current value closes the list and sends nothing', (
+        tester,
+      ) async {
+        final log = <int>[];
+        await tester.pumpWidget(
+          _host(_Holder(options: _numbered(5), log: log, value: 1)),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        await tester.tap(_row('Option 1'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+        expect(log, isEmpty);
+      });
+    });
+
+    group('empty:', () {
+      testWidgets('an empty list shows one disabled row with the built-in '
+          'text, read by a screen reader', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(const StratumDropdown<int>(label: _label, options: [])),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsOneWidget);
+        expect(_row('No options'), findsOneWidget);
+        final nodes = _nodesLabeled(tester, 'No options');
+        expect(nodes, isNotEmpty);
+        for (final node in nodes) {
+          expect(
+            node.getSemanticsData().flagsCollection.isEnabled,
+            Tristate.isFalse,
+          );
+        }
+        handle.dispose();
+      });
+
+      testWidgets('the row reads in the language of the app', (tester) async {
+        await tester.pumpWidget(
+          Localizations(
+            locale: const Locale('th'),
+            delegates: const [DefaultWidgetsLocalizations.delegate],
+            child: _host(
+              const StratumDropdown<int>(label: _label, options: []),
+            ),
+          ),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(
+          _row(lookupStratumLabels(const Locale('th')).noOptionsLabel),
+          findsOneWidget,
+        );
+        expect(_row('No options'), findsNothing);
+      });
+
+      testWidgets("the Developer's label replaces the built-in text", (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumDropdown<int>(
+              label: _label,
+              options: [],
+              emptyLabel: 'Nothing here',
+            ),
+          ),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(_row('Nothing here'), findsOneWidget);
+        expect(_row('No options'), findsNothing);
+      });
+    });
+
+    group('loading:', () {
+      Finder spinner() => find.descendant(
+        of: _subject,
+        matching: find.byType(StratumSpinnerIndeterminate),
+      );
+
+      testWidgets('the trigger shows the spinner and the list opens with '
+          'three loading rows', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              options: _numbered(5),
+              loading: true,
+            ),
+          ),
+        );
+        expect(spinner(), findsOneWidget);
+
+        await tester.tap(_box);
+        await tester.pump(const Duration(milliseconds: 400));
+
+        final rows = find.byType(MenuItemRow);
+        expect(rows, findsNWidgets(3));
+        for (final row in tester.widgetList<MenuItemRow>(rows)) {
+          expect(MenuItemRow.isLoading(row.item), isTrue);
+        }
+        expect(_row('Option 0'), findsNothing);
+      });
+
+      testWidgets('the spinner stays until the Developer clears loading', (
+        tester,
+      ) async {
+        Widget field({required bool loading}) => _host(
+          StratumDropdown<int>(
+            label: _label,
+            options: _numbered(5),
+            loading: loading,
+          ),
+        );
+        await tester.pumpWidget(field(loading: true));
+        await tester.pump(const Duration(seconds: 30));
+        expect(spinner(), findsOneWidget);
+
+        await tester.pumpWidget(field(loading: false));
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(spinner(), findsNothing);
+      });
+
+      testWidgets('the field reads its label then the loading label, with '
+          'the spinner out of the tree', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              options: _numbered(5),
+              loading: true,
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(_nodesLabeled(tester, 'Loading'), isEmpty);
+        handle.dispose();
+      });
+
+      testWidgets('options that arrive while the list is open replace the '
+          'loading rows without an error', (tester) async {
+        Widget field({required bool loading}) => _host(
+          StratumDropdown<int>(
+            label: _label,
+            options: _numbered(5),
+            loading: loading,
+          ),
+        );
+        await tester.pumpWidget(field(loading: true));
+        await tester.tap(_box);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(MenuItemRow), findsNWidgets(3));
+
+        await tester.pumpWidget(field(loading: false));
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(tester.takeException(), isNull);
+        expect(_row('Option 0'), findsOneWidget);
+        expect(_row('Option 4'), findsOneWidget);
+      });
+
+      testWidgets('options that share a value read the first one as picked '
+          'in the field and in the list', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumDropdown<int>(
+              label: _label,
+              value: 1,
+              options: [
+                StratumDropdownOption(value: 1, label: 'First'),
+                StratumDropdownOption(value: 1, label: 'Second'),
+              ],
+            ),
+          ),
+        );
+        expect(find.text('First'), findsOneWidget);
+        expect(find.text('Second'), findsNothing);
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        bool isPicked(String label) =>
+            (tester.widget<MenuItemRow>(_row(label)).item
+                    as StratumMenuItemRadio)
+                .value;
+        expect(isPicked('First'), isTrue);
+        expect(isPicked('Second'), isFalse);
+      });
+
+      testWidgets('an arrow key builds no row again while the placement lays '
+          'the list out under two heights', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              options: _numbered(11),
+              value: 3,
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        var rowBuilds = 0;
+        debugOnRebuildDirtyWidget = (element, builtOnce) {
+          if (element.widget is MenuItemRow) rowBuilds++;
+        };
+        addTearDown(() => debugOnRebuildDirtyWidget = null);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
+        debugOnRebuildDirtyWidget = null;
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+
+        expect(rowBuilds, 0);
+      });
+
+      testWidgets('options that arrive while the list is open move focus to '
+          'the picked row, and the arrow keys then work', (tester) async {
+        Widget field({required bool loading}) => _host(
+          StratumDropdown<int>(
+            label: _label,
+            options: _numbered(5),
+            value: 3,
+            loading: loading,
+          ),
+        );
+        await tester.pumpWidget(field(loading: true));
+        await tester.tap(_box);
+        await tester.pump(const Duration(milliseconds: 400));
+
+        await tester.pumpWidget(field(loading: false));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(_hasFocusIn(_row('Option 3')), isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(_hasFocusIn(_row('Option 4')), isTrue);
+      });
+
+      testWidgets('options that arrive with nothing picked move focus to the '
+          'first row', (tester) async {
+        Widget field({required bool loading}) => _host(
+          StratumDropdown<int>(
+            label: _label,
+            options: _numbered(5),
+            loading: loading,
+          ),
+        );
+        await tester.pumpWidget(field(loading: true));
+        await tester.tap(_box);
+        await tester.pump(const Duration(milliseconds: 400));
+
+        await tester.pumpWidget(field(loading: false));
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(_hasFocusIn(_row('Option 0')), isTrue);
+      });
+
+      testWidgets('the focused row leaving the options moves focus to a '
+          'remaining row, and the arrow keys then work', (tester) async {
+        Widget field(List<StratumDropdownOption<int>> options) =>
+            _host(StratumDropdown<int>(label: _label, options: options));
+        await tester.pumpWidget(field(_numbered(5)));
+        await tester.tap(_box);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(_hasFocusIn(_row('Option 0')), isTrue);
+
+        await tester.pumpWidget(field(_numbered(5).sublist(1)));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(_hasFocusIn(_row('Option 1')), isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(_hasFocusIn(_row('Option 2')), isTrue);
+      });
+
+      testWidgets("the Developer's loading label replaces the built-in "
+          'text', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              options: _numbered(5),
+              loading: true,
+              loadingLabel: 'Checking',
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(_nodesLabeled(tester, '$_label\nChecking'), hasLength(1));
+        handle.dispose();
+      });
+
+      testWidgets('the open list names itself by the field label alone and '
+          'its busy run reads the loading label', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              options: _numbered(5),
+              loading: true,
+              loadingLabel: 'Checking',
+            ),
+          ),
+        );
+
+        await tester.tap(_box);
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(_nodesLabeled(tester, _label), isNotEmpty);
+        expect(_nodesLabeled(tester, '$_label\nChecking'), hasLength(1));
+        expect(_nodesLabeled(tester, 'Checking'), hasLength(1));
+        expect(_nodesLabeled(tester, 'Loading'), isEmpty);
+        expect(_nodesLabeled(tester, '$_label\nLoading'), isEmpty);
+        handle.dispose();
+      });
+    });
+
+    group('clear:', () {
+      Finder clearButton() => find.byType(ClearButton);
+
+      testWidgets('no clear button shows while the field holds no value', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(const _ClearableHolder(calls: [], value: null)),
+        );
+
+        expect(clearButton(), findsNothing);
+      });
+
+      testWidgets('one press empties the value, keeps focus on the field, '
+          'and reports the empty value then the clear', (tester) async {
+        final calls = <String>[];
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          _host(_ClearableHolder(calls: calls, focusNode: focusNode)),
+        );
+        expect(find.text('Option 1'), findsOneWidget);
+
+        await tester.tap(clearButton());
+        await tester.pumpAndSettle();
+
+        expect(calls, ['changed:null', 'cleared']);
+        expect(find.text('Option 1'), findsNothing);
+        expect(clearButton(), findsNothing);
+        expect(focusNode.hasPrimaryFocus, isTrue);
+        expect(find.byType(MenuItemRow), findsNothing);
+      });
+
+      testWidgets('a press while the list is open clears the value and leaves '
+          'the list as it was', (tester) async {
+        final calls = <String>[];
+        await tester.pumpWidget(_host(_ClearableHolder(calls: calls)));
+        await tester.tap(find.text('Option 1'));
+        await tester.pumpAndSettle();
+        expect(find.byType(MenuItemRow), findsWidgets);
+
+        await tester.tap(clearButton());
+        await tester.pumpAndSettle();
+
+        expect(calls, ['changed:null', 'cleared']);
+        expect(find.byType(MenuItemRow), findsWidgets);
+      });
+
+      testWidgets('Tab moves past the clear button to the next stop', (
+        tester,
+      ) async {
+        final next = FocusNode();
+        final field = FocusNode();
+        addTearDown(next.dispose);
+        addTearDown(field.dispose);
+        await tester.pumpWidget(
+          _keyboardHost(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ClearableHolder(calls: const [], focusNode: field),
+                Focus(
+                  focusNode: next,
+                  child: const SizedBox(height: 20, width: 20),
+                ),
+              ],
+            ),
+          ),
+        );
+        await _tabToField(tester);
+        expect(field.hasPrimaryFocus, isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+
+        expect(next.hasPrimaryFocus, isTrue);
+      });
+
+      for (final (label, expected) in [
+        (null, 'Clear $_label'),
+        ('Reset', 'Reset $_label'),
+      ]) {
+        testWidgets('the clear button reads "$expected" to a screen reader', (
+          tester,
+        ) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            _host(_ClearableHolder(calls: const [], clearButtonLabel: label)),
+          );
+
+          expect(_nodesLabeled(tester, expected), isNotEmpty);
+          handle.dispose();
+        });
+      }
+
+      testWidgets('the clear button hides while the field loads or is '
+          'disabled', (tester) async {
+        for (final (loading, disabled) in [(true, false), (false, true)]) {
+          await tester.pumpWidget(
+            _host(
+              _ClearableHolder(
+                calls: const [],
+                loading: loading,
+                disabled: disabled,
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+
+          expect(clearButton(), findsNothing);
+        }
+      });
+
+      for (final (name, size) in [
+        ('large', WidgetSize.large),
+        ('medium', WidgetSize.medium),
+        ('small', WidgetSize.small),
+      ]) {
+        testWidgets(
+          'target size: at $name the clear button takes a 24 px tap',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(
+              _host(_ClearableHolder(calls: const [], size: size)),
+            );
+
+            expect(clearButton(), findsOneWidget);
+            await expectLater(
+              tester,
+              meetsGuideline(
+                const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+              ),
+            );
+            handle.dispose();
+          },
+          variant: const TargetPlatformVariant({
+            TargetPlatform.iOS,
+            TargetPlatform.android,
+            TargetPlatform.macOS,
+            TargetPlatform.windows,
+            TargetPlatform.linux,
+          }),
+        );
+      }
+    });
+
+    group('screen reader:', () {
+      testWidgets('the closed trigger reads one button node with its name, '
+          'its picked value, and its collapsed state', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(_Holder(options: _numbered(5), log: const [], value: 1)),
+        );
+
+        final nodes = _nodesLabeled(tester, _label);
+        expect(nodes, hasLength(1));
+        final data = nodes.single.getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.flagsCollection.isExpanded, Tristate.isFalse);
+        expect(data.value, 'Option 1');
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        expect(data.role, isNot(SemanticsRole.comboBox));
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+
+      testWidgets('a required field reads its one button node as required, an '
+          'optional one does not', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              options: _numbered(3),
+              isRequired: true,
+            ),
+          ),
+        );
+
+        var data = _nodesLabeled(tester, _label).single.getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.flagsCollection.isRequired, Tristate.isTrue);
+
+        await tester.pumpWidget(
+          _host(StratumDropdown<int>(label: _label, options: _numbered(3))),
+        );
+        data = _nodesLabeled(tester, _label).single.getSemanticsData();
+        expect(data.flagsCollection.isRequired, isNot(Tristate.isTrue));
+        handle.dispose();
+      });
+
+      testWidgets('the open trigger reads the same node as expanded', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(_Holder(options: _numbered(5), log: const [], value: 1)),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        final data = _nodesLabeled(tester, _label)
+            .singleWhere(
+              (node) => node.getSemanticsData().flagsCollection.isButton,
+            )
+            .getSemanticsData();
+        expect(data.flagsCollection.isExpanded, Tristate.isTrue);
+        expect(data.value, 'Option 1');
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+
+      testWidgets('a field with no label reads its screen-reader name as the '
+          'one node, and a field with no pick reads no value', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              semanticLabel: 'Sort by',
+              options: _numbered(5),
+              placeholder: _placeholder,
+            ),
+          ),
+        );
+
+        final nodes = _nodesLabeled(tester, 'Sort by');
+        expect(nodes, hasLength(1));
+        final data = nodes.single.getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.value, isEmpty);
+        expect(_nodesLabeled(tester, _placeholder), isEmpty);
+        handle.dispose();
+      });
+
+      testWidgets('the label names the field when both names are set', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              semanticLabel: 'Sort by',
+              options: _numbered(5),
+            ),
+          ),
+        );
+
+        expect(_nodesLabeled(tester, _label), hasLength(1));
+        expect(_nodesLabeled(tester, 'Sort by'), isEmpty);
+        handle.dispose();
+      });
+
+      testWidgets('the helper text joins the one node as its hint', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              helperText: _helper,
+              options: _numbered(5),
+            ),
+          ),
+        );
+
+        final data = _nodesLabeled(tester, _label).single.getSemanticsData();
+        expect(data.hint, _helper);
+        expect(data.flagsCollection.isButton, isTrue);
+        handle.dispose();
+      });
+
+      testWidgets('the open list reads as a menu whose rows are menu item '
+          'radios, the picked row checked and the others not checked', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(_Holder(options: _numbered(3), log: const [], value: 1)),
+        );
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(_nodesWithRole(tester, SemanticsRole.menu), hasLength(1));
+        expect(_nodesWithRole(tester, SemanticsRole.comboBox), isEmpty);
+        final rows = _nodesWithRole(tester, SemanticsRole.menuItemRadio);
+        expect(
+          {
+            for (final row in rows)
+              row.label: row.getSemanticsData().flagsCollection.isChecked,
+          },
+          {
+            'Option 0': CheckedState.isFalse,
+            'Option 1': CheckedState.isTrue,
+            'Option 2': CheckedState.isFalse,
+          },
+        );
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+
+      test(
+        'a field with no label and no screen-reader name does not build',
+        () {
+          expect(
+            () => StratumDropdown<int>(options: _numbered(1)),
+            throwsAssertionError,
+          );
+          expect(
+            () => StratumDropdown<int>(
+              label: '',
+              semanticLabel: '',
+              options: _numbered(1),
+            ),
+            throwsAssertionError,
+          );
+        },
+      );
+    });
+
+    group('accessibility gate:', () {
+      /// [child] on the page background of [theme], else the fake theme's.
+      Widget pageHost(Widget child, {StratumThemeData? theme}) {
+        final data = theme ?? fakeTheme;
+        return _host(
+          ColoredBox(
+            color: data.color.background.defaults.normal,
+            child: child,
+          ),
+          theme: data,
+        );
+      }
+
+      testWidgets('contrast and labels: the field, its clear button, and the '
+          'open list pass', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(pageHost(const _ClearableHolder(calls: [])));
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+
+      for (final (source, app, platform, reduced) in [
+        ('the app setting', true, false, true),
+        ('the platform setting', false, true, true),
+        ('no setting', false, false, false),
+      ]) {
+        testWidgets('reduced motion: with $source the list is '
+            '${reduced ? 'fully shown after one pump' : 'still fading in'}', (
+          tester,
+        ) async {
+          if (platform) {
+            tester.platformDispatcher.accessibilityFeaturesTestValue =
+                const FakeAccessibilityFeatures(reduceMotion: true);
+            addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+            );
+          }
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(disableAnimations: app),
+              child: _host(
+                StratumDropdown<int>(options: _numbered(5), label: _label),
+              ),
+            ),
+          );
+
+          await tester.tap(_box);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 16));
+
+          expect(_row('Option 0'), findsOneWidget);
+          expect(
+            _opacityAbove(tester, _row('Option 0')),
+            reduced ? 1.0 : lessThan(1.0),
+          );
+          await tester.pumpAndSettle();
+        });
+      }
+
+      testWidgets('text scale: twice the text size with a long label, the '
+          'clear button, and the open list shows no overflow', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _ClearableHolder(calls: [], size: WidgetSize.small),
+            scale: 2,
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(ClearButton), findsOneWidget);
+      });
+
+      testWidgets('text scale: twice the text size while the field loads '
+          'shows no overflow', (tester) async {
+        await tester.pumpWidget(
+          _host(const _ClearableHolder(calls: [], loading: true), scale: 2),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('screen reader: the field reads its name, can focus and '
+          'tap, and reports whether the list is open', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(_Holder(options: _numbered(5), log: const [], value: 1)),
+        );
+        SemanticsNode trigger() => _nodesLabeled(tester, _label).singleWhere(
+          (node) =>
+              node.getSemanticsData().flagsCollection.isExpanded !=
+              Tristate.none,
+        );
+        var data = trigger().getSemanticsData();
+        expect(data.flagsCollection.isExpanded, Tristate.isFalse);
+        expect(data.flagsCollection.isFocused, isNot(Tristate.none));
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        data = trigger().getSemanticsData();
+        expect(data.flagsCollection.isExpanded, Tristate.isTrue);
+        handle.dispose();
+      });
+
+      testWidgets('contrast in every theme: the picked text and the rows reach '
+          '4.5:1', (tester) async {
+        double contrast(Color ink, Color page) {
+          final shown = Color.alphaBlend(ink, page).computeLuminance();
+          final back = page.computeLuminance();
+          final lighter = shown > back ? shown : back;
+          final darker = shown > back ? back : shown;
+          return (lighter + 0.05) / (darker + 0.05);
+        }
+
+        final themes = [
+          ('light', defaultThemeSet.light),
+          ('dark', defaultThemeSet.dark!),
+          ('highContrastLight', defaultThemeSet.highContrastLight!),
+          ('highContrastDark', defaultThemeSet.highContrastDark!),
+        ];
+        final low = <String>[];
+        for (final (name, theme) in themes) {
+          await tester.pumpWidget(
+            pageHost(
+              StratumDropdown<int>(
+                semanticLabel: _label,
+                options: _numbered(5),
+                value: 1,
+              ),
+              theme: theme,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final page = theme.color.background.defaults.normal;
+          final picked = _paintedTextColor(tester, 'Option 1');
+          await tester.tap(_box);
+          await tester.pumpAndSettle();
+          final pickedRatio = contrast(picked, page);
+          if (pickedRatio < 4.5) {
+            low.add('$name: picked ${pickedRatio.toStringAsFixed(2)}:1');
+          }
+          final surface = Color.alphaBlend(
+            theme.color.background.control.popover,
+            page,
+          );
+          final row = tester.widget<Text>(find.text('Option 2')).style!.color!;
+          final rowRatio = contrast(row, surface);
+          if (rowRatio < 4.5) {
+            low.add('$name: row ${rowRatio.toStringAsFixed(2)}:1');
+          }
+          await tester.pumpWidget(const SizedBox());
+        }
+
+        expect(low, isEmpty);
+      });
+
+      testWidgets('color-only meaning: each status shows a glyph and its '
+          'text, and the picked row a radio dot, under high contrast', (
+        tester,
+      ) async {
+        Widget highContrast(Widget child) => StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          highContrast: StratumHighContrastMode.on,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Overlay.wrap(
+              child: Center(
+                child: SizedBox(width: _parentWidth, child: child),
+              ),
+            ),
+          ),
+        );
+        for (final (text, glyph, error, warning, success) in [
+          ('Bad', '⚠', 'Bad', null, null),
+          ('Careful', '⚠', null, 'Careful', null),
+          ('Good', '✓', null, null, 'Good'),
+        ]) {
+          await tester.pumpWidget(
+            highContrast(
+              StratumDropdown<int>(
+                semanticLabel: _label,
+                options: _numbered(3),
+                errorText: error,
+                warningText: warning,
+                successText: success,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(glyph), findsOneWidget);
+          expect(find.text(text), findsOneWidget);
+        }
+
+        await tester.pumpWidget(
+          highContrast(
+            StratumDropdown<int>(
+              semanticLabel: _label,
+              options: _numbered(3),
+              value: 1,
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        final picked = tester.widget<MenuItemRow>(_row('Option 1'));
+        expect((picked.item as StratumMenuItemRadio).value, isTrue);
+        expect(
+          find.descendant(
+            of: _row('Option 1'),
+            matching: find.byType(StratumRadio<bool>),
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('pointer and drag: a tap on the field, a row, and the '
+          'clear button does each action, so no drag is needed', (
+        tester,
+      ) async {
+        final calls = <String>[];
+        await tester.pumpWidget(_host(_ClearableHolder(calls: calls)));
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        await tester.tap(_row('Option 2'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(ClearButton));
+        await tester.pumpAndSettle();
+
+        expect(calls, ['changed:2', 'changed:null', 'cleared']);
+      });
+
+      testWidgets('mouse cursor: the box shows the hand, the clear button its '
+          'own, and a disabled field the forbidden cursor', (tester) async {
+        final plain = await plainInkWellCursor(tester, _host);
+        await tester.pumpWidget(_host(const _ClearableHolder(calls: [])));
+        final box = tester.getRect(_box);
+
+        expect(
+          await cursorAt(tester, box.centerLeft + const Offset(12, 0)),
+          SystemMouseCursors.click,
+        );
+        expect(
+          await cursorAt(tester, tester.getCenter(find.byType(ClearButton))),
+          plain,
+        );
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(const _ClearableHolder(calls: [], disabled: true)),
+        );
+        expect(
+          await cursorAt(
+            tester,
+            tester.getRect(_box).centerLeft + const Offset(12, 0),
+          ),
+          SystemMouseCursors.forbidden,
+        );
+      });
+
+      testWidgets('theme look: the fill follows the theme with no custom '
+          'style', (tester) async {
+        await tester.pumpWidget(
+          pageHost(
+            StratumDropdown<int>(semanticLabel: _label, options: _numbered(3)),
+            theme: defaultThemeSet.light,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final light = _fill(tester)!;
+
+        await tester.pumpWidget(
+          pageHost(
+            StratumDropdown<int>(semanticLabel: _label, options: _numbered(3)),
+            theme: defaultThemeSet.dark,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_fill(tester), isNot(isSameColorAs(light)));
+      });
+    });
+
+    group('disabled:', () {
+      testWidgets('the field draws faded, takes no focus, and reads as '
+          'disabled', (tester) async {
+        final handle = tester.ensureSemantics();
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          _keyboardHost(
+            _Holder(
+              options: _numbered(5),
+              log: const [],
+              focusNode: focusNode,
+              disabled: true,
+            ),
+          ),
+        );
+
+        expect(_opacityAbove(tester, find.text(_label)), lessThan(1));
+        expect(_fill(tester), fakeTheme.color.background.control.inputDisabled);
+        focusNode.requestFocus();
+        await tester.pump();
+        expect(focusNode.hasFocus, isFalse);
+        final data = _nodesLabeled(tester, _label).single.getSemanticsData();
+        expect(data.flagsCollection.isEnabled, Tristate.isFalse);
+        handle.dispose();
+      });
+
+      testWidgets('a screen reader tap leaves the list closed', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(_Holder(options: _numbered(5), log: const [], disabled: true)),
+        );
+
+        for (final node in _nodesLabeled(tester, _label)) {
+          tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
+            node.id,
+            SemanticsAction.tap,
+          );
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+        handle.dispose();
+      });
+
+      testWidgets('the value fades as a disabled text input fades its own', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(const StratumTextInput(placeholder: 'Pick', disabled: true)),
+        );
+        await tester.pumpAndSettle();
+        final inputFade = _opacityAbove(tester, find.text('Pick'));
+
+        await tester.pumpWidget(
+          _host(
+            const StratumDropdown<String>(
+              semanticLabel: _label,
+              options: _options,
+              placeholder: 'Pick',
+              disabled: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_opacityAbove(tester, find.text('Pick')), inputFade);
+      });
+
+      testWidgets('toggling disabled keeps the field and its focus', (
+        tester,
+      ) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        Widget field({required bool disabled}) => _host(
+          StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            focusNode: focusNode,
+            disabled: disabled,
+          ),
+        );
+        await tester.pumpWidget(field(disabled: false));
+        final box = tester.element(_box);
+        focusNode.requestFocus();
+        await tester.pump();
+
+        await tester.pumpWidget(field(disabled: true));
+        await tester.pumpWidget(field(disabled: false));
+
+        expect(tester.element(_box), same(box));
+      });
+
+      testWidgets('a field that turns disabled while open closes its list', (
+        tester,
+      ) async {
+        Widget field({required bool disabled}) => _host(
+          StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            disabled: disabled,
+          ),
+        );
+        await tester.pumpWidget(field(disabled: false));
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        expect(find.byType(MenuItemRow), findsWidgets);
+
+        await tester.pumpWidget(field(disabled: true));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsNothing);
+      });
+
+      testWidgets('a tap and the keys leave the list closed', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(
+            _Holder(options: _numbered(5), log: const [], disabled: true),
+          ),
+        );
+
+        await tester.tap(_box, warnIfMissed: false);
+        await tester.pumpAndSettle();
+        for (final key in [
+          LogicalKeyboardKey.tab,
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.space,
+          LogicalKeyboardKey.arrowDown,
+        ]) {
+          await tester.sendKeyEvent(key);
+          await tester.pumpAndSettle();
+        }
+
+        expect(find.byType(MenuItemRow), findsNothing);
+      });
+    });
+
+    group('right to left:', () {
+      testWidgets('the icon sits at the right, the caret and the clear button '
+          'at the left', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            textDirection: TextDirection.rtl,
+            SizedBox(
+              width: _parentWidth,
+              child: StratumDropdown<String>(
+                options: _options,
+                value: 'de',
+                label: _label,
+                icon: Icons.public,
+                isClearable: true,
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        );
+
+        final box = tester.getRect(_box);
+        final icon = tester.getCenter(
+          find.descendant(of: _subject, matching: find.byIcon(Icons.public)),
+        );
+        final clear = tester.getCenter(find.byType(ClearButton));
+        final caret = tester.getCenter(
+          find.descendant(of: _subject, matching: find.byType(StratumCaret)),
+        );
+
+        expect(icon.dx, greaterThan(box.center.dx));
+        expect(caret.dx, lessThan(clear.dx));
+        expect(
+          tester
+              .widget<StratumCaret>(
+                find.descendant(
+                  of: _subject,
+                  matching: find.byType(StratumCaret),
+                ),
+              )
+              .direction,
+          StratumCaretDirection.down,
+          reason: 'the caret glyph does not flip',
+        );
+        expect(clear.dx, lessThan(box.center.dx));
+      });
+    });
+  });
+}

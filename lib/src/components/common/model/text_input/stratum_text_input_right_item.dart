@@ -34,4 +34,9 @@ sealed class StratumTextInputRightItem with _$StratumTextInputRightItem {
     required String label,
     required VoidCallback? onPressed,
   }) = StratumTextInputRightButton;
+
+  /// A [dropdown] beside the value: the one `StratumTextDropdown` it takes,
+  /// drawn at the field's size step with its own Tab stop. The dropdown sets
+  /// no `size` of its own, else the field does not build.
+  const factory dropdown(Widget dropdown) = StratumTextInputRightDropdown;
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -193,4 +195,122 @@ class _RenderCloseHitRedirect extends RenderProxyBox {
     final target = found;
     return _target = target != null && target.hasSize ? target : null;
   }
+}
+
+/// Lets a press on a control in [child] also reach the widget painted below
+/// it in the same stack, so both join one gesture arena and the control, the
+/// nearer one, claims the press.
+///
+/// Not exported. A widget that lies over a trigger (a clear button, a tag's
+/// remove button) places its controls here: a press on a control runs it and
+/// never the trigger, and any other press falls to the trigger.
+class HitThrough extends SingleChildRenderObjectWidget {
+  const new({super.key, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHitThrough();
+}
+
+class _RenderHitThrough extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    super.hitTest(result, position: position);
+    return false;
+  }
+}
+
+/// Reaches the hit area and the semantics of its box past its start and end
+/// edges to a close button's hit area below, and clips them to the box's
+/// height.
+///
+/// Not exported. A box rejects a point outside its own size, so a close
+/// button whose hit area passes the box's end gets no tap there; this box
+/// hands such a point to the button, and no further than the button's area, so
+/// the semantics read no larger than a tap hits. Without a close button it
+/// hit-tests as a plain box and clips semantics to its size.
+///
+/// The reach stops [maxReach] past the box's edge, so a neighbor placed that
+/// far away never loses a tap to it.
+class CloseReachBox extends SingleChildRenderObjectWidget {
+  const new({super.key, required this.maxReach, required super.child});
+
+  /// The furthest the hit area passes the box's start or end edge.
+  final double maxReach;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCloseReachBox(maxReach);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderCloseReachBox).maxReach = maxReach;
+  }
+}
+
+class _RenderCloseReachBox extends RenderProxyBox {
+  new(this.maxReach);
+
+  double maxReach;
+
+  /// The close button's hit area in this box's coordinates, when it passes the
+  /// box's start or end edge.
+  Rect? get _reach {
+    final target = _closeTargetBelow(this);
+    if (target == null || !target.hasSize || !target.attached) return null;
+    final area = MatrixUtils.transformRect(
+      target.getTransformTo(this),
+      target.hitRect,
+    );
+    final rect = Rect.fromLTRB(
+      max(area.left, -maxReach),
+      area.top,
+      min(area.right, size.width + maxReach),
+      area.bottom,
+    );
+    return rect.left < 0 || rect.right > size.width ? rect : null;
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final isBeside =
+        (position.dx < 0 || position.dx > size.width) &&
+        position.dy >= 0 &&
+        position.dy <= size.height;
+    if (isBeside && (_reach?.contains(position) ?? false)) {
+      return super.hitTest(
+        result,
+        position: Offset(
+          position.dx.clamp(0.0, size.width - 0.01),
+          position.dy,
+        ),
+      );
+    }
+    return super.hitTest(result, position: position);
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) {
+    final reach = _reach;
+    return Rect.fromLTRB(
+      reach == null ? 0 : min(0, reach.left),
+      0,
+      reach == null ? size.width : max(size.width, reach.right),
+      size.height,
+    );
+  }
+}
+
+RenderCloseTarget? _closeTargetBelow(RenderObject root) {
+  RenderCloseTarget? found;
+  void visit(RenderObject object) {
+    if (found != null) return;
+    if (object is RenderCloseTarget) {
+      found = object;
+      return;
+    }
+    object.visitChildren(visit);
+  }
+
+  root.visitChildren(visit);
+  return found;
 }

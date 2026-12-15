@@ -865,5 +865,23 @@
     "placeholders": {
       "count": {"type": "int"}
     }
+  },
+  "noOptionsLabel": "No options",
+  "@noOptionsLabel": {
+    "description": "No options label: the text of a dropdown's empty row."
+  },
+  "pickedCountPhrase": "{count, plural, other{{count} selected}}",
+  "@pickedCountPhrase": {
+    "description": "Picked count phrase: the announcement of a tag dropdown's picked set, with the number of picked values.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "moreItemsPhrase": "{count, plural, other{{count} more}}",
+  "@moreItemsPhrase": {
+    "description": "More items phrase: the reading of a tag dropdown's overflow count, with the number of hidden items.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
   }
 }

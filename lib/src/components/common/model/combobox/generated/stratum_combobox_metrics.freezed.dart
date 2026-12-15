@@ -22,12 +22,9 @@ mixin _$StratumComboboxMetrics {
  double get iconSize;/// The side of the spinner shown while options load.
  double get spinnerSize;/// The side of the clear button's drawn square.
  double get clearSide;/// The side of the clear button's glyph.
- double get clearGlyphSize;/// The least height of one popup row.
- double get optionHeight;/// The side of the check mark a picked row shows.
- double get checkSize;/// The thickness of the line before the arrow button.
+ double get clearGlyphSize;/// The thickness of the line before the arrow button.
  double get dividerThickness;/// The space between the box edge and the text, at the start and end.
- double get horizontalPadding;/// The space between the parts of the box, and between a row's check mark
-/// and its text.
+ double get horizontalPadding;/// The space between the parts of the box.
  double get gap;/// The space between the box and its popup.
  double get popupOffset;/// The tallest the popup grows before its rows scroll.
  double get popupMaxHeight;
@@ -42,20 +39,20 @@ $StratumComboboxMetricsCopyWith<StratumComboboxMetrics> get copyWith => _$Stratu
 @override
 bool operator ==(Object other) {
   final _this = this as StratumComboboxMetrics;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumComboboxMetrics&&(identical(other.width, _this.width) || other.width == _this.width)&&(identical(other.height, _this.height) || other.height == _this.height)&&(identical(other.buttonWidth, _this.buttonWidth) || other.buttonWidth == _this.buttonWidth)&&(identical(other.iconSize, _this.iconSize) || other.iconSize == _this.iconSize)&&(identical(other.spinnerSize, _this.spinnerSize) || other.spinnerSize == _this.spinnerSize)&&(identical(other.clearSide, _this.clearSide) || other.clearSide == _this.clearSide)&&(identical(other.clearGlyphSize, _this.clearGlyphSize) || other.clearGlyphSize == _this.clearGlyphSize)&&(identical(other.optionHeight, _this.optionHeight) || other.optionHeight == _this.optionHeight)&&(identical(other.checkSize, _this.checkSize) || other.checkSize == _this.checkSize)&&(identical(other.dividerThickness, _this.dividerThickness) || other.dividerThickness == _this.dividerThickness)&&(identical(other.horizontalPadding, _this.horizontalPadding) || other.horizontalPadding == _this.horizontalPadding)&&(identical(other.gap, _this.gap) || other.gap == _this.gap)&&(identical(other.popupOffset, _this.popupOffset) || other.popupOffset == _this.popupOffset)&&(identical(other.popupMaxHeight, _this.popupMaxHeight) || other.popupMaxHeight == _this.popupMaxHeight));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumComboboxMetrics&&(identical(other.width, _this.width) || other.width == _this.width)&&(identical(other.height, _this.height) || other.height == _this.height)&&(identical(other.buttonWidth, _this.buttonWidth) || other.buttonWidth == _this.buttonWidth)&&(identical(other.iconSize, _this.iconSize) || other.iconSize == _this.iconSize)&&(identical(other.spinnerSize, _this.spinnerSize) || other.spinnerSize == _this.spinnerSize)&&(identical(other.clearSide, _this.clearSide) || other.clearSide == _this.clearSide)&&(identical(other.clearGlyphSize, _this.clearGlyphSize) || other.clearGlyphSize == _this.clearGlyphSize)&&(identical(other.dividerThickness, _this.dividerThickness) || other.dividerThickness == _this.dividerThickness)&&(identical(other.horizontalPadding, _this.horizontalPadding) || other.horizontalPadding == _this.horizontalPadding)&&(identical(other.gap, _this.gap) || other.gap == _this.gap)&&(identical(other.popupOffset, _this.popupOffset) || other.popupOffset == _this.popupOffset)&&(identical(other.popupMaxHeight, _this.popupMaxHeight) || other.popupMaxHeight == _this.popupMaxHeight));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumComboboxMetrics;
-  return Object.hash(runtimeType,_this.width,_this.height,_this.buttonWidth,_this.iconSize,_this.spinnerSize,_this.clearSide,_this.clearGlyphSize,_this.optionHeight,_this.checkSize,_this.dividerThickness,_this.horizontalPadding,_this.gap,_this.popupOffset,_this.popupMaxHeight);
+  return Object.hash(runtimeType,_this.width,_this.height,_this.buttonWidth,_this.iconSize,_this.spinnerSize,_this.clearSide,_this.clearGlyphSize,_this.dividerThickness,_this.horizontalPadding,_this.gap,_this.popupOffset,_this.popupMaxHeight);
 }
 
 @override
 String toString() {
   final _this = this as StratumComboboxMetrics;
-  return 'StratumComboboxMetrics(width: ${_this.width}, height: ${_this.height}, buttonWidth: ${_this.buttonWidth}, iconSize: ${_this.iconSize}, spinnerSize: ${_this.spinnerSize}, clearSide: ${_this.clearSide}, clearGlyphSize: ${_this.clearGlyphSize}, optionHeight: ${_this.optionHeight}, checkSize: ${_this.checkSize}, dividerThickness: ${_this.dividerThickness}, horizontalPadding: ${_this.horizontalPadding}, gap: ${_this.gap}, popupOffset: ${_this.popupOffset}, popupMaxHeight: ${_this.popupMaxHeight})';
+  return 'StratumComboboxMetrics(width: ${_this.width}, height: ${_this.height}, buttonWidth: ${_this.buttonWidth}, iconSize: ${_this.iconSize}, spinnerSize: ${_this.spinnerSize}, clearSide: ${_this.clearSide}, clearGlyphSize: ${_this.clearGlyphSize}, dividerThickness: ${_this.dividerThickness}, horizontalPadding: ${_this.horizontalPadding}, gap: ${_this.gap}, popupOffset: ${_this.popupOffset}, popupMaxHeight: ${_this.popupMaxHeight})';
 }
 
 
@@ -66,7 +63,7 @@ abstract mixin class $StratumComboboxMetricsCopyWith<$Res>  {
   factory $StratumComboboxMetricsCopyWith(StratumComboboxMetrics value, $Res Function(StratumComboboxMetrics) _then) = _$StratumComboboxMetricsCopyWithImpl;
 @useResult
 $Res call({
- double width, double height, double buttonWidth, double iconSize, double spinnerSize, double clearSide, double clearGlyphSize, double optionHeight, double checkSize, double dividerThickness, double horizontalPadding, double gap, double popupOffset, double popupMaxHeight
+ double width, double height, double buttonWidth, double iconSize, double spinnerSize, double clearSide, double clearGlyphSize, double dividerThickness, double horizontalPadding, double gap, double popupOffset, double popupMaxHeight
 });
 
 
@@ -83,7 +80,7 @@ class _$StratumComboboxMetricsCopyWithImpl<$Res>
 
 /// Create a copy of StratumComboboxMetrics
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? width = null,Object? height = null,Object? buttonWidth = null,Object? iconSize = null,Object? spinnerSize = null,Object? clearSide = null,Object? clearGlyphSize = null,Object? optionHeight = null,Object? checkSize = null,Object? dividerThickness = null,Object? horizontalPadding = null,Object? gap = null,Object? popupOffset = null,Object? popupMaxHeight = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? width = null,Object? height = null,Object? buttonWidth = null,Object? iconSize = null,Object? spinnerSize = null,Object? clearSide = null,Object? clearGlyphSize = null,Object? dividerThickness = null,Object? horizontalPadding = null,Object? gap = null,Object? popupOffset = null,Object? popupMaxHeight = null,}) {
   return _then(StratumComboboxMetrics(
 width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
 as double,height: null == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
@@ -92,8 +89,6 @@ as double,iconSize: null == iconSize ? _self.iconSize : iconSize // ignore: cast
 as double,spinnerSize: null == spinnerSize ? _self.spinnerSize : spinnerSize // ignore: cast_nullable_to_non_nullable
 as double,clearSide: null == clearSide ? _self.clearSide : clearSide // ignore: cast_nullable_to_non_nullable
 as double,clearGlyphSize: null == clearGlyphSize ? _self.clearGlyphSize : clearGlyphSize // ignore: cast_nullable_to_non_nullable
-as double,optionHeight: null == optionHeight ? _self.optionHeight : optionHeight // ignore: cast_nullable_to_non_nullable
-as double,checkSize: null == checkSize ? _self.checkSize : checkSize // ignore: cast_nullable_to_non_nullable
 as double,dividerThickness: null == dividerThickness ? _self.dividerThickness : dividerThickness // ignore: cast_nullable_to_non_nullable
 as double,horizontalPadding: null == horizontalPadding ? _self.horizontalPadding : horizontalPadding // ignore: cast_nullable_to_non_nullable
 as double,gap: null == gap ? _self.gap : gap // ignore: cast_nullable_to_non_nullable
@@ -111,7 +106,7 @@ as double,
 
 
 class _StratumComboboxMetrics extends StratumComboboxMetrics {
-  const _StratumComboboxMetrics({this.width = 280.0, required this.height, required this.buttonWidth, required this.iconSize, required this.spinnerSize, required this.clearSide, required this.clearGlyphSize, required this.optionHeight, required this.checkSize, this.dividerThickness = 1.0, this.horizontalPadding = 12.0, this.gap = 4.0, this.popupOffset = 4.0, this.popupMaxHeight = 240.0}): super._();
+  const _StratumComboboxMetrics({this.width = 280.0, required this.height, required this.buttonWidth, required this.iconSize, required this.spinnerSize, required this.clearSide, required this.clearGlyphSize, this.dividerThickness = 1.0, this.horizontalPadding = 12.0, this.gap = 4.0, this.popupOffset = 4.0, this.popupMaxHeight = 240.0}): super._();
   
 
 /// The width of the whole field when the app sets none.
@@ -128,16 +123,11 @@ class _StratumComboboxMetrics extends StratumComboboxMetrics {
 @override final  double clearSide;
 /// The side of the clear button's glyph.
 @override final  double clearGlyphSize;
-/// The least height of one popup row.
-@override final  double optionHeight;
-/// The side of the check mark a picked row shows.
-@override final  double checkSize;
 /// The thickness of the line before the arrow button.
 @override@JsonKey() final  double dividerThickness;
 /// The space between the box edge and the text, at the start and end.
 @override@JsonKey() final  double horizontalPadding;
-/// The space between the parts of the box, and between a row's check mark
-/// and its text.
+/// The space between the parts of the box.
 @override@JsonKey() final  double gap;
 /// The space between the box and its popup.
 @override@JsonKey() final  double popupOffset;
@@ -154,18 +144,18 @@ _$StratumComboboxMetricsCopyWith<_StratumComboboxMetrics> get copyWith => __$Str
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumComboboxMetrics&&(identical(other.width, width) || other.width == width)&&(identical(other.height, height) || other.height == height)&&(identical(other.buttonWidth, buttonWidth) || other.buttonWidth == buttonWidth)&&(identical(other.iconSize, iconSize) || other.iconSize == iconSize)&&(identical(other.spinnerSize, spinnerSize) || other.spinnerSize == spinnerSize)&&(identical(other.clearSide, clearSide) || other.clearSide == clearSide)&&(identical(other.clearGlyphSize, clearGlyphSize) || other.clearGlyphSize == clearGlyphSize)&&(identical(other.optionHeight, optionHeight) || other.optionHeight == optionHeight)&&(identical(other.checkSize, checkSize) || other.checkSize == checkSize)&&(identical(other.dividerThickness, dividerThickness) || other.dividerThickness == dividerThickness)&&(identical(other.horizontalPadding, horizontalPadding) || other.horizontalPadding == horizontalPadding)&&(identical(other.gap, gap) || other.gap == gap)&&(identical(other.popupOffset, popupOffset) || other.popupOffset == popupOffset)&&(identical(other.popupMaxHeight, popupMaxHeight) || other.popupMaxHeight == popupMaxHeight));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumComboboxMetrics&&(identical(other.width, width) || other.width == width)&&(identical(other.height, height) || other.height == height)&&(identical(other.buttonWidth, buttonWidth) || other.buttonWidth == buttonWidth)&&(identical(other.iconSize, iconSize) || other.iconSize == iconSize)&&(identical(other.spinnerSize, spinnerSize) || other.spinnerSize == spinnerSize)&&(identical(other.clearSide, clearSide) || other.clearSide == clearSide)&&(identical(other.clearGlyphSize, clearGlyphSize) || other.clearGlyphSize == clearGlyphSize)&&(identical(other.dividerThickness, dividerThickness) || other.dividerThickness == dividerThickness)&&(identical(other.horizontalPadding, horizontalPadding) || other.horizontalPadding == horizontalPadding)&&(identical(other.gap, gap) || other.gap == gap)&&(identical(other.popupOffset, popupOffset) || other.popupOffset == popupOffset)&&(identical(other.popupMaxHeight, popupMaxHeight) || other.popupMaxHeight == popupMaxHeight));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,width,height,buttonWidth,iconSize,spinnerSize,clearSide,clearGlyphSize,optionHeight,checkSize,dividerThickness,horizontalPadding,gap,popupOffset,popupMaxHeight);
+    return Object.hash(runtimeType,width,height,buttonWidth,iconSize,spinnerSize,clearSide,clearGlyphSize,dividerThickness,horizontalPadding,gap,popupOffset,popupMaxHeight);
 }
 
 @override
 String toString() {
-    return 'StratumComboboxMetrics(width: $width, height: $height, buttonWidth: $buttonWidth, iconSize: $iconSize, spinnerSize: $spinnerSize, clearSide: $clearSide, clearGlyphSize: $clearGlyphSize, optionHeight: $optionHeight, checkSize: $checkSize, dividerThickness: $dividerThickness, horizontalPadding: $horizontalPadding, gap: $gap, popupOffset: $popupOffset, popupMaxHeight: $popupMaxHeight)';
+    return 'StratumComboboxMetrics(width: $width, height: $height, buttonWidth: $buttonWidth, iconSize: $iconSize, spinnerSize: $spinnerSize, clearSide: $clearSide, clearGlyphSize: $clearGlyphSize, dividerThickness: $dividerThickness, horizontalPadding: $horizontalPadding, gap: $gap, popupOffset: $popupOffset, popupMaxHeight: $popupMaxHeight)';
 }
 
 
@@ -176,7 +166,7 @@ abstract mixin class _$StratumComboboxMetricsCopyWith<$Res> implements $StratumC
   factory _$StratumComboboxMetricsCopyWith(_StratumComboboxMetrics value, $Res Function(_StratumComboboxMetrics) _then) = __$StratumComboboxMetricsCopyWithImpl;
 @override @useResult
 $Res call({
- double width, double height, double buttonWidth, double iconSize, double spinnerSize, double clearSide, double clearGlyphSize, double optionHeight, double checkSize, double dividerThickness, double horizontalPadding, double gap, double popupOffset, double popupMaxHeight
+ double width, double height, double buttonWidth, double iconSize, double spinnerSize, double clearSide, double clearGlyphSize, double dividerThickness, double horizontalPadding, double gap, double popupOffset, double popupMaxHeight
 });
 
 
@@ -193,7 +183,7 @@ class __$StratumComboboxMetricsCopyWithImpl<$Res>
 
 /// Create a copy of StratumComboboxMetrics
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? width = null,Object? height = null,Object? buttonWidth = null,Object? iconSize = null,Object? spinnerSize = null,Object? clearSide = null,Object? clearGlyphSize = null,Object? optionHeight = null,Object? checkSize = null,Object? dividerThickness = null,Object? horizontalPadding = null,Object? gap = null,Object? popupOffset = null,Object? popupMaxHeight = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? width = null,Object? height = null,Object? buttonWidth = null,Object? iconSize = null,Object? spinnerSize = null,Object? clearSide = null,Object? clearGlyphSize = null,Object? dividerThickness = null,Object? horizontalPadding = null,Object? gap = null,Object? popupOffset = null,Object? popupMaxHeight = null,}) {
   return _then(_StratumComboboxMetrics(
 width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
 as double,height: null == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
@@ -202,8 +192,6 @@ as double,iconSize: null == iconSize ? _self.iconSize : iconSize // ignore: cast
 as double,spinnerSize: null == spinnerSize ? _self.spinnerSize : spinnerSize // ignore: cast_nullable_to_non_nullable
 as double,clearSide: null == clearSide ? _self.clearSide : clearSide // ignore: cast_nullable_to_non_nullable
 as double,clearGlyphSize: null == clearGlyphSize ? _self.clearGlyphSize : clearGlyphSize // ignore: cast_nullable_to_non_nullable
-as double,optionHeight: null == optionHeight ? _self.optionHeight : optionHeight // ignore: cast_nullable_to_non_nullable
-as double,checkSize: null == checkSize ? _self.checkSize : checkSize // ignore: cast_nullable_to_non_nullable
 as double,dividerThickness: null == dividerThickness ? _self.dividerThickness : dividerThickness // ignore: cast_nullable_to_non_nullable
 as double,horizontalPadding: null == horizontalPadding ? _self.horizontalPadding : horizontalPadding // ignore: cast_nullable_to_non_nullable
 as double,gap: null == gap ? _self.gap : gap // ignore: cast_nullable_to_non_nullable

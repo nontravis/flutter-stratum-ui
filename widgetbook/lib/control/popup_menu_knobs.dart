@@ -1,0 +1,134 @@
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../kit/callback_report.dart';
+import '../kit/custom_size_presets.dart';
+import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+
+/// One field per `StratumPopupMenu` constructor param that takes a knob, the
+/// `argsType` of its stories.
+///
+/// The rows' press and change callbacks have no field: the stories wire each
+/// to report its name on screen.
+class PopupMenuKnobs {
+  const PopupMenuKnobs({
+    this.triggerLabel = 'Edit',
+    required this.items,
+    this.size,
+    required this.customWidth,
+    this.disabled = false,
+    this.themeMode,
+  });
+
+  final String triggerLabel;
+  final RequiredPreset<List<StratumMenuItem>> items;
+  final WidgetSize? size;
+  final Preset<double> customWidth;
+  final bool disabled;
+  final ThemeMode? themeMode;
+}
+
+/// The texts the menu's presets and scenes share, in Thai and English.
+abstract final class PopupMenuTexts {
+  static const copy = SampleText(th: 'คัดลอก', en: 'Copy');
+  static const paste = SampleText(th: 'วาง', en: 'Paste');
+  static const delete = SampleText(th: 'ลบตัวกรอง', en: 'Delete filters');
+  static const sortBy = SampleText(th: 'เรียงตาม', en: 'Sort by');
+  static const newest = SampleText(th: 'ใหม่สุดก่อน', en: 'Newest first');
+  static const oldest = SampleText(th: 'เก่าสุดก่อน', en: 'Oldest first');
+  static const shared = SampleText(th: 'แชร์ให้ฉัน', en: 'Shared with me');
+  static const darkMode = SampleText(th: 'โหมดมืด', en: 'Dark mode');
+  static const recent = SampleText(th: 'ล่าสุด', en: 'Recent');
+  static const report = SampleText(
+    th: 'รายงานประจำเดือน',
+    en: 'Monthly report',
+  );
+}
+
+/// The shortcut of the copy row.
+const popupMenuCopyShortcut = [StratumKey.command(), StratumKey.character('C')];
+
+/// The edit commands: two actions with shortcuts, a divider, then a
+/// destructive action.
+List<StratumMenuItem> editCommands(BuildContext context) {
+  final pressed = reportCallback(context, 'onPressed');
+  return [
+    StratumMenuItem.action(
+      label: PopupMenuTexts.copy.of(context),
+      shortcut: popupMenuCopyShortcut,
+      onPressed: pressed,
+    ),
+    StratumMenuItem.action(
+      label: PopupMenuTexts.paste.of(context),
+      shortcut: const [StratumKey.command(), StratumKey.character('V')],
+      onPressed: pressed,
+    ),
+    const StratumMenuItem.divider(),
+    StratumMenuItem.action(
+      label: PopupMenuTexts.delete.of(context),
+      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+      isDestructive: true,
+      onPressed: pressed,
+    ),
+  ];
+}
+
+/// A sort order picked from radio rows, then two filter rows.
+List<StratumMenuItem> sortAndFilter(BuildContext context) {
+  final changed = reportValue<bool>(context, 'onChanged');
+  return [
+    StratumMenuItem.groupHeading(PopupMenuTexts.sortBy.of(context)),
+    StratumMenuItem.radio(
+      label: PopupMenuTexts.newest.of(context),
+      value: true,
+      onChanged: changed,
+    ),
+    StratumMenuItem.radio(
+      label: PopupMenuTexts.oldest.of(context),
+      value: false,
+      onChanged: changed,
+    ),
+    const StratumMenuItem.divider(),
+    StratumMenuItem.checkbox(
+      label: PopupMenuTexts.shared.of(context),
+      value: true,
+      onChanged: changed,
+    ),
+    StratumMenuItem.toggle(
+      label: PopupMenuTexts.darkMode.of(context),
+      value: false,
+      onChanged: changed,
+    ),
+  ];
+}
+
+/// A row that opens a submenu, then a row that waits for data.
+List<StratumMenuItem> submenuAndLoading(BuildContext context) => [
+  StratumMenuItem.action(
+    label: PopupMenuTexts.recent.of(context),
+    submenu: [
+      StratumMenuItem.action(
+        label: PopupMenuTexts.report.of(context),
+        onPressed: reportCallback(context, 'onPressed'),
+      ),
+    ],
+  ),
+  const StratumMenuItem.action(label: 'Loading', loading: true),
+];
+
+/// The rows of the menu: edit commands, a sort and filter list, then a
+/// submenu with a loading row.
+final popupMenuItemsPresets = <RequiredPreset<List<StratumMenuItem>>>[
+  const RequiredPreset('Edit commands', editCommands),
+  const RequiredPreset('Sort and filter', sortAndFilter),
+  const RequiredPreset('Submenu and loading row', submenuAndLoading),
+];
+
+/// The `customWidth` presets: `None`, which hugs the rows from 280 px, then
+/// 320 and 400 px.
+final popupMenuCustomWidthPresets = customSizePresets(const [320.0, 400.0]);

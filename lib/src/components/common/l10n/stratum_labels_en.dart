@@ -718,4 +718,27 @@ class StratumLabelsEn extends StratumLabels {
     );
     return '$_temp0';
   }
+
+  @override
+  String get noOptionsLabel => 'No options';
+
+  @override
+  String pickedCountPhrase(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moreItemsPhrase(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more',
+    );
+    return '$_temp0';
+  }
 }

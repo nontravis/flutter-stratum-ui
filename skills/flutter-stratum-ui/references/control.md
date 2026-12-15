@@ -2722,6 +2722,101 @@ scrollbar.
 
 **Catalog path:** Control / Scrollbar
 
+## Menu item
+
+**When to use and not:** Describe one row of a menu, a command, a destination, or a selectable value. `StratumPopupMenu` opens the rows.
+
+- **`StratumMenuItem`** — a sealed value with one factory per row kind, so a part a kind never draws cannot be passed.
+  `StratumMenuItem.action(label: 'Copy', shortcut: [StratumKey.command(), StratumKey.character('C')], onPressed:
+  <run it>)` is a command; `isDestructive: true` draws the row for an action that deletes or cannot be undone, and it
+  goes last, after a divider. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
+  `badgeCount` (a number, never status text), and `shortcut` (a list of `StratumKey` that the row only displays; the
+  app binds them), where each null part is hidden. Those four and the slot take `disabled`, which fades the row; those four take `loading`, which draws a skeleton in its
+  place. An action row also takes `right` (a custom end widget), `submenu` (a list of rows that opens beside the row
+  and shows a caret), and `morePopover` (the content of a more button's popover, a plain `Widget`) with its
+  `moreButtonLabel`. A row with a `submenu` runs no `onPressed` and takes no `morePopover`; a `morePopover` needs a not
+  empty `moreButtonLabel`; a debug build asserts on each.
+- **Choice rows** — `StratumMenuItem.checkbox`, `.radio`, and `.toggle(label:, value:, onChanged:)`. A checkbox or
+  toggle row flips `value` and keeps the menu open; a radio row sends a pick (`true`), never a clear, and closes it.
+  They take no submenu, more button, or right slot.
+- **Other rows** — `StratumMenuItem.textField(semanticLabel:, controller:, placeholder:, onChanged:)` is a search field
+  named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badgeCount: 4)` is a title that takes
+  no focus and no tap; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
+  semanticLabel:, disabled:, onPressed:)` is a row the app draws, and a slot with `onPressed` needs a `semanticLabel`
+  (a debug build asserts without one).
+- **`StratumMenuItemLead`** — the mark before a label: `StratumMenuItemLead.icon(Icons.copy)` or
+  `StratumMenuItemLead.avatar(name: 'Jane Cooper', image: <an ImageProvider>)`, which shows the name's initials when
+  `image` is null.
+
+**Short example:** `StratumMenuItem.action(label: 'Copy', lead: StratumMenuItemLead.icon(Icons.copy), onPressed: <run
+it>)`
+
+**Key props:** `label`, `description`, `lead`, `badgeCount`, `shortcut`, `right`, `submenu`, `morePopover`,
+`moreButtonLabel`, `isDestructive`, `disabled`, `loading`, `value`, `onChanged`, `semanticLabel`, `placeholder`,
+`controller`, `child`, and `onPressed`, each described above.
+
+**Variants:** action, destructive action, checkbox, radio, toggle, text field, group heading, divider, and slot, each
+normal, disabled, or loading where it takes them.
+
+**Slots:** `right`, `morePopover`, and the slot row's `child`.
+
+**Responsive props:** —
+
+**Accessibility:** A row reads as a menu item, menu item checkbox, or menu item radio by its kind, with its checked
+state; a toggle reads its on or off state. A group heading reads as a heading, and a heading and a divider take no focus.
+A slot with `onPressed` and a text field are named by `semanticLabel`. A destructive row carries a verb label, so its
+red is not the only cue.
+
+**Related:** `StratumKey` names a shortcut's keys; `StratumPopupMenu` opens the rows.
+
+**Catalog path:** Control / Menu item
+
+## Popup menu
+
+**When to use and not:** Reveal a list of rows, actions or options, from a button or an overflow control without leaving
+the page. Main navigation takes a side navigation menu, and a value that must stay visible after the menu closes takes a
+dropdown.
+
+- **`StratumPopupMenu`** — `StratumPopupMenu(triggerLabel: 'Edit', items: [StratumMenuItem.action(label: 'Copy',
+  onPressed: <run it>)], child: <the trigger>)` wraps `child`, the control that opens the menu, and names it for a screen
+  reader with `triggerLabel` (required); the trigger reads as expanded while the menu is open. A tap, a click, Enter,
+  Space, or Down Arrow opens it and moves focus to the first enabled row, passing over a disabled first row. Esc, a tap
+  outside, or a back press closes it with no change and returns focus to the trigger; Tab closes it with no change and
+  moves focus to the next stop after the trigger, and Shift+Tab closes it and returns focus to the trigger. A route pushed
+  over the menu closes it too. A press on a control inside `child` that takes the tap itself, such as a plain
+  `GestureDetector` or a second Stratum tap surface, runs that control and leaves the menu as it was; only the first
+  Stratum tap surface in `child`, the one that names the trigger and takes a tap, or a child with no tap of its own
+  opens it, and `controller` (a `StratumOverlayController`) opens and closes it from
+  code, `size` takes a `WidgetSize` (default the theme's), `customWidth` sets its width in logical px, `customHeight` caps its height so the rows scroll past it, `disabled` leaves
+  it closed on a press, and `themeMode` is its other parameter.
+- **`StratumPopupMenu.atPoint`** — `StratumPopupMenu.atPoint(label: 'Message actions', items: <rows>, controller:
+  pointController)` opens the same menu at a window point with no trigger, for a long press or a right click. Place it
+  anywhere in the tree (it takes no room) and call `pointController.openAt(details.globalPosition)`, a
+  `StratumPointMenuController` you own and dispose, from the gesture callback. The menu is placed and flipped to fit the
+  window as a trigger-anchored one is, with its start corner at the point (top left, or top right in a right-to-left
+  layout). `label` (required) is its
+  screen-reader name; `items`, `size`, `customWidth`, `customHeight`, and `themeMode` work as above. Esc, a tap outside, Tab, Shift+Tab,
+  or a route change closes it with no change and returns focus to the widget that held it before it opened. `openAt` does
+  nothing while the menu is open.
+
+**Short example:** `StratumPopupMenu(triggerLabel: 'Edit', items: <rows>, child: <the trigger>)`
+
+**Key props:** `child`, `triggerLabel`, `items`, `controller`, `size`, `customWidth`, `customHeight`, `disabled`, and `themeMode`, each
+described above; `atPoint` takes `label`, `items`, and a `StratumPointMenuController`.
+
+**Variants:** closed and open, enabled and disabled.
+
+**Slots:** `child`.
+
+**Responsive props:** —
+
+**Accessibility:** The trigger reports whether the menu is expanded; focus stays in the menu while it is open and returns
+to the trigger when it closes.
+
+**Related:** `StratumMenuItem` describes the rows; `StratumPointMenuController` opens `atPoint` at a point.
+
+**Catalog path:** Control / Popup menu
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

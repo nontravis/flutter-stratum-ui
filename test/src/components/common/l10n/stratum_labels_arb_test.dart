@@ -299,6 +299,11 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.moreImagesLabel(_placeholders['count']! as int),
   'moreFilesLabel': (labels) =>
       labels.moreFilesLabel(_placeholders['count']! as int),
+  'noOptionsLabel': (labels) => labels.noOptionsLabel,
+  'pickedCountPhrase': (labels) =>
+      labels.pickedCountPhrase(_placeholders['count']! as int),
+  'moreItemsPhrase': (labels) =>
+      labels.moreItemsPhrase(_placeholders['count']! as int),
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -347,9 +352,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 175 built-in string kinds', () {
+  test('the table holds exactly the 178 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(175));
+    expect(_getters, hasLength(178));
   });
 
   test('the chat status words read in English and Thai', () {
@@ -517,6 +522,8 @@ void main() {
     expect(en.moreImagesLabel(2), '2 more images');
     expect(en.moreFilesLabel(1), '1 more file');
     expect(en.moreFilesLabel(3), '3 more files');
+    expect(en.pickedCountPhrase(3), '3 selected');
+    expect(en.moreItemsPhrase(2), '2 more');
     expect(en.relativeMinutesAgo(5), '5 min ago');
     expect(en.relativeHoursAgo(2), '2 hr ago');
     expect(en.typingLabel('Jane'), 'Jane is typing');
@@ -535,6 +542,8 @@ void main() {
       expect(th.showMoreRepliesLabel(3), 'ดูการตอบกลับอีก 3 รายการ');
       expect(th.moreImagesLabel(2), 'รูปภาพอีก 2 รูป');
       expect(th.moreFilesLabel(3), 'ไฟล์อีก 3 ไฟล์');
+      expect(th.pickedCountPhrase(3), 'เลือกแล้ว 3 รายการ');
+      expect(th.moreItemsPhrase(2), 'อีก 2 รายการ');
       expect(th.relativeMinutesAgo(5), '5 นาทีที่แล้ว');
       expect(th.relativeHoursAgo(2), '2 ชั่วโมงที่แล้ว');
       expect(th.typingLabel('Jane'), 'Jane กำลังพิมพ์');

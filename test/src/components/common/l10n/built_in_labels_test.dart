@@ -359,6 +359,45 @@ void main() {
     });
   });
 
+  group('option list labels', () {
+    test('en reads the English no options label', () {
+      final labels = builtInLabelsFor(const Locale('en'));
+
+      expect(labels.noOptionsLabel, 'No options');
+    });
+
+    test('th reads the Thai no options label', () {
+      final labels = builtInLabelsFor(const Locale('th'));
+
+      expect(labels.noOptionsLabel, 'ไม่มีตัวเลือก');
+    });
+
+    test('en reads the picked count phrase in one and many', () {
+      final labels = builtInLabelsFor(const Locale('en'));
+
+      expect(labels.pickedCountPhrase(1), '1 selected');
+      expect(labels.pickedCountPhrase(3), '3 selected');
+    });
+
+    test('th reads the picked count phrase', () {
+      final labels = builtInLabelsFor(const Locale('th'));
+
+      expect(labels.pickedCountPhrase(3), 'เลือกแล้ว 3 รายการ');
+    });
+
+    test('en reads the more items phrase', () {
+      final labels = builtInLabelsFor(const Locale('en'));
+
+      expect(labels.moreItemsPhrase(2), '2 more');
+    });
+
+    test('th reads the more items phrase', () {
+      final labels = builtInLabelsFor(const Locale('th'));
+
+      expect(labels.moreItemsPhrase(2), 'อีก 2 รายการ');
+    });
+  });
+
   group('brand button labels', () {
     const badgeEnglish = <String, String Function(StratumLabels)>{
       'Get it on Google Play': _googlePlay,

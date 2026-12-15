@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -30,8 +32,10 @@ typedef OverlayChildBuilder = Widget Function(
 ///
 /// The overlay lives in the nearest [Overlay], fades in and out, sits on
 /// [side] of [child] or the opposite side without room, and follows [child]
-/// through scrolling, resizing, and rotation. A [OverlayKind.tooltip] closes
-/// once [child] leaves the screen. Escape closes the topmost open overlay.
+/// through scrolling, resizing, and rotation. A [OverlayKind.menu] scales in
+/// from the edge facing [child], and closes once a route is pushed over it. A
+/// [OverlayKind.tooltip] closes once [child] leaves the screen. Escape closes
+/// the topmost open overlay.
 @internal
 class AnchoredOverlay extends StatefulWidget {
   const new({
@@ -42,7 +46,9 @@ class AnchoredOverlay extends StatefulWidget {
     required this.controller,
     this.kind = OverlayKind.tooltip,
     this.gap = 0,
+    this.matchTriggerWidth = false,
     this.onEscape,
+    this.anchorPoint,
   });
 
   /// The control the overlay points at.
@@ -63,8 +69,17 @@ class AnchoredOverlay extends StatefulWidget {
   /// grown past that box adds nothing.
   final double gap;
 
+  /// Whether the overlay is as wide as the box [child] draws, still inside the
+  /// window edge; it applies on the [StratumOverlaySide.top] and
+  /// [StratumOverlaySide.bottom] sides.
+  final bool matchTriggerWidth;
+
   /// Called after Escape closed this overlay.
   final VoidCallback? onEscape;
+
+  /// The window point, in global coordinates, the overlay points at in place
+  /// of [child]'s box; null points at [child].
+  final Offset? anchorPoint;
 
   @override
   State<AnchoredOverlay> createState() => _AnchoredOverlayState();
@@ -103,6 +118,11 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _routes = _enclosingRoutes(context);
+    if (widget.kind == OverlayKind.menu &&
+        widget.controller.isOpen &&
+        !isOnCurrentRoute) {
+      _closeAfterFrame();
+    }
   }
 
   /// The routes this host sits under, nearest first, through nested
@@ -194,10 +214,11 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
     final screen = Offset.zero & info.overlaySize;
     // The overlay points at the box the trigger draws, never at the tap
     // target it grows for touch.
-    final trigger = MatrixUtils.transformRect(
-      info.childPaintTransform,
-      drawnRectOf(this.context.findRenderObject()! as RenderBox),
-    );
+    final box = this.context.findRenderObject()! as RenderBox;
+    final point = widget.anchorPoint;
+    final trigger = point == null
+        ? MatrixUtils.transformRect(info.childPaintTransform, drawnRectOf(box))
+        : _pointRect(info.childPaintTransform, box, point);
     if (widget.kind == OverlayKind.tooltip && !trigger.overlaps(screen)) {
       _closeAfterFrame();
     }
@@ -211,7 +232,10 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
             side: widget.side,
             direction: Directionality.of(context),
             gap: widget.gap,
+            matchTriggerWidth: widget.matchTriggerWidth,
+            alignStart: point != null,
           ),
+          kind: widget.kind,
           content: widget.overlayBuilder,
           revision: _revision,
           isOpen: _isOpen,
@@ -232,6 +256,15 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   }
 }
 
+/// The empty box at the global [point], in the overlay's space.
+Rect _pointRect(Matrix4 childPaintTransform, RenderBox box, Offset point) {
+  final inOverlay = MatrixUtils.transformPoint(
+    childPaintTransform,
+    box.globalToLocal(point),
+  );
+  return inOverlay & Size.zero;
+}
+
 /// Where the trigger is and the room around it, in the overlay's space.
 @immutable
 class _Anchor {
@@ -241,6 +274,8 @@ class _Anchor {
     required this.side,
     required this.direction,
     required this.gap,
+    required this.matchTriggerWidth,
+    required this.alignStart,
   });
 
   final Rect trigger;
@@ -248,6 +283,11 @@ class _Anchor {
   final StratumOverlaySide side;
   final TextDirection direction;
   final double gap;
+  final bool matchTriggerWidth;
+
+  /// Whether the overlay starts at the trigger's start edge, as a menu at a
+  /// point does, rather than centering on it.
+  final bool alignStart;
 
   OverlayPlacement get provisional => OverlayPlacement(
     side: side,
@@ -256,15 +296,28 @@ class _Anchor {
     constraints: const BoxConstraints(),
   );
 
-  OverlayPlacement placeFor(Size content, {StratumOverlaySide? preferred}) =>
-      placeOverlay(
-        trigger: trigger,
-        content: content,
-        safeArea: safeArea,
-        preferred: preferred ?? side,
-        direction: direction,
-        gap: gap,
-      );
+  OverlayPlacement placeFor(Size content, {StratumOverlaySide? preferred}) {
+    final placement = placeOverlay(
+      trigger: trigger,
+      content: content,
+      safeArea: safeArea,
+      preferred: preferred ?? side,
+      direction: direction,
+      gap: gap,
+      alignStart: alignStart,
+    );
+    final isVertical =
+        placement.side == StratumOverlaySide.top ||
+        placement.side == StratumOverlaySide.bottom;
+    if (!matchTriggerWidth || !isVertical) return placement;
+    final width = math.min(trigger.width, placement.constraints.maxWidth);
+    return OverlayPlacement(
+      side: placement.side,
+      origin: placement.origin,
+      arrowOffset: placement.arrowOffset,
+      constraints: placement.constraints.tighten(width: width),
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -273,10 +326,20 @@ class _Anchor {
       other.safeArea == safeArea &&
       other.side == side &&
       other.direction == direction &&
-      other.gap == gap;
+      other.gap == gap &&
+      other.matchTriggerWidth == matchTriggerWidth &&
+      other.alignStart == alignStart;
 
   @override
-  int get hashCode => Object.hash(trigger, safeArea, side, direction, gap);
+  int get hashCode => Object.hash(
+    trigger,
+    safeArea,
+    side,
+    direction,
+    gap,
+    matchTriggerWidth,
+    alignStart,
+  );
 }
 
 /// The side and pointer offset a child was built with.
@@ -313,6 +376,7 @@ class _PlacementInfo {
 class _PlacedLayout extends AbstractLayoutBuilder<_PlacementInfo> {
   const new({
     required this.anchor,
+    required this.kind,
     required this.content,
     required this.revision,
     required this.isOpen,
@@ -320,6 +384,7 @@ class _PlacedLayout extends AbstractLayoutBuilder<_PlacementInfo> {
   });
 
   final _Anchor anchor;
+  final OverlayKind kind;
   final OverlayChildBuilder content;
 
   /// The host build this content belongs to; [content] is often a State's
@@ -332,12 +397,28 @@ class _PlacedLayout extends AbstractLayoutBuilder<_PlacementInfo> {
   Widget Function(BuildContext context, _PlacementInfo info) get builder =>
       (context, info) => OverlayFade(
         isOpen: isOpen,
+        kind: kind,
+        fromScale: kind == OverlayKind.menu ? menuFadeFromScale : 1,
+        scaleAlignment: _facingEdge(info),
         onGone: onGone,
         child: content(context, info.side, info.arrowOffset),
       );
 
+  /// The point of the edge facing the trigger the fade scales from.
+  Alignment _facingEdge(_PlacementInfo info) {
+    final along = info.arrowOffset * 2 - 1;
+    final isRtl = anchor.direction == TextDirection.rtl;
+    return switch (info.side) {
+      StratumOverlaySide.top => Alignment(along, 1),
+      StratumOverlaySide.bottom => Alignment(along, -1),
+      StratumOverlaySide.start => Alignment(isRtl ? -1 : 1, along),
+      StratumOverlaySide.end => Alignment(isRtl ? 1 : -1, along),
+    };
+  }
+
   @override
   bool updateShouldRebuild(covariant _PlacedLayout oldWidget) =>
+      oldWidget.kind != kind ||
       oldWidget.content != content ||
       oldWidget.revision != revision ||
       oldWidget.isOpen != isOpen ||

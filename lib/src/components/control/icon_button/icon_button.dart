@@ -68,6 +68,7 @@ class StratumIconButton extends StratumStatefulWidget {
     this.progress,
     this.tooltip,
     @internal this.canRequestFocus = true,
+    @internal this.focusNode,
     this.style = StratumButtonStyle.filledBrand,
     super.size,
     this.customSize,
@@ -113,6 +114,11 @@ class StratumIconButton extends StratumStatefulWidget {
   /// passes false so it is no Tab stop and reads as not focusable.
   @internal
   final bool canRequestFocus;
+
+  /// The focus node of the button's tap surface, so a host can move focus to
+  /// the button; null leaves the surface its own.
+  @internal
+  final FocusNode? focusNode;
 
   /// The fraction the busy bar fills while [loading] is true, drawn clamped
   /// to 0 to 1; null or not a number keeps the spinner.
@@ -170,6 +176,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
           Icon(widget.icon, size: glyphSide, color: foreground),
       onPressed: widget.onPressed,
       canRequestFocus: widget.canRequestFocus,
+      focusNode: widget.focusNode,
       loadingLabel: widget.loadingLabel,
       progress: widget.progress,
       customStyle: widget.customStyle,
