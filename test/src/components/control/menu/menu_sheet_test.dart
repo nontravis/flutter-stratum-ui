@@ -1,0 +1,1815 @@
+import 'dart:ui' show CheckedState, Tristate;
+
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, ValueListenable, debugDefaultTargetPlatformOverride;
+import 'package:flutter/rendering.dart'
+    show RenderAnimatedOpacity, RenderObject, RenderOpacity;
+import 'package:flutter/semantics.dart'
+    show SemanticsAction, SemanticsNode, SemanticsRole;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
+    show TriggerSemantics;
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
+
+import '../../common/fakes/cursor_probe.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _triggerKey = Key('trigger');
+const _afterKey = Key('after');
+
+Finder get _trigger => find.byKey(_triggerKey);
+
+/// A phone-sized window, restored when the test ends.
+void _phone(WidgetTester tester) => _view(tester, const Size(390, 844));
+
+void _view(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+const _belowKey = Key('below');
+
+/// A page that pushes [child] over itself once built, so [child] has a page
+/// below it.
+class _PageBelow extends StatefulWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PageBelow> createState() => _PageBelowState();
+}
+
+class _PageBelowState extends State<_PageBelow> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(
+        PageRouteBuilder<void>(
+          transitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) => widget.child,
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(key: _belowKey);
+}
+
+Widget _app(
+  StratumOverlayController controller, {
+  bool disabled = false,
+  List<String>? pressed,
+  ValueListenable<List<StratumMenuItem>>? liveItems,
+  bool hasMenu = true,
+  bool fitsWidestRow = false,
+  ValueListenable<bool>? isVisible,
+  StratumThemeSet? themes,
+  StratumMenuStyle? menuStyle,
+  String? sheetTitle,
+  WidgetSize? size,
+  double? customWidth,
+  bool reducedMotion = false,
+  bool hasAfter = false,
+  bool hasPageBelow = false,
+  ThemeMode themeMode = ThemeMode.light,
+  ThemeMode? menuThemeMode,
+  ThemeMode? ancestorThemeMode,
+  WindowSize? givenWindowSize,
+  StratumHighContrastMode highContrast = StratumHighContrastMode.system,
+  double textScale = 1,
+}) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  builder: (context, child) => StratumThemeApplication(
+    themes: themes ?? defaultThemeSet,
+    themeMode: themeMode,
+    highContrast: highContrast,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: reducedMotion ? true : null,
+          textScaler: textScale == 1 ? null : TextScaler.linear(textScale),
+        ),
+        child: child!,
+      ),
+    ),
+  ),
+  home: _below(
+    hasPageBelow,
+    ValueListenableBuilder<bool>(
+      valueListenable: isVisible ?? ValueNotifier(hasMenu),
+      builder: (context, isShown, _) => !isShown
+          ? const SizedBox()
+          : Align(
+              alignment: Alignment.topLeft,
+              child: ValueListenableBuilder<List<StratumMenuItem>?>(
+                valueListenable: liveItems ?? ValueNotifier(null),
+                builder: (context, live, _) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _givenAbove(
+                      ancestorThemeMode,
+                      _GivenWindow(
+                        windowSize: givenWindowSize,
+                        child: StratumPopupMenu(
+                          triggerLabel: 'Edit',
+                          controller: controller,
+                          disabled: disabled,
+                          fitsWidestRow: fitsWidestRow,
+                          menuStyle: menuStyle,
+                          sheetTitle: sheetTitle,
+                          size: size,
+                          customWidth: customWidth,
+                          themeMode: menuThemeMode,
+                          items:
+                              live ??
+                              [
+                                StratumMenuItem.action(
+                                  label: 'Copy',
+                                  onPressed: () => pressed?.add('Copy'),
+                                ),
+                                const StratumMenuItem.action(label: 'Paste'),
+                              ],
+                          child: StratumInkWell(
+                            key: _triggerKey,
+                            onTap: () => pressed?.add('trigger'),
+                            child: const SizedBox.square(dimension: 48),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (hasAfter)
+                      StratumInkWell(
+                        key: _afterKey,
+                        onTap: () {},
+                        child: const SizedBox.square(dimension: 48),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+    ),
+  ),
+);
+
+/// A component given a window size that shows [child].
+class _GivenWindow extends StratumStatelessWidget {
+  const new({super.windowSize, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// [child] under a component that gives its subtree [mode], none when null.
+Widget _givenAbove(ThemeMode? mode, Widget child) =>
+    mode == null ? child : GivenThemeMode(mode: mode, child: child);
+
+Widget _below(bool hasPageBelow, Widget page) =>
+    hasPageBelow ? _PageBelow(child: page) : page;
+
+/// Whether primary focus sits on or inside [target].
+bool _hasFocusIn(Finder target) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return false;
+  final element = target.evaluate().single;
+  var found = identical(focused, element);
+  focused.visitAncestorElements((ancestor) {
+    found = found || identical(ancestor, element);
+    return !found;
+  });
+  return found;
+}
+
+/// The focus node of the open sheet's drag handle.
+FocusNode _handleNode(WidgetTester tester) {
+  final handle = find.byWidgetPredicate(
+    (widget) =>
+        widget is ContainerLayout && widget.semantics?.label == 'Dismiss',
+  );
+  return tester
+      .widgetList<Focus>(
+        find.descendant(of: handle, matching: find.byType(Focus)),
+      )
+      .map((focus) => focus.focusNode)
+      .whereType<FocusNode>()
+      .firstWhere((node) => node.canRequestFocus);
+}
+
+/// The first semantics node under the root that [test] accepts.
+SemanticsNode? _findNode(
+  WidgetTester tester,
+  bool Function(SemanticsNode node) test,
+) {
+  SemanticsNode? found;
+  void visit(SemanticsNode node) {
+    if (found != null) return;
+    if (test(node)) {
+      found = node;
+      return;
+    }
+    node.visitChildren((child) {
+      visit(child);
+      return found == null;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.single.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  return found;
+}
+
+/// The node that reads [label] under [role].
+SemanticsNode _readNode(WidgetTester tester, String label, SemanticsRole role) {
+  final node = _findNode(
+    tester,
+    (node) => node.label == label && node.getSemanticsData().role == role,
+  );
+  expect(node, isNotNull, reason: 'no $role node reads "$label"');
+  return node!;
+}
+
+List<StratumMenuItem> _kinds() => [
+  const StratumMenuItem.action(label: 'Copy'),
+  StratumMenuItem.checkbox(label: 'Core', value: true, onChanged: (_) {}),
+  StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
+];
+
+ModalLayoutType _openedType(WidgetTester tester) =>
+    ModalLayoutScope.maybeOf(tester.element(_rowsInSheet))!.type;
+
+/// The opacity [target] paints at now: the product of every opacity layer
+/// above its render object.
+double _paintedOpacity(WidgetTester tester, Finder target) {
+  var opacity = 1.0;
+  RenderObject? node = tester.renderObject(target);
+  while (node != null) {
+    if (node is RenderAnimatedOpacity) opacity *= node.opacity.value;
+    if (node is RenderOpacity) opacity *= node.opacity;
+    node = node.parent;
+  }
+  return opacity;
+}
+
+Finder get _rowsInSheet => find.descendant(
+  of: find.byType(ModalLayout),
+  matching: find.byType(MenuList),
+);
+
+Finder get _overlayMenu => find.descendant(
+  of: find.byType(AnchoredOverlay),
+  matching: find.byType(MenuList),
+);
+
+void main() {
+  group('PopupMenu below the tablet window size', () {
+    testWidgets('the rows inside the sheet are fully opaque on its first '
+        'frames, with no menu fade or scale', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+
+      await tester.tap(_trigger);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+
+      expect(_rowsInSheet, findsOneWidget);
+      expect(_paintedOpacity(tester, _rowsInSheet), 1);
+      expect(
+        find.ancestor(of: _rowsInSheet, matching: find.byType(ScaleTransition)),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+      'a tap shows the rows in a ModalLayout with no Menu surface around them',
+      (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_app(controller));
+
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        expect(_rowsInSheet, findsOneWidget);
+        expect(_overlayMenu, findsNothing);
+        final theme = StratumTheme.of(tester.element(_rowsInSheet));
+        final drawsSurface = tester
+            .widgetList<ContainerLayout>(
+              find.descendant(
+                of: _rowsInSheet,
+                matching: find.byType(ContainerLayout),
+              ),
+            )
+            .any((box) => box.style?.dropShadow == theme.shadow.level3);
+        expect(drawsSurface, isFalse);
+        expect(find.widgetWithText(MenuItemRow, 'Copy'), findsOneWidget);
+      },
+    );
+
+    for (final (name, menuStyle, expected)
+        in <(String, StratumMenuStyle?, ModalLayoutType)>[
+          (
+            'with no sheet type the rows open in a bottom sheet',
+            null,
+            ModalLayoutType.bottomSheet,
+          ),
+          (
+            'a bottom sheet type opens the rows in a bottom sheet',
+            StratumMenuStyle.bottomSheet,
+            ModalLayoutType.bottomSheet,
+          ),
+          (
+            'a floating sheet type opens the rows in a floating sheet',
+            StratumMenuStyle.floating,
+            ModalLayoutType.floating,
+          ),
+        ]) {
+      testWidgets(name, (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_app(controller, menuStyle: menuStyle));
+
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        expect(_openedType(tester), expected);
+      });
+    }
+
+    testWidgets('the sheet stays up and the controller stays open', (
+      tester,
+    ) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+
+      await tester.tap(_trigger);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(controller.isOpen, isTrue);
+      expect(_rowsInSheet, findsOneWidget);
+      expect(_overlayMenu, findsNothing);
+    });
+
+    testWidgets('pointer and drag: a single tap on a row runs its action and '
+        'closes the sheet', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final pressed = <String>[];
+      await tester.pumpWidget(_app(controller, pressed: pressed));
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsOneWidget);
+      await tester.tap(find.widgetWithText(MenuItemRow, 'Copy'));
+      await tester.pumpAndSettle();
+
+      expect(pressed, ['trigger', 'Copy']);
+      expect(controller.isOpen, isFalse);
+      expect(find.byType(ModalLayout), findsNothing);
+    });
+
+    testWidgets('closing the controller from code closes the sheet', (
+      tester,
+    ) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsOneWidget);
+      controller.close();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+    });
+
+    testWidgets('removing the menu while its sheet is up closes the sheet', (
+      tester,
+    ) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalLayout), findsOneWidget);
+
+      await tester.pumpWidget(_app(controller, hasMenu: false));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ModalLayout), findsNothing);
+    });
+
+    testWidgets('a row follows the items the parent passes while the sheet is '
+        'up', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      List<StratumMenuItem> items({required bool value}) => [
+        StratumMenuItem.checkbox(
+          label: 'Bold',
+          value: value,
+          onChanged: (_) {},
+        ),
+      ];
+      final live = ValueNotifier(items(value: false));
+      addTearDown(live.dispose);
+      await tester.pumpWidget(_app(controller, liveItems: live));
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      live.value = items(value: true);
+      await tester.pumpAndSettle();
+
+      final row = tester.widget<MenuItemRow>(
+        find.widgetWithText(MenuItemRow, 'Bold'),
+      );
+      expect((row.item as StratumMenuItemCheckbox).value, isTrue);
+    });
+
+    testWidgets('a row that removes the menu closes the sheet with no error', (
+      tester,
+    ) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final isVisible = ValueNotifier(true);
+      addTearDown(isVisible.dispose);
+      final live = ValueNotifier<List<StratumMenuItem>>([
+        StratumMenuItem.action(
+          label: 'Remove',
+          onPressed: () => isVisible.value = false,
+        ),
+      ]);
+      addTearDown(live.dispose);
+      await tester.pumpWidget(
+        _app(controller, liveItems: live, isVisible: isVisible),
+      );
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(MenuItemRow, 'Remove'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ModalLayout), findsNothing);
+    });
+
+    testWidgets('opening and closing in one handler leaves no sheet, and a '
+        'later opening still works', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+
+      controller
+        ..open()
+        ..close();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+
+      controller.open();
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalLayout), findsOneWidget);
+      controller.close();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(controller.isOpen, isFalse);
+    });
+
+    testWidgets('removing the menu right after opening leaves no sheet', (
+      tester,
+    ) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final isVisible = ValueNotifier(true);
+      addTearDown(isVisible.dispose);
+      await tester.pumpWidget(_app(controller, isVisible: isVisible));
+
+      controller.open();
+      isVisible.value = false;
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ModalLayout), findsNothing);
+    });
+
+    testWidgets('a controller swapped in already open shows the sheet', (
+      tester,
+    ) async {
+      _phone(tester);
+      final first = StratumOverlayController();
+      final second = StratumOverlayController();
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      await tester.pumpWidget(_app(first));
+      second.open();
+
+      await tester.pumpWidget(_app(second));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ModalLayout), findsOneWidget);
+    });
+
+    testWidgets('a long list in the sheet builds only the rows near its '
+        'viewport', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final live = ValueNotifier<List<StratumMenuItem>>([
+        for (var i = 0; i < 300; i++) StratumMenuItem.action(label: 'Row $i'),
+      ]);
+      addTearDown(live.dispose);
+      await tester.pumpWidget(
+        _app(controller, liveItems: live, fitsWidestRow: true),
+      );
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MenuItemRow), findsWidgets);
+      expect(find.byType(MenuItemRow).evaluate().length, lessThan(60));
+    });
+
+    for (final (name, menuStyle, isLazy) in <(String, StratumMenuStyle?, bool)>[
+      ('a bottom sheet', null, false),
+      ('a floating sheet', StratumMenuStyle.floating, false),
+      ('a bottom sheet of a lazy list', null, true),
+      ('a floating sheet of a lazy list', StratumMenuStyle.floating, true),
+    ]) {
+      testWidgets('$name gives rows the sheet body width whatever '
+          'customWidth is', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(
+            controller,
+            menuStyle: menuStyle,
+            customWidth: 120,
+            fitsWidestRow: isLazy,
+          ),
+        );
+
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        final row = find.widgetWithText(MenuItemRow, 'Copy');
+        final sheet = find.byType(ModalLayout);
+        final reach = focusBorderOutsideReach(tester.element(sheet));
+        final margin = menuStyle == StratumMenuStyle.floating ? 8 : 0;
+        expect(
+          tester.getSize(row).width,
+          tester.getSize(sheet).width - 2 * margin - 2 * reach,
+        );
+      });
+    }
+
+    for (final (name, dismiss)
+        in <(String, Future<void> Function(WidgetTester))>[
+          (
+            'pointer and drag: a scrim tap',
+            (tester) => tester.tapAt(const Offset(195, 20)),
+          ),
+          (
+            'keyboard and focus: the system back',
+            (tester) => tester.binding.handlePopRoute(),
+          ),
+          (
+            'keyboard and focus: Esc',
+            (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+          ),
+          (
+            'pointer and drag: a drag down',
+            (tester) => tester.flingFrom(
+              tester.getTopLeft(find.byType(ModalLayout)) +
+                  const Offset(195, 12),
+              const Offset(0, 600),
+              3000,
+            ),
+          ),
+          (
+            'pointer and drag: the handle',
+            (tester) async {
+              final semantics = tester.ensureSemantics();
+              final handle = tester.getSemantics(
+                find.byWidgetPredicate(
+                  (widget) =>
+                      widget is ContainerLayout &&
+                      widget.semantics?.label == 'Dismiss',
+                ),
+              );
+              tester.semantics.performAction(
+                find.semantics.byPredicate((node) => node.id == handle.id),
+                SemanticsAction.tap,
+              );
+              semantics.dispose();
+            },
+          ),
+        ]) {
+      testWidgets('$name closes the sheet with no change '
+          'and returns focus to the trigger', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        final pressed = <String>[];
+        await tester.pumpWidget(_app(controller, pressed: pressed));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        controller.open();
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+
+        await dismiss(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(controller.isOpen, isFalse);
+        expect(pressed, isEmpty);
+        final focused = FocusManager.instance.primaryFocus?.context;
+        expect(focused, isNotNull);
+        expect(
+          find.descendant(
+            of: _trigger,
+            matching: find.byWidget(focused!.widget),
+          ),
+          findsWidgets,
+        );
+      });
+    }
+
+    testWidgets('pointer and drag: a sheet opened by a tap and closed by a '
+        'scrim tap returns focus to the trigger', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalLayout), findsOneWidget);
+
+      await tester.tapAt(const Offset(195, 20));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+      final focused = FocusManager.instance.primaryFocus?.context;
+      expect(focused, isNotNull);
+      expect(
+        find.descendant(of: _trigger, matching: find.byWidget(focused!.widget)),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('the system back closes only the sheet and keeps the page '
+        'below the menu', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller, hasPageBelow: true));
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalLayout), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(_trigger, findsOneWidget);
+      expect(find.byKey(_belowKey, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: Tab closes the sheet with no change and '
+        'moves focus to the next stop after the trigger', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final pressed = <String>[];
+      await tester.pumpWidget(
+        _app(controller, pressed: pressed, hasAfter: true),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalLayout), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(controller.isOpen, isFalse);
+      expect(pressed, isEmpty);
+      expect(_hasFocusIn(find.byKey(_afterKey)), isTrue);
+    });
+
+    testWidgets('keyboard and focus: Shift+Tab closes the sheet with no change '
+        'and returns focus to the trigger', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final pressed = <String>[];
+      await tester.pumpWidget(
+        _app(controller, pressed: pressed, hasAfter: true),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalLayout), findsOneWidget);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(controller.isOpen, isFalse);
+      expect(pressed, isEmpty);
+      expect(_hasFocusIn(_trigger), isTrue);
+    });
+
+    testWidgets('Esc in a list opened from inside a popover closes only the '
+        'list', (tester) async {
+      _phone(tester);
+      final popover = StratumOverlayController();
+      final menu = StratumOverlayController();
+      addTearDown(popover.dispose);
+      addTearDown(menu.dispose);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: child!,
+            ),
+          ),
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: StratumPopoverContainer(
+              triggerLabel: 'Filters',
+              controller: popover,
+              popover: StratumPopover(
+                content: StratumPopupMenu(
+                  triggerLabel: 'Edit',
+                  controller: menu,
+                  items: const [StratumMenuItem.action(label: 'Copy')],
+                  child: StratumInkWell(
+                    key: _triggerKey,
+                    onTap: () {},
+                    child: const SizedBox.square(dimension: 48),
+                  ),
+                ),
+              ),
+              child: const SizedBox.square(dimension: 48),
+            ),
+          ),
+        ),
+      );
+      popover.open();
+      await tester.pumpAndSettle();
+      menu.open();
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalLayout), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(menu.isOpen, isFalse);
+      expect(popover.isOpen, isTrue);
+      expect(_trigger, findsOneWidget);
+    });
+
+    testWidgets('screen reader: the open sheet reads as a route named by the '
+        'trigger label', (tester) async {
+      final semantics = tester.ensureSemantics();
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      final route = _findNode(tester, (node) {
+        final flags = node.getSemanticsData().flagsCollection;
+        return flags.scopesRoute && flags.namesRoute;
+      });
+      expect(route?.label, 'Edit');
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    });
+
+    testWidgets('screen reader: the list reads as a menu named by the trigger '
+        'label, and each row keeps its menu item role and checked state', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(controller, liveItems: ValueNotifier(_kinds())),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      _readNode(tester, 'Edit', SemanticsRole.menu);
+      final action = _readNode(tester, 'Copy', SemanticsRole.menuItem);
+      expect(
+        action.getSemanticsData().flagsCollection.isChecked,
+        CheckedState.none,
+      );
+      final checkbox = _readNode(
+        tester,
+        'Core',
+        SemanticsRole.menuItemCheckbox,
+      );
+      expect(
+        checkbox.getSemanticsData().flagsCollection.isChecked,
+        CheckedState.isTrue,
+      );
+      final radio = _readNode(tester, 'Newest', SemanticsRole.menuItemRadio);
+      expect(
+        radio.getSemanticsData().flagsCollection.isChecked,
+        CheckedState.isFalse,
+      );
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    });
+
+    testWidgets('screen reader: the trigger reads expanded while the sheet is '
+        'open and collapsed after it closes', (tester) async {
+      final semantics = tester.ensureSemantics();
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      // The open sheet hides the trigger from the tree, so the open state
+      // reads from the widget that feeds the trigger's node.
+      bool? triggerExpanded() => tester
+          .widget<TriggerSemantics>(find.byType(TriggerSemantics))
+          .isExpanded;
+      Tristate readExpanded() => tester
+          .getSemantics(_trigger)
+          .getSemanticsData()
+          .flagsCollection
+          .isExpanded;
+      expect(triggerExpanded(), isFalse);
+      expect(readExpanded(), Tristate.isFalse);
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      expect(triggerExpanded(), isTrue);
+
+      controller.close();
+      await tester.pumpAndSettle();
+      expect(triggerExpanded(), isFalse);
+      expect(readExpanded(), Tristate.isFalse);
+      semantics.dispose();
+    });
+
+    testWidgets('a sheet closed before its rows build, with a motion that '
+        'enters at once and leaves slowly, ends with no error', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final light = defaultThemeSet.light;
+      final themes = StratumThemeSet(
+        light: light.copyWith(
+          animation: light.animation.copyWith(
+            normal: const AnimationStyle(
+              duration: Duration.zero,
+              reverseDuration: Duration(milliseconds: 200),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(_app(controller, themes: themes));
+
+      controller
+        ..open()
+        ..close();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(controller.isOpen, isFalse);
+    });
+
+    testWidgets('a disabled trigger opens nothing', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller, disabled: true));
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(controller.isOpen, isFalse);
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(_overlayMenu, findsNothing);
+    });
+
+    testWidgets('resizing to a tablet window keeps the sheet, and closing it '
+        'opens nothing else', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      _view(tester, const Size(800, 600));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsOneWidget);
+      expect(_overlayMenu, findsNothing);
+
+      controller.close();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(_overlayMenu, findsNothing);
+      expect(controller.isOpen, isFalse);
+    });
+
+    testWidgets('narrowing to a phone window keeps the anchored menu, and '
+        'closing it opens no sheet', (tester) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      expect(_overlayMenu, findsOneWidget);
+
+      _phone(tester);
+      await tester.pumpAndSettle();
+
+      expect(_overlayMenu, findsOneWidget);
+      expect(find.byType(ModalLayout), findsNothing);
+
+      controller.close();
+      await tester.pumpAndSettle();
+
+      expect(_overlayMenu, findsNothing);
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(controller.isOpen, isFalse);
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ModalLayout), findsOneWidget);
+      expect(_overlayMenu, findsNothing);
+    });
+
+    testWidgets('a landscape phone window opens a bottom sheet', (
+      tester,
+    ) async {
+      _view(tester, const Size(844, 390));
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_openedType(tester), ModalLayoutType.bottomSheet);
+      expect(_overlayMenu, findsNothing);
+    });
+
+    testWidgets('a menu given the mobile window size on a tablet window '
+        'opens a bottom sheet', (tester) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(controller, givenWindowSize: WindowSize.mobile),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_openedType(tester), ModalLayoutType.bottomSheet);
+      expect(_overlayMenu, findsNothing);
+    });
+  });
+
+  group('PopupMenu sheet fill', () {
+    for (final (mode, set) in [
+      (ThemeMode.light, defaultThemeSet.light),
+      (ThemeMode.dark, defaultThemeSet.dark!),
+    ]) {
+      for (final menuStyle in StratumMenuStyle.values) {
+        testWidgets('a ${menuStyle.name} menu sheet fills with the popover '
+            'background in ${mode.name}', (tester) async {
+          _phone(tester);
+          final controller = StratumOverlayController();
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            _app(controller, menuStyle: menuStyle, themeMode: mode),
+          );
+
+          await tester.tap(_trigger);
+          await tester.pumpAndSettle();
+
+          expect(_sheetFill(tester), set.color.background.control.popover);
+        });
+      }
+    }
+  });
+
+  group('PopupMenu sheet theme mode', () {
+    final dark = defaultThemeSet.dark!.color.background.control.popover;
+    final light = defaultThemeSet.light.color.background.control.popover;
+
+    testWidgets('a menu given the dark mode draws its sheet dark in a light '
+        'app', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller, menuThemeMode: ThemeMode.dark));
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_sheetFill(tester), dark);
+    });
+
+    testWidgets('a menu below a component given the dark mode draws its sheet '
+        'dark in a light app', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(controller, ancestorThemeMode: ThemeMode.dark),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_sheetFill(tester), dark);
+    });
+
+    testWidgets('a menu given no mode draws its sheet in the app mode', (
+      tester,
+    ) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_sheetFill(tester), light);
+    });
+  });
+
+  group('PopupMenu sheet title', () {
+    Finder titleIn(String text) => find.descendant(
+      of: find.byType(ModalLayout),
+      matching: find.text(text),
+    );
+
+    Finder titles() => find.descendant(
+      of: find.byType(ModalLayout),
+      matching: find.byType(StratumText),
+    );
+
+    /// How many heading nodes the open semantics tree holds.
+    int headings() => find.semantics
+        .byPredicate((node) => node.getSemanticsData().flagsCollection.isHeader)
+        .evaluate()
+        .length;
+
+    Future<void> open(
+      WidgetTester tester, {
+      String? sheetTitle,
+      double textScale = 1,
+    }) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(controller, sheetTitle: sheetTitle, textScale: textScale),
+      );
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a menu with a sheetTitle shows it above the rows', (
+      tester,
+    ) async {
+      await open(tester, sheetTitle: 'Sort by');
+
+      expect(titleIn('Sort by'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(titleIn('Sort by')).dy,
+        lessThan(tester.getTopLeft(find.byType(MenuItemRow).first).dy),
+      );
+    });
+
+    testWidgets('screen reader: the sheet title reads as a heading', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, sheetTitle: 'Sort by');
+
+      final heading = find.semantics.byPredicate(
+        (node) => node.getSemanticsData().flagsCollection.isHeader,
+      );
+      expect(heading.evaluate().single.label, 'Sort by');
+      semantics.dispose();
+    });
+
+    for (final (name, title) in <(String, String?)>[
+      ('no sheetTitle', null),
+      ('an empty sheetTitle', ''),
+    ]) {
+      testWidgets('a menu with $name shows no title above the rows', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await open(tester, sheetTitle: title);
+
+        expect(titles(), findsNothing);
+        expect(headings(), 0);
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('a long title wraps at twice the text size with no overflow', (
+      tester,
+    ) async {
+      const long = 'Sort the list of every saved report by its date';
+      await open(tester, sheetTitle: long, textScale: 2);
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(titleIn(long)).height, greaterThan(2 * 18 * 2));
+      expect(
+        tester.getBottomLeft(titleIn(long)).dy,
+        lessThan(tester.getTopLeft(find.byType(MenuItemRow).first).dy),
+      );
+    });
+  });
+
+  group('PopupMenu sheet title row', () {
+    Finder title() => find.descendant(
+      of: find.byType(ModalLayout),
+      matching: find.byType(StratumText),
+    );
+
+    /// The 40 x 4 handle pill of the open sheet.
+    Finder pill() => find.byWidgetPredicate(
+      (widget) =>
+          widget is ContainerLayout &&
+          widget.style?.width == 40 &&
+          widget.style?.height == 4,
+    );
+
+    /// The top slot's row: the box that holds the title.
+    Finder row() => find.ancestor(
+      of: title(),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is ContainerLayout && widget.style?.minHeight == 64,
+      ),
+    );
+
+    for (final menuStyle in StratumMenuStyle.values) {
+      testWidgets('a ${menuStyle.name} sheet draws a 64 high title row padded '
+          '12 at the top and 20 at the sides, with the title centred below '
+          'the padding, in the page fill', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(controller, menuStyle: menuStyle, sheetTitle: 'Sort by'),
+        );
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        final box = tester.getRect(row());
+        final text = tester.getRect(title());
+        final theme = StratumTheme.of(tester.element(title()));
+        expect(box.height, 64);
+        expect(text.center.dy, closeTo(box.top + 12 + (64 - 12) / 2, 0.5));
+        expect(text.left - box.left, theme.space.lg);
+        expect(
+          tester.widget<ContainerLayout>(row()).style!.backgroundColor,
+          theme.color.background.defaults.normal,
+        );
+        expect(
+          tester.widget<StratumText>(title()).style!.fontSize,
+          StratumTextStyle.header.s20.build(tester.element(title())).fontSize,
+        );
+        // The handle line is the pill's center; the row starts 4 px below it.
+        expect(box.top - tester.getRect(pill()).center.dy, theme.space.xs4);
+        final first = tester.getRect(find.byType(MenuItemRow).first);
+        expect(
+          first.top - box.bottom,
+          focusBorderOutsideReach(tester.element(title())),
+        );
+      });
+    }
+
+    testWidgets('a long title at twice the text size grows the row and '
+        'wraps with no overflow', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          controller,
+          sheetTitle: 'Sort the list of every saved report by its date',
+          textScale: 2,
+        ),
+      );
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(row()).height, greaterThan(64));
+      expect(
+        tester.getRect(title()).bottom,
+        lessThanOrEqualTo(tester.getRect(row()).bottom),
+      );
+    });
+  });
+
+  group('PopupMenu sheet row size', () {
+    for (final (name, menuStyle) in <(String, StratumMenuStyle)>[
+      ('floating sheet', StratumMenuStyle.floating),
+      ('bottom sheet', StratumMenuStyle.bottomSheet),
+    ]) {
+      testWidgets('a small menu opened as a $name draws large rows', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(controller, menuStyle: menuStyle, size: WidgetSize.small),
+        );
+
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        final sizes = tester
+            .widgetList<MenuItemRow>(find.byType(MenuItemRow))
+            .map((row) => row.size);
+        expect(sizes, isNotEmpty);
+        expect(sizes, everyElement(WidgetSize.large));
+      });
+    }
+
+    testWidgets('a small menu opened as a box keeps small rows', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      _view(tester, const Size(1024, 768));
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller, size: WidgetSize.small));
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      final sizes = tester
+          .widgetList<MenuItemRow>(find.byType(MenuItemRow))
+          .map((row) => row.size);
+      expect(sizes, isNotEmpty);
+      expect(sizes, everyElement(WidgetSize.small));
+    });
+  });
+
+  group('PopupMenu sheet body padding', () {
+    for (final (type, menuStyle, edge) in <(String, StratumMenuStyle, double)>[
+      ('floating sheet', StratumMenuStyle.floating, 8),
+      ('bottom sheet', StratumMenuStyle.bottomSheet, 0),
+    ]) {
+      testWidgets('a $type insets its rows from the surface by the body '
+          'padding', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_app(controller, menuStyle: menuStyle));
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        final theme = StratumTheme.of(tester.element(_rowsInSheet));
+        final layout = tester.getRect(find.byType(ModalLayout));
+        final surface = Rect.fromLTRB(
+          layout.left + edge,
+          layout.top + edge,
+          layout.right - edge,
+          layout.bottom - edge,
+        );
+        final first = tester.getRect(find.byType(MenuItemRow).first);
+        final last = tester.getRect(find.byType(MenuItemRow).last);
+        final isFloating = menuStyle == StratumMenuStyle.floating;
+        // The 4 px of the design, lifted to the focus ring's reach so the
+        // ring of a row at the edge stays whole.
+        final side = focusBorderOutsideReach(tester.element(_rowsInSheet));
+        final bottomPadding = isFloating ? theme.space.xl2 : side;
+        expect(first.left - surface.left, side);
+        expect(surface.right - first.right, side);
+        expect(
+          first.top - surface.top,
+          theme.space.lg + theme.space.xs4 + side,
+        );
+        expect(surface.bottom - last.bottom, theme.space.lg + bottomPadding);
+      });
+    }
+  });
+
+  group('PopupMenu sheet accessibility gate', () {
+    List<StratumMenuItem> rows() => [
+      const StratumMenuItem.action(label: 'Cut', disabled: true),
+      const StratumMenuItem.action(label: 'Copy'),
+      StratumMenuItem.checkbox(label: 'Core', value: true, onChanged: (_) {}),
+      StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
+      const StratumMenuItem.action(
+        label: 'Delete',
+        lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+        isDestructive: true,
+      ),
+    ];
+
+    Future<StratumOverlayController> open(
+      WidgetTester tester, {
+      List<StratumMenuItem>? items,
+      ThemeMode themeMode = ThemeMode.light,
+      StratumHighContrastMode highContrast = StratumHighContrastMode.system,
+      double textScale = 1,
+      bool byKeyboard = false,
+      bool hasAfter = false,
+    }) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final live = ValueNotifier<List<StratumMenuItem>>(items ?? rows());
+      addTearDown(live.dispose);
+      await tester.pumpWidget(
+        _app(
+          controller,
+          liveItems: live,
+          themeMode: themeMode,
+          highContrast: highContrast,
+          textScale: textScale,
+          hasAfter: hasAfter,
+        ),
+      );
+      if (byKeyboard) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      } else {
+        await tester.tap(_trigger);
+      }
+      await tester.pumpAndSettle();
+      return controller;
+    }
+
+    Finder row(String label) => find.widgetWithText(MenuItemRow, label);
+
+    /// The color of the focus ring the row paints.
+    Color ring(WidgetTester tester, String label) {
+      late Color color;
+      expect(
+        tester.renderObject(
+          find
+              .descendant(
+                of: row(label),
+                matching: find.byType(StratumFocusBorder),
+              )
+              .first,
+        ),
+        paints..everything((method, arguments) {
+          if (method == #drawDRRect) {
+            color = arguments.whereType<Paint>().single.color;
+          }
+          return true;
+        }),
+      );
+      return color;
+    }
+
+    testWidgets('contrast and labels: the open sheet passes the text contrast '
+        'and labeled tap target guidelines', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester);
+
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: opening by the keyboard focuses the first '
+        'enabled row, and only that row draws the focus ring', (tester) async {
+      await open(tester, byKeyboard: true);
+
+      expect(_hasFocusIn(row('Copy')), isTrue);
+      expect(ring(tester, 'Copy'), isNot(isSameColorAs(ring(tester, 'Core'))));
+    });
+
+    for (final (name, isBackward) in [('Tab', false), ('Shift+Tab', true)]) {
+      testWidgets('keyboard and focus: $name on the focused drag handle closes '
+          'the sheet with no change and leaves for the '
+          '${isBackward ? 'trigger' : 'next stop'}', (tester) async {
+        final controller = await open(tester, byKeyboard: true, hasAfter: true);
+        final handle = _handleNode(tester)..requestFocus();
+        await tester.pump();
+        expect(handle.hasPrimaryFocus, isTrue);
+
+        if (isBackward) {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        if (isBackward) {
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(controller.isOpen, isFalse);
+        expect(
+          _hasFocusIn(isBackward ? _trigger : find.byKey(_afterKey)),
+          isTrue,
+        );
+      });
+    }
+
+    for (final (name, mode, contrast) in [
+      ('light', ThemeMode.light, StratumHighContrastMode.off),
+      ('dark', ThemeMode.dark, StratumHighContrastMode.off),
+      ('high contrast light', ThemeMode.light, StratumHighContrastMode.on),
+      ('high contrast dark', ThemeMode.dark, StratumHighContrastMode.on),
+    ]) {
+      testWidgets('contrast in every theme: the open sheet passes the text '
+          'contrast guideline in the $name theme', (tester) async {
+        final handle = tester.ensureSemantics();
+        await open(tester, themeMode: mode, highContrast: contrast);
+
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+      });
+    }
+
+    testWidgets('text scale: at twice the text size the sheet shows no '
+        'overflow and its body scrolls to the last row', (tester) async {
+      await open(
+        tester,
+        textScale: 2,
+        items: [
+          for (var i = 0; i < 30; i++) StratumMenuItem.action(label: 'Row $i'),
+        ],
+      );
+
+      expect(tester.takeException(), isNull);
+      final last = find.text('Row 29').hitTestable();
+      expect(last, findsNothing);
+      await tester.ensureVisible(find.text('Row 29'));
+      await tester.pumpAndSettle();
+      expect(last, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (platform, guideline) in [
+      (TargetPlatform.iOS, iOSTapTargetGuideline),
+      (TargetPlatform.android, androidTapTargetGuideline),
+    ]) {
+      testWidgets('target size: every row of the sheet meets the '
+          '${platform.name} tap target guideline', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final handle = tester.ensureSemantics();
+        await open(tester);
+
+        await expectLater(tester, meetsGuideline(guideline));
+        handle.dispose();
+      });
+    }
+
+    testWidgets('color-only meaning: a destructive row keeps its verb label '
+        'and icon, and a checkbox and a radio row keep their control, under '
+        'high contrast', (tester) async {
+      await open(tester, highContrast: StratumHighContrastMode.on);
+
+      expect(find.text('Delete'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: row('Delete'),
+          matching: find.byIcon(PhosphorIconsRegular.trash),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row('Core'),
+          matching: find.byType(StratumCheckbox),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row('Newest'),
+          matching: find.byType(StratumRadio<bool>),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('mouse cursor: an enabled row of the sheet shows the cursor a '
+        'plain tap surface shows, a disabled row the basic cursor', (
+      tester,
+    ) async {
+      final plain = await plainInkWellCursor(tester, themedHost);
+      await open(tester);
+
+      expect(await cursorAt(tester, tester.getCenter(row('Copy'))), plain);
+      expect(
+        await cursorAt(tester, tester.getCenter(row('Cut'))),
+        SystemMouseCursors.basic,
+      );
+    });
+
+    for (final (source, isApp, isPlatform) in [
+      ('no', false, false),
+      ('app', true, false),
+      ('platform', false, true),
+    ]) {
+      final isReduced = isApp || isPlatform;
+      testWidgets('reduced motion: with $source reduced motion one frame '
+          'after the tap the sheet ${isReduced ? 'shows' : 'still moves to'} '
+          'its settled place', (tester) async {
+        if (isPlatform) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_app(controller, reducedMotion: isApp));
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+        final target = tester.getRect(find.byType(ModalLayout));
+        controller.close();
+        await tester.pumpAndSettle();
+
+        await tester.tap(_trigger);
+        await tester.pump();
+        if (isReduced) expect(_rowsInSheet, findsOneWidget);
+        final settled = rectMoreOrLessEquals(target);
+        expect(
+          tester.getRect(find.byType(ModalLayout)),
+          isReduced ? settled : isNot(settled),
+        );
+      });
+    }
+  });
+
+  group('PopupMenu below the tablet window size with nested rows', () {
+    const submenuRow = StratumMenuItem.action(
+      label: 'Share',
+      submenu: [StratumMenuItem.action(label: 'Email')],
+    );
+    for (final (name, rows) in <(String, List<StratumMenuItem>)>[
+      ('a submenu row', [submenuRow]),
+      (
+        'a more-button row',
+        [
+          const StratumMenuItem.action(
+            label: 'Share',
+            morePopover: SizedBox(),
+            moreButtonLabel: 'More about Share',
+          ),
+        ],
+      ),
+      (
+        'plain rows with one submenu row',
+        [
+          const StratumMenuItem.action(label: 'Copy'),
+          submenuRow,
+          const StratumMenuItem.action(label: 'Paste'),
+        ],
+      ),
+    ]) {
+      testWidgets('$name keeps the menu anchored beside its trigger', (
+        tester,
+      ) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(controller, liveItems: ValueNotifier(rows)),
+        );
+
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        expect(_overlayMenu, findsOneWidget);
+        expect(find.byType(ModalLayout), findsNothing);
+      });
+    }
+
+    testWidgets('a floating menuStyle on plain rows with a submenu row keeps '
+        'the menu anchored', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          controller,
+          menuStyle: StratumMenuStyle.floating,
+          liveItems: ValueNotifier(const [
+            StratumMenuItem.action(label: 'Copy'),
+            submenuRow,
+          ]),
+        ),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_overlayMenu, findsOneWidget);
+      expect(find.byType(ModalLayout), findsNothing);
+    });
+  });
+
+  group('PopupMenu at the tablet window size', () {
+    testWidgets('the same menu shows anchored beside its trigger', (
+      tester,
+    ) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_overlayMenu, findsOneWidget);
+      expect(find.byType(ModalLayout), findsNothing);
+    });
+
+    for (final menuStyle in StratumMenuStyle.values) {
+      testWidgets('a ${menuStyle.name} menuStyle changes nothing: the menu '
+          'still shows anchored beside its trigger', (tester) async {
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_app(controller, menuStyle: menuStyle));
+
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        expect(_overlayMenu, findsOneWidget);
+        expect(find.byType(ModalLayout), findsNothing);
+      });
+    }
+  });
+
+  group('MenuList bare', () {
+    for (final isLazy in [false, true]) {
+      testWidgets('${isLazy ? 'a lazy' : 'a'} list stretches to its parent '
+          'with no surface of its own', (tester) async {
+        final node = FocusScopeNode();
+        addTearDown(node.dispose);
+        late StratumTheme theme;
+        await tester.pumpWidget(
+          WidgetsApp(
+            color: const Color(0xFF000000),
+            pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+              settings: settings,
+              pageBuilder: (context, _, _) => builder(context),
+            ),
+            builder: (context, child) => StratumThemeApplication(
+              themes: defaultThemeSet,
+              themeMode: ThemeMode.light,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: child!,
+              ),
+            ),
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 200,
+                height: 300,
+                child: Builder(
+                  builder: (context) {
+                    theme = StratumTheme.of(context);
+                    return MenuList(
+                      items: const [
+                        StratumMenuItem.action(label: 'Copy'),
+                        StratumMenuItem.action(label: 'Paste'),
+                      ],
+                      size: WidgetSize.medium,
+                      scopeNode: node,
+                      semanticLabel: 'Edit',
+                      onClose: () {},
+                      isLazy: isLazy,
+                      isBare: true,
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(MenuList)).width, 200);
+        expect(find.widgetWithText(MenuItemRow, 'Paste'), findsOneWidget);
+        final drawsSurface = tester
+            .widgetList<ContainerLayout>(find.byType(ContainerLayout))
+            .any((box) => box.style?.dropShadow == theme.shadow.level3);
+        expect(drawsSurface, isFalse);
+      });
+    }
+  });
+}
+
+/// The fill of the open sheet's surface: the box that draws its shadow.
+Color? _sheetFill(WidgetTester tester) {
+  final theme = StratumTheme.of(tester.element(find.byType(ModalLayout)));
+  return tester
+      .widgetList<ContainerLayout>(
+        find.descendant(
+          of: find.byType(ModalLayout),
+          matching: find.byType(ContainerLayout),
+        ),
+      )
+      .firstWhere((box) => box.style?.dropShadow == theme.shadow.level4)
+      .style!
+      .backgroundColor;
+}

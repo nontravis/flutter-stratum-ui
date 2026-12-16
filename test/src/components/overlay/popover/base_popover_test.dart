@@ -153,7 +153,7 @@ void main() {
         );
         expect(border.side.width, 0.5);
         expect(border.radius, BorderRadius.circular(theme.radius.xl3));
-        expect(decoration.shadows, theme.shadow.level6);
+        expect(decoration.shadows, theme.shadow.level3);
         expect(
           tester.renderObject(_shape),
           _paintsPath(

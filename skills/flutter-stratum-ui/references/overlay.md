@@ -39,8 +39,8 @@ StratumBasePopover(
   visual left on the top and bottom, and from its top on the start and end side; the tail stays clear of the
   rounded corners.
 - **`customWidth`** — fixes the shell's width; without it the shell hugs its child.
-- The shell draws the popover background, a hairline border, the 3xl corner radius, and the largest shadow
-  level as one shape with the tail. The tail takes 8 px outside the child's box on its side.
+- The shell draws the popover background, a hairline border, the 3xl corner radius, and the level 3 shadow
+  as one shape with the tail. The tail takes 8 px outside the child's box on its side.
 - It adds no padding, role, label, or focus stop: the child brings its own, and reads and focuses unchanged.
 
 **Catalog path:** Overlay / Base popover
@@ -72,14 +72,16 @@ StratumPopover(
 - **`title`, `description`, and the three labels** — a null or empty value draws nothing for that part.
 - **`image`** — a `StratumImage` you build with its own semantic label.
 - **`link`** — a `StratumLinkText` you build; it keeps its own tap and accessibility.
-- **`content`** — a slot of your own widget under the text.
+- **`content`** — a slot of your own widget under the text. The full look gives it the whole width with no inset, so
+  it brings its own side padding; the compact look draws it at 0 on every side.
 - **`primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`** — each defaults to `true`: a pressed
   button closes the popover, then runs its callback. Set one to `false` to run the callback and keep the popover open.
 - **`tailSide`, `tailOffset`** — the side the pointing tail leaves and where it sits along that edge, as on
   `StratumBasePopover`; a container passes both, so set them only when you place a popover yourself.
 - **`type`** — `StratumPopoverType.full` (default) draws every part; `compact` draws the `content` slot alone.
 - **`customWidth`** — without it the popover takes the Figma width, 340 px.
-- It sits on `StratumBasePopover` and adds the Figma padding; each button keeps its own hit size.
+- It sits on `StratumBasePopover` and adds the Figma padding: the full look puts 16 px at the sides of the image, text,
+  and buttons and 16 px above each, and 16 px below the last part; the compact look adds none. Each button keeps its own hit size.
 
 **Catalog path:** Overlay / Popover
 

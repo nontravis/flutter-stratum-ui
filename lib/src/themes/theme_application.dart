@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/keyboard_visibility_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/screen_radius_scope.dart';
@@ -161,26 +162,29 @@ class StratumThemeApplication
   static Widget wrap(BuildContext context, {required Widget child}) {
     final application = context
         .dependOnInheritedWidgetOfExactType<StratumThemeApplication>();
-    if (application == null) return child;
-    final controller = application.controller;
+    return application == null ? child : application._copyAround(child);
+  }
+
+  Widget _copyAround(Widget child) {
+    final controller = this.controller;
     if (controller != null) {
       return StratumThemeApplication.controlled(
         controller: controller,
-        themeMode: application.themeMode,
-        highContrast: application.highContrast,
-        componentDefaults: application.componentDefaults,
-        componentPartDefaults: application.componentPartDefaults,
-        systemStyle: application.systemStyle,
+        themeMode: themeMode,
+        highContrast: highContrast,
+        componentDefaults: componentDefaults,
+        componentPartDefaults: componentPartDefaults,
+        systemStyle: systemStyle,
         child: child,
       );
     }
     return StratumThemeApplication(
-      themes: application.themes,
-      themeMode: application.themeMode,
-      highContrast: application.highContrast,
-      componentDefaults: application.componentDefaults,
-      componentPartDefaults: application.componentPartDefaults,
-      systemStyle: application.systemStyle,
+      themes: themes,
+      themeMode: themeMode,
+      highContrast: highContrast,
+      componentDefaults: componentDefaults,
+      componentPartDefaults: componentPartDefaults,
+      systemStyle: systemStyle,
       child: child,
     );
   }
@@ -195,6 +199,14 @@ class StratumThemeApplication
       systemStyle != oldWidget.systemStyle ||
       notifier != oldWidget.notifier ||
       _themes != oldWidget._themes;
+
+  /// Whether a copy of this application differs from one of [oldWidget]:
+  /// [updateShouldNotify], or a defaults builder that differs by `==`, as the
+  /// defaults layer compares them.
+  bool _changesCopy(StratumThemeApplication oldWidget) =>
+      updateShouldNotify(oldWidget) ||
+      componentDefaults != oldWidget.componentDefaults ||
+      componentPartDefaults != oldWidget.componentPartDefaults;
 }
 
 extension AppStratumThemeApplicationExtensions on ThemeMode {
@@ -225,7 +237,12 @@ class _StratumThemeBody extends StatelessWidget {
     // folded away.
     final themed = _StratumMaterialTheme(
       key: const ObjectKey(stratumIconFontAnchors),
-      child: child,
+      ownsSystemStyle: child is! _CarriedContent,
+      child: _ApplicationPublisher(
+        application: context
+            .getInheritedWidgetOfExactType<StratumThemeApplication>()!,
+        child: child,
+      ),
     );
     final keyboarded = KeyboardVisibilityScope.hasScope(context)
         ? themed
@@ -238,12 +255,93 @@ class _StratumThemeBody extends StatelessWidget {
   }
 }
 
+/// Carries the application to a route or overlay that `InheritedTheme.capture`
+/// builds on a navigator or overlay above the application: [wrap] puts a copy
+/// of the application around the captured content, as
+/// [StratumThemeApplication.wrap] does. Capture stops at the target context, so
+/// a route that lands below the application takes no copy.
+///
+/// The copy follows the application while it stays mounted, one frame after
+/// each change, and keeps the last application once it is gone.
+class _ApplicationTheme extends InheritedTheme {
+  const new({required this.latest, required super.child});
+
+  final ValueListenable<StratumThemeApplication> latest;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      ValueListenableBuilder<StratumThemeApplication>(
+        valueListenable: latest,
+        builder: (_, application, _) =>
+            application._copyAround(_CarriedContent(child: child)),
+      );
+
+  @override
+  bool updateShouldNotify(_ApplicationTheme oldWidget) =>
+      !identical(latest, oldWidget.latest);
+}
+
+/// Holds the application the nearest [_ApplicationTheme] hands to its
+/// copies, and publishes a newer one after the frame that built it, since a
+/// copy in another part of the tree cannot be marked dirty while this one
+/// builds.
+class _ApplicationPublisher extends StatefulWidget {
+  const new({required this.application, required this.child});
+
+  final StratumThemeApplication application;
+  final Widget child;
+
+  @override
+  State<_ApplicationPublisher> createState() => _ApplicationPublisherState();
+}
+
+class _ApplicationPublisherState extends State<_ApplicationPublisher> {
+  late final ValueNotifier<StratumThemeApplication> _latest = ValueNotifier(
+    widget.application,
+  );
+
+  @override
+  void didUpdateWidget(_ApplicationPublisher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.application._changesCopy(oldWidget.application)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _latest.value = widget.application;
+    });
+  }
+
+  @override
+  void dispose() {
+    _latest.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _ApplicationTheme(latest: _latest, child: widget.child);
+}
+
+/// Marks the content of a copy of the application that [_ApplicationTheme]
+/// carries to a route, so the copy keeps the Material theme and the defaults
+/// but adds no system style root: the original application's root stays the
+/// view's outermost one, with the page's own style and bar strips.
+class _CarriedContent extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 /// A Material [Theme] of the active data, rebuilt when the data, the locale,
 /// the window size, or the text scaler changes, and the base layer of the
 /// system bar style. The application belongs in `MaterialApp.builder`, below
 /// `MaterialApp`'s own theme, so this theme reaches every route.
 class _StratumMaterialTheme extends StatelessWidget {
-  const new({super.key, required this.child});
+  const new({super.key, required this.ownsSystemStyle, required this.child});
+
+  /// Whether this theme places the application's system style root.
+  final bool ownsSystemStyle;
 
   final Widget child;
 
@@ -252,6 +350,11 @@ class _StratumMaterialTheme extends StatelessWidget {
     final data = StratumThemeApplication.of(context);
     final application = context
         .getInheritedWidgetOfExactType<StratumThemeApplication>()!;
+    final defaults = _ComponentDefaultsBuilders(
+      styles: application.componentDefaults,
+      parts: application.componentPartDefaults,
+      child: StratumComponentDefaultsLayer(child: child),
+    );
     return Theme(
       data: data.toThemeData(
         locale:
@@ -261,15 +364,13 @@ class _StratumMaterialTheme extends StatelessWidget {
         textScaler:
             MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling,
       ),
-      child: SystemStyleRoot(
-        style: data.systemStyle.merge(application.systemStyle),
-        background: data.color.background.defaults.normal,
-        child: _ComponentDefaultsBuilders(
-          styles: application.componentDefaults,
-          parts: application.componentPartDefaults,
-          child: StratumComponentDefaultsLayer(child: child),
-        ),
-      ),
+      child: ownsSystemStyle
+          ? SystemStyleRoot(
+              style: data.systemStyle.merge(application.systemStyle),
+              background: data.color.background.defaults.normal,
+              child: defaults,
+            )
+          : defaults,
     );
   }
 }

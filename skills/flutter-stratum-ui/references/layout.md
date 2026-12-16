@@ -471,10 +471,12 @@ beside `style`, which draws the box.
   bottom sheet, less 8 on each side for a floating sheet, and less the theme's `4xl` space on each side for a centered
   modal); the fixed sizes clamp to the window less the theme's `lg` space on each side, and a floating sheet
   draws its card at the size less 8 on each side (384, 584, 784); below tablet a bottom
-  sheet takes the full width and a floating sheet the width less 8 on each side, both ignoring `size`.
+  sheet takes the full width up to 400, centered, and a floating sheet the width less 8 on each side, also up to 400
+  with its margins (384 wide), centered, both ignoring `size`.
 - **Corners** — set by the type and the screen's own corners (`context.deviceWindow.radius`): a bottom sheet's top
-  corners take the theme's `radius.sheet` token and its bottom corners the screen radius; a floating sheet's corners
-  are the screen radius less 8, else 38; a modal's take `radius.card-large`. `borderRadius` wins over that rule, and
+  corners take the theme's `radius.sheet` token and its bottom corners the screen radius, or 0 when the sheet is
+  narrower than the window, in which case its top corners take the sheet radius even with `reachesTop`; a floating sheet's corners
+  are the screen radius less 8, else 38 (also where it leaves a gap at the screen's sides); a modal's take `radius.card-large`. `borderRadius` wins over that rule, and
   `customStyle`'s surface radius wins over `borderRadius`. `reachesTop: true` states that a bottom sheet's top edge
   reaches the status bar, so its top corners take the screen radius and its content clears the status bar (the route
   sets it as the sheet is dragged there).
@@ -509,7 +511,7 @@ beside `style`, which draws the box.
   `showModalLayout` route the route already keeps the modal clear of the top and bottom ones. The slots read none of
   the insets the surface pads by, nor a sheet's status-bar inset below the top, so a scrolling body pads none twice.
 - **Style** — `customStyle: ModalLayoutStyle(surface:, top:, tab:, body:, handle:, close:)`, one `WidgetStyle` per
-  part, each merged over the theme defaults (the default background with `shadow.level4`, a 44 x 4 handle pill in
+  part, each merged over the theme defaults (the default background with `shadow.level4`, a 40 x 4 handle pill in
   the `misc.sheet-handle` color, which a theme yaml restyles, and a 36 px close button with an `md` radius that fills
   with `state.hover-light` while hovered and `state.press-light` while pressed, and blurs nothing), then over the
   app-wide `componentPartDefaults` entry for `ModalLayout`.

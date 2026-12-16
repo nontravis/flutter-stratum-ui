@@ -28,7 +28,7 @@ of options, for a quick filter, sort, or view switch.
 The trigger hugs its text and caret and stands 48, 40, or 32 px high by
 `size`. It carries no label, helper text, or status message; a form field
 takes `StratumDropdown`. A tap, Enter, Space, or Down Arrow opens the
-options as a list of radio rows at least 280 px wide, and the trigger
+options as a list of radio rows at least 200 px wide, and the trigger
 takes its expanded fill while the list is open, with the caret still. A
 small trigger takes a tap area of 24, 44, or 48 px by platform around its
 drawn size.
@@ -86,6 +86,7 @@ class TextDropdownKnobsArgs<T extends Object>
     required Arg<Preset<int>> badgeCount,
     required Arg<Preset<List<StratumKey>>> shortcut,
     required Arg<Preset<String>> emptyLabel,
+    Arg<StratumMenuStyle?>? menuStyle,
     Arg<StratumTextDropdownStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -103,6 +104,14 @@ class TextDropdownKnobsArgs<T extends Object>
        this.badgeCountArg = $initArg('badgeCount', badgeCount, null)!,
        this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.emptyLabelArg = $initArg('emptyLabel', emptyLabel, null)!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle,
+         NullableEnumArg<StratumMenuStyle>(
+           null,
+           values: StratumMenuStyle.values,
+         ),
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -129,6 +138,7 @@ class TextDropdownKnobsArgs<T extends Object>
     required Preset<int> badgeCount,
     required Preset<List<StratumKey>> shortcut,
     required Preset<String> emptyLabel,
+    StratumMenuStyle? menuStyle = null,
     StratumTextDropdownStyle style = StratumTextDropdownStyle.ghost,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -158,6 +168,11 @@ class TextDropdownKnobsArgs<T extends Object>
          Arg.fixed(emptyLabel),
          null,
        )!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle == null ? null : Arg.fixed(menuStyle),
+         null,
+       ),
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -192,6 +207,8 @@ class TextDropdownKnobsArgs<T extends Object>
 
   final Arg<Preset<String>> emptyLabelArg;
 
+  final Arg<StratumMenuStyle?>? menuStyleArg;
+
   final Arg<StratumTextDropdownStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -219,6 +236,8 @@ class TextDropdownKnobsArgs<T extends Object>
 
   Preset<String> get emptyLabel => emptyLabelArg.value;
 
+  StratumMenuStyle? get menuStyle => menuStyleArg?.value;
+
   StratumTextDropdownStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -239,6 +258,7 @@ class TextDropdownKnobsArgs<T extends Object>
     badgeCountArg,
     shortcutArg,
     emptyLabelArg,
+    menuStyleArg,
     styleArg,
     sizeArg,
     customWidthArg,

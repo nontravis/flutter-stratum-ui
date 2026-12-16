@@ -251,7 +251,10 @@ class NumberEditorState extends State<NumberEditor>
       style: widget.style,
       cursorColor: colors.text.defaults.primary,
       backgroundCursorColor: colors.text.defaults.tertiary,
-      selectionColor: colors.border.color.brand.withValues(alpha: 0.3),
+      selectionColor: selectionColorWhenFocused(
+        _focusNode,
+        colors.border.color.brand.withValues(alpha: 0.3),
+      ),
       selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
       contextMenuBuilder: (context, editableTextState) =>
           AdaptiveTextSelectionToolbar.editableText(

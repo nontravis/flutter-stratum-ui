@@ -2771,7 +2771,7 @@ red is not the only cue.
 
 **Related:** `StratumKey` names a shortcut's keys; `StratumPopupMenu` opens the rows.
 
-**Catalog path:** Control / Menu item
+**Catalog path:** Control / Menu / Menu item
 
 ## Popup menu
 
@@ -2790,20 +2790,25 @@ dropdown.
   Stratum tap surface in `child`, the one that names the trigger and takes a tap, or a child with no tap of its own
   opens it, and `controller` (a `StratumOverlayController`) opens and closes it from
   code, `size` takes a `WidgetSize` (default the theme's), `customWidth` sets its width in logical px, `customHeight` caps its height so the rows scroll past it, `disabled` leaves
-  it closed on a press, and `themeMode` is its other parameter.
+  it closed on a press, and `themeMode` is its other parameter. Below the tablet window size the rows open in a modal
+  layout (a bottom sheet) instead of beside the trigger, and `menuStyle` (`StratumMenuStyle.bottomSheet` or
+  `.floating`) picks which; the choice is made when the menu opens, and `customWidth` and `customHeight` apply to the
+  anchored menu only. `sheetTitle` (a `String`, default null) shows a title above the rows of the sheet, in the header style; the
+  Dropdown and TagDropdown pass their `label`. From the tablet size up `menuStyle` and `sheetTitle` do nothing, and a menu with a submenu or more-button row stays
+  anchored on every window size.
 - **`StratumPopupMenu.atPoint`** — `StratumPopupMenu.atPoint(label: 'Message actions', items: <rows>, controller:
   pointController)` opens the same menu at a window point with no trigger, for a long press or a right click. Place it
   anywhere in the tree (it takes no room) and call `pointController.openAt(details.globalPosition)`, a
   `StratumPointMenuController` you own and dispose, from the gesture callback. The menu is placed and flipped to fit the
   window as a trigger-anchored one is, with its start corner at the point (top left, or top right in a right-to-left
-  layout). `label` (required) is its
+  layout), and it stays anchored on every window size. `label` (required) is its
   screen-reader name; `items`, `size`, `customWidth`, `customHeight`, and `themeMode` work as above. Esc, a tap outside, Tab, Shift+Tab,
   or a route change closes it with no change and returns focus to the widget that held it before it opened. `openAt` does
   nothing while the menu is open.
 
 **Short example:** `StratumPopupMenu(triggerLabel: 'Edit', items: <rows>, child: <the trigger>)`
 
-**Key props:** `child`, `triggerLabel`, `items`, `controller`, `size`, `customWidth`, `customHeight`, `disabled`, and `themeMode`, each
+**Key props:** `child`, `triggerLabel`, `items`, `controller`, `menuStyle`, `sheetTitle`, `size`, `customWidth`, `customHeight`, `disabled`, and `themeMode`, each
 described above; `atPoint` takes `label`, `items`, and a `StratumPointMenuController`.
 
 **Variants:** closed and open, enabled and disabled.
@@ -2817,7 +2822,7 @@ to the trigger when it closes.
 
 **Related:** `StratumMenuItem` describes the rows; `StratumPointMenuController` opens `atPoint` at a point.
 
-**Catalog path:** Control / Popup menu
+**Catalog path:** Control / Menu / Popup menu
 
 ## Planned
 

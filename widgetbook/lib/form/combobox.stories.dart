@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -421,6 +422,7 @@ StratumCombobox<String> _playgroundField(
   errorText: args.errorText.build(context),
   warningText: args.warningText.build(context),
   successText: args.successText.build(context),
+  menuStyle: args.menuStyle,
   style: args.style,
   size: args.size,
   customWidth: args.customWidth.build(context),

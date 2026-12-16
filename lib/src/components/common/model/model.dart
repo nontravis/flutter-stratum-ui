@@ -113,6 +113,7 @@ export 'media/stratum_media_style.dart';
 export 'media_attachment/stratum_media_attachment_custom_style.dart';
 export 'menu/stratum_menu_item.dart';
 export 'menu/stratum_menu_item_lead.dart';
+export 'menu/stratum_menu_style.dart';
 export 'modal_close_button/stratum_modal_close_button_custom_style.dart';
 export 'modal_close_button/stratum_modal_close_button_metrics.dart';
 export 'modal_layout/modal_layout_style.dart';

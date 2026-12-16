@@ -30,13 +30,12 @@ while a later answer is pending. It runs once per change of the text, and a
 slower answer to an older text never replaces the answer to a newer one. A
 builder that throws or returns a failing future is reported through
 [FlutterError.reportError] and leaves the list closed; telling the user
-stays the Developer's job, through [errorText]. The list shows one text row
-per option from [displayStringForOption], and one "no results" row when
-nothing matches typed text. Picking a row fills the field with its text,
-calls [onSelected] once, and closes the list; text the list lacks stays in
-the field and picks nothing, so the Developer checks it and reports the
-result
-through [errorText].
+stays the Developer's job, through [errorText]. The list shows one radio
+Menu row per option from [displayStringForOption], and one "no results" row
+when nothing matches typed text. Picking a row fills the field with its
+text, calls [onSelected] once, and closes the list; text the list lacks
+stays in the field and picks nothing, so the Developer checks it and reports
+the result through [errorText].
 
 The Developer holds the pick, as with a slider: the field shows [value]
 whenever it changes and after each pick, and a change to any value, null
@@ -69,10 +68,19 @@ status message or the [helperText].
   the last row, Up and Down Arrow move the highlighted row while focus
   stays in the field, Enter picks it and keeps focus, and Esc or Alt+Up
   closes the list and keeps the text
-- The highlighted row draws a ring beside its fill, and the picked row
-  shows a check mark and reads as selected
+- The highlighted row draws a ring beside its tint, and the picked row
+  shows a radio dot and reads as selected
 - The small clear button draws a 24 x 24 px frame, which is also its hit box
 - A disabled field takes no focus and no pointer input
+- Below the tablet window size the list opens in a sheet whose top holds a
+  text field that shares the field's text; the same keys work there, Esc or
+  Alt+Up closes the sheet and keeps the text, and focus returns to the
+  field
+- There the field itself is read-only, so it never raises the soft
+  keyboard: a tap, Enter, Down Arrow, Backspace, or a typed character opens
+  the sheet, and the character or deletion lands in the sheet's text field
+- Tab in the sheet's text field closes the sheet and moves focus on from
+  the field, and Shift+Tab closes it and focuses the field
 - Ring, fill, status color, and list fade changes jump when motion is
   reduced''',
       stories: [
@@ -113,6 +121,7 @@ class ComboboxKnobsArgs<T extends Object>
     required Arg<Preset<String>> errorText,
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
+    Arg<StratumMenuStyle?>? menuStyle,
     Arg<StratumFieldStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -136,6 +145,14 @@ class ComboboxKnobsArgs<T extends Object>
        this.errorTextArg = $initArg('errorText', errorText, null)!,
        this.warningTextArg = $initArg('warningText', warningText, null)!,
        this.successTextArg = $initArg('successText', successText, null)!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle,
+         NullableEnumArg<StratumMenuStyle>(
+           null,
+           values: StratumMenuStyle.values,
+         ),
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -165,6 +182,7 @@ class ComboboxKnobsArgs<T extends Object>
     required Preset<String> errorText,
     required Preset<String> warningText,
     required Preset<String> successText,
+    StratumMenuStyle? menuStyle = null,
     StratumFieldStyle style = StratumFieldStyle.outline,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -200,6 +218,11 @@ class ComboboxKnobsArgs<T extends Object>
          Arg.fixed(successText),
          null,
        )!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle == null ? null : Arg.fixed(menuStyle),
+         null,
+       ),
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -238,6 +261,8 @@ class ComboboxKnobsArgs<T extends Object>
 
   final Arg<Preset<String>> successTextArg;
 
+  final Arg<StratumMenuStyle?>? menuStyleArg;
+
   final Arg<StratumFieldStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -269,6 +294,8 @@ class ComboboxKnobsArgs<T extends Object>
 
   Preset<String> get successText => successTextArg.value;
 
+  StratumMenuStyle? get menuStyle => menuStyleArg?.value;
+
   StratumFieldStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -292,6 +319,7 @@ class ComboboxKnobsArgs<T extends Object>
     errorTextArg,
     warningTextArg,
     successTextArg,
+    menuStyleArg,
     styleArg,
     sizeArg,
     customWidthArg,

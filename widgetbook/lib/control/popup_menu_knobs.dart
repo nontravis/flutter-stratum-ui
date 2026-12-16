@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -19,6 +20,8 @@ class PopupMenuKnobs {
   const PopupMenuKnobs({
     this.triggerLabel = 'Edit',
     required this.items,
+    this.menuStyle,
+    this.sheetTitle,
     this.size,
     required this.customWidth,
     required this.customHeight,
@@ -28,6 +31,8 @@ class PopupMenuKnobs {
 
   final String triggerLabel;
   final RequiredPreset<List<StratumMenuItem>> items;
+  final StratumMenuStyle? menuStyle;
+  final String? sheetTitle;
   final WidgetSize? size;
   final Preset<double> customWidth;
   final Preset<double> customHeight;

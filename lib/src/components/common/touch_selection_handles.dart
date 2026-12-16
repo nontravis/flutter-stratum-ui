@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart' show TextEditingValue, TextSelection;
 import 'package:flutter/widgets.dart'
     show
+        Color,
         EditableTextState,
+        FocusNode,
         GlobalKey,
         SelectionChangedCause,
         State,
@@ -15,7 +17,9 @@ import 'package:flutter/widgets.dart'
 ///
 /// The editor passes [editableTextKey] and [showsSelectionHandles] to its
 /// `EditableText`, wraps its text in [selectionGestures], and passes
-/// [handleSelectionChanged] as `onSelectionChanged`.
+/// [handleSelectionChanged] as `onSelectionChanged`. It passes its selection
+/// color through [selectionColorWhenFocused], so a field that lost focus keeps
+/// its selection but paints no highlight.
 ///
 /// Internal: no barrel exports this file.
 mixin TouchSelectionHandles<T extends StatefulWidget> on State<T>
@@ -60,6 +64,22 @@ mixin TouchSelectionHandles<T extends StatefulWidget> on State<T>
   bool get _isReadOnlyCaret =>
       isSelectionReadOnly && selectionController.selection.isCollapsed;
 
+  FocusNode? _listenedFocus;
+
+  /// [color] while [node] has focus, else null, which paints no highlight;
+  /// the editor builds again when the focus changes.
+  Color? selectionColorWhenFocused(FocusNode node, Color color) {
+    if (!identical(node, _listenedFocus)) {
+      _listenedFocus?.removeListener(_rebuildOnFocusChange);
+      _listenedFocus = node..addListener(_rebuildOnFocusChange);
+    }
+    return node.hasFocus ? color : null;
+  }
+
+  void _rebuildOnFocusChange() {
+    if (mounted) setState(() {});
+  }
+
   /// Hides the handles for the next build; call it inside `setState` when an
   /// edit session ends or starts, or when the editor writes the text itself.
   void hideSelectionHandles() => _showsSelectionHandles = false;
@@ -67,6 +87,7 @@ mixin TouchSelectionHandles<T extends StatefulWidget> on State<T>
   @override
   void dispose() {
     _listenedController?.removeListener(_hideAfterWrite);
+    _listenedFocus?.removeListener(_rebuildOnFocusChange);
     super.dispose();
   }
 

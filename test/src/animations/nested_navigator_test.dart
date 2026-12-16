@@ -254,4 +254,69 @@ void main() {
       );
     }
   });
+
+  testWidgets('an inheritTheme page pushed into a nested navigator from a '
+      'context outside it builds under its themes', (tester) async {
+    final outer = GlobalKey<NavigatorState>();
+    final inner = GlobalKey<NavigatorState>();
+    StratumThemeData? seen;
+    await tester.pumpWidget(_app(outer, fadeTheme, _pushNavigator(inner)));
+
+    inner.currentState!.push(
+      PageTransition<void>(
+        type: ScreenTransitionType.fade,
+        ctx: tester.element(_bar),
+        inheritTheme: true,
+        duration: Duration.zero,
+        reverseDuration: Duration.zero,
+        child: Builder(
+          builder: (context) {
+            seen = StratumThemeApplication.of(context);
+            return const SizedBox.expand(key: ValueKey('page'));
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('page')), findsOneWidget);
+    expect(seen, same(fadeTheme));
+  });
+
+  testWidgets('an inheritTheme page pushed from a bar into a nested navigator '
+      'mounts no copy of an application above both', (tester) async {
+    final outer = GlobalKey<NavigatorState>();
+    final inner = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: outer,
+        home: StratumThemeApplication(
+          themes: StratumThemeSet(light: fadeTheme),
+          themeMode: ThemeMode.light,
+          child: Column(
+            children: [
+              const SizedBox(key: ValueKey('bar'), height: 56),
+              Expanded(child: _pushNavigator(inner)),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    inner.currentState!.push(
+      PageTransition<void>(
+        type: ScreenTransitionType.fade,
+        ctx: tester.element(_bar),
+        inheritTheme: true,
+        duration: Duration.zero,
+        reverseDuration: Duration.zero,
+        child: const SizedBox.expand(key: ValueKey('page')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('page')), findsOneWidget);
+    expect(find.byType(StratumThemeApplication), findsOneWidget);
+  });
 }

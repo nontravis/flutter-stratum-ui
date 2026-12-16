@@ -158,7 +158,7 @@ final _markSidePagePaths = {
 /// and `showToast` takes a size step alone. So does the menu item, a row that
 /// fills the width of the menu around it.
 final _fixedSizePagePaths = {
-  '${CatalogSection.control.label}/Menu item',
+  '${CatalogFolder.menu}/Menu item',
   '${CatalogFolder.toast}/Toast',
   '${CatalogFolder.toast}/Inline toast',
   for (final page in const [

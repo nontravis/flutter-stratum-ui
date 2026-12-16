@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_icon_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -23,6 +24,7 @@ class IconDropdownKnobs {
     required this.badgeCount,
     required this.shortcut,
     required this.emptyLabel,
+    this.menuStyle,
     this.style = StratumIconDropdownStyle.outline,
     this.size,
     required this.customWidth,
@@ -37,6 +39,7 @@ class IconDropdownKnobs {
   final Preset<int> badgeCount;
   final Preset<List<StratumKey>> shortcut;
   final Preset<String> emptyLabel;
+  final StratumMenuStyle? menuStyle;
   final StratumIconDropdownStyle style;
   final WidgetSize? size;
   final Preset<double> customWidth;

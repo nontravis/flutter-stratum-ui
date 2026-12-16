@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 import '../kit/custom_size_presets.dart';
@@ -30,6 +31,7 @@ class ComboboxKnobs {
     required this.errorText,
     required this.warningText,
     required this.successText,
+    this.menuStyle,
     this.style = StratumFieldStyle.outline,
     this.size,
     required this.customWidth,
@@ -47,6 +49,7 @@ class ComboboxKnobs {
   final Preset<String> errorText;
   final Preset<String> warningText;
   final Preset<String> successText;
+  final StratumMenuStyle? menuStyle;
   final StratumFieldStyle style;
   final WidgetSize? size;
   final Preset<double> customWidth;

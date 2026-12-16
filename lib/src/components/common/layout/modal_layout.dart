@@ -28,7 +28,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// How a [ModalLayout] sits on the screen, the Figma
 /// `type` values `BOTTOM_SHEET`, `FLOATING`, and `MODAL`.
 enum ModalLayoutType {
-  /// Rises from the bottom edge across the window, with a drag handle.
+  /// Rises from the bottom edge, as wide as the window up to 400 px and
+  /// centred, with a drag handle.
   bottomSheet,
 
   /// A sheet 8 px in from the screen edges, with corners concentric with
@@ -42,8 +43,9 @@ enum ModalLayoutType {
 /// The content width of a [ModalLayout], the Figma
 /// `size` values `MEDIUM`, `LARGE`, `HUGE`, and `FILL_WIDTH`.
 ///
-/// Below [WindowSize.tablet] a sheet takes the full window width and
-/// ignores the size.
+/// Below [WindowSize.tablet] a floating sheet takes the window width less its
+/// margin and a bottom sheet the window width up to 400, centred, both
+/// ignoring the size.
 enum ModalLayoutSize {
   /// 400 px, the Figma default.
   medium,
@@ -83,11 +85,11 @@ const Responsive<ModalLayoutType> _defaultModalType = Responsive(
 /// Fill width takes [windowWidth] for a bottom sheet, less its 8 px margin
 /// on each side for a floating sheet, and less [modalMargin] on each side
 /// for a modal, never below 0. Otherwise, below [WindowSize.tablet] a
-/// bottom sheet takes [windowWidth] and a floating sheet [windowWidth] less
-/// its 8 px edge margin on each side, both ignoring [size]; from tablet up,
-/// and for a modal, [size] sets the width (a floating sheet's less its 8 px
-/// margin on each side), clamped to [windowWidth] less [edgeMargin] on each
-/// side, never below 0.
+/// bottom sheet takes [windowWidth], at most 400, and a floating sheet
+/// [windowWidth] less its 8 px edge margin on each side, at most 400 with the
+/// margins, both ignoring [size]; from tablet up, and for a modal, [size] sets
+/// the width (a floating sheet's less its 8 px margin on each side), clamped to
+/// [windowWidth] less [edgeMargin] on each side, never below 0.
 ///
 /// Internal: `layout.dart` hides it.
 double modalContentWidth({
@@ -109,9 +111,9 @@ double modalContentWidth({
     return switch (type) {
       ModalLayoutType.floating => math.max(
         0,
-        windowWidth - 2 * _floatingMargin,
+        math.min(windowWidth, _sheetMaxWidth) - 2 * _floatingMargin,
       ),
-      _ => windowWidth,
+      _ => math.min(windowWidth, _sheetMaxWidth),
     };
   }
   final limit = math.max(0.0, windowWidth - 2 * edgeMargin);
@@ -134,6 +136,14 @@ const Responsive<bool> _sheetSpansWindow = Responsive(true, tablet: false);
 /// The floating sheet's edge margin.
 const double _floatingMargin = 8;
 
+/// The floating sheet's corner radius where it sits clear of the screen's
+/// corners.
+const double _floatingRadius = 38;
+
+/// The widest a sheet that spans the window is, a floating sheet's margins
+/// included, as the design draws it.
+const double _sheetMaxWidth = 400;
+
 /// The close glyph's size, as its design node draws it.
 const double _closeIconSize = 20;
 
@@ -145,9 +155,12 @@ const double _closeSide = 36;
 ///
 /// A bottom sheet's top corners take [sheetTop], or the screen radius once
 /// its top edge [reachesTop] the status bar, else [sheetTop]; its bottom
-/// corners take the screen radius, else 0. A floating sheet's four corners
-/// take the screen radius less its 8 px edge margin, else 38. A modal's four
-/// take [cardLarge].
+/// corners take the screen radius, else 0. A bottom sheet narrower than the
+/// window, [touchesScreenSides] false, sits clear of the screen's corners,
+/// whatever [reachesTop] says: [sheetTop] on top and 0 at the bottom. A
+/// floating sheet's four corners take the screen radius less its 8 px edge
+/// margin, else 38, and 38 where it leaves a gap at the screen's sides. A
+/// modal's four take [cardLarge].
 /// A null [screen] means the radius is unknown.
 ///
 /// Internal: `layout.dart` hides it.
@@ -157,23 +170,29 @@ BorderRadius modalCorners({
   required double sheetTop,
   required double cardLarge,
   bool reachesTop = false,
+  bool touchesScreenSides = true,
 }) {
   Radius inset(Radius? corner, double fallback) => corner == null
       ? Radius.circular(fallback)
       : Radius.circular(math.max(0, corner.x - _floatingMargin));
   final top = Radius.circular(sheetTop);
   return switch (type) {
+    ModalLayoutType.bottomSheet when !touchesScreenSides =>
+      BorderRadius.vertical(top: top),
     ModalLayoutType.bottomSheet => BorderRadius.only(
       topLeft: reachesTop ? screen?.topLeft ?? top : top,
       topRight: reachesTop ? screen?.topRight ?? top : top,
       bottomLeft: screen?.bottomLeft ?? Radius.zero,
       bottomRight: screen?.bottomRight ?? Radius.zero,
     ),
+    ModalLayoutType.floating when !touchesScreenSides => const BorderRadius.all(
+      Radius.circular(_floatingRadius),
+    ),
     ModalLayoutType.floating => BorderRadius.only(
-      topLeft: inset(screen?.topLeft, 38),
-      topRight: inset(screen?.topRight, 38),
-      bottomLeft: inset(screen?.bottomLeft, 38),
-      bottomRight: inset(screen?.bottomRight, 38),
+      topLeft: inset(screen?.topLeft, _floatingRadius),
+      topRight: inset(screen?.topRight, _floatingRadius),
+      bottomLeft: inset(screen?.bottomLeft, _floatingRadius),
+      bottomRight: inset(screen?.bottomRight, _floatingRadius),
     ),
     ModalLayoutType.modal => BorderRadius.all(Radius.circular(cardLarge)),
   };
@@ -229,7 +248,8 @@ class ModalLayoutScope extends InheritedWidget {
   /// reader's dismiss action still close it. The route sets it true when no
   /// scrim tap can close it: with tap-outside dismissal off, or when no scrim
   /// is left to tap, as with a sheet whose top is under the status bar by
-  /// less than a tap target and which spans the window.
+  /// less than a tap target and which spans the window, with no scrim strip at
+  /// its sides to tap.
   final bool handleTapDismisses;
 
   /// The nearest scope above [context], else null for an inline modal
@@ -362,7 +382,7 @@ class ModalLayout extends StatelessWidget {
   ];
 
   /// The handle pill's size, from the Figma bottom sheet.
-  static const Size _handleSize = Size(44, 4);
+  static const Size _handleSize = Size(40, 4);
 
   @override
   Widget build(BuildContext context) {
@@ -376,15 +396,17 @@ class ModalLayout extends StatelessWidget {
     final reachesTop = this.reachesTop ?? scope?.reachesTop ?? false;
     final onClose = this.onClose ?? scope?.onDismiss;
     final labels = builtInLabelsOf(context);
+    final defaults = StratumComponentDefaults.partsOf<ModalLayoutStyle>(
+      context,
+      ModalLayout,
+    );
     final style = _resolved(
       context,
-      _themeStyle(context, theme, type, reachesTop, scope)
-          .merge(
-            StratumComponentDefaults.partsOf<ModalLayoutStyle>(
-              context,
-              ModalLayout,
-            ),
-          )
+      _themeStyle(context, theme, type, reachesTop, scope, [
+            defaults,
+            customStyle,
+          ])
+          .merge(defaults)
           .merge(
             ModalLayoutStyle(surface: WidgetStyle(borderRadius: borderRadius)),
           )
@@ -708,6 +730,30 @@ class ModalLayout extends StatelessWidget {
     );
   }
 
+  /// The width a sheet takes at the screen, with the margins of the
+  /// layers above the theme's: the last of [overrides] that sets the surface
+  /// width or margin wins, as the merge does.
+  double _sheetWidth(
+    BuildContext context,
+    double themeWidth,
+    ModalLayoutType type,
+    List<ModalLayoutStyle?> overrides,
+  ) {
+    var width = themeWidth;
+    var margin = type == ModalLayoutType.floating
+        ? const EdgeInsets.all(_floatingMargin)
+        : EdgeInsets.zero;
+    for (final layer in overrides) {
+      final surface = layer?.surface?.resolvedIn(context);
+      width = surface?.width ?? width;
+      final layerMargin = surface?.margin;
+      if (layerMargin != null) {
+        margin = layerMargin.resolve(Directionality.of(context));
+      }
+    }
+    return width + margin.horizontal;
+  }
+
   /// The theme layer of every part.
   ModalLayoutStyle _themeStyle(
     BuildContext context,
@@ -715,19 +761,21 @@ class ModalLayout extends StatelessWidget {
     ModalLayoutType type,
     bool reachesTop,
     ModalLayoutScope? scope,
+    List<ModalLayoutStyle?> overrides,
   ) {
     final window = context.deviceWindow;
     final space = theme.space;
+    final width = modalContentWidth(
+      type: type,
+      size: size,
+      window: window.windowSize,
+      windowWidth: window.width,
+      edgeMargin: space.lg,
+      modalMargin: space.xl4,
+    );
     return ModalLayoutStyle(
       surface: WidgetStyle(
-        width: modalContentWidth(
-          type: type,
-          size: size,
-          window: window.windowSize,
-          windowWidth: window.width,
-          edgeMargin: space.lg,
-          modalMargin: space.xl4,
-        ),
+        width: width,
         margin: type == ModalLayoutType.floating
             ? const EdgeInsets.all(_floatingMargin)
             : null,
@@ -747,6 +795,8 @@ class ModalLayout extends StatelessWidget {
           sheetTop: theme.radius.sheet,
           cardLarge: theme.radius.cardLarge,
           reachesTop: reachesTop,
+          touchesScreenSides:
+              _sheetWidth(context, width, type, overrides) >= window.width,
         ),
         dropShadow: theme.shadow.level4,
       ),

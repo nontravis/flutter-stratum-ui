@@ -66,6 +66,24 @@ enum ScreenTransitionType {
   sharedAxisScaled,
 }
 
+/// The context a capture from [from] stops at: the nearest context that sits
+/// above both [from] and the navigator [route] lands on, [route]'s own when it
+/// sits above [from]; null when none does.
+BuildContext? _captureTarget(BuildContext from, NavigatorState route) {
+  final routeSide = <Element>{route.context as Element};
+  route.context.visitAncestorElements((ancestor) {
+    routeSide.add(ancestor);
+    return true;
+  });
+  Element? common;
+  from.visitAncestorElements((ancestor) {
+    if (!routeSide.contains(ancestor)) return true;
+    common = ancestor;
+    return false;
+  });
+  return common;
+}
+
 class PageTransition<T> extends PageRouteBuilder<T> {
   /// Page transition constructor. We can pass the next page as a child,
   new({
@@ -86,8 +104,12 @@ class PageTransition<T> extends PageRouteBuilder<T> {
          "'ctx' cannot be null when 'inheritTheme' is true, set ctx: context",
        ),
        super(
-         pageBuilder: (context, animation, secondaryAnimation) =>
-             inheritTheme ? InheritedTheme.captureAll(ctx!, child) : child,
+         pageBuilder: (context, animation, secondaryAnimation) => inheritTheme
+             ? InheritedTheme.capture(
+                 from: ctx!,
+                 to: _captureTarget(ctx, Navigator.of(context)),
+               ).wrap(child)
+             : child,
          maintainState: true,
        );
 

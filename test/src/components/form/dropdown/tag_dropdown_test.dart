@@ -1740,7 +1740,8 @@ void main() {
           }
           await tester.pumpWidget(
             MediaQuery(
-              data: MediaQueryData(disableAnimations: app),
+              data: MediaQueryData.fromView(tester.view)
+                  .copyWith(disableAnimations: app),
               child: _host(const _Holder()),
             ),
           );

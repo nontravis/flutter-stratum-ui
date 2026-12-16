@@ -168,15 +168,16 @@ class StratumPopover extends StratumStatelessWidget {
         builder: (context, constraints) => ColumnLayout(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          style: WidgetStyle(padding: EdgeInsets.all(theme.space.md)),
-          gap: theme.space.md,
+          style: isFull
+              ? WidgetStyle(padding: EdgeInsets.only(bottom: theme.space.md))
+              : null,
           children: [
             if (_hasBody(isFull: isFull))
               _scrolling(
                 _body(context, theme, isFull: isFull),
                 isBounded: constraints.hasBoundedHeight,
               ),
-            if (isFull && _hasButtons) _buttons(context, theme),
+            if (isFull && _hasButtons) _inset(theme, _buttons(context, theme)),
           ],
         ),
       ),
@@ -198,36 +199,56 @@ class StratumPopover extends StratumStatelessWidget {
     );
   }
 
+  /// The parts of the full look each carry the 16 px above them and, but the
+  /// slot, the 16 px at each side; the slot spans the full width and sits right
+  /// under the text. With no text, the slot still sits 16 px below what comes
+  /// before it. The compact look draws the slot alone, at 0.
   Widget _body(
     BuildContext context,
     StratumTheme theme, {
     required bool isFull,
-  }) => ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: theme.space.md,
-    children: isFull
-        ? [
-            ?image,
-            if (_isShown(title) || _isShown(description) || link != null)
-              _text(context, theme),
-            if (content case final content?) _paddedSlot(theme, _slot(content)),
-          ]
-        : [if (content case final content?) _slot(content)],
+  }) {
+    final content = this.content;
+    if (!isFull) {
+      return ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [if (content != null) _slot(content)],
+      );
+    }
+    final hasText = _isShown(title) || _isShown(description) || link != null;
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (image case final image?) _inset(theme, image),
+        if (hasText)
+          _inset(theme, _text(context, theme))
+        else if (content != null)
+          ContainerLayout(style: WidgetStyle(height: theme.space.md)),
+        if (content != null) _slot(content),
+      ],
+    );
+  }
+
+  /// [child] with the 16 px above it and at each side that the full look puts
+  /// around its image, text, and buttons.
+  Widget _inset(StratumTheme theme, Widget child) => ContainerLayout(
+    style: WidgetStyle(
+      padding: EdgeInsets.fromLTRB(
+        theme.space.md,
+        theme.space.md,
+        theme.space.md,
+        0,
+      ),
+    ),
+    child: child,
   );
 
   /// The slot's content, which reads its own titles: this popover's title names
   /// the region, not theirs.
   Widget _slot(Widget content) =>
       PopoverRegionName(isNamingRegion: false, child: content);
-
-  /// The slot with the 8 px above and below the full look puts around it.
-  Widget _paddedSlot(StratumTheme theme, Widget content) => ContainerLayout(
-    style: WidgetStyle(
-      padding: EdgeInsets.symmetric(vertical: theme.space.xs2),
-    ),
-    child: content,
-  );
 
   bool _hasBody({required bool isFull}) => isFull
       ? image != null ||

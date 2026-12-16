@@ -38,6 +38,9 @@ import '../../common/fakes/announce_recorder.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
+/// A window of the tablet class, whose list the field shows beside it.
+const _tablet = Size(800, 600);
+
 const _label = 'City';
 const _placeholder = 'Search cities';
 const _helper = 'Helper words';
@@ -364,8 +367,19 @@ List<Color> _rowRings(WidgetTester tester, String text) {
   return rings;
 }
 
-/// Whether the focus border of the row [text] shows its focused ring.
+/// Whether the row [text] is the highlighted one.
 bool _isHighlighted(WidgetTester tester, String text) =>
+    tester
+        .widget<MenuItemRow>(
+          find
+              .ancestor(of: _row(text), matching: find.byType(MenuItemRow))
+              .first,
+        )
+        .isHighlighted ==
+    true;
+
+/// Whether the focus border of the row [text] shows its focused ring.
+bool _showsRing(WidgetTester tester, String text) =>
     tester.widget<StratumFocusBorder>(_ringOf(text)).state ==
     FullWidgetState.focused;
 
@@ -541,7 +555,7 @@ void main() {
         'one pump', (tester) async {
       await tester.pumpWidget(
         MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
+          data: const MediaQueryData(size: _tablet, disableAnimations: true),
           child: _keyboardHost(_controlled()),
         ),
       );
@@ -556,7 +570,7 @@ void main() {
     testWidgets('popup fade: flipping reduced motion while the list is open '
         'paints one popup', (tester) async {
       Widget host({required bool reduced}) => MediaQuery(
-        data: MediaQueryData(disableAnimations: reduced),
+        data: MediaQueryData(size: _tablet, disableAnimations: reduced),
         child: _keyboardHost(_controlled()),
       );
       await tester.pumpWidget(host(reduced: false));
@@ -1208,15 +1222,35 @@ void main() {
       expect((empty.item as StratumMenuItemAction).disabled, isTrue);
     });
 
-    testWidgets('highlight: the highlighted row draws the focus ring', (
-      tester,
-    ) async {
+    testWidgets('highlight: the highlighted row draws the focus ring while '
+        'the keyboard drives focus', (tester) async {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.tap(_editable);
+      await _type(tester, 'b');
+      expect(_showsRing(tester, 'Berlin'), isTrue);
+      expect(_showsRing(tester, 'Bern'), isFalse);
+      expect(_showsRing(tester, 'Bogota'), isFalse);
+    });
+
+    testWidgets('highlight: the highlighted row draws no focus ring while '
+        'touch drives focus', (tester) async {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTouch;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
       await tester.pumpWidget(_keyboardHost(_controlled()));
       await tester.tap(_editable);
       await _type(tester, 'b');
       expect(_isHighlighted(tester, 'Berlin'), isTrue);
-      expect(_isHighlighted(tester, 'Bern'), isFalse);
-      expect(_isHighlighted(tester, 'Bogota'), isFalse);
+      expect(_showsRing(tester, 'Berlin'), isFalse);
     });
 
     testWidgets('clear: a non-null onCleared shows the button while the field '
@@ -1293,6 +1327,32 @@ void main() {
       await _type(tester, 'b');
       expect(find.text(_placeholder), findsNothing);
     });
+
+    for (final (size, gap) in [
+      (WidgetSize.large, 8.0),
+      (WidgetSize.medium, 6.0),
+      (WidgetSize.small, 4.0),
+    ]) {
+      testWidgets('icon: a ${size.name} leading icon sits $gap px before the '
+          'text', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _combobox(
+              size: size,
+              icon: const Icon(PhosphorIconsRegular.mapPin),
+            ),
+          ),
+        );
+
+        final icon = tester.getRect(
+          find.descendant(
+            of: _subject,
+            matching: find.byIcon(PhosphorIconsRegular.mapPin),
+          ),
+        );
+        expect(tester.getRect(_editable).left - icon.right, gap);
+      });
+    }
 
     testWidgets('icon: a leading icon shows inside the box', (tester) async {
       await tester.pumpWidget(
@@ -1417,6 +1477,28 @@ void main() {
       expect(surface.height, lessThanOrEqualTo(240));
     });
 
+    for (final (size, padding) in [
+      (WidgetSize.large, (StratumTheme t) => t.space.xs2),
+      (WidgetSize.medium, (StratumTheme t) => t.space.xs3),
+      (WidgetSize.small, (StratumTheme t) => t.space.xs4),
+    ]) {
+      testWidgets('list: the ${size.name} popup box takes the drawn padding', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(800, 844);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(_host(_combobox(size: size)));
+        await _type(tester, 'b');
+
+        final style = tester.widget<ListViewLayout>(_list).style!;
+        final theme = StratumTheme.of(tester.element(_list));
+        expect(style.padding, EdgeInsetsDirectional.all(padding(theme)));
+      });
+    }
+
     testWidgets('list: a short list is inset by the surface padding on every '
         'side', (tester) async {
       await tester.pumpWidget(
@@ -1480,7 +1562,7 @@ void main() {
         'the popover surface', (tester) async {
       await tester.pumpWidget(
         MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
+          data: const MediaQueryData(size: _tablet, disableAnimations: true),
           child: _keyboardHost(_controlled()),
         ),
       );
@@ -1705,7 +1787,7 @@ void main() {
         }
         await tester.pumpWidget(
           MediaQuery(
-            data: MediaQueryData(disableAnimations: app),
+            data: MediaQueryData(size: _tablet, disableAnimations: app),
             child: _host(_combobox(optionsBuilder: (_) => _cities)),
           ),
         );
@@ -1739,7 +1821,10 @@ void main() {
         'the text size', (tester) async {
       await tester.pumpWidget(
         MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          data: const MediaQueryData(
+            size: _tablet,
+            textScaler: TextScaler.linear(2),
+          ),
           child: _host(
             _combobox(
               customWidth: 220,
@@ -2276,7 +2361,7 @@ void main() {
   testWidgets('the open list reads the window size where the overlay mounts '
       'after its component is given a window size', (tester) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(700, 800);
     addTearDown(tester.view.reset);
     Widget tree(WindowSize? windowSize) =>
         _host(_Given(windowSize: windowSize, child: _combobox()));
@@ -2288,7 +2373,7 @@ void main() {
 
     expect(
       WindowSizeScope.of(tester.element(_row('Berlin'))),
-      WindowSize.mobile,
+      WindowSize.tablet,
     );
   });
 
@@ -2422,7 +2507,7 @@ void main() {
 
     Widget insetHost(Widget child) => MediaQuery(
       data: const MediaQueryData(
-        size: Size(390, 844),
+        size: Size(800, 844),
         padding: insets,
         viewPadding: insets,
       ),
@@ -2450,7 +2535,7 @@ void main() {
     testWidgets('puts the first row at the surface padding and no blank band '
         'around the rows with the field in the body', (tester) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(800, 844);
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(insetHost(_combobox()));
@@ -2461,7 +2546,7 @@ void main() {
     testWidgets('puts the first row at the surface padding and no blank band '
         'around the rows with the field inside a list', (tester) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(800, 844);
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
@@ -2478,7 +2563,7 @@ void main() {
   });
 
   group('the open list over the keyboard', () {
-    const view = Size(390, 844);
+    const view = Size(800, 844);
     const statusBar = 47.0;
     const keyboard = 300.0;
     const keyboardTop = 844 - keyboard;

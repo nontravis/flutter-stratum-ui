@@ -49,6 +49,7 @@ class AnchoredOverlay extends StatefulWidget {
     this.gap = 0,
     this.matchTriggerWidth = false,
     this.anchorPoint,
+    @internal this.isShownElsewhere,
     this.onEscape,
   });
 
@@ -81,6 +82,11 @@ class AnchoredOverlay extends StatefulWidget {
   /// The window point, in global coordinates, the overlay points at in place
   /// of [child]'s box; null points at [child].
   final Offset? anchorPoint;
+
+  /// Whether [controller]'s opening is shown somewhere else, such as in a
+  /// sheet; while it returns true the overlay shows nothing, joins no registry,
+  /// and a route pushed over it closes nothing. Read at call time.
+  final ValueGetter<bool>? isShownElsewhere;
 
   @override
   State<AnchoredOverlay> createState() => _AnchoredOverlayState();
@@ -121,6 +127,7 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
     _routes = _enclosingRoutes(context);
     if (widget.kind == OverlayKind.menu &&
         widget.controller.isOpen &&
+        !_isShownElsewhere &&
         !isOnCurrentRoute) {
       _closeAfterFrame();
     }
@@ -183,9 +190,11 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
     });
   }
 
+  bool get _isShownElsewhere => widget.isShownElsewhere?.call() ?? false;
+
   void _sync() {
     final isOpen = widget.controller.isOpen;
-    if (isOpen == _isOpen.value) return;
+    if (isOpen == _isOpen.value || (isOpen && _isShownElsewhere)) return;
     _isOpen.value = isOpen;
     if (isOpen) {
       if (!_portal.isShowing) _portal.show();

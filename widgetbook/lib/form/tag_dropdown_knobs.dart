@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -33,6 +34,7 @@ class TagDropdownKnobs {
     required this.shortcut,
     this.autofocus = false,
     required this.emptyLabel,
+    this.menuStyle,
     required this.loadingLabel,
     required this.pickedCountLabel,
     required this.removeLabel,
@@ -59,6 +61,7 @@ class TagDropdownKnobs {
   final Preset<List<StratumKey>> shortcut;
   final bool autofocus;
   final Preset<String> emptyLabel;
+  final StratumMenuStyle? menuStyle;
   final Preset<String> loadingLabel;
   final Preset<String> pickedCountLabel;
   final Preset<String> removeLabel;

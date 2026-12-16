@@ -14,6 +14,10 @@ abstract final class CatalogFolder {
   /// Figma file groups them on its Link page.
   static const link = '$_controlLabel/Link';
 
+  /// The Control folder holding the Menu item and Popup menu pages, as the
+  /// Figma file groups them on its Menu page.
+  static const menu = '$_controlLabel/Menu';
+
   /// The Control folder holding the Checkbox, Left checkbox, Right checkbox,
   /// Checkbox card, Checkbox group, and Checkbox tile pages, as the Figma file
   /// groups them on its Checkbox page.

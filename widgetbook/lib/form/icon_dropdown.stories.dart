@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_icon_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/icon_dropdown.dart';
@@ -417,6 +418,7 @@ StratumIconDropdown<String> _playgroundField(
   badgeCount: args.badgeCount.build(context),
   shortcut: args.shortcut.build(context),
   emptyLabel: args.emptyLabel.build(context),
+  menuStyle: args.menuStyle,
   style: args.style,
   size: args.size,
   customWidth: args.customWidth.build(context),

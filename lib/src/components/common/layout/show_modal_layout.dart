@@ -94,6 +94,10 @@ Future<T?> showModalLayout<T>(
   final curve = motion.curve ?? Curves.easeInOutSine;
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final pageAreas = PageAreasRegistry.controllerOf(context);
+  final carry = InheritedTheme.capture(
+    from: context,
+    to: navigator.context,
+  ).wrap;
   if (shown == ModalLayoutType.modal) {
     return navigator.push(
       _ModalLayoutRoute<T>(
@@ -106,6 +110,7 @@ Future<T?> showModalLayout<T>(
         transitionDuration: duration,
         reverseTransitionDuration: reverseDuration,
         curve: curve,
+        carry: carry,
       )..pageAreas = pageAreas,
     );
   }
@@ -116,20 +121,24 @@ Future<T?> showModalLayout<T>(
       transitionCurve: curve,
       barrierLabel: labels.dismissLabel,
       barrierDismissible: dismissOnTapOutside,
-      barrierBuilder: (route, dismiss) => Scrim(
-        animation: route.animation!.drive(CurveTween(curve: curve)),
-        showBackground: showBackground,
-        inverse: inverseBackground,
-        dismissible: dismissOnTapOutside,
-        onDismiss: dismiss,
+      barrierBuilder: (route, dismiss) => carry(
+        Scrim(
+          animation: route.animation!.drive(CurveTween(curve: curve)),
+          showBackground: showBackground && !route.offstage,
+          inverse: inverseBackground,
+          dismissible: dismissOnTapOutside,
+          onDismiss: dismiss,
+        ),
       ),
-      builder: (context) => _SheetContent(
-        type: shown,
-        label: semanticsLabel,
-        showBackground: showBackground,
-        dismissOnDrag: dismissOnDrag,
-        dismissOnTapOutside: dismissOnTapOutside,
-        builder: builder,
+      builder: (context) => carry(
+        _SheetContent(
+          type: shown,
+          label: semanticsLabel,
+          showBackground: showBackground,
+          dismissOnDrag: dismissOnDrag,
+          dismissOnTapOutside: dismissOnTapOutside,
+          builder: builder,
+        ),
       ),
     )..pageAreas = pageAreas,
   );
@@ -179,12 +188,16 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
     required this.transitionDuration,
     required this.reverseTransitionDuration,
     required this.curve,
+    required this.carry,
   });
 
   final WidgetBuilder builder;
 
   /// The theme's `standard` curve, which the scrim fades on.
   final Curve curve;
+
+  /// Wraps the route's content in the themes captured from the opener.
+  final Widget Function(Widget) carry;
 
   /// The route's semantics label; null reads the built-in dialog label.
   final String? label;
@@ -212,11 +225,13 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
   bool get barrierDismissible => dismissOnTapOutside;
 
   @override
-  Widget buildModalBarrier() => Scrim(
-    animation: animation!.drive(CurveTween(curve: curve)),
-    showBackground: showBackground,
-    inverse: inverseBackground,
-    dismissible: dismissOnTapOutside,
+  Widget buildModalBarrier() => carry(
+    Scrim(
+      animation: animation!.drive(CurveTween(curve: curve)),
+      showBackground: showBackground,
+      inverse: inverseBackground,
+      dismissible: dismissOnTapOutside,
+    ),
   );
 
   @override
@@ -225,29 +240,35 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final window = context.deviceWindow;
-    final margin = context.theme.space.xl4;
-    return ContainerLayout(
-      style: WidgetStyle(
-        alignment: Alignment.center,
-        padding: EdgeInsets.only(
-          top: window.safeArea.top + margin,
-          bottom: window.safeArea.bottom + window.keyboardHeight + margin,
-        ),
-      ),
-      // The padding above keeps the card clear of the top and bottom
-      // insets, so the modal layout's own safe area skips them.
-      child: MediaQuery.removePadding(
-        context: context,
-        removeTop: true,
-        removeBottom: true,
-        child: _RouteScope(
-          type: ModalLayoutType.modal,
-          label: label,
-          showBackground: showBackground,
-          onDismiss: _dismiss,
-          child: builder(context),
-        ),
+    return carry(
+      Builder(
+        builder: (context) {
+          final window = context.deviceWindow;
+          final margin = context.theme.space.xl4;
+          return ContainerLayout(
+            style: WidgetStyle(
+              alignment: Alignment.center,
+              padding: EdgeInsets.only(
+                top: window.safeArea.top + margin,
+                bottom: window.safeArea.bottom + window.keyboardHeight + margin,
+              ),
+            ),
+            // The padding above keeps the card clear of the top and bottom
+            // insets, so the modal layout's own safe area skips them.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
+              child: _RouteScope(
+                type: ModalLayoutType.modal,
+                label: label,
+                showBackground: showBackground,
+                onDismiss: _dismiss,
+                child: builder(context),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -259,7 +280,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) => FadeTransition(
-    opacity: animation.drive(CurveTween(curve: _standardCurve(context))),
+    opacity: animation.drive(CurveTween(curve: curve)),
     child: child,
   );
 
@@ -725,7 +746,3 @@ class _RouteScope extends StatelessWidget {
     ),
   );
 }
-
-/// The theme's `standard` curve at [context], the `normal` level's curve.
-Curve _standardCurve(BuildContext context) =>
-    context.theme.animation.normal.curve ?? Curves.easeInOutSine;

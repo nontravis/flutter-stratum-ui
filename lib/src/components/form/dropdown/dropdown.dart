@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -74,6 +75,7 @@ class StratumDropdown<T extends Object> extends StratumStatefulWidget {
     this.shortcut,
     this.autofocus = false,
     this.emptyLabel,
+    this.menuStyle,
     this.loadingLabel,
     this.clearButtonLabel,
     this.isClearable = false,
@@ -142,6 +144,13 @@ class StratumDropdown<T extends Object> extends StratumStatefulWidget {
   /// The text of the one row an empty list shows; null takes the built-in "No
   /// options".
   final String? emptyLabel;
+
+  /// How the list sits in a modal layout below the tablet window size: null
+  /// takes the modal layout's default, a bottom sheet on a phone;
+  /// [StratumMenuStyle.floating] sits 8 px in from the screen edges, at
+  /// most 400 wide with those margins, centred. A tablet or wider window
+  /// ignores it.
+  final StratumMenuStyle? menuStyle;
 
   /// What a screen reader reads after the field's name while it loads; null
   /// takes the built-in "Loading".
@@ -267,6 +276,8 @@ class _StratumDropdownState<T extends Object>
         loading: widget.loading,
       ),
       matchesTriggerWidth: true,
+      menuStyle: widget.menuStyle,
+      sheetTitle: widget.label,
       child: DropdownTriggerSemantics(
         label: _extraLabel(context),
         value: _picked?.label,

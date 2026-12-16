@@ -1,7 +1,9 @@
 // Proves, on every engine, that focusing the combobox hands the engine a
 // plain text input client the engine accepts with no error, and that under a
 // real `MaterialApp`, whose root text editing shortcuts own the arrow keys,
-// the Down key still opens the list. What a
+// the Down key still opens the list, and that on a phone window the Tab key
+// still closes the sheet from its text field and from its drag handle, and
+// the arrow keys, Enter, and Esc still work in the sheet's text field. What a
 // person's key press then types is out of reach of Dart, so the e2e leg owns
 // that.
 //
@@ -45,6 +47,37 @@ List<Map<Object?, Object?>> _recordClients(WidgetTester tester) {
   return configs;
 }
 
+/// A window of [size] logical px, restored when the test ends.
+void _window(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+const _tablet = Size(900, 700);
+const _phone = Size(390, 844);
+
+/// The text fields that hold primary focus.
+Iterable<EditableText> _focusedFields(WidgetTester tester) => tester
+    .widgetList<EditableText>(find.byType(EditableText))
+    .where((field) => field.focusNode.hasFocus);
+
+/// The focus node of the open sheet's drag handle, the one focusable node
+/// under the control that dismisses the sheet.
+FocusNode _handleNode(WidgetTester tester) {
+  final handle = find.byWidgetPredicate(
+    (widget) =>
+        widget is ContainerLayout && widget.semantics?.label == 'Dismiss',
+  );
+  return tester
+      .widgetList<Focus>(
+        find.descendant(of: handle, matching: find.byType(Focus)),
+      )
+      .map((focus) => focus.focusNode)
+      .whereType<FocusNode>()
+      .firstWhere((node) => node.canRequestFocus);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -52,6 +85,7 @@ void main() {
       'client', (tester) async {
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
+    _window(tester, _tablet);
     final configs = _recordClients(tester);
     await tester.pumpWidget(_app(controller));
     await tester.pump();
@@ -71,6 +105,7 @@ void main() {
   ) async {
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
+    _window(tester, _tablet);
     await tester.pumpWidget(_app(controller));
     await tester.pump();
     await tester.tap(find.byType(EditableText));
@@ -85,6 +120,107 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Berlin'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a phone window a tap on the field raises the keyboard only '
+      'for the sheet field', (tester) async {
+    final controller = await StratumThemeController.preload();
+    addTearDown(controller.dispose);
+    _window(tester, _phone);
+    final configs = _recordClients(tester);
+    await tester.pumpWidget(_app(controller));
+    await tester.pump();
+
+    await tester.tap(find.byType(EditableText));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditableText), findsNWidgets(2));
+    expect(_focusedFields(tester), hasLength(1));
+    expect(_focusedFields(tester).single.readOnly, isFalse);
+    // The engine may take a client for a read-only field too; only the
+    // sheet's field asks for editing.
+    expect(configs.where((config) => config['readOnly'] != true), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a phone window a typed character opens the sheet holding '
+      'it', (tester) async {
+    final controller = await StratumThemeController.preload();
+    addTearDown(controller.dispose);
+    _window(tester, _phone);
+    await tester.pumpWidget(_app(controller));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB, character: 'b');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditableText), findsNWidgets(2));
+    expect(_focusedFields(tester).single.controller.text, 'b');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a phone window under a real MaterialApp the Tab key closes '
+      'the sheet from its text field and from its drag handle', (tester) async {
+    final controller = await StratumThemeController.preload();
+    addTearDown(controller.dispose);
+    _window(tester, _phone);
+    await tester.pumpWidget(_app(controller));
+    await tester.pump();
+
+    for (final onHandle in [false, true]) {
+      await tester.tap(find.byType(EditableText));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditableText), findsNWidgets(2));
+      if (onHandle) {
+        _handleNode(tester).requestFocus();
+        await tester.pump();
+      }
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('on a phone window under a real MaterialApp Down moves the '
+      'highlight, Enter picks, and Esc closes the sheet', (tester) async {
+    final controller = await StratumThemeController.preload();
+    addTearDown(controller.dispose);
+    _window(tester, _phone);
+    await tester.pumpWidget(_app(controller));
+    await tester.pump();
+    await tester.tap(find.byType(EditableText));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ModalLayout),
+        matching: find.byType(EditableText),
+      ),
+      'be',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditableText), findsOneWidget);
+    expect(find.text('$comboboxFixturePickedPrefix Bern'), findsOneWidget);
+
+    await tester.tap(find.byType(EditableText));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditableText), findsNWidgets(2));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditableText), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -637,7 +637,7 @@ color:
       slider-disabled: "{palette.gray.400}"
     shadow:
       primary: "{transparent.black.15}"
-      secondary: "{transparent.black.12}"
+      secondary: "{transparent.black.8}"
     state:
       hover: "{transparent.black.4}"
       hover-destructive: "#FF000014"
@@ -972,7 +972,7 @@ color:
       slider-disabled: "{palette.gray.500}"
     shadow:
       primary: "{transparent.black.45}"
-      secondary: "{transparent.black.35}"
+      secondary: "{transparent.black.30}"
     state:
       hover: "{transparent.white.4}"
       hover-destructive: "{transparent.white.6}"

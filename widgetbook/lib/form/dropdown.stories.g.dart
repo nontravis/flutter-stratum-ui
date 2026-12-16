@@ -90,6 +90,7 @@ class DropdownKnobsArgs<T extends Object>
     required Arg<Preset<List<StratumKey>>> shortcut,
     Arg<bool>? autofocus,
     required Arg<Preset<String>> emptyLabel,
+    Arg<StratumMenuStyle?>? menuStyle,
     required Arg<Preset<String>> loadingLabel,
     required Arg<Preset<String>> clearButtonLabel,
     Arg<bool>? isClearable,
@@ -113,6 +114,14 @@ class DropdownKnobsArgs<T extends Object>
        this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.autofocusArg = $initArg('autofocus', autofocus, BoolArg(false))!,
        this.emptyLabelArg = $initArg('emptyLabel', emptyLabel, null)!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle,
+         NullableEnumArg<StratumMenuStyle>(
+           null,
+           values: StratumMenuStyle.values,
+         ),
+       )!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.clearButtonLabelArg = $initArg(
          'clearButtonLabel',
@@ -157,6 +166,7 @@ class DropdownKnobsArgs<T extends Object>
     required Preset<List<StratumKey>> shortcut,
     bool autofocus = false,
     required Preset<String> emptyLabel,
+    StratumMenuStyle? menuStyle = null,
     required Preset<String> loadingLabel,
     required Preset<String> clearButtonLabel,
     bool isClearable = false,
@@ -208,6 +218,11 @@ class DropdownKnobsArgs<T extends Object>
          Arg.fixed(emptyLabel),
          null,
        )!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle == null ? null : Arg.fixed(menuStyle),
+         null,
+       ),
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
@@ -270,6 +285,8 @@ class DropdownKnobsArgs<T extends Object>
 
   final Arg<Preset<String>> emptyLabelArg;
 
+  final Arg<StratumMenuStyle?>? menuStyleArg;
+
   final Arg<Preset<String>> loadingLabelArg;
 
   final Arg<Preset<String>> clearButtonLabelArg;
@@ -317,6 +334,8 @@ class DropdownKnobsArgs<T extends Object>
 
   Preset<String> get emptyLabel => emptyLabelArg.value;
 
+  StratumMenuStyle? get menuStyle => menuStyleArg?.value;
+
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
   Preset<String> get clearButtonLabel => clearButtonLabelArg.value;
@@ -351,6 +370,7 @@ class DropdownKnobsArgs<T extends Object>
     shortcutArg,
     autofocusArg,
     emptyLabelArg,
+    menuStyleArg,
     loadingLabelArg,
     clearButtonLabelArg,
     isClearableArg,

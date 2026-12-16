@@ -208,7 +208,7 @@ Future<void> _tapHandle(WidgetTester tester) =>
 Finder get _pill => find.byWidgetPredicate(
   (widget) =>
       widget is ContainerLayout &&
-      widget.style?.width == 44 &&
+      widget.style?.width == 40 &&
       widget.style?.height == 4,
 );
 
@@ -709,6 +709,21 @@ void main() {
         const Radius.circular(40),
       );
     });
+    test('a bottom sheet that leaves a gap at the screen sides keeps its '
+        'sheet radius on top and is flat at the bottom', () {
+      const gap = BorderRadius.vertical(top: Radius.circular(40));
+      expect(
+        modalCorners(
+          type: ModalLayoutType.bottomSheet,
+          screen: r46,
+          sheetTop: 40,
+          cardLarge: 24,
+          reachesTop: true,
+          touchesScreenSides: false,
+        ),
+        gap,
+      );
+    });
     test('floating is the screen radius less 8, else 38', () {
       expect(
         corners(ModalLayoutType.floating, r46),
@@ -716,6 +731,19 @@ void main() {
       );
       expect(
         corners(ModalLayoutType.floating, null),
+        const BorderRadius.all(Radius.circular(38)),
+      );
+    });
+    test('a floating sheet that leaves a gap at the screen sides is 38 round '
+        'whatever the screen radius', () {
+      expect(
+        modalCorners(
+          type: ModalLayoutType.floating,
+          screen: r46,
+          sheetTop: 40,
+          cardLarge: 24,
+          touchesScreenSides: false,
+        ),
         const BorderRadius.all(Radius.circular(38)),
       );
     });
@@ -763,8 +791,9 @@ void main() {
     });
     test("modalContentWidth keeps each sheet type's width on "
         'every window size', () {
-      // Below tablet a sheet spans the window; from tablet up the size
-      // sets the width, clamped to the window less both margins.
+      // Below tablet a bottom sheet spans the window up to 400 and a
+      // floating sheet spans it; from tablet up the size sets the width,
+      // clamped to the window less both margins.
       double width(ModalLayoutType type, WindowSize window) =>
           modalContentWidth(
             type: type,
@@ -777,12 +806,12 @@ void main() {
       for (final window in [WindowSize.watch, WindowSize.mobile]) {
         expect(
           width(ModalLayoutType.bottomSheet, window),
-          500,
+          400,
           reason: '${window.name} sheet',
         );
         expect(
           width(ModalLayoutType.floating, window),
-          484,
+          384,
           reason: '${window.name} floating',
         );
       }
@@ -1152,12 +1181,12 @@ void main() {
       expect(_pill, findsOneWidget);
     });
 
-    testWidgets("a bottom sheet's handle paints a 44 × 4 pill in "
+    testWidgets("a bottom sheet's handle paints a 40 × 4 pill in "
         'misc.sheet-handle', (tester) async {
       await tester.pumpWidget(
         themedHost(_modal(type: ModalLayoutType.bottomSheet, onClose: _noop)),
       );
-      expect(tester.getSize(_pill), const Size(44, 4));
+      expect(tester.getSize(_pill), const Size(40, 4));
       expect(
         _pillColor(tester),
         isSameColorAs(fakeTheme.color.misc.sheetHandle),
@@ -1564,6 +1593,7 @@ void main() {
       testWidgets('a scope whose sheet reaches the top gives it the '
           'screen radius on top; an own false wins', (tester) async {
         const r46 = BorderRadius.all(Radius.circular(46));
+        _view(tester, _phone);
         Widget sheet({bool? reachesTop}) => themedHost(
           _media(
             _scoped(
@@ -3971,6 +4001,63 @@ void main() {
       expect(_surfaceStyle(tester).padding, const EdgeInsets.only(left: 10));
     });
 
+    testWidgets('a bottom sheet capped at 400 on a 440 wide window is flat at '
+        'the bottom and takes the sheet radius on top', (tester) async {
+      const corners = BorderRadius.all(Radius.circular(55));
+      await _pumpApp(
+        tester,
+        const _Opener(),
+        size: const Size(440, 844),
+        media: (data) => data.applyDisplayCornerRadii(corners),
+      );
+      await _open(tester);
+
+      final radius = _surfaceStyle(tester).borderRadius! as BorderRadius;
+
+      expect(radius.bottomLeft, Radius.zero);
+      expect(radius.bottomRight, Radius.zero);
+      expect(radius.topLeft, const Radius.circular(40));
+    });
+
+    testWidgets('a bottom sheet a customStyle makes 360 wide on a 390 wide '
+        'window is flat at the bottom with the sheet radius on top', (
+      tester,
+    ) async {
+      const corners = BorderRadius.all(Radius.circular(46));
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        themedHost(
+          _media(
+            _modal(
+              type: ModalLayoutType.bottomSheet,
+              style: const ModalLayoutStyle(surface: WidgetStyle(width: 360)),
+            ),
+            (data) => data.applyDisplayCornerRadii(corners),
+          ),
+        ),
+      );
+
+      final radius = _surfaceStyle(tester).borderRadius! as BorderRadius;
+
+      expect(radius.bottomLeft, Radius.zero);
+      expect(radius.topLeft, const Radius.circular(40));
+    });
+
+    testWidgets('a bottom sheet on a 390 wide window takes the screen radius '
+        'at the bottom', (tester) async {
+      const corners = BorderRadius.all(Radius.circular(46));
+      await _pumpApp(
+        tester,
+        const _Opener(),
+        media: (data) => data.applyDisplayCornerRadii(corners),
+      );
+      await _open(tester);
+
+      final radius = _surfaceStyle(tester).borderRadius! as BorderRadius;
+
+      expect(radius.bottomLeft, const Radius.circular(46));
+    });
+
     testWidgets('a sheet that reaches the '
         'status bar pads below it and takes the screen radius on top', (
       tester,
@@ -4017,6 +4104,32 @@ void main() {
         Rect.fromLTRB(0, _top(tester), _phone.width, _phone.height),
       );
     });
+
+    for (final (name, size, expected) in <(String, Size, double)>[
+      ('390 wide window, concentric with the screen radius less 8', _phone, 22),
+      (
+        '500 wide window, 38 clear of the screen corners',
+        const Size(500, 844),
+        38,
+      ),
+    ]) {
+      testWidgets('a floating sheet on a $name', (tester) async {
+        await _pumpApp(
+          tester,
+          const _Opener(type: ModalLayoutType.floating),
+          size: size,
+          media: (data) => data.applyDisplayCornerRadii(
+            const BorderRadius.all(Radius.circular(30)),
+          ),
+        );
+        await _open(tester);
+
+        final radius = _surfaceStyle(tester).borderRadius! as BorderRadius;
+
+        expect(radius.topLeft, Radius.circular(expected));
+        expect(radius.bottomRight, Radius.circular(expected));
+      });
+    }
 
     testWidgets('a bottom sheet on a desktop keeps its 400 px '
         'content width, centered', (tester) async {

@@ -407,7 +407,8 @@ void main() {
           }
           await tester.pumpWidget(
             MediaQuery(
-              data: MediaQueryData(disableAnimations: app),
+              data: MediaQueryData.fromView(tester.view)
+                  .copyWith(disableAnimations: app),
               child: _host(const _Holder(log: [], value: 0)),
             ),
           );
@@ -524,7 +525,7 @@ void main() {
     });
 
     group('list:', () {
-      testWidgets('width: the list is at least 280 px wide and grows to its '
+      testWidgets('width: the list is at least 200 px wide and grows to its '
           'widest row', (tester) async {
         await tester.pumpWidget(
           _host(
@@ -540,7 +541,7 @@ void main() {
         );
         await tester.tap(_box);
         await tester.pumpAndSettle();
-        expect(tester.getSize(find.byType(MenuList)).width, 280);
+        expect(tester.getSize(find.byType(MenuList)).width, 200);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
 
@@ -555,8 +556,8 @@ void main() {
                   value: 1,
                   label:
                       'A very long option label that keeps going to push the '
-                      'list wider than its minimum width of two hundred and '
-                      'eighty pixels',
+                      'list wider than its minimum width of two hundred '
+                      'pixels',
                 ),
               ],
             ),
@@ -566,7 +567,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final width = tester.getSize(find.byType(MenuList)).width;
-        expect(width, greaterThan(280));
+        expect(width, greaterThan(200));
         expect(width, lessThanOrEqualTo(800));
       });
 
@@ -606,7 +607,7 @@ void main() {
         final label = painter.width;
         painter.dispose();
         final width = tester.getSize(find.byType(MenuList)).width;
-        expect(width, greaterThan(280));
+        expect(width, greaterThan(200));
         expect(width, greaterThan(label));
         expect(width, lessThan(label + 120));
       });

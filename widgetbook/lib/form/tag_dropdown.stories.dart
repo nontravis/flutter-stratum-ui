@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -530,6 +531,7 @@ StratumTagDropdown<String> _playgroundField(
   shortcut: args.shortcut.build(context),
   autofocus: args.autofocus,
   emptyLabel: args.emptyLabel.build(context),
+  menuStyle: args.menuStyle,
   loadingLabel: args.loadingLabel.build(context),
   pickedCountLabel: args.pickedCountLabel.build(context),
   removeLabel: args.removeLabel.build(context),

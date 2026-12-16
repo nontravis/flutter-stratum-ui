@@ -19,11 +19,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
+    show focusBorderOutsideReach;
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
@@ -31,7 +34,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The narrowest a menu draws when the Developer sets no width.
-const double menuMinWidth = 280;
+const double menuMinWidth = 200;
 
 /// The idle time after which typed letters start a new prefix.
 ///
@@ -96,6 +99,8 @@ class MenuList extends StatefulWidget {
     @internal this.isLazy = false,
     @internal this.fitsWidestRow = false,
     @internal this.busyLabel,
+    @internal this.isBare = false,
+    @internal this.listPadding = EdgeInsets.zero,
     required this.size,
     this.customWidth,
     this.customHeight,
@@ -148,6 +153,17 @@ class MenuList extends StatefulWidget {
   /// built-in loading label.
   final String? busyLabel;
 
+  /// Whether the rows draw with no surface of their own, no fill, border,
+  /// radius, shadow, padding, or minimum width, and stretch to the parent's
+  /// width, as inside a sheet that draws its own surface. [customWidth] and
+  /// [fitsWidestRow] apply to no bare list.
+  final bool isBare;
+
+  /// The padding a bare lazy list holds inside its scroll view, which a sheet
+  /// hands it in place of padding its body, so the rows at the edges keep
+  /// their outside focus ring.
+  final EdgeInsets listPadding;
+
   @override
   State<MenuList> createState() => _MenuListState();
 
@@ -171,6 +187,10 @@ class _MenuListState extends State<MenuList> {
   final ScrollController _scrollController = ScrollController();
   Timer? _typedTimer;
   Timer? _restTimer;
+
+  /// The row node the pointer's rest focused, which draws no focus ring until
+  /// a key moves focus; null once a key has.
+  FocusNode? _hoverFocused;
 
   @override
   void initState() {
@@ -236,19 +256,12 @@ class _MenuListState extends State<MenuList> {
       _focusFirstRow();
       return;
     }
+    if (!identical(_rowNodes[index], _hoverFocused)) _focusMovedByKey();
     if (!widget.isLazy) {
       _rowNodes[index].requestFocus();
       final rowContext = _rowNodes[index].context;
       if (rowContext != null && rowContext.mounted) {
-        Scrollable.ensureVisible(
-          rowContext,
-          alignment: alignment ?? 0,
-          alignmentPolicy: alignment != null
-              ? ScrollPositionAlignmentPolicy.explicit
-              : isForward
-              ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
-              : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-        );
+        _bringIntoView(rowContext, alignment: alignment);
       }
       return;
     }
@@ -256,18 +269,27 @@ class _MenuListState extends State<MenuList> {
     if (context != null && context.mounted) {
       _revealAttempts = 0;
       _rowNodes[index].requestFocus();
-      Scrollable.ensureVisible(
-        context,
-        alignment: alignment ?? 0,
-        alignmentPolicy: alignment != null
-            ? ScrollPositionAlignmentPolicy.explicit
-            : isForward
-            ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
-            : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
+      _bringIntoView(context, alignment: alignment);
       return;
     }
     _scrollToward(index, alignment: alignment, isForward: isForward);
+  }
+
+  /// Scrolls the row at [rowContext] to [alignment] of the viewport when set,
+  /// else by the least scroll that shows the row with its outside focus ring.
+  void _bringIntoView(BuildContext rowContext, {double? alignment}) {
+    if (alignment != null) {
+      Scrollable.ensureVisible(
+        rowContext,
+        alignment: alignment,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+      );
+      return;
+    }
+    final row = rowContext.findRenderObject();
+    if (row is! RenderBox) return;
+    final reach = focusBorderOutsideReach(rowContext);
+    row.showOnScreen(rect: (Offset.zero & row.size).inflate(reach));
   }
 
   int _revealAttempts = 0;
@@ -394,7 +416,7 @@ class _MenuListState extends State<MenuList> {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     final step = menuStepFor(widget.size);
-    final isFixedWidth = widget.customWidth != null;
+    final isFixedWidth = !widget.isBare && widget.customWidth != null;
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -418,6 +440,7 @@ class _MenuListState extends State<MenuList> {
 
   Widget _surface(StratumTheme theme, WidgetSize step, bool isFixedWidth) {
     if (widget.isLazy) return _lazySurface(theme, step);
+    if (widget.isBare) return _bareSurface(step);
     return ContainerLayout(
       scroll: const Scroll(),
       style: menuSurfaceStyle(
@@ -444,17 +467,43 @@ class _MenuListState extends State<MenuList> {
     );
   }
 
+  /// The rows with no surface, stretched to the parent's width.
+  Widget _bareSurface(WidgetSize step) => FocusScope(
+    node: widget.scopeNode,
+    child: Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onKeyEvent,
+      child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _rows(context, step),
+      ),
+    ),
+  );
+
   /// The surface of a lazy list: rows built on demand inside the box, which
   /// takes its width from the constraints, so no row is measured by layout.
   Widget _lazySurface(StratumTheme theme, WidgetSize step) {
     _builtList = null;
-    final fitWidth = widget.fitsWidestRow ? _fitWidthOf(theme, step) : null;
-    final style = menuSurfaceStyle(
-      theme,
-      step,
-      width: widget.customWidth ?? fitWidth,
-      maxHeight: widget.customHeight,
-    );
+    final isBare = widget.isBare;
+    final customWidth = isBare ? null : widget.customWidth;
+    final fitWidth = widget.fitsWidestRow && !isBare
+        ? _fitWidthOf(theme, step)
+        : null;
+    final style = isBare
+        ? (widget.listPadding == EdgeInsets.zero
+              ? null
+              : WidgetStyle(padding: widget.listPadding))
+        : menuSurfaceStyle(
+            theme,
+            step,
+            width: customWidth ?? fitWidth,
+            maxHeight: widget.customHeight,
+          );
+    final padding = isBare
+        ? widget.listPadding.top
+        : menuSurfacePadding(theme, step);
     return FocusScope(
       node: widget.scopeNode,
       child: Focus(
@@ -463,10 +512,11 @@ class _MenuListState extends State<MenuList> {
         onKeyEvent: _onKeyEvent,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final inset =
-                2 * (menuSurfacePadding(theme, step) + theme.border.sm);
-            _extentPadding = menuSurfacePadding(theme, step);
-            final width = widget.customWidth ?? fitWidth;
+            final inset = isBare
+                ? widget.listPadding.horizontal
+                : 2 * (padding + theme.border.sm);
+            _extentPadding = padding;
+            final width = customWidth ?? fitWidth;
             final isMeasuredAgain = _refreshExtents(
               context,
               step,
@@ -658,6 +708,7 @@ class _MenuListState extends State<MenuList> {
         submenu: children,
         size: step,
         rowNode: _rowNodes[index],
+        drawsFocusRing: !identical(_rowNodes[index], _hoverFocused),
         onHover: (hovered) => _onRowHover(index, hovered),
         onClose: widget.onClose,
       );
@@ -681,6 +732,7 @@ class _MenuListState extends State<MenuList> {
       size: step,
       onPressed: MenuList._closesOnPress(item) ? widget.onClose : null,
       focusNode: takesFocus ? _rowNodes[index] : null,
+      drawsFocusRing: !identical(_rowNodes[index], _hoverFocused),
       onHover: takesFocus ? (hovered) => _onRowHover(index, hovered) : null,
       moreButton: more,
       isInMenu: true,
@@ -746,6 +798,7 @@ class _MenuListState extends State<MenuList> {
     final target = isDown
         ? (below.isEmpty ? rows.first : below.first)
         : (above.isEmpty ? rows.last : above.last);
+    _focusMovedByKey();
     _rowNodes[target].requestFocus();
     return KeyEventResult.handled;
   }
@@ -757,8 +810,15 @@ class _MenuListState extends State<MenuList> {
     if (!hovered || index >= _rowNodes.length) return;
     final node = _rowNodes[index];
     _restTimer = Timer(menuHoverRest, () {
-      if (_rowNodes.contains(node)) node.requestFocus();
+      if (!mounted || !_rowNodes.contains(node)) return;
+      node.requestFocus();
+      setState(() => _hoverFocused = node);
     });
+  }
+
+  /// Lets the focused row draw its ring again, once a key moves focus.
+  void _focusMovedByKey() {
+    if (_hoverFocused != null) setState(() => _hoverFocused = null);
   }
 
   /// The position in [rows] of the row holding primary focus, or whose more
@@ -787,6 +847,7 @@ class _MenuListState extends State<MenuList> {
     final at = _positionOfFocused(rows);
     if (at < 0) return KeyEventResult.ignored;
     final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.tab) _focusMovedByKey();
     final onLeave = widget.onLeave;
     if (onLeave != null && key == _arrowTowardStart(context)) {
       onLeave();
@@ -863,6 +924,7 @@ class _SubmenuRow extends StatefulWidget {
     required this.submenu,
     required this.size,
     required this.rowNode,
+    required this.drawsFocusRing,
     required this.onHover,
     required this.onClose,
   });
@@ -873,6 +935,10 @@ class _SubmenuRow extends StatefulWidget {
 
   /// The focus node of the row, which the parent menu moves focus along.
   final FocusNode rowNode;
+
+  /// Whether the row draws its focus ring; false while the pointer's rest
+  /// focused it.
+  final bool drawsFocusRing;
 
   /// The parent menu's hover handling of the row.
   final ValueChanged<bool> onHover;
@@ -1018,6 +1084,7 @@ class _SubmenuRowState extends State<_SubmenuRow> {
           size: widget.size,
           onPressed: _openAndEnter,
           focusNode: widget.rowNode,
+          drawsFocusRing: widget.drawsFocusRing,
           onHover: _onHover,
           isInMenu: true,
           isExpanded: _controller.isOpen,

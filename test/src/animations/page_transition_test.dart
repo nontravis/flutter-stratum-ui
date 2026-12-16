@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:animations/animations.dart'
     show FadeThroughTransition, SharedAxisTransition, SharedAxisTransitionType;
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -1484,5 +1485,54 @@ void main() {
         expect(fade.opacity.value, closeTo(quarter, 1e-9));
       });
     }
+  });
+
+  testWidgets('an inheritTheme page under an application above the navigator '
+      'mounts no application copy and follows its theme mode', (tester) async {
+    final light = fakeStratumTheme();
+    final dark = fakeStratumTheme(hover: const Color(0x33123456));
+    final mode = ValueNotifier(ThemeMode.light);
+    addTearDown(mode.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    StratumThemeData? seen;
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        builder: (context, child) => ValueListenableBuilder(
+          valueListenable: mode,
+          builder: (context, value, _) => StratumThemeApplication(
+            themes: StratumThemeSet(light: light, dark: dark),
+            themeMode: value,
+            child: child!,
+          ),
+        ),
+        home: const SizedBox(key: ValueKey('home')),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        PageTransition<void>(
+          type: ScreenTransitionType.fade,
+          ctx: navigator.currentContext,
+          inheritTheme: true,
+          duration: Duration.zero,
+          reverseDuration: Duration.zero,
+          child: Builder(
+            builder: (context) {
+              seen = StratumThemeApplication.of(context);
+              return const SizedBox(key: ValueKey('page'));
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(StratumThemeApplication), findsOneWidget);
+    expect(seen, same(light));
+
+    mode.value = ThemeMode.dark;
+    await tester.pumpAndSettle();
+
+    expect(seen, same(dark));
   });
 }

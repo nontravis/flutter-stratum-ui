@@ -261,8 +261,11 @@ void main() {
       });
     }
 
-    _test('stacks the full look 16 px apart with a 12 px button row and 8 px '
-        'between wrapped rows', (tester) async {
+    _test('stacks the full look as drawn: 16 px sides on the image, text, and '
+        'buttons, a slot at 0 sides straight under the text, 16 px above '
+        'the buttons, a 12 px button row and 8 px between wrapped rows', (
+      tester,
+    ) async {
       await tester.pumpWidget(_themeHost(_widget()));
       final theme = _theme(tester);
       final shell = tester.getRect(_subject);
@@ -275,8 +278,10 @@ void main() {
       expect(image.top - shell.top, theme.space.md);
       expect(image.width, _figmaWidth - 2 * theme.space.md);
       expect(title.top - image.bottom, theme.space.md);
-      expect(slot.top - link.bottom, theme.space.md + theme.space.xs2);
-      expect(primary.top - slot.bottom, theme.space.md + theme.space.xs2);
+      expect(slot.top - link.bottom, 0);
+      expect(slot.left - shell.left, 0);
+      expect(shell.right - slot.right, 0);
+      expect(primary.top - slot.bottom, theme.space.md);
       expect(secondary.left - primary.right, theme.space.sm);
       // Three buttons are 311 px wide, so the third wraps under the first.
       final tertiary = tester.getRect(_tertiaryButton);
@@ -284,18 +289,54 @@ void main() {
       expect(shell.bottom - tertiary.bottom, theme.space.md);
     });
 
-    _test('draws the compact look as the bare slot alone, 80 px high', (
+    _test('puts the buttons 16 px under the text when there is no slot', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_themeHost(_widget(content: false)));
+      final theme = _theme(tester);
+
+      expect(
+        tester.getRect(_primaryButton).top - tester.getRect(_link).bottom,
+        theme.space.md,
+      );
+    });
+
+    _test('sits the slot 16 px below the box top when there is no image and '
+        'no text', (tester) async {
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(
+            title: null,
+            description: null,
+            image: false,
+            link: false,
+            primaryLabel: null,
+            secondaryLabel: null,
+            tertiaryLabel: null,
+          ),
+        ),
+      );
+      final theme = _theme(tester);
+
+      final shell = tester.getRect(_subject);
+      final slot = tester.getRect(_slot);
+      expect(slot.top - shell.top, theme.space.md);
+      expect(shell.bottom - slot.bottom, theme.space.md);
+    });
+
+    _test('draws the compact look as the bare slot alone, hugged at 0', (
       tester,
     ) async {
       await tester.pumpWidget(
         _themeHost(_widget(type: StratumPopoverType.compact)),
       );
-      final theme = _theme(tester);
       final shell = tester.getRect(_subject);
       final slot = tester.getRect(_slot);
-      expect(slot.top - shell.top, theme.space.md);
-      expect(shell.bottom - slot.bottom, theme.space.md);
-      expect(shell.height, 80);
+      expect(slot.top - shell.top, 0);
+      expect(shell.bottom - slot.bottom, 0);
+      expect(slot.left - shell.left, 0);
+      expect(shell.right - slot.right, 0);
+      expect(shell.height, 48);
       expect(_image, findsNothing);
       expect(_titleText, findsNothing);
       expect(_descriptionText, findsNothing);

@@ -559,8 +559,8 @@ void main() {
         for (final shadow in data.shadow.level2) shadow.color,
       ];
 
-      expect(colorsOf(set.light), [_black(0.12), _black(0.15)]);
-      expect(colorsOf(set.dark!), [_black(0.35), _black(0.45)]);
+      expect(colorsOf(set.light), [_black(0.08), _black(0.15)]);
+      expect(colorsOf(set.dark!), [_black(0.30), _black(0.45)]);
       expect(colorsOf(set.highContrastLight!), colorsOf(set.light));
       expect(colorsOf(set.highContrastDark!), colorsOf(set.dark!));
     });
@@ -593,7 +593,7 @@ void main() {
         set.highContrastDark!.shadow.level1[1].color,
         const Color(0xFFFF0000),
       );
-      expect(set.highContrastDark!.shadow.level1[0].color, _black(0.35));
+      expect(set.highContrastDark!.shadow.level1[0].color, _black(0.30));
       expect(set.dark!.shadow.level1[1].color, _black(0.45));
     });
 

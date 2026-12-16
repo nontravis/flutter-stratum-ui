@@ -15,20 +15,31 @@ WidgetSize menuStepFor(WidgetSize size) {
   return isTouch && size < WidgetSize.large ? WidgetSize.large : size;
 }
 
-/// The padding Figma draws around the rows of [step]; the undrawn sizes take
-/// the nearest.
+/// The padding Figma draws around the rows of [step]: 8 at large, 6 at medium,
+/// and 4 at small; the undrawn sizes take the nearest.
 ///
 /// Internal: no barrel exports this file.
 double menuSurfacePadding(StratumTheme theme, WidgetSize step) =>
     switch (step) {
       WidgetSize.extraTiny ||
       WidgetSize.tiny ||
-      WidgetSize.small => theme.space.xs2,
-      WidgetSize.medium => theme.space.sm,
+      WidgetSize.small => theme.space.xs4,
+      WidgetSize.medium => theme.space.xs3,
       WidgetSize.large ||
       WidgetSize.huge ||
-      WidgetSize.extraHuge => theme.space.md,
+      WidgetSize.extraHuge => theme.space.xs2,
     };
+
+/// The corner radius Figma draws on the Menu surface of [step]: 16 at large
+/// and medium, and 12 at small; the undrawn sizes take the nearest.
+///
+/// Internal: no barrel exports this file.
+double menuSurfaceRadius(StratumTheme theme, WidgetSize step) => switch (step) {
+  WidgetSize.extraTiny ||
+  WidgetSize.tiny ||
+  WidgetSize.small => theme.radius.lg,
+  _ => theme.radius.xl2,
+};
 
 /// The floating Menu surface around the rows of [step]: the popover fill, the
 /// theme's hairline border, rounded corners, and the shadow.
@@ -53,6 +64,6 @@ WidgetStyle menuSurfaceStyle(
     color: theme.color.border.defaults.normal,
     width: theme.border.sm,
   ),
-  borderRadius: BorderRadius.circular(theme.radius.xl2),
-  dropShadow: theme.shadow.level6,
+  borderRadius: BorderRadius.circular(menuSurfaceRadius(theme, step)),
+  dropShadow: theme.shadow.level3,
 );

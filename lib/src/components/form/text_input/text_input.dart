@@ -722,7 +722,10 @@ class _StratumTextInputState extends State<StratumTextInput>
           .copyWith(color: _foreground(context, filled: true)),
       cursorColor: colors.text.defaults.primary,
       backgroundCursorColor: colors.text.defaults.tertiary,
-      selectionColor: colors.border.color.brand.withValues(alpha: 0.3),
+      selectionColor: selectionColorWhenFocused(
+        _focusNode,
+        colors.border.color.brand.withValues(alpha: 0.3),
+      ),
       selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
       contextMenuBuilder: (context, editableTextState) =>
           AdaptiveTextSelectionToolbar.editableText(

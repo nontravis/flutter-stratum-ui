@@ -81,11 +81,20 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   list is as wide as the field; `customHeight` sets the height of the box and picks the step that fits it.
 - **`StratumComboboxMetrics`** — `StratumComboboxMetrics.of(size)` holds the sizes the field draws: `width`, `height`,
   `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`,
-  `dividerThickness`, `horizontalPadding`, `gap`, `popupOffset`, and `popupMaxHeight`.
+  `dividerThickness`, `horizontalPadding`, `gap`, `iconGap`, `popupOffset`, and `popupMaxHeight`.
 - **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the arrow
   and clear buttons included; the mouse shows the forbidden cursor over the box.
+- **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead of
+  beside the field. Its top holds a text field that shares the field's text, so typing there filters the same list; the
+  same keys work in it, Esc or Alt+Up closes the sheet and keeps the text, and focus returns to the field. There the
+  field itself is read-only: a tap, Enter, Down Arrow, or a typed character opens the sheet, a typed character lands in
+  the sheet's text field, and the soft keyboard rises only for that field. Tab in the sheet's text field closes
+  the sheet and moves focus on from the field, and Shift+Tab closes it and focuses the field. `menuStyle`
+  (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null takes the default. From the tablet
+  size up it does nothing. The sheet shows the field's `label` as its title, and none without a `label`.
 - **Needs an `Overlay`** — the list and a text selection menu open on one, which a `MaterialApp`, a `WidgetsApp`, or a
-  `Navigator` provides; a test host adds one with `Overlay.wrap`.
+  `Navigator` provides; a test host adds one with `Overlay.wrap`, and one that opens the list sheet below the tablet
+  size needs a `Navigator` too, as a `WidgetsApp` gives.
 
 **Short example:** `StratumCombobox<String>(label: 'City', placeholder: 'Search cities', optionsBuilder: (query) =>
 query.isEmpty ? const [] : cities.where((c) => c.contains(query)), value: city, errorText: cityError, onSelected: (next)
@@ -93,7 +102,7 @@ query.isEmpty ? const [] : cities.where((c) => c.contains(query)), value: city, 
 
 **Key props:** `optionsBuilder`, `displayStringForOption`, `value`, `onSelected`, `onChanged`, `onCleared`, `icon`,
 `size`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`, `successText`, `style`, `disabled`,
-`customWidth`, and `customHeight`, each described above.
+`customWidth`, `customHeight`, and `menuStyle`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), the clear
 button, the leading `icon`, the loading spinner, and `disabled`.
@@ -173,13 +182,17 @@ a status message. A list the user filters by typing takes Combobox, and a list o
 - **Focus** — Tab reaches the field and shows the focus ring on any focus; the field keeps its focused look while its
   list is open. `focusNode` owns the focus and `autofocus` takes it when the field first shows.
 - **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
+- **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
+  of beside the field; `menuStyle` (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null
+  takes the default. From the tablet size up it does nothing. The sheet shows the field's `label` as its title, and none
+  without a `label`.
 
 **Short example:** `StratumDropdown<String>(label: 'Country', placeholder: 'Select a country', options: countries,
 value: country, errorText: countryError, onChanged: (next) => setState(() => country = next))`
 
 **Key props:** `options`, `value`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
 `successText`, `isRequired`, `icon`, `shortcut`, `style`, `size`, `customWidth`, `customHeight`, `focusNode`, `autofocus`,
-`semanticLabel`, `emptyLabel`, `loadingLabel`, `loading`, `isClearable`, `clearButtonLabel`, `onCleared`, and `disabled`, each
+`semanticLabel`, `emptyLabel`, `menuStyle`, `loadingLabel`, `loading`, `isClearable`, `clearButtonLabel`, `onCleared`, and `disabled`, each
 described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), and `loading`.
@@ -212,7 +225,7 @@ takes a list of actions rather than a value.
   faint border). The trigger hugs its text and caret and stands 48, 40, or 32 px high by `size`; `icon`, `badgeCount`,
   and `shortcut` (display only, bound to no key) add a leading glyph, a small count, and a key hint. The theme's
   default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
-- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 280 px wide and growing to
+- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide and growing to
   its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
   only the rows near its viewport, so hundreds of options open at once. While it
   is open the trigger takes its expanded fill and the caret stays still. A pick closes it, returns focus to the
@@ -222,12 +235,15 @@ takes a list of actions rather than a value.
   state.
 - **Tap area** — a 32 px trigger takes a tap area of at least 24, 44, or 48 px by platform around its drawn size.
 - **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
+- **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
+  of beside the field; `menuStyle` (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null
+  takes the default. From the tablet size up it does nothing. The sheet shows no title.
 
 **Short example:** `StratumTextDropdown<String>(semanticLabel: 'Sort by', options: sorts, value: sort, badgeCount: 3,
 onChanged: (next) => setState(() => sort = next))`
 
 **Key props:** `options`, `value`, `semanticLabel`, `placeholder`, `focusNode`, `icon`, `badgeCount`, `shortcut`,
-`emptyLabel`, `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
+`emptyLabel`, `menuStyle`, `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
 
 **Variants:** `style` (`ghost` or `shaded`) and `size`.
 
@@ -258,7 +274,7 @@ table row, where the icon is clear in context. When the icon alone may not tell 
   faint border), or `simple` (no fill and no border until hovered or open). The trigger hugs its icon and caret and
   stands 48, 40, or 32 px high by `size`; `badgeCount` and `shortcut` (display only, bound to no key) add a small count
   and a key hint. The theme's default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
-- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 280 px wide and growing to
+- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide and growing to
   its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
   only the rows near its viewport, so hundreds of options open at once. While it
   is open the trigger takes its expanded fill and the caret stays still. A pick closes it, returns focus to the
@@ -268,12 +284,15 @@ table row, where the icon is clear in context. When the icon alone may not tell 
   state.
 - **Tap area** — a 32 px trigger takes a tap area of at least 24, 44, or 48 px by platform around its drawn size.
 - **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
+- **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
+  of beside the field; `menuStyle` (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null
+  takes the default. From the tablet size up it does nothing. The sheet shows no title.
 
 **Short example:** `StratumIconDropdown<String>(icon: PhosphorIconsRegular.funnel, semanticLabel: 'Filter by', options:
 filters, value: filter, badgeCount: 3, onChanged: (next) => setState(() => filter = next))`
 
 **Key props:** `options`, `value`, `icon`, `semanticLabel`, `focusNode`, `badgeCount`, `shortcut`, `emptyLabel`,
-`style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
+`menuStyle`, `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
 
 **Variants:** `style` (`outline`, `shaded`, or `simple`) and `size`.
 
@@ -334,12 +353,16 @@ removable tag in the field. One value takes `StratumDropdown`; a list the user f
   `customHeight` and `customWidth` work as on `StratumDropdown`.
 - **Required** — `isRequired: true` draws a ✱ while no tag shows; a screen reader reads the field as required either way.
 - **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
+- **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
+  of beside the field; `menuStyle` (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null
+  takes the default. From the tablet size up it does nothing. The sheet shows the field's `label` as its title, and none
+  without a `label`.
 
 **Short example:** `StratumTagDropdown<String>(label: 'Skills', placeholder: 'Select skills', options: skillOptions,
 value: skills, onChanged: (next) => setState(() => skills = next))`
 
 **Key props:** `options`, `value`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
-`successText`, `isRequired`, `leftItem`, `rightItem`, `shortcut`, `emptyLabel`, `loadingLabel`, `loading`,
+`successText`, `isRequired`, `leftItem`, `rightItem`, `shortcut`, `emptyLabel`, `menuStyle`, `loadingLabel`, `loading`,
 `semanticLabel`, `pickedCountLabel`, `removeLabel`, `style`, `size`, `customWidth`, `customHeight`, `focusNode`, `autofocus`, and `disabled`, each described
 above.
 

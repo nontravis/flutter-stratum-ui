@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart'
     show SemanticsNode, SemanticsProperties, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -140,6 +141,19 @@ void main() {
 
       final rect = tester.getRect(_surface);
       expect(rect.topLeft, const Offset(400, 200));
+    });
+
+    testWidgets('on a phone-sized window it opens anchored at the point, '
+        'with no sheet', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(controller: controller, pressed: pressed));
+
+      await _openAt(tester, controller, const Offset(100, 200));
+
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(tester.getRect(_surface).topLeft, const Offset(100, 200));
     });
 
     testWidgets('puts the top-right corner at the point in a right-to-left '

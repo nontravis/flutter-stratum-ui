@@ -420,6 +420,27 @@ void main() {
     }
 
     group('the ${step.size.name} selection rows', () {
+      testWidgets('centre the badge and the shortcut of a checkbox and a '
+          'radio on the label', (tester) async {
+        const shortcut = [StratumKey.command(), StratumKey.character('C')];
+        for (final kind in [_Kind.checkbox, _Kind.radio]) {
+          await tester.pumpWidget(
+            _host(
+              _item(kind, shortcut: shortcut, badgeCount: 3, onChanged: (_) {}),
+              size: step.size,
+            ),
+          );
+
+          final label = tester.getRect(find.text('Copy')).center.dy;
+          final control = tester.getRect(_controlOf(kind)).center.dy;
+          final shortcutBox = tester.getRect(find.byType(StratumShortcutGroup));
+          final badge = tester.getRect(find.byType(StratumBadge));
+          expect(shortcutBox.center.dy, closeTo(label, 0.5), reason: '$kind');
+          expect(badge.center.dy, closeTo(label, 0.5), reason: '$kind');
+          expect(control, closeTo(label, 0.5), reason: '$kind');
+        }
+      });
+
       testWidgets('put the checkbox and radio before the label and the '
           'toggle after the shortcut', (tester) async {
         const shortcut = [StratumKey.command(), StratumKey.character('C')];

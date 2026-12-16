@@ -51,13 +51,33 @@ List<Color> _fills(WidgetTester tester) => [
 
 void main() {
   group('MenuItemRow highlight', () {
-    testWidgets('a highlighted row draws the hover tint and the focus ring', (
-      tester,
-    ) async {
+    testWidgets('a highlighted row draws the hover tint and, while the '
+        'keyboard drives focus, the focus ring', (tester) async {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
       await tester.pumpWidget(_host(isHighlighted: true));
       await tester.pump(const Duration(seconds: 1));
 
       expect(_rings(tester).first.state, FullWidgetState.focused);
+      expect(_fills(tester), contains(_theme(tester).color.state.hoverLight));
+    });
+
+    testWidgets('a highlighted row draws the hover tint and no focus ring '
+        'while touch drives focus', (tester) async {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTouch;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      await tester.pumpWidget(_host(isHighlighted: true));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(_rings(tester).first.state, FullWidgetState.normal);
       expect(_fills(tester), contains(_theme(tester).color.state.hoverLight));
     });
 
@@ -163,8 +183,8 @@ void main() {
         ),
       );
       expect(style.borderRadius, BorderRadius.circular(theme.radius.xl2));
-      expect(style.dropShadow, theme.shadow.level6);
-      expect(style.padding, EdgeInsetsDirectional.all(theme.space.sm));
+      expect(style.dropShadow, theme.shadow.level3);
+      expect(style.padding, EdgeInsetsDirectional.all(theme.space.xs3));
     });
 
     test('a touch platform lifts a smaller step to the large one', () {

@@ -96,7 +96,7 @@ const meta = Meta(MenuItemRow.new, argsType: MenuItemKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Menu item',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.menu,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

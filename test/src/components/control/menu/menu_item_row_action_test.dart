@@ -612,4 +612,33 @@ void main() {
       expect(paintedFill(tester, _row), fakeTheme.color.state.hoverLight);
     });
   });
+
+  group('MenuItemRow shortcut size', () {
+    for (final size in [
+      WidgetSize.large,
+      WidgetSize.medium,
+      WidgetSize.small,
+    ]) {
+      testWidgets('a $size row draws its shortcut at the small shortcut size', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumMenuItem.action(
+              label: 'Copy',
+              shortcut: [StratumKey.command(), StratumKey.character('C')],
+            ),
+            size: size,
+          ),
+        );
+
+        expect(
+          tester
+              .widget<StratumShortcutGroup>(find.byType(StratumShortcutGroup))
+              .size,
+          WidgetSize.small,
+        );
+      });
+    }
+  });
 }

@@ -34,7 +34,11 @@ Space, or Down Arrow, and names [child] for a screen reader.
   returns focus to the trigger; Tab closes it with no change and moves
   focus to the next stop after the trigger, and Shift+Tab returns it to
   the trigger
-- While [disabled] is true a press leaves the menu closed''',
+- While [disabled] is true a press leaves the menu closed
+
+Below the tablet window size the rows open in a modal layout instead of
+beside the trigger; [menuStyle] picks which. A menu with a submenu or
+more-button row stays beside the trigger, and [menuStyle] has no effect.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -65,6 +69,8 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
   PopupMenuKnobsArgs({
     Arg<String>? triggerLabel,
     required Arg<RequiredPreset<List<StratumMenuItem>>> items,
+    Arg<StratumMenuStyle?>? menuStyle,
+    Arg<String?>? sheetTitle,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
@@ -76,6 +82,19 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
          StringArg('Edit'),
        )!,
        this.itemsArg = $initArg('items', items, null)!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle,
+         NullableEnumArg<StratumMenuStyle>(
+           null,
+           values: StratumMenuStyle.values,
+         ),
+       )!,
+       this.sheetTitleArg = $initArg(
+         'sheetTitle',
+         sheetTitle,
+         NullableStringArg(null),
+       )!,
        this.sizeArg = $initArg(
          'size',
          size,
@@ -93,6 +112,8 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
   PopupMenuKnobsArgs.fixed({
     String triggerLabel = 'Edit',
     required RequiredPreset<List<StratumMenuItem>> items,
+    StratumMenuStyle? menuStyle = null,
+    String? sheetTitle = null,
     WidgetSize? size = null,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
@@ -104,6 +125,16 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
          null,
        )!,
        this.itemsArg = $initArg('items', Arg.fixed(items), null)!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle == null ? null : Arg.fixed(menuStyle),
+         null,
+       ),
+       this.sheetTitleArg = $initArg(
+         'sheetTitle',
+         sheetTitle == null ? null : Arg.fixed(sheetTitle),
+         null,
+       ),
        this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -130,6 +161,10 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
 
   final Arg<RequiredPreset<List<StratumMenuItem>>> itemsArg;
 
+  final Arg<StratumMenuStyle?>? menuStyleArg;
+
+  final Arg<String?>? sheetTitleArg;
+
   final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customWidthArg;
@@ -143,6 +178,10 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
   String get triggerLabel => triggerLabelArg.value;
 
   RequiredPreset<List<StratumMenuItem>> get items => itemsArg.value;
+
+  StratumMenuStyle? get menuStyle => menuStyleArg?.value;
+
+  String? get sheetTitle => sheetTitleArg?.value;
 
   WidgetSize? get size => sizeArg?.value;
 
@@ -158,6 +197,8 @@ class PopupMenuKnobsArgs extends StoryArgs<StratumPopupMenu> {
   List<Arg?> get list => [
     triggerLabelArg,
     itemsArg,
+    menuStyleArg,
+    sheetTitleArg,
     sizeArg,
     customWidthArg,
     customHeightArg,

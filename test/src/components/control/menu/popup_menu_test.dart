@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/point_menu_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -235,7 +236,7 @@ List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
   return nodes;
 }
 
-const _minWidth = 280.0;
+const _minWidth = 200.0;
 
 /// The height Figma draws a label-only row at [size].
 double _labelRowHeight(WidgetSize size) => switch (size) {
@@ -738,7 +739,7 @@ void main() {
       (ThemeMode.dark, defaultThemeSet.dark!),
     ]) {
       testWidgets('draws the popover fill, the 0.5 px default border, the 2xl '
-          'radius, and the level 6 shadow in ${mode.name}', (tester) async {
+          'radius, and the level 3 shadow in ${mode.name}', (tester) async {
         await tester.pumpWidget(
           _app(pressed: pressed, controller: controller, themeMode: mode),
         );
@@ -754,7 +755,7 @@ void main() {
           style.borderRadius,
           BorderRadius.circular(_themeAtMenu(tester).radius.xl2),
         );
-        expect(style.dropShadow, data.shadow.level6);
+        expect(style.dropShadow, data.shadow.level3);
       });
     }
 
@@ -768,43 +769,55 @@ void main() {
       expect(dark.border.defaults.normal, isNot(light.border.defaults.normal));
     });
 
-    for (final (size, token) in [
-      (WidgetSize.large, (StratumTheme t) => t.space.md),
-      (WidgetSize.medium, (StratumTheme t) => t.space.sm),
-      (WidgetSize.small, (StratumTheme t) => t.space.xs2),
+    for (final (size, padding, radius) in [
+      (
+        WidgetSize.large,
+        (StratumTheme t) => t.space.xs2,
+        (StratumTheme t) => t.radius.xl2,
+      ),
+      (
+        WidgetSize.medium,
+        (StratumTheme t) => t.space.xs3,
+        (StratumTheme t) => t.radius.xl2,
+      ),
+      (
+        WidgetSize.small,
+        (StratumTheme t) => t.space.xs4,
+        (StratumTheme t) => t.radius.lg,
+      ),
     ]) {
-      testWidgets('pads the ${size.name} menu on every side by its space '
-          'token, from the start side', (tester) async {
+      testWidgets('the menu box takes the drawn padding and radius at the '
+          '${size.name} size', (tester) async {
         _platform(TargetPlatform.macOS);
         await tester.pumpWidget(
           _app(pressed: pressed, controller: controller, size: size),
         );
         await _openByTap(tester);
 
-        expect(
-          _surfaceStyle(tester).padding,
-          EdgeInsetsDirectional.all(token(_themeAtMenu(tester))),
-        );
+        final theme = _themeAtMenu(tester);
+        final style = _surfaceStyle(tester);
+        expect(style.padding, EdgeInsetsDirectional.all(padding(theme)));
+        expect(style.borderRadius, BorderRadius.circular(radius(theme)));
       });
     }
 
-    testWidgets('a touch platform lifts the surface padding to the large '
-        'step along with its rows', (tester) async {
+    testWidgets('a touch platform lifts the surface padding and radius to the '
+        'large step along with its rows', (tester) async {
       _platform(TargetPlatform.iOS);
       await tester.pumpWidget(
         _app(pressed: pressed, controller: controller, size: WidgetSize.small),
       );
       await _openByTap(tester);
 
-      expect(
-        _surfaceStyle(tester).padding,
-        EdgeInsetsDirectional.all(_themeAtMenu(tester).space.md),
-      );
+      final theme = _themeAtMenu(tester);
+      final style = _surfaceStyle(tester);
+      expect(style.padding, EdgeInsetsDirectional.all(theme.space.xs2));
+      expect(style.borderRadius, BorderRadius.circular(theme.radius.xl2));
     });
   });
 
   group('StratumPopupMenu width', () {
-    testWidgets('a menu of narrow rows is 280 px wide', (tester) async {
+    testWidgets('a menu of narrow rows is 200 px wide', (tester) async {
       await tester.pumpWidget(
         _app(pressed: pressed, controller: controller, items: _plainRows()),
       );
@@ -839,9 +852,9 @@ void main() {
       );
     });
 
-    for (final width in [200.0, 500.0]) {
+    for (final width in [150.0, 500.0]) {
       testWidgets('a custom width of $width sets the menu width, under the '
-          '280 px minimum or past its rows', (tester) async {
+          '200 px minimum or past its rows', (tester) async {
         await tester.pumpWidget(
           _app(
             pressed: pressed,
@@ -904,42 +917,81 @@ void main() {
   });
 
   group('StratumPopupMenu placement', () {
-    for (final (name, view) in [
-      ('a phone', const Size(400, 800)),
-      ('a desktop', const Size(1280, 800)),
-    ]) {
-      testWidgets('opens above a trigger near the bottom of $name as the same '
-          'popup, with no sheet', (tester) async {
-        _view(tester, view);
-        await tester.pumpWidget(
-          _app(
-            pressed: pressed,
-            controller: controller,
-            items: _plainRows(),
-            alignment: Alignment.bottomLeft,
-          ),
-        );
-        await _openByTap(tester);
+    testWidgets('opens above a trigger near the bottom of a desktop as the '
+        'same popup, with no sheet', (tester) async {
+      _view(tester, const Size(1280, 800));
+      await tester.pumpWidget(
+        _app(
+          pressed: pressed,
+          controller: controller,
+          items: _plainRows(),
+          alignment: Alignment.bottomLeft,
+        ),
+      );
+      await _openByTap(tester);
 
-        expect(find.byType(MenuList), findsOneWidget);
-        expect(
-          tester.getRect(_surface).bottom,
-          lessThanOrEqualTo(tester.getRect(_trigger).top),
-        );
-        expect(tester.getRect(_surface).top, greaterThanOrEqualTo(0));
-      });
-    }
+      expect(find.byType(MenuList), findsOneWidget);
+      expect(
+        tester.getRect(_surface).bottom,
+        lessThanOrEqualTo(tester.getRect(_trigger).top),
+      );
+      expect(tester.getRect(_surface).top, greaterThanOrEqualTo(0));
+    });
 
-    testWidgets('opens below a trigger with room beneath it', (tester) async {
+    testWidgets('sits 4 px below its trigger', (tester) async {
       await tester.pumpWidget(
         _app(pressed: pressed, controller: controller, items: _plainRows()),
       );
       await _openByTap(tester);
 
-      expect(
-        tester.getRect(_surface).top,
-        greaterThanOrEqualTo(tester.getRect(_trigger).bottom),
+      expect(tester.getRect(_surface).top - tester.getRect(_trigger).bottom, 4);
+    });
+
+    testWidgets('sits 4 px above a trigger near the bottom of the window', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          pressed: pressed,
+          controller: controller,
+          items: _plainRows(),
+          alignment: Alignment.bottomLeft,
+        ),
       );
+      await _openByTap(tester);
+
+      expect(tester.getRect(_trigger).top - tester.getRect(_surface).bottom, 4);
+    });
+
+    testWidgets('a menu opened at a point keeps its start corner at the '
+        'point', (tester) async {
+      final pointController = StratumPointMenuController();
+      addTearDown(pointController.dispose);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          home: StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: StratumPopupMenu.atPoint(
+                label: _name,
+                items: _plainRows(),
+                controller: pointController,
+              ),
+            ),
+          ),
+        ),
+      );
+      pointController.openAt(const Offset(400, 200));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(_surface).topLeft, const Offset(400, 200));
     });
   });
 

@@ -479,8 +479,9 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
                           style: style.build(context),
                           cursorColor: colors.text.defaults.primary,
                           backgroundCursorColor: colors.text.defaults.tertiary,
-                          selectionColor: colors.border.color.brand.withValues(
-                            alpha: 0.3,
+                          selectionColor: selectionColorWhenFocused(
+                            focusNode,
+                            colors.border.color.brand.withValues(alpha: 0.3),
                           ),
                           selectionControls: textSelectionHandlesOf(
                             Theme.of(context).platform,

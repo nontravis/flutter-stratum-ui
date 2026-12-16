@@ -98,6 +98,7 @@ class TagDropdownKnobsArgs<T extends Object>
     required Arg<Preset<List<StratumKey>>> shortcut,
     Arg<bool>? autofocus,
     required Arg<Preset<String>> emptyLabel,
+    Arg<StratumMenuStyle?>? menuStyle,
     required Arg<Preset<String>> loadingLabel,
     required Arg<Preset<String>> pickedCountLabel,
     required Arg<Preset<String>> removeLabel,
@@ -122,6 +123,14 @@ class TagDropdownKnobsArgs<T extends Object>
        this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.autofocusArg = $initArg('autofocus', autofocus, BoolArg(false))!,
        this.emptyLabelArg = $initArg('emptyLabel', emptyLabel, null)!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle,
+         NullableEnumArg<StratumMenuStyle>(
+           null,
+           values: StratumMenuStyle.values,
+         ),
+       )!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.pickedCountLabelArg = $initArg(
          'pickedCountLabel',
@@ -163,6 +172,7 @@ class TagDropdownKnobsArgs<T extends Object>
     required Preset<List<StratumKey>> shortcut,
     bool autofocus = false,
     required Preset<String> emptyLabel,
+    StratumMenuStyle? menuStyle = null,
     required Preset<String> loadingLabel,
     required Preset<String> pickedCountLabel,
     required Preset<String> removeLabel,
@@ -215,6 +225,11 @@ class TagDropdownKnobsArgs<T extends Object>
          Arg.fixed(emptyLabel),
          null,
        )!,
+       this.menuStyleArg = $initArg(
+         'menuStyle',
+         menuStyle == null ? null : Arg.fixed(menuStyle),
+         null,
+       ),
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
@@ -279,6 +294,8 @@ class TagDropdownKnobsArgs<T extends Object>
 
   final Arg<Preset<String>> emptyLabelArg;
 
+  final Arg<StratumMenuStyle?>? menuStyleArg;
+
   final Arg<Preset<String>> loadingLabelArg;
 
   final Arg<Preset<String>> pickedCountLabelArg;
@@ -328,6 +345,8 @@ class TagDropdownKnobsArgs<T extends Object>
 
   Preset<String> get emptyLabel => emptyLabelArg.value;
 
+  StratumMenuStyle? get menuStyle => menuStyleArg?.value;
+
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
   Preset<String> get pickedCountLabel => pickedCountLabelArg.value;
@@ -363,6 +382,7 @@ class TagDropdownKnobsArgs<T extends Object>
     shortcutArg,
     autofocusArg,
     emptyLabelArg,
+    menuStyleArg,
     loadingLabelArg,
     pickedCountLabelArg,
     removeLabelArg,

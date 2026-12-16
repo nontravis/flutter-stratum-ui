@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_back_guard.dart';
@@ -15,7 +18,14 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registr
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/point_menu_controller.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+
+/// The space between a trigger and its open menu; a menu opened at a point
+/// leaves none, as it starts at the point.
+const double _kMenuGap = 4;
 
 /// Opens a floating list of [items] beside [child] on a tap, a click, Enter,
 /// Space, or Down Arrow, and names [child] for a screen reader.
@@ -31,6 +41,10 @@ import 'package:flutter_stratum_ui/src/components/control/menu/point_menu_contro
 ///   focus to the next stop after the trigger, and Shift+Tab returns it to
 ///   the trigger
 /// - While [disabled] is true a press leaves the menu closed
+///
+/// Below the tablet window size the rows open in a modal layout instead of
+/// beside the trigger; [menuStyle] picks which. A menu with a submenu or
+/// more-button row stays beside the trigger, and [menuStyle] has no effect.
 class StratumPopupMenu extends StratumStatefulWidget {
   const new({
     super.key,
@@ -38,6 +52,8 @@ class StratumPopupMenu extends StratumStatefulWidget {
     required this.triggerLabel,
     required this.items,
     this.controller,
+    this.menuStyle,
+    this.sheetTitle,
     @internal this.initialFocusIndex,
     @internal this.matchesTriggerWidth = false,
     @internal this.fitsWidestRow = false,
@@ -80,6 +96,8 @@ class StratumPopupMenu extends StratumStatefulWidget {
     super.themeMode,
   }) : child = const SizedBox.shrink(),
        triggerLabel = label,
+       menuStyle = null,
+       sheetTitle = null,
        initialFocusIndex = null,
        matchesTriggerWidth = false,
        fitsWidestRow = false,
@@ -108,6 +126,18 @@ class StratumPopupMenu extends StratumStatefulWidget {
   /// Never a [StratumPointMenuController]; that opens
   /// [StratumPopupMenu.atPoint].
   final StratumOverlayController? controller;
+
+  /// How the rows sit in a modal layout below the tablet window size: null
+  /// takes the modal layout's default, a bottom sheet on a phone;
+  /// [StratumMenuStyle.floating] sits 8 px in from the screen edges, at
+  /// most 400 wide with those margins, centred. A tablet or wider window
+  /// ignores it, and so does a menu with a submenu or more-button row, which
+  /// stays anchored.
+  final StratumMenuStyle? menuStyle;
+
+  /// The title the sheet shows above the rows below the tablet window size;
+  /// null shows none. A tablet or wider window shows no sheet, so no title.
+  final String? sheetTitle;
 
   /// The index in [items] of the row that takes focus on opening, scrolled to
   /// the middle of the list; null takes the first row that takes focus.
@@ -150,6 +180,11 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
   bool _isDisabledAbove = false;
   bool _wasOpen = false;
   bool _isListeningForKeys = false;
+
+  /// The open menu's sheet, null while its rows show beside the trigger;
+  /// decided once per opening, so a resize while open changes nothing. It
+  /// stays set from the push until the route completes.
+  _MenuSheet? _sheet;
 
   /// How many times the menu has opened, so each opening draws a fresh list
   /// that takes its initial focus again, even over a list still fading out.
@@ -198,9 +233,21 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
       old?.removeListener(_onControllerChanged);
       _controller.addListener(_onControllerChanged);
       _backGuard.controller = _controller;
-      _onControllerChanged();
+      // A build may be running, so a menu already open opens after it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onControllerChanged();
+      });
     }
     _closeWhenDisabled();
+    _rebuildSheetAfterFrame();
+  }
+
+  /// The sheet's rows build again once this frame's build is over, as the
+  /// route sits in another subtree that this build may not mark dirty.
+  void _rebuildSheetAfterFrame() {
+    final sheet = _sheet;
+    if (sheet == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => sheet.rebuild());
   }
 
   @override
@@ -213,6 +260,7 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
     _ownedController?.dispose();
     _claim.dispose();
     _triggerNode.dispose();
+    _closeSheetAfterFrame();
     _menuNode.dispose();
     super.dispose();
   }
@@ -229,12 +277,101 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
       _returnFocus = widget._isAtPoint
           ? _focusedOutsideMenu()
           : _focusedInTrigger();
+      _openSheetWhenNarrow();
       _moveFocusIn();
     } else {
+      _sheet?.close();
       _restoreFocus();
       _returnFocus = null;
     }
   }
+
+  bool get _hasNestedRows => widget.items.any(
+    (item) =>
+        item is StratumMenuItemAction &&
+        (item.submenu != null || item.morePopover != null),
+  );
+
+  /// Shows the rows in a sheet when the window is narrower than a tablet;
+  /// otherwise, or for a menu opened at a point or holding a submenu or
+  /// more-button row, the overlay shows them anchored.
+  void _openSheetWhenNarrow() {
+    final isAnchored = showsMenuAnchored(
+      context.windowSize,
+      hasNestedRows: _hasNestedRows,
+      isAtPoint: widget._isAtPoint,
+    );
+    if (isAnchored) return;
+    final sheet = _MenuSheet();
+    final shown = showMenuSheet(
+      context,
+      type: modalTypeFor(widget.menuStyle),
+      title: widget.sheetTitle,
+      semanticsLabel: widget.listLabel ?? widget.triggerLabel,
+      themeMode: widget.themeMode,
+      isLazy: _isLazy,
+      onKeyEvent: _leaveByTab,
+      builder: (_, listPadding) => _MenuSheetRows(
+        sheet: sheet,
+        listPadding: listPadding,
+        builder: _buildSheetRows,
+      ),
+    );
+    _sheet = sheet;
+    _watchRoute(sheet);
+    unawaited(
+      shown.whenComplete(() {
+        if (!identical(_sheet, sheet)) return;
+        // The focus check of the closing reads this sheet's scope.
+        if (mounted) _controller.close();
+        _sheet = null;
+      }),
+    );
+  }
+
+  /// Learns the route just pushed, and disposes the sheet at the route's end
+  /// when its rows never built to do it.
+  void _watchRoute(_MenuSheet sheet) {
+    // The route the push made is the top one; popUntil stops there at once.
+    ModalRoute<Object?>? pushed;
+    Navigator.of(context, rootNavigator: true).popUntil((route) {
+      if (route is ModalRoute<Object?>) pushed = route;
+      return true;
+    });
+    final route = pushed;
+    sheet.route = route;
+    if (route == null) return;
+    unawaited(
+      route.completed.whenComplete(() {
+        if (!sheet.hasRows) sheet.dispose();
+      }),
+    );
+  }
+
+  /// Closes the sheet once this frame is over, for a menu leaving the tree.
+  void _closeSheetAfterFrame() {
+    final sheet = _sheet;
+    if (sheet == null) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => sheet.close())
+      ..ensureVisualUpdate();
+  }
+
+  bool get _isLazy => widget.matchesTriggerWidth || widget.fitsWidestRow;
+
+  /// The sheet's list.
+  Widget _buildSheetRows(_MenuSheet sheet, EdgeInsets listPadding) => MenuList(
+    items: widget.items,
+    size: sheet.size,
+    scopeNode: sheet.node,
+    semanticLabel: widget.listLabel ?? widget.triggerLabel,
+    busyLabel: widget.busyLabel,
+    onClose: _close,
+    initialFocusIndex: widget.initialFocusIndex,
+    isLazy: _isLazy,
+    isBare: true,
+    listPadding: listPadding,
+  );
 
   /// The focused node when it sits in the trigger, outside the menu.
   FocusNode? _focusedInTrigger() {
@@ -253,14 +390,17 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
     return _isInMenu(primary) ? null : primary;
   }
 
-  bool _isInMenu(FocusNode? node) => isFocusWithin(node, _menuNode);
+  /// The focus scope of the open menu: the sheet's, else the overlay's.
+  FocusScopeNode get _scopeNode => _sheet?.node ?? _menuNode;
+
+  bool _isInMenu(FocusNode? node) => isFocusWithin(node, _scopeNode);
 
   /// The node focus returns to: the one that held it before the menu took it,
   /// else the trigger's first focusable node.
   FocusNode? get _focusTarget {
     final left = _returnFocus;
     if (left != null && left.context != null) return left;
-    return firstFocusableOutside(_triggerNode, _menuNode);
+    return firstFocusableOutside(_triggerNode, _scopeNode);
   }
 
   /// Puts focus back on the trigger when it sits in the menu about to go,
@@ -277,7 +417,7 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
     // The list moves focus to its own initial row.
     if (widget.initialFocusIndex != null) return;
     focusFirstInAfterFrame(
-      _menuNode,
+      _scopeNode,
       isActive: () => mounted && _controller.isOpen,
     );
   }
@@ -345,22 +485,28 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
   /// to the trigger.
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final keyboard = HardwareKeyboard.instance;
-    final key = event.logicalKey;
     final isOpen = _controller.isOpen;
-    if (key == LogicalKeyboardKey.arrowDown &&
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
         !isOpen &&
         !_isChord &&
         !_isInMenu(FocusManager.instance.primaryFocus)) {
       _toggle();
       return KeyEventResult.handled;
     }
+    return isOpen ? _leaveByTab(event) : KeyEventResult.ignored;
+  }
+
+  /// Closes the open menu on Tab with no change: Tab moves focus on from the
+  /// trigger, Shift+Tab returns it to the trigger.
+  KeyEventResult _leaveByTab(KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
     final isPlainTab =
-        key == LogicalKeyboardKey.tab &&
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.tab &&
         !keyboard.isControlPressed &&
         !keyboard.isAltPressed &&
         !keyboard.isMetaPressed;
-    if (!isOpen || !isPlainTab) return KeyEventResult.ignored;
+    if (!isPlainTab) return KeyEventResult.ignored;
     keyboard.isShiftPressed || widget._isAtPoint
         ? _controller.close()
         : _leaveForward();
@@ -476,11 +622,92 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
         controller: _controller,
         kind: OverlayKind.menu,
         side: StratumOverlaySide.bottom,
+        gap: widget._isAtPoint ? 0 : _kMenuGap,
         matchTriggerWidth: widget.matchesTriggerWidth,
         overlayBuilder: _buildMenu,
+        isShownElsewhere: () => _sheet != null,
         anchorPoint: widget._isAtPoint ? _point : null,
         child: widget._isAtPoint ? widget.child : _buildTriggerSurface(),
       ),
     );
   }
+}
+
+/// One opening's sheet: the focus scope and rebuild signal its rows read, and
+/// the route that shows them, which live until the route's rows are gone.
+class _MenuSheet {
+  new();
+
+  /// The size the rows take in a sheet, whatever the menu's own.
+  final WidgetSize size = WidgetSize.large;
+  final FocusScopeNode node = FocusScopeNode(
+    debugLabel: 'StratumPopupMenu sheet',
+    skipTraversal: true,
+  );
+  final ValueNotifier<int> _revision = ValueNotifier<int>(0);
+
+  /// The route showing the rows, known from the push.
+  ModalRoute<Object?>? route;
+
+  bool _isDisposed = false;
+
+  /// Whether rows took the scope and signal, and so dispose them.
+  bool hasRows = false;
+
+  /// Builds the rows again from the menu's current items.
+  void rebuild() {
+    if (!_isDisposed) _revision.value++;
+  }
+
+  /// Pops the route.
+  void close() {
+    final shown = route;
+    final navigator = shown?.navigator;
+    if (shown == null || navigator == null || !shown.isActive) return;
+    shown.isCurrent ? navigator.pop() : navigator.removeRoute(shown);
+  }
+
+  void dispose() {
+    _isDisposed = true;
+    node.dispose();
+    _revision.dispose();
+  }
+}
+
+/// The rows of a menu sheet. It owns the sheet's disposal, so the focus scope
+/// and the rebuild signal outlive every frame the route can still build.
+class _MenuSheetRows extends StatefulWidget {
+  const new({
+    required this.sheet,
+    required this.listPadding,
+    required this.builder,
+  });
+
+  final _MenuSheet sheet;
+  final EdgeInsets listPadding;
+  final Widget Function(_MenuSheet sheet, EdgeInsets listPadding) builder;
+
+  @override
+  State<_MenuSheetRows> createState() => _MenuSheetRowsState();
+}
+
+class _MenuSheetRowsState extends State<_MenuSheetRows> {
+  @override
+  void initState() {
+    super.initState();
+    widget.sheet.hasRows = true;
+  }
+
+  @override
+  void dispose() {
+    widget.sheet.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: widget.sheet._revision,
+    builder: (context, _, _) =>
+        widget.builder(widget.sheet, widget.listPadding),
+  );
 }

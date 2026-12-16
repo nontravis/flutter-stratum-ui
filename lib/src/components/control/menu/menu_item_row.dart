@@ -24,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
@@ -39,6 +40,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/squar
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -203,6 +205,7 @@ class MenuItemRow extends StratumStatelessWidget {
     this.isExpanded,
     @internal this.isHighlighted,
     @internal this.isSelected,
+    @internal this.drawsFocusRing = true,
     required WidgetSize size,
     this.onPressed,
     this.onHover,
@@ -250,10 +253,15 @@ class MenuItemRow extends StratumStatelessWidget {
   final bool? isExpanded;
 
   /// Whether a list that keeps focus elsewhere highlights the row: true draws
-  /// the hover tint and the focus ring the row draws once focused, false draws
-  /// the row at rest even under the pointer; null leaves the look to the
-  /// pointer and focus.
+  /// the hover tint, and the focus ring the row draws once focused while the
+  /// keyboard drives focus, false draws the row at rest even under the
+  /// pointer; null leaves the look to the pointer and focus.
   final bool? isHighlighted;
+
+  /// Whether the row draws its focus ring when the keyboard drives focus; a
+  /// list sets it false while the pointer moved the highlight or focus, so
+  /// a hovered row draws its hover fill alone.
+  final bool drawsFocusRing;
 
   /// Whether the row reads as selected, for a list whose rows are options; the
   /// row then reports `selected` in place of `checked` or its menu role. Null
@@ -573,6 +581,9 @@ class MenuItemRow extends StratumStatelessWidget {
             ? (onHover ?? _ignoreHover)
             : _ignoreHover,
         focusNode: focusNode,
+        focusType: drawsFocusRing
+            ? FocusType.focusedVisible
+            : FocusType.invisible,
         disabled: blocked,
         disabledPressAnimation: true,
         tapTargetSize: TapTargetSize.shrinkWrap,
@@ -597,9 +608,15 @@ class MenuItemRow extends StratumStatelessWidget {
     final highlight = isHighlighted;
     final ringed = highlight == null
         ? surface
-        : StratumFocusBorder(
-            state: highlight ? FullWidgetState.focused : FullWidgetState.normal,
-            borderRadius: radius,
+        : ValueListenableBuilder<bool>(
+            valueListenable: FocusVisibility.instance,
+            builder: (context, showsRing, child) => StratumFocusBorder(
+              state: highlight && showsRing && drawsFocusRing
+                  ? FullWidgetState.focused
+                  : FullWidgetState.normal,
+              borderRadius: radius,
+              child: child!,
+            ),
             child: surface,
           );
     final more = moreButton;
@@ -958,9 +975,7 @@ class MenuItemRow extends StratumStatelessWidget {
     return ContainerLayout(
       style: WidgetStyle(minHeight: _slotSide),
       child: RowLayout(
-        crossAxisAlignment: controlLeads && !row.loading
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         gap: theme.space.xs2,
         children: [
           if (selection != null && controlLeads)
@@ -976,7 +991,10 @@ class MenuItemRow extends StratumStatelessWidget {
               ),
             ),
           if (showsExtras && shortcut != null)
-            _dimmed(row, StratumShortcutGroup(keys: shortcut, size: _step)),
+            _dimmed(
+              row,
+              StratumShortcutGroup(keys: shortcut, size: WidgetSize.small),
+            ),
           if (selection != null && !controlLeads)
             ExcludeSemantics(
               child: _controlSlot(theme, row, selection, controlState),

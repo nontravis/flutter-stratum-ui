@@ -893,7 +893,7 @@ void main() {
 
       testWidgets('width: rows that outgrow the window stop at its edge and '
           'scroll inside', (tester) async {
-        _view(tester, const Size(800, 300));
+        _view(tester, const Size(800, 600));
         await tester.pumpWidget(
           _host(
             StratumDropdown<int>(
@@ -906,7 +906,7 @@ void main() {
         await tester.tap(_box);
         await tester.pumpAndSettle();
 
-        expect(tester.getSize(find.byType(MenuList)).height, lessThan(300));
+        expect(tester.getSize(find.byType(MenuList)).height, lessThan(600));
         expect(
           find.descendant(
             of: find.byType(MenuList),
@@ -1708,7 +1708,8 @@ void main() {
           }
           await tester.pumpWidget(
             MediaQuery(
-              data: MediaQueryData(disableAnimations: app),
+              data: MediaQueryData.fromView(tester.view)
+                  .copyWith(disableAnimations: app),
               child: _host(
                 StratumDropdown<int>(options: _numbered(5), label: _label),
               ),

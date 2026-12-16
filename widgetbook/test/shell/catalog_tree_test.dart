@@ -130,6 +130,18 @@ void main() {
     );
   });
 
+  test('the Menu folder lists Menu item, then Popup menu', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.menu) component.name,
+      ],
+      ['Menu item', 'Popup menu'],
+    );
+  });
+
   test('the Link folder lists Link text, then Linkified text', () {
     final ordered = orderBySection(components);
 

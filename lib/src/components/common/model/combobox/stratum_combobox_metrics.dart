@@ -43,6 +43,9 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     /// The space between the parts of the box.
     @Default(4.0) double gap,
 
+    /// The space between the leading icon and the text.
+    required double iconGap,
+
     /// The space between the box and its popup.
     @Default(4.0) double popupOffset,
 
@@ -63,6 +66,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     height: 32,
     buttonWidth: 28,
     iconSize: 16,
+    iconGap: 4,
     spinnerSize: 16,
     clearSide: 24,
     clearGlyphSize: 16,
@@ -72,6 +76,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     height: 40,
     buttonWidth: 36,
     iconSize: 20,
+    iconGap: 6,
     spinnerSize: 20,
     clearSide: 32,
     clearGlyphSize: 20,
@@ -81,6 +86,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     height: 48,
     buttonWidth: 44,
     iconSize: 24,
+    iconGap: 8,
     spinnerSize: 20,
     clearSide: 36,
     clearGlyphSize: 24,

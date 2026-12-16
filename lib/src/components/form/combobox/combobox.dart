@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -17,23 +18,33 @@ import 'package:flutter_stratum_ui/src/components/common/model/combobox/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.dart'
+    show moveFocusAfterFrame;
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
+    show focusBorderOutsideReach;
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+
+part 'combobox_sheet.dart';
 
 String _defaultString(Object option) => option.toString();
 
@@ -88,6 +99,15 @@ String _defaultString(Object option) => option.toString();
 ///   shows a radio dot and reads as selected
 /// - The small clear button draws a 24 x 24 px frame, which is also its hit box
 /// - A disabled field takes no focus and no pointer input
+/// - Below the tablet window size the list opens in a sheet whose top holds a
+///   text field that shares the field's text; the same keys work there, Esc or
+///   Alt+Up closes the sheet and keeps the text, and focus returns to the
+///   field
+/// - There the field itself is read-only, so it never raises the soft
+///   keyboard: a tap, Enter, Down Arrow, Backspace, or a typed character opens
+///   the sheet, and the character or deletion lands in the sheet's text field
+/// - Tab in the sheet's text field closes the sheet and moves focus on from
+///   the field, and Shift+Tab closes it and focuses the field
 /// - Ring, fill, status color, and list fade changes jump when motion is
 ///   reduced
 class StratumCombobox<T extends Object> extends StratumStatefulWidget {
@@ -103,6 +123,7 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
     this.errorText,
     this.warningText,
     this.successText,
+    this.menuStyle,
     this.style = StratumFieldStyle.outline,
     super.size,
     super.customWidth,
@@ -159,6 +180,11 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
 
   /// The success message.
   final String? successText;
+
+  /// How the list sits in a sheet below the tablet window size; null takes the
+  /// window's default, a bottom sheet. From tablet up the list stays beside
+  /// the field and this has no effect.
+  final StratumMenuStyle? menuStyle;
 
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
@@ -342,6 +368,30 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   /// stay closed.
   bool _isOpenSuppressed = false;
 
+  /// Whether a sheet just closed and gave focus back to the field, so the list
+  /// the focus brings up beside the field, in a window widened since the
+  /// sheet opened, stays closed.
+  bool _isSheetReturn = false;
+
+  /// The open list's sheet, null while the list shows beside the field; it
+  /// stays set from the push until the route completes.
+  _ListSheet? _sheet;
+
+  /// Whether the next opening highlights the last row, as the Up key asks.
+  bool _isLastRowRequested = false;
+
+  /// Whether the sheet's pick is writing the text, so the field's own list,
+  /// which hears that write, asks the Developer for nothing and keeps the
+  /// options it had, as a pick in its own list leaves them.
+  bool _isPickingInSheet = false;
+
+  /// Whether the answer held is the empty one a pick leaves, which keeps the
+  /// field's list closed and is no answer to show in a sheet.
+  bool _isPickCached = false;
+
+  /// Whether a rebuild of the sheet waits for the end of this frame.
+  bool _isSheetRebuildScheduled = false;
+
   String _textOf(T? option) =>
       option == null ? '' : widget.displayStringForOption(option);
 
@@ -388,15 +438,28 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
 
   @override
   void dispose() {
-    _controller
-      ..removeListener(_markPrimed)
-      ..dispose();
+    _controller.removeListener(_markPrimed);
     _focusNode
       ..removeListener(_closeOnBlur)
       ..dispose();
+    final sheet = _sheet;
+    if (sheet == null || sheet.isGone) {
+      _disposeShared();
+    } else {
+      // The sheet's text field and rows still read what they share with the
+      // field until the sheet's last frame, so they go with the sheet.
+      sheet
+        ..onGone = _disposeShared
+        ..closeAfterFrame();
+    }
+    super.dispose();
+  }
+
+  /// Disposes what the field shares with its sheet.
+  void _disposeShared() {
+    _controller.dispose();
     _isOpen.dispose();
     _popupData.dispose();
-    super.dispose();
   }
 
   void _markPrimed() => _isPrimed = true;
@@ -404,25 +467,148 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   void _closeOnBlur() {
     if (_focusNode.hasFocus) {
       _isOpenSuppressed = false;
-    } else if (_isOpen.value) {
-      _isOpen.value = false;
+      return;
     }
+    _isSheetReturn = false;
+    // The sheet takes focus, and the list stays open in it.
+    if (_isOpen.value && _sheet == null) _isOpen.value = false;
   }
 
   /// Records whether the list shows, after the frame that built or removed
   /// it, since a listener of the notifier rebuilds and this runs while the
-  /// tree builds or closes.
+  /// tree builds or closes. A list that opens below the tablet window size
+  /// opens in a sheet, which then owns whether the list shows.
   void _reportOpen(bool isOpen) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || _sheet != null) return;
       if (!isOpen) _announced = null;
       if (_isOpen.value == isOpen) return;
-      if (isOpen && _isOpenSuppressed) return _dismissOptions();
-      _isOpen.value = isOpen;
-      if (isOpen) {
-        if (!_popup.isShowing) _popup.show();
-        _announceResults();
+      // Below the tablet window size the field's own list never opens: a tap
+      // or a key pushes the sheet itself.
+      if (isOpen && (_isOpenSuppressed || _showsInSheet || _isSheetReturn)) {
+        _isSheetReturn = false;
+        return _dismissOptions();
       }
+      _isOpen.value = isOpen;
+      if (!isOpen) return;
+      if (!_popup.isShowing) _popup.show();
+      _isLastRowRequested = false;
+      _announceResults();
+    });
+  }
+
+  /// Whether the list opens in a sheet: the window is narrower than a tablet.
+  bool get _showsInSheet => !showsMenuAnchored(
+    context.windowSize,
+    hasNestedRows: false,
+    isAtPoint: false,
+  );
+
+  /// Closes the field's own list at once, so a sheet that takes over is the
+  /// only list showing.
+  void _closeAnchoredList() {
+    final wasOpen = _isOpen.value;
+    _isOpen.value = false;
+    if (_popup.isShowing) _popup.hide();
+    if (wasOpen) _dismissOptions();
+  }
+
+  /// Shows the list in a sheet that holds a text field over the rows.
+  void _openSheet() {
+    if (_sheet != null) return;
+    _closeAnchoredList();
+    final sheet = _ListSheet(highlightsLast: _isLastRowRequested);
+    // The first frame draws the rows the answer to the text holds; a pick
+    // leaves no answer to show, so ask again for the picked text.
+    if (_isPickCached) _askedText = null;
+    unawaited(Future.value(_optionsOf(_controller.value)));
+    final label = widget.label;
+    final shown = showMenuSheet(
+      context,
+      type: modalTypeFor(widget.menuStyle),
+      title: label,
+      semanticsLabel: label == null || label.isEmpty ? null : label,
+      isLazy: true,
+      onKeyEvent: (event) => _leaveSheetByTab(event, sheet),
+      builder: (_, listPadding) => _ComboboxSheet<T>(
+        owner: this,
+        sheet: sheet,
+        listPadding: listPadding,
+      ),
+    );
+    _sheet = sheet;
+    _isOpen.value = true;
+    _isLastRowRequested = false;
+    sheet.watchRoute(context);
+    unawaited(shown.whenComplete(() => _onSheetClosed(sheet)));
+    if (_currentQuery == _controller.text) _announceResults();
+  }
+
+  /// Closes [sheet] on Tab and keeps the text: Tab moves focus on from the
+  /// field, Shift+Tab returns it to the field. It takes Tab from the sheet's
+  /// field, rows, and drag handle alike.
+  KeyEventResult _leaveSheetByTab(KeyEvent event, _ListSheet sheet) {
+    final keyboard = HardwareKeyboard.instance;
+    final isPlainTab =
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.tab &&
+        !keyboard.isControlPressed &&
+        !keyboard.isAltPressed &&
+        !keyboard.isMetaPressed;
+    if (!isPlainTab) return KeyEventResult.ignored;
+    if (!keyboard.isShiftPressed) {
+      unawaited(
+        sheet.ended.whenComplete(() {
+          if (!mounted) return;
+          moveFocusAfterFrame(_focusNode, isForward: true);
+          WidgetsBinding.instance.ensureVisualUpdate();
+        }),
+      );
+    }
+    sheet.close();
+    return KeyEventResult.handled;
+  }
+
+  /// The rows of the answer held for the text now, or null when the held
+  /// answer is for other text, is the empty one a pick leaves, or is empty
+  /// for empty text.
+  List<_Row<T>>? _heldRows() {
+    if (_isPickCached || _currentQuery != _controller.text) return null;
+    if (_current.isNotEmpty) return [for (final o in _current) _Row.option(o)];
+    return _currentQuery.isEmpty ? null : [const _Row.none()];
+  }
+
+  /// Closes the sheet's state at its pop, however it closed, and hands focus
+  /// back to the field once the sheet has left the screen, so the text field
+  /// keeps focus and the rows stay while it slides away.
+  void _onSheetClosed(_ListSheet sheet) {
+    if (!identical(_sheet, sheet) || !mounted) return;
+    _sheet = null;
+    _isSheetReturn = true;
+    sheet.isClosing = true;
+    _isOpen.value = false;
+    _announced = null;
+    // A field that kept focus still has its own list showing, which the
+    // sheet's closing leaves open; one that regains focus shows its list
+    // again, which no ask opens.
+    if (_focusNode.hasFocus) _dismissOptions();
+    unawaited(
+      sheet.ended.whenComplete(() {
+        if (!mounted) return;
+        _focusNode.requestFocus();
+      }),
+    );
+  }
+
+  /// Rebuilds the sheet once this frame is over, as its route sits in another
+  /// subtree that a build of the field does not mark dirty.
+  void _rebuildSheetAfterFrame() {
+    final sheet = _sheet;
+    if (sheet == null || _isSheetRebuildScheduled) return;
+    _isSheetRebuildScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isSheetRebuildScheduled = false;
+      sheet.rebuild();
     });
   }
 
@@ -469,11 +655,14 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   /// the text, and hands the list its rows; a notification that leaves the
   /// text alone gets the answer to the last question.
   FutureOr<Iterable<_Row<T>>> _optionsOf(TextEditingValue value) {
+    if (!mounted) return const [];
     final query = value.text;
     final answer = _answer;
+    if (_isPickingInSheet) return answer ?? const [];
     if (answer != null && query == _askedText) return answer;
     final call = ++_call;
     _askedText = query;
+    _isPickCached = false;
     return _answer = _ask(call, query);
   }
 
@@ -551,7 +740,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
 
   /// Speaks [text] while the field has focus; false when it spoke nothing.
   bool _announce(String text) {
-    if (!_focusNode.hasFocus) return false;
+    if (!_focusNode.hasFocus && _sheet == null) return false;
     unawaited(
       SemanticsService.sendAnnouncement(
         View.of(context),
@@ -580,6 +769,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     if (option == null) return;
     _askedText = widget.displayStringForOption(option);
     _answer = <_Row<T>>[];
+    _isPickCached = true;
     setState(() {
       hideSelectionHandles();
       _isEditing = false;
@@ -592,6 +782,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   void _handleTyped(String text) {
     _isEditing = true;
     _isOpenSuppressed = false;
+    _isSheetReturn = false;
     _isTypedThisFrame = true;
     WidgetsBinding.instance
       ..addPostFrameCallback((_) => _isTypedThisFrame = false)
@@ -618,6 +809,9 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   /// intents need options, so a field never asked for them asks first.
   void _openList({bool highlightLast = false}) {
     _isOpenSuppressed = false;
+    _isSheetReturn = false;
+    _isLastRowRequested = highlightLast;
+    if (_showsInSheet) return _openSheet();
     if (!_isPrimed) {
       _controller.nudge();
       return;
@@ -632,7 +826,97 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     );
   }
 
+  /// Opens the sheet on a key the read-only field takes below the tablet
+  /// window size: Enter, or a printable character, which the sheet's text
+  /// field then holds. Down Arrow opens through the list's own keys.
+  KeyEventResult _onPageKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || _sheet != null || !_showsInSheet) {
+      return KeyEventResult.ignored;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    // Alt with Control is AltGr on Windows, and Alt alone is Option on macOS:
+    // both type characters, so only Control or Meta without Alt is a shortcut.
+    final isShortcut =
+        (keyboard.isControlPressed || keyboard.isMetaPressed) &&
+        !keyboard.isAltPressed;
+    if (isShortcut) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final character = event.character;
+    final isPlain = !keyboard.isAltPressed && !keyboard.isControlPressed;
+    if (isPlain &&
+        (key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter)) {
+      _openList();
+      return KeyEventResult.handled;
+    }
+    if (isPlain &&
+        (key == LogicalKeyboardKey.backspace ||
+            key == LogicalKeyboardKey.delete)) {
+      _deleteText(isBackward: key == LogicalKeyboardKey.backspace);
+      _openList();
+      return KeyEventResult.handled;
+    }
+    if (character == null || !_isPrintable(character)) {
+      return KeyEventResult.ignored;
+    }
+    _insertCharacter(character);
+    _openList();
+    return KeyEventResult.handled;
+  }
+
+  static bool _isPrintable(String character) {
+    final unit = character.codeUnitAt(0);
+    return unit >= 0x20 && unit != 0x7f;
+  }
+
+  /// The selection of the text, with the caret at its end when it has none.
+  TextSelection get _selectionOrEnd {
+    final value = _controller.value;
+    return value.selection.isValid
+        ? value.selection
+        : TextSelection.collapsed(offset: value.text.length);
+  }
+
+  /// Deletes the selection, else the character before the caret, or after it
+  /// when not [isBackward], as the user's key would.
+  void _deleteText({required bool isBackward}) {
+    final text = _controller.text;
+    var selection = _selectionOrEnd;
+    if (selection.isCollapsed) {
+      final offset = selection.start;
+      final start = isBackward ? math.max(0, offset - 1) : offset;
+      final end = isBackward ? offset : math.min(text.length, offset + 1);
+      selection = TextSelection(baseOffset: start, extentOffset: end);
+    }
+    final next = text.replaceRange(selection.start, selection.end, '');
+    _controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: selection.start),
+    );
+    _handleTyped(next);
+  }
+
+  /// Types [character] at the selection of the text, as the user's key would.
+  void _insertCharacter(String character) {
+    final value = _controller.value;
+    final selection = _selectionOrEnd;
+    final text = value.text.replaceRange(
+      selection.start,
+      selection.end,
+      character,
+    );
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(
+        offset: selection.start + character.length,
+      ),
+    );
+    _handleTyped(text);
+  }
+
   void _closeList() {
+    final sheet = _sheet;
+    if (sheet != null) return sheet.close();
     final inside = editableTextKey.currentContext;
     if (inside != null) Actions.maybeInvoke(inside, const DismissIntent());
   }
@@ -649,6 +933,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
 
   @override
   Widget build(BuildContext context) {
+    _rebuildSheetAfterFrame();
     final fit = widget.resolveBoxSize(
       context,
       boxOf: (step) => StratumComboboxMetrics.of(step).height,
@@ -721,38 +1006,15 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     // The builder gives a context under the list's own actions, which the
     // close action hands the key on to once the popup has gone.
     return Builder(
-      builder: (outer) => Shortcuts(
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.arrowDown): _OpenListIntent(),
-          SingleActivator(LogicalKeyboardKey.arrowDown, alt: true):
-              _OpenListIntent(),
-          SingleActivator(LogicalKeyboardKey.arrowUp): _OpenListLastIntent(),
-          SingleActivator(LogicalKeyboardKey.arrowUp, alt: true):
-              _CloseListIntent(),
+      builder: (outer) => _withListKeys(
+        onDismiss: () {
+          _isOpen.value = false;
+          Actions.maybeInvoke(outer, const DismissIntent());
         },
-        child: Actions(
-          actions: {
-            _OpenListIntent: _GatedAction<_OpenListIntent>(
-              onInvoke: _openList,
-              isEnabledCallback: () => !_isOpen.value,
-            ),
-            _OpenListLastIntent: _GatedAction<_OpenListLastIntent>(
-              onInvoke: () => _openList(highlightLast: true),
-              isEnabledCallback: () => !_isOpen.value,
-            ),
-            _CloseListIntent: _GatedAction<_CloseListIntent>(
-              onInvoke: _closeList,
-              isEnabledCallback: () => _isOpen.value,
-            ),
-            DismissIntent: _DismissAction(
-              onInvoke: () {
-                _isOpen.value = false;
-                Actions.maybeInvoke(outer, const DismissIntent());
-              },
-              isOpen: () => _isOpen.value,
-              isComposing: () => _controller.value.composing.isValid,
-            ),
-          },
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: _onPageKey,
           child: OverlayPortal.overlayChildLayoutBuilder(
             controller: _popup,
             overlayChildBuilder: (context, info) => OverlayWindowSizeScope(
@@ -783,6 +1045,46 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// [child] under the keys that open and close the list, so the field and
+  /// the sheet's text field answer them alike; [onDismiss] runs on Esc.
+  Widget _withListKeys({
+    required VoidCallback onDismiss,
+    required Widget child,
+  }) {
+    return Shortcuts(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.arrowDown): _OpenListIntent(),
+        SingleActivator(LogicalKeyboardKey.arrowDown, alt: true):
+            _OpenListIntent(),
+        SingleActivator(LogicalKeyboardKey.arrowUp): _OpenListLastIntent(),
+        SingleActivator(LogicalKeyboardKey.arrowUp, alt: true):
+            _CloseListIntent(),
+      },
+      child: Actions(
+        actions: {
+          _OpenListIntent: _GatedAction<_OpenListIntent>(
+            onInvoke: _openList,
+            isEnabledCallback: () => !_isOpen.value,
+          ),
+          _OpenListLastIntent: _GatedAction<_OpenListLastIntent>(
+            onInvoke: () => _openList(highlightLast: true),
+            isEnabledCallback: () => !_isOpen.value,
+          ),
+          _CloseListIntent: _GatedAction<_CloseListIntent>(
+            onInvoke: _closeList,
+            isEnabledCallback: () => _isOpen.value,
+          ),
+          DismissIntent: _DismissAction(
+            onInvoke: onDismiss,
+            isOpen: () => _isOpen.value,
+            isComposing: () => _controller.value.composing.isValid,
+          ),
+        },
+        child: child,
       ),
     );
   }
@@ -858,8 +1160,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     return RowLayout(
       children: [
         Expanded(
-          child: selectionGestures.buildGestureDetector(
-            behavior: HitTestBehavior.translucent,
+          child: _buildGestures(
             child: MouseRegion(
               cursor: SystemMouseCursors.text,
               child: SizedBox(
@@ -869,7 +1170,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                     horizontal: metrics.horizontalPadding,
                   ),
                   child: RowLayout(
-                    gap: metrics.gap,
+                    gap: metrics.iconGap,
                     children: [
                       if (widget.icon != null) _buildIcon(theme, metrics),
                       Expanded(
@@ -936,6 +1237,19 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     );
   }
 
+  /// The text's gestures: a tap opens the sheet below the tablet window size,
+  /// where the typing happens in the sheet, else they select text.
+  Widget _buildGestures({required Widget child}) => _showsInSheet
+      ? GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: _openList,
+          child: child,
+        )
+      : selectionGestures.buildGestureDetector(
+          behavior: HitTestBehavior.translucent,
+          child: child,
+        );
+
   Widget _buildIcon(StratumTheme theme, StratumComboboxMetrics metrics) {
     return ExcludeSemantics(
       child: IconTheme(
@@ -979,10 +1293,15 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             key: editableTextKey,
             controller: _controller,
             focusNode: _focusNode,
+            readOnly: _showsInSheet,
+            showCursor: _showsInSheet ? false : null,
             style: style.build(context),
             cursorColor: colors.text.defaults.primary,
             backgroundCursorColor: colors.text.defaults.tertiary,
-            selectionColor: colors.border.color.brand.withValues(alpha: 0.3),
+            selectionColor: selectionColorWhenFocused(
+              _focusNode,
+              colors.border.color.brand.withValues(alpha: 0.3),
+            ),
             selectionControls: textSelectionHandlesOf(
               Theme.of(context).platform,
             ),
@@ -1240,6 +1559,8 @@ class _PopupBody<T extends Object> extends StatefulWidget {
     required this.onTap,
     required this.metrics,
     required this.step,
+    this.isBare = false,
+    this.listPadding = EdgeInsets.zero,
   });
 
   final List<_Row<T>> rows;
@@ -1255,6 +1576,13 @@ class _PopupBody<T extends Object> extends StatefulWidget {
   final StratumComboboxMetrics metrics;
   final WidgetSize step;
 
+  /// Whether the rows draw no Menu surface and take the width they are given,
+  /// as in a sheet, which scrolls the list itself.
+  final bool isBare;
+
+  /// The padding a bare list holds inside its scroll view.
+  final EdgeInsets listPadding;
+
   @override
   State<_PopupBody<T>> createState() => _PopupBodyState<T>();
 }
@@ -1268,6 +1596,7 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   double? _optionExtent;
   double? _emptyExtent;
   double _padding = 0;
+  double _bottomPadding = 0;
 
   /// The row the pointer last moved the highlight to, which is on screen
   /// already, so the list does not scroll to it and fight a scroll the pointer
@@ -1316,16 +1645,21 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   double? _extentOf(int index) =>
       widget.rows[index].option == null ? _emptyExtent : _optionExtent;
 
-  /// Jumps to the least offset that shows the highlighted row whole: the
-  /// padding before the first row and after the last shows with it.
+  /// Jumps to the least offset that shows the highlighted row whole with its
+  /// outside focus ring: the padding before the first row and after the last
+  /// shows with it.
   void _reveal() {
     final index = widget.highlighted;
     final extent = _optionExtent == null ? null : _extentOf(index);
     if (!_scroll.hasClients || extent == null) return;
     final position = _scroll.position;
     final top = _padding + index * _optionExtent!;
-    final from = index == 0 ? 0.0 : top;
-    final to = top + extent + (index == widget.rows.length - 1 ? _padding : 0);
+    final reach = focusBorderOutsideReach(context);
+    final from = index == 0 ? 0.0 : top - reach;
+    final to =
+        top +
+        extent +
+        (index == widget.rows.length - 1 ? _bottomPadding : reach);
     var target = position.pixels;
     if (from < position.pixels) {
       target = from;
@@ -1355,7 +1689,12 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     final rowStep = menuStepFor(widget.step);
-    _padding = menuSurfacePadding(theme, rowStep);
+    _padding = widget.isBare
+        ? widget.listPadding.top
+        : menuSurfacePadding(theme, rowStep);
+    _bottomPadding = widget.isBare
+        ? widget.listPadding.bottom
+        : menuSurfacePadding(theme, rowStep);
     _optionExtent = _measure(
       context,
       StratumMenuItem.radio(label: '', value: false, onChanged: (_) {}),
@@ -1369,11 +1708,13 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
     final optionExtent = _optionExtent;
     return ListViewLayout.builder(
       controller: _scroll,
-      style: menuSurfaceStyle(
-        theme,
-        rowStep,
-        maxHeight: widget.metrics.popupMaxHeight,
-      ),
+      style: widget.isBare
+          ? WidgetStyle(padding: widget.listPadding)
+          : menuSurfaceStyle(
+              theme,
+              rowStep,
+              maxHeight: widget.metrics.popupMaxHeight,
+            ),
       shrinkWrap: true,
       primary: false,
       focusable: false,
@@ -1413,6 +1754,7 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
         ),
         size: rowStep,
         isHighlighted: index == widget.highlighted,
+        drawsFocusRing: index != _hovered,
         isSelected: isPicked,
       ),
     );

@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_icon_dropdown_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -31,7 +32,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The trigger hugs its icon and caret and stands 48, 40, or 32 px high by
 /// `size`. The icon is decorative and never the name: [semanticLabel] names
 /// what the list changes. A tap, Enter, Space, or Down Arrow opens the
-/// options as a list of radio rows at least 280 px wide, and the trigger takes
+/// options as a list of radio rows at least 200 px wide, and the trigger takes
 /// its expanded fill while the list is open, with the caret still. A small
 /// trigger takes a tap area of 24, 44, or 48 px by platform around its drawn
 /// size.
@@ -66,6 +67,7 @@ class StratumIconDropdown<T extends Object> extends StratumStatefulWidget {
     this.badgeCount,
     this.shortcut,
     this.emptyLabel,
+    this.menuStyle,
     this.style = StratumIconDropdownStyle.outline,
     super.size,
     super.customWidth,
@@ -103,6 +105,13 @@ class StratumIconDropdown<T extends Object> extends StratumStatefulWidget {
   /// The text of the one row an empty list shows; null takes the built-in "No
   /// options".
   final String? emptyLabel;
+
+  /// How the list sits in a modal layout below the tablet window size: null
+  /// takes the modal layout's default, a bottom sheet on a phone;
+  /// [StratumMenuStyle.floating] sits 8 px in from the screen edges, at
+  /// most 400 wide with those margins, centred. A tablet or wider window
+  /// ignores it.
+  final StratumMenuStyle? menuStyle;
 
   /// How the box is filled and bordered.
   final StratumIconDropdownStyle style;
@@ -183,6 +192,7 @@ class _StratumIconDropdownState<T extends Object>
           loading: false,
         ),
         fitsWidestRow: true,
+        menuStyle: widget.menuStyle,
         child: ListenableBuilder(
           listenable: _listController,
           builder: (context, _) =>

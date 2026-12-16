@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -87,7 +88,7 @@ const meta = Meta(StratumPopupMenu.new, argsType: PopupMenuKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Popup menu',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.menu,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
@@ -256,6 +257,8 @@ final $Playground = _Story(
   builder: (context, args) => StratumPopupMenu(
     triggerLabel: args.triggerLabel,
     items: args.items.valueOf(context),
+    menuStyle: args.menuStyle,
+    sheetTitle: args.sheetTitle,
     size: args.size,
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),

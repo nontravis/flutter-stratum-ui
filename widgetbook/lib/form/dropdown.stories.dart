@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
@@ -570,6 +571,7 @@ StratumDropdown<String> _playgroundField(
   shortcut: args.shortcut.build(context),
   autofocus: args.autofocus,
   emptyLabel: args.emptyLabel.build(context),
+  menuStyle: args.menuStyle,
   loadingLabel: args.loadingLabel.build(context),
   clearButtonLabel: args.clearButtonLabel.build(context),
   isClearable: args.isClearable,

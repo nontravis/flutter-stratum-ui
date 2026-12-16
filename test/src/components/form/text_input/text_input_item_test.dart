@@ -133,6 +133,32 @@ Future<Object?> _firstError(WidgetTester tester, Widget widget) async {
 
 void main() {
   group('StratumTextInput items', () {
+    for (final (step, left, icon, gap, height) in [
+      (WidgetSize.large, 12.0, 24.0, 8.0, 48.0),
+      (WidgetSize.medium, 10.0, 20.0, 6.0, 40.0),
+      (WidgetSize.small, 8.0, 16.0, 8.0, 32.0),
+    ]) {
+      testWidgets('design: a ${step.name} left icon sits $left px from the '
+          'box start, is $icon px, and leads the text by $gap px in a '
+          '$height px box', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: step,
+              leftItem: const StratumTextInputLeftItem.icon(icon: _searchIcon),
+            ),
+          ),
+        );
+
+        final box = tester.getRect(_box);
+        final glyph = tester.getRect(find.byIcon(_searchIcon));
+        expect(glyph.left - box.left, left);
+        expect(glyph.size, Size.square(icon));
+        expect(tester.getRect(_editable).left - glyph.right, gap);
+        expect(box.height, height);
+      });
+    }
+
     for (final step in _steps) {
       final metrics = StratumTextInputMetrics.of(step);
 
