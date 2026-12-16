@@ -74,8 +74,15 @@ main() {
   if [[ "${pending}" != 0 ]]; then
     dart run elek --shards "${SHARDS}" --store "${store}" || status=$?
   fi
+  # A listed file elek just ran already ran on this tree's inputs.
+  local not_run=()
   if [[ ${#always_run[@]} -gt 0 ]]; then
-    flutter test --no-pub "${always_run[@]}" || status=$?
+    while IFS= read -r file; do
+      not_run+=("${file}")
+    done < <(not_pending "${dry_run}" "${always_run[@]}")
+  fi
+  if [[ ${#not_run[@]} -gt 0 ]]; then
+    flutter test --no-pub "${not_run[@]}" || status=$?
   fi
   return "${status}"
 }
@@ -106,4 +113,17 @@ pending_count() {
   echo "${header%%/*}"
 }
 
-main "$@"
+# Prints each package-relative test file not listed in elek's dry-run output, one per line, in input order.
+not_pending() {
+  local listed file
+  listed="$(tail -n +2 <<<"$1")"
+  shift
+  for file in "$@"; do
+    grep -Fxq -- "${file#test/}" <<<"${listed}" || echo "${file}"
+  done
+  return 0
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
