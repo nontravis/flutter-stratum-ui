@@ -22,7 +22,8 @@ class ToastCardLook extends StatelessWidget {
     required this.textGap,
   });
 
-  final Widget icon;
+  /// Null draws no icon and no gap for one.
+  final Widget? icon;
 
   /// Null draws no title.
   final Widget? title;
@@ -30,7 +31,9 @@ class ToastCardLook extends StatelessWidget {
 
   /// The buttons and the link; null draws none.
   final Widget? actions;
-  final Widget close;
+
+  /// Null draws no close button and no gap for one.
+  final Widget? close;
 
   /// The space between the content and the close button.
   final double closeGap;
@@ -47,6 +50,8 @@ class ToastCardLook extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = this.actions;
+    final icon = this.icon;
+    final close = this.close;
     final text = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,7 +67,7 @@ class ToastCardLook extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             gap: iconGap,
             children: [
-              icon,
+              ?icon,
               Expanded(
                 child: actions == null
                     ? text
@@ -76,7 +81,7 @@ class ToastCardLook extends StatelessWidget {
             ],
           ),
         ),
-        close,
+        ?close,
       ],
     );
   }

@@ -1,8 +1,8 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/rendering.dart' show SemanticsNode;
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/callout.dart';
@@ -63,9 +63,9 @@ _AlertBuild _alertOf(
     required String description,
     FeedbackState? feedbackState,
     String? kindLabel,
-    StratumFeedbackAction? primaryAction,
-    StratumFeedbackAction? secondaryAction,
-    StratumFeedbackLink? link,
+    StratumButton? primaryButton,
+    StratumButton? secondaryButton,
+    StratumLinkText? link,
     VoidCallback? onClose,
   })
   make,
@@ -75,8 +75,8 @@ _AlertBuild _alertOf(
       description: _description,
       feedbackState: kind,
       kindLabel: kindLabel,
-      primaryAction: withControls ? _action(_retry) : null,
-      secondaryAction: withControls ? _action(_dismiss) : null,
+      primaryButton: withControls ? _action(_retry) : null,
+      secondaryButton: withControls ? _action(_dismiss) : null,
       link: withControls ? _link : null,
       onClose: withControls ? _noop : null,
     );
@@ -85,9 +85,9 @@ _CalloutBuild _calloutOf(
   Widget Function({
     String? title,
     required String description,
-    StratumFeedbackAction? primaryAction,
-    StratumFeedbackAction? secondaryAction,
-    StratumFeedbackLink? link,
+    StratumButton? primaryButton,
+    StratumButton? secondaryButton,
+    StratumLinkText? link,
     VoidCallback? onClose,
   })
   make,
@@ -95,14 +95,14 @@ _CalloutBuild _calloutOf(
     ({title, withControls = false}) => make(
       title: title,
       description: _description,
-      primaryAction: withControls ? _action(_retry) : null,
-      secondaryAction: withControls ? _action(_dismiss) : null,
+      primaryButton: withControls ? _action(_retry) : null,
+      secondaryButton: withControls ? _action(_dismiss) : null,
       link: withControls ? _link : null,
       onClose: withControls ? _noop : null,
     );
 
-const _link = StratumFeedbackLink(
-  label: _learnMore,
+const _link = StratumLinkText(
+  text: _learnMore,
   onPressed: _noop,
   isExternal: false,
 );
@@ -123,8 +123,8 @@ List<Object> _controlOrder({required bool isInline}) => [
   'Close',
 ];
 
-StratumFeedbackAction _action(String label) =>
-    StratumFeedbackAction(label: label, onPressed: _noop);
+StratumButton _action(String label) =>
+    StratumButton(label: label, onPressed: _noop);
 
 Widget _host(Widget child, {String language = 'en'}) => themedHost(
   Localizations(

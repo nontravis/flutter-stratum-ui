@@ -4,7 +4,7 @@ part of 'inline_alert.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'StratumInlineAlert(\n  feedbackState: FeedbackState.negative,\n  description: \'Amount is over your daily limit.\',\n  primaryAction: StratumFeedbackAction(label: \'Use limit\', onPressed: () {}),\n)',
+    code: 'StratumInlineAlert(\n  feedbackState: FeedbackState.negative,\n  description: \'Amount is over your daily limit.\',\n  primaryButton: StratumButton(label: \'Use limit\', onPressed: () {}),\n)',
     caption: null,
     build: _example,
   ),

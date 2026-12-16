@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -50,6 +51,15 @@ const List<WidgetSize> _drawnSizes = [
   WidgetSize.large,
   WidgetSize.huge,
 ];
+
+/// One part's color under a scope mode, an explicit dark mode, and no mode.
+class _ModeColors {
+  const new({required this.scoped, required this.dark, required this.light});
+
+  final Color scoped;
+  final Color dark;
+  final Color light;
+}
 
 Finder get _subject => find.byType(StratumButton);
 Finder get _text => find.text(_label);
@@ -2538,6 +2548,376 @@ void main() {
       await tester.pump();
 
       expect(node.hasPrimaryFocus, isTrue);
+    });
+  });
+
+  group('StratumButton feedback slot scope', () {
+    /// A host whose app mode is light and whose theme set holds a dark theme.
+    Widget bothModesHost(Widget child) => StratumThemeApplication(
+      themes: defaultThemeSet,
+      themeMode: ThemeMode.light,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: child),
+      ),
+    );
+
+    Widget unset({VoidCallback? onPressed, bool disabled = false}) =>
+        StratumButton(label: _label, disabled: disabled, onPressed: onPressed);
+
+    testWidgets('a button with no style outside any feedback surface draws '
+        "filled brand at the theme's size", (tester) async {
+      await tester.pumpWidget(themedHost(unset(onPressed: () {})));
+      final unsetFills = _fills(tester);
+      final unsetHeight = _boxStyle(tester).minHeight;
+      final unsetLabel = _labelColor(tester);
+
+      await tester.pumpWidget(themedHost(_widget()));
+
+      expect(unsetFills, [
+        isSameColorAs(fakeTheme.color.button.primary.normal),
+      ]);
+      expect(_fills(tester), [
+        for (final fill in unsetFills) isSameColorAs(fill),
+      ]);
+      expect(_boxStyle(tester).minHeight, unsetHeight);
+      expect(_labelColor(tester), isSameColorAs(unsetLabel));
+    });
+
+    testWidgets('a button with no style, size, or mode takes each from its '
+        'slot scope', (tester) async {
+      await tester.pumpWidget(
+        bothModesHost(
+          FeedbackSlotScope(
+            buttonStyle: StratumButtonStyle.outline,
+            buttonSize: WidgetSize.huge,
+            buttonThemeMode: ThemeMode.dark,
+            child: unset(onPressed: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dark = _contract(
+        StratumButtonStyle.outline,
+        _themeOf(ThemeMode.dark),
+      );
+      final light = _contract(
+        StratumButtonStyle.outline,
+        _themeOf(ThemeMode.light),
+      );
+      expect(dark.fill, isNot(light.fill));
+      expect(_fills(tester), [isSameColorAs(dark.fill!)]);
+      expect(_labelColor(tester), isSameColorAs(dark.label));
+      expect(
+        _boxStyle(tester).minHeight,
+        StratumButtonMetrics.of(WidgetSize.huge).height,
+      );
+    });
+
+    testWidgets('a style, size, or mode the button sets wins over its slot '
+        'scope', (tester) async {
+      await tester.pumpWidget(
+        bothModesHost(
+          FeedbackSlotScope(
+            buttonStyle: StratumButtonStyle.outline,
+            buttonSize: WidgetSize.huge,
+            buttonThemeMode: ThemeMode.dark,
+            child: StratumButton(
+              label: _label,
+              style: StratumButtonStyle.filledBrand,
+              size: WidgetSize.small,
+              themeMode: ThemeMode.light,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final own = _contract(
+        StratumButtonStyle.filledBrand,
+        _themeOf(ThemeMode.light),
+      );
+      expect(_fills(tester), [isSameColorAs(own.fill!)]);
+      expect(_labelColor(tester), isSameColorAs(own.label));
+      expect(
+        _boxStyle(tester).minHeight,
+        StratumButtonMetrics.of(WidgetSize.small).height,
+      );
+    });
+
+    testWidgets('a scope under another takes each default it leaves null '
+        'from the scope above', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          FeedbackSlotScope(
+            buttonStyle: StratumButtonStyle.outline,
+            buttonSize: WidgetSize.huge,
+            child: FeedbackSlotScope(
+              buttonSize: WidgetSize.small,
+              child: unset(onPressed: () {}),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final outline = _contract(StratumButtonStyle.outline, fakeTheme);
+      expect(_fills(tester), [isSameColorAs(outline.fill!)]);
+      expect(
+        _boxStyle(tester).minHeight,
+        StratumButtonMetrics.of(WidgetSize.small).height,
+      );
+    });
+
+    testWidgets("a pressed button runs its own callback, then the scope's "
+        'after-press hook, once each', (tester) async {
+      final calls = <String>[];
+      final slot = unset(onPressed: () => calls.add('press'));
+      await tester.pumpWidget(
+        themedHost(
+          FeedbackSlotScope(
+            slots: [slot],
+            afterPress: () => calls.add('after'),
+            child: slot,
+          ),
+        ),
+      );
+
+      await tester.tap(_subject);
+
+      expect(calls, ['press', 'after']);
+    });
+
+    testWidgets('a disabled or inert button runs neither', (tester) async {
+      final calls = <String>[];
+      for (final (disabled, onPressed) in <(bool, VoidCallback?)>[
+        (true, () => calls.add('press')),
+        (false, null),
+      ]) {
+        final slot = unset(disabled: disabled, onPressed: onPressed);
+        await tester.pumpWidget(
+          themedHost(
+            FeedbackSlotScope(
+              slots: [slot],
+              afterPress: () => calls.add('after'),
+              child: slot,
+            ),
+          ),
+        );
+        await tester.tap(_subject, warnIfMissed: false);
+      }
+
+      expect(calls, isEmpty);
+    });
+
+    testWidgets("a button that is not one of the scope's slot widgets runs no "
+        'after-press hook', (tester) async {
+      final calls = <String>[];
+      await tester.pumpWidget(
+        themedHost(
+          FeedbackSlotScope(
+            slots: [unset(onPressed: () {})],
+            afterPress: () => calls.add('after'),
+            child: unset(onPressed: () => calls.add('press')),
+          ),
+        ),
+      );
+
+      await tester.tap(_subject);
+
+      expect(calls, ['press']);
+    });
+
+    testWidgets('a button under a nested scope with its own slots and no '
+        "after-press hook runs the outer scope's hook", (tester) async {
+      final calls = <String>[];
+      final slot = unset(onPressed: () => calls.add('press'));
+      await tester.pumpWidget(
+        themedHost(
+          FeedbackSlotScope(
+            slots: [slot],
+            afterPress: () => calls.add('outer'),
+            child: FeedbackSlotScope(slots: [slot], child: slot),
+          ),
+        ),
+      );
+
+      await tester.tap(_subject);
+
+      expect(calls, ['press', 'outer']);
+    });
+
+    testWidgets('a button two scopes hold, each with a hook, runs only the '
+        "nearer scope's hook", (tester) async {
+      final calls = <String>[];
+      final slot = unset(onPressed: () => calls.add('press'));
+      await tester.pumpWidget(
+        themedHost(
+          FeedbackSlotScope(
+            slots: [slot],
+            afterPress: () => calls.add('outer'),
+            child: FeedbackSlotScope(
+              slots: [slot],
+              afterPress: () => calls.add('inner'),
+              child: slot,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(_subject);
+
+      expect(calls, ['press', 'inner']);
+    });
+
+    testWidgets(
+      "a button a nearer scope holds with no hook, and the outer one's "
+      'slots do not hold, runs no hook',
+      (tester) async {
+        final calls = <String>[];
+        final slot = unset(onPressed: () => calls.add('press'));
+        final other = unset(onPressed: () {});
+        await tester.pumpWidget(
+          themedHost(
+            FeedbackSlotScope(
+              slots: [other],
+              afterPress: () => calls.add('outer'),
+              child: FeedbackSlotScope(slots: [slot], child: slot),
+            ),
+          ),
+        );
+
+        await tester.tap(_subject);
+
+        expect(calls, ['press']);
+      },
+    );
+
+    testWidgets('a loading slot button runs no after-press hook', (
+      tester,
+    ) async {
+      final calls = <String>[];
+      final slot = StratumButton(
+        label: _label,
+        loading: true,
+        onPressed: () => calls.add('press'),
+      );
+      await tester.pumpWidget(
+        themedHost(
+          FeedbackSlotScope(
+            slots: [slot],
+            afterPress: () => calls.add('after'),
+            child: slot,
+          ),
+        ),
+      );
+
+      await tester.tap(_subject, warnIfMissed: false);
+
+      expect(calls, isEmpty);
+    });
+
+    testWidgets("a scope with no slots keeps the ancestor's slots and "
+        'after-press hook', (tester) async {
+      final calls = <String>[];
+      final slot = unset(onPressed: () => calls.add('press'));
+      await tester.pumpWidget(
+        themedHost(
+          FeedbackSlotScope(
+            slots: [slot],
+            afterPress: () => calls.add('after'),
+            child: FeedbackSlotScope(
+              buttonStyle: StratumButtonStyle.outline,
+              child: slot,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(_subject);
+
+      expect(calls, ['press', 'after']);
+    });
+
+    testWidgets('a button under a changed scope redraws with the new '
+        'defaults', (tester) async {
+      final button = unset(onPressed: () {});
+      Widget under(StratumButtonStyle style) =>
+          themedHost(FeedbackSlotScope(buttonStyle: style, child: button));
+
+      await tester.pumpWidget(under(StratumButtonStyle.outline));
+      expect(_fills(tester), [
+        isSameColorAs(fakeTheme.color.background.control.input),
+      ]);
+
+      await tester.pumpWidget(under(StratumButtonStyle.filledBrand));
+      await tester.pumpAndSettle();
+
+      expect(_fills(tester), [
+        isSameColorAs(fakeTheme.color.button.primary.normal),
+      ]);
+    });
+
+    /// The color [read] gives for a part drawn in the button under a scope
+    /// mode, an explicit mode, and no mode, in a light app.
+    Future<_ModeColors> partColors(
+      WidgetTester tester,
+      Color Function() read,
+    ) async {
+      Widget button({ThemeMode? themeMode}) => StratumButton(
+        label: _label,
+        badgeText: '3',
+        shortcutKeys: const [StratumKey.character('S')],
+        style: StratumButtonStyle.outline,
+        themeMode: themeMode,
+        onPressed: () {},
+      );
+      Future<Color> drawn(Widget host) async {
+        await tester.pumpWidget(bothModesHost(host));
+        await tester.pumpAndSettle();
+        return read();
+      }
+
+      final scoped = await drawn(
+        FeedbackSlotScope(buttonThemeMode: ThemeMode.dark, child: button()),
+      );
+      final dark = await drawn(button(themeMode: ThemeMode.dark));
+      final light = await drawn(button());
+      return _ModeColors(scoped: scoped, dark: dark, light: light);
+    }
+
+    testWidgets("a slot button's badge follows the scope's theme mode", (
+      tester,
+    ) async {
+      final colors = await partColors(
+        tester,
+        () => tester
+            .widget<Text>(find.descendant(of: _badge, matching: find.text('3')))
+            .style!
+            .color!,
+      );
+
+      expect(colors.dark, isNot(colors.light));
+      expect(colors.scoped, isSameColorAs(colors.dark));
+    });
+
+    testWidgets("a slot shortcut group follows the scope's mode", (
+      tester,
+    ) async {
+      final colors = await partColors(
+        tester,
+        () => tester
+            .widget<Text>(
+              find.descendant(of: _shortcut, matching: find.text('S')),
+            )
+            .style!
+            .color!,
+      );
+
+      expect(colors.dark, isNot(colors.light));
+      expect(colors.scoped, isSameColorAs(colors.dark));
     });
   });
 }

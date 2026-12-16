@@ -1,8 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
@@ -35,7 +35,7 @@ Widget _example(BuildContext context) => StratumAlert(
   feedbackState: FeedbackState.negative,
   title: 'Sync stopped',
   description: 'Your accounts have not updated since 09:40.',
-  primaryAction: StratumFeedbackAction(label: 'Retry', onPressed: () {}),
+  primaryButton: StratumButton(label: 'Retry', onPressed: () {}),
 );
 
 @UsageExample.show()
@@ -116,9 +116,9 @@ AlertKnobsArgs _knobs() => AlertKnobsArgs(
   title: presetKnob('title', messageTitles),
   closeLabel: presetKnob('closeLabel', messageCloseLabels),
   kindLabel: presetKnob('kindLabel', messageKindLabels),
-  primaryAction: presetKnob('primaryAction', messagePrimaryActions),
-  secondaryAction: presetKnob('secondaryAction', messageSecondaryActions),
-  link: presetKnob('link', messageLinks),
+  primaryButton: presetKnob('primaryButton', messagePrimaryButtons),
+  secondaryButton: presetKnob('secondaryButton', messageSecondaryButtons),
+  link: presetKnob('link', messageLinkTexts),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: messageSizes),
   customWidth: presetKnob('customWidth', messageCustomWidths),
   customHeight: presetKnob('customHeight', messageCustomHeights),
@@ -131,9 +131,9 @@ AlertKnobsArgs _fixedKnobs() => AlertKnobsArgs.fixed(
   title: messageTitles.first,
   closeLabel: messageCloseLabels.first,
   kindLabel: messageKindLabels.first,
-  primaryAction: messagePrimaryActions.first,
-  secondaryAction: messageSecondaryActions.first,
-  link: messageLinks.first,
+  primaryButton: messagePrimaryButtons.first,
+  secondaryButton: messageSecondaryButtons.first,
+  link: messageLinkTexts.first,
   customWidth: messageCustomWidths.first,
   customHeight: messageCustomHeights.first,
   customStyle: _customStyles.first,
@@ -163,13 +163,13 @@ StratumAlert _alert(
   description: description.of(context),
   announce: false,
   showIcon: showIcon,
-  primaryAction: primary
-      ? quietAction(MessageTexts.viewDetails, context)
+  primaryButton: primary
+      ? quietButton(MessageTexts.viewDetails, context)
       : null,
-  secondaryAction: secondary
-      ? quietAction(MessageTexts.dismiss, context)
+  secondaryButton: secondary
+      ? quietButton(MessageTexts.dismiss, context)
       : null,
-  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  link: link ? quietLinkText(MessageTexts.learnMore, context) : null,
   accent: accent,
   feedbackState: feedbackState,
   size: size,
@@ -194,13 +194,13 @@ StratumAlert _figmaAlert(
   description: blockFigmaText.description.of(context),
   announce: false,
   showIcon: showIcon,
-  primaryAction: primary
-      ? quietAction(MessageTexts.viewDetails, context)
+  primaryButton: primary
+      ? quietButton(MessageTexts.viewDetails, context)
       : null,
-  secondaryAction: secondary
-      ? quietAction(MessageTexts.dismiss, context)
+  secondaryButton: secondary
+      ? quietButton(MessageTexts.dismiss, context)
       : null,
-  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  link: link ? quietLinkText(MessageTexts.learnMore, context) : null,
   accent: accent,
   feedbackState: feedbackState,
   size: size,
@@ -366,7 +366,7 @@ Widget _bankScene(BuildContext context) => _screen(
     title: _syncTitle.of(context),
     description: _syncBody.of(context),
     announce: false,
-    primaryAction: quietAction(_retry, context),
+    primaryButton: quietButton(_retry, context),
   ),
 );
 
@@ -380,7 +380,7 @@ Widget _foodScene(BuildContext context) => _screen(
     description: _closingBody.of(context),
     announce: false,
     accent: StratumFeedbackAccent.medium,
-    primaryAction: quietAction(_orderNow, context),
+    primaryButton: quietButton(_orderNow, context),
   ),
 );
 
@@ -406,8 +406,8 @@ final $Playground = _Story(
     kindLabel: args.kindLabel.build(context),
     announce: args.announce,
     showIcon: args.showIcon,
-    primaryAction: args.primaryAction.build(context),
-    secondaryAction: args.secondaryAction.build(context),
+    primaryButton: args.primaryButton.build(context),
+    secondaryButton: args.secondaryButton.build(context),
     link: args.link.build(context),
     accent: args.accent,
     feedbackState: args.feedbackState,

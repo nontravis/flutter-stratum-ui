@@ -2,8 +2,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
@@ -291,11 +289,8 @@ void main() {
           description: _description,
           feedbackState: kind,
           accent: accent,
-          primaryAction: const StratumFeedbackAction(
-            label: _retry,
-            onPressed: _noop,
-          ),
-          secondaryAction: const StratumFeedbackAction(
+          primaryButton: const StratumButton(label: _retry, onPressed: _noop),
+          secondaryButton: const StratumButton(
             label: _dismiss,
             onPressed: _noop,
           ),
@@ -333,14 +328,14 @@ void main() {
           for (final size in [WidgetSize.medium, WidgetSize.small])
             MessageActionCase(
               name: '${accent.name} ${size.name}',
-              build: ({primaryAction, secondaryAction, link, themeMode}) =>
+              build: ({primaryButton, secondaryButton, link, themeMode}) =>
                   StratumAlert(
                     title: _title,
                     description: _description,
                     accent: accent,
                     size: size,
-                    primaryAction: primaryAction,
-                    secondaryAction: secondaryAction,
+                    primaryButton: primaryButton,
+                    secondaryButton: secondaryButton,
                     link: link,
                     themeMode: themeMode,
                   ),
@@ -388,19 +383,13 @@ void main() {
             child: StratumAlert(
               title: _title,
               description: _description,
-              link: StratumFeedbackLink(
-                label: _learnMore,
+              link: StratumLinkText(
+                text: _learnMore,
                 onPressed: _noop,
                 isExternal: false,
               ),
-              primaryAction: StratumFeedbackAction(
-                label: _retry,
-                onPressed: _noop,
-              ),
-              secondaryAction: StratumFeedbackAction(
-                label: _dismiss,
-                onPressed: _noop,
-              ),
+              primaryButton: StratumButton(label: _retry, onPressed: _noop),
+              secondaryButton: StratumButton(label: _dismiss, onPressed: _noop),
             ),
           ),
         ),
@@ -426,16 +415,13 @@ void main() {
               width: _narrow,
               child: StratumAlert(
                 description: '$_description $_description',
-                link: StratumFeedbackLink(
-                  label: _learnMore,
+                link: StratumLinkText(
+                  text: _learnMore,
                   onPressed: _noop,
                   isExternal: false,
                 ),
-                primaryAction: StratumFeedbackAction(
-                  label: _retry,
-                  onPressed: _noop,
-                ),
-                secondaryAction: StratumFeedbackAction(
+                primaryButton: StratumButton(label: _retry, onPressed: _noop),
+                secondaryButton: StratumButton(
                   label: _dismiss,
                   onPressed: _noop,
                 ),

@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -33,7 +32,10 @@ void _noop() {}
 StratumFeedbackAction _action(String label) =>
     StratumFeedbackAction(label: label, onPressed: _noop);
 
-const _feedbackLink = StratumFeedbackLink(label: _link, onPressed: _noop);
+StratumButton _button(String label) =>
+    StratumButton(label: label, onPressed: _noop);
+
+const _feedbackLink = StratumLinkText(text: _link, onPressed: _noop);
 
 /// One public constructor, drawn with every control it owns, the parts those
 /// controls are named by, and whether its surface wraps them with room for the
@@ -54,8 +56,8 @@ final Map<String, _Case> _messages = {
       description: _description,
       size: size,
       link: _feedbackLink,
-      primaryAction: _action(_retry),
-      secondaryAction: _action(_dismiss),
+      primaryButton: _button(_retry),
+      secondaryButton: _button(_dismiss),
       onClose: _noop,
     ),
     parts: [_link, _retry, _dismiss, _close],
@@ -67,8 +69,8 @@ final Map<String, _Case> _messages = {
       description: _description,
       size: size,
       link: _feedbackLink,
-      primaryAction: _action(_retry),
-      secondaryAction: _action(_dismiss),
+      primaryButton: _button(_retry),
+      secondaryButton: _button(_dismiss),
       onClose: _noop,
     ),
     parts: [_link, _dismiss, _retry, _close],
@@ -80,8 +82,8 @@ final Map<String, _Case> _messages = {
       description: _description,
       size: size,
       link: _feedbackLink,
-      primaryAction: _action(_retry),
-      secondaryAction: _action(_dismiss),
+      primaryButton: _button(_retry),
+      secondaryButton: _button(_dismiss),
       onClose: _noop,
     ),
     parts: [_link, _retry, _dismiss, _close],
@@ -93,8 +95,8 @@ final Map<String, _Case> _messages = {
       description: _description,
       size: size,
       link: _feedbackLink,
-      primaryAction: _action(_retry),
-      secondaryAction: _action(_dismiss),
+      primaryButton: _button(_retry),
+      secondaryButton: _button(_dismiss),
       onClose: _noop,
     ),
     parts: [_link, _dismiss, _retry, _close],

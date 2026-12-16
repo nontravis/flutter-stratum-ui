@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -21,8 +21,8 @@ class AlertKnobs {
     required this.kindLabel,
     this.announce = false,
     this.showIcon = true,
-    required this.primaryAction,
-    required this.secondaryAction,
+    required this.primaryButton,
+    required this.secondaryButton,
     required this.link,
     this.accent = StratumFeedbackAccent.light,
     this.feedbackState,
@@ -40,9 +40,9 @@ class AlertKnobs {
   final Preset<String> kindLabel;
   final bool? announce;
   final bool showIcon;
-  final Preset<StratumFeedbackAction> primaryAction;
-  final Preset<StratumFeedbackAction> secondaryAction;
-  final Preset<StratumFeedbackLink> link;
+  final Preset<StratumButton> primaryButton;
+  final Preset<StratumButton> secondaryButton;
+  final Preset<StratumLinkText> link;
   final StratumFeedbackAccent accent;
   final FeedbackState? feedbackState;
   final WidgetSize? size;

@@ -237,14 +237,15 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
 
 - **`StratumButton`** — add `StratumButton(label: 'Save changes', onPressed: <save the changes>)`. It draws the Figma
   Button: a `StratumButtonStyle` (`filledBrand`, `outline`, `ghost`, `shaded`, `filled`, or `destructive`; default
-  `filledBrand`, the one style type every button shares) at one of four steps held in code by `StratumButtonMetrics`:
-  `small` 32 px high with a 16 px icon and 12 px type, `medium` 40 px with 20 px and 14 px, `large` 48 px with 24 px
-  and 16 px, `huge` 56 px with 24 px and 18 px (the Figma HUGE). A size the four lack takes its nearest step, the
-  smaller one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`. `label` is required and must not be
-  empty; a debug build asserts. `leadingIcon` and `trailingIcon` (an `IconData`, a `PhosphorIcons<Weight>` member) draw a glyph
-  before and after the label, `badgeText` draws a small badge after it, and `shortcutKeys` (a list of `StratumKey`)
-  draws a subtle small shortcut group after that, as a visual hint: the button binds no key to it. Padding follows the
-  theme's `space` tokens, 14 px above and below at `huge`, and the corner radius the theme's `radius` tokens.
+  `filledBrand`, or the style of the feedback surface it sits in; the one style type every button shares) at one of four
+  steps held in code by `StratumButtonMetrics`: `small` 32 px high with a 16 px icon and 12 px type, `medium` 40 px with
+  20 px and 14 px, `large` 48 px with 24 px and 16 px, `huge` 56 px with 24 px and 18 px (the Figma HUGE). A size the
+  four lack takes its nearest step, the smaller one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`.
+  `label` is required and must not be empty; a debug build asserts. `leadingIcon` and `trailingIcon` (an `IconData`, a
+  `PhosphorIcons<Weight>` member) draw a glyph before and after the label, `badgeText` draws a small badge after it, and
+  `shortcutKeys` (a list of `StratumKey`) draws a subtle small shortcut group after that, as a visual hint: the button
+  binds no key to it. Padding follows the theme's `space` tokens, 14 px above and below at `huge`, and the corner radius
+  the theme's `radius` tokens.
 - **Width and wrapping:** in a parent that gives no tight width, such as a `Row`, the button is as wide as its content;
   in a parent with a tight width, such as a `SizedBox(width: 320)` or a stretched column, it fills that width with the
   content centered. A label that does not fit the width, or a larger text scale, wraps onto more lines and the button
@@ -1923,26 +1924,27 @@ takes a button; a move between top-level sections takes the navigation.
   runs `onPressed` once; the package never opens an address, so the app does. A null `onPressed` disables the link.
   The mouse shows the hand cursor over an enabled link on every platform, desktop apps included, and never over a
   disabled one: the arrow when `onPressed` is null, the forbidden cursor when `disabled` or a disabled ancestor turns
-  off a link that has `onPressed`. A link inside `LinkifiedText` does the same.
-  `text` is required; an empty `text` or an empty `externalLabel` asserts in debug builds. `isExternal` (default
-  `false`) shows the icon and makes a screen reader read the text, then the built-in "opens in a new tab" (Thai
-  "เปิดในแท็บใหม่"), or `externalLabel` when it is not null. `semanticLabel` (not empty) replaces the text a screen reader
-  reads, keeping the link role, focus, and tap; an external link still adds its label after it. `underlined` (default `true`) false draws no underline in
-  any state. `size` takes `WidgetSize.medium` (14 px text, 16 px icon) or `WidgetSize.small` (12 px text, 12 px icon);
-  any other explicit size asserts, and a theme default size the link lacks takes its nearest step. `customHeight` (logical
-  px, finite and above 0) picks the larger of the two sizes whose line of words fits it, the small one when none does;
-  `customWidth` (the same range) sets the width the words wrap inside, never narrower than the icon and its gap on an
-  external link; the tap area still grows to the platform minimum around it, so the box is never smaller than that. `disabled`, `state`
-  (forces the hovered or pressed look for a preview), `themeMode`, `metrics`, and `customStyle` are its other
-  parameters. The gap between the words and the icon follows the theme's `space.5xs` token. A link with its own `disabled` or a null
-  `onPressed` draws its normal look in grayscale, faded to the theme's disabled opacity, through a `StratumDisabled`
-  it builds around itself; under a fading disabled ancestor it adds no second fade and stays gray, and under an ancestor
-  that does not fade (`dims: false` or `opacity: 1`) an enabled link draws its normal look and still refuses a press.
-  To draw a disabled link without the gray, disable it through a wrapping `StratumDisabled(grayscale: false)` instead of
-  its own `disabled`. `metrics` (a
-  `StratumLinkTextMetrics`, from `StratumLinkTextMetrics.of(size)` and `copyWith`) sets this link's own `textSize` and
-  `iconSize`. Space does not run the link: it passes to the page, which scrolls a page where the platform's shortcuts
-  bind Space to scrolling (the web default), and does nothing where they bind it only to activation.
+  off a link that has `onPressed`. A link inside `LinkifiedText` does the same. `text` is required; an empty `text` or
+  an empty `externalLabel` asserts in debug builds. `isExternal` (default `false`; null inside an alert, callout, or
+  toast takes that surface's mark) shows the icon and makes a screen reader read the text, then the built-in "opens in
+  a new tab" (Thai "เปิดในแท็บใหม่"), or `externalLabel` when it is not null. `semanticLabel` (not empty) replaces the
+  text a screen reader reads, keeping the link role, focus, and tap; an external link still adds its label after it.
+  `underlined` (default `true`) false draws no underline in any state. `size` takes `WidgetSize.medium` (14 px text,
+  16 px icon) or `WidgetSize.small` (12 px text, 12 px icon); any other explicit size asserts, and a theme default
+  size the link lacks takes its nearest step. `customHeight` (logical px, finite and above 0) picks the larger of the
+  two sizes whose line of words fits it, the small one when none does; `customWidth` (the same range) sets the width
+  the words wrap inside, never narrower than the icon and its gap on an external link; the tap area still grows to the
+  platform minimum around it, so the box is never smaller than that. `disabled`, `state` (forces the hovered or
+  pressed look for a preview), `themeMode`, `metrics`, and `customStyle` are its other parameters. The gap between the
+  words and the icon follows the theme's `space.5xs` token. A link with its own `disabled` or a null `onPressed` draws
+  its normal look in grayscale, faded to the theme's disabled opacity, through a `StratumDisabled` it builds around
+  itself; under a fading disabled ancestor it adds no second fade and stays gray, and under an ancestor that does not
+  fade (`dims: false` or `opacity: 1`) an enabled link draws its normal look and still refuses a press. To draw a
+  disabled link without the gray, disable it through a wrapping `StratumDisabled(grayscale: false)` instead of its own
+  `disabled`. `metrics` (a `StratumLinkTextMetrics`, from `StratumLinkTextMetrics.of(size)` and `copyWith`) sets this
+  link's own `textSize` and `iconSize`. Space does not run the link: it passes to the page, which scrolls a page where
+  the platform's shortcuts bind Space to scrolling (the web default), and does nothing where they bind it only to
+  activation.
 - **`LinkifiedText`** — add `LinkifiedText(text: 'Read the [terms](https://example.com/terms).', onLinkPressed:
   (uri) { <check uri.scheme against an allowlist, then open it> })` for running text that holds links. Each
   `[text](address)`, bare `http://` or `https://` address, `www.` address (read as `http://www.…`), and email address

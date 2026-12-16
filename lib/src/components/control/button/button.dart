@@ -7,7 +7,9 @@ library;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -35,7 +37,11 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -97,7 +103,7 @@ class StratumButton extends StratumStatefulWidget {
     this.shortcutKeys,
     this.loadingLabel,
     this.progress,
-    this.style = StratumButtonStyle.filledBrand,
+    this.style,
     super.size,
     super.customWidth,
     super.customHeight,
@@ -131,8 +137,9 @@ class StratumButton extends StratumStatefulWidget {
   /// asserts.
   final String? semanticLabel;
 
-  /// The Figma look of the fill, border, label, and icon colors.
-  final StratumButtonStyle style;
+  /// The Figma look of the fill, border, label, and icon colors; null takes
+  /// the style of the feedback surface around the button, else filled brand.
+  final StratumButtonStyle? style;
 
   /// A glyph before the label, a Phosphor glyph; null draws none.
   final IconData? leadingIcon;
@@ -176,14 +183,6 @@ class StratumButton extends StratumStatefulWidget {
   /// The thickness of the busy bar; null draws the small progress bar step.
   final StratumProgressBarMetrics? progressBarMetrics;
 
-  /// [size] when set, else the size of the nearest bar around the button,
-  /// else the theme's default size.
-  @override
-  WidgetSize resolveDefaultSize(BuildContext context) =>
-      size ??
-      ButtonSizeScope.maybeOf(context) ??
-      super.resolveDefaultSize(context);
-
   @override
   State<StratumButton> createState() => _StratumButtonState();
 }
@@ -221,10 +220,16 @@ class _StratumButtonState extends State<StratumButton>
 
   @override
   Widget build(BuildContext context) {
-    final theme = widget.resolveTheme(context);
-    final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
-    final fit = widget.resolveBoxSize(
+    final resolved = _Resolved(
+      widget,
+      FeedbackSlotScope.maybeOf(context, slot: widget),
+    );
+    final style = resolved.style;
+    final theme = context.themeData(resolved.mode);
+    final tokens = StratumTheme.of(context, themeMode: resolved.mode);
+    final fit = resolved.boxSize(
       context,
+      theme,
       boxOf: (step) => StratumButtonMetrics.of(step).height,
       steps: _steps,
     );
@@ -232,7 +237,7 @@ class _StratumButtonState extends State<StratumButton>
     final stepMetrics = StratumButtonMetrics.of(step);
     final metrics = widget.metrics ?? stepMetrics;
     final custom = widget.customStyle;
-    final look = _lookOf(widget.style, tokens);
+    final look = _lookOf(style, tokens);
     final borderColor = custom?.borderColor ?? look.border;
     final foreground = custom?.foreground;
     final loading = widget.loading;
@@ -277,7 +282,7 @@ class _StratumButtonState extends State<StratumButton>
         // The Figma hovered ghost Button binds no blur under its hover fill,
         // unlike its rest and pressed frames; a custom fill never changes.
         backgroundBlur:
-            widget.style == StratumButtonStyle.ghost &&
+            style == StratumButtonStyle.ghost &&
                 !(hovered && ownFill) &&
                 ghostBlursBehind(background)
             ? theme.blur.level3
@@ -294,12 +299,10 @@ class _StratumButtonState extends State<StratumButton>
               ),
       ),
       interaction: Interaction(
-        onTap: loading && widget.onPressed != null
-            ? _ignoreTap
-            : widget.onPressed,
+        onTap: loading && widget.onPressed != null ? _ignoreTap : resolved.tap,
         disabled: widget.disabled,
         statesController: states,
-        themeMode: widget.themeMode,
+        themeMode: resolved.mode,
         focusNode: ButtonFocusNode.maybeOf(context),
         // A style that paints its own hover and press fill needs no overlay,
         // which would darken it twice, and a busy button shows neither.
@@ -322,24 +325,26 @@ class _StratumButtonState extends State<StratumButton>
                 opacity: loading ? 0 : 1,
                 child: _parts(
                   context,
+                  resolved,
                   metrics: metrics,
                   iconSide: iconSide,
-                  labelColor: foreground ?? _labelColorOf(tokens),
+                  labelColor: foreground ?? _labelColorOf(style, tokens),
                   iconColor:
                       foreground ??
                       _iconColorOf(
                         context,
+                        style,
                         tokens,
                         look,
                         highlighted: hovered || pressed,
                       ),
-                  shadows: _labelShadowsOf(theme),
+                  shadows: _labelShadowsOf(style, theme),
                 ),
               ),
             ),
             if (loading)
               Positioned.fill(
-                child: _busy(context, metrics.spinnerSide, metrics),
+                child: _busy(context, resolved, metrics.spinnerSide, metrics),
               ),
           ],
         ),
@@ -372,9 +377,9 @@ class _StratumButtonState extends State<StratumButton>
   }
 
   /// The label color the Figma frame of the style binds.
-  Color _labelColorOf(StratumTheme tokens) {
+  Color _labelColorOf(StratumButtonStyle style, StratumTheme tokens) {
     final text = tokens.color.text;
-    return switch (widget.style) {
+    return switch (style) {
       StratumButtonStyle.filledBrand => text.defaults.primaryOnColor,
       StratumButtonStyle.outline ||
       StratumButtonStyle.ghost ||
@@ -390,21 +395,24 @@ class _StratumButtonState extends State<StratumButton>
   /// whose frame binds `icon.color.negative`.
   Color _iconColorOf(
     BuildContext context,
+    StratumButtonStyle style,
     StratumTheme tokens,
     StratumButtonLook look, {
     required bool highlighted,
   }) {
     final glyphs = ButtonGlyphColors.maybeOf(context);
     if (glyphs != null) return highlighted ? glyphs.active : glyphs.rest;
-    return widget.style == StratumButtonStyle.destructive
+    return style == StratumButtonStyle.destructive
         ? tokens.color.icon.color.negative
         : look.foreground;
   }
 
   /// The theme text shadow, drawn under the label of the destructive style
   /// only, as its Figma frames do.
-  List<Shadow>? _labelShadowsOf(StratumThemeData theme) =>
-      widget.style == StratumButtonStyle.destructive ? theme.shadow.text : null;
+  List<Shadow>? _labelShadowsOf(
+    StratumButtonStyle style,
+    StratumThemeData theme,
+  ) => style == StratumButtonStyle.destructive ? theme.shadow.text : null;
 
   /// The horizontal padding of [step]: the theme's `space.lg` at the huge
   /// step, `md` at large, `sm` at medium, and `xs` at small.
@@ -445,12 +453,17 @@ class _StratumButtonState extends State<StratumButton>
     WidgetSize.extraHuge => theme.radius.md,
   };
 
+  /// [child] drawn in [mode], else in the mode around the button.
+  Widget _inMode(ThemeMode? mode, Widget child) =>
+      mode == null ? child : GivenThemeMode(mode: mode, child: child);
+
   /// The idle content: the icons, the label, the badge, and the shortcut keys
   /// in one row. The label shrinks to the width it is given, so it wraps in a
   /// bounded width and takes the width it asks for in an unbounded one; a
   /// width narrower than the other parts clips the row at its edge.
   Widget _parts(
-    BuildContext context, {
+    BuildContext context,
+    _Resolved resolved, {
     required StratumButtonMetrics metrics,
     required double iconSide,
     required Color labelColor,
@@ -484,21 +497,27 @@ class _StratumButtonState extends State<StratumButton>
           if (widget.badgeText != null)
             Padding(
               padding: tail,
-              child: StratumBadge(
-                label: widget.badgeText!,
-                variant: _badgeVariantOf(widget.style),
-                color: _badgeColorOf(widget.style),
-                size: WidgetSize.small,
+              child: _inMode(
+                resolved.mode,
+                StratumBadge(
+                  label: widget.badgeText!,
+                  variant: _badgeVariantOf(resolved.style),
+                  color: _badgeColorOf(resolved.style),
+                  size: WidgetSize.small,
+                ),
               ),
             ),
           if (keys != null && keys.isNotEmpty)
             Padding(
               padding: tail,
-              child: StratumShortcutGroup(
-                keys: keys,
-                style: StratumShortcutStyle.subtle,
-                size: WidgetSize.small,
-                onColor: _shortcutOnColorOf(widget.style),
+              child: _inMode(
+                resolved.mode,
+                StratumShortcutGroup(
+                  keys: keys,
+                  style: StratumShortcutStyle.subtle,
+                  size: WidgetSize.small,
+                  onColor: _shortcutOnColorOf(resolved.style),
+                ),
               ),
             ),
           ?_icon(widget.trailingIcon, iconSide, iconColor),
@@ -543,6 +562,7 @@ class _StratumButtonState extends State<StratumButton>
   /// label.
   Widget _busy(
     BuildContext context,
+    _Resolved resolved,
     double spinnerSide,
     StratumButtonMetrics metrics,
   ) {
@@ -556,12 +576,12 @@ class _StratumButtonState extends State<StratumButton>
       value: loadingPercent(fraction),
       child: Center(
         child: fraction == null
-            ? _spinner(spinnerSide)
+            ? _spinner(resolved, spinnerSide)
             : Padding(
                 padding: EdgeInsetsDirectional.symmetric(
                   horizontal: metrics.labelPadding,
                 ),
-                child: _bar(context, fraction),
+                child: _bar(context, resolved, fraction),
               ),
       ),
     );
@@ -572,31 +592,31 @@ class _StratumButtonState extends State<StratumButton>
   /// the Figma Button draws it, so the arc is 8 px in the 16 px box of the
   /// small step, where a standalone arc insets 2 px. The
   /// destructive style draws its arc in the on-color red at half opacity.
-  Widget _spinner(double side) => side > 0
+  Widget _spinner(_Resolved resolved, double side) => side > 0
       ? StratumSpinnerIndeterminate(
           customSize: side,
           metrics:
               widget.spinnerMetrics ??
               StratumSpinnerMetrics.of(WidgetSize.tiny)
                   .copyWith(inset: _spinnerInset),
-          customStyle: widget.style == StratumButtonStyle.destructive
+          customStyle: resolved.style == StratumButtonStyle.destructive
               ? WidgetStyle(
                   foregroundColor: StratumTheme.of(
                     context,
-                    themeMode: widget.themeMode,
+                    themeMode: resolved.mode,
                   ).color.icon.color.negativeOnColor.withValues(alpha: 0.5),
                 )
               : null,
-          themeMode: widget.themeMode,
+          themeMode: resolved.mode,
         )
       : const SizedBox.shrink();
 
   /// The bar at [fraction], the small bar step high unless
   /// [StratumButton.progressBarMetrics] names another, on the default border
   /// track; the destructive style fills it half-opaque in its on-color red.
-  Widget _bar(BuildContext context, double fraction) {
-    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
-    final destructive = widget.style == StratumButtonStyle.destructive;
+  Widget _bar(BuildContext context, _Resolved resolved, double fraction) {
+    final theme = StratumTheme.of(context, themeMode: resolved.mode);
+    final destructive = resolved.style == StratumButtonStyle.destructive;
     return linearBarFill(
       context: context,
       theme: theme,
@@ -609,4 +629,99 @@ class _StratumButtonState extends State<StratumButton>
       value: fraction,
     );
   }
+}
+
+/// What one build of a [StratumButton] takes from the button and the feedback
+/// surface around it.
+class _Resolved {
+  new(this.button, this.scope)
+    : style =
+          button.style ?? scope?.buttonStyle ?? StratumButtonStyle.filledBrand,
+      mode = button.themeMode ?? scope?.buttonThemeMode;
+
+  final StratumButton button;
+  final FeedbackSlotScope? scope;
+
+  /// The button's style, else the surface's, else filled brand.
+  final StratumButtonStyle style;
+
+  /// The button's theme mode, else the surface's.
+  final ThemeMode? mode;
+
+  /// The box [button] draws and the step its parts read, with a default size
+  /// that is the button's own size, else the surface's, else the bar's, else
+  /// the default of [theme]; settled only when no custom height picks the
+  /// step.
+  StratumBoxSize boxSize(
+    BuildContext context,
+    StratumThemeData theme, {
+    required double Function(WidgetSize step) boxOf,
+    required List<WidgetSize> steps,
+  }) => _BoxProps(
+    button,
+    () =>
+        button.size ??
+        scope?.buttonSize ??
+        ButtonSizeScope.maybeOf(context) ??
+        theme.defaultWidgetSize.valueForWindow(
+          () => button.resolveWindowSize(context),
+        ),
+  ).resolveBoxSize(context, boxOf: boxOf, steps: steps);
+
+  /// The tap of an active button: [StratumButton.onPressed], then the
+  /// surface's after-press hook while the button is one of its slot widgets.
+  VoidCallback? get tap {
+    final onPressed = button.onPressed;
+    final afterPress = scope?.afterPress;
+    final isSlot = scope?.slots?.any((slot) => identical(slot, button));
+    if (onPressed == null || afterPress == null || isSlot != true) {
+      return onPressed;
+    }
+    return () {
+      onPressed();
+      afterPress();
+    };
+  }
+}
+
+/// The props of one button that resolve its box on a default size settled by
+/// the caller, so the base default is never read beside it.
+class _BoxProps with StratumWidgetProps {
+  new(this._button, this._defaultSize);
+
+  final StratumButton _button;
+  final WidgetSize Function() _defaultSize;
+
+  @override
+  WidgetSize resolveDefaultSize(BuildContext context) => _defaultSize();
+
+  @override
+  WidgetSize? get size => _button.size;
+
+  @override
+  double? get customWidth => _button.customWidth;
+
+  @override
+  double? get customHeight => _button.customHeight;
+
+  @override
+  ColorEnum? get color => _button.color;
+
+  @override
+  ThemeMode? get themeMode => _button.themeMode;
+
+  @override
+  WindowSize? get windowSize => _button.windowSize;
+
+  @override
+  FullWidgetState get state => _button.state;
+
+  @override
+  FeedbackState? get feedbackState => _button.feedbackState;
+
+  @override
+  bool get disabled => _button.disabled;
+
+  @override
+  bool get loading => _button.loading;
 }

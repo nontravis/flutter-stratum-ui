@@ -28,7 +28,8 @@ class ToastInlineLook extends StatelessWidget {
     required this.minHeight,
   });
 
-  final Widget icon;
+  /// Null draws no icon and no gap for one.
+  final Widget? icon;
 
   /// Null draws no title.
   final Widget? title;
@@ -36,7 +37,9 @@ class ToastInlineLook extends StatelessWidget {
 
   /// The buttons and the link; null draws none.
   final Widget? actions;
-  final Widget close;
+
+  /// Null draws no close button and no gap for one.
+  final Widget? close;
   final double iconSize;
 
   /// The space between the icon, the text, the actions, and the close button.
@@ -63,11 +66,12 @@ class ToastInlineLook extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = this.title;
+    final icon = this.icon;
     return MessageReflow(
       gap: gap,
       minHeight: minHeight,
       actionsWrap: MessageActionsWrap(
-        inset: iconSize + gap,
+        inset: icon == null ? 0 : iconSize + gap,
         textLeastWidth: textLeastWidth,
         lineHeight: lineHeight,
         runGap: runGap,
@@ -76,10 +80,11 @@ class ToastInlineLook extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: gap,
         children: [
-          SizedBox(
-            height: lineHeight,
-            child: Center(child: icon),
-          ),
+          if (icon != null)
+            SizedBox(
+              height: lineHeight,
+              child: Center(child: icon),
+            ),
           Expanded(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: textPadding),

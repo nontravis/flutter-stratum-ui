@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -56,10 +57,11 @@ Widget _widget({
   bool disabled = false,
   FullWidgetState state = FullWidgetState.normal,
   StratumLinkTextStyle? customStyle,
+  ThemeMode? themeMode,
 }) => StratumLinkText(
   text: text,
   onPressed: onPressed,
-  isExternal: isExternal ?? false,
+  isExternal: isExternal,
   externalLabel: externalLabel,
   semanticLabel: semanticLabel,
   underlined: underlined,
@@ -69,6 +71,7 @@ Widget _widget({
   disabled: disabled,
   state: state,
   customStyle: customStyle,
+  themeMode: themeMode,
 );
 
 /// [child] under the app's default Tab and activation keys, in a focused
@@ -444,8 +447,9 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('a link with no isExternal paints no icon and reads its text '
-          'alone in ${locale.languageCode}', (tester) async {
+      testWidgets('a link with no external mark outside a feedback surface '
+          'shows no outside icon and reads its text alone in '
+          '${locale.languageCode}', (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(_inLocale(locale, _widget()));
         expect(_icon, findsNothing);
@@ -468,6 +472,184 @@ void main() {
     testWidgets('isExternal false paints no icon', (tester) async {
       await tester.pumpWidget(themedHost(_widget(isExternal: false)));
       expect(_icon, findsNothing);
+    });
+  });
+
+  group('StratumLinkText in a feedback surface', () {
+    Widget underScope(
+      Widget link, {
+      bool? linkIsExternal = true,
+      List<Widget>? slots,
+      VoidCallback? afterPress,
+    }) => themedHost(
+      FeedbackSlotScope(
+        linkIsExternal: linkIsExternal,
+        slots: slots,
+        afterPress: afterPress,
+        child: link,
+      ),
+    );
+
+    testWidgets('a link with no external mark under a slot scope shows the '
+        'outside icon and adds the external label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(underScope(_widget()));
+
+      expect(_icon, findsOneWidget);
+      expect(_node(tester).label, '$_text\nopens in a new tab');
+      handle.dispose();
+    });
+
+    testWidgets('a link marked not external under a slot scope shows no '
+        'outside icon', (tester) async {
+      await tester.pumpWidget(underScope(_widget(isExternal: false)));
+
+      expect(_icon, findsNothing);
+    });
+
+    testWidgets('an unmarked link under a slot scope reserves the outside '
+        "icon's width in its least width", (tester) async {
+      await tester.pumpWidget(underScope(_widget(customWidth: 4)));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_icon).width, 16);
+    });
+
+    testWidgets("a pressed slot link runs its callback, then the scope's "
+        'after-press hook', (tester) async {
+      final calls = <String>[];
+      final slot = _widget(onPressed: () => calls.add('press'));
+      await tester.pumpWidget(
+        underScope(slot, slots: [slot], afterPress: () => calls.add('after')),
+      );
+
+      await tester.tap(_subject);
+
+      expect(calls, ['press', 'after']);
+    });
+
+    for (final (name, disabled, onPressed) in <(String, bool, bool)>[
+      ('disabled', true, true),
+      ('with no callback', false, false),
+    ]) {
+      testWidgets('a disabled slot link runs no after-press hook when '
+          '$name', (tester) async {
+        final calls = <String>[];
+        final slot = _widget(
+          disabled: disabled,
+          onPressed: onPressed ? () => calls.add('press') : null,
+        );
+        await tester.pumpWidget(
+          underScope(slot, slots: [slot], afterPress: () => calls.add('after')),
+        );
+
+        await tester.tap(_subject, warnIfMissed: false);
+
+        expect(calls, isEmpty);
+      });
+    }
+
+    testWidgets("an unsized link takes the scope's size, and a sized one "
+        'keeps its own', (tester) async {
+      Future<double?> fontSize(Widget link) async {
+        await tester.pumpWidget(
+          themedHost(
+            FeedbackSlotScope(linkSize: WidgetSize.small, child: link),
+          ),
+        );
+        return _wordsStyle(tester).fontSize;
+      }
+
+      Future<double?> plain(WidgetSize size) async {
+        await tester.pumpWidget(themedHost(_widget(size: size)));
+        return _wordsStyle(tester).fontSize;
+      }
+
+      expect(await fontSize(_widget()), await plain(WidgetSize.small));
+      expect(
+        await fontSize(_widget(size: WidgetSize.medium)),
+        await plain(WidgetSize.medium),
+      );
+      expect(
+        await plain(WidgetSize.small),
+        isNot(await plain(WidgetSize.medium)),
+      );
+    });
+
+    testWidgets("an unmoded link takes the scope's theme mode", (tester) async {
+      Future<Color> color({ThemeMode? scopeMode, ThemeMode? ownMode}) async {
+        await tester.pumpWidget(
+          StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: FeedbackSlotScope(
+                linkThemeMode: scopeMode,
+                child: _widget(themeMode: ownMode),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        return _foreground(tester);
+      }
+
+      final inApp = await color();
+      final inScope = await color(scopeMode: ThemeMode.dark);
+      expect(inScope, isNot(isSameColorAs(inApp)));
+      expect(
+        inScope,
+        isSameColorAs(defaultThemeSet.dark!.color.text.color.blue),
+      );
+      expect(
+        await color(scopeMode: ThemeMode.dark, ownMode: ThemeMode.light),
+        isSameColorAs(inApp),
+      );
+    });
+
+    testWidgets("an unstyled link takes the scope's colors, each field its "
+        'own customStyle leaves null', (tester) async {
+      const surface = StratumLinkTextStyle(
+        color: Color(0xFF112233),
+        underlineColor: Color(0xFF445566),
+      );
+      await tester.pumpWidget(
+        themedHost(FeedbackSlotScope(linkStyle: surface, child: _widget())),
+      );
+      await tester.pumpAndSettle();
+      expect(_foreground(tester), isSameColorAs(surface.color!));
+      expect(_underline(tester), isSameColorAs(surface.underlineColor!));
+
+      const own = Color(0xFFAA0000);
+      await tester.pumpWidget(
+        themedHost(
+          FeedbackSlotScope(
+            linkStyle: surface,
+            child: _widget(customStyle: const StratumLinkTextStyle(color: own)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_foreground(tester), isSameColorAs(own));
+      expect(_underline(tester), isSameColorAs(surface.underlineColor!));
+    });
+
+    testWidgets("a link that is not one of the scope's slot widgets runs no "
+        'hook', (tester) async {
+      final calls = <String>[];
+      final other = _widget(onPressed: () => calls.add('press'));
+      await tester.pumpWidget(
+        underScope(
+          _widget(onPressed: () => calls.add('press')),
+          slots: [other],
+          afterPress: () => calls.add('after'),
+        ),
+      );
+
+      await tester.tap(_subject);
+
+      expect(calls, ['press']);
     });
   });
 

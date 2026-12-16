@@ -1,13 +1,19 @@
 import 'dart:math' as math;
 
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -15,7 +21,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// standalone link in the reading flow.
 ///
 /// Draws the Figma LinkText: the words in the link color with an underline
-/// that deepens on hover and press, and, when [isExternal], the outside-link
+/// that deepens on hover and press, and, when it is external, the outside-link
 /// icon after them. A tap, click, or Enter runs [onPressed]; the package
 /// never opens an address, so the app does. Space does not press it: it
 /// passes to the page, which scrolls where the platform's shortcuts bind
@@ -31,7 +37,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - A sentence or paragraph points to another page or an outside resource,
 ///   such as "terms & conditions" in a consent line
 /// - The link leaves the product; set [isExternal] so the icon and the
-///   screen reader say so
+///   screen reader say so, unless it sits in a feedback surface that marks it
 ///
 /// ## Don't use when
 ///
@@ -54,7 +60,7 @@ class StratumLinkText extends StratumStatelessWidget {
   const new({
     super.key,
     required this.text,
-    this.isExternal = false,
+    this.isExternal,
     this.externalLabel,
     this.semanticLabel,
     this.underlined = true,
@@ -91,7 +97,10 @@ class StratumLinkText extends StratumStatelessWidget {
 
   /// Whether the link leaves the product: it shows the outside-link icon
   /// and a screen reader reads the external label after [text].
-  final bool isExternal;
+  ///
+  /// Null takes the mark of the feedback surface that holds the link, else
+  /// false.
+  final bool? isExternal;
 
   /// What a screen reader reads after [text] of an external link; null
   /// stands for the built-in label. Never shows on screen. Must not be
@@ -137,14 +146,18 @@ class StratumLinkText extends StratumStatelessWidget {
       context,
       StratumLinkText,
     );
-    final theme = StratumTheme.of(context, themeMode: themeMode);
-    final fit = resolveBoxSize(
+    final scope = FeedbackSlotScope.maybeOf(context, slot: this);
+    final mode = themeMode ?? scope?.linkThemeMode;
+    final theme = StratumTheme.of(context, themeMode: mode);
+    final fit = _LinkBox(this, scope?.linkSize).resolveBoxSize(
       context,
       boxOf: (step) => _lineHeight(context, step),
       steps: _steps,
     );
     final width = fit.width;
+    final isExternal = this.isExternal ?? scope?.linkIsExternal ?? false;
     final iconSide = (metrics ?? StratumLinkTextMetrics.of(fit.step)).iconSize;
+    final surfaceStyle = scope?.linkStyle?.over(appWide) ?? appWide;
     // The base wrapper dims nothing (see [dimsWhenDisabled]); this one draws
     // the normal look faded in gray, and the surface reports the disabled
     // node of a null `onPressed`, so it adds none.
@@ -154,7 +167,7 @@ class StratumLinkText extends StratumStatelessWidget {
       contributesSemantics: false,
       child: LinkSurface(
         text: text,
-        onPressed: onPressed,
+        onPressed: _tap(scope),
         isExternal: isExternal,
         externalLabel: externalLabel,
         semanticLabel: semanticLabel,
@@ -164,11 +177,24 @@ class StratumLinkText extends StratumStatelessWidget {
             : math.max(width, iconSide + theme.space.xs5),
         size: fit.step,
         metrics: metrics,
-        style: customStyle?.over(appWide) ?? appWide,
+        style: customStyle?.over(surfaceStyle) ?? surfaceStyle,
         forcedState: state,
-        themeMode: themeMode,
+        themeMode: mode,
       ),
     );
+  }
+
+  /// The tap of an active link: [onPressed], then the surface's after-press
+  /// hook while the link is one of its slot widgets.
+  VoidCallback? _tap(FeedbackSlotScope? scope) {
+    final press = onPressed;
+    final afterPress = scope?.afterPress;
+    final isSlot = scope?.slots?.any((slot) => identical(slot, this));
+    if (press == null || afterPress == null || isSlot != true) return press;
+    return () {
+      press();
+      afterPress();
+    };
   }
 
   /// The height of one line of the words at [step].
@@ -178,4 +204,47 @@ class StratumLinkText extends StratumStatelessWidget {
         .build(context);
     return words.fontSize! * (words.height ?? 1);
   }
+}
+
+/// The props of one link that resolve its box on the size of the feedback
+/// surface around it when the link sets none.
+class _LinkBox with StratumWidgetProps {
+  new(this._link, this._surfaceSize);
+
+  final StratumLinkText _link;
+  final WidgetSize? _surfaceSize;
+
+  @override
+  WidgetSize resolveDefaultSize(BuildContext context) =>
+      _link.size ?? _surfaceSize ?? _link.resolveDefaultSize(context);
+
+  @override
+  WidgetSize? get size => _link.size;
+
+  @override
+  double? get customWidth => _link.customWidth;
+
+  @override
+  double? get customHeight => _link.customHeight;
+
+  @override
+  ColorEnum? get color => _link.color;
+
+  @override
+  ThemeMode? get themeMode => _link.themeMode;
+
+  @override
+  WindowSize? get windowSize => _link.windowSize;
+
+  @override
+  FullWidgetState get state => _link.state;
+
+  @override
+  FeedbackState? get feedbackState => _link.feedbackState;
+
+  @override
+  bool get disabled => _link.disabled;
+
+  @override
+  bool get loading => _link.loading;
 }

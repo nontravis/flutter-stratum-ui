@@ -1,18 +1,21 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
@@ -92,6 +95,20 @@ Widget _button(String label, void Function(BuildContext) show) => Builder(
   builder: (c) => TextButton(onPressed: () => show(c), child: Text(label)),
 );
 
+/// A `go` button that runs [show], under a host whose notices [builder]
+/// draws.
+Widget _builderApp(
+  StratumToastBuilder builder,
+  void Function(BuildContext) show,
+) => MaterialApp(
+  builder: (context, child) => StratumThemeApplication(
+    themes: StratumThemeSet(light: fakeTheme),
+    themeMode: ThemeMode.light,
+    child: StratumToastHost(builder: builder, child: child!),
+  ),
+  home: Scaffold(body: _button('go', show)),
+);
+
 /// The surface box of the notice holding [message]: the outermost
 /// `ContainerLayout` under it.
 Finder _fill(String message) => find
@@ -141,6 +158,26 @@ void _focusViaSemantics(WidgetTester tester, String label) {
     id,
     SemanticsAction.focus,
   );
+}
+
+/// Runs the screen reader's dismiss action on the one semantics node that
+/// carries it, failing when the view holds none or several.
+void _dismiss(WidgetTester tester) {
+  final owner = tester.binding.renderViews.single.owner!.semanticsOwner!;
+  final carriers = <SemanticsNode>[];
+  void visit(SemanticsNode node) {
+    if (node.getSemanticsData().hasAction(SemanticsAction.dismiss)) {
+      carriers.add(node);
+    }
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(owner.rootSemanticsNode!);
+  expect(carriers, hasLength(1), reason: 'one dismiss action per notice');
+  owner.performAction(carriers.single.id, SemanticsAction.dismiss);
 }
 
 /// Records every `announce` message of [SystemChannels.accessibility],
@@ -281,7 +318,7 @@ void main() {
     );
   });
 
-  const undo = StratumFeedbackAction(label: 'Undo', onPressed: _noop);
+  const undo = StratumButton(label: 'Undo', onPressed: _noop);
 
   testWidgets('a notice with an action closes after 8 s', (tester) async {
     _view(tester);
@@ -289,7 +326,7 @@ void main() {
       _app(
         _button(
           'go',
-          (c) => c.showToast(message: 'Item deleted', primaryAction: undo),
+          (c) => c.showToast(message: 'Item deleted', primaryButton: undo),
         ),
       ),
     );
@@ -328,7 +365,7 @@ void main() {
         _app(
           _button(
             'go',
-            (c) => c.showToast(message: 'Both', primaryAction: undo),
+            (c) => c.showToast(message: 'Both', primaryButton: undo),
           ),
         ),
       );
@@ -364,7 +401,7 @@ void main() {
       _app(
         _button(
           'go',
-          (c) => c.showToast(message: 'Item deleted', primaryAction: undo),
+          (c) => c.showToast(message: 'Item deleted', primaryButton: undo),
         ),
         media: (data) => data.copyWith(accessibleNavigation: true),
       ),
@@ -385,7 +422,7 @@ void main() {
           'go',
           (c) => c.showToast(
             message: 'Item deleted',
-            secondaryAction: StratumFeedbackAction(
+            secondaryButton: StratumButton(
               label: 'Details',
               onPressed: () => ran++,
             ),
@@ -412,10 +449,7 @@ void main() {
           'go',
           (c) => c.showToast(
             message: 'Item deleted',
-            link: StratumFeedbackLink(
-              label: 'Learn more',
-              onPressed: () => ran++,
-            ),
+            link: StratumLinkText(text: 'Learn more', onPressed: () => ran++),
           ),
         ),
       ),
@@ -438,10 +472,7 @@ void main() {
           'go',
           (c) => c.showToast(
             message: 'Item deleted',
-            link: const StratumFeedbackLink(
-              label: 'Learn more',
-              onPressed: _noop,
-            ),
+            link: const StratumLinkText(text: 'Learn more', onPressed: _noop),
           ),
         ),
       ),
@@ -502,7 +533,8 @@ void main() {
     expect(tester.takeException(), isAssertionNaming('showToast title'));
   });
 
-  testWidgets('the action runs and the notice closes', (tester) async {
+  testWidgets('a tap on a slot button runs its callback, then closes the '
+      'notice', (tester) async {
     _view(tester);
     var undone = 0;
     await tester.pumpWidget(
@@ -511,7 +543,7 @@ void main() {
           'go',
           (c) => c.showToast(
             message: 'Item deleted',
-            primaryAction: StratumFeedbackAction(
+            primaryButton: StratumButton(
               label: 'Undo',
               onPressed: () => undone++,
             ),
@@ -525,6 +557,269 @@ void main() {
     await tester.pumpAndSettle();
     expect(undone, 1);
     expect(find.text('Item deleted'), findsNothing);
+  });
+
+  testWidgets('a tap on a slot button of an inline notice runs its callback, '
+      'then closes the notice', (tester) async {
+    _view(tester);
+    var undone = 0;
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(
+            message: 'Item deleted',
+            layout: StratumToastLayout.inline,
+            primaryButton: StratumButton(
+              label: 'Undo',
+              onPressed: () => undone++,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(undone, 1);
+    expect(find.text('Item deleted'), findsNothing);
+  });
+
+  for (final slot in ['button', 'secondary button', 'link']) {
+    testWidgets('a tap on the slot $slot an app builder places runs its '
+        'callback, then closes the notice', (tester) async {
+      _view(tester);
+      final pressed = <String>[];
+      void onPressed() => pressed.add(slot);
+      await tester.pumpWidget(
+        _builderApp(
+          (context, notice) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(notice.message),
+              ?notice.primaryButton,
+              ?notice.secondaryButton,
+              ?notice.link,
+            ],
+          ),
+          (c) => c.showToast(
+            message: 'Item deleted',
+            primaryButton: slot == 'button'
+                ? StratumButton(label: 'Act', onPressed: onPressed)
+                : null,
+            secondaryButton: slot == 'secondary button'
+                ? StratumButton(label: 'Act', onPressed: onPressed)
+                : null,
+            link: slot == 'link'
+                ? StratumLinkText(text: 'Act', onPressed: onPressed)
+                : null,
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Act'));
+      await tester.pumpAndSettle();
+
+      expect(pressed, [slot]);
+      expect(find.text('Item deleted'), findsNothing);
+    });
+  }
+
+  testWidgets('a notice slot an app builder places inside an alert closes the '
+      'notice once after a tap', (tester) async {
+    _view(tester);
+    final pressed = <String>[];
+    // Stands in for the host's scope around the look, with the same slots
+    // and a close that counts each run, then closes the notice.
+    await tester.pumpWidget(
+      _builderApp(
+        (context, notice) => FeedbackSlotScope(
+          slots: [notice.primaryButton!],
+          afterPress: () {
+            pressed.add('close');
+            notice.close();
+          },
+          child: StratumAlert(
+            description: notice.message,
+            primaryButton: notice.primaryButton,
+          ),
+        ),
+        (c) => c.showToast(
+          message: 'Item deleted',
+          primaryButton: StratumButton(
+            label: 'Undo',
+            onPressed: () => pressed.add('Undo'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(pressed, ['Undo', 'close']);
+    expect(find.text('Item deleted'), findsNothing);
+  });
+
+  testWidgets('a button an app builder draws beside the slots leaves the '
+      'notice open', (tester) async {
+    _view(tester);
+    final pressed = <String>[];
+    await tester.pumpWidget(
+      _builderApp(
+        (context, notice) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(notice.message),
+            notice.primaryButton!,
+            StratumButton(label: 'Own', onPressed: () => pressed.add('Own')),
+          ],
+        ),
+        (c) => c.showToast(
+          message: 'Item deleted',
+          primaryButton: const StratumButton(label: 'Undo', onPressed: _noop),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Own'));
+    await tester.pumpAndSettle();
+
+    expect(pressed, ['Own']);
+    expect(find.text('Item deleted'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('an app builder that nests the plain look closes the notice '
+      'once after a slot tap', (tester) async {
+    _view(tester);
+    final calls = <String>[];
+    await tester.pumpWidget(
+      _builderApp(
+        (context, notice) => StratumToastPlainLook(
+          notice: notice.copyWith(
+            close: () {
+              calls.add('close');
+              notice.close();
+            },
+          ),
+        ),
+        (c) => c.showToast(
+          message: 'Item deleted',
+          primaryButton: StratumButton(
+            label: 'Undo',
+            onPressed: () => calls.add('Undo'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(calls, ['Undo', 'close']);
+    expect(find.text('Item deleted'), findsNothing);
+  });
+
+  for (final (name, button) in const [
+    ('no callback', StratumButton(label: 'Undo')),
+    (
+      'set disabled',
+      StratumButton(label: 'Undo', onPressed: _noop, disabled: true),
+    ),
+  ]) {
+    testWidgets('a slot button with $name counts as no action for the close '
+        'time', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'Item deleted', primaryButton: button),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Item deleted'), findsNothing);
+    });
+  }
+
+  for (final (name, link) in const [
+    ('no callback', StratumLinkText(text: 'Learn more')),
+    (
+      'set disabled',
+      StratumLinkText(text: 'Learn more', onPressed: _noop, disabled: true),
+    ),
+  ]) {
+    testWidgets('a slot link with $name counts as no action for the close '
+        'time', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'Item deleted', link: link),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Item deleted'), findsNothing);
+    });
+  }
+
+  testWidgets('an alert an app builder places inside a toast draws its own '
+      "default button modes, not the toast's", (tester) async {
+    _view(tester);
+    Widget alert() => const StratumAlert(
+      description: 'Sync stopped',
+      feedbackState: FeedbackState.info,
+      primaryButton: StratumButton(label: 'Retry', onPressed: _noop),
+      secondaryButton: StratumButton(label: 'Later', onPressed: _noop),
+    );
+    FeedbackSlotScope scopeOf(String label) => FeedbackSlotScope.maybeOf(
+      tester.element(find.widgetWithText(StratumButton, label)),
+    )!;
+    await tester.pumpWidget(_app(alert()));
+    final alone = [
+      for (final label in ['Retry', 'Later'])
+        (scopeOf(label).buttonStyle, scopeOf(label).buttonThemeMode),
+    ];
+
+    await tester.pumpWidget(
+      _builderApp(
+        (context, notice) => alert(),
+        (c) => c.showToast(
+          message: 'Item deleted',
+          kind: FeedbackState.info,
+          accent: StratumFeedbackAccent.strong,
+          primaryButton: const StratumButton(label: 'Undo', onPressed: _noop),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    expect([
+      for (final label in ['Retry', 'Later'])
+        (scopeOf(label).buttonStyle, scopeOf(label).buttonThemeMode),
+    ], alone);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Esc on the focused close button closes it; '
@@ -567,7 +862,7 @@ void main() {
             Focus(focusNode: field, child: const SizedBox.square(dimension: 1)),
             _button(
               'go',
-              (c) => c.showToast(message: 'Tab close', primaryAction: undo),
+              (c) => c.showToast(message: 'Tab close', primaryButton: undo),
             ),
           ],
         ),
@@ -706,7 +1001,7 @@ void main() {
           (c) => c.showToast(
             message: 'Low battery',
             kind: FeedbackState.warning,
-            primaryAction: undo,
+            primaryButton: undo,
           ),
         ),
       ),
@@ -945,7 +1240,7 @@ void main() {
               'go',
               (c) => c.showToast(
                 message: 'Item deleted',
-                primaryAction: undo,
+                primaryButton: undo,
                 kind: kind,
               ),
             ),
@@ -1014,7 +1309,7 @@ void main() {
         _app(
           _button(
             'go',
-            (c) => c.showToast(message: 'Tab', primaryAction: undo),
+            (c) => c.showToast(message: 'Tab', primaryButton: undo),
           ),
         ),
       );
@@ -1071,6 +1366,199 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('pointer and drag: with show closeable off a swipe leaves the '
+      'notice open', (tester) async {
+    _view(tester);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(message: 'Stay', showCloseable: false),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.fling(find.text('Stay'), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Stay'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('with show closeable off the timer, Esc inside it, a slot tap, '
+      'and dismiss all still close it', (tester) async {
+    _view(tester);
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    final undoSlot = StratumButton(label: 'Undo', onPressed: () => taps++);
+    Future<void> show({StratumButton? button}) async {
+      await tester.pumpWidget(
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Held',
+              showCloseable: false,
+              primaryButton: button,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+    }
+
+    await show();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Held'), findsNothing, reason: 'the timer');
+
+    await show(button: undoSlot);
+    _focusViaSemantics(tester, 'Undo');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Held'), findsNothing, reason: 'Esc inside it');
+
+    await show(button: undoSlot);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Held'), findsNothing, reason: 'a slot tap');
+    expect(taps, 1);
+
+    await show(button: undoSlot);
+    tester.element(find.text('go')).dismissAllToasts();
+    await tester.pumpAndSettle();
+    expect(find.text('Held'), findsNothing, reason: 'dismiss all');
+    handle.dispose();
+  });
+
+  testWidgets('screen reader: every notice exposes one dismiss action that '
+      "closes it and returns focus, a builder's notice too", (tester) async {
+    _view(tester);
+    final handle = tester.ensureSemantics();
+    final field = FocusNode(debugLabel: 'field');
+    addTearDown(field.dispose);
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            Focus(focusNode: field, child: const SizedBox.square(dimension: 1)),
+            _button('go', (c) => c.showToast(message: 'Plain')),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    field.requestFocus();
+    await tester.pump();
+    _focusViaSemantics(tester, 'Close');
+    await tester.pump();
+
+    _dismiss(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // A float notice leaves with its close motion, as the close button's
+    // close does, so it is still painted partway through it.
+    expect(find.text('Plain'), findsOneWidget);
+    expect(FocusManager.instance.primaryFocus, field);
+    await tester.pumpAndSettle();
+    expect(find.text('Plain'), findsNothing);
+
+    final builderField = FocusNode(debugLabel: 'builderField');
+    addTearDown(builderField.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(
+            builder: (context, notice) => TextButton(
+              onPressed: notice.close,
+              child: Text('mine: ${notice.message}'),
+            ),
+            child: child!,
+          ),
+        ),
+        home: Scaffold(
+          body: Column(
+            children: [
+              Focus(
+                focusNode: builderField,
+                child: const SizedBox.square(dimension: 1),
+              ),
+              _button('go', (c) => c.showToast(message: 'x')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    builderField.requestFocus();
+    await tester.pump();
+    _focusViaSemantics(tester, 'mine: x');
+    await tester.pump();
+    _dismiss(tester);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus, builderField);
+    expect(find.text('mine: x'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('with show closeable off and a slot button a screen reader '
+      'keeps the notice open until a tap, the dismiss action, or Esc', (
+    tester,
+  ) async {
+    _view(tester);
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(
+            message: 'Kept',
+            showCloseable: false,
+            primaryButton: StratumButton(
+              label: 'Undo',
+              onPressed: () => taps++,
+            ),
+          ),
+        ),
+        media: (data) => data.copyWith(accessibleNavigation: true),
+      ),
+    );
+    Future<void> showKept() async {
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.text('Kept'), findsOneWidget);
+    }
+
+    await showKept();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kept'), findsNothing, reason: 'a tap');
+    expect(taps, 1);
+
+    await showKept();
+    _dismiss(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Kept'), findsNothing, reason: 'the dismiss action');
+
+    await showKept();
+    _focusViaSemantics(tester, 'Undo');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Kept'), findsNothing, reason: 'Esc');
+    handle.dispose();
+  });
+
   testWidgets('mouse cursor: the action and close buttons show the cursor a '
       'plain tap surface shows', (tester) async {
     _view(tester);
@@ -1079,7 +1567,7 @@ void main() {
       _app(
         _button(
           'go',
-          (c) => c.showToast(message: 'Hover', primaryAction: undo),
+          (c) => c.showToast(message: 'Hover', primaryButton: undo),
         ),
       ),
     );
@@ -1340,7 +1828,7 @@ void main() {
               TextField(focusNode: field),
               _button(
                 'go',
-                (c) => c.showToast(message: 'Hint', primaryAction: undo),
+                (c) => c.showToast(message: 'Hint', primaryButton: undo),
               ),
             ],
           ),
@@ -1381,7 +1869,7 @@ void main() {
         _app(
           _button(
             'go',
-            (c) => c.showToast(message: 'Dlg', primaryAction: undo),
+            (c) => c.showToast(message: 'Dlg', primaryButton: undo),
           ),
         ),
       );
@@ -1448,7 +1936,7 @@ void main() {
                   (c) => c.showToast(
                     message: 'x',
                     kind: FeedbackState.info,
-                    primaryAction: undo,
+                    primaryButton: undo,
                   ),
                 ),
               ],
@@ -1479,7 +1967,7 @@ void main() {
             (c) => c.showToast(
               message: 'x',
               kind: FeedbackState.info,
-              primaryAction: undo,
+              primaryButton: undo,
             ),
           ),
         ),
@@ -1507,7 +1995,7 @@ void main() {
             (c) => c.showToast(
               message: 'x',
               kind: FeedbackState.info,
-              primaryAction: undo,
+              primaryButton: undo,
             ),
           ),
         ),
@@ -1709,14 +2197,14 @@ void main() {
             c
               ..showToast(
                 message: 'First',
-                primaryAction: const StratumFeedbackAction(
+                primaryButton: const StratumButton(
                   label: 'A',
                   onPressed: _noop,
                 ),
               )
               ..showToast(
                 message: 'Second',
-                primaryAction: const StratumFeedbackAction(
+                primaryButton: const StratumButton(
                   label: 'B',
                   onPressed: _noop,
                 ),
@@ -1764,7 +2252,7 @@ void main() {
               (c) => c.showToast(
                 message: 'x',
                 kind: FeedbackState.info,
-                primaryAction: undo,
+                primaryButton: undo,
               ),
             ),
           ),
@@ -1804,7 +2292,7 @@ void main() {
         _app(
           _button(
             'go',
-            (c) => c.showToast(message: 'Pop', primaryAction: undo),
+            (c) => c.showToast(message: 'Pop', primaryButton: undo),
           ),
         ),
       );
@@ -1868,10 +2356,7 @@ void main() {
       );
       ctx.showToast(
         message: 'First',
-        primaryAction: const StratumFeedbackAction(
-          label: 'A',
-          onPressed: _noop,
-        ),
+        primaryButton: const StratumButton(label: 'A', onPressed: _noop),
       );
       await tester.pumpAndSettle();
       field.requestFocus();
@@ -1927,10 +2412,7 @@ void main() {
               for (final label in ['A', 'B', 'C']) {
                 c.showToast(
                   message: 'n$label',
-                  primaryAction: StratumFeedbackAction(
-                    label: label,
-                    onPressed: _noop,
-                  ),
+                  primaryButton: StratumButton(label: label, onPressed: _noop),
                 );
               }
             }),
@@ -1978,7 +2460,7 @@ void main() {
         _app(
           _button(
             'go',
-            (c) => c.showToast(message: 'Gone', primaryAction: undo),
+            (c) => c.showToast(message: 'Gone', primaryButton: undo),
           ),
         ),
       );
@@ -2037,7 +2519,7 @@ void main() {
               ),
               _button(
                 'go',
-                (c) => c.showToast(message: 'Gone', primaryAction: undo),
+                (c) => c.showToast(message: 'Gone', primaryButton: undo),
               ),
             ],
           ),
@@ -2449,7 +2931,7 @@ void main() {
               TextField(focusNode: field),
               _button(
                 'go',
-                (c) => c.showToast(message: 'Held', primaryAction: undo),
+                (c) => c.showToast(message: 'Held', primaryButton: undo),
               ),
             ],
           ),

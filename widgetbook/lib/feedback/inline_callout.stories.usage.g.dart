@@ -4,7 +4,7 @@ part of 'inline_callout.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'StratumInlineCallout(\n  description: \'Rates may change before the transfer.\',\n  link: StratumFeedbackLink(label: \'See rates\', onPressed: () {}),\n)',
+    code: 'StratumInlineCallout(\n  description: \'Rates may change before the transfer.\',\n  link: StratumLinkText(text: \'See rates\', onPressed: () {}),\n)',
     caption: null,
     build: _example,
   ),

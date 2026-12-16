@@ -7,10 +7,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_ale
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/alert_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_announcer.dart';
@@ -50,8 +50,9 @@ class StratumAlert extends StratumStatelessWidget {
     this.kindLabel,
     this.announce,
     this.showIcon = true,
-    this.primaryAction,
-    this.secondaryAction,
+    this.icon,
+    this.primaryButton,
+    this.secondaryButton,
     this.link,
     this.accent = StratumFeedbackAccent.light,
     super.feedbackState,
@@ -100,14 +101,21 @@ class StratumAlert extends StratumStatelessWidget {
   /// Whether the kind's icon is drawn before the text.
   final bool showIcon;
 
-  /// The main action, a button; null draws none.
-  final StratumFeedbackAction? primaryAction;
+  /// Drawn in place of the kind's glyph, in its box; a screen reader skips it.
+  /// Null draws the kind's glyph.
+  final Widget? icon;
 
-  /// The lesser action, a button beside the primary one; null draws none.
-  final StratumFeedbackAction? secondaryAction;
+  /// The main action, a button that takes the alert's primary look where it
+  /// sets none; null draws none.
+  final StratumButton? primaryButton;
 
-  /// A link to more, drawn after the buttons; null draws none.
-  final StratumFeedbackLink? link;
+  /// The lesser action, a button beside the primary one that takes the
+  /// secondary look where it sets none; null draws none.
+  final StratumButton? secondaryButton;
+
+  /// A link to more, drawn after the buttons; it shows the outside mark unless
+  /// it sets one. Null draws none.
+  final StratumLinkText? link;
 
   /// How strongly the alert stands out.
   final StratumFeedbackAccent accent;
@@ -148,7 +156,7 @@ class StratumAlert extends StratumStatelessWidget {
         statusIsLiveRegion: liveRegion,
         description: description,
         showIcon: showIcon,
-        icon: AlertLook.glyphOf(kind),
+        icon: icon ?? Icon(AlertLook.glyphOf(kind)),
         actions: _actionsOf(theme, look, size, kind),
         close: MessageCloseButton.maybe(
           context,
@@ -179,8 +187,8 @@ class StratumAlert extends StratumStatelessWidget {
   ) {
     final buttonMode = _buttonModeOf(kind);
     return MessageActionRow.maybe(
-      primary: primaryAction,
-      secondary: secondaryAction,
+      primary: primaryButton,
+      secondary: secondaryButton,
       link: link,
       primaryStyle: StratumButtonStyle.shaded,
       secondaryStyle: StratumButtonStyle.ghost,

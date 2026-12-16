@@ -31,18 +31,25 @@ along a screen edge, above every route; never make its action the only way to do
   );
   ```
 
-**Key props:** On the call, `message` (required), `title`, `kind`, `accent`, `layout`, `size`, `primaryAction`,
-`secondaryAction`, `link`, `placement`, and `customStyle`.
+**Key props:** On the call, `message` (required), `title`, `kind`, `accent`, `layout`, `size`, `primaryButton`,
+`secondaryButton`, `link`, `icon`, `showIcon`, `showCloseable`, `placement`, and `customStyle`.
 
 - **`context.showToast`** — shows one notice from any context under the host: `message` (required), `title` (null draws
   none), `kind` (`FeedbackState.info`, `.positive`, `.warning`, `.negative`, or null, the default: the neutral look with
   the info icon, and no kind name read), `accent` (a `StratumFeedbackAccent`, the enum Alert, InlineAlert, Callout,
   InlineCallout, and Toast share: `light` by default, `medium`, `strong`), `layout` (`StratumToastLayout.card` by
   default, or `.inline`), `size` (`WidgetSize.medium` or `.small`; null takes the theme's default size for the window),
-  `primaryAction` and `secondaryAction` (each a `StratumFeedbackAction` of label and callback), `link` (a
-  `StratumFeedbackLink`), and `placement`. The notice picks each button's style and size from its own size and accent;
-  the call takes neither. A call with no host above throws a `FlutterError` naming `StratumToastHost`. An empty
-  `message` or `title`, or an empty `label` on a button or the link, asserts in debug builds.
+  `primaryButton` and `secondaryButton` (each your own `StratumButton`), `link` (your own `StratumLinkText`), `icon`
+  (a widget drawn in place of the kind's icon, at the icon's size), `showIcon` (default true; false draws no icon, and
+  a screen reader still reads the kind name), `showCloseable` (default true; false draws no close button and turns the
+  swipe off), and `placement`. A style, size, or theme mode a button leaves unset takes the notice's default for its
+  slot: shaded on the light and medium accents, filled brand on a strong notice with no kind, filled on a strong kind,
+  and ghost for the secondary; on a card the buttons take the notice's size, on an inline row the small step at both
+  sizes, and on a strong accent they draw in dark mode, bar the no-kind primary and the warning secondary; a value you
+  set wins. In the Figma look a link that leaves `isExternal` unset shows the outside mark; a `builder` that draws
+  the link sets its own mark. A tap on a slot runs its `onPressed`, then closes the notice; a button or link with no
+  `onPressed`, or set `disabled`, counts as no action for the close time. A call with no host above throws a `FlutterError` naming `StratumToastHost`.
+  An empty `message` or `title` asserts in debug builds.
 
   ```dart
   context.showToast(
@@ -50,7 +57,7 @@ along a screen edge, above every route; never make its action the only way to do
     message: 'Your changes are saved.',
     kind: FeedbackState.positive,
     accent: StratumFeedbackAccent.medium,
-    primaryAction: StratumFeedbackAction(label: 'Undo', onPressed: undo),
+    primaryButton: StratumButton(label: 'Undo', onPressed: undo),
   );
   ```
 - **`context.dismissAllToasts()`** — closes every notice at once, float and solid, and empties the solid queue, so no
@@ -87,17 +94,18 @@ the app's own.
   A page nested in another's body places it above the highest of its own and the outer pages' `footer` and `bottom`.
   While a `showModalLayout` route covers the page, a notice sits against the screen edges, not the page's areas; a
   route opened with `useRootNavigator: false` covers only the pages inside its navigator.
-- The Figma look draws every value from theme tokens, each kind with its own icon as well as color, and every notice
-  draws its icon and its close button; a float notice's corner next to a rounded screen corner follows the screen's
-  curve. Pass `StratumToastHost(builder: (context, notice) => ...)` for your own look instead; placement, timing, and
-  the announcement stay the host's. A solid notice's Figma-look fill declares itself under the status bar or home
-  indicator, as a page layout's fills do, so the bar icons stay readable over it; your own look declares its own fill.
-  `customStyle` on the call wins over the theme and the app-wide notice style, field by field.
+- The Figma look draws every value from theme tokens, each kind with its own icon as well as color, and a notice draws
+  its icon and its close button unless the call sets `showIcon` or `showCloseable` false; a float notice's corner next
+  to a rounded screen corner follows the screen's curve. Pass `StratumToastHost(builder: (context, notice) => ...)` for
+  your own look instead; placement, timing, and the announcement stay the host's. A solid notice's Figma-look fill
+  declares itself under the status bar or home indicator, as a page layout's fills do, so the bar icons stay readable
+  over it; your own look declares its own fill. `customStyle` on the call wins over the theme and the app-wide notice
+  style, field by field.
 - **`StratumToastPlainLook(notice:, corners:)`** — the Figma look is public and draws both layouts, by `notice.layout`.
   Wrap it inside your `builder` look (`builder: (context, notice) => Padding(padding: ..., child:
   StratumToastPlainLook(notice: notice))`) to keep the Figma look at the host's placement, timing, and announcement. Or
   draw one notice alone, outside any host, from a `StratumToastNotice` you build yourself (a catalog page does): it
-  shows the kind's icon, the title, the message, the buttons and the link, and the close button, with the kind's name
+  shows the icon, the title, the message, the buttons and the link, and the close button, with the kind's name
   and the close label from the notice and the platform tap target, but it starts no timer, adds no motion, and makes no
   announcement, so only the notice's `close` (run by the close button and after a button's or the link's callback)
   removes it. A null `corners` takes the Figma radius of the notice's layout and size. Give it a bounded width: it fills
@@ -110,24 +118,28 @@ the app's own.
 
 - **Your `builder` look** — the host gives it the notice's full slot: the theme's notice width, capped by the window,
   in its corner, so draw at that width and never place or size the notice yourself. From the `StratumToastNotice`,
-  pad your content by `notice.insets` (a solid notice's status bar or home indicator; zero on a float), close through
-  `notice.close()` from your close button and after your action's callback, so the queue, the focus return, and the
-  timers stay right, and label the close button with `notice.closeLabel` and the kind's icon with
-  `notice.kindLabel`, the same names the announcement speaks. Merge `notice.pageSnack` then `notice.customStyle` over
-  your own style to keep the style order.
+  pad your content by `notice.insets` (a solid notice's status bar or home indicator; zero on a float), place
+  `notice.primaryButton`, `notice.secondaryButton`, and `notice.link` as they are (a tap on one runs its callback, then
+  closes the notice; a copy or a rebuilt widget does not), draw `notice.icon` in place of the kind's icon, and draw no
+  icon when `notice.showIcon` is false and no close button when `notice.showCloseable` is false, close through
+  `notice.close()` from your own close button and any other control of yours, so the queue, the focus return, and the
+  timers stay right, and label the close button with `notice.closeLabel` and the kind's icon with `notice.kindLabel`,
+  the same names the announcement speaks. Merge `notice.pageSnack` then `notice.customStyle` over your own style to
+  keep the style order.
 
 **Responsive props:** An omitted `placement` follows the window size, and the notice width is capped by the window (see
 Variants and Slots).
 
 **Accessibility:** Each notice announces once, closes by swipe, button, or Esc, and pauses while hovered, focused, or
-touched.
+touched; a swipe closes it only while the close button shows.
 
-- A notice closes after 4 s, or 8 s with any button or link (`primaryAction: StratumFeedbackAction(label: 'Undo',
-  onPressed: undo)`); hover, focus, and touch pause it, and a notice with a button or a link never closes by itself
-  while a screen reader runs. A swipe, the close button, or Esc while focus is inside it closes a notice; a tap on a
-  button or the link runs its callback, then closes it. Each notice announces once on show, the kind's name, the title,
-  then the message, taking no focus. Tab and a screen reader reach the icon, the title, the message, the buttons and the
-  link in their drawn order, then the close button.
+- A notice closes after 4 s, or 8 s with any button or link that has a callback and is not disabled
+  (`primaryButton: StratumButton(label: 'Undo', onPressed: undo)`); hover, focus, and touch pause it, and a notice with
+  a button or a link never closes by itself while a screen reader runs. A swipe while the close button shows, the close
+  button, the screen reader's dismiss action (every notice carries one), or Esc while focus is inside it closes a
+  notice; a tap on a button or the link runs its callback, then closes it. Each notice announces once on show, the
+  kind's name, the title, then the message, taking no focus. Tab and a screen reader reach the icon, the title, the
+  message, the buttons and the link in their drawn order, then the close button.
 - **`StratumToastHost(closeButtonLabel:, kindLabels:)`** — replace the built-in close-button label and, per
   `FeedbackState`, the kind's name; each reaches the announcement and the accessible names alike, and a kind missing
   from `kindLabels` keeps its built-in name. An empty `closeButtonLabel` or an empty name in `kindLabels` asserts in
@@ -790,44 +802,47 @@ continuing takes `StratumCallout`.
   `negative`, `warning`, and `positive`. `feedbackState` picks the kind, `info` when null. `accent` is a
   `StratumFeedbackAccent` (`light` by default, `medium`, `strong`): `light` is a plain popover surface with a faint border,
   `medium` a tinted surface with a thin border in the kind's color, `strong` the kind's solid color with no border. Each
-  kind draws its own filled icon shape, so the kind never rests on color alone. `primaryAction` and `secondaryAction`
-  are a `StratumFeedbackAction(label:, onPressed:)` each, drawn as a shaded and a ghost button under the text, and
-  `link` is a `StratumFeedbackLink(label:, onPressed:)` drawn after them; each is null by default and draws no row and
-  no gap when none is passed. A link is external by default: it draws the external mark and speaks "opens in a new tab";
-  pass `isExternal: false` for a link inside the app, and `externalLabel:` to replace the spoken words. `onClose` draws
-  a close button at the end of the first row; null draws none. A press moves focus to the next control outside the alert
-  (the previous one when nothing follows), then calls `onClose`; the alert never hides itself, so the app removes it.
-  `closeLabel` replaces the button's spoken "Close", which the button also shows as its tooltip. `size` takes
-  `WidgetSize.medium` (default) or `WidgetSize.small`, which sets the radius, padding, icon, button, and text size. The
-  alert takes `customWidth` when set, else the parent's width, raises a `customWidth` below the least width of its size
-  to it (280 px at `medium`, 180 px at `small`; a narrower parent still wins), and hugs its text, so longer text or a
-  larger text scale makes it taller; `customHeight` is a least height and never clips the text. At or above its least
-  width it never clips or overflows; a tight parent narrower than the least width may overflow. It needs a bounded
-  width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `themeMode` draws the look of that
-  mode instead of the app's, except that the buttons of a `strong` alert always draw in the dark theme mode (a `warning`
-  one always draws them in the light mode). `customStyle` is a `StratumAlertCustomStyle` (`background`, `borderColor`,
-  `textColor`, `iconColor`) that lays your colors over the look of the kind and accent, field by field: a null field
-  keeps the themed color, a style with no border draws none, and `iconColor` also colors the close button's X. A screen
-  reader reads the alert as one status: the kind word, the title, then the description, with the icon hidden;
-  `kindLabel` replaces the built-in kind word ("Information", "Error", "Warning", "Success" in the locale's language)
-  and must not be empty. Each action, the link, and the close button stay their own focusable nodes after it. A screen
-  reader speaks the alert once, when it mounts after its route finished opening: assertive for `negative` and `warning`
-  and polite for the other kinds on the web (other platforms take no assertiveness), and as a live region on Android. An
-  alert already on the screen when the app draws its first frame, or on a route still opening, is read as page content
-  and stays silent, and a rebuild with new text or a move in the tree under a `GlobalKey` speaks nothing more.
-  `announce` overrides the rule: true speaks at mount, false never speaks. The rule cannot tell an alert that appeared
-  from one a screen built later, so it speaks on a screen opened with no transition, on a tab switched inside one route,
-  on the first screen of a `MaterialApp` mounted after `StratumSplashScreen` or after any earlier frame, on a route
-  another route covers, and each time a lazy list builds a row that holds one; pass `announce: false` there, always for
-  a list row.
+  kind draws its own filled icon shape, so the kind never rests on color alone. `icon` is a widget that replaces the
+  kind's glyph inside the icon box, at the box's size; a screen reader skips it and still reads the kind word, and
+  `showIcon: false` draws none. `primaryButton` and `secondaryButton` are a `StratumButton` each and `link` is a
+  `StratumLinkText`, drawn under the text; each is null by default and draws no row and no gap when none is passed.
+  A button that sets no `style`, `size`, or `themeMode` takes the alert's: shaded for the primary and ghost for the
+  secondary, at the alert's size, and a style, size, or mode you set wins. A link is external by default inside the
+  alert: it draws the external mark and speaks "opens in a new tab"; pass `isExternal: false` for a link inside the app,
+  and `externalLabel:` to replace the spoken words; its size and, on a `strong` alert, its color follow the alert unless
+  you set them. `onClose` draws a close button at the end of the first row; null draws none. A press moves focus to the
+  next control outside the alert (the previous one when nothing follows), then calls `onClose`; the alert never hides
+  itself, so the app removes it. `closeLabel` replaces the button's spoken "Close", which the button also shows as its
+  tooltip. `size` takes `WidgetSize.medium` (default) or `WidgetSize.small`, which sets the radius, padding, icon,
+  button, and text size. The alert takes `customWidth` when set, else the parent's width, raises a `customWidth` below
+  the least width of its size to it (280 px at `medium`, 180 px at `small`; a narrower parent still wins), and hugs its
+  text, so longer text or a larger text scale makes it taller; `customHeight` is a least height and never clips the
+  text. At or above its least width it never clips or overflows; a tight parent narrower than the least width may
+  overflow. It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`.
+  `themeMode` draws the look of that mode instead of the app's, except that the buttons of a `strong` alert always draw
+  in the dark theme mode (a `warning` one always draws them in the light mode). `customStyle` is a
+  `StratumAlertCustomStyle` (`background`, `borderColor`, `textColor`, `iconColor`) that lays your colors over the look
+  of the kind and accent, field by field: a null field keeps the themed color, a style with no border draws none, and
+  `iconColor` also colors the close button's X. A screen reader reads the alert as one status: the kind word, the title,
+  then the description, with the icon hidden; `kindLabel` replaces the built-in kind word ("Information", "Error",
+  "Warning", "Success" in the locale's language) and must not be empty. Each action, the link, and the close button stay
+  their own focusable nodes after it. A screen reader speaks the alert once, when it mounts after its route finished
+  opening: assertive for `negative` and `warning` and polite for the other kinds on the web (other platforms take no
+  assertiveness), and as a live region on Android. An alert already on the screen when the app draws its first frame, or
+  on a route still opening, is read as page content and stays silent, and a rebuild with new text or a move in the tree
+  under a `GlobalKey` speaks nothing more. `announce` overrides the rule: true speaks at mount, false never speaks. The
+  rule cannot tell an alert that appeared from one a screen built later, so it speaks on a screen opened with no
+  transition, on a tab switched inside one route, on the first screen of a `MaterialApp` mounted after
+  `StratumSplashScreen` or after any earlier frame, on a route another route covers, and each time a lazy list builds a
+  row that holds one; pass `announce: false` there, always for a list row.
 - **`StratumAlertMetrics`** — `StratumAlertMetrics.of(size)` holds the least width the alert draws: `minWidth`, 280 px
   at `medium` and above and 180 px at `small` and below.
 
 **Short example:**
 `StratumAlert(title: 'Sync stopped', description: 'The last sync did not finish.', feedbackState: FeedbackState.negative)`
 
-**Key props:** `description`, `title`, `showIcon`, `accent`, `feedbackState`, `primaryAction`, `secondaryAction`,
-`link`, `onClose`, `closeLabel`, `kindLabel`, `announce`, and `customStyle`.
+**Key props:** `description`, `title`, `showIcon`, `icon`, `accent`, `feedbackState`, `primaryButton`,
+`secondaryButton`, `link`, `onClose`, `closeLabel`, `kindLabel`, `announce`, and `customStyle`.
 
 **Catalog path:** Feedback / Alert / Alert
 
@@ -838,29 +853,30 @@ section takes `StratumAlert`.
 
 - **`StratumInlineAlert`** — takes the same parameters as `StratumAlert`: `description` (required), `title` (null draws
   no headline), `showIcon`, `accent` (`StratumFeedbackAccent`: `light`, `medium`, `strong`), `feedbackState` (null reads as
-  `info`), `primaryAction`, `secondaryAction`, `link`, `onClose`, `closeLabel`, `kindLabel`, and the shared base props.
-  The actions sit at the end of the row, link first, then the secondary and the primary button, both small, and the
-  close button comes last. The link is external by default, as on `StratumAlert` (`isExternal: false`,
-  `externalLabel:`); `onClose` and `closeLabel` act as on `StratumAlert`, and so does the reading: one status of the
-  kind word, the title, and the description, with `kindLabel` replacing the kind word; the announcement rule and
-  `announce` also act as on `StratumAlert`: a row a lazy list builds speaks each time, so a list of inline alerts takes
-  `announce: false`. It draws the same kinds and accents as `StratumAlert` in a compact row: the title and the
-  description align to the top; the title keeps its one-line width and the description takes the rest of the row and
-  wraps, never cut short. At `medium` the description drops under the title, 8 px below it, when they do not fit side by
-  side. At `small` the title wraps only to leave the description its longest word, and the two stack, 8 px apart, once
-  their two longest words cannot sit side by side, as at a large text scale. `size` takes `WidgetSize.medium` (default,
-  at least 48 px tall) or `WidgetSize.small` (at least 40 px). The row takes `customWidth` when set, else the parent's
-  width, and raises a `customWidth` below the least width of its size to it (280 px at `medium`, 220 px at `small`; a
-  narrower parent still wins); `customHeight` is a least height above the size's. The icon and the close button sit at
-  the top of the first row, each centered in a 32 px box, and the text has 4 px above and below it at `medium` and 8 px
-  at `small`, so one line fills 32 px. It keeps one row, wrapping the text, while the text keeps 120 px, or its longest
-  word when wider, beside the actions, which center on the text; when it does not, only the actions move under the text,
-  4 px below it at `medium` and right under it at `small`, from its start edge, while the close button keeps the end of
-  the first row, so a narrow parent or a large text scale makes it taller and never clips or overflows at or above its
-  least width. A tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a
-  horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineAlertCustomStyle`
-  (`background`, `borderColor`, `textColor`, `iconColor`) that acts as `StratumAlert`'s does. The buttons of a `strong`
-  row draw in the dark theme mode as on `StratumAlert`, a `warning` one in the light mode.
+  `info`), `icon`, `primaryButton`, `secondaryButton`, `link`, `onClose`, `closeLabel`, `kindLabel`, and the shared base
+  props; each slot acts as on `StratumAlert`, with small buttons. The actions sit at the end of the row, link first,
+  then the secondary and the primary button, both small, and the close button comes last. The link is external by
+  default, as on `StratumAlert` (`isExternal: false`, `externalLabel:`); `onClose` and `closeLabel` act as on
+  `StratumAlert`, and so does the reading: one status of the kind word, the title, and the description, with `kindLabel`
+  replacing the kind word; the announcement rule and `announce` also act as on `StratumAlert`: a row a lazy list builds
+  speaks each time, so a list of inline alerts takes `announce: false`. It draws the same kinds and accents as
+  `StratumAlert` in a compact row: the title and the description align to the top; the title keeps its one-line width
+  and the description takes the rest of the row and wraps, never cut short. At `medium` the description drops under the
+  title, 8 px below it, when they do not fit side by side. At `small` the title wraps only to leave the description its
+  longest word, and the two stack, 8 px apart, once their two longest words cannot sit side by side, as at a large text
+  scale. `size` takes `WidgetSize.medium` (default, at least 48 px tall) or `WidgetSize.small` (at least 40 px). The row
+  takes `customWidth` when set, else the parent's width, and raises a `customWidth` below the least width of its size to
+  it (280 px at `medium`, 220 px at `small`; a narrower parent still wins); `customHeight` is a least height above the
+  size's. The icon and the close button sit at the top of the first row, each centered in a 32 px box, and the text has
+  4 px above and below it at `medium` and 8 px at `small`, so one line fills 32 px. It keeps one row, wrapping the text,
+  while the text keeps 120 px, or its longest word when wider, beside the actions, which center on the text; when it
+  does not, only the actions move under the text, 4 px below it at `medium` and right under it at `small`, from its
+  start edge, while the close button keeps the end of the first row, so a narrow parent or a large text scale makes it
+  taller and never clips or overflows at or above its least width. A tight parent narrower than the least width may
+  overflow. It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`.
+  `customStyle` is a `StratumInlineAlertCustomStyle` (`background`, `borderColor`, `textColor`, `iconColor`) that acts
+  as `StratumAlert`'s does. The buttons of a `strong` row draw in the dark theme mode as on `StratumAlert`, a `warning`
+  one in the light mode.
 
 - **`StratumInlineAlertMetrics`** — `StratumInlineAlertMetrics.of(size)` holds the least width the row draws:
   `minWidth`, 280 px at `medium` and above and 220 px at `small` and below.
@@ -868,8 +884,8 @@ section takes `StratumAlert`.
 **Short example:**
 `StratumInlineAlert(description: 'The file was not uploaded.', feedbackState: FeedbackState.negative)`
 
-**Key props:** `description`, `title`, `showIcon`, `accent`, `feedbackState`, `primaryAction`, `secondaryAction`,
-`link`, `onClose`, `closeLabel`, `kindLabel`, `announce`, and `customStyle`.
+**Key props:** `description`, `title`, `showIcon`, `icon`, `accent`, `feedbackState`, `primaryButton`,
+`secondaryButton`, `link`, `onClose`, `closeLabel`, `kindLabel`, `announce`, and `customStyle`.
 
 **Catalog path:** Feedback / Alert / Inline alert
 
@@ -883,24 +899,28 @@ status takes `StratumAlert`, and a message that fits on one line with no body te
   info icon before the text. `accent` is a `StratumFeedbackAccent` (`light` by default, `medium`, `strong`): `light` is a
   plain popover surface with a 1 px faint border, `medium` the page surface with a thin border, and `strong` the inverse
   surface (it flips in a dark theme) with inverse text and icon. It has no `feedbackState`: a callout has one kind and
-  one info icon. `primaryAction` and `secondaryAction` are a `StratumFeedbackAction(label:, onPressed:)` each, drawn as
-  a filled brand button and an outline button (a filled one on `strong`, drawn in the theme mode that matches the surface's brightness: dark on the dark surface, light once a dark theme flips the surface light) under the text,
-  and `link` is a `StratumFeedbackLink(label:, onPressed:)` drawn after them; each is null by default and draws no row
-  and no gap when none is passed. A link is external by default: it draws the external mark and speaks "opens in a new
-  tab"; pass `isExternal: false` for a link inside the app, and `externalLabel:` to replace the spoken words. `onClose`
-  draws a close button at the end of the first row; null draws none. A press moves focus to the next control outside the
-  callout (the previous one when nothing follows), then calls `onClose`; the callout never hides itself, so the app
-  removes it. `closeLabel` replaces the button's spoken "Close". `size` takes `WidgetSize.medium` (default) or
-  `WidgetSize.small`, which sets the radius, padding, icon, button, and text size. The callout takes `customWidth` when
-  set, else the parent's width, raises a `customWidth` below the least width of its size to it (280 px at `medium`, 180
-  px at `small`; a narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it
-  taller; `customHeight` is a least height and never clips the text. At or above its least width it never clips or
-  overflows; a tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a
-  horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `themeMode` draws the look of that mode instead of the
-  app's. `customStyle` is a `StratumCalloutCustomStyle` (`background`, `borderColor`, `textColor`, `iconColor`) that
-  lays your colors over the look of the accent, field by field: a null field keeps the themed color, a style with no
-  border draws none, and `iconColor` also colors the close button's X. A screen reader reads the callout as one group:
-  the title, then the description, with the icon hidden; the actions and the close button stay their own nodes in it.
+  one info icon. `icon` is a widget that replaces the info glyph inside the icon box, at the box's size, in the accent's
+  icon color unless it sets its own, and `showIcon: false` draws none. `primaryButton` and `secondaryButton` are a
+  `StratumButton` each and `link` is a `StratumLinkText`, drawn under the text; each is null by default and draws no row
+  and no gap when none is passed. A button that sets no `style`, `size`, or `themeMode` takes the callout's: a filled
+  brand primary and an outline secondary (a filled one on `strong`, drawn in the theme mode that matches the surface's
+  brightness: dark on the dark surface, light once a dark theme flips the surface light), at the callout's size, and a
+  style, size, or mode you set wins. A link is external by default inside the callout: it draws the external mark and
+  speaks "opens in a new tab"; pass `isExternal: false` for a link inside the app, and `externalLabel:` to replace the
+  spoken words; its size and, on a `strong` callout, its color follow the callout unless you set them. `onClose` draws a
+  close button at the end of the first row; null draws none. A press moves focus to the next control outside the callout
+  (the previous one when nothing follows), then calls `onClose`; the callout never hides itself, so the app removes it.
+  `closeLabel` replaces the button's spoken "Close". `size` takes `WidgetSize.medium` (default) or `WidgetSize.small`,
+  which sets the radius, padding, icon, button, and text size. The callout takes `customWidth` when set, else the
+  parent's width, raises a `customWidth` below the least width of its size to it (280 px at `medium`, 180 px at `small`;
+  a narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it taller;
+  `customHeight` is a least height and never clips the text. At or above its least width it never clips or overflows; a
+  tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a horizontal scroll,
+  wrap it in `Expanded` or a `SizedBox`. `themeMode` draws the look of that mode instead of the app's. `customStyle` is
+  a `StratumCalloutCustomStyle` (`background`, `borderColor`, `textColor`, `iconColor`) that lays your colors over the
+  look of the accent, field by field: a null field keeps the themed color, a style with no border draws none, and
+  `iconColor` also colors the close button's X. A screen reader reads the callout as one group: the title, then the
+  description, with the icon hidden; the actions and the close button stay their own nodes in it.
 
 - **`StratumCalloutMetrics`** — `StratumCalloutMetrics.of(size)` holds the least width the callout draws: `minWidth`,
   280 px at `medium` and above and 180 px at `small` and below.
@@ -908,8 +928,8 @@ status takes `StratumAlert`, and a message that fits on one line with no body te
 **Short example:**
 `StratumCallout(title: 'New terms apply', description: 'The terms change on the first of the month.')`
 
-**Key props:** `description`, `title`, `showIcon`, `accent`, `primaryAction`, `secondaryAction`, `link`, `onClose`,
-`closeLabel`, and `customStyle`.
+**Key props:** `description`, `title`, `showIcon`, `icon`, `accent`, `primaryButton`, `secondaryButton`, `link`,
+`onClose`, `closeLabel`, and `customStyle`.
 
 **Catalog path:** Feedback / Callout / Callout
 
@@ -920,12 +940,13 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
 `StratumInlineAlert`.
 
 - **`StratumInlineCallout`** — takes the same parameters as `StratumCallout`: `description` (required), `title` (null
-  draws no headline), `showIcon`, `accent` (`StratumFeedbackAccent`), `primaryAction`, `secondaryAction`, `link`,
-  `onClose`, `closeLabel`, and the shared base props. The actions sit at the end of the row, link first, then the
-  secondary and the primary button, both small, and the close button comes last. The link is external by default, as on
-  `StratumCallout` (`isExternal: false`, `externalLabel:`); `onClose`, `closeLabel`, and the reading (one group of the
-  title then the description, icon hidden) act as on `StratumCallout`, and so does the `strong` secondary button's
-  theme mode, which follows the surface's brightness. It draws the same accents as `StratumCallout` in a compact row, except that `strong` has no border, and
+  draws no headline), `showIcon`, `accent` (`StratumFeedbackAccent`), `icon`, `primaryButton`, `secondaryButton`,
+  `link`, `onClose`, `closeLabel`, and the shared base props; each slot acts as on `StratumCallout`, with small buttons.
+  The actions sit at the end of the row, link first, then the secondary and the primary button, both small, and the
+  close button comes last. The link is external by default, as on `StratumCallout` (`isExternal: false`,
+  `externalLabel:`); `onClose`, `closeLabel`, and the reading (one group of the title then the description, icon hidden)
+  act as on `StratumCallout`, and so does the `strong` secondary button's theme mode, which follows the surface's
+  brightness. It draws the same accents as `StratumCallout` in a compact row, except that `strong` has no border, and
   lays out as `StratumInlineAlert` does: the same top-aligned title and description with the same padding (at both sizes
   as on a `small` inline alert: the title keeps its one-line width and the description takes the rest and wraps, the
   title wraps only to leave the description its longest word, and the two stack once their two longest words cannot sit
@@ -942,8 +963,8 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
 
 **Short example:** `StratumInlineCallout(description: 'Changes apply after you save.')`
 
-**Key props:** `description`, `title`, `showIcon`, `accent`, `primaryAction`, `secondaryAction`, `link`, `onClose`,
-`closeLabel`, and `customStyle`.
+**Key props:** `description`, `title`, `showIcon`, `icon`, `accent`, `primaryButton`, `secondaryButton`, `link`,
+`onClose`, `closeLabel`, and `customStyle`.
 
 **Catalog path:** Feedback / Callout / Inline callout
 

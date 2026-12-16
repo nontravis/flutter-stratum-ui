@@ -7,10 +7,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/callout_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_body.dart';
@@ -46,8 +46,9 @@ class StratumCallout extends StratumStatelessWidget {
     this.title,
     this.closeLabel,
     this.showIcon = true,
-    this.primaryAction,
-    this.secondaryAction,
+    this.icon,
+    this.primaryButton,
+    this.secondaryButton,
     this.link,
     this.accent = StratumFeedbackAccent.light,
     super.size,
@@ -78,14 +79,21 @@ class StratumCallout extends StratumStatelessWidget {
   /// Whether the info icon is drawn before the text.
   final bool showIcon;
 
-  /// The main action, a button; null draws none.
-  final StratumFeedbackAction? primaryAction;
+  /// Drawn in place of the info glyph, in its box; a screen reader skips it.
+  /// Null draws the info glyph.
+  final Widget? icon;
 
-  /// The lesser action, a button beside the primary one; null draws none.
-  final StratumFeedbackAction? secondaryAction;
+  /// The main action, a button that takes the callout's primary look where it
+  /// sets none; null draws none.
+  final StratumButton? primaryButton;
 
-  /// A link to more, drawn after the buttons; null draws none.
-  final StratumFeedbackLink? link;
+  /// The lesser action, a button beside the primary one that takes the
+  /// secondary look where it sets none; null draws none.
+  final StratumButton? secondaryButton;
+
+  /// A link to more, drawn after the buttons; it shows the outside mark unless
+  /// it sets one. Null draws none.
+  final StratumLinkText? link;
 
   /// How strongly the callout stands out.
   final StratumFeedbackAccent accent;
@@ -118,7 +126,7 @@ class StratumCallout extends StratumStatelessWidget {
       title: title,
       description: description,
       showIcon: showIcon,
-      icon: PhosphorIconsRegular.info,
+      icon: icon ?? const Icon(PhosphorIconsRegular.info),
       actions: _actionsOf(theme, look, size),
       close: MessageCloseButton.maybe(
         context,
@@ -138,8 +146,8 @@ class StratumCallout extends StratumStatelessWidget {
     MessageLook look,
     WidgetSize size,
   ) => MessageActionRow.maybe(
-    primary: primaryAction,
-    secondary: secondaryAction,
+    primary: primaryButton,
+    secondary: secondaryButton,
     link: link,
     primaryStyle: StratumButtonStyle.filledBrand,
     secondaryStyle: accent == StratumFeedbackAccent.strong

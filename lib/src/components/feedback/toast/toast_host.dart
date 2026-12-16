@@ -4,19 +4,19 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/responsive/responsive.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_request.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement.dart'
     show defaultToastPlacement, toastManagerKey;
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -95,45 +95,44 @@ FocusNode? _firstTraversableDescendant(FocusNode notice) {
   return null;
 }
 
-/// The newest entry of [showOrder] that [tracking] holds a node for, or
-/// null while none of them do: [showOrder] is
-/// [StratumToastHostState._present]'s own call order, never the order a
-/// notice's widget happened to mount, since
+/// The first traversable descendant of the newest [showOrder] entry whose
+/// notice [tracking] holds a node for and that holds one, or null while
+/// none does: [showOrder] is [StratumToastHostState._present]'s own call
+/// order, never the order a notice's widget happened to mount, since
 /// `toastification`'s `AnimatedList` always inserts the newest at index 0
 /// and builds children in ascending index order, so a mount-order list
 /// picks the oldest, not the newest, once two notices show inside the
 /// same frame.
-FocusNode? _newestTrackedNotice(
+FocusNode? _newestFocusableControl(
   Iterable<ToastificationItem> showOrder,
   Map<ToastificationItem, FocusNode> tracking,
 ) {
   for (final item in showOrder.toList().reversed) {
-    final node = tracking[item];
-    if (node != null) return node;
+    final notice = tracking[item];
+    final control = notice == null ? null : _firstTraversableDescendant(notice);
+    if (control != null) return control;
   }
   return null;
 }
 
-/// Invokes [_FocusNewestNoticeIntent]: requests focus on the newest open
-/// notice's first traversable descendant, whatever look built it; disabled
-/// while none is open, so the shortcut manager passes the key on, and left
-/// unhandled when that notice holds no focusable descendant, so the key
-/// still reaches an outer handler.
+/// Invokes [_FocusNewestNoticeIntent]: requests focus on the first
+/// traversable descendant of the newest open notice that holds one,
+/// whatever look built it; disabled while no open notice holds one, so the
+/// shortcut manager passes the key on to an outer handler.
 class _FocusNewestNoticeAction extends Action<_FocusNewestNoticeIntent> {
   new(this._host);
 
   final StratumToastHostState _host;
 
+  FocusNode? get _target =>
+      _newestFocusableControl(_host._open.keys, _host._noticeTrackingNodes);
+
   @override
-  bool get isActionEnabled => _host._noticeTrackingNodes.isNotEmpty;
+  bool get isActionEnabled => _target != null;
 
   @override
   bool invoke(_FocusNewestNoticeIntent intent) {
-    final notice = _newestTrackedNotice(
-      _host._open.keys,
-      _host._noticeTrackingNodes,
-    );
-    final target = notice == null ? null : _firstTraversableDescendant(notice);
+    final target = _target;
     target?.requestFocus();
     return target != null;
   }
@@ -1317,9 +1316,12 @@ class _ToastViewState extends State<_ToastView>
     pageSnack: StratumToastHostState._currentAreasOf(context)?.snack,
     customStyle: widget.request.customStyle,
     close: _close,
-    primaryAction: widget.request.primaryAction,
-    secondaryAction: widget.request.secondaryAction,
+    primaryButton: widget.request.primaryButton,
+    secondaryButton: widget.request.secondaryButton,
     link: widget.request.link,
+    icon: widget.request.icon,
+    showIcon: widget.request.showIcon,
+    showCloseable: widget.request.showCloseable,
     closeLabel:
         widget.host.widget.closeButtonLabel ??
         builtInLabelsOf(context).closeButtonLabel,
@@ -1331,10 +1333,19 @@ class _ToastViewState extends State<_ToastView>
   );
 
   /// The look: the app `builder`'s when set, else the plain look; both
-  /// read the same notice.
+  /// read the same notice, and a tap on one of its own slot widgets, matched
+  /// by identity wherever the look places it, closes it.
   Widget _look(BuildContext context) {
-    final builder = widget.host.widget.builder;
     final notice = _notice(context);
+    return FeedbackSlotScope(
+      slots: [?notice.primaryButton, ?notice.secondaryButton, ?notice.link],
+      afterPress: notice.close,
+      child: _lookOf(context, notice),
+    );
+  }
+
+  Widget _lookOf(BuildContext context, StratumToastNotice notice) {
+    final builder = widget.host.widget.builder;
     if (builder == null) {
       return StratumToastPlainLook(notice: notice, corners: _corners(context));
     }
@@ -1384,51 +1395,63 @@ class _ToastViewState extends State<_ToastView>
     );
   }
 
-  /// The notice with its pause, key, and swipe close paths.
+  /// The notice with its pause, key, swipe, and dismiss-action close
+  /// paths.
   Widget _view(BuildContext context) {
     final reducesMotion = context.reducesMotion;
-    return Dismissible(
-      key: ValueKey(widget.item.id),
-      direction: DismissDirection.horizontal,
-      // Under reduced motion the finger's own drag is the only motion: no
-      // settle after release, and no resize of the notices beside it.
-      movementDuration: reducesMotion ? Duration.zero : _swipeSettle,
-      resizeDuration: reducesMotion ? null : _swipeResize,
-      onDismissed: (_) => _close(swiped: true),
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        includeSemantics: false,
-        onKeyEvent: (node, event) {
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.escape) {
-            _close();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: MouseRegion(
-          onEnter: (_) => _pause(_PauseReason.hover),
-          onExit: (_) => _resume(_PauseReason.hover),
-          child: Listener(
-            onPointerDown: (_) => _pause(_PauseReason.touch),
-            onPointerUp: (_) => _resume(_PauseReason.touch),
-            onPointerCancel: (_) => _resume(_PauseReason.touch),
-            child: _PauseOnFocus(
-              host: widget.host,
-              item: widget.item,
-              onFocusInside: (inside) => inside
-                  ? _pause(_PauseReason.focus)
-                  : _resume(_PauseReason.focus),
-              // `toastification`'s list loosens the width it gives a
-              // notice; every look fills the slot the margin builder sized.
-              child: SizedBox(
-                width: double.infinity,
-                // A float notice's card enters opaque: the stack fades in its
-                // content alone.
-                child: widget.placement is StratumToastFloat
-                    ? _look(context)
-                    : ToastFade(opacity: _opacity, child: _look(context)),
+    // The swipe needs the close button as its tap alternative, so it goes
+    // off with it.
+    final swipe = widget.request.showCloseable
+        ? DismissDirection.horizontal
+        : DismissDirection.none;
+    // The dismiss action wraps every notice here, the plain look's and an
+    // app builder's alike, so each carries exactly one.
+    return Semantics(
+      container: true,
+      onDismiss: _close,
+      child: Dismissible(
+        key: ValueKey(widget.item.id),
+        direction: swipe,
+        // Under reduced motion the finger's own drag is the only motion: no
+        // settle after release, and no resize of the notices beside it.
+        movementDuration: reducesMotion ? Duration.zero : _swipeSettle,
+        resizeDuration: reducesMotion ? null : _swipeResize,
+        onDismissed: (_) => _close(swiped: true),
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onKeyEvent: (node, event) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.escape) {
+              _close();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: MouseRegion(
+            onEnter: (_) => _pause(_PauseReason.hover),
+            onExit: (_) => _resume(_PauseReason.hover),
+            child: Listener(
+              onPointerDown: (_) => _pause(_PauseReason.touch),
+              onPointerUp: (_) => _resume(_PauseReason.touch),
+              onPointerCancel: (_) => _resume(_PauseReason.touch),
+              child: _PauseOnFocus(
+                host: widget.host,
+                item: widget.item,
+                onFocusInside: (inside) => inside
+                    ? _pause(_PauseReason.focus)
+                    : _resume(_PauseReason.focus),
+                // `toastification`'s list loosens the width it gives a
+                // notice; every look fills the slot the margin builder sized.
+                child: SizedBox(
+                  width: double.infinity,
+                  // A float notice's card enters opaque: the stack fades in its
+                  // content alone.
+                  child: widget.placement is StratumToastFloat
+                      ? _look(context)
+                      : ToastFade(opacity: _opacity, child: _look(context)),
+                ),
               ),
             ),
           ),

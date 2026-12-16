@@ -5,10 +5,9 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
@@ -64,11 +63,8 @@ StratumInlineAlert _strongWithGhost(WidgetSize size) => StratumInlineAlert(
   description: 'Text',
   accent: StratumFeedbackAccent.strong,
   size: size,
-  primaryAction: const StratumFeedbackAction(label: _retry, onPressed: _noop),
-  secondaryAction: const StratumFeedbackAction(
-    label: _dismiss,
-    onPressed: _noop,
-  ),
+  primaryButton: const StratumButton(label: _retry, onPressed: _noop),
+  secondaryButton: const StratumButton(label: _dismiss, onPressed: _noop),
 );
 
 /// The layers that paint into their own save layer: a color filter or a
@@ -359,11 +355,8 @@ void main() {
           description: _description,
           feedbackState: kind,
           accent: accent,
-          primaryAction: const StratumFeedbackAction(
-            label: _retry,
-            onPressed: _noop,
-          ),
-          secondaryAction: const StratumFeedbackAction(
+          primaryButton: const StratumButton(label: _retry, onPressed: _noop),
+          secondaryButton: const StratumButton(
             label: _dismiss,
             onPressed: _noop,
           ),
@@ -404,14 +397,14 @@ void main() {
           for (final size in [WidgetSize.medium, WidgetSize.small])
             MessageActionCase(
               name: '${accent.name} ${size.name}',
-              build: ({primaryAction, secondaryAction, link, themeMode}) =>
+              build: ({primaryButton, secondaryButton, link, themeMode}) =>
                   StratumInlineAlert(
                     title: _title,
                     description: _description,
                     accent: accent,
                     size: size,
-                    primaryAction: primaryAction,
-                    secondaryAction: secondaryAction,
+                    primaryButton: primaryButton,
+                    secondaryButton: secondaryButton,
                     link: link,
                     themeMode: themeMode,
                   ),
@@ -649,19 +642,13 @@ void main() {
           keyboardHost(
             const StratumInlineAlert(
               description: _description,
-              link: StratumFeedbackLink(
-                label: _learnMore,
+              link: StratumLinkText(
+                text: _learnMore,
                 onPressed: _noop,
                 isExternal: false,
               ),
-              primaryAction: StratumFeedbackAction(
-                label: _retry,
-                onPressed: _noop,
-              ),
-              secondaryAction: StratumFeedbackAction(
-                label: _dismiss,
-                onPressed: _noop,
-              ),
+              primaryButton: StratumButton(label: _retry, onPressed: _noop),
+              secondaryButton: StratumButton(label: _dismiss, onPressed: _noop),
               onClose: _noop,
             ),
           ),
@@ -689,7 +676,7 @@ void main() {
               StratumInlineAlert(
                 description: _description,
                 size: size,
-                primaryAction: const StratumFeedbackAction(
+                primaryButton: const StratumButton(
                   label: _retry,
                   onPressed: _noop,
                 ),
@@ -761,11 +748,11 @@ void main() {
             child: StratumInlineAlert(
               title: _title,
               description: word,
-              primaryAction: const StratumFeedbackAction(
+              primaryButton: const StratumButton(
                 label: _retry,
                 onPressed: _noop,
               ),
-              secondaryAction: const StratumFeedbackAction(
+              secondaryButton: const StratumButton(
                 label: 'Undo',
                 onPressed: _noop,
               ),
@@ -919,11 +906,8 @@ Widget _twoRows({
   child: StratumInlineAlert(
     description: description,
     size: size,
-    primaryAction: const StratumFeedbackAction(label: _retry, onPressed: _noop),
-    secondaryAction: const StratumFeedbackAction(
-      label: 'Undo',
-      onPressed: _noop,
-    ),
+    primaryButton: const StratumButton(label: _retry, onPressed: _noop),
+    secondaryButton: const StratumButton(label: 'Undo', onPressed: _noop),
     onClose: _noop,
   ),
 );

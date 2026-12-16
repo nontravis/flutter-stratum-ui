@@ -68,9 +68,10 @@ class InlineCalloutKnobsArgs extends StoryArgs<StratumInlineCallout> {
     required Arg<Preset<String>> title,
     required Arg<Preset<String>> closeLabel,
     Arg<bool>? showIcon,
-    required Arg<Preset<StratumFeedbackAction>> primaryAction,
-    required Arg<Preset<StratumFeedbackAction>> secondaryAction,
-    required Arg<Preset<StratumFeedbackLink>> link,
+    required Arg<Preset<Widget>> icon,
+    required Arg<Preset<StratumButton>> primaryButton,
+    required Arg<Preset<StratumButton>> secondaryButton,
+    required Arg<Preset<StratumLinkText>> link,
     Arg<StratumFeedbackAccent>? accent,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -82,10 +83,11 @@ class InlineCalloutKnobsArgs extends StoryArgs<StratumInlineCallout> {
        this.titleArg = $initArg('title', title, null)!,
        this.closeLabelArg = $initArg('closeLabel', closeLabel, null)!,
        this.showIconArg = $initArg('showIcon', showIcon, BoolArg(true))!,
-       this.primaryActionArg = $initArg('primaryAction', primaryAction, null)!,
-       this.secondaryActionArg = $initArg(
-         'secondaryAction',
-         secondaryAction,
+       this.iconArg = $initArg('icon', icon, null)!,
+       this.primaryButtonArg = $initArg('primaryButton', primaryButton, null)!,
+       this.secondaryButtonArg = $initArg(
+         'secondaryButton',
+         secondaryButton,
          null,
        )!,
        this.linkArg = $initArg('link', link, null)!,
@@ -117,9 +119,10 @@ class InlineCalloutKnobsArgs extends StoryArgs<StratumInlineCallout> {
     required Preset<String> title,
     required Preset<String> closeLabel,
     bool showIcon = true,
-    required Preset<StratumFeedbackAction> primaryAction,
-    required Preset<StratumFeedbackAction> secondaryAction,
-    required Preset<StratumFeedbackLink> link,
+    required Preset<Widget> icon,
+    required Preset<StratumButton> primaryButton,
+    required Preset<StratumButton> secondaryButton,
+    required Preset<StratumLinkText> link,
     StratumFeedbackAccent accent = StratumFeedbackAccent.light,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -139,14 +142,15 @@ class InlineCalloutKnobsArgs extends StoryArgs<StratumInlineCallout> {
          null,
        )!,
        this.showIconArg = $initArg('showIcon', Arg.fixed(showIcon), null)!,
-       this.primaryActionArg = $initArg(
-         'primaryAction',
-         Arg.fixed(primaryAction),
+       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
+       this.primaryButtonArg = $initArg(
+         'primaryButton',
+         Arg.fixed(primaryButton),
          null,
        )!,
-       this.secondaryActionArg = $initArg(
-         'secondaryAction',
-         Arg.fixed(secondaryAction),
+       this.secondaryButtonArg = $initArg(
+         'secondaryButton',
+         Arg.fixed(secondaryButton),
          null,
        )!,
        this.linkArg = $initArg('link', Arg.fixed(link), null)!,
@@ -186,11 +190,13 @@ class InlineCalloutKnobsArgs extends StoryArgs<StratumInlineCallout> {
 
   final Arg<bool> showIconArg;
 
-  final Arg<Preset<StratumFeedbackAction>> primaryActionArg;
+  final Arg<Preset<Widget>> iconArg;
 
-  final Arg<Preset<StratumFeedbackAction>> secondaryActionArg;
+  final Arg<Preset<StratumButton>> primaryButtonArg;
 
-  final Arg<Preset<StratumFeedbackLink>> linkArg;
+  final Arg<Preset<StratumButton>> secondaryButtonArg;
+
+  final Arg<Preset<StratumLinkText>> linkArg;
 
   final Arg<StratumFeedbackAccent> accentArg;
 
@@ -214,11 +220,13 @@ class InlineCalloutKnobsArgs extends StoryArgs<StratumInlineCallout> {
 
   bool get showIcon => showIconArg.value;
 
-  Preset<StratumFeedbackAction> get primaryAction => primaryActionArg.value;
+  Preset<Widget> get icon => iconArg.value;
 
-  Preset<StratumFeedbackAction> get secondaryAction => secondaryActionArg.value;
+  Preset<StratumButton> get primaryButton => primaryButtonArg.value;
 
-  Preset<StratumFeedbackLink> get link => linkArg.value;
+  Preset<StratumButton> get secondaryButton => secondaryButtonArg.value;
+
+  Preset<StratumLinkText> get link => linkArg.value;
 
   StratumFeedbackAccent get accent => accentArg.value;
 
@@ -241,8 +249,9 @@ class InlineCalloutKnobsArgs extends StoryArgs<StratumInlineCallout> {
     titleArg,
     closeLabelArg,
     showIconArg,
-    primaryActionArg,
-    secondaryActionArg,
+    iconArg,
+    primaryButtonArg,
+    secondaryButtonArg,
     linkArg,
     accentArg,
     sizeArg,

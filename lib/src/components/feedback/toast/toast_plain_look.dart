@@ -2,13 +2,10 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -20,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/message/message_actio
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_card_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_inline_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
     show ToastCardContent;
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_surface_colors.dart';
@@ -63,9 +61,10 @@ const double _kCloseOrder = 4;
 const double _kActionsFocusOrder = 0;
 const double _kCloseFocusOrder = 1;
 
-/// The Figma look of one notice in its layout, size, and accent: the kind's
-/// icon, the title and the message, the buttons and the link, and the close
-/// button, every visual value from theme tokens.
+/// The Figma look of one notice in its layout, size, and accent: the icon
+/// unless turned off, the title and the message, the notice's own buttons
+/// and link, and the close button unless turned off, every visual value from
+/// theme tokens.
 ///
 /// The host builds it unless an app `builder` replaces it; an app also draws
 /// it on its own, outside any host, or inside its own look. Drawn alone it
@@ -240,12 +239,16 @@ class StratumToastPlainLook extends StatelessWidget {
     final theme = context.theme;
     final space = theme.space;
     final title = notice.title;
-    final titleWidget = title == null
+    final titleText = title == null
         ? null
-        : _ordered(_kTitleOrder, _text(context, title, colors, isTitle: true));
+        : _text(context, title, colors, isTitle: true);
+    final messageText = _text(context, notice.message, colors, isTitle: false);
+    final titleWidget = titleText == null
+        ? null
+        : _ordered(_kTitleOrder, _namingKind(titleText));
     final message = _ordered(
       _kMessageOrder,
-      _text(context, notice.message, colors, isTitle: false),
+      titleText == null ? _namingKind(messageText) : messageText,
     );
     final icon = _icon(colors, metrics);
     final actions = _actions(theme, colors);
@@ -255,10 +258,12 @@ class StratumToastPlainLook extends StatelessWidget {
             order: const NumericFocusOrder(_kActionsFocusOrder),
             child: _ordered(_kActionsOrder, actions),
           );
-    final close = FocusTraversalOrder(
-      order: const NumericFocusOrder(_kCloseFocusOrder),
-      child: _ordered(_kCloseOrder, _close(colors)),
-    );
+    final close = notice.showCloseable
+        ? FocusTraversalOrder(
+            order: const NumericFocusOrder(_kCloseFocusOrder),
+            child: _ordered(_kCloseOrder, _close(colors)),
+          )
+        : null;
     final layout = switch (notice.layout) {
       StratumToastLayout.card => ToastCardLook(
         icon: icon,
@@ -288,6 +293,14 @@ class StratumToastPlainLook extends StatelessWidget {
       ),
     };
     return FocusTraversalGroup(policy: OrderedTraversalPolicy(), child: layout);
+  }
+
+  /// [text] with the kind's name read before it when no icon carries the
+  /// name.
+  Widget _namingKind(Widget text) {
+    final label = notice.kindLabel;
+    if (notice.showIcon || label == null) return text;
+    return Semantics(label: label, child: text);
   }
 
   /// The inline row's least height inside the padding.
@@ -324,14 +337,23 @@ class StratumToastPlainLook extends StatelessWidget {
     );
   }
 
-  /// The kind's icon, named by the kind's label for a screen reader; a
-  /// notice with no kind draws the info icon and names none.
-  Widget _icon(_ToastColors colors, StratumToastMetrics metrics) {
+  /// The notice's icon, else the kind's, in a box of the icon size it cannot
+  /// outgrow, named by the kind's label for a screen reader; null with show
+  /// icon off. A notice with no kind draws the info icon and names none.
+  Widget? _icon(_ToastColors colors, StratumToastMetrics metrics) {
+    if (!notice.showIcon) return null;
+    final size = metrics.iconSize;
     final icon = ExcludeSemantics(
-      child: Icon(
-        _iconOf(notice.kind),
-        color: colors.icon,
-        size: metrics.iconSize,
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipRect(
+          child: IconTheme(
+            data: IconThemeData(color: colors.icon, size: size),
+            child:
+                notice.icon ??
+                Icon(_iconOf(notice.kind), color: colors.icon, size: size),
+          ),
+        ),
       ),
     );
     final label = notice.kindLabel;
@@ -354,13 +376,15 @@ class StratumToastPlainLook extends StatelessWidget {
     FeedbackState.negative => PhosphorIconsFill.warningCircle,
   };
 
-  /// The buttons and the link in the Figma order of the layout, null with
-  /// none; a tap on any runs its callback, then closes the notice.
+  /// The notice's own buttons and link in the Figma order of the layout, null
+  /// with none; each unset style, size, and mode takes its slot's default,
+  /// and a tap on any runs its callback, then closes the notice.
   Widget? _actions(StratumTheme theme, _ToastColors colors) =>
       MessageActionRow.maybe(
-        primary: _closing(notice.primaryAction),
-        secondary: _closing(notice.secondaryAction),
-        link: _closingLink(notice.link),
+        primary: notice.primaryButton,
+        secondary: notice.secondaryButton,
+        link: notice.link,
+        afterPress: notice.close,
         primaryStyle: _primaryStyle(notice.kind, notice.accent),
         secondaryStyle: StratumButtonStyle.ghost,
         order: switch (notice.layout) {
@@ -387,30 +411,6 @@ class StratumToastPlainLook extends StatelessWidget {
     (StratumFeedbackAccent.light || StratumFeedbackAccent.medium, _) =>
       StratumButtonStyle.shaded,
   };
-
-  StratumFeedbackAction? _closing(StratumFeedbackAction? action) {
-    if (action == null) return null;
-    return StratumFeedbackAction(
-      label: action.label,
-      onPressed: () {
-        action.onPressed();
-        notice.close();
-      },
-    );
-  }
-
-  StratumFeedbackLink? _closingLink(StratumFeedbackLink? link) {
-    if (link == null) return null;
-    return StratumFeedbackLink(
-      label: link.label,
-      isExternal: link.isExternal,
-      externalLabel: link.externalLabel,
-      onPressed: () {
-        link.onPressed();
-        notice.close();
-      },
-    );
-  }
 
   /// The close button, labeled by the notice's close label; a tap closes
   /// the notice, and the host returns focus.

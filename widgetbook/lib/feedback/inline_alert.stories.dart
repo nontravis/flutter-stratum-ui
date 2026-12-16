@@ -1,8 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
@@ -35,7 +35,7 @@ part 'inline_alert.stories.usage.g.dart';
 Widget _example(BuildContext context) => StratumInlineAlert(
   feedbackState: FeedbackState.negative,
   description: 'Amount is over your daily limit.',
-  primaryAction: StratumFeedbackAction(label: 'Use limit', onPressed: () {}),
+  primaryButton: StratumButton(label: 'Use limit', onPressed: () {}),
 );
 
 @UsageExample.show()
@@ -117,9 +117,9 @@ InlineAlertKnobsArgs _knobs() => InlineAlertKnobsArgs(
   title: presetKnob('title', messageTitles),
   closeLabel: presetKnob('closeLabel', messageCloseLabels),
   kindLabel: presetKnob('kindLabel', messageKindLabels),
-  primaryAction: presetKnob('primaryAction', messagePrimaryActions),
-  secondaryAction: presetKnob('secondaryAction', messageSecondaryActions),
-  link: presetKnob('link', messageLinks),
+  primaryButton: presetKnob('primaryButton', messagePrimaryButtons),
+  secondaryButton: presetKnob('secondaryButton', messageSecondaryButtons),
+  link: presetKnob('link', messageLinkTexts),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: messageSizes),
   customWidth: presetKnob('customWidth', messageCustomWidths),
   customHeight: presetKnob('customHeight', messageCustomHeights),
@@ -132,9 +132,9 @@ InlineAlertKnobsArgs _fixedKnobs() => InlineAlertKnobsArgs.fixed(
   title: messageTitles.first,
   closeLabel: messageCloseLabels.first,
   kindLabel: messageKindLabels.first,
-  primaryAction: messagePrimaryActions.first,
-  secondaryAction: messageSecondaryActions.first,
-  link: messageLinks.first,
+  primaryButton: messagePrimaryButtons.first,
+  secondaryButton: messageSecondaryButtons.first,
+  link: messageLinkTexts.first,
   customWidth: messageCustomWidths.first,
   customHeight: messageCustomHeights.first,
   customStyle: _customStyles.first,
@@ -166,13 +166,13 @@ StratumInlineAlert _alert(
   description: description.of(context),
   announce: false,
   showIcon: showIcon,
-  primaryAction: primary
-      ? quietAction(MessageTexts.viewDetails, context)
+  primaryButton: primary
+      ? quietButton(MessageTexts.viewDetails, context)
       : null,
-  secondaryAction: secondary
-      ? quietAction(MessageTexts.dismiss, context)
+  secondaryButton: secondary
+      ? quietButton(MessageTexts.dismiss, context)
       : null,
-  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  link: link ? quietLinkText(MessageTexts.learnMore, context) : null,
   accent: accent,
   feedbackState: feedbackState,
   size: size,
@@ -197,13 +197,13 @@ StratumInlineAlert _figmaAlert(
   description: inlineFigmaText.description.of(context),
   announce: false,
   showIcon: showIcon,
-  primaryAction: primary
-      ? quietAction(MessageTexts.viewDetails, context)
+  primaryButton: primary
+      ? quietButton(MessageTexts.viewDetails, context)
       : null,
-  secondaryAction: secondary
-      ? quietAction(MessageTexts.dismiss, context)
+  secondaryButton: secondary
+      ? quietButton(MessageTexts.dismiss, context)
       : null,
-  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  link: link ? quietLinkText(MessageTexts.learnMore, context) : null,
   accent: accent,
   feedbackState: feedbackState,
   size: size,
@@ -376,7 +376,7 @@ Widget _bankScene(BuildContext context) => _screen(
       feedbackState: FeedbackState.negative,
       description: _limitBody.of(context),
       announce: false,
-      primaryAction: quietAction(_useLimit, context),
+      primaryButton: quietButton(_useLimit, context),
     ),
   ],
 );
@@ -407,7 +407,7 @@ Widget _chatScene(BuildContext context) => _screen(
       feedbackState: FeedbackState.negative,
       description: _failedBody.of(context),
       announce: false,
-      primaryAction: quietAction(_resend, context),
+      primaryButton: quietButton(_resend, context),
       onClose: () {},
     ),
   ],
@@ -423,8 +423,8 @@ final $Playground = _Story(
     kindLabel: args.kindLabel.build(context),
     announce: args.announce,
     showIcon: args.showIcon,
-    primaryAction: args.primaryAction.build(context),
-    secondaryAction: args.secondaryAction.build(context),
+    primaryButton: args.primaryButton.build(context),
+    secondaryButton: args.secondaryButton.build(context),
     link: args.link.build(context),
     accent: args.accent,
     feedbackState: args.feedbackState,

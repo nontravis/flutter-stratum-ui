@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -18,8 +18,9 @@ class InlineCalloutKnobs {
     required this.title,
     required this.closeLabel,
     this.showIcon = true,
-    required this.primaryAction,
-    required this.secondaryAction,
+    required this.icon,
+    required this.primaryButton,
+    required this.secondaryButton,
     required this.link,
     this.accent = StratumFeedbackAccent.light,
     this.size,
@@ -34,9 +35,10 @@ class InlineCalloutKnobs {
   final Preset<String> title;
   final Preset<String> closeLabel;
   final bool showIcon;
-  final Preset<StratumFeedbackAction> primaryAction;
-  final Preset<StratumFeedbackAction> secondaryAction;
-  final Preset<StratumFeedbackLink> link;
+  final Preset<Widget> icon;
+  final Preset<StratumButton> primaryButton;
+  final Preset<StratumButton> secondaryButton;
+  final Preset<StratumLinkText> link;
   final StratumFeedbackAccent accent;
   final WidgetSize? size;
   final Preset<double> customWidth;

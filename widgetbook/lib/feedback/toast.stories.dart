@@ -1,13 +1,13 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -50,7 +50,7 @@ Widget _hostApp() => MaterialApp(
 void _showSaved(BuildContext context) => context.showToast(
   message: 'Saved',
   kind: FeedbackState.positive,
-  primaryAction: StratumFeedbackAction(label: 'Undo', onPressed: undoSave),
+  primaryButton: StratumButton(label: 'Undo', onPressed: undoSave),
 );
 
 final _docs = CatalogDocs(
@@ -109,9 +109,10 @@ ToastKnobsArgs _knobs() => ToastKnobsArgs(
   message: requiredPresetKnob('message', toastMessages),
   title: presetKnob('title', messageTitles),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: messageSizes),
-  primaryAction: presetKnob('primaryAction', messagePrimaryActions),
-  secondaryAction: presetKnob('secondaryAction', messageSecondaryActions),
-  link: presetKnob('link', messageLinks),
+  primaryButton: presetKnob('primaryButton', messagePrimaryButtons),
+  secondaryButton: presetKnob('secondaryButton', messageSecondaryButtons),
+  link: presetKnob('link', messageLinkTexts),
+  icon: presetKnob('icon', toastIcons),
   placement: presetKnob('placement', toastPlacements),
   customStyle: presetKnob('customStyle', widgetStylePresets),
 );
@@ -126,9 +127,10 @@ ToastKnobsArgs _fixedKnobs() => ToastKnobsArgs.fixed(
   focusShortcutHint: toastShortcutHints.first,
   message: toastMessages.first,
   title: messageTitles.first,
-  primaryAction: messagePrimaryActions.first,
-  secondaryAction: messageSecondaryActions.first,
-  link: messageLinks.first,
+  primaryButton: messagePrimaryButtons.first,
+  secondaryButton: messageSecondaryButtons.first,
+  link: messageLinkTexts.first,
+  icon: toastIcons.first,
   placement: toastPlacements.first,
   customStyle: widgetStylePresets.first,
 );
@@ -142,9 +144,12 @@ Widget _trigger(BuildContext context, ToastKnobsArgs args) => TextButton(
     accent: args.accent,
     layout: args.layout,
     size: args.size,
-    primaryAction: args.primaryAction.build(context),
-    secondaryAction: args.secondaryAction.build(context),
+    primaryButton: args.primaryButton.build(context),
+    secondaryButton: args.secondaryButton.build(context),
     link: args.link.build(context),
+    icon: args.icon.build(context),
+    showIcon: args.showIcon,
+    showCloseable: args.showCloseable,
     placement: args.placement.build(context),
     customStyle: args.customStyle.build(context),
   ),

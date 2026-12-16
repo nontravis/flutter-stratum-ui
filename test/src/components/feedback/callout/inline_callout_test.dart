@@ -1,9 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
@@ -192,6 +192,52 @@ void main() {
     }
   });
 
+  group('icon slot', () {
+    for (final (size, step) in [
+      (WidgetSize.medium, _medium),
+      (WidgetSize.small, _small),
+    ]) {
+      testWidgets(
+        "icon slot: the call's icon replaces the info icon at the icon size, "
+        'and showIcon false draws none: ${size.name}',
+        (tester) async {
+          await tester.pumpWidget(
+            themedHost(
+              StratumInlineCallout(
+                description: _description,
+                accent: StratumFeedbackAccent.strong,
+                size: size,
+                icon: const Icon(PhosphorIconsRegular.heart),
+              ),
+            ),
+          );
+
+          final drawn = find.byIcon(PhosphorIconsRegular.heart);
+          expect(find.byIcon(PhosphorIconsRegular.info), findsNothing);
+          expect(tester.getSize(drawn), Size.square(step.icon));
+          expect(
+            tester.widget<Icon>(drawn).color ??
+                IconTheme.of(tester.element(drawn)).color,
+            isSameColorAs(_expected(StratumFeedbackAccent.strong).icon),
+          );
+
+          await tester.pumpWidget(
+            themedHost(
+              StratumInlineCallout(
+                description: _description,
+                size: size,
+                showIcon: false,
+                icon: const Icon(PhosphorIconsRegular.heart),
+              ),
+            ),
+          );
+
+          expect(find.byType(Icon), findsNothing);
+        },
+      );
+    }
+  });
+
   group('StratumInlineCallout accessibility gate', () {
     testWidgets('contrast and labels: labeled tap targets pass', (
       tester,
@@ -234,14 +280,8 @@ void main() {
       title: _title,
       description: _description,
       accent: accent,
-      primaryAction: const StratumFeedbackAction(
-        label: _retry,
-        onPressed: _noop,
-      ),
-      secondaryAction: const StratumFeedbackAction(
-        label: _dismiss,
-        onPressed: _noop,
-      ),
+      primaryButton: const StratumButton(label: _retry, onPressed: _noop),
+      secondaryButton: const StratumButton(label: _dismiss, onPressed: _noop),
     );
 
     testWidgets(
@@ -283,14 +323,14 @@ void main() {
           for (final size in [WidgetSize.medium, WidgetSize.small])
             MessageActionCase(
               name: '${accent.name} ${size.name}',
-              build: ({primaryAction, secondaryAction, link, themeMode}) =>
+              build: ({primaryButton, secondaryButton, link, themeMode}) =>
                   StratumInlineCallout(
                     title: _title,
                     description: _description,
                     accent: accent,
                     size: size,
-                    primaryAction: primaryAction,
-                    secondaryAction: secondaryAction,
+                    primaryButton: primaryButton,
+                    secondaryButton: secondaryButton,
                     link: link,
                     themeMode: themeMode,
                   ),
@@ -335,37 +375,41 @@ void main() {
 
   group('close', () {
     testWidgets(
-      'keyboard and focus: Tab visits the link, the buttons, then the close '
-      'button',
+      'keyboard and focus: Tab reaches the link, the secondary button, the '
+      'primary button, then the close button, on one row and on two rows',
       (tester) async {
-        await tester.pumpWidget(
-          keyboardHost(
-            const StratumInlineCallout(
-              description: _description,
-              link: StratumFeedbackLink(
-                label: _learnMore,
+        Widget inline({double? width}) => keyboardHost(
+          SizedBox(
+            width: width,
+            child: const StratumInlineCallout(
+              description: _short,
+              link: StratumLinkText(
+                text: _learnMore,
                 onPressed: _noop,
                 isExternal: false,
               ),
-              primaryAction: StratumFeedbackAction(
-                label: _retry,
-                onPressed: _noop,
-              ),
-              secondaryAction: StratumFeedbackAction(
-                label: _dismiss,
-                onPressed: _noop,
-              ),
+              primaryButton: StratumButton(label: _retry, onPressed: _noop),
+              secondaryButton: StratumButton(label: _dismiss, onPressed: _noop),
               onClose: _noop,
             ),
           ),
         );
+        const order = [_learnMore, _dismiss, _retry, 'close'];
 
-        expect(await tabStops(tester, 4), [
-          _learnMore,
-          _dismiss,
-          _retry,
-          'close',
-        ]);
+        await tester.pumpWidget(inline(width: 720));
+        expect(
+          tester.getTopLeft(find.byType(MessageActionRow)).dy,
+          lessThan(tester.getBottomLeft(find.text(_short)).dy),
+        );
+        expect(await tabStops(tester, 4), order);
+
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpWidget(inline(width: 280));
+        expect(
+          tester.getTopLeft(find.byType(MessageActionRow)).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(find.text(_short)).dy),
+        );
+        expect(await tabStops(tester, 4), order);
       },
     );
 
@@ -382,7 +426,7 @@ void main() {
               StratumInlineCallout(
                 description: _description,
                 size: size,
-                primaryAction: const StratumFeedbackAction(
+                primaryButton: const StratumButton(
                   label: _retry,
                   onPressed: _noop,
                 ),
@@ -454,14 +498,8 @@ void main() {
             child: StratumInlineCallout(
               title: _title,
               description: wrapping,
-              primaryAction: StratumFeedbackAction(
-                label: _retry,
-                onPressed: _noop,
-              ),
-              secondaryAction: StratumFeedbackAction(
-                label: 'Undo',
-                onPressed: _noop,
-              ),
+              primaryButton: StratumButton(label: _retry, onPressed: _noop),
+              secondaryButton: StratumButton(label: 'Undo', onPressed: _noop),
               onClose: _noop,
             ),
           ),
@@ -591,11 +629,8 @@ Widget _twoRows({WidgetSize size = WidgetSize.medium}) => SizedBox(
   child: StratumInlineCallout(
     description: _short,
     size: size,
-    primaryAction: const StratumFeedbackAction(label: _retry, onPressed: _noop),
-    secondaryAction: const StratumFeedbackAction(
-      label: 'Undo',
-      onPressed: _noop,
-    ),
+    primaryButton: const StratumButton(label: _retry, onPressed: _noop),
+    secondaryButton: const StratumButton(label: 'Undo', onPressed: _noop),
     onClose: _noop,
   ),
 );

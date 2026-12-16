@@ -1,12 +1,12 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -16,9 +16,10 @@ import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
-    show ToastContentOpacity, ToastFade;
+    show ToastCardContent, ToastContentOpacity, ToastFade;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -43,6 +44,10 @@ const _closeLabel = 'Close it';
 const _kindLabel = 'Error';
 
 const _float = StratumToastPlacement.float(StratumToastCorner.bottomEnd);
+
+const IconData _heart = PhosphorIconsRegular.heart;
+const _bigBox = Key('big icon');
+const _iconLabel = 'custom icon label';
 
 void _noop() {}
 
@@ -79,9 +84,12 @@ StratumToastNotice _notice({
   WidgetSize size = WidgetSize.medium,
   String message = _message,
   String? title,
-  StratumFeedbackAction? primaryAction,
-  StratumFeedbackAction? secondaryAction,
-  StratumFeedbackLink? link,
+  StratumButton? primaryButton,
+  StratumButton? secondaryButton,
+  StratumLinkText? link,
+  Widget? icon,
+  bool showIcon = true,
+  bool showCloseable = true,
   StratumToastPlacement placement = _float,
   WidgetStyle? customStyle,
   VoidCallback? close,
@@ -99,9 +107,12 @@ StratumToastNotice _notice({
   close: close ?? _noop,
   closeLabel: _closeLabel,
   kindLabel: kind == null ? null : _kindLabel,
-  primaryAction: primaryAction,
-  secondaryAction: secondaryAction,
+  primaryButton: primaryButton,
+  secondaryButton: secondaryButton,
   link: link,
+  icon: icon,
+  showIcon: showIcon,
+  showCloseable: showCloseable,
 );
 
 /// A notice with the title, both buttons, and the link.
@@ -116,16 +127,13 @@ StratumToastNotice _fullNotice({
   layout: layout,
   message: message,
   title: _title,
-  primaryAction: StratumFeedbackAction(
-    label: _primary,
-    onPressed: onPrimary ?? _noop,
-  ),
-  secondaryAction: StratumFeedbackAction(
+  primaryButton: StratumButton(label: _primary, onPressed: onPrimary ?? _noop),
+  secondaryButton: StratumButton(
     label: _secondary,
     onPressed: onSecondary ?? _noop,
   ),
-  link: StratumFeedbackLink(
-    label: _link,
+  link: StratumLinkText(
+    text: _link,
     onPressed: onLink ?? _noop,
     isExternal: false,
   ),
@@ -209,6 +217,7 @@ Future<void> _pumpLook(
   double scale = 1,
   TextDirection direction = TextDirection.ltr,
   BorderRadius? corners,
+  StratumThemeSet? themes,
 }) async {
   tester.view.physicalSize = const Size(800, 1200);
   tester.view.devicePixelRatio = 1;
@@ -219,6 +228,7 @@ Future<void> _pumpLook(
       width: width,
       scale: scale,
       direction: direction,
+      themes: themes,
     ),
   );
   await tester.pump();
@@ -235,6 +245,42 @@ WidgetStyle _surface(WidgetTester tester) => tester
           .first,
     )
     .style!;
+
+/// The box the look's parts sit in, inside the surface's padding.
+Rect _contentRect(WidgetTester tester) =>
+    tester.getRect(find.byType(ToastCardContent));
+
+/// What a button draws: its words' color, its fills, and its box height.
+typedef _Drawn = ({Color? text, List<Color> fills, double? height});
+
+_Drawn _drawnBy(WidgetTester tester, String label) {
+  final button = find.widgetWithText(StratumButton, label);
+  final boxes = paintCalls(tester, button, #drawRRect);
+  return (
+    text: textStyleOf(tester, label).color,
+    fills: fillColors(tester, button),
+    height: boxes.isEmpty ? null : (boxes.first[0]! as RRect).height,
+  );
+}
+
+Matcher _sameLookAs(_Drawn reference) => predicate<_Drawn>(
+  (drawn) =>
+      drawn.height == reference.height &&
+      listEquals(drawn.fills, reference.fills) &&
+      drawn.text == reference.text,
+  'draws the look of the reference button',
+);
+
+/// [button] drawn alone on the page, the reference for a slot button.
+Future<_Drawn> _aloneDrawn(
+  WidgetTester tester,
+  StratumButton button, {
+  StratumThemeSet? themes,
+}) async {
+  await tester.pumpWidget(_framed(button, themes: themes));
+  await tester.pumpAndSettle();
+  return _drawnBy(tester, button.label);
+}
 
 /// The theme the look reads.
 StratumTheme _themeOf(WidgetTester tester) =>
@@ -510,12 +556,118 @@ void main() {
       },
     );
 
-    testWidgets('icon and close button are always present: a ${layout.name} '
-        'notice with no title, button, or link', (tester) async {
-      await _pumpLook(tester, _notice(layout: layout));
+    for (final size in const [WidgetSize.medium, WidgetSize.small]) {
+      testWidgets('a developer icon replaces the kind icon at the icon size: '
+          '${layout.name} ${size.name}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pumpLook(tester, _notice(layout: layout, size: size));
+        final glyphSize = tester.getSize(
+          find.byIcon(PhosphorIconsFill.warningCircle),
+        );
 
-      expect(find.byIcon(PhosphorIconsFill.warningCircle), findsOneWidget);
-      expect(find.byType(StratumModalCloseButton), findsOneWidget);
+        await _pumpLook(
+          tester,
+          _notice(
+            layout: layout,
+            size: size,
+            icon: const SizedBox(key: _bigBox, width: 200, height: 200),
+          ),
+        );
+        expect(tester.getSize(find.byKey(_bigBox)), glyphSize);
+        expect(find.byIcon(PhosphorIconsFill.warningCircle), findsNothing);
+
+        await _pumpLook(
+          tester,
+          _notice(
+            layout: layout,
+            size: size,
+            icon: Semantics(label: _iconLabel, child: const Icon(_heart)),
+          ),
+        );
+        expect(tester.getSize(find.byIcon(_heart)), glyphSize);
+        expect(find.bySemanticsLabel(_iconLabel), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('^$_kindLabel')), findsOneWidget);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('show icon off draws no icon and the kind name stays in the '
+        'label: ${layout.name}', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, showIcon: false, icon: const Icon(_heart)),
+      );
+
+      expect(find.byIcon(_heart), findsNothing);
+      expect(find.byIcon(PhosphorIconsFill.warningCircle), findsNothing);
+      expect(_readingOrderLabels(tester).first, startsWith(_kindLabel));
+      expect(
+        tester.getRect(find.text(_message)).left,
+        _contentRect(tester).left,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('show icon off with a title reads the kind word first: '
+        '${layout.name}', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, showIcon: false, title: _title),
+      );
+
+      final labels = _readingOrderLabels(tester);
+      expect(labels.first, startsWith(_kindLabel));
+      expect(labels.first, contains(_title));
+      expect(labels.indexWhere((label) => label.contains(_message)), 1);
+      handle.dispose();
+    });
+
+    testWidgets('show closeable off draws no close button: ${layout.name}', (
+      tester,
+    ) async {
+      await _pumpLook(tester, _notice(layout: layout, showCloseable: false));
+
+      expect(find.byType(StratumModalCloseButton), findsNothing);
+      expect(
+        tester
+            .getRect(
+              find
+                  .ancestor(
+                    of: find.text(_message),
+                    matching: find.byType(RowLayout),
+                  )
+                  .first,
+            )
+            .right,
+        _contentRect(tester).right,
+      );
+    });
+
+    testWidgets('a slot link left unmarked shows the outside mark: '
+        '${layout.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(
+          layout: layout,
+          link: const StratumLinkText(text: _link, onPressed: _noop),
+        ),
+      );
+      expect(find.byIcon(PhosphorIconsRegular.arrowSquareOut), findsOneWidget);
+
+      await _pumpLook(
+        tester,
+        _notice(
+          layout: layout,
+          link: const StratumLinkText(
+            text: _link,
+            onPressed: _noop,
+            isExternal: false,
+          ),
+        ),
+      );
+      expect(find.byIcon(PhosphorIconsRegular.arrowSquareOut), findsNothing);
     });
 
     testWidgets('a notice with no kind draws the info icon in the neutral icon '
@@ -756,36 +908,199 @@ void main() {
     }
   }
 
-  for (final kind in [null, ...FeedbackState.values]) {
-    for (final accent in StratumFeedbackAccent.values) {
-      final primary = switch ((accent, kind)) {
-        (StratumFeedbackAccent.strong, null) => StratumButtonStyle.filledBrand,
-        (StratumFeedbackAccent.strong, _) => StratumButtonStyle.filled,
-        _ => StratumButtonStyle.shaded,
+  // The inline row takes the small step at both notice sizes; its style and
+  // mode follow the same table as the card, so one kind and accent per size
+  // pins them.
+  for (final (layout, size, kind, accent) in [
+    for (final size in const [WidgetSize.medium, WidgetSize.small])
+      for (final kind in [null, ...FeedbackState.values])
+        for (final accent in StratumFeedbackAccent.values)
+          (StratumToastLayout.card, size, kind, accent),
+    (
+      StratumToastLayout.inline,
+      WidgetSize.medium,
+      FeedbackState.negative,
+      StratumFeedbackAccent.strong,
+    ),
+    (
+      StratumToastLayout.inline,
+      WidgetSize.small,
+      FeedbackState.warning,
+      StratumFeedbackAccent.strong,
+    ),
+  ]) {
+    final primary = switch ((accent, kind)) {
+      (StratumFeedbackAccent.strong, null) => StratumButtonStyle.filledBrand,
+      (StratumFeedbackAccent.strong, _) => StratumButtonStyle.filled,
+      _ => StratumButtonStyle.shaded,
+    };
+    // The button modes Figma pins on the strong accent: dark on a kind's
+    // fill, except the no-kind primary and the warning secondary, which
+    // follow the surface (the warning's light content).
+    final (primaryMode, secondaryMode) = switch ((accent, kind)) {
+      (StratumFeedbackAccent.strong, null) => (null, ThemeMode.dark),
+      (StratumFeedbackAccent.strong, FeedbackState.warning) => (
+        ThemeMode.dark,
+        ThemeMode.light,
+      ),
+      (StratumFeedbackAccent.strong, _) => (ThemeMode.dark, ThemeMode.dark),
+      _ => (null, null),
+    };
+    final buttonSize = switch (layout) {
+      StratumToastLayout.card => size,
+      StratumToastLayout.inline => WidgetSize.small,
+    };
+    testWidgets('slot defaults: an unset primary and secondary button take the '
+        '${layout.name} style, size, and mode of each kind and accent: '
+        '${size.name} ${kind?.name ?? 'no kind'} ${accent.name} draws a '
+        '${primary.name} primary and a ghost secondary at ${buttonSize.name}', (
+      tester,
+    ) async {
+      await _pumpLook(
+        tester,
+        _notice(
+          kind: kind,
+          accent: accent,
+          layout: layout,
+          size: size,
+          primaryButton: const StratumButton(label: _primary, onPressed: _noop),
+          secondaryButton: const StratumButton(
+            label: _secondary,
+            onPressed: _noop,
+          ),
+        ),
+        width: 600,
+        themes: defaultThemeSet,
+      );
+      final drawn = {
+        for (final label in [_primary, _secondary])
+          label: _drawnBy(tester, label),
       };
-      testWidgets('the buttons take the Figma style of the kind and accent: '
-          '${kind?.name ?? 'no kind'} ${accent.name} draws a ${primary.name} '
-          'primary and a ghost secondary', (tester) async {
+
+      for (final (label, style, mode) in [
+        (_primary, primary, primaryMode),
+        (_secondary, StratumButtonStyle.ghost, secondaryMode),
+      ]) {
+        final reference = await _aloneDrawn(
+          tester,
+          StratumButton(
+            label: label,
+            style: style,
+            size: buttonSize,
+            themeMode: mode,
+            onPressed: _noop,
+          ),
+          themes: defaultThemeSet,
+        );
+        expect(drawn[label], _sameLookAs(reference), reason: label);
+      }
+    });
+  }
+
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('slot defaults: a style, size, or mode the call sets wins: '
+        '${layout.name}', (tester) async {
+      Future<_Drawn> inNotice({
+        StratumButtonStyle? style,
+        WidgetSize? size,
+        ThemeMode? mode,
+      }) async {
         await _pumpLook(
           tester,
           _notice(
-            kind: kind,
-            accent: accent,
-            primaryAction: const StratumFeedbackAction(
+            kind: FeedbackState.info,
+            layout: layout,
+            primaryButton: StratumButton(
               label: _primary,
+              style: style,
+              size: size,
+              themeMode: mode,
               onPressed: _noop,
             ),
-            secondaryAction: const StratumFeedbackAction(
-              label: _secondary,
-              onPressed: _noop,
+          ),
+          width: 600,
+          themes: defaultThemeSet,
+        );
+        return _drawnBy(tester, _primary);
+      }
+
+      Future<_Drawn> alone(
+        StratumButtonStyle style,
+        WidgetSize size,
+        ThemeMode? mode,
+      ) => _aloneDrawn(
+        tester,
+        StratumButton(
+          label: _primary,
+          style: style,
+          size: size,
+          themeMode: mode,
+          onPressed: _noop,
+        ),
+        themes: defaultThemeSet,
+      );
+
+      final defaultSize = layout == StratumToastLayout.card
+          ? WidgetSize.medium
+          : WidgetSize.small;
+      const defaultStyle = StratumButtonStyle.shaded;
+
+      final style = await inNotice(style: StratumButtonStyle.outline);
+      final ownStyle = await alone(
+        StratumButtonStyle.outline,
+        defaultSize,
+        null,
+      );
+      final defaultLook = await alone(defaultStyle, defaultSize, null);
+      expect(style, _sameLookAs(ownStyle));
+      expect(style, isNot(_sameLookAs(defaultLook)));
+
+      final size = await inNotice(size: WidgetSize.large);
+      final ownSize = await alone(defaultStyle, WidgetSize.large, null);
+      expect(size, _sameLookAs(ownSize));
+      expect(size, isNot(_sameLookAs(defaultLook)));
+
+      final mode = await inNotice(mode: ThemeMode.dark);
+      final ownMode = await alone(defaultStyle, defaultSize, ThemeMode.dark);
+      expect(mode, _sameLookAs(ownMode));
+      expect(mode, isNot(_sameLookAs(defaultLook)));
+    });
+  }
+
+  for (final layout in StratumToastLayout.values) {
+    for (final (name, inert) in const [
+      ('no press handler', StratumButton(label: _primary)),
+      (
+        'set disabled',
+        StratumButton(label: _primary, onPressed: _noop, disabled: true),
+      ),
+    ]) {
+      testWidgets('keyboard and focus: Tab passes a button with $name and a '
+          'disabled link: ${layout.name}', (tester) async {
+        await tester.pumpWidget(
+          keyboardHost(
+            SizedBox(
+              width: 600,
+              child: StratumToastPlainLook(
+                notice: _notice(
+                  layout: layout,
+                  primaryButton: inert,
+                  secondaryButton: const StratumButton(
+                    label: _secondary,
+                    onPressed: _noop,
+                  ),
+                  link: const StratumLinkText(
+                    text: _link,
+                    onPressed: _noop,
+                    disabled: true,
+                  ),
+                ),
+              ),
             ),
           ),
         );
 
-        StratumButtonStyle? styleOf(String label) =>
-            tester.widget<StratumButton>(_controlOf(label)).style;
-        expect(styleOf(_primary), primary);
-        expect(styleOf(_secondary), StratumButtonStyle.ghost);
+        expect(await tabStops(tester, 2), [_secondary, 'close']);
       });
     }
   }
@@ -803,11 +1118,8 @@ void main() {
         _notice(
           layout: layout,
           size: size,
-          primaryAction: const StratumFeedbackAction(
-            label: _primary,
-            onPressed: _noop,
-          ),
-          secondaryAction: const StratumFeedbackAction(
+          primaryButton: const StratumButton(label: _primary, onPressed: _noop),
+          secondaryButton: const StratumButton(
             label: _secondary,
             onPressed: _noop,
           ),
@@ -817,7 +1129,8 @@ void main() {
 
       for (final label in [_primary, _secondary]) {
         expect(
-          tester.widget<StratumButton>(_controlOf(label)).size,
+          FeedbackSlotScope.maybeOf(tester.element(_controlOf(label)))!
+              .buttonSize,
           button,
           reason: label,
         );
@@ -943,11 +1256,11 @@ void main() {
                 accent: StratumFeedbackAccent.strong,
                 layout: StratumToastLayout.inline,
                 size: WidgetSize.small,
-                primaryAction: const StratumFeedbackAction(
+                primaryButton: const StratumButton(
                   label: _primary,
                   onPressed: _noop,
                 ),
-                secondaryAction: const StratumFeedbackAction(
+                secondaryButton: const StratumButton(
                   label: _secondary,
                   onPressed: _noop,
                 ),
@@ -1129,13 +1442,37 @@ void main() {
     });
   }
 
-  for (final (part, layout) in [
-    (_primary, StratumToastLayout.card),
-    (_secondary, StratumToastLayout.inline),
-    (_link, StratumToastLayout.card),
-  ]) {
-    testWidgets('a tap on $part runs its callback, then closes the notice: '
-        '${layout.name}', (tester) async {
+  for (final layout in StratumToastLayout.values) {
+    for (final part in [_primary, _secondary, _link]) {
+      testWidgets(
+        "a look drawn alone runs a slot's callback, then the close it "
+        'was handed: $part in the ${layout.name}',
+        (tester) async {
+          final pressed = <String>[];
+          await _pumpLook(
+            tester,
+            _fullNotice(
+              layout: layout,
+              onPrimary: () => pressed.add(_primary),
+              onSecondary: () => pressed.add(_secondary),
+              onLink: () => pressed.add(_link),
+              close: () => pressed.add('close'),
+            ),
+            width: 600,
+          );
+
+          await tester.tap(find.text(part));
+          await tester.pump();
+
+          expect(pressed, [part, 'close']);
+        },
+      );
+    }
+  }
+
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('slot close: the close button runs no slot callback and '
+        'closes the notice once: ${layout.name}', (tester) async {
       final pressed = <String>[];
       await _pumpLook(
         tester,
@@ -1149,10 +1486,10 @@ void main() {
         width: 600,
       );
 
-      await tester.tap(find.text(part));
+      await tester.tap(find.byType(StratumModalCloseButton));
       await tester.pump();
 
-      expect(pressed, [part, 'close']);
+      expect(pressed, ['close']);
     });
   }
 

@@ -1,7 +1,6 @@
 import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
@@ -62,17 +61,17 @@ Widget _inlineAlert({
   customHeight: customHeight,
   link: onlyPrimary || !withActions
       ? null
-      : const StratumFeedbackLink(
-          label: _learnMore,
+      : const StratumLinkText(
+          text: _learnMore,
           onPressed: _noop,
           isExternal: false,
         ),
-  primaryAction: withActions
-      ? const StratumFeedbackAction(label: _retry, onPressed: _noop)
+  primaryButton: withActions
+      ? const StratumButton(label: _retry, onPressed: _noop)
       : null,
-  secondaryAction: onlyPrimary || !withActions
+  secondaryButton: onlyPrimary || !withActions
       ? null
-      : const StratumFeedbackAction(label: _dismiss, onPressed: _noop),
+      : const StratumButton(label: _dismiss, onPressed: _noop),
   onClose: onClose,
 );
 
@@ -95,17 +94,17 @@ Widget _inlineCallout({
   customHeight: customHeight,
   link: onlyPrimary || !withActions
       ? null
-      : const StratumFeedbackLink(
-          label: _learnMore,
+      : const StratumLinkText(
+          text: _learnMore,
           onPressed: _noop,
           isExternal: false,
         ),
-  primaryAction: withActions
-      ? const StratumFeedbackAction(label: _retry, onPressed: _noop)
+  primaryButton: withActions
+      ? const StratumButton(label: _retry, onPressed: _noop)
       : null,
-  secondaryAction: onlyPrimary || !withActions
+  secondaryButton: onlyPrimary || !withActions
       ? null
-      : const StratumFeedbackAction(label: _dismiss, onPressed: _noop),
+      : const StratumButton(label: _dismiss, onPressed: _noop),
   onClose: onClose,
 );
 

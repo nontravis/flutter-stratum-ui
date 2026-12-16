@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/callout.dart';
@@ -17,7 +17,7 @@ const _thai = 'เปิดในแท็บใหม่';
 
 void _noop() {}
 
-typedef _Build = Widget Function(StratumFeedbackLink link);
+typedef _Build = Widget Function(StratumLinkText link);
 
 final Map<String, _Build> _widgets = {
   'alert': (link) => StratumAlert(description: _description, link: link),
@@ -28,9 +28,9 @@ final Map<String, _Build> _widgets = {
       StratumInlineCallout(description: _description, link: link),
 };
 
-StratumFeedbackLink _link({bool? isExternal, String? externalLabel}) =>
-    StratumFeedbackLink(
-      label: _linkLabel,
+StratumLinkText _link({bool? isExternal, String? externalLabel}) =>
+    StratumLinkText(
+      text: _linkLabel,
       onPressed: _noop,
       isExternal: isExternal ?? true,
       externalLabel: externalLabel,
@@ -51,9 +51,7 @@ void main() {
           'it, and none when it is not external', (tester) async {
         await tester.pumpWidget(
           _host(
-            build(
-              const StratumFeedbackLink(label: _linkLabel, onPressed: _noop),
-            ),
+            build(const StratumLinkText(text: _linkLabel, onPressed: _noop)),
           ),
         );
         expect(

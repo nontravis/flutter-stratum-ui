@@ -9,7 +9,7 @@ const _$usage = <CatalogUsage>[
     source: _hostApp,
   ),
   RunUsage(
-    code: 'context.showToast(\n  message: \'Saved\',\n  kind: FeedbackState.positive,\n  primaryAction: StratumFeedbackAction(label: \'Undo\', onPressed: undoSave),\n)',
+    code: 'context.showToast(\n  message: \'Saved\',\n  kind: FeedbackState.positive,\n  primaryButton: StratumButton(label: \'Undo\', onPressed: undoSave),\n)',
     caption: 'Anywhere below the host:',
     run: _showSaved, host: _toastHost,
   ),

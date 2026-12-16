@@ -5,9 +5,9 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
@@ -45,6 +45,8 @@ void _bars(WidgetTester tester, FakeViewPadding padding) {
 }
 
 const _phone = Size(390, 844);
+
+void _noop() {}
 
 /// [home] under the theme, a direction, and the toast host above the
 /// app's navigator, as `MaterialApp.builder` places it; [builder] replaces
@@ -292,7 +294,7 @@ void main() {
                     'notify',
                     (b) => b.showToast(
                       message: 'Later',
-                      primaryAction: StratumFeedbackAction(
+                      primaryButton: StratumButton(
                         label: 'Undo',
                         onPressed: () => acted++,
                       ),
@@ -1509,6 +1511,223 @@ void main() {
       tester.getRect(_fill('Once')).bottom,
       closeTo(_phone.height - 300 - lg, 0.5),
     );
+  });
+
+  testWidgets('keyboard and focus: the host shortcut moves focus into the '
+      'newest notice that holds a focusable control, past a newer one whose '
+      'only slot is inert', (tester) async {
+    _view(tester, _phone);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          c
+            ..showToast(
+              message: 'First',
+              primaryButton: const StratumButton(
+                label: 'Undo',
+                onPressed: _noop,
+              ),
+            )
+            ..showToast(
+              message: 'Second',
+              showCloseable: false,
+              primaryButton: const StratumButton(label: 'Later'),
+            );
+        }),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Undo'))
+          .flagsCollection
+          .isFocused,
+      Tristate.isTrue,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('keyboard and focus: with no open notice holding a focusable '
+      'control the host shortcut is not handled and the key reaches an outer '
+      'handler', (tester) async {
+    _view(tester, _phone);
+    final handle = tester.ensureSemantics();
+    final field = FocusNode(debugLabel: 'field');
+    addTearDown(field.dispose);
+    var reached = 0;
+    await tester.pumpWidget(
+      Focus(
+        onKeyEvent: (node, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.f8) {
+            reached++;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: _app(
+          Column(
+            children: [
+              Focus(
+                focusNode: field,
+                child: const SizedBox.square(dimension: 1),
+              ),
+              _button(
+                'quiet',
+                (c) => c.showToast(
+                  message: 'Quiet',
+                  showCloseable: false,
+                  primaryButton: const StratumButton(label: 'Later'),
+                ),
+              ),
+              _button(
+                'live',
+                (c) => c.showToast(
+                  message: 'Live',
+                  primaryButton: const StratumButton(
+                    label: 'Undo',
+                    onPressed: _noop,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('quiet'));
+    await tester.pumpAndSettle();
+    field.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+    await tester.pump();
+    expect(reached, 1);
+    expect(FocusManager.instance.primaryFocus, field);
+    // The host's action is disabled, not enabled and ignoring the key.
+    final page = tester.element(find.text('quiet'));
+    final hostShortcuts = tester.widget<Shortcuts>(
+      find
+          .descendant(
+            of: find.byType(StratumToastHost),
+            matching: find.byType(Shortcuts),
+          )
+          .first,
+    );
+    final intent = hostShortcuts.shortcuts.entries
+        .firstWhere(
+          (entry) =>
+              entry.key is SingleActivator &&
+              (entry.key as SingleActivator).trigger == LogicalKeyboardKey.f8,
+        )
+        .value;
+    expect(
+      Actions.find<Intent>(page, intent: intent).isEnabled(intent),
+      isFalse,
+    );
+
+    // Once a notice holds a control the same key is the host's, and never
+    // reaches the outer handler.
+    await tester.tap(find.text('live'));
+    await tester.pumpAndSettle();
+    field.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+    await tester.pumpAndSettle();
+    expect(reached, 1);
+    expect(
+      Actions.find<Intent>(page, intent: intent).isEnabled(intent),
+      isTrue,
+    );
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Undo'))
+          .flagsCollection
+          .isFocused,
+      Tristate.isTrue,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('keyboard and focus: Tab passes a notice with show closeable '
+      'off and no active slot', (tester) async {
+    _view(tester, _phone);
+    final field = FocusNode(debugLabel: 'field');
+    addTearDown(field.dispose);
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            Focus(focusNode: field, child: const SizedBox.square(dimension: 1)),
+            _button('go', (c) {
+              c
+                ..showToast(
+                  message: 'Live',
+                  primaryButton: const StratumButton(
+                    label: 'Undo',
+                    onPressed: _noop,
+                  ),
+                )
+                ..showToast(
+                  message: 'Quiet',
+                  showCloseable: false,
+                  primaryButton: const StratumButton(label: 'Later'),
+                );
+            }),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    field.requestFocus();
+    await tester.pump();
+    // The notices Tab entered: the one holding a control is reached, so a
+    // Tab that skipped every notice fails here, and the quiet one never is.
+    final entered = <String>{};
+    for (var press = 0; press < 8; press++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final look = FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<StratumToastPlainLook>();
+      if (look != null) entered.add(look.notice.message);
+    }
+    expect(entered, {'Live'});
+  });
+
+  testWidgets('a notice with show closeable off and no active slot closes '
+      'after 4 seconds while a screen reader runs', (tester) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(accessibleNavigation: true),
+          child: StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(child: child!),
+          ),
+        ),
+        home: Scaffold(
+          body: _button(
+            'go',
+            (c) => c.showToast(
+              message: 'Quiet',
+              showCloseable: false,
+              primaryButton: const StratumButton(label: 'Later'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quiet'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Quiet'), findsNothing);
   });
 
   group('an empty text asserts in debug builds', () {

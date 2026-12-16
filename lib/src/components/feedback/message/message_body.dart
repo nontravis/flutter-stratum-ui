@@ -114,8 +114,11 @@ class MessageBody extends StatelessWidget {
 
   final String description;
 
-  /// The icon drawn before the text while [showIcon] is true.
-  final IconData icon;
+  /// The icon drawn before the text while [showIcon] is true, in a box of the
+  /// style's icon size that it cannot outgrow; a screen reader skips it. An
+  /// icon that sets no color or size takes the look's icon color and that
+  /// size.
+  final Widget icon;
 
   /// The headline above the description; null draws none.
   final String? title;
@@ -181,7 +184,15 @@ class MessageBody extends StatelessWidget {
           );
     final iconWidget = showIcon
         ? ExcludeSemantics(
-            child: Icon(icon, color: look.icon, size: style.iconSize),
+            child: SizedBox.square(
+              dimension: style.iconSize,
+              child: ClipRect(
+                child: IconTheme(
+                  data: IconThemeData(color: look.icon, size: style.iconSize),
+                  child: icon,
+                ),
+              ),
+            ),
           )
         : null;
     // Actions first, then the close button, whatever the geometry: the block

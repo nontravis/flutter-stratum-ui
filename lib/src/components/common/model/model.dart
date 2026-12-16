@@ -85,7 +85,6 @@ export 'empty_state_section/stratum_empty_state_section_custom_style.dart';
 export 'empty_state_section/stratum_empty_state_section_metrics.dart';
 export 'feedback_accent/stratum_feedback_accent.dart';
 export 'feedback_action/stratum_feedback_action.dart';
-export 'feedback_action/stratum_feedback_link.dart';
 export 'field/stratum_field_frame_state.dart';
 export 'field/stratum_field_status.dart';
 export 'field/stratum_field_style.dart';
@@ -188,10 +187,7 @@ export 'text_skeleton/stratum_text_skeleton_length.dart';
 export 'text_skeleton/stratum_text_skeleton_metrics.dart';
 export 'toast/stratum_toast_layout.dart';
 export 'toast/stratum_toast_metrics.dart';
-export 'toast/stratum_toast_notice.dart';
 export 'toast/stratum_toast_placement.dart';
-// toast/stratum_toast_request.dart stays internal: toast_host.dart and
-// show_toast.dart import it by path.
 export 'toggle/stratum_toggle_custom_style.dart';
 export 'toggle/stratum_toggle_metrics.dart';
 export 'tree_view/stratum_tree_node.dart';

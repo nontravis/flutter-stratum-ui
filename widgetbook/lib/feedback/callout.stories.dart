@@ -1,13 +1,14 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/callout.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -33,8 +34,8 @@ part 'callout.stories.usage.g.dart';
 Widget _example(BuildContext context) => StratumCallout(
   title: 'Fees change on 1 March',
   description: 'Transfers to other banks cost ฿10 from that date.',
-  link: StratumFeedbackLink(label: 'Read the policy', onPressed: () {}),
-  primaryAction: StratumFeedbackAction(label: 'Got it', onPressed: () {}),
+  link: StratumLinkText(text: 'Read the policy', onPressed: () {}),
+  primaryButton: StratumButton(label: 'Got it', onPressed: () {}),
 );
 
 @UsageExample.show()
@@ -107,15 +108,22 @@ final _customStyles = <Preset<StratumCalloutCustomStyle>>[
   ),
 ];
 
+/// `None` keeps the info glyph, then a heart drawn at the icon's size.
+final _icons = <Preset<Widget>>[
+  const Preset.none(),
+  Preset('Heart', (context) => const Icon(PhosphorIconsRegular.heart)),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order,
 /// then the helper knob.
 CalloutKnobsArgs _knobs() => CalloutKnobsArgs(
   description: requiredPresetKnob('description', messageDescriptions),
   title: presetKnob('title', messageTitles),
   closeLabel: presetKnob('closeLabel', messageCloseLabels),
-  primaryAction: presetKnob('primaryAction', messagePrimaryActions),
-  secondaryAction: presetKnob('secondaryAction', messageSecondaryActions),
-  link: presetKnob('link', messageLinks),
+  icon: presetKnob('icon', _icons),
+  primaryButton: presetKnob('primaryButton', messagePrimaryButtons),
+  secondaryButton: presetKnob('secondaryButton', messageSecondaryButtons),
+  link: presetKnob('link', messageLinkTexts),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: messageSizes),
   customWidth: presetKnob('customWidth', messageCustomWidths),
   customHeight: presetKnob('customHeight', messageCustomHeights),
@@ -127,9 +135,10 @@ CalloutKnobsArgs _fixedKnobs() => CalloutKnobsArgs.fixed(
   description: messageDescriptions.first,
   title: messageTitles.first,
   closeLabel: messageCloseLabels.first,
-  primaryAction: messagePrimaryActions.first,
-  secondaryAction: messageSecondaryActions.first,
-  link: messageLinks.first,
+  icon: _icons.first,
+  primaryButton: messagePrimaryButtons.first,
+  secondaryButton: messageSecondaryButtons.first,
+  link: messageLinkTexts.first,
   customWidth: messageCustomWidths.first,
   customHeight: messageCustomHeights.first,
   customStyle: _customStyles.first,
@@ -156,13 +165,13 @@ StratumCallout _callout(
   title: title ? SampleTexts.title.of(context) : null,
   description: description.of(context),
   showIcon: showIcon,
-  primaryAction: primary
-      ? quietAction(MessageTexts.viewDetails, context)
+  primaryButton: primary
+      ? quietButton(MessageTexts.viewDetails, context)
       : null,
-  secondaryAction: secondary
-      ? quietAction(MessageTexts.dismiss, context)
+  secondaryButton: secondary
+      ? quietButton(MessageTexts.dismiss, context)
       : null,
-  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  link: link ? quietLinkText(MessageTexts.learnMore, context) : null,
   accent: accent,
   size: size,
   onClose: closable ? () {} : null,
@@ -184,13 +193,13 @@ StratumCallout _figmaCallout(
   title: title ? blockFigmaText.title.of(context) : null,
   description: blockFigmaText.description.of(context),
   showIcon: showIcon,
-  primaryAction: primary
-      ? quietAction(MessageTexts.viewDetails, context)
+  primaryButton: primary
+      ? quietButton(MessageTexts.viewDetails, context)
       : null,
-  secondaryAction: secondary
-      ? quietAction(MessageTexts.dismiss, context)
+  secondaryButton: secondary
+      ? quietButton(MessageTexts.dismiss, context)
       : null,
-  link: link ? quietLink(MessageTexts.learnMore, context) : null,
+  link: link ? quietLinkText(MessageTexts.learnMore, context) : null,
   accent: accent,
   size: size,
   onClose: closable ? () {} : null,
@@ -318,8 +327,8 @@ Widget _bankScene(BuildContext context) => _screen(
   callout: StratumCallout(
     title: _feeTitle.of(context),
     description: _feeBody.of(context),
-    link: quietLink(_readPolicy, context),
-    primaryAction: quietAction(_gotIt, context),
+    link: quietLinkText(_readPolicy, context),
+    primaryButton: quietButton(_gotIt, context),
   ),
 );
 
@@ -331,7 +340,7 @@ Widget _travelScene(BuildContext context) => _screen(
     title: _visaTitle.of(context),
     description: _visaBody.of(context),
     accent: StratumFeedbackAccent.medium,
-    link: quietLink(_checkRules, context),
+    link: quietLinkText(_checkRules, context),
   ),
 );
 
@@ -343,7 +352,7 @@ Widget _shopScene(BuildContext context) => _screen(
     title: _saleTitle.of(context),
     description: _saleBody.of(context),
     accent: StratumFeedbackAccent.strong,
-    secondaryAction: quietAction(_seePolicy, context),
+    secondaryButton: quietButton(_seePolicy, context),
     onClose: () {},
   ),
 );
@@ -356,8 +365,9 @@ final $Playground = _Story(
     title: args.title.build(context),
     closeLabel: args.closeLabel.build(context),
     showIcon: args.showIcon,
-    primaryAction: args.primaryAction.build(context),
-    secondaryAction: args.secondaryAction.build(context),
+    icon: args.icon.build(context),
+    primaryButton: args.primaryButton.build(context),
+    secondaryButton: args.secondaryButton.build(context),
     link: args.link.build(context),
     accent: args.accent,
     size: args.size,

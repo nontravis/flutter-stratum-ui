@@ -2,8 +2,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
@@ -194,6 +192,52 @@ void main() {
     }
   });
 
+  group('icon slot', () {
+    for (final (size, step) in [
+      (WidgetSize.medium, _medium),
+      (WidgetSize.small, _small),
+    ]) {
+      testWidgets(
+        "icon slot: the call's icon replaces the info icon at the icon size, "
+        'and showIcon false draws none: ${size.name}',
+        (tester) async {
+          await tester.pumpWidget(
+            themedHost(
+              StratumCallout(
+                description: _description,
+                accent: StratumFeedbackAccent.strong,
+                size: size,
+                icon: const Icon(PhosphorIconsRegular.heart),
+              ),
+            ),
+          );
+
+          final drawn = find.byIcon(PhosphorIconsRegular.heart);
+          expect(find.byIcon(PhosphorIconsRegular.info), findsNothing);
+          expect(tester.getSize(drawn), Size.square(step.icon));
+          expect(
+            tester.widget<Icon>(drawn).color ??
+                IconTheme.of(tester.element(drawn)).color,
+            isSameColorAs(_expected(StratumFeedbackAccent.strong).icon),
+          );
+
+          await tester.pumpWidget(
+            themedHost(
+              StratumCallout(
+                description: _description,
+                size: size,
+                showIcon: false,
+                icon: const Icon(PhosphorIconsRegular.heart),
+              ),
+            ),
+          );
+
+          expect(find.byType(Icon), findsNothing);
+        },
+      );
+    }
+  });
+
   group('StratumCallout accessibility gate', () {
     testWidgets('contrast and labels: labeled tap targets pass', (
       tester,
@@ -236,14 +280,8 @@ void main() {
       title: _title,
       description: _description,
       accent: accent,
-      primaryAction: const StratumFeedbackAction(
-        label: _retry,
-        onPressed: _noop,
-      ),
-      secondaryAction: const StratumFeedbackAction(
-        label: _dismiss,
-        onPressed: _noop,
-      ),
+      primaryButton: const StratumButton(label: _retry, onPressed: _noop),
+      secondaryButton: const StratumButton(label: _dismiss, onPressed: _noop),
     );
 
     testWidgets(
@@ -285,14 +323,14 @@ void main() {
           for (final size in [WidgetSize.medium, WidgetSize.small])
             MessageActionCase(
               name: '${accent.name} ${size.name}',
-              build: ({primaryAction, secondaryAction, link, themeMode}) =>
+              build: ({primaryButton, secondaryButton, link, themeMode}) =>
                   StratumCallout(
                     title: _title,
                     description: _description,
                     accent: accent,
                     size: size,
-                    primaryAction: primaryAction,
-                    secondaryAction: secondaryAction,
+                    primaryButton: primaryButton,
+                    secondaryButton: secondaryButton,
                     link: link,
                     themeMode: themeMode,
                   ),
@@ -342,19 +380,13 @@ void main() {
             child: StratumCallout(
               title: _title,
               description: _description,
-              link: StratumFeedbackLink(
-                label: _learnMore,
+              link: StratumLinkText(
+                text: _learnMore,
                 onPressed: _noop,
                 isExternal: false,
               ),
-              primaryAction: StratumFeedbackAction(
-                label: _retry,
-                onPressed: _noop,
-              ),
-              secondaryAction: StratumFeedbackAction(
-                label: _dismiss,
-                onPressed: _noop,
-              ),
+              primaryButton: StratumButton(label: _retry, onPressed: _noop),
+              secondaryButton: StratumButton(label: _dismiss, onPressed: _noop),
             ),
           ),
         ),
@@ -371,8 +403,8 @@ void main() {
 
   group('close', () {
     testWidgets(
-      'keyboard and focus: Tab visits the buttons, the link, then the close '
-      'button',
+      'keyboard and focus: Tab reaches the primary button, the secondary '
+      'button, the link, then the close button',
       (tester) async {
         await tester.pumpWidget(
           keyboardHost(
@@ -380,16 +412,13 @@ void main() {
               width: _narrow,
               child: StratumCallout(
                 description: '$_description $_description',
-                link: StratumFeedbackLink(
-                  label: _learnMore,
+                link: StratumLinkText(
+                  text: _learnMore,
                   onPressed: _noop,
                   isExternal: false,
                 ),
-                primaryAction: StratumFeedbackAction(
-                  label: _retry,
-                  onPressed: _noop,
-                ),
-                secondaryAction: StratumFeedbackAction(
+                primaryButton: StratumButton(label: _retry, onPressed: _noop),
+                secondaryButton: StratumButton(
                   label: _dismiss,
                   onPressed: _noop,
                 ),

@@ -12,9 +12,9 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
@@ -77,8 +77,8 @@ Widget _app(
 
 /// One action per message, labeled after it, so each notice holds a
 /// focusable button and closes after its longer time.
-StratumFeedbackAction _action(String message) =>
-    StratumFeedbackAction(label: 'Act $message', onPressed: _noop);
+StratumButton _action(String message) =>
+    StratumButton(label: 'Act $message', onPressed: _noop);
 
 /// A `go` button that shows one notice per entry of [messages] at
 /// [placement], in order, each with an action when [withActions].
@@ -101,7 +101,7 @@ Widget _go(
           kind: kind,
           layout: layout,
           size: size,
-          primaryAction: withActions ? _action(message) : null,
+          primaryButton: withActions ? _action(message) : null,
         );
       }
     },
@@ -1410,7 +1410,7 @@ void main() {
       context.showToast(
         message: message,
         placement: _bottomEnd,
-        primaryAction: _action(message),
+        primaryButton: _action(message),
       );
       await tester.pumpAndSettle();
     }
@@ -1418,7 +1418,7 @@ void main() {
     context.showToast(
       message: 'e',
       placement: _bottomEnd,
-      primaryAction: _action('e'),
+      primaryButton: _action('e'),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
@@ -1842,7 +1842,7 @@ void main() {
       ..showToast(
         message: 'c',
         placement: _bottomEnd,
-        primaryAction: _action('c'),
+        primaryButton: _action('c'),
       );
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 4));
@@ -1888,12 +1888,12 @@ void main() {
       ..showToast(
         message: 'b',
         placement: _bottomEnd,
-        primaryAction: _action('b'),
+        primaryButton: _action('b'),
       )
       ..showToast(
         message: 'c',
         placement: _bottomEnd,
-        primaryAction: _action('c'),
+        primaryButton: _action('c'),
       );
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 4));
@@ -1954,7 +1954,7 @@ void main() {
       ..showToast(
         message: 'c',
         placement: _bottomEnd,
-        primaryAction: _action('c'),
+        primaryButton: _action('c'),
       );
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 4));
@@ -2329,7 +2329,7 @@ void main() {
     context.showToast(
       message: 'c',
       placement: _bottomEnd,
-      primaryAction: _action('c'),
+      primaryButton: _action('c'),
     );
     await tester.pumpAndSettle();
     // A collapse with nothing else changing: only the cards move.

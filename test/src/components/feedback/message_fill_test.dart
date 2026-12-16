@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/callout.dart';
@@ -37,7 +37,7 @@ Widget _alert({
   customWidth: customWidth,
   customHeight: customHeight,
   size: size,
-  primaryAction: const StratumFeedbackAction(label: 'Retry', onPressed: _noop),
+  primaryButton: const StratumButton(label: 'Retry', onPressed: _noop),
   onClose: _noop,
 );
 
@@ -51,7 +51,7 @@ Widget _callout({
   customWidth: customWidth,
   customHeight: customHeight,
   size: size,
-  primaryAction: const StratumFeedbackAction(label: 'Retry', onPressed: _noop),
+  primaryButton: const StratumButton(label: 'Retry', onPressed: _noop),
   onClose: _noop,
 );
 
@@ -65,7 +65,7 @@ Widget _inlineAlert({
   customWidth: customWidth,
   customHeight: customHeight,
   size: size,
-  primaryAction: const StratumFeedbackAction(label: 'Retry', onPressed: _noop),
+  primaryButton: const StratumButton(label: 'Retry', onPressed: _noop),
   onClose: _noop,
 );
 
@@ -79,7 +79,7 @@ Widget _inlineCallout({
   customWidth: customWidth,
   customHeight: customHeight,
   size: size,
-  primaryAction: const StratumFeedbackAction(label: 'Retry', onPressed: _noop),
+  primaryButton: const StratumButton(label: 'Retry', onPressed: _noop),
   onClose: _noop,
 );
 

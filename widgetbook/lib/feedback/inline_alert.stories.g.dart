@@ -71,9 +71,9 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
     required Arg<Preset<String>> kindLabel,
     Arg<bool?>? announce,
     Arg<bool>? showIcon,
-    required Arg<Preset<StratumFeedbackAction>> primaryAction,
-    required Arg<Preset<StratumFeedbackAction>> secondaryAction,
-    required Arg<Preset<StratumFeedbackLink>> link,
+    required Arg<Preset<StratumButton>> primaryButton,
+    required Arg<Preset<StratumButton>> secondaryButton,
+    required Arg<Preset<StratumLinkText>> link,
     Arg<StratumFeedbackAccent>? accent,
     Arg<FeedbackState?>? feedbackState,
     Arg<WidgetSize?>? size,
@@ -92,10 +92,10 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
          NullableBoolArg(false),
        )!,
        this.showIconArg = $initArg('showIcon', showIcon, BoolArg(true))!,
-       this.primaryActionArg = $initArg('primaryAction', primaryAction, null)!,
-       this.secondaryActionArg = $initArg(
-         'secondaryAction',
-         secondaryAction,
+       this.primaryButtonArg = $initArg('primaryButton', primaryButton, null)!,
+       this.secondaryButtonArg = $initArg(
+         'secondaryButton',
+         secondaryButton,
          null,
        )!,
        this.linkArg = $initArg('link', link, null)!,
@@ -134,9 +134,9 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
     required Preset<String> kindLabel,
     bool? announce = false,
     bool showIcon = true,
-    required Preset<StratumFeedbackAction> primaryAction,
-    required Preset<StratumFeedbackAction> secondaryAction,
-    required Preset<StratumFeedbackLink> link,
+    required Preset<StratumButton> primaryButton,
+    required Preset<StratumButton> secondaryButton,
+    required Preset<StratumLinkText> link,
     StratumFeedbackAccent accent = StratumFeedbackAccent.light,
     FeedbackState? feedbackState = null,
     WidgetSize? size = null,
@@ -163,14 +163,14 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
          null,
        ),
        this.showIconArg = $initArg('showIcon', Arg.fixed(showIcon), null)!,
-       this.primaryActionArg = $initArg(
-         'primaryAction',
-         Arg.fixed(primaryAction),
+       this.primaryButtonArg = $initArg(
+         'primaryButton',
+         Arg.fixed(primaryButton),
          null,
        )!,
-       this.secondaryActionArg = $initArg(
-         'secondaryAction',
-         Arg.fixed(secondaryAction),
+       this.secondaryButtonArg = $initArg(
+         'secondaryButton',
+         Arg.fixed(secondaryButton),
          null,
        )!,
        this.linkArg = $initArg('link', Arg.fixed(link), null)!,
@@ -219,11 +219,11 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
 
   final Arg<bool> showIconArg;
 
-  final Arg<Preset<StratumFeedbackAction>> primaryActionArg;
+  final Arg<Preset<StratumButton>> primaryButtonArg;
 
-  final Arg<Preset<StratumFeedbackAction>> secondaryActionArg;
+  final Arg<Preset<StratumButton>> secondaryButtonArg;
 
-  final Arg<Preset<StratumFeedbackLink>> linkArg;
+  final Arg<Preset<StratumLinkText>> linkArg;
 
   final Arg<StratumFeedbackAccent> accentArg;
 
@@ -253,11 +253,11 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
 
   bool get showIcon => showIconArg.value;
 
-  Preset<StratumFeedbackAction> get primaryAction => primaryActionArg.value;
+  Preset<StratumButton> get primaryButton => primaryButtonArg.value;
 
-  Preset<StratumFeedbackAction> get secondaryAction => secondaryActionArg.value;
+  Preset<StratumButton> get secondaryButton => secondaryButtonArg.value;
 
-  Preset<StratumFeedbackLink> get link => linkArg.value;
+  Preset<StratumLinkText> get link => linkArg.value;
 
   StratumFeedbackAccent get accent => accentArg.value;
 
@@ -283,8 +283,8 @@ class InlineAlertKnobsArgs extends StoryArgs<StratumInlineAlert> {
     kindLabelArg,
     announceArg,
     showIconArg,
-    primaryActionArg,
-    secondaryActionArg,
+    primaryButtonArg,
+    secondaryButtonArg,
     linkArg,
     accentArg,
     feedbackStateArg,

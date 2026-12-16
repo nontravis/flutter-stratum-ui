@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
@@ -29,7 +28,7 @@ void _noop() {}
 typedef _Build = Widget Function({
   VoidCallback? onClose,
   String? closeLabel,
-  StratumFeedbackAction? primaryAction,
+  StratumButton? primaryButton,
   ThemeMode? themeMode,
   bool strong,
 });
@@ -39,12 +38,12 @@ typedef _Case = ({_Build build, Color Function() strongX});
 
 final Map<String, _Case> _widgets = {
   'alert': (
-    build: ({onClose, closeLabel, primaryAction, themeMode, strong = false}) =>
+    build: ({onClose, closeLabel, primaryButton, themeMode, strong = false}) =>
         StratumAlert(
           description: _description,
           onClose: onClose,
           closeLabel: closeLabel,
-          primaryAction: primaryAction,
+          primaryButton: primaryButton,
           themeMode: themeMode,
           accent: strong
               ? StratumFeedbackAccent.strong
@@ -53,12 +52,12 @@ final Map<String, _Case> _widgets = {
     strongX: () => fakeTheme.color.icon.defaults.primaryOnColor,
   ),
   'inline alert': (
-    build: ({onClose, closeLabel, primaryAction, themeMode, strong = false}) =>
+    build: ({onClose, closeLabel, primaryButton, themeMode, strong = false}) =>
         StratumInlineAlert(
           description: _description,
           onClose: onClose,
           closeLabel: closeLabel,
-          primaryAction: primaryAction,
+          primaryButton: primaryButton,
           themeMode: themeMode,
           accent: strong
               ? StratumFeedbackAccent.strong
@@ -67,12 +66,12 @@ final Map<String, _Case> _widgets = {
     strongX: () => fakeTheme.color.icon.defaults.primaryOnColor,
   ),
   'callout': (
-    build: ({onClose, closeLabel, primaryAction, themeMode, strong = false}) =>
+    build: ({onClose, closeLabel, primaryButton, themeMode, strong = false}) =>
         StratumCallout(
           description: _description,
           onClose: onClose,
           closeLabel: closeLabel,
-          primaryAction: primaryAction,
+          primaryButton: primaryButton,
           themeMode: themeMode,
           accent: strong
               ? StratumFeedbackAccent.strong
@@ -81,12 +80,12 @@ final Map<String, _Case> _widgets = {
     strongX: () => fakeTheme.color.icon.defaults.primaryInverse,
   ),
   'inline callout': (
-    build: ({onClose, closeLabel, primaryAction, themeMode, strong = false}) =>
+    build: ({onClose, closeLabel, primaryButton, themeMode, strong = false}) =>
         StratumInlineCallout(
           description: _description,
           onClose: onClose,
           closeLabel: closeLabel,
-          primaryAction: primaryAction,
+          primaryButton: primaryButton,
           themeMode: themeMode,
           accent: strong
               ? StratumFeedbackAccent.strong
@@ -98,8 +97,8 @@ final Map<String, _Case> _widgets = {
 
 Finder get _close => find.byType(StratumModalCloseButton);
 
-StratumFeedbackAction _action(String label) =>
-    StratumFeedbackAction(label: label, onPressed: _noop);
+StratumButton _action(String label) =>
+    StratumButton(label: label, onPressed: _noop);
 
 Widget _host(Widget child, {Locale locale = const Locale('en')}) => themedHost(
   Localizations(
@@ -178,7 +177,7 @@ void main() {
               _column([
                 build(
                   onClose: () => focusedAtClose.add(focusedPart()),
-                  primaryAction: _action(_retry),
+                  primaryButton: _action(_retry),
                 ),
                 const StratumButton(label: _after, onPressed: _noop),
               ]),
@@ -204,7 +203,7 @@ void main() {
                 const StratumButton(label: _before, onPressed: _noop),
                 build(
                   onClose: () => focusedAtClose.add(focusedPart()),
-                  primaryAction: _action(_retry),
+                  primaryButton: _action(_retry),
                 ),
               ]),
             ),
@@ -223,7 +222,7 @@ void main() {
         (tester) async {
           await tester.pumpWidget(keyboardHost(build(onClose: _noop)));
           await tester.pumpWidget(
-            keyboardHost(build(onClose: _noop, primaryAction: _action(_retry))),
+            keyboardHost(build(onClose: _noop, primaryButton: _action(_retry))),
           );
 
           expect(await tabStops(tester, 2), [_retry, 'close']);
@@ -238,7 +237,7 @@ void main() {
             _host(
               build(
                 onClose: () => focusedAtClose.add(focusedPart()),
-                primaryAction: _action(_retry),
+                primaryButton: _action(_retry),
               ),
             ),
           );
@@ -262,7 +261,7 @@ void main() {
                 const StratumButton(label: _before, onPressed: _noop),
                 build(
                   onClose: () => focusedAtClose.add(focusedPart()),
-                  primaryAction: _action(_retry),
+                  primaryButton: _action(_retry),
                 ),
               ]),
             );
@@ -283,7 +282,7 @@ void main() {
               tester,
               build(
                 onClose: () => focusedAtClose.add(focusedPart()),
-                primaryAction: _action(_retry),
+                primaryButton: _action(_retry),
               ),
             );
 

@@ -5,12 +5,11 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
@@ -47,6 +46,12 @@ Widget _slotLook(BuildContext context, StratumToastNotice notice) =>
 final toastBuilders = <Preset<StratumToastBuilder>>[
   const Preset.none(),
   Preset('Slot look', (context) => _slotLook),
+];
+
+/// `None` keeps the kind's icon, then a heart drawn at the icon's size.
+final toastIcons = <Preset<Widget>>[
+  const Preset.none(),
+  Preset('Heart', (context) => const Icon(PhosphorIconsRegular.heart)),
 ];
 
 final toastCloseLabels = <Preset<String>>[
@@ -127,22 +132,22 @@ class _FigmaDefault {
       title = layout == StratumToastLayout.card
           ? blockFigmaText.title.of(context)
           : null,
-      primary = StratumFeedbackAction(
+      primary = StratumButton(
         label: MessageTexts.viewDetails.of(context),
-        onPressed: reportCallback(context, 'primaryAction'),
+        onPressed: reportCallback(context, 'primaryButton'),
       ),
       secondary = layout == StratumToastLayout.card
-          ? StratumFeedbackAction(
+          ? StratumButton(
               label: MessageTexts.dismiss.of(context),
-              onPressed: reportCallback(context, 'secondaryAction'),
+              onPressed: reportCallback(context, 'secondaryButton'),
             )
           : null;
 
   final bool isCard;
   final String message;
   final String? title;
-  final StratumFeedbackAction primary;
-  final StratumFeedbackAction? secondary;
+  final StratumButton primary;
+  final StratumButton? secondary;
 }
 
 /// One notice that stays where it is drawn: no host, so no timer.
@@ -166,8 +171,8 @@ StratumToastNotice toastNoticeOf(
     insets: EdgeInsets.zero,
     pageSnack: null,
     customStyle: null,
-    primaryAction: defaults?.primary,
-    secondaryAction: defaults?.secondary,
+    primaryButton: defaults?.primary,
+    secondaryButton: defaults?.secondary,
     close: reportCallback(context, 'close'),
     closeLabel: SampleTexts.close.of(context),
     kindLabel: toastKindSamples[kind]?.of(context),
@@ -476,9 +481,9 @@ class _ReplayableNoticeState extends State<_ReplayableNotice> {
         message: widget.message.of(context),
         kind: widget.kind,
         layout: widget.layout,
-        primaryAction: action == null
+        primaryButton: action == null
             ? null
-            : StratumFeedbackAction(
+            : StratumButton(
                 label: action.of(context),
                 onPressed: reportCallback(context, 'onPressed'),
               ),

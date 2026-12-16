@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
@@ -114,8 +113,13 @@ List<({Color color, double width})> borderRings(
 TextStyle textStyleOf(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style!;
 
-Color iconColorOf(WidgetTester tester) =>
-    tester.widget<Icon>(find.byType(Icon)).color!;
+/// The color the one icon of a message draws in: its own, else the icon theme
+/// the body gives it.
+Color iconColorOf(WidgetTester tester) {
+  final icon = find.byType(Icon);
+  return tester.widget<Icon>(icon).color ??
+      IconTheme.of(tester.element(icon)).color!;
+}
 
 /// The colors the surface, border, icon, and text of a message draw.
 typedef MessageColors = ({
@@ -347,7 +351,7 @@ alertFigmaContrastGaps = {
 Finder _finderOf(String label) =>
     label == _linkLabel ? find.byType(StratumLinkText) : find.text(label);
 
-enum _Alone { primaryAction, secondaryAction, link }
+enum _Alone { primaryButton, secondaryButton, link }
 
 const _primaryLabel = 'Retry';
 const _secondaryLabel = 'Dismiss';
@@ -369,9 +373,9 @@ class MessageActionCase {
 
   final String name;
   final Widget Function({
-    StratumFeedbackAction? primaryAction,
-    StratumFeedbackAction? secondaryAction,
-    StratumFeedbackLink? link,
+    StratumButton? primaryButton,
+    StratumButton? secondaryButton,
+    StratumLinkText? link,
     ThemeMode? themeMode,
   })
   build;
@@ -396,10 +400,10 @@ void messageActionTests({
 }) {
   final first = cases.first;
   final taps = <String>[];
-  StratumFeedbackAction action(String label) =>
-      StratumFeedbackAction(label: label, onPressed: () => taps.add(label));
-  final link = StratumFeedbackLink(
-    label: _linkLabel,
+  StratumButton action(String label) =>
+      StratumButton(label: label, onPressed: () => taps.add(label));
+  final link = StratumLinkText(
+    text: _linkLabel,
     onPressed: () => taps.add(_linkLabel),
   );
 
@@ -412,10 +416,10 @@ void messageActionTests({
       await tester.pumpWidget(
         themedHost(
           first.build(
-            primaryAction: alone == _Alone.primaryAction
+            primaryButton: alone == _Alone.primaryButton
                 ? action(_primaryLabel)
                 : null,
-            secondaryAction: alone == _Alone.secondaryAction
+            secondaryButton: alone == _Alone.secondaryButton
                 ? action(_secondaryLabel)
                 : null,
             link: alone == _Alone.link ? link : null,
@@ -436,49 +440,70 @@ void messageActionTests({
   }
 
   for (final variant in cases) {
-    testWidgets('draws each action in the button look of its slot: '
+    testWidgets("a button the developer leaves unstyled takes its slot's "
+        'default look: '
         '${variant.name}', (tester) async {
       await tester.pumpWidget(
         themedHost(
           variant.build(
-            primaryAction: action(_primaryLabel),
-            secondaryAction: action(_secondaryLabel),
+            primaryButton: action(_primaryLabel),
+            secondaryButton: action(_secondaryLabel),
             link: link,
           ),
         ),
       );
 
-      final primary = tester.widget<StratumButton>(
-        find.widgetWithText(StratumButton, _primaryLabel),
-      );
-      final secondary = tester.widget<StratumButton>(
-        find.widgetWithText(StratumButton, _secondaryLabel),
-      );
-      expect(primary.style, variant.primaryStyle);
-      expect(secondary.style, variant.secondaryStyle);
-      expect(primary.size, variant.buttonSize);
-      expect(secondary.size, variant.buttonSize);
+      final drawn = <String, double?>{};
+      for (final (label, style) in [
+        (_primaryLabel, variant.primaryStyle),
+        (_secondaryLabel, variant.secondaryStyle),
+      ]) {
+        final button = find.widgetWithText(StratumButton, label);
+        final scope = FeedbackSlotScope.maybeOf(tester.element(button))!;
+        expect(scope.buttonStyle, style);
+        expect(scope.buttonSize, variant.buttonSize);
+        drawn[label] = textStyleOf(tester, label).fontSize;
+      }
+      for (final label in drawn.keys) {
+        await tester.pumpWidget(
+          themedHost(
+            StratumButton(
+              label: label,
+              size: variant.buttonSize,
+              onPressed: () {},
+            ),
+          ),
+        );
+        expect(drawn[label], textStyleOf(tester, label).fontSize);
+      }
     });
   }
 
   for (final variant in cases) {
-    testWidgets('draws the link size and color and the gap of the row: '
+    testWidgets("a link the developer leaves unstyled takes its slot's size "
+        'and color, and the row keeps its gap: '
         '${variant.name}', (tester) async {
       await tester.pumpWidget(
         themedHost(
           variant.build(
-            primaryAction: action(_primaryLabel),
-            secondaryAction: action(_secondaryLabel),
+            primaryButton: action(_primaryLabel),
+            secondaryButton: action(_secondaryLabel),
             link: link,
           ),
         ),
       );
 
-      final drawnLink = tester.widget<StratumLinkText>(
-        find.byType(StratumLinkText),
-      );
-      expect(drawnLink.size, variant.linkSize);
-      expect(drawnLink.customStyle?.color, variant.linkColor);
+      final drawnLink = find.byType(StratumLinkText);
+      final scope = FeedbackSlotScope.maybeOf(tester.element(drawnLink))!;
+      expect(scope.linkSize, variant.linkSize);
+      expect(scope.linkStyle?.color, variant.linkColor);
+      final words = tester
+          .widget<Text>(
+            find.descendant(of: drawnLink, matching: find.byType(Text)).first,
+          )
+          .style!;
+      final linkColor = variant.linkColor;
+      if (linkColor != null) expect(words.color, isSameColorAs(linkColor));
       final primary = tester.getRect(
         find.widgetWithText(StratumButton, _primaryLabel),
       );
@@ -489,13 +514,29 @@ void messageActionTests({
         MessageRowOrder.block => secondary.left - primary.right,
         MessageRowOrder.inline => primary.left - secondary.right,
       }, variant.gap);
+      await tester.pumpWidget(
+        themedHost(
+          StratumLinkText(text: 'x', size: variant.linkSize, onPressed: () {}),
+        ),
+      );
+      final reference = tester
+          .widget<Text>(
+            find
+                .descendant(
+                  of: find.byType(StratumLinkText),
+                  matching: find.byType(Text),
+                )
+                .first,
+          )
+          .style!;
+      expect(words.fontSize, reference.fontSize);
     });
   }
 
   testWidgets('themeMode: draws the buttons and the link in the look of the '
       "widget's own mode", (tester) async {
-    final inAppLink = StratumFeedbackLink(
-      label: _linkLabel,
+    final inAppLink = StratumLinkText(
+      text: _linkLabel,
       onPressed: link.onPressed,
       isExternal: false,
     );
@@ -508,7 +549,7 @@ void messageActionTests({
     }
 
     Widget build({ThemeMode? themeMode}) => first.build(
-      secondaryAction: action(_secondaryLabel),
+      secondaryButton: action(_secondaryLabel),
       link: inAppLink,
       themeMode: themeMode,
     );
@@ -540,8 +581,8 @@ void messageActionTests({
       await tester.pumpWidget(
         themedHost(
           first.build(
-            primaryAction: action(_primaryLabel),
-            secondaryAction: action(_secondaryLabel),
+            primaryButton: action(_primaryLabel),
+            secondaryButton: action(_secondaryLabel),
             link: link,
           ),
         ),
@@ -560,8 +601,8 @@ void messageActionTests({
     await tester.pumpWidget(
       themedHost(
         first.build(
-          primaryAction: action(_primaryLabel),
-          secondaryAction: action(_secondaryLabel),
+          primaryButton: action(_primaryLabel),
+          secondaryButton: action(_secondaryLabel),
           link: link,
         ),
       ),

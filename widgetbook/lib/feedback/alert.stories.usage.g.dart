@@ -4,7 +4,7 @@ part of 'alert.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'StratumAlert(\n  feedbackState: FeedbackState.negative,\n  title: \'Sync stopped\',\n  description: \'Your accounts have not updated since 09:40.\',\n  primaryAction: StratumFeedbackAction(label: \'Retry\', onPressed: () {}),\n)',
+    code: 'StratumAlert(\n  feedbackState: FeedbackState.negative,\n  title: \'Sync stopped\',\n  description: \'Your accounts have not updated since 09:40.\',\n  primaryButton: StratumButton(label: \'Retry\', onPressed: () {}),\n)',
     caption: null,
     build: _example,
   ),

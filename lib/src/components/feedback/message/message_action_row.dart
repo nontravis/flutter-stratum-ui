@@ -1,7 +1,6 @@
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
@@ -19,8 +18,12 @@ enum MessageRowOrder {
   inline,
 }
 
-/// The link, the primary action, and the secondary action of one message
-/// widget, each drawn in the button look the widget fixes.
+/// The link, the primary button, and the secondary button of one message
+/// widget, each handed the look the widget fixes for its slot.
+///
+/// A button or link the Developer passes keeps every style, size, mode, and
+/// color it sets itself; the rest comes from the [FeedbackSlotScope] the row
+/// puts around each slot.
 class MessageActionRow extends StatelessWidget {
   const new _({
     required this.primary,
@@ -36,10 +39,11 @@ class MessageActionRow extends StatelessWidget {
     required this.primaryThemeMode,
     required this.secondaryThemeMode,
     required this.linkColor,
+    required this.afterPress,
   });
 
-  /// The row for the actions that are passed; null when none is, so the
-  /// widget draws no row and no gap for one.
+  /// The row for the slots that are passed; null when none is, so the widget
+  /// draws no row and no gap for one.
   ///
   /// [size] is the widget's resolved size: [WidgetSize.small] and below draw
   /// the small step, every other size the medium one. A [MessageRowOrder.block]
@@ -48,11 +52,11 @@ class MessageActionRow extends StatelessWidget {
   ///
   /// [themeMode] is the link's mode; [primaryThemeMode] and
   /// [secondaryThemeMode] draw their button in another mode, and null keeps
-  /// [themeMode].
+  /// [themeMode]. [afterPress] runs after the press of each passed slot.
   static MessageActionRow? maybe({
-    StratumFeedbackAction? primary,
-    StratumFeedbackAction? secondary,
-    StratumFeedbackLink? link,
+    StratumButton? primary,
+    StratumButton? secondary,
+    StratumLinkText? link,
     required StratumButtonStyle primaryStyle,
     required StratumButtonStyle secondaryStyle,
     required MessageRowOrder order,
@@ -62,6 +66,7 @@ class MessageActionRow extends StatelessWidget {
     ThemeMode? primaryThemeMode,
     ThemeMode? secondaryThemeMode,
     Color? linkColor,
+    VoidCallback? afterPress,
   }) {
     if (primary == null && secondary == null && link == null) return null;
     final step = size <= WidgetSize.small
@@ -84,12 +89,13 @@ class MessageActionRow extends StatelessWidget {
       primaryThemeMode: primaryThemeMode ?? themeMode,
       secondaryThemeMode: secondaryThemeMode ?? themeMode,
       linkColor: linkColor,
+      afterPress: afterPress,
     );
   }
 
-  final StratumFeedbackAction? primary;
-  final StratumFeedbackAction? secondary;
-  final StratumFeedbackLink? link;
+  final StratumButton? primary;
+  final StratumButton? secondary;
+  final StratumLinkText? link;
   final StratumButtonStyle primaryStyle;
   final StratumButtonStyle secondaryStyle;
   final WidgetSize buttonSize;
@@ -111,16 +117,22 @@ class MessageActionRow extends StatelessWidget {
   /// The link color; null keeps the themed link color.
   final Color? linkColor;
 
+  /// Runs once after the press of a passed slot; null runs nothing.
+  final VoidCallback? afterPress;
+
   @override
   Widget build(BuildContext context) {
     final primary = this.primary;
     final secondary = this.secondary;
+    final link = this.link;
+    final slots = [?primary, ?secondary, ?link];
     final buttons = [
-      if (primary != null) _button(primary, primaryStyle, primaryThemeMode),
+      if (primary != null)
+        _button(primary, primaryStyle, primaryThemeMode, slots),
       if (secondary != null)
-        _button(secondary, secondaryStyle, secondaryThemeMode),
+        _button(secondary, secondaryStyle, secondaryThemeMode, slots),
     ];
-    final linkWidget = _link();
+    final linkWidget = link == null ? null : _link(link, slots);
     return WrapLayout(
       gap: gap,
       runGap: gap,
@@ -132,32 +144,32 @@ class MessageActionRow extends StatelessWidget {
     );
   }
 
-  Widget? _link() {
-    final link = this.link;
-    if (link == null) return null;
+  Widget _link(StratumLinkText link, List<Widget> slots) {
     final linkColor = this.linkColor;
-    return StratumLinkText(
-      text: link.label,
-      onPressed: link.onPressed,
-      isExternal: link.isExternal,
-      externalLabel: link.externalLabel,
-      size: linkSize,
-      themeMode: themeMode,
-      customStyle: linkColor == null
+    return FeedbackSlotScope(
+      linkIsExternal: true,
+      linkSize: linkSize,
+      linkThemeMode: themeMode,
+      linkStyle: linkColor == null
           ? null
           : StratumLinkTextStyle(color: linkColor),
+      slots: slots,
+      afterPress: afterPress,
+      child: link,
     );
   }
 
   Widget _button(
-    StratumFeedbackAction action,
+    StratumButton button,
     StratumButtonStyle style,
     ThemeMode? mode,
-  ) => StratumButton(
-    label: action.label,
-    onPressed: action.onPressed,
-    style: style,
-    size: buttonSize,
-    themeMode: mode,
+    List<Widget> slots,
+  ) => FeedbackSlotScope(
+    buttonStyle: style,
+    buttonSize: buttonSize,
+    buttonThemeMode: mode,
+    slots: slots,
+    afterPress: afterPress,
+    child: button,
   );
 }

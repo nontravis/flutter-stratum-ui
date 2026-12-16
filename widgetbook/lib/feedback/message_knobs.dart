@@ -1,5 +1,5 @@
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_link.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -75,58 +75,58 @@ final messageKindLabels = <Preset<String>>[
   Preset('Notice', (context) => _noticeWord.of(context)),
 ];
 
-/// `None`, then a main action that reports `primaryAction called`.
-final messagePrimaryActions = <Preset<StratumFeedbackAction>>[
+/// `None`, then a main action that reports `primaryButton called`.
+final messagePrimaryButtons = <Preset<StratumButton>>[
   const Preset.none(),
   Preset(
     'Primary',
-    (context) => StratumFeedbackAction(
+    (context) => StratumButton(
       label: _viewDetails.of(context),
-      onPressed: reportCallback(context, 'primaryAction'),
+      onPressed: reportCallback(context, 'primaryButton'),
     ),
   ),
 ];
 
-/// `None`, then a lesser action that reports `secondaryAction called`.
-final messageSecondaryActions = <Preset<StratumFeedbackAction>>[
+/// `None`, then a lesser action that reports `secondaryButton called`.
+final messageSecondaryButtons = <Preset<StratumButton>>[
   const Preset.none(),
   Preset(
     'Secondary',
-    (context) => StratumFeedbackAction(
+    (context) => StratumButton(
       label: _dismiss.of(context),
-      onPressed: reportCallback(context, 'secondaryAction'),
+      onPressed: reportCallback(context, 'secondaryButton'),
     ),
   ),
 ];
 
 /// `None`, then an external link and one inside the product, each reporting
 /// `link called`.
-final messageLinks = <Preset<StratumFeedbackLink>>[
+final messageLinkTexts = <Preset<StratumLinkText>>[
   const Preset.none(),
   Preset(
     'External',
-    (context) => StratumFeedbackLink(
-      label: _learnMore.of(context),
+    (context) => StratumLinkText(
+      text: _learnMore.of(context),
       onPressed: reportCallback(context, 'link'),
     ),
   ),
   Preset(
     'Internal',
-    (context) => StratumFeedbackLink(
-      label: _learnMore.of(context),
+    (context) => StratumLinkText(
+      text: _learnMore.of(context),
       onPressed: reportCallback(context, 'link'),
       isExternal: false,
     ),
   ),
 ];
 
-/// A main action that does nothing, for a story with no callback report.
-StratumFeedbackAction quietAction(SampleText label, BuildContext context) =>
-    StratumFeedbackAction(label: label.of(context), onPressed: () {});
+/// A button that does nothing, for a story with no callback report.
+StratumButton quietButton(SampleText label, BuildContext context) =>
+    StratumButton(label: label.of(context), onPressed: () {});
 
 /// An external link that does nothing, for a story with no callback report.
-StratumFeedbackLink quietLink(SampleText label, BuildContext context) =>
-    StratumFeedbackLink(label: label.of(context), onPressed: () {});
+StratumLinkText quietLinkText(SampleText label, BuildContext context) =>
+    StratumLinkText(text: label.of(context), onPressed: () {});
 
 /// The sample texts of the quiet actions the non-Playground stories draw.
 abstract final class MessageTexts {

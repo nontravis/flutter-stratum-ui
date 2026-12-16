@@ -1,5 +1,4 @@
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
@@ -17,8 +16,8 @@ const _dismiss = 'Dismiss';
 
 void _noop() {}
 
-const _primary = StratumFeedbackAction(label: _retry, onPressed: _noop);
-const _secondary = StratumFeedbackAction(label: _dismiss, onPressed: _noop);
+const _primary = StratumButton(label: _retry, onPressed: _noop);
+const _secondary = StratumButton(label: _dismiss, onPressed: _noop);
 
 const _alerts = <String, Widget Function(FeedbackState)>{
   'alert': _alert,
@@ -34,16 +33,16 @@ Widget _alert(FeedbackState kind) => StratumAlert(
   description: 'Text',
   feedbackState: kind,
   accent: StratumFeedbackAccent.strong,
-  primaryAction: _primary,
-  secondaryAction: _secondary,
+  primaryButton: _primary,
+  secondaryButton: _secondary,
 );
 
 Widget _inlineAlert(FeedbackState kind) => StratumInlineAlert(
   description: 'Text',
   feedbackState: kind,
   accent: StratumFeedbackAccent.strong,
-  primaryAction: _primary,
-  secondaryAction: _secondary,
+  primaryButton: _primary,
+  secondaryButton: _secondary,
 );
 
 const _mediumAlerts = <String, Widget Function()>{
@@ -54,30 +53,30 @@ const _mediumAlerts = <String, Widget Function()>{
 Widget _mediumAlert() => const StratumAlert(
   description: 'Text',
   accent: StratumFeedbackAccent.medium,
-  primaryAction: _primary,
-  secondaryAction: _secondary,
+  primaryButton: _primary,
+  secondaryButton: _secondary,
 );
 
 Widget _mediumInlineAlert() => const StratumInlineAlert(
   description: 'Text',
   accent: StratumFeedbackAccent.medium,
-  primaryAction: _primary,
-  secondaryAction: _secondary,
+  primaryButton: _primary,
+  secondaryButton: _secondary,
 );
 
 Widget _callout({ThemeMode? themeMode}) => StratumCallout(
   description: 'Text',
   accent: StratumFeedbackAccent.strong,
-  primaryAction: _primary,
-  secondaryAction: _secondary,
+  primaryButton: _primary,
+  secondaryButton: _secondary,
   themeMode: themeMode,
 );
 
 Widget _inlineCallout({ThemeMode? themeMode}) => StratumInlineCallout(
   description: 'Text',
   accent: StratumFeedbackAccent.strong,
-  primaryAction: _primary,
-  secondaryAction: _secondary,
+  primaryButton: _primary,
+  secondaryButton: _secondary,
   themeMode: themeMode,
 );
 

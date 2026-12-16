@@ -76,9 +76,12 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     Arg<StratumFeedbackAccent>? accent,
     Arg<StratumToastLayout>? layout,
     Arg<WidgetSize?>? size,
-    required Arg<Preset<StratumFeedbackAction>> primaryAction,
-    required Arg<Preset<StratumFeedbackAction>> secondaryAction,
-    required Arg<Preset<StratumFeedbackLink>> link,
+    required Arg<Preset<StratumButton>> primaryButton,
+    required Arg<Preset<StratumButton>> secondaryButton,
+    required Arg<Preset<StratumLinkText>> link,
+    required Arg<Preset<Widget>> icon,
+    Arg<bool>? showIcon,
+    Arg<bool>? showCloseable,
     required Arg<Preset<StratumToastPlacement>> placement,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.childArg = $initArg(
@@ -131,13 +134,20 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
-       this.primaryActionArg = $initArg('primaryAction', primaryAction, null)!,
-       this.secondaryActionArg = $initArg(
-         'secondaryAction',
-         secondaryAction,
+       this.primaryButtonArg = $initArg('primaryButton', primaryButton, null)!,
+       this.secondaryButtonArg = $initArg(
+         'secondaryButton',
+         secondaryButton,
          null,
        )!,
        this.linkArg = $initArg('link', link, null)!,
+       this.iconArg = $initArg('icon', icon, null)!,
+       this.showIconArg = $initArg('showIcon', showIcon, BoolArg(true))!,
+       this.showCloseableArg = $initArg(
+         'showCloseable',
+         showCloseable,
+         BoolArg(true),
+       )!,
        this.placementArg = $initArg('placement', placement, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
@@ -154,9 +164,12 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     StratumFeedbackAccent accent = StratumFeedbackAccent.light,
     StratumToastLayout layout = StratumToastLayout.card,
     WidgetSize? size = null,
-    required Preset<StratumFeedbackAction> primaryAction,
-    required Preset<StratumFeedbackAction> secondaryAction,
-    required Preset<StratumFeedbackLink> link,
+    required Preset<StratumButton> primaryButton,
+    required Preset<StratumButton> secondaryButton,
+    required Preset<StratumLinkText> link,
+    required Preset<Widget> icon,
+    bool showIcon = true,
+    bool showCloseable = true,
     required Preset<StratumToastPlacement> placement,
     required Preset<WidgetStyle> customStyle,
   }) : this.childArg = $initArg('child', Arg.fixed(child), null)!,
@@ -195,17 +208,24 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
-       this.primaryActionArg = $initArg(
-         'primaryAction',
-         Arg.fixed(primaryAction),
+       this.primaryButtonArg = $initArg(
+         'primaryButton',
+         Arg.fixed(primaryButton),
          null,
        )!,
-       this.secondaryActionArg = $initArg(
-         'secondaryAction',
-         Arg.fixed(secondaryAction),
+       this.secondaryButtonArg = $initArg(
+         'secondaryButton',
+         Arg.fixed(secondaryButton),
          null,
        )!,
        this.linkArg = $initArg('link', Arg.fixed(link), null)!,
+       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
+       this.showIconArg = $initArg('showIcon', Arg.fixed(showIcon), null)!,
+       this.showCloseableArg = $initArg(
+         'showCloseable',
+         Arg.fixed(showCloseable),
+         null,
+       )!,
        this.placementArg = $initArg('placement', Arg.fixed(placement), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
@@ -238,11 +258,17 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
 
   final Arg<WidgetSize?>? sizeArg;
 
-  final Arg<Preset<StratumFeedbackAction>> primaryActionArg;
+  final Arg<Preset<StratumButton>> primaryButtonArg;
 
-  final Arg<Preset<StratumFeedbackAction>> secondaryActionArg;
+  final Arg<Preset<StratumButton>> secondaryButtonArg;
 
-  final Arg<Preset<StratumFeedbackLink>> linkArg;
+  final Arg<Preset<StratumLinkText>> linkArg;
+
+  final Arg<Preset<Widget>> iconArg;
+
+  final Arg<bool> showIconArg;
+
+  final Arg<bool> showCloseableArg;
 
   final Arg<Preset<StratumToastPlacement>> placementArg;
 
@@ -273,11 +299,17 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
 
   WidgetSize? get size => sizeArg?.value;
 
-  Preset<StratumFeedbackAction> get primaryAction => primaryActionArg.value;
+  Preset<StratumButton> get primaryButton => primaryButtonArg.value;
 
-  Preset<StratumFeedbackAction> get secondaryAction => secondaryActionArg.value;
+  Preset<StratumButton> get secondaryButton => secondaryButtonArg.value;
 
-  Preset<StratumFeedbackLink> get link => linkArg.value;
+  Preset<StratumLinkText> get link => linkArg.value;
+
+  Preset<Widget> get icon => iconArg.value;
+
+  bool get showIcon => showIconArg.value;
+
+  bool get showCloseable => showCloseableArg.value;
 
   Preset<StratumToastPlacement> get placement => placementArg.value;
 
@@ -297,9 +329,12 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     accentArg,
     layoutArg,
     sizeArg,
-    primaryActionArg,
-    secondaryActionArg,
+    primaryButtonArg,
+    secondaryButtonArg,
     linkArg,
+    iconArg,
+    showIconArg,
+    showCloseableArg,
     placementArg,
     customStyleArg,
   ];
