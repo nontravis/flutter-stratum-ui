@@ -69,7 +69,7 @@ const meta = Meta(
 
 final componentMeta = ComponentMeta(
   name: 'Status indicator',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.badgesAndTags,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

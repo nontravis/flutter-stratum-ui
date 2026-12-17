@@ -77,7 +77,7 @@ const meta = Meta(StratumBadge.new, argsType: BadgeKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Badge',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.badgesAndTags,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

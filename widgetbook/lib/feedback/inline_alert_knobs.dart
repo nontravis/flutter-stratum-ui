@@ -21,6 +21,7 @@ class InlineAlertKnobs {
     required this.kindLabel,
     this.announce = false,
     this.showIcon = true,
+    required this.icon,
     required this.primaryButton,
     required this.secondaryButton,
     required this.link,
@@ -40,6 +41,7 @@ class InlineAlertKnobs {
   final Preset<String> kindLabel;
   final bool? announce;
   final bool showIcon;
+  final Preset<Widget> icon;
   final Preset<StratumButton> primaryButton;
   final Preset<StratumButton> secondaryButton;
   final Preset<StratumLinkText> link;

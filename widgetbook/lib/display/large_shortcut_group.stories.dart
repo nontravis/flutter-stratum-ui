@@ -118,7 +118,7 @@ const meta = Meta(
 
 final componentMeta = ComponentMeta(
   name: 'Large shortcut group',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.shortcut,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

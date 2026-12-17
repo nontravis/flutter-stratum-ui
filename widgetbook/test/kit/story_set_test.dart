@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -24,13 +25,15 @@ class _Story extends Story<SizedBox, _StoryArgs> {
 }
 
 /// A page of stories named [names]; the Example story holds
-/// [exampleScenarios] scenarios and the Accessibility story holds
+/// [exampleScenarios] scenarios, or [galleryScenarios] gallery scenarios
+/// first when set, and the Accessibility story holds
 /// [accessibilityScenarios].
 Component _page(
   List<String> names, {
   String path = 'Display',
   String name = 'Stub',
   int exampleScenarios = 3,
+  int galleryScenarios = 0,
   List<String> accessibilityScenarios = StoryNames.accessibilityScenarios,
 }) => Component(
   name: name,
@@ -40,9 +43,16 @@ Component _page(
       _Story(
         name: name,
         scenarios: [
-          if (name == StoryNames.example)
-            for (var i = 1; i <= exampleScenarios; i++) Scenario(name: 'Use $i')
-          else if (name == StoryNames.accessibility)
+          if (name == StoryNames.example) ...[
+            for (var i = 0; i < galleryScenarios; i++)
+              ExampleGalleryScenario<SizedBox, _StoryArgs>(
+                examples: [
+                  (caption: 'Gallery $i', build: (_) => const SizedBox()),
+                ],
+              ),
+            for (var i = 1; i <= exampleScenarios; i++)
+              Scenario(name: 'Use $i'),
+          ] else if (name == StoryNames.accessibility)
             for (final scenario in accessibilityScenarios)
               Scenario(name: scenario),
         ],
@@ -170,6 +180,28 @@ void main() {
       ]);
     });
   }
+
+  test('an Example of one gallery scenario passes', () {
+    final page = _page(
+      [StoryNames.playground, StoryNames.variants, ..._tail],
+      exampleScenarios: 0,
+      galleryScenarios: 1,
+    );
+
+    expect(storySetProblems(page), isEmpty);
+  });
+
+  test('an Example of a gallery scenario beside a real-use scenario fails', () {
+    final page = _page(
+      [StoryNames.playground, StoryNames.variants, ..._tail],
+      exampleScenarios: 1,
+      galleryScenarios: 1,
+    );
+
+    expect(storySetProblems(page), [
+      contains('"Example" needs at least three scenarios'),
+    ]);
+  });
 
   test('an Example with three scenarios passes', () {
     final page = _page([

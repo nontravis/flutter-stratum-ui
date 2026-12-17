@@ -103,7 +103,7 @@ const meta = Meta(StratumLargeShortcut.new, argsType: LargeShortcutKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Large shortcut',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.shortcut,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

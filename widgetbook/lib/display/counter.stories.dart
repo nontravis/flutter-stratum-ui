@@ -71,7 +71,7 @@ const meta = Meta(StratumCounter.new, argsType: CounterKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Counter',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.badgesAndTags,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

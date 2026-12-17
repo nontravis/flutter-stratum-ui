@@ -70,7 +70,7 @@ const meta = Meta(SettingLayoutItem.new, argsType: SettingLayoutItemKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'SettingLayoutItem',
-  path: CatalogSection.layout.label,
+  path: CatalogFolder.layouts,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

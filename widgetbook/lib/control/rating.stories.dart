@@ -74,7 +74,7 @@ const meta = Meta(StratumRating.new, argsType: RatingKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Rating',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.rating,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

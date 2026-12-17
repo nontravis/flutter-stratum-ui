@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.da
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -110,6 +111,12 @@ final _customStyles = <Preset<StratumInlineAlertCustomStyle>>[
   ),
 ];
 
+/// `None` keeps the kind's glyph, then a heart drawn at the icon's size.
+final _icons = <Preset<Widget>>[
+  const Preset.none(),
+  Preset('Heart', (context) => const Icon(PhosphorIconsRegular.heart)),
+];
+
 /// A fresh set of knobs: one per constructor param, in constructor order,
 /// then the helper knob.
 InlineAlertKnobsArgs _knobs() => InlineAlertKnobsArgs(
@@ -117,6 +124,7 @@ InlineAlertKnobsArgs _knobs() => InlineAlertKnobsArgs(
   title: presetKnob('title', messageTitles),
   closeLabel: presetKnob('closeLabel', messageCloseLabels),
   kindLabel: presetKnob('kindLabel', messageKindLabels),
+  icon: presetKnob('icon', _icons),
   primaryButton: presetKnob('primaryButton', messagePrimaryButtons),
   secondaryButton: presetKnob('secondaryButton', messageSecondaryButtons),
   link: presetKnob('link', messageLinkTexts),
@@ -132,6 +140,7 @@ InlineAlertKnobsArgs _fixedKnobs() => InlineAlertKnobsArgs.fixed(
   title: messageTitles.first,
   closeLabel: messageCloseLabels.first,
   kindLabel: messageKindLabels.first,
+  icon: _icons.first,
   primaryButton: messagePrimaryButtons.first,
   secondaryButton: messageSecondaryButtons.first,
   link: messageLinkTexts.first,
@@ -423,6 +432,7 @@ final $Playground = _Story(
     kindLabel: args.kindLabel.build(context),
     announce: args.announce,
     showIcon: args.showIcon,
+    icon: args.icon.build(context),
     primaryButton: args.primaryButton.build(context),
     secondaryButton: args.secondaryButton.build(context),
     link: args.link.build(context),

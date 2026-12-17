@@ -3,6 +3,8 @@ const _disclosureLabel = '─── Disclosure ───────────
 const _displayLabel = '─── Display ─────────────────';
 const _feedbackLabel = '─── Feedback ────────────────';
 const _formLabel = '─── Form ────────────────────';
+const _layoutLabel = 'Layout';
+const _overlayLabel = '─── Overlay ─────────────────';
 
 /// The path of a catalog folder that lists its pages in a set order.
 abstract final class CatalogFolder {
@@ -42,8 +44,9 @@ abstract final class CatalogFolder {
   /// pages.
   static const comment = '$_controlLabel/Comment';
 
-  /// The Disclosure folder holding the Accordion and Accordion group pages,
-  /// as the Figma file groups them on its Accordion page.
+  /// The Disclosure folder holding the Accordion, Text accordion, and
+  /// Accordion group pages, as the Figma file groups them on its Accordion
+  /// page.
   static const accordion = '$_disclosureLabel/Accordion';
 
   /// The Display folder holding the Circle avatar and Squared avatar pages,
@@ -61,6 +64,38 @@ abstract final class CatalogFolder {
   /// legend, arrow diff, and bar item pages, as the Figma file groups them on
   /// its Chart & Graphs page.
   static const chartAndGraphs = '$_displayLabel/Chart & Graphs';
+
+  /// The Control folder holding the Rating and Emoji rating pages, as the Figma
+  /// file groups them on its Rating page.
+  static const rating = '$_controlLabel/Rating';
+
+  /// The Display folder holding the Badge, Counter, Tag, Status dot, and Status
+  /// indicator pages, as the Figma file groups them on its Badges & Tags page.
+  static const badgesAndTags = '$_displayLabel/Badges & Tags';
+
+  /// The Display folder holding the Image and Video pages, as the Figma file
+  /// groups them on its Image & Video Placeholder page.
+  static const imageAndVideoPlaceholder =
+      '$_displayLabel/Image & Video Placeholder';
+
+  /// The Display folder holding the Shortcut group, Shortcut, Large shortcut
+  /// group, and Large shortcut pages, as the Figma file groups them on its
+  /// Shortcut page.
+  static const shortcut = '$_displayLabel/Shortcut';
+
+  /// The Layout folder holding the PageLayout, CardLayout, SettingLayoutItem,
+  /// and SideDivider pages, as the Figma file groups them on its Layouts page.
+  static const layouts = '$_layoutLabel/Layouts';
+
+  /// The Overlay folder holding the Popover container, Popover, and Base
+  /// popover pages, as the Figma file groups them on its Popover page; Base
+  /// popover has no Figma node and follows the drawn pages.
+  static const popover = '$_overlayLabel/Popover';
+
+  /// The Overlay folder holding the Rich tooltip, Simple tooltip, Rich tooltip
+  /// container, and Simple tooltip container pages, as the Figma file groups
+  /// them on its Tooltip page.
+  static const tooltip = '$_overlayLabel/Tooltip';
 
   /// The Feedback folder holding the Alert and Inline alert pages, as the
   /// Figma file groups them on its Alert page.
@@ -94,7 +129,7 @@ abstract final class CatalogFolder {
 /// padded with dashes to one length so their trailing rules end near one edge.
 enum CatalogSection {
   foundation('Foundation'),
-  layout('Layout'),
+  layout(_layoutLabel),
   utility('Utility'),
   control(_controlLabel),
   disclosure(_disclosureLabel),
@@ -102,7 +137,7 @@ enum CatalogSection {
   feedback(_feedbackLabel),
   form(_formLabel),
   navigation('─── Navigation ──────────────'),
-  overlay('─── Overlay ─────────────────');
+  overlay(_overlayLabel);
 
   const CatalogSection(this.label);
 

@@ -63,7 +63,7 @@ const meta = Meta(StratumImage.new, argsType: ImageKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Image',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.imageAndVideoPlaceholder,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

@@ -81,7 +81,7 @@ class _Page {
           scenario,
         );
 
-  String get playground => 'Layout/$name/Playground';
+  String get playground => '${component.path}/$name/Playground';
 
   Future<void> open(
     WidgetTester tester,

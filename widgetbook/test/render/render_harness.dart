@@ -112,11 +112,11 @@ const _chipWidthLimit = 200.0;
 
 /// The chip pages whose Playground draws at its content size, by page path.
 final _chipSizes = {
-  '${CatalogSection.display.label}/Counter': const _ChipSize(20, 20),
-  '${CatalogSection.display.label}/Status dot': const _ChipSize(8, 8),
-  '${CatalogSection.display.label}/Status indicator': const _ChipSize(24),
-  '${CatalogSection.display.label}/Badge': const _ChipSize(20),
-  '${CatalogSection.display.label}/Tag': const _ChipSize(24),
+  '${CatalogFolder.badgesAndTags}/Counter': const _ChipSize(20, 20),
+  '${CatalogFolder.badgesAndTags}/Status dot': const _ChipSize(8, 8),
+  '${CatalogFolder.badgesAndTags}/Status indicator': const _ChipSize(24),
+  '${CatalogFolder.badgesAndTags}/Badge': const _ChipSize(20),
+  '${CatalogFolder.badgesAndTags}/Tag': const _ChipSize(24),
 };
 
 /// Whether [c] is the Playground of a page that draws one in a frame.

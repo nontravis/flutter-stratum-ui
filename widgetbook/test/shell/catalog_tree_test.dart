@@ -242,6 +242,42 @@ void main() {
         'Chart bar item',
       ],
     ),
+    ('Rating', CatalogFolder.rating, ['Rating', 'Emoji rating']),
+    (
+      'Badges & Tags',
+      CatalogFolder.badgesAndTags,
+      ['Badge', 'Counter', 'Tag', 'Status dot', 'Status indicator'],
+    ),
+    (
+      'Image & Video Placeholder',
+      CatalogFolder.imageAndVideoPlaceholder,
+      ['Image', 'Video'],
+    ),
+    (
+      'Shortcut',
+      CatalogFolder.shortcut,
+      ['Shortcut group', 'Shortcut', 'Large shortcut group', 'Large shortcut'],
+    ),
+    (
+      'Layouts',
+      CatalogFolder.layouts,
+      ['PageLayout', 'CardLayout', 'SettingLayoutItem', 'SideDivider'],
+    ),
+    (
+      'Popover',
+      CatalogFolder.popover,
+      ['Popover container', 'Popover', 'Base popover'],
+    ),
+    (
+      'Tooltip',
+      CatalogFolder.tooltip,
+      [
+        'Rich tooltip',
+        'Simple tooltip',
+        'Rich tooltip container',
+        'Simple tooltip container',
+      ],
+    ),
   ]) {
     test('the $label folder lists its pages in the Figma order', () {
       final ordered = orderBySection(components);

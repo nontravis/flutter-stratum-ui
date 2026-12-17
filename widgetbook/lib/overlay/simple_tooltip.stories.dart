@@ -65,7 +65,7 @@ const meta = Meta(StratumSimpleTooltip.new, argsType: SimpleTooltipKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Simple tooltip',
-  path: CatalogSection.overlay.label,
+  path: CatalogFolder.tooltip,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

@@ -42,7 +42,7 @@ class _ControllerPage<T extends Widget> {
   final String value;
   final ChangeNotifier? Function(T layout) controllerOf;
 
-  String get path => 'Layout/$name/Playground';
+  String get path => '${component.path}/$name/Playground';
 
   Future<void> open(WidgetTester tester) => openStory<T>(
     tester,

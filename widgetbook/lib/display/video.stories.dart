@@ -66,7 +66,7 @@ const meta = Meta(StratumVideo.new, argsType: VideoKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Video',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.imageAndVideoPlaceholder,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

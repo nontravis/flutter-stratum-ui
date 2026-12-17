@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../shell/catalog_section.dart';
+import 'example_gallery.dart';
 
 /// The story names every component page uses, in display order.
 abstract final class StoryNames {
@@ -11,7 +12,8 @@ abstract final class StoryNames {
   static const variants = 'Variants';
   static const accessibility = 'Accessibility';
 
-  /// The one story of real use; each use is a `Scenario` under it.
+  /// The one story of examples; each real use or Figma gallery is a `Scenario`
+  /// under it.
   static const example = 'Example';
 
   static const contrastAndLabels = 'Contrast and labels';
@@ -76,8 +78,9 @@ const _exampleScenarioMinimum = (count: 3, word: 'three');
 /// `Layout` section page whose name ends in `Layout`, a route-shown one
 /// excepted),
 /// Accessibility (holding the nine [StoryNames.accessibilityScenarios] in that
-/// order), then one Example story that holds at least three local scenarios,
-/// and empty for a tile-grid page, which keeps no story set.
+/// order), then one Example story that holds at least three local scenarios
+/// (a gallery page, whose Example is one gallery scenario, is exempt from that
+/// minimum), and empty for a tile-grid page, which keeps no story set.
 ///
 /// Any other story name is a breach: a further use is a scenario of Example.
 List<String> storySetProblems(Component component) {
@@ -107,6 +110,7 @@ List<String> storySetProblems(Component component) {
   }
   for (final story in component.stories) {
     if (story.name == StoryNames.example &&
+        !isGalleryPage(component) &&
         story.scenarios.length < _exampleScenarioMinimum.count) {
       problems.add(
         '$path: "${StoryNames.example}" needs at least '

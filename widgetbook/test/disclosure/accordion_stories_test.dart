@@ -158,24 +158,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Banking scenario draws a loading statement section', (
-    tester,
-  ) async {
-    await openScenario<StratumAccordion>(
-      tester,
-      '${_page.fullPath}/${StoryNames.example}',
-      'Banking - opening statement details',
-      catalog: _catalog,
-    );
-
-    final sections = tester.widgetList<StratumAccordion>(
-      find.byType(StratumAccordion),
-    );
-    expect(sections.where((section) => section.loading), hasLength(1));
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-  });
-
   testWidgets('the Playground passes its windowSize knob to the accordion', (
     tester,
   ) async {

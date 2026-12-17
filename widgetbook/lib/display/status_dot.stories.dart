@@ -64,7 +64,7 @@ const meta = Meta(StratumStatusDot.new, argsType: StatusDotKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Status dot',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.badgesAndTags,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

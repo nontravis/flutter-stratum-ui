@@ -69,6 +69,7 @@ class AlertKnobsArgs extends StoryArgs<StratumAlert> {
     required Arg<Preset<String>> kindLabel,
     Arg<bool?>? announce,
     Arg<bool>? showIcon,
+    required Arg<Preset<Widget>> icon,
     required Arg<Preset<StratumButton>> primaryButton,
     required Arg<Preset<StratumButton>> secondaryButton,
     required Arg<Preset<StratumLinkText>> link,
@@ -90,6 +91,7 @@ class AlertKnobsArgs extends StoryArgs<StratumAlert> {
          NullableBoolArg(false),
        )!,
        this.showIconArg = $initArg('showIcon', showIcon, BoolArg(true))!,
+       this.iconArg = $initArg('icon', icon, null)!,
        this.primaryButtonArg = $initArg('primaryButton', primaryButton, null)!,
        this.secondaryButtonArg = $initArg(
          'secondaryButton',
@@ -132,6 +134,7 @@ class AlertKnobsArgs extends StoryArgs<StratumAlert> {
     required Preset<String> kindLabel,
     bool? announce = false,
     bool showIcon = true,
+    required Preset<Widget> icon,
     required Preset<StratumButton> primaryButton,
     required Preset<StratumButton> secondaryButton,
     required Preset<StratumLinkText> link,
@@ -161,6 +164,7 @@ class AlertKnobsArgs extends StoryArgs<StratumAlert> {
          null,
        ),
        this.showIconArg = $initArg('showIcon', Arg.fixed(showIcon), null)!,
+       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
        this.primaryButtonArg = $initArg(
          'primaryButton',
          Arg.fixed(primaryButton),
@@ -217,6 +221,8 @@ class AlertKnobsArgs extends StoryArgs<StratumAlert> {
 
   final Arg<bool> showIconArg;
 
+  final Arg<Preset<Widget>> iconArg;
+
   final Arg<Preset<StratumButton>> primaryButtonArg;
 
   final Arg<Preset<StratumButton>> secondaryButtonArg;
@@ -251,6 +257,8 @@ class AlertKnobsArgs extends StoryArgs<StratumAlert> {
 
   bool get showIcon => showIconArg.value;
 
+  Preset<Widget> get icon => iconArg.value;
+
   Preset<StratumButton> get primaryButton => primaryButtonArg.value;
 
   Preset<StratumButton> get secondaryButton => secondaryButtonArg.value;
@@ -281,6 +289,7 @@ class AlertKnobsArgs extends StoryArgs<StratumAlert> {
     kindLabelArg,
     announceArg,
     showIconArg,
+    iconArg,
     primaryButtonArg,
     secondaryButtonArg,
     linkArg,

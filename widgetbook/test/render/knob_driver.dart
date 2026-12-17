@@ -107,8 +107,8 @@ const _customSizeKnobs = ['customSize', 'customWidth', 'customHeight'];
 /// custom width and height: the two large shortcut pages, whose cap it sizes,
 /// the scrollbar, the text area, and the inline editable text.
 final _stepLessPagePaths = {
-  '${CatalogSection.display.label}/Large shortcut',
-  '${CatalogSection.display.label}/Large shortcut group',
+  '${CatalogFolder.shortcut}/Large shortcut',
+  '${CatalogFolder.shortcut}/Large shortcut group',
   '${CatalogSection.control.label}/Scrollbar',
   '${CatalogSection.form.label}/Text area',
   '${CatalogSection.form.label}/Inline editable text',
@@ -120,7 +120,7 @@ final _stepLessPagePaths = {
 final _squarePagePaths = {
   '${CatalogFolder.avatar}/Circle avatar',
   '${CatalogFolder.avatar}/Squared avatar',
-  '${CatalogSection.display.label}/Status dot',
+  '${CatalogFolder.badgesAndTags}/Status dot',
   '${CatalogFolder.loading}/Spinner',
   '${CatalogFolder.loading}/Spinner indeterminate',
   '${CatalogSection.utility.label}/Caret',
@@ -141,8 +141,8 @@ final _squarePagePaths = {
   '${CatalogFolder.buttons}/Close button',
   '${CatalogFolder.buttons}/Delete button',
   '${CatalogFolder.chartAndGraphs}/Pie chart',
-  '${CatalogSection.control.label}/Rating',
-  '${CatalogSection.control.label}/Emoji rating',
+  '${CatalogFolder.rating}/Rating',
+  '${CatalogFolder.rating}/Emoji rating',
 };
 
 /// The pages whose one `customSize` knob sets the side of an inner mark, so it
@@ -197,9 +197,9 @@ final _heightOnlyPagePaths = {
 /// The pages whose component takes a `customWidth` knob and no height: a
 /// field or a floating panel that grows to its content.
 final _widthOnlyPagePaths = {
-  '${CatalogSection.overlay.label}/Popover',
-  '${CatalogSection.overlay.label}/Base popover',
-  '${CatalogSection.overlay.label}/Rich tooltip',
+  '${CatalogFolder.popover}/Popover',
+  '${CatalogFolder.popover}/Base popover',
+  '${CatalogFolder.tooltip}/Rich tooltip',
 };
 
 /// Every page path the custom size tables name.

@@ -143,8 +143,8 @@ void main() {
       knobs: {
         'title': 'Title',
         'kind': 'warning',
-        'primaryAction': 'Primary',
-        'secondaryAction': 'Secondary',
+        'primaryButton': 'Primary',
+        'secondaryButton': 'Secondary',
         'link': 'Internal',
       },
       catalog: _catalog,
@@ -153,8 +153,8 @@ void main() {
 
     expect(find.text('Title'), findsOneWidget);
     for (final (label, report) in [
-      ('View details', 'primaryAction called'),
-      ('Not now', 'secondaryAction called'),
+      ('View details', 'primaryButton called'),
+      ('Not now', 'secondaryButton called'),
       ('Learn more', 'link called'),
     ]) {
       expect(find.text(report), findsNothing);

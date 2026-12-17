@@ -90,7 +90,7 @@ const meta = Meta(PageLayout.new, argsType: PageLayoutKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'PageLayout',
-  path: CatalogSection.layout.label,
+  path: CatalogFolder.layouts,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

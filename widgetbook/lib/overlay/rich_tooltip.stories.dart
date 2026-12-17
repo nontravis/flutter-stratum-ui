@@ -68,7 +68,7 @@ const meta = Meta(StratumRichTooltip.new, argsType: RichTooltipKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Rich tooltip',
-  path: CatalogSection.overlay.label,
+  path: CatalogFolder.tooltip,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

@@ -7,6 +7,7 @@ import 'package:stratum_ui_widgetbook/kit/docs/do_dont_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/figma_link_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/props_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -27,7 +28,7 @@ final _noFigmaPages = <String>{
   '${CatalogSection.layout.label}/ListViewLayout',
   '${CatalogSection.layout.label}/ModalLayout',
   '${CatalogSection.layout.label}/NestedScrollViewLayout',
-  '${CatalogSection.layout.label}/PageLayout',
+  '${CatalogFolder.layouts}/PageLayout',
   '${CatalogSection.layout.label}/PageViewLayout',
   '${CatalogSection.layout.label}/ReorderableListViewLayout',
   '${CatalogSection.layout.label}/RowLayout',
@@ -94,6 +95,7 @@ void main() {
         if (scenario is! ExampleScenario) {
           problems.add('$label is not an ExampleScenario');
         }
+        if (isGalleryPage(component)) continue;
         if (!namePattern.hasMatch(scenario.name)) {
           problems.add('$label does not read "<App type> - <use>"');
           continue;

@@ -1,9 +1,7 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_caret_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -19,7 +17,8 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
-import '../kit/example_scenario.dart';
+import '../kit/example_gallery.dart';
+import '../kit/example_scenario.dart' show exampleSetup;
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -509,86 +508,125 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _supportScenario = 'Support - reading a frequently asked question';
-const _productScenario = 'E-commerce - reading the product details';
-const _settingsScenario = 'Settings - reading the help for a setting';
-
-const _detailsLabel = SampleText(th: 'รายละเอียดสินค้า', en: 'Product details');
-const _detailsText = SampleText(
-  th: 'ข้าวหอมมะลิแท้ บรรจุถุง 5 กก. เก็บได้ 12 เดือน',
-  en: 'Pure jasmine rice in a 5 kg bag, keeps for 12 months.',
+const _transportLabel = SampleText(
+  th: 'จักรยาน สามล้อ และจักรยานไฟฟ้า',
+  en: 'Bicycles, tricycles, and e-bikes',
 );
-const _careLabel = SampleText(th: 'การเก็บรักษา', en: 'Storage');
-const _careText = SampleText(
-  th: 'เก็บในที่แห้งและเย็น ปิดปากถุงให้สนิท',
-  en: 'Keep it cool and dry, and seal the bag after use.',
+const _transportHelper = SampleText(
+  th: 'คุ้มครองพาหนะที่คุณเลือกใช้เดินทาง',
+  en: 'Cover for your preferred method of transport',
 );
-const _backupLabel = SampleText(
-  th: 'สำรองข้อมูลอัตโนมัติ',
-  en: 'Automatic backup',
+const _transportContent = SampleText(
+  th:
+      'คุ้มครองการโจรกรรมและความเสียหายจากอุบัติเหตุของจักรยาน สามล้อ '
+      'และจักรยานไฟฟ้า สูงสุด ฿20,000',
+  en:
+      'Covers theft and accident damage for bicycles, tricycles, and '
+      'e-bikes up to ฿20,000.',
 );
-const _backupText = SampleText(
-  th: 'สำรองข้อมูลทุกคืนเมื่อเชื่อมต่อ Wi-Fi และกำลังชาร์จ',
-  en: 'Backs up every night on Wi-Fi while the phone charges.',
+const _devicesLabel = SampleText(
+  th: 'อุปกรณ์ที่เชื่อมต่อ',
+  en: 'Connected Devices',
 );
-
-Widget _supportScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.xs,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    StratumAccordion.text(
-      label: _questionLabel.of(context),
-      content: _answer.of(context),
-      initiallyExpanded: true,
-    ),
-    StratumAccordion.text(
-      label: _returnLabel.of(context),
-      content: _returnAnswer.of(context),
-    ),
-  ],
+const _devicesHelper = SampleText(
+  th: 'อุปกรณ์ของคุณมี 2 เรื่องที่ต้องแก้ตอนนี้',
+  en: '2 issues with your gadgets to fix now',
 );
-
-Widget _productScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    StratumAccordion.text(
-      label: _detailsLabel.of(context),
-      content: _detailsText.of(context),
-      style: StratumAccordionStyle.outline,
-      initiallyExpanded: true,
-    ),
-    StratumAccordion.text(
-      label: _careLabel.of(context),
-      content: _careText.of(context),
-      style: StratumAccordionStyle.outline,
-    ),
-  ],
+const _devicesContent = SampleText(
+  th: 'นาฬิกาของคุณต้องอัปเดตซอฟต์แวร์ และแบตเตอรี่หูฟังเหลือต่ำกว่า 20%',
+  en:
+      'Your watch needs a software update, and your earbuds battery is '
+      'below 20%.',
+);
+const _paymentLabel = SampleText(
+  th: 'การชำระเงินปลอดภัยไหม',
+  en: 'Is the payment secure?',
+);
+const _paymentContent = SampleText(
+  th:
+      'ปลอดภัย การชำระเงินผ่านผู้ให้บริการที่ได้รับการรับรอง '
+      'และได้มาตรฐานความปลอดภัยล่าสุดในการจัดการข้อมูลบัตร',
+  en:
+      'Yes. Payments go through a certified provider that meets current '
+      'security standards for handling card data.',
+);
+const _onboardingLabel = SampleText(
+  th: 'ทำความรู้จักเรา',
+  en: 'Get to know us',
+);
+const _onboardingHelperEnd = SampleText(
+  th: 'เหลืออีก 7 ขั้นตอน',
+  en: '7 steps left',
+);
+const _onboardingContent = SampleText(
+  th: 'เพิ่มรูปโปรไฟล์ เลือกสิ่งที่สนใจ และเปิดการแจ้งเตือนเพื่อตั้งค่าให้เสร็จ',
+  en:
+      'Add a profile photo, pick your interests, and turn on notifications '
+      'to finish setting up.',
 );
 
-Widget _settingsScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    StratumAccordion.text(
-      label: _backupLabel.of(context),
-      helperEndText: _helperEnd.of(context),
-      content: _backupText.of(context),
-      style: StratumAccordionStyle.shaded,
-      caretSide: StratumAccordionCaretSide.end,
-      initiallyExpanded: true,
+/// A gallery item at the stage width: the section fills the width it gets.
+Widget _stage(Widget child) => SizedBox(width: _stageWidth, child: child);
+
+/// The four Figma examples, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'A transport choice with its cover note',
+    build: (context) => _stage(
+      StratumAccordion.text(
+        label: _transportLabel.of(context),
+        helperText: _transportHelper.of(context),
+        icon: const Icon(PhosphorIconsRegular.checkCircle),
+        content: _transportContent.of(context),
+        style: StratumAccordionStyle.outline,
+        size: WidgetSize.large,
+        caretSide: StratumAccordionCaretSide.end,
+      ),
     ),
-  ],
-);
+  ),
+  (
+    caption: 'A device check with issues to fix',
+    build: (context) => _stage(
+      StratumAccordion.text(
+        label: _devicesLabel.of(context),
+        helperText: _devicesHelper.of(context),
+        icon: const Icon(PhosphorIconsRegular.devices),
+        content: _devicesContent.of(context),
+        style: StratumAccordionStyle.simple,
+        size: WidgetSize.large,
+      ),
+    ),
+  ),
+  (
+    caption: 'A payment answer, open',
+    build: (context) => _stage(
+      StratumAccordion.text(
+        label: _paymentLabel.of(context),
+        content: _paymentContent.of(context),
+        style: StratumAccordionStyle.outline,
+        size: WidgetSize.large,
+        caretSide: StratumAccordionCaretSide.end,
+        initiallyExpanded: true,
+      ),
+    ),
+  ),
+  (
+    caption: 'A checklist with steps left',
+    build: (context) => _stage(
+      StratumAccordion.text(
+        label: _onboardingLabel.of(context),
+        helperEndText: _onboardingHelperEnd.of(context),
+        icon: const Icon(PhosphorIconsRegular.chats),
+        content: _onboardingContent.of(context),
+        style: StratumAccordionStyle.shaded,
+        size: WidgetSize.large,
+      ),
+    ),
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _supportScenario, scene: _supportScene),
-    ExampleScenario(name: _productScenario, scene: _productScene),
-    ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

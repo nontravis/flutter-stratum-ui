@@ -87,7 +87,7 @@ const meta = Meta(
 
 final componentMeta = ComponentMeta(
   name: 'Rich tooltip container',
-  path: CatalogSection.overlay.label,
+  path: CatalogFolder.tooltip,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

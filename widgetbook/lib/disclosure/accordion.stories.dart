@@ -3,8 +3,16 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_caret_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox_group.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/left_checkbox.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/left_radio.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio_group.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/left_toggle.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/toggle_group.dart';
 import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -19,7 +27,8 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
-import '../kit/example_scenario.dart';
+import '../kit/example_gallery.dart';
+import '../kit/example_scenario.dart' show exampleSetup;
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -112,10 +121,6 @@ const _bodyLine = SampleText(
 const _bodyLineTwo = SampleText(
   th: 'จัดส่งด่วน ถึงภายในวันถัดไป ค่าส่ง ฿90',
   en: 'Express delivery, next day, ฿90',
-);
-const _answerText = SampleText(
-  th: 'ได้ จนกว่าพัสดุจะออกจากคลังสินค้า',
-  en: 'Yes, until the parcel leaves the warehouse.',
 );
 const _opensLabel = SampleText(th: 'เปิดอยู่', en: 'Open now');
 const _closedLabel = SampleText(th: 'ปิดอยู่', en: 'Closed now');
@@ -517,106 +522,191 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _shopScenario = 'E-commerce: choosing shipping at checkout';
-const _supportScenario = 'Support: reading a frequently asked question';
-const _bankScenario = 'Banking: opening statement details';
+const _deliveryHelper = SampleText(
+  th: 'เลือกวิธีส่งคำสั่งซื้อของคุณ',
+  en: 'Choose how your order is sent',
+);
+const _deliveryGroup = SampleText(th: 'วิธีจัดส่ง', en: 'Delivery method');
+const _standardOption = SampleText(
+  th: 'จัดส่งปกติ 2–4 วัน · ฿40',
+  en: 'Standard, 2–4 days · ฿40',
+);
+const _expressOption = SampleText(
+  th: 'จัดส่งด่วน วันถัดไป · ฿90',
+  en: 'Express, next day · ฿90',
+);
+const _pickUpOption = SampleText(
+  th: 'รับที่ร้าน · ฟรี',
+  en: 'Pick up at the store · Free',
+);
+const _filtersLabel = SampleText(th: 'ตัวกรอง', en: 'Filters');
+const _filtersGroup = SampleText(th: 'แสดงเฉพาะ', en: 'Show only');
+const _inStockOption = SampleText(th: 'มีสินค้า', en: 'In stock');
+const _onSaleOption = SampleText(th: 'ลดราคา', en: 'On sale');
+const _freeDeliveryOption = SampleText(th: 'ส่งฟรี', en: 'Free delivery');
+const _ratedOption = SampleText(
+  th: 'คะแนน 4 ดาวขึ้นไป',
+  en: 'Rated 4 stars and up',
+);
+const _advancedLabel = SampleText(
+  th: 'ตั้งค่าขั้นสูง',
+  en: 'Advanced settings',
+);
+const _preferencesGroup = SampleText(th: 'การตั้งค่า', en: 'Preferences');
+const _saveDraftsOption = SampleText(
+  th: 'บันทึกฉบับร่างอัตโนมัติ',
+  en: 'Save drafts automatically',
+);
+const _readReceiptsOption = SampleText(
+  th: 'ส่งการแจ้งว่าอ่านแล้ว',
+  en: 'Send read receipts',
+);
+const _historyLabel = SampleText(th: 'ประวัติคำสั่งซื้อ', en: 'Order history');
+const _historyHelper = SampleText(
+  th: 'กำลังโหลดคำสั่งซื้อล่าสุด',
+  en: 'Loading your recent orders',
+);
+const _orderRow = SampleText(
+  th: 'คำสั่งซื้อ #1042 · 2 รายการ',
+  en: 'Order #1042 · 2 items',
+);
+const _orderPlaced = SampleText(
+  th: 'สั่งเมื่อ 12 ธ.ค. · ฿1,280',
+  en: 'Placed 12 Dec · ฿1,280',
+);
 
-const _orderLine = SampleText(
-  th: 'ข้าวหอมมะลิ 5 กก. ฿189',
-  en: 'Jasmine rice, 5 kg, ฿189',
-);
-const _faqLabel = SampleText(
-  th: 'เปลี่ยนที่อยู่จัดส่งได้ไหม',
-  en: 'Can I change my delivery address?',
-);
-const _faqSecond = SampleText(
-  th: 'คืนสินค้าภายในกี่วัน',
-  en: 'How many days do I have to return an item?',
-);
-const _faqSecondAnswer = SampleText(
-  th: 'คืนได้ภายใน 7 วันหลังได้รับสินค้า',
-  en: 'You can return it within 7 days of delivery.',
-);
-const _statementLabel = SampleText(
-  th: 'รายการเดินบัญชี ธันวาคม',
-  en: 'December statement',
-);
-const _statementEnd = SampleText(th: '12 รายการ', en: '12 items');
-const _statementBody = SampleText(
-  th: 'โอนเงินให้มานี ฿1,250 · 3 ธ.ค. 14:20',
-  en: 'Transfer to Mali, ฿1,250, 3 Dec, 14:20',
-);
+/// The light check icon every Figma example draws.
+const _checkIcon = Icon(PhosphorIconsLight.checkCircle);
 
-Widget _shopScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_orderLine.of(context)),
-    StratumAccordion(
-      label: _shippingLabel.of(context),
-      helperText: _helper.of(context),
-      helperEndText: _helperEnd.of(context),
-      icon: const Icon(PhosphorIconsRegular.truck),
-      style: StratumAccordionStyle.outline,
-      initiallyExpanded: true,
-      body: _bodyLines(context),
-    ),
-  ],
-);
+/// One Figma example at the stage width.
+Widget _figmaAccordion(Widget accordion) =>
+    SizedBox(width: _stageWidth, child: accordion);
 
-Widget _supportScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.xs,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    StratumAccordion(
-      label: _faqLabel.of(context),
-      initiallyExpanded: true,
-      body: Padding(
-        padding: EdgeInsets.all(context.theme.space.sm),
-        child: Text(_answerText.of(context)),
+/// The four Figma examples, in Figma order; each body is a real component.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Shipping options in a checkout',
+    build: (context) => _figmaAccordion(
+      StratumAccordion(
+        label: _shippingLabel.of(context),
+        helperText: _deliveryHelper.of(context),
+        icon: _checkIcon,
+        style: StratumAccordionStyle.outline,
+        size: WidgetSize.large,
+        initiallyExpanded: true,
+        body: StratumRadioGroup<String>(
+          groupValue: 'standard',
+          onChanged: (_) {},
+          groupLabel: _deliveryGroup.of(context),
+          children: [
+            StratumLeftRadio<String>(
+              value: 'standard',
+              label: _standardOption.of(context),
+            ),
+            StratumLeftRadio<String>(
+              value: 'express',
+              label: _expressOption.of(context),
+            ),
+            StratumLeftRadio<String>(
+              value: 'pickUp',
+              label: _pickUpOption.of(context),
+            ),
+          ],
+        ),
       ),
     ),
-    StratumAccordion(
-      label: _faqSecond.of(context),
-      body: Padding(
-        padding: EdgeInsets.all(context.theme.space.sm),
-        child: Text(_faqSecondAnswer.of(context)),
+  ),
+  (
+    caption: 'A filter list, three selected',
+    build: (context) => _figmaAccordion(
+      StratumAccordion(
+        label: _filtersLabel.of(context),
+        helperEndText: _helperEnd.of(context),
+        icon: _checkIcon,
+        style: StratumAccordionStyle.shaded,
+        size: WidgetSize.medium,
+        caretSide: StratumAccordionCaretSide.end,
+        initiallyExpanded: true,
+        body: StratumCheckboxGroup(
+          groupLabel: _filtersGroup.of(context),
+          style: StratumFieldStyle.shaded,
+          size: WidgetSize.medium,
+          children: [
+            StratumLeftCheckbox(
+              value: true,
+              label: _inStockOption.of(context),
+              onChanged: (_) {},
+            ),
+            StratumLeftCheckbox(
+              value: true,
+              label: _onSaleOption.of(context),
+              onChanged: (_) {},
+            ),
+            StratumLeftCheckbox(
+              value: true,
+              label: _freeDeliveryOption.of(context),
+              onChanged: (_) {},
+            ),
+            StratumLeftCheckbox(
+              value: false,
+              label: _ratedOption.of(context),
+              onChanged: (_) {},
+            ),
+          ],
+        ),
       ),
     ),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    StratumAccordion(
-      label: _statementLabel.of(context),
-      helperEndText: _statementEnd.of(context),
-      style: StratumAccordionStyle.shaded,
-      caretSide: StratumAccordionCaretSide.end,
-      initiallyExpanded: true,
-      body: Text(_statementBody.of(context)),
+  ),
+  (
+    caption: 'Advanced settings, closed',
+    build: (context) => _figmaAccordion(
+      StratumAccordion(
+        label: _advancedLabel.of(context),
+        style: StratumAccordionStyle.simple,
+        size: WidgetSize.medium,
+        body: StratumToggleGroup(
+          groupLabel: _preferencesGroup.of(context),
+          size: WidgetSize.medium,
+          children: [
+            StratumLeftToggle(
+              value: true,
+              label: _saveDraftsOption.of(context),
+              onChanged: (_) {},
+            ),
+            StratumLeftToggle(
+              value: false,
+              label: _readReceiptsOption.of(context),
+              onChanged: (_) {},
+            ),
+          ],
+        ),
+      ),
     ),
-    StratumAccordion(
-      label: _paymentLabel.of(context),
-      style: StratumAccordionStyle.shaded,
-      caretSide: StratumAccordionCaretSide.end,
-      loading: true,
-      body: const StratumSlot(name: 'Cards'),
+  ),
+  (
+    caption: 'A section still loading',
+    build: (context) => _figmaAccordion(
+      StratumAccordion(
+        label: _historyLabel.of(context),
+        helperText: _historyHelper.of(context),
+        icon: _checkIcon,
+        style: StratumAccordionStyle.outline,
+        size: WidgetSize.medium,
+        loading: true,
+        body: MenuItemRow(
+          item: StratumMenuItem.action(
+            label: _orderRow.of(context),
+            description: _orderPlaced.of(context),
+          ),
+          size: WidgetSize.medium,
+        ),
+      ),
     ),
-  ],
-);
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _supportScenario, scene: _supportScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

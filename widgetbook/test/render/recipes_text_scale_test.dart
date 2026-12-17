@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 
 import 'render_cases.dart';
 import 'render_harness.dart';
@@ -19,7 +20,7 @@ void main() {
       final c = cases.firstWhere(
         (c) =>
             c.kind == RenderKind.story &&
-            c.label == 'Layout/CardLayout/Recipe: $recipe',
+            c.label == '${CatalogFolder.layouts}/CardLayout/Recipe: $recipe',
       );
 
       await expectOpens(tester, c, toolbar: _toolbar);

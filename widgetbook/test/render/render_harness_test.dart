@@ -849,7 +849,7 @@ void main() {
   ) async {
     final page = Component(
       name: 'Counter',
-      path: CatalogSection.display.label,
+      path: CatalogFolder.badgesAndTags,
       stories: [
         _StubStory(
           StoryNames.playground,

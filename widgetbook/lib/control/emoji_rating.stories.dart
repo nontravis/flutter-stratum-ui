@@ -73,7 +73,7 @@ const meta = Meta(StratumEmojiRating.new, argsType: EmojiRatingKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Emoji rating',
-  path: CatalogSection.control.label,
+  path: CatalogFolder.rating,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

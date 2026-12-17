@@ -65,7 +65,7 @@ const meta = Meta(CardLayout.new, argsType: CardLayoutKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'CardLayout',
-  path: CatalogSection.layout.label,
+  path: CatalogFolder.layouts,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

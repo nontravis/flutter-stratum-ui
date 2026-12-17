@@ -89,7 +89,7 @@ const meta = Meta(
 
 final componentMeta = ComponentMeta(
   name: 'Popover container',
-  path: CatalogSection.overlay.label,
+  path: CatalogFolder.popover,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

@@ -70,7 +70,7 @@ const meta = Meta(StratumSideDivider.new, argsType: SideDividerKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'SideDivider',
-  path: CatalogSection.layout.label,
+  path: CatalogFolder.layouts,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

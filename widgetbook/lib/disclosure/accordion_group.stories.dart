@@ -1,9 +1,6 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion.dart';
 import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion_group.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -15,7 +12,8 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
-import '../kit/example_scenario.dart';
+import '../kit/example_gallery.dart';
+import '../kit/example_scenario.dart' show exampleSetup;
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -400,78 +398,210 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _supportScenario = 'Support: reading frequently asked questions';
-const _settingsScenario = 'Settings: browsing a category';
-const _policyScenario = 'Shop: reading the delivery policy';
+/// One row a Figma example draws: its header, its body, and its helper text.
+typedef _FigmaRow = ({
+  SampleText label,
+  SampleText content,
+  SampleText? helper,
+});
 
-const _heading = SampleText(
-  th: 'คำถามที่พบบ่อย',
-  en: 'Frequently asked questions',
-);
-const _notifications = SampleText(th: 'การแจ้งเตือน', en: 'Notifications');
-const _notificationsBody = SampleText(
-  th: 'เลือกว่าจะรับข่าวสารช่องทางใด',
-  en: 'Choose which updates reach your phone.',
-);
-const _privacy = SampleText(th: 'ความเป็นส่วนตัว', en: 'Privacy');
-const _privacyBody = SampleText(
-  th: 'เลือกว่าใครเห็นกิจกรรมของคุณ',
-  en: 'Choose who sees your activity.',
-);
+const _deliveryHelper = SampleText(th: 'การจัดส่ง', en: 'Delivery');
+const _ordersHelper = SampleText(th: 'คำสั่งซื้อ', en: 'Orders');
 
-Widget _supportScene(BuildContext context) => SingleChildScrollView(
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: context.theme.space.sm,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_heading.of(context)),
-      StratumAccordionGroup(children: _faqRows(context, open: 1)),
-    ],
-  ),
-);
-
-Widget _settingsScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    StratumAccordionGroup(
-      style: StratumAccordionStyle.shaded,
-      size: WidgetSize.medium,
-      children: [
-        StratumAccordion.text(
-          label: _notifications.of(context),
-          content: _notificationsBody.of(context),
-          initiallyExpanded: true,
-        ),
-        StratumAccordion.text(
-          label: _privacy.of(context),
-          content: _privacyBody.of(context),
-        ),
-      ],
+const _deliveryRows = <_FigmaRow>[
+  (
+    label: SampleText(
+      th: 'จัดส่งใช้เวลากี่วัน',
+      en: 'How long does delivery take?',
     ),
-  ],
-);
+    content: SampleText(
+      th: 'จัดส่งปกติใช้เวลา 2–4 วัน ส่งด่วนถึงภายในวันถัดไปในกรุงเทพฯ',
+      en:
+          'Standard delivery takes 2–4 days. Express arrives the next day in '
+          'Bangkok.',
+    ),
+    helper: _deliveryHelper,
+  ),
+  (
+    label: SampleText(
+      th: 'เปลี่ยนที่อยู่จัดส่งได้ไหม',
+      en: 'Can I change my delivery address?',
+    ),
+    content: SampleText(
+      th: 'ได้ จนกว่าสินค้าจะถูกส่ง เปิดคำสั่งซื้อแล้วกดเปลี่ยนที่อยู่',
+      en: 'Yes, until the order ships. Open the order and tap Change address.',
+    ),
+    helper: _ordersHelper,
+  ),
+  (
+    label: SampleText(th: 'คืนสินค้าอย่างไร', en: 'How do I return an item?'),
+    content: SampleText(
+      th: 'คืนได้ภายใน 7 วันในกล่องเดิม เราจะคืนเงินเข้าช่องทางที่คุณชำระ',
+      en:
+          'Return it within 7 days in its original box. We refund your '
+          'original payment method.',
+    ),
+    helper: SampleText(th: 'การคืนสินค้า', en: 'Returns'),
+  ),
+];
 
-Widget _policyScene(BuildContext context) => SingleChildScrollView(
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+const _faqRowsData = <_FigmaRow>[
+  (
+    label: SampleText(
+      th: 'ชำระเงินได้ทางไหนบ้าง',
+      en: 'What payment methods can I use?',
+    ),
+    content: SampleText(
+      th:
+          'บัตร โมบายแบงก์กิ้ง และพร้อมเพย์ '
+          'เก็บเงินปลายทางได้สำหรับคำสั่งซื้อไม่เกิน ฿3,000',
+      en:
+          'Cards, mobile banking, and PromptPay. Cash on delivery is open for '
+          'orders under ฿3,000.',
+    ),
+    helper: SampleText(th: 'การชำระเงิน', en: 'Payments'),
+  ),
+  (
+    label: SampleText(
+      th: 'ยกเลิกคำสั่งซื้อได้ไหม',
+      en: 'Can I cancel my order?',
+    ),
+    content: SampleText(
+      th: 'ได้ ภายใน 1 ชั่วโมงหลังสั่ง จากหน้าคำสั่งซื้อ',
+      en: 'Yes, within 1 hour of placing it, from the order page.',
+    ),
+    helper: _ordersHelper,
+  ),
+  (
+    label: SampleText(
+      th: 'จัดส่งวันหยุดสุดสัปดาห์ไหม',
+      en: 'Do you deliver on weekends?',
+    ),
+    content: SampleText(
+      th: 'ส่งวันเสาร์และอาทิตย์ ในกรุงเทพฯ และจังหวัดใกล้เคียง',
+      en: 'Yes, on Saturday and Sunday in Bangkok and nearby provinces.',
+    ),
+    helper: _deliveryHelper,
+  ),
+];
+
+const _settingsRows = <_FigmaRow>[
+  (
+    label: SampleText(th: 'บัญชี', en: 'Account'),
+    content: SampleText(
+      th: 'ชื่อ อีเมล และเบอร์โทรศัพท์',
+      en: 'Name, email, and phone number.',
+    ),
+    helper: null,
+  ),
+  (
+    label: SampleText(th: 'การแจ้งเตือน', en: 'Notifications'),
+    content: SampleText(
+      th: 'เลือกการแจ้งเตือนที่จะส่งถึงคุณ',
+      en: 'Choose which alerts reach you.',
+    ),
+    helper: null,
+  ),
+  (
+    label: SampleText(th: 'ความเป็นส่วนตัว', en: 'Privacy'),
+    content: SampleText(
+      th: 'ควบคุมว่าใครเห็นโปรไฟล์ของคุณ',
+      en: 'Control who sees your profile.',
+    ),
+    helper: null,
+  ),
+  (
+    label: SampleText(th: 'การเรียกเก็บเงิน', en: 'Billing'),
+    content: SampleText(
+      th: 'บัตร ใบแจ้งหนี้ และแผนของคุณ',
+      en: 'Cards, invoices, and your plan.',
+    ),
+    helper: null,
+  ),
+];
+
+/// One group of the Figma Examples frame at the stage width; the row at
+/// [openIndex] is open, and none is when it is null. Every row draws the
+/// light check icon.
+Widget _figmaGroup(
+  BuildContext context, {
+  required StratumAccordionStyle style,
+  required WidgetSize size,
+  required List<_FigmaRow> rows,
+  int? openIndex,
+}) => SizedBox(
+  width: _stageWidth,
+  child: StratumAccordionGroup(
+    style: style,
+    size: size,
     children: [
-      StratumAccordionGroup(
-        style: StratumAccordionStyle.outline,
-        children: _faqRows(context, count: 4, open: 2),
-      ),
+      for (final (index, row) in rows.indexed)
+        StratumAccordion.text(
+          label: row.label.of(context),
+          helperText: row.helper?.of(context),
+          icon: const Icon(PhosphorIconsLight.checkCircle),
+          content: row.content.of(context),
+          initiallyExpanded: index == openIndex,
+        ),
     ],
   ),
 );
+
+/// The five groups of the Figma Examples frame, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Plain rows',
+    build: (context) => _figmaGroup(
+      context,
+      style: StratumAccordionStyle.simple,
+      size: WidgetSize.large,
+      rows: _deliveryRows,
+      openIndex: 1,
+    ),
+  ),
+  (
+    caption: 'Rows in one bordered box',
+    build: (context) => _figmaGroup(
+      context,
+      style: StratumAccordionStyle.outline,
+      size: WidgetSize.large,
+      rows: _deliveryRows,
+      openIndex: 1,
+    ),
+  ),
+  (
+    caption: 'Rows with shaded headers',
+    build: (context) => _figmaGroup(
+      context,
+      style: StratumAccordionStyle.shaded,
+      size: WidgetSize.large,
+      rows: _deliveryRows,
+      openIndex: 1,
+    ),
+  ),
+  (
+    caption: 'An FAQ, first answer open',
+    build: (context) => _figmaGroup(
+      context,
+      style: StratumAccordionStyle.simple,
+      size: WidgetSize.large,
+      rows: _faqRowsData,
+      openIndex: 0,
+    ),
+  ),
+  (
+    caption: 'A dense settings panel',
+    build: (context) => _figmaGroup(
+      context,
+      style: StratumAccordionStyle.simple,
+      size: WidgetSize.small,
+      rows: _settingsRows,
+    ),
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _supportScenario, scene: _supportScene),
-    ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-    ExampleScenario(name: _policyScenario, scene: _policyScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
