@@ -1162,12 +1162,18 @@ void main() {
       testWidgets('mouse cursor: the trigger shows the hand and a disabled '
           'trigger the forbidden cursor', (tester) async {
         final plain = await plainInkWellCursor(tester, _host);
-        await tester.pumpWidget(_host(const _Holder(log: [], value: 0)));
+        await tester.pumpWidget(
+          _host(withCursorSentinel(const _Holder(log: [], value: 0))),
+        );
         expect(await cursorAt(tester, tester.getCenter(_box)), plain);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
-          _host(const _Holder(log: [], value: 0, disabled: true)),
+          _host(
+            withCursorSentinel(
+              const _Holder(log: [], value: 0, disabled: true),
+            ),
+          ),
         );
         expect(
           await cursorAt(tester, tester.getCenter(_box)),

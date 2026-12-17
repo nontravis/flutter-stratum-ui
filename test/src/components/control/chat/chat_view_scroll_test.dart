@@ -1203,7 +1203,13 @@ void main() {
 
     testWidgets('mouse cursor: the jump button and the pill show the clickable '
         'cursor', (tester) async {
-      await openScrolledUpWithPill(tester);
+      await tester.pumpWidget(_host(withCursorSentinel(_view())));
+      await tester.pumpAndSettle();
+      await _scrollUp(tester, tester.getSize(_list).height + 300);
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_view(messages: _thread(42)))),
+      );
+      await _settle(tester);
 
       final clickable = WidgetStateMouseCursor.adaptiveClickable.resolve({});
       expect(await cursorAt(tester, tester.getCenter(_jump)), clickable);

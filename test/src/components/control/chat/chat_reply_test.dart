@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import 'chat_conversation_host.dart';
 
 final Finder _bar = find.byType(StratumChatReplyBar);
@@ -417,18 +418,20 @@ void main() {
   group('keyboard and pointer reach the reply parts', () {
     const thumbs = StratumChatReaction(emoji: '👍', count: 2);
 
-    Future<void> pumpParts(WidgetTester tester) async {
+    Future<void> pumpParts(
+      WidgetTester tester, {
+      Widget Function(Widget view)? around,
+    }) async {
+      final view = conversationView(
+        [
+          message(1),
+          message(2, replyTo: 'm1', reactions: [thumbs]),
+        ],
+        onReply: (_) {},
+        onReactionPressed: (_, _) {},
+      );
       await tester.pumpWidget(
-        conversationHost(
-          conversationView(
-            [
-              message(1),
-              message(2, replyTo: 'm1', reactions: [thumbs]),
-            ],
-            onReply: (_) {},
-            onReactionPressed: (_, _) {},
-          ),
-        ),
+        conversationHost(around == null ? view : around(view)),
       );
       await tester.pumpAndSettle();
     }
@@ -534,7 +537,7 @@ void main() {
     testWidgets(
       'mouse cursor: the quote and a chip show the arrow off the web',
       (tester) async {
-        await pumpParts(tester);
+        await pumpParts(tester, around: withCursorSentinel);
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
         await mouse.addPointer(location: Offset.zero);
         addTearDown(mouse.removePointer);

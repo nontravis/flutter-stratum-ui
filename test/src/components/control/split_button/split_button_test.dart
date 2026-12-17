@@ -34,6 +34,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Save changes';
@@ -576,6 +577,43 @@ double? _labelSize(WidgetTester tester) =>
 
 void main() {
   group('StratumSplitButton accessibility gate', () {
+    testWidgets(
+      'mouse cursor: a mouse on the main part and on the caret part shows the '
+      'basic cursor on a native desktop, enabled or loading, and the '
+      'forbidden cursor while disabled',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          Future<List<SystemMouseCursor>> cursors({
+            bool disabled = false,
+            bool loading = false,
+          }) async {
+            await tester.pumpWidget(
+              themedHost(
+                withCursorSentinel(
+                  _widget(disabled: disabled, loading: loading),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(seconds: 1));
+            return [
+              await cursorAt(tester, tester.getCenter(_mainPart)),
+              await cursorAt(tester, tester.getCenter(_caretPart)),
+            ];
+          }
+
+          expect(await cursors(), everyElement(SystemMouseCursors.basic));
+          expect(
+            await cursors(loading: true),
+            everyElement(SystemMouseCursors.basic),
+          );
+          expect(
+            await cursors(disabled: true),
+            everyElement(SystemMouseCursors.forbidden),
+          );
+        });
+      },
+    );
+
     testWidgets(
       'contrast and labels: text contrast and labeled tap targets pass',
       (tester) async {

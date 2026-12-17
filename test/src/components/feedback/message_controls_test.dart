@@ -232,7 +232,9 @@ void main() {
           'desktop', (tester) async {
         await _onMacOs(() async {
           final plain = await plainInkWellCursor(tester, themedHost);
-          await tester.pumpWidget(themedHost(widget.build(null)));
+          await tester.pumpWidget(
+            themedHost(withCursorSentinel(widget.build(null))),
+          );
 
           expect(
             await cursorAt(tester, tester.getCenter(_control(_link))),

@@ -578,7 +578,11 @@ class ToastStackSlot extends StatelessWidget {
       child: IgnorePointer(
         ignoring: pose.leaving,
         child: MouseRegion(
-          cursor: isBack ? SystemMouseCursors.click : MouseCursor.defer,
+          cursor: isBack
+              ? WidgetStateMouseCursor.adaptiveClickable.resolve(
+                  const <WidgetState>{},
+                )
+              : MouseCursor.defer,
           hitTestBehavior: HitTestBehavior.deferToChild,
           onEnter: (_) => stack.hover(item, inside: true),
           onExit: (_) => stack.hover(item, inside: false),

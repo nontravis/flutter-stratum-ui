@@ -1133,7 +1133,9 @@ void main() {
             (tester) async {
               debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
               try {
-                await tester.pumpWidget(themedHost(build(actions: _buttons())));
+                await tester.pumpWidget(
+                  themedHost(withCursorSentinel(build(actions: _buttons()))),
+                );
 
                 for (final label in [_retry, _dismiss, _back]) {
                   expect(

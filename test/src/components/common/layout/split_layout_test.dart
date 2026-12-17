@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/assertion_matchers.dart';
+import '../fakes/cursor_probe.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 /// A 1000 x 400 test view, so a 300 px list pane is 30% of the split;
@@ -1085,7 +1086,7 @@ void main() {
       expect(states.last, const SplitDividerState(focused: true));
     });
 
-    testWidgets('a resize cursor shows on hover', (tester) async {
+    testWidgets('mouse cursor: a resize cursor shows on hover', (tester) async {
       _view(tester);
       await tester.pumpWidget(_split());
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -1095,6 +1096,50 @@ void main() {
       expect(
         tester.binding.mouseTracker.debugDeviceActiveCursor(1),
         SystemMouseCursors.resizeColumn,
+      );
+    });
+
+    testWidgets('mouse cursor: a mouse on the divider between stacked panes '
+        'shows the up-down resize cursor', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split(axis: Axis.vertical));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(_divider));
+      addTearDown(mouse.removePointer);
+      await tester.pump();
+      expect(
+        tester.binding.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.resizeRow,
+      );
+    });
+
+    testWidgets('mouse cursor: the divider keeps its resize cursor while it '
+        'drags, side by side and stacked', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(_split());
+      var rest = tester.getCenter(_divider);
+      expect(
+        await cursorWhileMouseDrags(
+          tester,
+          rest,
+          const Offset(30, 0),
+          whileHeld: (_) async =>
+              expect(tester.getCenter(_divider).dx, closeTo(rest.dx + 30, 1)),
+        ),
+        SystemMouseCursors.resizeColumn,
+      );
+      _view(tester, const Size(400, 1000));
+      await tester.pumpWidget(_split(axis: Axis.vertical));
+      rest = tester.getCenter(_divider);
+      expect(
+        await cursorWhileMouseDrags(
+          tester,
+          rest,
+          const Offset(0, 30),
+          whileHeld: (_) async =>
+              expect(tester.getCenter(_divider).dy, closeTo(rest.dy + 30, 1)),
+        ),
+        SystemMouseCursors.resizeRow,
       );
     });
 
@@ -2679,11 +2724,12 @@ void main() {
       );
     });
 
-    testWidgets('color-only meaning: a mouse over a disabled step button '
-        'shows the forbidden cursor, and over an enabled one does not', (
+    testWidgets('mouse cursor: a mouse over a disabled step button shows the '
+        'forbidden cursor, and over an enabled one the tap cursor', (
       tester,
     ) async {
       _view(tester);
+      final plain = await plainInkWellCursor(tester, themedHost);
       await tester.pumpWidget(_split());
       await _tab(tester);
       await _press(tester, LogicalKeyboardKey.end);
@@ -2704,7 +2750,7 @@ void main() {
         tester.getCenter(_stepButton(PhosphorIconsRegular.caretLeft)),
       );
       await tester.pump();
-      expect(cursor(), isNot(SystemMouseCursors.forbidden));
+      expect(cursor(), plain);
     });
 
     testWidgets('with resizing off a tap or a double tap on the seam shows '

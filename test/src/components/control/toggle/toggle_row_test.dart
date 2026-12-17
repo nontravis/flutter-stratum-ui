@@ -614,6 +614,26 @@ void main() {
 
         expect(calls, [true]);
       });
+
+      testWidgets('mouse cursor: the knob of a row keeps the cursor a plain '
+          'tap surface shows while a mouse drags it', (tester) async {
+        final plain = await plainInkWellCursor(tester, themedHost);
+        await tester.pumpWidget(themedHost(withCursorSentinel(row())));
+        final rest = tester.getRect(_knob);
+        expect(
+          await cursorWhileMouseDrags(
+            tester,
+            tester.getCenter(_track),
+            const Offset(20, 0),
+            whileHeld: (mouse) async {
+              await mouse.moveBy(const Offset(10, 0));
+              await tester.pump();
+              expect(tester.getRect(_knob).left, greaterThan(rest.left));
+            },
+          ),
+          plain,
+        );
+      });
     });
 
     group('$name loading and mixed', () {
@@ -1470,7 +1490,7 @@ void main() {
             SystemMouseCursors.forbidden,
           ),
         ]) {
-          await tester.pumpWidget(themedHost(widget));
+          await tester.pumpWidget(themedHost(withCursorSentinel(widget)));
           for (final part in [_labelText, find.text(_helper), _track]) {
             expect(await cursorAt(tester, tester.getCenter(part)), cursor);
           }

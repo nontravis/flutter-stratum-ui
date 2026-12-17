@@ -2242,7 +2242,15 @@ void main() {
         'cursor, and a disabled combobox shows the forbidden cursor over the '
         'whole box', (tester) async {
       final plain = await plainInkWellCursor(tester, _host);
-      await tester.pumpWidget(_host(_combobox(onCleared: () {})));
+      await tester.pumpWidget(
+        themedHost(
+          withCursorSentinel(
+            Overlay.wrap(
+              child: Center(child: _combobox(onCleared: () {})),
+            ),
+          ),
+        ),
+      );
       await _type(tester, 'be');
       final box = tester.getRect(_box);
       for (final padding in [
@@ -2260,7 +2268,11 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-        _host(_combobox(value: 'Berlin', onCleared: () {}, disabled: true)),
+        _host(
+          withCursorSentinel(
+            _combobox(value: 'Berlin', onCleared: () {}, disabled: true),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
       final disabledBox = tester.getRect(_box);

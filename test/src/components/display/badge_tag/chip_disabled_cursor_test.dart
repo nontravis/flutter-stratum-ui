@@ -9,14 +9,17 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'In review';
 
 void _noop() {}
 
-Widget _disabled(Widget child) =>
-    themedHost(StratumDisabled(disabled: true, child: child));
+Widget _disabled(Widget child) => themedHost(
+  StratumDisabled(disabled: true, child: withCursorSentinel(child)),
+);
 
 MouseCursor? _cursor(WidgetTester tester) =>
     tester.binding.mouseTracker.debugDeviceActiveCursor(1);
@@ -33,7 +36,8 @@ Future<TestGesture> _hoverOver(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  group('a disabled chip with no interaction shows the normal cursor', () {
+  group('mouse cursor: a disabled chip with no interaction shows the '
+      'normal cursor', () {
     final chips = <(String, Widget, Finder)>[
       ('Counter', const StratumCounter(count: 3), find.byType(StratumCounter)),
       (
@@ -59,8 +63,8 @@ void main() {
     }
   });
 
-  group('a disabled chip with a close button shows the forbidden cursor over '
-      'the button only', () {
+  group('mouse cursor: a disabled chip with a close button shows the '
+      'forbidden cursor over the button only', () {
     final chips = <(String, Widget Function({required bool ownProp}))>[
       (
         'Badge',
@@ -79,10 +83,15 @@ void main() {
           tester,
         ) async {
           final chip = build(ownProp: ownProp);
-          await tester.pumpWidget(ownProp ? themedHost(chip) : _disabled(chip));
+          await tester.pumpWidget(
+            ownProp ? themedHost(withCursorSentinel(chip)) : _disabled(chip),
+          );
 
+          final labelCursor = ownProp
+              ? sentinelCursor
+              : SystemMouseCursors.basic;
           final gesture = await _hoverOver(tester, find.text(_label));
-          expect(_cursor(tester), SystemMouseCursors.basic);
+          expect(_cursor(tester), labelCursor);
 
           await gesture.moveTo(
             tester.getCenter(find.byType(StratumBadgeCloseButton)),
@@ -92,7 +101,7 @@ void main() {
 
           await gesture.moveTo(tester.getCenter(find.text(_label)));
           await tester.pump();
-          expect(_cursor(tester), SystemMouseCursors.basic);
+          expect(_cursor(tester), labelCursor);
         });
       }
     }

@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemMouseCursors;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _triggerKey = Key('trigger');
@@ -149,6 +151,21 @@ void main() {
   });
 
   group('a more button on a menu row', () {
+    testWidgets('mouse cursor: a mouse on the button shows the basic cursor '
+        'on a native desktop', (tester) async {
+      _platform(TargetPlatform.macOS);
+      await tester.pumpWidget(
+        withCursorSentinel(_menuApp(controller: controller, pressed: pressed)),
+      );
+      await tester.tap(find.byKey(_triggerKey));
+      await tester.pumpAndSettle();
+
+      expect(
+        await cursorAt(tester, tester.getCenter(_button)),
+        SystemMouseCursors.basic,
+      );
+    });
+
     testWidgets('Right Arrow moves focus to the button and opens no submenu, '
         'and Left Arrow moves it back to the row', (tester) async {
       await tester.pumpWidget(
@@ -568,6 +585,17 @@ void main() {
     Widget standalone() => _host(
       const MenuMoreButton(popover: Text(_detail), semanticLabel: _label),
     );
+
+    testWidgets('mouse cursor: a mouse on the button shows the basic cursor '
+        'on a native desktop', (tester) async {
+      _platform(TargetPlatform.macOS);
+      await tester.pumpWidget(withCursorSentinel(standalone()));
+
+      expect(
+        await cursorAt(tester, tester.getCenter(_button)),
+        SystemMouseCursors.basic,
+      );
+    });
 
     testWidgets('is a Tab stop, and Enter, Space, and Down Arrow open the '
         'popover', (tester) async {

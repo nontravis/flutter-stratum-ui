@@ -29,6 +29,8 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 /// The glyph each kind shows on the large tile when its file name has no
@@ -1782,7 +1784,7 @@ void _gateRows() {
   });
 
   testWidgets('mouse cursor: a pressable row shows the adaptive hand on the '
-      'mark and on the name, and an inert or loading row shows the arrow', (
+      'mark and on the name, and an inert or loading row none of its own', (
     tester,
   ) async {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -1790,7 +1792,7 @@ void _gateRows() {
     addTearDown(mouse.removePointer);
 
     Future<MouseCursor?> cursorOver(StratumFile file, Finder target) async {
-      await tester.pumpWidget(themedHost(file));
+      await tester.pumpWidget(themedHost(withCursorSentinel(file)));
       await mouse.moveTo(const Offset(1, 1));
       await tester.pump();
       await mouse.moveTo(tester.getCenter(target));
@@ -1808,7 +1810,7 @@ void _gateRows() {
     );
     expect(
       await cursorOver(const StratumFile(name: 'a.pdf'), find.text('a.pdf')),
-      SystemMouseCursors.basic,
+      sentinelCursor,
       reason: 'inert row',
     );
     expect(
@@ -1816,7 +1818,7 @@ void _gateRows() {
         StratumFile(name: 'a.pdf', loading: true, onPressed: () {}),
         find.byType(StratumFile),
       ),
-      SystemMouseCursors.basic,
+      sentinelCursor,
       reason: 'loading row',
     );
   });

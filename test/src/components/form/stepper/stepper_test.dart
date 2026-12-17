@@ -885,7 +885,7 @@ void main() {
     testWidgets('mouse cursor: a disabled stepper shows the forbidden cursor '
         'over its whole box', (tester) async {
       await tester.pumpWidget(
-        _host(_stepper(disabled: true, customWidth: 240)),
+        _host(withCursorSentinel(_stepper(disabled: true, customWidth: 240))),
       );
       final cell = tester.getRect(_cell);
       for (final at in [

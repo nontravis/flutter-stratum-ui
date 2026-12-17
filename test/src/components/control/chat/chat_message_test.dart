@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../display/media/fake_picture.dart';
 
@@ -1165,7 +1166,11 @@ void main() {
     testWidgets('mouse cursor: a mouse on a file name shows the hand, and on '
         'the text the arrow', (tester) async {
       await tester.pumpWidget(
-        _host(_message(attachments: _files, onFilePressed: _ignoreFile)),
+        _host(
+          withCursorSentinel(
+            _message(attachments: _files, onFilePressed: _ignoreFile),
+          ),
+        ),
       );
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(

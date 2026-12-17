@@ -29,6 +29,8 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _text = 'Terms and conditions';
@@ -294,16 +296,19 @@ void main() {
     testWidgets('mouse cursor: an enabled link shows the hand on desktop', (
       tester,
     ) async {
-      await tester.pumpWidget(themedHost(_widget()));
+      await tester.pumpWidget(themedHost(withCursorSentinel(_widget())));
       expect(await _cursorOver(tester, _words), SystemMouseCursors.click);
     });
 
-    testWidgets('mouse cursor: a link with no onPressed shows the arrow', (
-      tester,
-    ) async {
-      await tester.pumpWidget(themedHost(_widget(onPressed: null)));
-      expect(await _cursorOver(tester, _words), SystemMouseCursors.basic);
-    });
+    testWidgets(
+      'mouse cursor: a link with no onPressed shows no cursor of its own',
+      (tester) async {
+        await tester.pumpWidget(
+          themedHost(withCursorSentinel(_widget(onPressed: null))),
+        );
+        expect(await _cursorOver(tester, _words), sentinelCursor);
+      },
+    );
 
     for (final (name, build) in <(String, Widget Function())>[
       (
@@ -315,21 +320,25 @@ void main() {
       testWidgets('mouse cursor: $name shows the forbidden cursor', (
         tester,
       ) async {
-        await tester.pumpWidget(themedHost(build()));
+        await tester.pumpWidget(themedHost(withCursorSentinel(build())));
         expect(await _cursorOver(tester, _words), SystemMouseCursors.forbidden);
       });
     }
 
     testWidgets('mouse cursor: an external link shows the hand over its '
         'icon', (tester) async {
-      await tester.pumpWidget(themedHost(_widget(isExternal: true)));
+      await tester.pumpWidget(
+        themedHost(withCursorSentinel(_widget(isExternal: true))),
+      );
       expect(await _cursorOver(tester, _icon), SystemMouseCursors.click);
     });
 
     testWidgets('mouse cursor: a link inside a SelectionArea shows the hand, '
         'not the I-beam', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: SelectionArea(child: themedHost(_widget()))),
+        MaterialApp(
+          home: SelectionArea(child: themedHost(withCursorSentinel(_widget()))),
+        ),
       );
       expect(await _cursorOver(tester, _words), SystemMouseCursors.click);
     });
@@ -337,7 +346,7 @@ void main() {
     testWidgets('mouse cursor: a link on the web shows the hand', (
       tester,
     ) async {
-      await tester.pumpWidget(themedHost(_widget()));
+      await tester.pumpWidget(themedHost(withCursorSentinel(_widget())));
       expect(await _cursorOver(tester, _words), SystemMouseCursors.click);
     }, skip: !kIsWeb);
   });

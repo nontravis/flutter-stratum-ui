@@ -432,20 +432,36 @@ void main() {
   group('StratumButton accessibility gate', () {
     testWidgets(
       'mouse cursor: a mouse on the button shows the basic cursor on a '
-      'native desktop, the forbidden cursor while disabled',
+      'native desktop, enabled or loading, and the forbidden cursor while '
+      'disabled',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.macOS, () async {
-          await tester.pumpWidget(themedHost(_widget()));
+          Future<SystemMouseCursor> cursor({
+            bool disabled = false,
+            bool loading = false,
+          }) async {
+            await tester.pumpWidget(
+              themedHost(
+                withCursorSentinel(
+                  _widget(disabled: disabled, loading: loading),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(seconds: 1));
+            return cursorAt(tester, tester.getCenter(_subject));
+          }
+
+          expect(await cursor(), SystemMouseCursors.basic);
+          expect(await cursor(loading: true), SystemMouseCursors.basic);
           expect(
-            await cursorAt(tester, tester.getCenter(_subject)),
+            tester
+                .widget<InkWell>(
+                  find.descendant(of: _subject, matching: find.byType(InkWell)),
+                )
+                .mouseCursor,
             SystemMouseCursors.basic,
           );
-          await tester.pumpWidget(themedHost(_widget(disabled: true)));
-          await tester.pumpAndSettle();
-          expect(
-            await cursorAt(tester, tester.getCenter(_subject)),
-            SystemMouseCursors.forbidden,
-          );
+          expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
         });
       },
     );

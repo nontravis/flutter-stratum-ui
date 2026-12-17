@@ -1761,17 +1761,23 @@ void main() {
     });
 
     testWidgets('mouse cursor: an enabled row shows the cursor a plain tap '
-        'surface shows, a disabled row the basic cursor', (tester) async {
+        'surface shows, a disabled row none of its own', (tester) async {
       final plain = await plainInkWellCursor(tester, themedHost);
       await tester.pumpWidget(
-        _app(pressed: pressed, controller: controller, items: _items(pressed)),
+        withCursorSentinel(
+          _app(
+            pressed: pressed,
+            controller: controller,
+            items: _items(pressed),
+          ),
+        ),
       );
       await _openByTap(tester);
 
       expect(await cursorAt(tester, tester.getCenter(_row('Copy'))), plain);
       expect(
         await cursorAt(tester, tester.getCenter(_row('Cut'))),
-        SystemMouseCursors.basic,
+        sentinelCursor,
       );
     });
 

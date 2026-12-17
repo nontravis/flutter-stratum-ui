@@ -290,7 +290,9 @@ class _StratumDropdownState<T extends Object>
             child: MouseRegion(
               cursor: StratumDisabledScope.of(context)
                   ? SystemMouseCursors.forbidden
-                  : SystemMouseCursors.click,
+                  : WidgetStateMouseCursor.adaptiveClickable.resolve(
+                      const <WidgetState>{},
+                    ),
               child: _buildBox(context, state, metrics, step, height),
             ),
           ),

@@ -1564,10 +1564,12 @@ void main() {
     _view(tester);
     final plain = await plainInkWellCursor(tester, _app);
     await tester.pumpWidget(
-      _app(
-        _button(
-          'go',
-          (c) => c.showToast(message: 'Hover', primaryButton: undo),
+      withCursorSentinel(
+        _app(
+          _button(
+            'go',
+            (c) => c.showToast(message: 'Hover', primaryButton: undo),
+          ),
         ),
       ),
     );

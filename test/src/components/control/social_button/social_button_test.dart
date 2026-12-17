@@ -40,6 +40,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:vector_graphics/vector_graphics.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const List<StratumSocialBrand> _brands = [
@@ -485,19 +486,27 @@ void main() {
     ) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         final cursor = RendererBinding.instance.mouseTracker;
-        await tester.pumpWidget(themedHost(_widget()));
+        await tester.pumpWidget(themedHost(withCursorSentinel(_widget())));
         await _hover(tester);
         await tester.pumpAndSettle();
         final enabled = cursor.debugDeviceActiveCursor(1);
         await tester.pumpWidget(
-          themedHost(const StratumButton(label: 'Save', onPressed: _noop)),
+          themedHost(
+            withCursorSentinel(
+              const StratumButton(label: 'Save', onPressed: _noop),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
         expect(cursor.debugDeviceActiveCursor(1), enabled);
-        await tester.pumpWidget(themedHost(_widget(loading: true)));
+        await tester.pumpWidget(
+          themedHost(withCursorSentinel(_widget(loading: true))),
+        );
         await tester.pump();
         expect(cursor.debugDeviceActiveCursor(1), SystemMouseCursors.basic);
-        await tester.pumpWidget(themedHost(_widget(inert: true)));
+        await tester.pumpWidget(
+          themedHost(withCursorSentinel(_widget(inert: true))),
+        );
         await tester.pump();
         expect(cursor.debugDeviceActiveCursor(1), SystemMouseCursors.forbidden);
       });

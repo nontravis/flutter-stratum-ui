@@ -1484,7 +1484,11 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_input(label: null, onChanged: (_) {}, disabled: true)),
+        _host(
+          withCursorSentinel(
+            _input(label: null, onChanged: (_) {}, disabled: true),
+          ),
+        ),
       );
       final box = tester.getRect(_box);
       for (final at in [

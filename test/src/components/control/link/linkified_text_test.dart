@@ -20,6 +20,8 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _terms = 'terms';
@@ -233,14 +235,14 @@ MouseCursor? get _cursor =>
 void main() {
   group('LinkifiedText mouse cursor', () {
     testWidgets('mouse cursor: a link in body text shows the hand and the '
-        'words beside it the arrow', (tester) async {
-      await tester.pumpWidget(themedHost(_widget()));
+        'words beside it none of their own', (tester) async {
+      await tester.pumpWidget(themedHost(withCursorSentinel(_widget())));
       final body = tester.getTopLeft(find.byType(LinkifiedText));
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: body + const Offset(4, 4));
       await tester.pump();
-      expect(_cursor, SystemMouseCursors.basic);
+      expect(_cursor, sentinelCursor);
       await mouse.moveTo(tester.getCenter(_link(0)));
       await tester.pump();
       expect(_cursor, SystemMouseCursors.click);
@@ -248,7 +250,9 @@ void main() {
 
     testWidgets('mouse cursor: a link in disabled body text shows the '
         'forbidden cursor', (tester) async {
-      await tester.pumpWidget(themedHost(_widget(disabled: true)));
+      await tester.pumpWidget(
+        themedHost(withCursorSentinel(_widget(disabled: true))),
+      );
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: tester.getCenter(_link(0)));

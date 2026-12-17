@@ -723,7 +723,9 @@ void main() {
           (false, plain),
           (true, SystemMouseCursors.forbidden),
         ]) {
-          await tester.pumpWidget(themedHost(_widget(disabled: disabled)));
+          await tester.pumpWidget(
+            themedHost(withCursorSentinel(_widget(disabled: disabled))),
+          );
           expect(await cursorAt(tester, tester.getCenter(_subject)), cursor);
         }
       },

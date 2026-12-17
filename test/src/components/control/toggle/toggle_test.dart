@@ -1704,7 +1704,7 @@ void main() {
         (_widget(onChanged: null), SystemMouseCursors.forbidden),
         (_widget(loading: true), SystemMouseCursors.forbidden),
       ]) {
-        await tester.pumpWidget(themedHost(toggle));
+        await tester.pumpWidget(themedHost(withCursorSentinel(toggle)));
         expect(await cursorAt(tester, tester.getCenter(_subject)), cursor);
       }
     });
@@ -1952,6 +1952,26 @@ void main() {
     });
   });
   group('StratumToggle drag', () {
+    testWidgets('mouse cursor: the knob keeps the cursor a plain tap surface '
+        'shows while a mouse drags it', (tester) async {
+      final plain = await plainInkWellCursor(tester, themedHost);
+      await tester.pumpWidget(themedHost(withCursorSentinel(_widget())));
+      final rest = tester.getRect(_knob);
+      expect(
+        await cursorWhileMouseDrags(
+          tester,
+          tester.getCenter(_subject),
+          const Offset(20, 0),
+          whileHeld: (mouse) async {
+            await mouse.moveBy(const Offset(10, 0));
+            await tester.pump();
+            expect(tester.getRect(_knob).left, greaterThan(rest.left));
+          },
+        ),
+        plain,
+      );
+    });
+
     /// A toggle that keeps the value it reports, as an app does.
     Widget holding(List<bool?> calls, {bool initial = false}) {
       var value = initial;

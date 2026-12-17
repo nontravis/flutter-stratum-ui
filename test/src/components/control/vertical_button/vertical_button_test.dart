@@ -32,6 +32,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Members';
@@ -412,6 +413,33 @@ double? _labelSize(WidgetTester tester) =>
 
 void main() {
   group('StratumVerticalButton accessibility gate', () {
+    testWidgets(
+      'mouse cursor: a mouse on the button shows the basic cursor on a native '
+      'desktop, enabled or loading, and the forbidden cursor while disabled',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          Future<SystemMouseCursor> cursor({
+            bool disabled = false,
+            bool loading = false,
+          }) async {
+            await tester.pumpWidget(
+              themedHost(
+                withCursorSentinel(
+                  _widget(disabled: disabled, loading: loading),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(seconds: 1));
+            return cursorAt(tester, tester.getCenter(_subject));
+          }
+
+          expect(await cursor(), SystemMouseCursors.basic);
+          expect(await cursor(loading: true), SystemMouseCursors.basic);
+          expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
+        });
+      },
+    );
+
     testWidgets(
       'contrast and labels: text contrast and labeled tap targets pass',
       (tester) async {

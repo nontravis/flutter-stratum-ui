@@ -1035,10 +1035,12 @@ void main() {
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
         await tester.pumpWidget(
           themedHost(
-            _comment(
-              comment: _data(isOwn: true),
-              onDeletePressed: _noop,
-              onEditSubmitted: (_) {},
+            withCursorSentinel(
+              _comment(
+                comment: _data(isOwn: true),
+                onDeletePressed: _noop,
+                onEditSubmitted: (_) {},
+              ),
             ),
           ),
         );
@@ -1057,12 +1059,14 @@ void main() {
         }
         await tester.pumpWidget(
           themedHost(
-            _comment(
-              comment: _data(isOwn: true),
-              onLikePressed: null,
-              onDislikePressed: null,
-              onReplyPressed: null,
-              onDeletePressed: _noop,
+            withCursorSentinel(
+              _comment(
+                comment: _data(isOwn: true),
+                onLikePressed: null,
+                onDislikePressed: null,
+                onReplyPressed: null,
+                onDeletePressed: _noop,
+              ),
             ),
           ),
         );

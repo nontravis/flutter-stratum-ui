@@ -1064,7 +1064,9 @@ void main() {
 
     testWidgets('mouse cursor: the bar strip shows the arrow while the text '
         'shows the text cursor', (tester) async {
-      await tester.pumpWidget(_host(_area(isResizable: false)));
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_area(isResizable: false))),
+      );
       await tester.showKeyboard(_editable);
       tester.testTextInput.enterText(_manyLines);
       await tester.pumpAndSettle();
@@ -1097,7 +1099,9 @@ void main() {
 
     testWidgets('mouse cursor: a disabled box shows the forbidden cursor, its '
         'resize corner included', (tester) async {
-      await tester.pumpWidget(_host(_area(label: null, disabled: true)));
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_area(label: null, disabled: true))),
+      );
       final box = tester.getRect(_box.first);
       for (final at in [
         box.topLeft + const Offset(3, 3),

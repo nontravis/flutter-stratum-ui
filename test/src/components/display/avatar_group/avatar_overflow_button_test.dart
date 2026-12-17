@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 StratumThemeData get _light => defaultThemeSet.light;
@@ -438,5 +441,30 @@ void main() {
         handle.dispose();
       },
     );
+
+    testWidgets('mouse cursor: a mouse on the button shows the basic cursor on '
+        'a native desktop, the forbidden cursor while disabled', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_button(onPressed: () {}))),
+      );
+      expect(
+        await cursorAt(tester, tester.getCenter(_subject)),
+        SystemMouseCursors.basic,
+      );
+
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_button(onPressed: () {}, disabled: true))),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        await cursorAt(tester, tester.getCenter(_subject)),
+        SystemMouseCursors.forbidden,
+      );
+    });
   });
 }

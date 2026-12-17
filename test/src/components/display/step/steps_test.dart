@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _stepCount = 3;
@@ -2868,6 +2869,29 @@ void main() {
           await tester.tap(find.text('Upload'));
 
           expect(presses, isEmpty);
+        });
+
+        testWidgets('mouse cursor: a mouse on a pressable step shows the basic '
+            'cursor on a native desktop, a disabled or loading step the '
+            'forbidden cursor, and a step with no onPressed none of its own: '
+            '${axis.name}', (tester) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          await tester.pumpWidget(host(axis, withCursorSentinel(listOf(axis))));
+
+          final expected = {
+            'Cart': SystemMouseCursors.basic,
+            'Address': sentinelCursor,
+            'Review': SystemMouseCursors.forbidden,
+            'Upload': SystemMouseCursors.forbidden,
+          };
+          for (final MapEntry(key: title, value: cursor) in expected.entries) {
+            expect(
+              await cursorAt(tester, tester.getCenter(find.text(title))),
+              cursor,
+              reason: title,
+            );
+          }
         });
 
         testWidgets('keyboard and focus: Tab stops on pressable steps only '

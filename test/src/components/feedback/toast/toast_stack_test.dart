@@ -30,6 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:toastification/toastification.dart'
     show ToastificationWrapper, toastification;
 
+import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 // The float peek stack: the newest notice of a corner whole, the older ones
@@ -1458,14 +1459,14 @@ void main() {
   });
 
   testWidgets('mouse cursor: a mouse resting on an older card shows the '
-      'click cursor', (tester) async {
+      'adaptive tap cursor', (tester) async {
     _view(tester);
-    await _showFrom(tester, _app(_go(['a', 'b', 'c'])));
+    await _showFrom(tester, withCursorSentinel(_app(_go(['a', 'b', 'c']))));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: _peekPoint(tester, 'b'));
     expect(
       RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-      SystemMouseCursors.click,
+      WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),
     );
     await mouse.removePointer();
     await tester.pumpAndSettle();

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
@@ -26,6 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 
@@ -351,6 +353,35 @@ void main() {
       await tester.pumpWidget(host(removable()));
 
       expect(button(), findsNothing);
+    });
+
+    testWidgets('mouse cursor: a mouse on the close button shows the basic '
+        'cursor on a native desktop, the forbidden cursor while disabled', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      await tester.pumpWidget(
+        host(removable(onRemove: () {}), around: withCursorSentinel),
+      );
+      expect(
+        await cursorAt(tester, tester.getCenter(button())),
+        SystemMouseCursors.basic,
+      );
+
+      await tester.pumpWidget(
+        host(
+          removable(onRemove: () {}),
+          around: (video) =>
+              withCursorSentinel(StratumDisabled(disabled: true, child: video)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        await cursorAt(tester, tester.getCenter(button())),
+        SystemMouseCursors.forbidden,
+      );
     });
 
     testWidgets('a remove action shows one 24 px close button drawing the X '

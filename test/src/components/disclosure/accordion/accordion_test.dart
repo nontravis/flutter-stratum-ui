@@ -29,6 +29,7 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const ValueKey<String> _bodyKey = ValueKey('accordion-body');
@@ -2250,6 +2251,29 @@ void main() {
         expect(body, findsOneWidget);
         await tapHeader(tester);
         expect(body, findsNothing);
+      });
+
+      testWidgets('mouse cursor: a mouse on the header shows the basic cursor '
+          'on a native desktop, the forbidden cursor while disabled', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+        await tester.pumpWidget(themedHost(withCursorSentinel(section())));
+        expect(
+          await cursorAt(tester, tester.getCenter(_header)),
+          SystemMouseCursors.basic,
+        );
+
+        await tester.pumpWidget(
+          themedHost(withCursorSentinel(section(disabled: true))),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          await cursorAt(tester, tester.getCenter(_header)),
+          SystemMouseCursors.forbidden,
+        );
       });
     });
   });

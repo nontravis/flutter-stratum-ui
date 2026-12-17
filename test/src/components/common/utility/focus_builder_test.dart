@@ -14,6 +14,8 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../fakes/cursor_probe.dart'
+    show cursorAt, sentinelCursor, withCursorSentinel;
 import '../fakes/fake_stratum_theme.dart';
 
 // Build Gate rows of FocusBuilder:
@@ -192,8 +194,8 @@ void main() {
       expect(seen.last, isTrue);
     });
 
-    testWidgets('taps and the cursor reach the widget a focus '
-        'builder wraps, and its footprint stays the same', (tester) async {
+    testWidgets('mouse cursor: the wrapped widget keeps its own cursor, and '
+        'taps reach it, and the footprint stays the same', (tester) async {
       var taps = 0;
       await tester.pumpWidget(
         themedHost(
@@ -226,6 +228,33 @@ void main() {
         SystemMouseCursors.click,
       );
       expect(taps, 1);
+    });
+
+    testWidgets('mouse cursor: a wrapped widget with no cursor of its own '
+        'shows the cursor behind the builder, so the builder adds none', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          withCursorSentinel(
+            Center(
+              child: FocusBuilder(
+                builder: (context, focused, child) => child!,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {},
+                  child: const SizedBox(width: 40, height: 40),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        await cursorAt(tester, tester.getCenter(find.byType(FocusBuilder))),
+        sentinelCursor,
+      );
     });
 
     testWidgets('Tab lands straight in '

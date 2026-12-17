@@ -34,6 +34,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/item_icon_probes.dart';
 import '../../common/fakes/semantics_probes.dart';
@@ -5320,5 +5321,55 @@ void _finalFixes() {
         }
       });
     }
+  });
+
+  group('a tab and its close button', () {
+    testWidgets('mouse cursor: a mouse on a tab and on its close button shows '
+        'the basic cursor on a native desktop, the forbidden cursor on a '
+        'disabled tab', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        themedHost(
+          withCursorSentinel(
+            StratumTabs(
+              items: const [
+                StratumTabItem(label: 'Open', closable: true),
+                StratumTabItem(label: 'Locked', closable: true, disabled: true),
+              ],
+              selectedIndex: 0,
+              onSelected: (_) {},
+              onClose: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      final targets = <(String, Offset, SystemMouseCursor)>[
+        (
+          'enabled tab',
+          tester.getCenter(find.text('Open')),
+          SystemMouseCursors.basic,
+        ),
+        (
+          'enabled close button',
+          tester.getCenter(_closeButton(0)),
+          SystemMouseCursors.basic,
+        ),
+        (
+          'disabled tab',
+          tester.getCenter(find.text('Locked')),
+          SystemMouseCursors.forbidden,
+        ),
+        (
+          'disabled close button',
+          tester.getCenter(_closeButton(1)),
+          SystemMouseCursors.forbidden,
+        ),
+      ];
+      for (final (name, at, cursor) in targets) {
+        expect(await cursorAt(tester, at), cursor, reason: name);
+      }
+    });
   });
 }
