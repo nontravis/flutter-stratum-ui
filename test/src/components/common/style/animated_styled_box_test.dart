@@ -1,6 +1,8 @@
 import 'dart:ui' as ui show ImageByteFormat;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -36,6 +38,32 @@ Widget _host(
         scrollBuilder: scrollBuilder,
         alignContent: alignContent,
         child: child,
+      ),
+    ),
+  );
+}
+
+/// [child] 12 px in from the top-left of a 300 px surface with 40 px
+/// corners, which publishes its shape the way a modal layout does.
+Widget _inModalSurface(Widget child) {
+  const corners = BorderRadius.all(Radius.circular(40));
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: ModalShapeSurface(
+        corners: corners,
+        builder: (mark) => AnimatedStyledBox(
+          style: const WidgetStyle(
+            width: 300,
+            height: 300,
+            padding: EdgeInsets.all(12),
+            alignment: Alignment.topLeft,
+            borderRadius: corners,
+          ),
+          boxBuilder: (style, box) => mark(style.borderRadius, box),
+          child: child,
+        ),
       ),
     ),
   );
@@ -1145,6 +1173,86 @@ void main() {
         reason: 'the test renderer drew no blur, so it cannot probe a fade',
       );
       expect(half, closeTo((full + backdrop) / 2, 8));
+    });
+  });
+
+  group('AnimatedStyledBox in a modal corner', () {
+    for (final (name, style) in [
+      (
+        'backdrop',
+        const WidgetStyle(
+          width: 100,
+          height: 64,
+          borderRadius: _radius,
+          backgroundBlur: _blur,
+        ),
+      ),
+      (
+        'content',
+        const WidgetStyle(
+          width: 100,
+          height: 64,
+          borderRadius: _radius,
+          foregroundBlur: _blur,
+          clipBehavior: Clip.antiAlias,
+        ),
+      ),
+    ]) {
+      testWidgets('the $name blur clip takes the bent radius', (tester) async {
+        await tester.pumpWidget(
+          _inModalSurface(
+            AnimatedStyledBox(style: style, child: const SizedBox.expand()),
+          ),
+        );
+
+        final clips = tester.layers.whereType<ClipRRectLayer>().toList();
+        expect(clips, hasLength(1));
+        expect(
+          clips.single.clipRRect,
+          RRect.fromRectAndCorners(
+            const Rect.fromLTWH(12, 12, 100, 64),
+            topLeft: const Radius.circular(28),
+            topRight: _radius.topRight,
+            bottomLeft: _radius.bottomLeft,
+            bottomRight: _radius.bottomRight,
+          ),
+        );
+      });
+    }
+
+    testWidgets('the clip hit test matches the same clip outside a modal '
+        'layout', (tester) async {
+      const box = AnimatedStyledBox(
+        style: WidgetStyle(
+          width: 100,
+          height: 64,
+          borderRadius: _radius,
+          clipBehavior: Clip.antiAlias,
+        ),
+        child: ColoredBox(color: _red, child: SizedBox.expand()),
+      );
+      // A corner pixel, one inside the own 8 px corner but outside the
+      // bent 28 px one, and the middle.
+      const points = [Offset(0.5, 0.5), Offset(3, 3), Offset(50, 32)];
+      Future<List<bool>> hits(Widget host) async {
+        await tester.pumpWidget(host);
+        final clip = tester.renderObject<RenderClipRRect>(
+          find.byWidgetPredicate((widget) => widget is ClipRRect),
+        );
+        return [
+          for (final point in points)
+            clip.hitTest(BoxHitTestResult(), position: point),
+        ];
+      }
+
+      final plain = await hits(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(alignment: Alignment.topLeft, child: box),
+        ),
+      );
+
+      expect(await hits(_inModalSurface(box)), plain);
     });
   });
 }

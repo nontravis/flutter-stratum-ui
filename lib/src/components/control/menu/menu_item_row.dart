@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/checkbox/stratum_checkbox_metrics.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toggle/stratum_toggle_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -780,15 +782,19 @@ class MenuItemRow extends StratumStatelessWidget {
     StratumMenuItemSlot slot,
   ) {
     final radius = BorderRadius.circular(_radiusOf(theme));
-    final child = ClipRRect(
-      borderRadius: radius,
-      child: ContainerLayout(
-        style: WidgetStyle(
-          opacity: slot.disabled ? _disabledPartOpacity : null,
-        ),
-        child: slot.child,
-      ),
+    final content = ContainerLayout(
+      style: WidgetStyle(opacity: slot.disabled ? _disabledPartOpacity : null),
+      child: slot.child,
     );
+    final modalShape = ModalShapeScope.maybeOf(context);
+    // Inside a modal layout the clip measures its own box, a padding inside
+    // the face, so it bends to its own place, not the face's.
+    final child = modalShape == null
+        ? ClipRRect(borderRadius: radius, child: content)
+        : BentRadius(
+            scope: modalShape,
+            child: BentClipRRect(borderRadius: radius, child: content),
+          );
     final padding = EdgeInsetsDirectional.all(_paddingOf(theme));
     final onPressed = slot.onPressed;
     if (onPressed == null) {

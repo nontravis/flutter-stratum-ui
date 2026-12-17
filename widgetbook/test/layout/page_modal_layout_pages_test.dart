@@ -592,6 +592,81 @@ void main() {
       }
     });
 
+    testWidgets('the corners Example scenario draws filled rows across a '
+        'sheet on a round-cornered phone at every window size', (tester) async {
+      const name = 'Wallet - statement rows reach every sheet corner';
+      for (final viewport in [
+        WindowSize.mobile.name,
+        WindowSize.tablet.name,
+        WindowSize.desktop.name,
+      ]) {
+        await openScenario<ModalLayout>(
+          tester,
+          'Layout/ModalLayout/Example',
+          name,
+          catalog: [modalLayout.component],
+          toolbar: {
+            'viewport': {'name': viewport},
+            'locale': {'name': 'th'},
+          },
+        );
+
+        expect(tester.takeException(), isNull, reason: viewport);
+        final layout = tester.widget<ModalLayout>(
+          find.descendant(of: scene(), matching: find.byType(ModalLayout)),
+        );
+        expect(layout.type, isNull, reason: '$viewport: the window picks');
+        final sheet = tester.getRect(layouts());
+        final rows = find.descendant(
+          of: layouts(),
+          matching: find.byType(StratumInkWell),
+        );
+        expect(rows, findsWidgets, reason: viewport);
+        final row = tester.getRect(rows.first);
+        // A floating sheet keeps only its own 8 px margin around the row.
+        expect(
+          row.left - sheet.left,
+          closeTo(sheet.right - row.right, 0.01),
+          reason: '$viewport: the top row spans the sheet',
+        );
+        expect(row.left - sheet.left, lessThanOrEqualTo(8), reason: viewport);
+      }
+    });
+
+    testWidgets('the Screen corner control cycles to 0 and the sheet gives up '
+        'its margin', (tester) async {
+      await openScenario<ModalLayout>(
+        tester,
+        'Layout/ModalLayout/Example',
+        'Wallet - statement rows reach every sheet corner',
+        catalog: [modalLayout.component],
+        toolbar: {
+          'viewport': {'name': WindowSize.mobile.name},
+          'locale': {'name': 'th'},
+        },
+      );
+      double inset() {
+        final sheet = tester.getRect(layouts());
+        final row = tester.getRect(
+          find
+              .descendant(of: layouts(), matching: find.byType(StratumInkWell))
+              .first,
+        );
+        return row.left - sheet.left;
+      }
+
+      expect(inset(), greaterThan(0), reason: 'floating at 46');
+
+      for (final next in ['55', '62', '0']) {
+        await tester.tap(find.textContaining('มุมหน้าจอ'));
+        await tester.pumpAndSettle();
+        expect(find.text('มุมหน้าจอ: $next'), findsOneWidget);
+      }
+
+      expect(tester.takeException(), isNull);
+      expect(inset(), 0, reason: 'a bottom sheet at 0');
+    });
+
     // Each choice inside a layout: scenario, open button, the choice, and the
     // result line its screen then shows.
     const choices = [

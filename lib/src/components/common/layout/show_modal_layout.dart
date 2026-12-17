@@ -29,8 +29,9 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// and completes with the value it pops with, else with null when the
 /// EndUser dismisses it.
 ///
-/// A null [type] shows a bottom sheet below [WindowSize.tablet] and a centered
-/// modal at tablet and above. The route sits over a
+/// A null [type] shows a centered modal at [WindowSize.tablet] and above, and
+/// below it a floating sheet when the screen's smaller bottom corner radius is
+/// 32 px or more, else a bottom sheet. The route sits over a
 /// scrim of the theme's `background/default/normal-inverse` color at its
 /// `opacity.scrim` opacity, blurred by `blur/1`, or of `background/default/normal`
 /// with [inverseBackground]; with [showBackground]
@@ -86,7 +87,11 @@ Future<T?> showModalLayout<T>(
     'showModalLayout semanticsLabel must not be empty; pass null for the '
     'built-in dialog or sheet label.',
   );
-  final shown = resolveModalLayoutType(type, context.deviceWindow.windowSize);
+  final shown = resolveModalLayoutType(
+    type,
+    context.deviceWindow.windowSize,
+    screen: context.deviceWindow.radius,
+  );
   final labels = builtInLabelsOf(context);
   final motion = context.theme.animation.normal;
   final duration = motion.duration ?? Duration.zero;

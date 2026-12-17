@@ -463,16 +463,23 @@ beside `style`, which draws the box.
   shows an optional `top`, an optional `tab`, and the required `body`, in that order; a null slot shows nothing. The
   `body` scrolls inside the surface when the surface has a bounded height; in an unbounded parent, such as a
   scrolling page, it sizes to its content.
+- **Corners** — a styled box layout near a modal corner bends its fill, border, shadow, and clip with that corner,
+  while it scrolls too; the modal clips the paint of whatever still lies past its curve, and a tap there still reaches
+  the part. A bare layout, a rotated or transformed box, a tooltip, popover, or menu a part opens, and the hit test
+  keep their own shape. A tap surface's hover and press overlay and every focus ring bend the
+  same way, a ring from its focus style radius when one is set. A ring that would cross the modal's edge draws on the
+  box's inner edge, and a ring on a box the modal trims follows the trimmed outline, so it always shows whole.
 - **List body** — a body that scrolls itself, such as `ListView.builder`, takes `scrollBody: false`: it then gets the
   height left unwrapped, with no second scroll view around it.
-- **Type and size** — `type: ModalLayoutType.bottomSheet`, `.floating`, or `.modal`; null picks a bottom sheet
-  below the tablet window size and a centered modal at tablet and up. `size: ModalLayoutSize.medium` (400, the
+- **Type and size** — `type: ModalLayoutType.bottomSheet`, `.floating`, or `.modal`; null picks a centered modal
+  at the tablet window size and up, and below it a floating sheet when the screen's smaller bottom corner radius
+  (`context.deviceWindow.radius`) is 32 or more, else a bottom sheet. `size: ModalLayoutSize.medium` (400, the
   default), `.large` (600), `.huge` (800), or `.fillWidth` (the full window for a
   bottom sheet, less 8 on each side for a floating sheet, and less the theme's `4xl` space on each side for a centered
   modal); the fixed sizes clamp to the window less the theme's `lg` space on each side, and a floating sheet
   draws its card at the size less 8 on each side (384, 584, 784); below tablet a bottom
-  sheet takes the full width up to 400, centered, and a floating sheet the width less 8 on each side, also up to 400
-  with its margins (384 wide), centered, both ignoring `size`.
+  sheet takes the full width on a window 440 wide or less and 400 above that, centered, and a floating sheet the
+  width less 8 on each side, 384 above 440, centered, both ignoring `size`.
 - **Corners** — set by the type and the screen's own corners (`context.deviceWindow.radius`): a bottom sheet's top
   corners take the theme's `radius.sheet` token and its bottom corners the screen radius, or 0 when the sheet is
   narrower than the window, in which case its top corners take the sheet radius even with `reachesTop`; a floating sheet's corners

@@ -15,11 +15,13 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -2457,25 +2459,39 @@ class _StateOverlay extends StatelessWidget {
     // No duration is exempt from reduced motion; the curve stays, since a
     // zero-duration tween never samples it.
     final duration = context.reducesMotion ? Duration.zero : _durationOf(fast);
-    return ListenableBuilder(
+    final modalShape = ModalShapeScope.maybeOf(context);
+    final Widget overlay = ListenableBuilder(
       listenable: states,
       builder: (context, child) => TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: _target(states.value)),
         duration: duration,
         curve: _curveOf(fast),
-        // Alpha 0 becomes no color, so an idle surface paints nothing.
-        builder: (context, color, child) => DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
+        builder: (context, color, child) {
+          // Alpha 0 becomes no color, so an idle surface paints nothing.
+          final decoration = BoxDecoration(
             color: color == null || color.a == 0 ? null : color,
             borderRadius: borderRadius,
-          ),
-          child: child,
-        ),
+          );
+          return modalShape == null
+              ? DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: decoration,
+                  child: child,
+                )
+              : BentDecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: decoration,
+                  child: child,
+                );
+        },
         child: child,
       ),
       child: child,
     );
+    // Inside a modal layout the overlay measures its own box, so it bends
+    // as the fill under it does, even with no box layout around it.
+    if (modalShape == null) return overlay;
+    return BentRadius(scope: modalShape, child: overlay);
   }
 }
 

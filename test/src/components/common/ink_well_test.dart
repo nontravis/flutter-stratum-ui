@@ -8,12 +8,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show BoxHitTestResult;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
@@ -940,6 +945,166 @@ void main() {
       await tester.pumpWidget(build((_) {}));
 
       expect(tester.state(find.byType(_Probe)), same(before));
+    });
+  });
+
+  group('StratumInkWell in a modal layout', () {
+    /// [surface] 12 px in from the top-left of a centered modal layout with
+    /// 40 px corners, so a corner of it bends to 28 px.
+    Widget inModal(
+      Widget surface, {
+      TextDirection textDirection = TextDirection.ltr,
+    }) => themedHost(
+      textDirection: textDirection,
+      ModalLayout(
+        type: ModalLayoutType.modal,
+        showClose: false,
+        scrollBody: false,
+        borderRadius: BorderRadius.circular(40),
+        customStyle: const ModalLayoutStyle(
+          surface: WidgetStyle(padding: EdgeInsets.all(12)),
+        ),
+        body: Align(alignment: AlignmentDirectional.topStart, child: surface),
+      ),
+    );
+
+    /// Every rounded rect the overlay paints.
+    List<RRect> overlayRRects(WidgetTester tester) {
+      final found = <RRect>[];
+      expect(
+        tester.renderObject(_overlay),
+        paints..everything((method, arguments) {
+          if (method == #drawRRect) found.add(arguments[0] as RRect);
+          return true;
+        }),
+      );
+      return found;
+    }
+
+    for (final (name, states) in [
+      ('hover', {WidgetState.hovered}),
+      ('press', {WidgetState.pressed}),
+    ]) {
+      testWidgets('the $name overlay takes the bent radius near a modal '
+          'corner and keeps its own elsewhere', (tester) async {
+        await tester.pumpWidget(
+          inModal(
+            StratumInkWell(
+              onTap: _noop,
+              borderRadius: const BorderRadius.all(Radius.circular(8)),
+              statesController: _states(states),
+              child: const SizedBox(width: 100, height: 64),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final overlay = overlayRRects(tester).single;
+        expect(overlay.tlRadius, const Radius.circular(28));
+        expect(overlay.trRadius, const Radius.circular(8));
+        expect(overlay.blRadius, const Radius.circular(8));
+      });
+    }
+
+    testWidgets('under right-to-left text the overlay at the start of a '
+        'modal bends at the top-right corner it sits in', (tester) async {
+      await tester.pumpWidget(
+        inModal(
+          StratumInkWell(
+            onTap: _noop,
+            borderRadius: const BorderRadius.all(Radius.circular(8)),
+            statesController: _states({WidgetState.hovered}),
+            child: const SizedBox(width: 100, height: 64),
+          ),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      await tester.pump();
+
+      final overlay = overlayRRects(tester).single;
+      expect(overlay.trRadius, const Radius.circular(28));
+      expect(overlay.tlRadius, const Radius.circular(8));
+    });
+
+    testWidgets('a hovered and focused box under 48 px tall bends its fill, '
+        'overlay, and ring to one radius from its drawn box', (tester) async {
+      const key = Key('box');
+      await tester.pumpWidget(
+        inModal(
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ContainerLayout(
+              key: key,
+              interaction: Interaction(
+                onTap: _noop,
+                focusType: FocusType.focused,
+                autofocus: true,
+                statesController: _states({WidgetState.hovered}),
+              ),
+              style: const WidgetStyle(
+                width: 100,
+                height: 40,
+                borderRadius: BorderRadius.all(Radius.circular(8)),
+                backgroundColor: Color(0xFF0000FF),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final drawn = tester.getRect(
+        find.descendant(of: find.byKey(key), matching: find.byType(InkWell)),
+      );
+      // The tap padding grows the box to 48 px; the drawn box sits 4 px
+      // lower, 24 px below the top of the 40 px corner, so it bends to 16.
+      expect(drawn.height, 40);
+      // The fill, then the hover overlay, then the ring's inner edge 2 px
+      // out from the drawn box.
+      final radii = <double>[];
+      expect(
+        tester.renderObject(find.byKey(key)),
+        paints..everything((method, arguments) {
+          if (method == #drawRRect) {
+            radii.add((arguments[0] as RRect).tlRadiusX);
+          } else if (method == #drawDRRect) {
+            radii.add((arguments[1] as RRect).tlRadiusX);
+          }
+          return true;
+        }),
+      );
+      expect(radii, [16, 16, 16 + 2]);
+    });
+
+    testWidgets('the tap target keeps its own radius near a modal corner', (
+      tester,
+    ) async {
+      var taps = 0;
+      const key = Key('surface');
+      await tester.pumpWidget(
+        inModal(
+          StratumInkWell(
+            key: key,
+            onTap: () => taps++,
+            borderRadius: const BorderRadius.all(Radius.circular(8)),
+            child: const SizedBox(width: 100, height: 64),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Inside the own 8 px corner, outside the bent 28 px one: the overlay
+      // over a child that hits nothing still takes the point.
+      const corner = Offset(4, 4);
+      final overlay = tester.renderObject<RenderBox>(_overlay);
+      expect(overlay.hitTest(BoxHitTestResult(), position: corner), isTrue);
+      expect(
+        overlay.hitTest(BoxHitTestResult(), position: const Offset(1, 1)),
+        isFalse,
+      );
+      await tester.tapAt(tester.getTopLeft(find.byKey(key)) + corner);
+      await tester.pump(const Duration(seconds: 1));
+      expect(taps, 1);
     });
   });
 

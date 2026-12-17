@@ -124,7 +124,11 @@ Future<void> showMenuSheet(
           builder: (context) {
             final type =
                 ModalLayoutScope.maybeOf(context)?.type ??
-                resolveModalLayoutType(null, context.deviceWindow.windowSize);
+                resolveModalLayoutType(
+                  null,
+                  context.deviceWindow.windowSize,
+                  screen: context.deviceWindow.radius,
+                );
             final padding = menuSheetBodyPadding(
               StratumTheme.of(context),
               type,

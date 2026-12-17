@@ -6,12 +6,17 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/box_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -23,6 +28,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/rendered_pixels.dart';
 
 const _content = SizedBox(width: 40, height: 20);
 
@@ -124,6 +130,136 @@ class _ProbeButton extends StratumStatelessWidget {
       child: _content,
     );
   }
+}
+
+const _red = Color(0xFFFF0000);
+const _white = Color(0xFFFFFFFF);
+const _rowKey = Key('row');
+const _boundaryKey = Key('boundary');
+const _r8 = Radius.circular(8);
+
+/// [body] in a modal layout with 40 px corners whose white surface pads its
+/// slots by [padding], inside a repaint boundary for pixel reads.
+Widget _inModal(
+  Widget body, {
+  double padding = 12,
+  BorderRadiusGeometry corners = const BorderRadius.all(Radius.circular(40)),
+  TextDirection textDirection = TextDirection.ltr,
+  double? surfaceHeight,
+}) {
+  return RepaintBoundary(
+    key: _boundaryKey,
+    child: themedHost(
+      textDirection: textDirection,
+      ModalLayout(
+        type: ModalLayoutType.modal,
+        showClose: false,
+        scrollBody: false,
+        borderRadius: corners,
+        customStyle: ModalLayoutStyle(
+          surface: WidgetStyle(
+            height: surfaceHeight,
+            padding: EdgeInsets.all(padding),
+            backgroundColor: _white,
+          ),
+        ),
+        body: body,
+      ),
+    ),
+  );
+}
+
+/// Pumps [modal] and the one frame after it, which paints what its first
+/// layout settled.
+Future<void> _pumpModal(WidgetTester tester, Widget modal) async {
+  await tester.pumpWidget(modal);
+  await tester.pump();
+}
+
+/// A red row [width] wide with an 8 px radius, a border, and its own clip,
+/// at the start of its slot.
+Widget _row({
+  Key key = _rowKey,
+  double width = 100,
+  double height = 64,
+  double? rotate,
+  Matrix4? transform,
+  Widget? child,
+}) {
+  return Align(
+    alignment: AlignmentDirectional.topStart,
+    child: ContainerLayout(
+      key: key,
+      rotate: rotate,
+      transform: transform,
+      style: WidgetStyle(
+        width: width,
+        height: child == null ? height : null,
+        backgroundColor: _red,
+        borderRadius: const BorderRadius.all(_r8),
+        border: Border.all(color: const Color(0xFF000000), width: 2),
+        clipBehavior: Clip.antiAlias,
+      ),
+      child: child,
+    ),
+  );
+}
+
+/// The painted rect of the modal surface.
+Rect _surfaceRect(WidgetTester tester) => tester.getRect(
+  find
+      .descendant(
+        of: find
+            .descendant(
+              of: find.byType(ModalLayout),
+              matching: find.byType(AnimatedStyledBox),
+            )
+            .first,
+        matching: find.byType(DecoratedBox),
+      )
+      .first,
+);
+
+/// Every rounded rect [box] paints, in paint order: fills, the outer edge of
+/// borders, and clips.
+List<RRect> _paintedRRects(WidgetTester tester, Finder box) {
+  final found = <RRect>[];
+  expect(
+    tester.renderObject(box),
+    paints..everything((method, arguments) {
+      if (method == #drawRRect ||
+          method == #drawDRRect ||
+          method == #clipRRect) {
+        found.add(arguments[0] as RRect);
+      }
+      return true;
+    }),
+  );
+  return found;
+}
+
+/// [size] rounded by [topLeft] and [topRight] at the top and 8 px at the
+/// bottom.
+RRect _bent(Size size, {Radius topLeft = _r8, Radius topRight = _r8}) =>
+    RRect.fromRectAndCorners(
+      Offset.zero & size,
+      topLeft: topLeft,
+      topRight: topRight,
+      bottomLeft: _r8,
+      bottomRight: _r8,
+    );
+
+/// The color of the pixel at [at] in the modal's repaint boundary, as the
+/// last frame painted it.
+Future<Color> _pixelAt(WidgetTester tester, Offset at) async {
+  final pixels = await pixelsOf(tester, find.byKey(_boundaryKey));
+  final i = (at.dy.floor() * pixels.width + at.dx.floor()) * 4;
+  return Color.fromARGB(
+    pixels.rgba[i + 3],
+    pixels.rgba[i],
+    pixels.rgba[i + 1],
+    pixels.rgba[i + 2],
+  );
 }
 
 void main() {
@@ -1047,6 +1183,341 @@ void main() {
 
       await tester.pumpWidget(build(showScrollbar: false, reverse: true));
       expect(pixels(), 100);
+    });
+  });
+
+  group('BoxLayout in a modal layout', () {
+    testWidgets('a row 12 px from both edges of a 40 px modal corner bends '
+        'its fill, border, and own clip there to 28 px and keeps 8 px '
+        'elsewhere', (tester) async {
+      await _pumpModal(tester, _inModal(_row()));
+      final row = tester.getRect(find.byKey(_rowKey));
+      expect(row.topLeft - _surfaceRect(tester).topLeft, const Offset(12, 12));
+      // The bend settles: no frame keeps repainting it.
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      final expected = _bent(row.size, topLeft: const Radius.circular(28));
+      expect(_paintedRRects(tester, find.byKey(_rowKey)), [
+        expected,
+        expected,
+        expected,
+      ]);
+    });
+
+    testWidgets('a styled box resolves its corners through one proxy inside '
+        'a modal layout and through none outside', (tester) async {
+      await _pumpModal(tester, _inModal(_row()));
+      expect(
+        find.descendant(
+          of: find.byKey(_rowKey),
+          matching: find.byType(BentRadius),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(themedHost(_row()));
+      expect(find.byType(BentRadius), findsNothing);
+    });
+
+    for (final (name, rotate, transform) in [
+      ('a rotation', 2.0, null),
+      ('a transform', null, Matrix4.identity()),
+    ]) {
+      testWidgets('a row with $name in a modal corner keeps its own radius '
+          'and the modal trims what lies past the curve', (tester) async {
+        await _pumpModal(
+          tester,
+          _inModal(_row(rotate: rotate, transform: transform), padding: 0),
+        );
+        final surface = _surfaceRect(tester);
+        final rrects = _paintedRRects(tester, find.byKey(_rowKey));
+
+        expect(rrects, isNotEmpty);
+        for (final rrect in rrects) {
+          expect(rrect.tlRadius, _r8);
+        }
+        expect(
+          await _pixelAt(tester, surface.topLeft + const Offset(5, 5)),
+          isNot(_red),
+        );
+      });
+    }
+
+    testWidgets('a bare layout in a modal corner builds no box and bends '
+        'nothing', (tester) async {
+      await _pumpModal(
+        tester,
+        _inModal(
+          const Align(
+            alignment: AlignmentDirectional.topStart,
+            child: ColumnLayout(
+              key: _rowKey,
+              children: [
+                SizedBox(
+                  width: 100,
+                  height: 64,
+                  child: ColoredBox(color: _red),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byKey(_rowKey),
+          matching: find.byType(AnimatedStyledBox),
+        ),
+        findsNothing,
+      );
+      expect(
+        await _pixelAt(
+          tester,
+          _surfaceRect(tester).topLeft + const Offset(13, 13),
+        ),
+        _red,
+      );
+    });
+
+    testWidgets('a row scrolled one frame into a modal corner bends in that '
+        'frame, and flattens in the frame it scrolls out', (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await _pumpModal(
+        tester,
+        _inModal(
+          SizedBox(
+            height: 300,
+            child: ListViewLayout.builder(
+              controller: controller,
+              itemCount: 20,
+              itemBuilder: (context, index) => _row(key: ValueKey(index)),
+            ),
+          ),
+        ),
+      );
+      final surface = _surfaceRect(tester);
+      // Inside an 8 px corner 12 px in from both edges, outside a 28 px one.
+      final nearCorner = surface.topLeft + const Offset(15, 15);
+      expect(await _pixelAt(tester, nearCorner), _white);
+
+      controller.jumpTo(64);
+      await tester.pump();
+      expect(
+        tester.getRect(find.byKey(const ValueKey(1))).top,
+        surface.top + 12,
+      );
+      expect(await _pixelAt(tester, nearCorner), _white);
+
+      controller.jumpTo(0);
+      await tester.pump();
+      final row = tester.getRect(find.byKey(const ValueKey(1)));
+      expect(
+        await _pixelAt(tester, row.topLeft + const Offset(3, 3)),
+        isNot(_white),
+      );
+    });
+
+    group('a row behind a repaint boundary shows its corner after one '
+        'frame when', () {
+      /// Twenty rows [rows] of a default list view in the modal, which
+      /// draws a repaint boundary around each row.
+      Widget list(List<int> rows, {ScrollController? controller}) => SizedBox(
+        height: 300,
+        child: ListViewLayout.builder(
+          controller: controller,
+          itemCount: rows.length,
+          itemBuilder: (context, index) => _row(key: ValueKey(rows[index])),
+        ),
+      );
+
+      /// The color 3 px in from the top-left of the row keyed [row]: white
+      /// when it bends to 28 px, else its border or fill.
+      Future<Color> nearCorner(WidgetTester tester, int row) => _pixelAt(
+        tester,
+        tester.getRect(find.byKey(ValueKey(row))).topLeft + const Offset(3, 3),
+      );
+
+      final all = [for (var i = 0; i < 20; i++) i];
+
+      testWidgets('a row above it is removed with no scroll, which moves it '
+          'with layout alone', (tester) async {
+        await _pumpModal(tester, _inModal(list(all)));
+        expect(await nearCorner(tester, 1), isNot(_white));
+
+        await tester.pumpWidget(_inModal(list(all.sublist(1))));
+
+        expect(await nearCorner(tester, 1), _white);
+      });
+
+      testWidgets('a row is inserted above it', (tester) async {
+        await _pumpModal(tester, _inModal(list(all.sublist(1))));
+        expect(await nearCorner(tester, 1), _white);
+
+        await tester.pumpWidget(_inModal(list(all)));
+
+        expect(await nearCorner(tester, 1), isNot(_white));
+      });
+
+      testWidgets('it scrolls', (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await _pumpModal(tester, _inModal(list(all, controller: controller)));
+
+        controller.jumpTo(64);
+        await tester.pump();
+
+        expect(await nearCorner(tester, 1), _white);
+      });
+
+      testWidgets('the modal corners shrink below its radius', (tester) async {
+        await _pumpModal(tester, _inModal(list(all)));
+        expect(await nearCorner(tester, 0), _white);
+
+        await tester.pumpWidget(
+          _inModal(
+            list(all),
+            corners: const BorderRadius.all(Radius.circular(4)),
+          ),
+        );
+
+        expect(await nearCorner(tester, 0), isNot(_white));
+      });
+
+      testWidgets('the surface shrinks so a bottom corner reaches it', (
+        tester,
+      ) async {
+        // The row sits 12 px from the bottom of an 88 px surface.
+        Widget sheet(double height) => _inModal(
+          ColumnLayout(children: [RepaintBoundary(child: _row())]),
+          surfaceHeight: height,
+        );
+        Offset bottomLeft() =>
+            tester.getRect(find.byKey(_rowKey)).bottomLeft +
+            const Offset(3, -3);
+        await _pumpModal(tester, sheet(300));
+        expect(await _pixelAt(tester, bottomLeft()), isNot(_white));
+
+        await tester.pumpWidget(sheet(88));
+
+        expect(
+          _surfaceRect(tester).bottom -
+              tester.getRect(find.byKey(_rowKey)).bottom,
+          12,
+        );
+        expect(await _pixelAt(tester, bottomLeft()), _white);
+      });
+
+      testWidgets('its modal is built inside a LayoutBuilder', (tester) async {
+        Widget host(List<int> rows) => LayoutBuilder(
+          builder: (context, constraints) => _inModal(list(rows)),
+        );
+        await _pumpModal(tester, host(all));
+
+        await tester.pumpWidget(host(all.sublist(1)));
+
+        expect(await nearCorner(tester, 1), _white);
+      });
+    });
+
+    testWidgets('a taller row at a large text scale bends with its larger '
+        'half-side cap', (tester) async {
+      Future<RRect> fillAt(double scale) async {
+        await _pumpModal(
+          tester,
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: _inModal(
+                _row(child: const Text('Row', style: TextStyle(fontSize: 12))),
+              ),
+            ),
+          ),
+        );
+        return _paintedRRects(tester, find.byKey(_rowKey)).first;
+      }
+
+      final small = await fillAt(1);
+      final large = await fillAt(2);
+
+      expect(small.tlRadius.x, small.height / 2);
+      expect(large.tlRadius.x, large.height / 2);
+      expect(large.tlRadius.x, greaterThan(small.tlRadius.x));
+    });
+
+    testWidgets('a right-to-left modal bends the corner at the start side', (
+      tester,
+    ) async {
+      await _pumpModal(
+        tester,
+        _inModal(
+          _row(),
+          corners: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(40),
+          ),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      final row = tester.getRect(find.byKey(_rowKey));
+      expect(
+        _surfaceRect(tester).topRight - row.topRight,
+        const Offset(12, -12),
+      );
+
+      final expected = _bent(row.size, topRight: const Radius.circular(28));
+      expect(_paintedRRects(tester, find.byKey(_rowKey)), [
+        expected,
+        expected,
+        expected,
+      ]);
+    });
+  });
+
+  group('BoxLayout plain box', () {
+    testWidgets('a styled box with no modal layout above paints its '
+        'fill, border, shadow, and blur unchanged', (tester) async {
+      const boundary = Key('boundary');
+      await _pumpModal(
+        tester,
+        RepaintBoundary(
+          key: boundary,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ColoredBox(
+              color: const Color(0xFF3366CC),
+              child: Center(
+                child: ContainerLayout(
+                  style: WidgetStyle(
+                    width: 120,
+                    height: 80,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
+                    backgroundColor: const Color(0x80FFFFFF),
+                    border: Border.all(
+                      color: const Color(0xFF112233),
+                      width: 2,
+                    ),
+                    dropShadow: const [
+                      BoxShadow(
+                        color: Color(0x66000000),
+                        offset: Offset(0, 4),
+                        blurRadius: 8,
+                      ),
+                    ],
+                    backgroundBlur: const ImageBlurFilter(sigmaX: 6, sigmaY: 6),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await expectLater(
+        find.byKey(boundary),
+        matchesGoldenFile('goldens/box_layout_plain_box.png'),
+      );
     });
   });
 }

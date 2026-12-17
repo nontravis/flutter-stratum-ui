@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_style.dart';
@@ -636,12 +637,13 @@ class RenderTabsTrack extends RenderShiftedBox {
   set decoration(BoxDecoration? value) {
     if (_decoration == value) return;
     _decoration = value;
-    _painter?.dispose();
-    _painter = null;
+    _dropPainter();
     markNeedsPaint();
   }
 
+  /// The painter of the decoration with the radius it last painted.
   BoxPainter? _painter;
+  BorderRadius? _paintedRadius;
 
   @override
   double computeMinIntrinsicWidth(double height) =>
@@ -762,8 +764,7 @@ class RenderTabsTrack extends RenderShiftedBox {
     final decoration = _decoration;
     if (decoration != null && child != null) {
       final rect = trackRect;
-      _painter ??= decoration.createBoxPainter(markNeedsPaint);
-      _painter!.paint(
+      _painterFor(decoration, rect).paint(
         context.canvas,
         offset + rect.topLeft,
         ImageConfiguration(size: rect.size),
@@ -772,10 +773,31 @@ class RenderTabsTrack extends RenderShiftedBox {
     super.paint(context, offset);
   }
 
-  @override
-  void detach() {
+  /// The painter of [decoration] with its corners bent at [rect] by the
+  /// proxy the tabs put right above the track inside a modal layout.
+  BoxPainter _painterFor(BoxDecoration decoration, Rect rect) {
+    final proxy = parent;
+    final own = decoration.borderRadius?.resolve(null);
+    final radius = proxy is RenderBentRadius && own != null
+        ? proxy.resolve(own, within: rect)
+        : own;
+    if (radius != _paintedRadius) _dropPainter();
+    _paintedRadius = radius;
+    final painted = radius == own
+        ? decoration
+        : decoration.copyWith(borderRadius: radius);
+    return _painter ??= painted.createBoxPainter(markNeedsPaint);
+  }
+
+  void _dropPainter() {
     _painter?.dispose();
     _painter = null;
+    _paintedRadius = null;
+  }
+
+  @override
+  void detach() {
+    _dropPainter();
     super.detach();
   }
 }

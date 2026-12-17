@@ -1,6 +1,8 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
@@ -19,6 +21,32 @@ Widget _box(StyleDecoration decoration) {
       child: DecoratedBox(
         decoration: decoration,
         child: const SizedBox(width: 100, height: 60),
+      ),
+    ),
+  );
+}
+
+/// [child] 12 px in from the top-left of a 300 px surface with 40 px
+/// corners, which publishes its shape the way a modal layout does.
+Widget _inModalSurface(Widget child) {
+  const corners = BorderRadius.all(Radius.circular(40));
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: ModalShapeSurface(
+        corners: corners,
+        builder: (mark) => AnimatedStyledBox(
+          style: const WidgetStyle(
+            width: 300,
+            height: 300,
+            padding: EdgeInsets.all(12),
+            alignment: Alignment.topLeft,
+            borderRadius: corners,
+          ),
+          boxBuilder: (style, box) => mark(style.borderRadius, box),
+          child: child,
+        ),
       ),
     ),
   );
@@ -420,5 +448,62 @@ void main() {
           ..path(color: _shadowColor, hasMaskFilter: false),
       );
     });
+  });
+
+  testWidgets('in a modal corner the drop and inner shadows take the bent '
+      'radius while the hit test keeps the own radius', (tester) async {
+    const box = Key('box');
+    await tester.pumpWidget(
+      _inModalSurface(
+        const AnimatedStyledBox(
+          key: box,
+          style: WidgetStyle(
+            width: 100,
+            height: 64,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+            backgroundColor: Color(0x80FFFFFF),
+            dropShadow: _shadow,
+            innerShadow: [_inner],
+          ),
+        ),
+      ),
+    );
+    final decorated = find.descendant(
+      of: find.byKey(box),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox && widget.decoration is StyleDecoration,
+      ),
+    );
+    final render = tester.renderObject<RenderDecoratedBox>(decorated);
+    final bent = RRect.fromRectAndCorners(
+      Offset.zero & render.size,
+      topLeft: const Radius.circular(28),
+      topRight: const Radius.circular(8),
+      bottomLeft: const Radius.circular(8),
+      bottomRight: const Radius.circular(8),
+    );
+    final rrects = <RRect>[];
+    expect(
+      render,
+      paints..everything((method, arguments) {
+        if (method == #drawRRect || method == #clipRRect) {
+          rrects.add(arguments[0] as RRect);
+        }
+        return true;
+      }),
+    );
+
+    // The drop shadow, the fill, and the inner shadow's clip.
+    expect(rrects, [bent, bent, bent]);
+    // Inside the own 8 px corner, outside the bent 28 px one.
+    expect(
+      render.hitTest(BoxHitTestResult(), position: const Offset(3, 3)),
+      isTrue,
+    );
+    expect(
+      render.hitTest(BoxHitTestResult(), position: const Offset(0.5, 0.5)),
+      isFalse,
+    );
   });
 }

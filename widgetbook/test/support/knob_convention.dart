@@ -68,6 +68,8 @@ const Set<String> _widgetBases = <String>{
   'SliverVariedExtentList',
   'SliverReorderableList',
   'FadeTransition',
+  'DecoratedBox',
+  'ClipRRect',
 };
 
 /// Classes outside the index whose subclass is not a widget.

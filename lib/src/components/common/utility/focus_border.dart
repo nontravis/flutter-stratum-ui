@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -220,11 +224,14 @@ class StratumFocusBorder extends StratumStatefulWidget {
   /// Places an outside ring on [child]'s inner edge, with no gap, in the
   /// outside color and width, for a box whose ring around it would leave
   /// the window. It never changes the placement; an inside ring ignores it.
+  /// Inside a modal layout a ring that would cross the modal's edge, or
+  /// whose box the modal's clip trims, takes the inner edge on its own.
   final bool insideEdge;
 
   /// [child]'s own corner radius; null is radius 0. A ring around [child]
   /// takes it plus the gap, so the two stay concentric; a focus style
-  /// `radius` wins over it.
+  /// `radius` wins over it. Inside a modal layout the winner bends near a
+  /// modal corner as [child]'s box does.
   final BorderRadiusGeometry? borderRadius;
 
   /// The ring's focus style above the app-wide level: a host's levels 2 and
@@ -337,6 +344,7 @@ class _StratumFocusBorderState extends State<StratumFocusBorder> {
   Widget build(BuildContext context) {
     final looks = _looks(context);
     final motion = looks.ring.animationStyle;
+    final modalShape = ModalShapeScope.maybeOf(context);
     // One structure for every look, so no change of placement, state, or
     // style remounts the child.
     return TweenAnimationBuilder<_Looks>(
@@ -346,6 +354,21 @@ class _StratumFocusBorderState extends State<StratumFocusBorder> {
       builder: (context, looks, child) {
         final radius = looks.ring.borderRadius ?? BorderRadius.zero;
         final ring = looks.ring.border?.top ?? BorderSide.none;
+        // Inside a modal layout the ring measures its own child's box and
+        // resolves its corners, edge, and outline as it paints.
+        if (modalShape != null) {
+          return BentRadius(
+            scope: modalShape,
+            child: _BentRing(
+              ring: ring,
+              second: looks.second.border?.top ?? BorderSide.none,
+              radius: radius,
+              glow: looks.ring.dropShadow ?? const [],
+              textDirection: Directionality.maybeOf(context),
+              child: child,
+            ),
+          );
+        }
         return DecoratedBox(
           position: DecorationPosition.foreground,
           // A rounded rectangle, even at radius 0, so a ring around the
@@ -426,4 +449,248 @@ class _GlowPainter extends CustomPainter {
       oldDelegate.radius != radius ||
       !listEquals(oldDelegate.glow, glow) ||
       oldDelegate.textDirection != textDirection;
+}
+
+/// The focus ring inside a modal layout: the glow under [child], then the
+/// second ring and the first ring over it, each resolved against the modal
+/// as it paints.
+class _BentRing extends SingleChildRenderObjectWidget {
+  const new({
+    required this.ring,
+    required this.second,
+    required this.radius,
+    required this.glow,
+    required this.textDirection,
+    super.child,
+  });
+
+  final BorderSide ring;
+  final BorderSide second;
+  final BorderRadiusGeometry radius;
+  final List<BoxShadow> glow;
+  final TextDirection? textDirection;
+
+  @override
+  _RenderBentRing createRenderObject(BuildContext context) => _RenderBentRing(
+    ring: ring,
+    second: second,
+    radius: radius,
+    glow: glow,
+    textDirection: textDirection,
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBentRing renderObject) {
+    renderObject
+      ..ring = ring
+      ..second = second
+      ..radius = radius
+      ..glow = glow
+      ..textDirection = textDirection;
+  }
+}
+
+/// One frame's ring: the corners and sides it draws with, and the modal's
+/// rounded rect in the box's space when the modal's clip trims the box.
+@immutable
+class const _RingLook({
+  required final BorderRadius radius,
+  required final BorderSide ring,
+  required final BorderSide second,
+  final RRect? modal,
+});
+
+class _RenderBentRing extends RenderProxyBox {
+  new({
+    required BorderSide ring,
+    required BorderSide second,
+    required BorderRadiusGeometry radius,
+    required List<BoxShadow> glow,
+    required TextDirection? textDirection,
+  }) : _ring = ring,
+       _second = second,
+       _radius = radius,
+       _glow = glow,
+       _textDirection = textDirection;
+
+  BorderSide _ring;
+  set ring(BorderSide value) {
+    if (value == _ring) return;
+    _ring = value;
+    markNeedsPaint();
+  }
+
+  BorderSide _second;
+  set second(BorderSide value) {
+    if (value == _second) return;
+    _second = value;
+    markNeedsPaint();
+  }
+
+  BorderRadiusGeometry _radius;
+  set radius(BorderRadiusGeometry value) {
+    if (value == _radius) return;
+    _radius = value;
+    markNeedsPaint();
+  }
+
+  List<BoxShadow> _glow;
+  set glow(List<BoxShadow> value) {
+    if (listEquals(value, _glow)) return;
+    _glow = value;
+    markNeedsPaint();
+  }
+
+  TextDirection? _textDirection;
+  set textDirection(TextDirection? value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsPaint();
+  }
+
+  BorderRadius get _own => _radius.resolve(_textDirection);
+
+  /// Whether the ring shows anything; a hidden ring asks the modal nothing.
+  bool get _shows =>
+      _ring.color.a > 0 ||
+      (_second.style != BorderStyle.none && _second.color.a > 0) ||
+      _glow.any((shadow) => shadow.color.a > 0);
+
+  /// How far the ring reaches past the box's edge.
+  double get _reach => math.max(
+    _ring.style == BorderStyle.none ? 0.0 : _ring.strokeOutset,
+    _second.style == BorderStyle.none ? 0.0 : _second.strokeOutset,
+  );
+
+  /// The ring this frame: its own look outside a modal's reach, else bent,
+  /// moved onto the box's inner edge, or along the trimmed outline.
+  _RingLook _look() {
+    final own = _own;
+    final proxy = _shows ? BentRadius.of(this) : null;
+    if (proxy == null) {
+      return _RingLook(radius: own, ring: _ring, second: _second);
+    }
+    final bent = proxy.ring(own, reach: _reach);
+    if (!bent.insideEdge) {
+      return _RingLook(radius: bent.radius, ring: _ring, second: _second);
+    }
+    final width = _ring.width;
+    final secondWidth = _second.width;
+    return _RingLook(
+      radius: bent.radius,
+      ring: _ring.copyWith(strokeAlign: BorderSide.strokeAlignInside),
+      // Touching the first ring on its inner side, as an inside-edge ring's
+      // second ring does.
+      second: _second.style == BorderStyle.none || secondWidth <= 0
+          ? _second
+          : _second.copyWith(
+              strokeAlign:
+                  BorderSide.strokeAlignInside - 2 * width / secondWidth,
+            ),
+      modal: bent.modal,
+    );
+  }
+
+  /// Hits its whole box, as the glow painter outside a modal layout does,
+  /// so the ring never changes what a pointer reaches.
+  @override
+  bool hitTestSelf(Offset position) => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final look = _look();
+    final rect = offset & size;
+    final modal = look.modal;
+    final outline = modal == null
+        ? null
+        : Path.combine(
+            PathOperation.intersect,
+            Path()..addRRect(look.radius.toRRect(rect)),
+            Path()..addRRect(modal.shift(offset)),
+          );
+    _paintGlow(context.canvas, rect, look, outline);
+    final child = this.child;
+    if (child != null) context.paintChild(child, offset);
+    final canvas = context.canvas;
+    if (outline == null) {
+      RoundedRectangleBorder(
+        side: look.second,
+        borderRadius: look.radius,
+      ).paint(canvas, rect);
+      RoundedRectangleBorder(
+        side: look.ring,
+        borderRadius: look.radius,
+      ).paint(canvas, rect);
+      return;
+    }
+    _paintTrimmedRings(canvas, outline, look);
+  }
+
+  /// Strokes the second ring, then the first, just inside [outline].
+  ///
+  /// When a translucent first ring lies over the second, both go in one
+  /// layer where the first replaces the second's band, so while the ring
+  /// fades each band blends with the child, never with the other ring. One
+  /// band, or an opaque first ring, looks the same without the layer.
+  static void _paintTrimmedRings(Canvas canvas, Path outline, _RingLook look) {
+    final ring = look.ring;
+    final second = look.second;
+    final showsRing = ring.style != BorderStyle.none;
+    final showsSecond = second.style != BorderStyle.none && second.width > 0;
+    final layered = showsRing && showsSecond && ring.color.a < 1;
+    if (layered) {
+      canvas.saveLayer(outline.getBounds(), Paint());
+    } else {
+      canvas.save();
+    }
+    canvas.clipPath(outline);
+    if (showsSecond) {
+      canvas.drawPath(
+        outline,
+        _insideStroke(second.color, ring.width + second.width),
+      );
+    }
+    if (showsRing) {
+      final stroke = _insideStroke(ring.color, ring.width);
+      if (layered) stroke.blendMode = BlendMode.src;
+      canvas.drawPath(outline, stroke);
+    }
+    canvas.restore();
+  }
+
+  /// A stroke of [color] that, clipped to the path it strokes, covers
+  /// [width] px just inside it.
+  static Paint _insideStroke(Color color, double width) => Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2 * width;
+
+  /// Paints each glow shadow as a blurred stroke along the first ring, its
+  /// spread wider on each side and moved by its offset; along a trimmed
+  /// outline it stays inside it.
+  void _paintGlow(Canvas canvas, Rect rect, _RingLook look, Path? outline) {
+    final ring = look.ring;
+    if (_glow.isEmpty || ring.style == BorderStyle.none) return;
+    if (outline != null) {
+      canvas
+        ..save()
+        ..clipPath(outline);
+      for (final shadow in _glow) {
+        final paint = shadow.toPaint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 * (ring.width + shadow.spreadRadius);
+        canvas.drawPath(outline.shift(shadow.offset), paint);
+      }
+      canvas.restore();
+      return;
+    }
+    // The ring stroke's center line, where RoundedRectangleBorder strokes.
+    final center = look.radius.toRRect(rect).inflate(ring.strokeOffset / 2);
+    for (final shadow in _glow) {
+      final paint = shadow.toPaint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ring.width + 2 * shadow.spreadRadius;
+      canvas.drawRRect(center.shift(shadow.offset), paint);
+    }
+  }
 }

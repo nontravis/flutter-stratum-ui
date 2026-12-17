@@ -7,6 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
@@ -499,6 +502,72 @@ void _stylesAtEachSize() {
 
 void _trackAndGap() {
   group('the track and the gap between tabs', () {
+    testWidgets('a filled track at a modal corner bends with the corner at '
+        'the box it paints, as the tabs inside it do', (tester) async {
+      const modalRadius = BorderRadius.all(Radius.circular(40));
+      await tester.pumpWidget(
+        themedHost(
+          const ModalLayout(
+            type: ModalLayoutType.modal,
+            showClose: false,
+            scrollBody: false,
+            borderRadius: modalRadius,
+            customStyle: ModalLayoutStyle(
+              surface: WidgetStyle(padding: EdgeInsets.all(4)),
+            ),
+            body: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: StratumTabs(
+                items: [
+                  StratumTabItem(label: 'Tab 0'),
+                  StratumTabItem(label: 'Tab 1'),
+                ],
+                selectedIndex: 0,
+                size: WidgetSize.small,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final track = tester.renderObject<RenderTabsTrack>(
+        find.byType(TabsTrack),
+      );
+      final box = tester.getRect(find.byType(TabsTrack));
+      final painted = _trackRect(tester);
+      expect(painted.top, greaterThan(box.top));
+      final surface = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(ModalLayout),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is DecoratedBox,
+              ),
+            )
+            .first,
+      );
+      final own = _trackDecoration(tester)!.borderRadius!
+          .resolve(TextDirection.ltr);
+      final expected = bendCorners(
+        own: own,
+        part: painted.shift(-surface.topLeft),
+        shape: ModalShape(corners: modalRadius, size: surface.size),
+      );
+      expect(expected.topLeft, isNot(own.topLeft));
+      final drawn = <RRect>[];
+
+      expect(
+        track,
+        paints..everything((method, arguments) {
+          if (method == #drawRRect) drawn.add(arguments[0] as RRect);
+          return true;
+        }),
+      );
+
+      expect(drawn.first.tlRadius, expected.topLeft);
+      expect(drawn.first.trRadius, own.topRight);
+    });
+
     for (final (step, radius) in [
       (WidgetSize.small, (StratumTheme t) => t.radius.lg),
       (WidgetSize.medium, (StratumTheme t) => t.radius.xl),

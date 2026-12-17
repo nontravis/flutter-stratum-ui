@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart'
     show StratumMenuItemRadio;
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
@@ -1499,10 +1500,10 @@ void main() {
 
           final theme = StratumTheme.of(tester.element(_sheet));
           final fill = tester
-              .widgetList<ContainerLayout>(
+              .widgetList<AnimatedStyledBox>(
                 find.descendant(
                   of: _sheet,
-                  matching: find.byType(ContainerLayout),
+                  matching: find.byType(AnimatedStyledBox),
                 ),
               )
               .firstWhere((box) => box.style?.dropShadow == theme.shadow.level4)

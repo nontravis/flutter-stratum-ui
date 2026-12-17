@@ -12,6 +12,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layou
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -51,8 +53,9 @@ const _docs = CatalogDocs(
     'Show it through showModalLayout in an app; the Playground also draws it '
         'in place so the toolbar window size reaches it, and its Show modal '
         'button opens the real route with the same knobs.',
-    'Leave type null so the window picks: a bottom sheet below the tablet '
-        'window size, a modal at tablet and above.',
+    'Leave type null so the window picks: a modal at the tablet window size '
+        'and above, below it a floating sheet when the screen corners are 32 px '
+        'round or more, else a bottom sheet.',
     'Pass scrollBody false for a body that scrolls itself, such as a list.',
     'Give a sheet shown with both dismissOnDrag and dismissOnTapOutside '
         'false its own closing action in the body: an iPhone has no back '
@@ -198,7 +201,11 @@ Widget _playgroundPreview(
   Widget child,
   ModalLayoutKnobsArgs args,
 ) {
-  final type = resolveModalLayoutType(args.type, context.windowSize);
+  final type = resolveModalLayoutType(
+    args.type,
+    context.windowSize,
+    screen: context.deviceWindow.radius,
+  );
   return StackLayout(
     fit: StackFit.expand,
     children: [
@@ -735,11 +742,197 @@ Widget _otpLayout(BuildContext context) => ModalLayout(
   showClose: false,
 );
 
+const _cornersScenario = 'Wallet: statement rows reach every sheet corner';
+
+/// The screen corner radii the device frames offer, in px.
+const _screenRadii = [0.0, 32.0, 46.0, 55.0, 62.0];
+
+/// The phone the corners scene draws its sheet in.
+const _phoneSize = Size(360, 400);
+
+const _typeLabel = SampleText(th: 'ประเภท', en: 'Type');
+const _radiusLabel = SampleText(th: 'มุมหน้าจอ', en: 'Screen corner');
+const _directionLabel = SampleText(th: 'ทิศทางข้อความ', en: 'Text direction');
+const _autoType = SampleText(th: 'อัตโนมัติ', en: 'Auto');
+const _bottomSheetType = SampleText(th: 'แผ่นล่าง', en: 'Bottom sheet');
+const _floatingType = SampleText(th: 'แผ่นลอย', en: 'Floating');
+const _ltrDirection = SampleText(th: 'ซ้ายไปขวา', en: 'Left to right');
+const _rtlDirection = SampleText(th: 'ขวาไปซ้าย', en: 'Right to left');
+const _statementTitle = SampleText(th: 'รายการเดินบัญชี', en: 'Statement');
+
+/// The types the type control cycles through; null lets the window pick.
+const _cornerTypes = <ModalLayoutType?>[
+  null,
+  ModalLayoutType.bottomSheet,
+  ModalLayoutType.floating,
+];
+
+SampleText _typeName(ModalLayoutType? type) => switch (type) {
+  null => _autoType,
+  ModalLayoutType.bottomSheet => _bottomSheetType,
+  ModalLayoutType.floating => _floatingType,
+  ModalLayoutType.modal => throw ArgumentError.value(type),
+};
+
+/// The next of [values] after [current], wrapping to the first.
+T _next<T>(List<T> values, T current) =>
+    values[(values.indexOf(current) + 1) % values.length];
+
+Widget _cornersScene(BuildContext context) => _frame(const _CornersScene());
+
+/// The sheet in a round-cornered phone with three controls that cycle its
+/// type, the screen corner radius, and the text direction.
+class _CornersScene extends StatefulWidget {
+  const _CornersScene();
+
+  @override
+  State<_CornersScene> createState() => _CornersSceneState();
+}
+
+class _CornersSceneState extends State<_CornersScene> {
+  ModalLayoutType? _type;
+  var _radius = 46.0;
+  var _direction = TextDirection.ltr;
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.xs,
+    children: [
+      Wrap(
+        spacing: context.theme.space.xs,
+        runSpacing: context.theme.space.xs,
+        children: [
+          _control(
+            context,
+            '${_typeLabel.of(context)}: ${_typeName(_type).of(context)}',
+            () => setState(() => _type = _next(_cornerTypes, _type)),
+          ),
+          _control(
+            context,
+            '${_radiusLabel.of(context)}: ${_radius.round()}',
+            () => setState(() => _radius = _next(_screenRadii, _radius)),
+          ),
+          _control(
+            context,
+            '${_directionLabel.of(context)}: '
+            '${(_direction == TextDirection.ltr ? _ltrDirection : _rtlDirection).of(context)}',
+            () => setState(
+              () => _direction = _direction == TextDirection.ltr
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
+            ),
+          ),
+        ],
+      ),
+      Expanded(child: _phone(context)),
+    ],
+  );
+
+  /// The phone, at most [_phoneSize], with its own window metrics
+  /// so the type the window picks does not follow the toolbar.
+  Widget _phone(BuildContext context) {
+    final corners = BorderRadius.circular(_radius);
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: _phoneSize.width,
+          maxHeight: _phoneSize.height,
+        ),
+        // The phone takes the size the stage leaves it, so the window
+        // metrics below match what is drawn.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SizedBox.fromSize(
+            size: constraints.biggest,
+            child: Directionality(
+              textDirection: _direction,
+              child: ClipRRect(
+                borderRadius: corners,
+                child: MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(size: constraints.biggest)
+                      .applyDisplayCornerRadii(corners),
+                  child: WindowSizeScope(
+                    child: ColoredBox(
+                      color: context.theme.color.background.defaults.normal,
+                      child: Builder(builder: _sheet),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sheet(BuildContext context) {
+    final type = resolveModalLayoutType(
+      _type,
+      context.windowSize,
+      screen: context.deviceWindow.radius,
+    );
+    return Align(
+      alignment: _alignmentOf(type),
+      child: ModalLayout(
+        type: _type,
+        showClose: false,
+        top: _row(context, _statementTitle.of(context), 0),
+        body: ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          gap: 2,
+          children: [
+            for (var i = 1; i <= 14; i++)
+              _row(context, '${_statementTitle.of(context)} $i', i),
+          ],
+        ),
+        customStyle: const ModalLayoutStyle(
+          surface: WidgetStyle(padding: EdgeInsets.zero),
+          top: WidgetStyle(padding: EdgeInsets.zero),
+          body: WidgetStyle(padding: EdgeInsets.zero),
+        ),
+      ),
+    );
+  }
+
+  /// A filled row that takes taps, so its hover, press, and focus show the
+  /// bend.
+  Widget _row(BuildContext context, String text, int index) => StratumInkWell(
+    semantics: const SemanticsProperties(button: true),
+    onTap: () {},
+    child: ContainerLayout(
+      style: WidgetStyle(
+        padding: EdgeInsets.all(context.theme.space.md),
+        backgroundColor: context.theme.color.background.color.gray,
+      ),
+      child: Text(text),
+    ),
+  );
+}
+
+/// A control that cycles one choice, drawn as a button labeled [label].
+Widget _control(BuildContext context, String label, VoidCallback onTap) =>
+    StratumInkWell(
+      semantics: const SemanticsProperties(button: true),
+      onTap: onTap,
+      child: ContainerLayout(
+        style: WidgetStyle(
+          padding: EdgeInsets.all(context.theme.space.xs),
+          backgroundColor: context.theme.color.background.color.gray,
+          borderRadius: BorderRadius.circular(context.theme.radius.lg),
+        ),
+        child: Text(label),
+      ),
+    );
+
 final $Example = _Story(
   scenarios: [
     ExampleScenario(name: _cartScenario, scene: _cartScene),
     ExampleScenario(name: _rideScenario, scene: _rideScene),
     ExampleScenario(name: _otpScenario, scene: _otpScene),
+    ExampleScenario(name: _cornersScenario, scene: _cornersScene),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show FlutterTimeline;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart'
     show RenderRepaintBoundary, RendererBinding, SelectedContent;
@@ -7,14 +8,20 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -28,6 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/rendered_pixels.dart';
 
 // The reduced-motion row has no test in the `ModalLayout` group: the modal
 // layout itself moves and resizes nothing. The route's enter, exit, and snap
@@ -121,16 +129,16 @@ List<String> _semanticsLabels(WidgetTester tester) {
 Widget _slot(String name) =>
     SizedBox(key: Key(name), height: 40, child: Text(name));
 
-/// The surface box: the first `ContainerLayout` under the modal layout.
+/// The surface box: the first `AnimatedStyledBox` under the modal layout.
 Finder get _surface => find
     .descendant(
       of: find.byType(ModalLayout),
-      matching: find.byType(ContainerLayout),
+      matching: find.byType(AnimatedStyledBox),
     )
     .first;
 
 WidgetStyle _surfaceStyle(WidgetTester tester) =>
-    tester.widget<ContainerLayout>(_surface).style!;
+    tester.widget<AnimatedStyledBox>(_surface).style!;
 
 /// The box the surface paints its shadow and fill in.
 Finder get _surfaceBox =>
@@ -254,7 +262,16 @@ Color _pillColor(WidgetTester tester) {
   late Color color;
   expect(
     tester.renderObject(
-      find.descendant(of: _pill, matching: find.byType(DecoratedBox)).first,
+      find
+          .descendant(
+            of: _pill,
+            // A box inside the modal paints through a DecoratedBox subtype
+            // that bends its corners.
+            matching: find.byWidgetPredicate(
+              (widget) => widget is DecoratedBox,
+            ),
+          )
+          .first,
     ),
     paints..everything((method, arguments) {
       if (method == #drawRRect) color = (arguments[1] as Paint).color;
@@ -774,6 +791,53 @@ void main() {
         );
       }
     });
+    test('resolveModalLayoutType with no type below tablet gives a floating '
+        'sheet from a 32 px smaller bottom corner and a bottom sheet under it '
+        'or with no screen radius', () {
+      BorderRadius bottom(double left, double right) => BorderRadius.only(
+        bottomLeft: Radius.circular(left),
+        bottomRight: Radius.circular(right),
+      );
+      ModalLayoutType pick(BorderRadius? screen) =>
+          resolveModalLayoutType(null, WindowSize.mobile, screen: screen);
+      expect(pick(r46), ModalLayoutType.floating);
+      expect(pick(bottom(32, 46)), ModalLayoutType.floating);
+      expect(pick(bottom(46, 31.9)), ModalLayoutType.bottomSheet);
+      expect(pick(bottom(46, 0)), ModalLayoutType.bottomSheet);
+      expect(pick(null), ModalLayoutType.bottomSheet);
+    });
+    test('resolveModalLayoutType with no type at tablet and above gives a '
+        'modal whatever the screen radius, and a set type wins', () {
+      expect(
+        resolveModalLayoutType(null, WindowSize.tablet, screen: r46),
+        ModalLayoutType.modal,
+      );
+      expect(
+        resolveModalLayoutType(
+          ModalLayoutType.bottomSheet,
+          WindowSize.mobile,
+          screen: r46,
+        ),
+        ModalLayoutType.bottomSheet,
+      );
+    });
+    test('a sheet below tablet takes the window width up to 440 and at most '
+        '400 above, a floating sheet less 8 on each side, bar fill width', () {
+      double width(ModalLayoutType type, double windowWidth) =>
+          modalContentWidth(
+            type: type,
+            size: ModalLayoutSize.large,
+            window: WindowSize.mobile,
+            windowWidth: windowWidth,
+            edgeMargin: 20,
+            modalMargin: 40,
+          );
+      expect(width(ModalLayoutType.bottomSheet, 440), 440);
+      expect(width(ModalLayoutType.floating, 440), 424);
+      expect(width(ModalLayoutType.bottomSheet, 441), 400);
+      expect(width(ModalLayoutType.floating, 441), 384);
+      expect(width(ModalLayoutType.bottomSheet, 390), 390);
+    });
     test('a floating sheet from tablet up draws its card at the size step '
         'less its 8 px margin on each side', () {
       double card(ModalLayoutSize size) => modalContentWidth(
@@ -1289,6 +1353,25 @@ void main() {
       expect(tester.getSize(_surface).width, 400);
       expect(_surfaceStyle(tester).borderRadius, BorderRadius.circular(24));
       expect(_pill, findsNothing);
+    });
+
+    testWidgets('no type inline on a phone with 46 px screen corners is a '
+        'floating sheet', (tester) async {
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        themedHost(
+          _media(
+            _modal(type: null),
+            (data) => data.applyDisplayCornerRadii(
+              const BorderRadius.all(Radius.circular(46)),
+            ),
+          ),
+        ),
+      );
+      final style = _surfaceStyle(tester);
+      expect(style.width, 374);
+      expect(style.margin, const EdgeInsets.all(8));
+      expect(style.borderRadius, BorderRadius.circular(38));
     });
 
     testWidgets('a floating sheet on a phone opens 8 px in from '
@@ -2137,6 +2220,617 @@ void main() {
             ]),
           );
         },
+      );
+    });
+  });
+
+  group('modal shape', () {
+    const red = Color(0xFFFF0000);
+    const partKey = Key('part');
+
+    /// A probe that records the modal shape scope above it in [found].
+    Widget probe(List<ModalShapeScope?> found) => Builder(
+      builder: (context) {
+        found.add(ModalShapeScope.maybeOf(context));
+        return const SizedBox(key: partKey, height: 40);
+      },
+    );
+
+    /// The color at [at] in the pixels of the boundary [boundary] finds.
+    Future<Color> pixelAt(
+      WidgetTester tester,
+      Finder boundary,
+      Offset at,
+    ) async {
+      final pixels = await pixelsOf(tester, boundary);
+      final i = (at.dy.floor() * pixels.width + at.dx.floor()) * 4;
+      return Color.fromARGB(
+        pixels.rgba[i + 3],
+        pixels.rgba[i],
+        pixels.rgba[i + 1],
+        pixels.rgba[i + 2],
+      );
+    }
+
+    /// The corners a square box layout found by [part] paints this frame.
+    BorderRadius bentOf(WidgetTester tester, Finder part) => tester
+        .renderObject<RenderBentRadius>(
+          find.descendant(of: part, matching: find.byType(BentRadius)).first,
+        )
+        .resolve(BorderRadius.zero);
+
+    /// The corners a square part at [part] bends to against the surface the
+    /// test drew, measured from the outside.
+    BorderRadius expectedBend(WidgetTester tester, Rect part) {
+      final surface = tester.getRect(_surfaceBox);
+      return bendCorners(
+        own: BorderRadius.zero,
+        part: part.shift(-surface.topLeft),
+        shape: ModalShape(
+          corners: _surfaceStyle(tester).borderRadius!
+              .resolve(TextDirection.ltr),
+          size: surface.size,
+        ),
+      );
+    }
+
+    for (final type in ModalLayoutType.values) {
+      testWidgets('a part in a ${type.name} bends to the surface corners '
+          'at its place in the painted surface', (tester) async {
+        _view(tester, _phone);
+        await tester.pumpWidget(
+          themedHost(
+            _modal(
+              type: type,
+              showClose: false,
+              body: const ContainerLayout(
+                key: partKey,
+                style: WidgetStyle(height: 120),
+              ),
+              scrollBody: false,
+            ),
+          ),
+        );
+
+        final part = find.byKey(partKey);
+        final bent = bentOf(tester, part);
+        expect(bent, expectedBend(tester, tester.getRect(part)));
+        expect(bent, isNot(BorderRadius.zero));
+      });
+    }
+
+    testWidgets('a part sees the borderRadius, and a customStyle surface '
+        'radius over it', (tester) async {
+      const r12 = BorderRadius.all(Radius.circular(12));
+      const r16 = BorderRadius.all(Radius.circular(16));
+      final found = <ModalShapeScope?>[];
+      await tester.pumpWidget(
+        themedHost(_modal(radius: r12, body: probe(found), scrollBody: false)),
+      );
+      expect(found.last!.corners, r12);
+
+      await tester.pumpWidget(
+        themedHost(
+          _modal(
+            radius: r12,
+            style: const ModalLayoutStyle(
+              surface: WidgetStyle(borderRadius: r16),
+            ),
+            body: probe(found),
+            scrollBody: false,
+          ),
+        ),
+      );
+
+      expect(found.last!.corners, r16);
+    });
+
+    testWidgets('a focus ring around a row at a floating sheet corner '
+        'bends with the row and shows whole under the clip', (tester) async {
+      const boundary = Key('boundary');
+      _view(tester, _phone);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: themedHost(
+            _media(
+              _modal(
+                type: ModalLayoutType.floating,
+                showClose: false,
+                scrollBody: false,
+                // The sheet adds 4 px above its body, so the row sits 12 px
+                // from both edges.
+                style: const ModalLayoutStyle(
+                  surface: WidgetStyle(
+                    padding: EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  ),
+                ),
+                body: const Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: StratumFocusBorder(
+                    state: FullWidgetState.focused,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                    customStyle: StratumFocusBorderStyle(
+                      color: WidgetStatePropertyAll(red),
+                    ),
+                    child: SizedBox(key: partKey, width: 100, height: 64),
+                  ),
+                ),
+              ),
+              (data) => data.applyDisplayCornerRadii(
+                const BorderRadius.all(Radius.circular(46)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final part = tester.getRect(find.byKey(partKey));
+      expect(
+        part.topLeft - tester.getTopLeft(_surfaceBox),
+        const Offset(12, 12),
+      );
+      expect(_surfaceStyle(tester).borderRadius, BorderRadius.circular(38));
+      // The row bends to 26 px, so its ring, 2 px out and 3 px wide, crosses
+      // the corner's diagonal 4 to 6 px in, inside the sheet's curve.
+      final boundaryBox = find.byKey(boundary);
+      expect(
+        await pixelAt(tester, boundaryBox, part.topLeft + const Offset(5, 5)),
+        red,
+      );
+      expect(
+        await pixelAt(
+          tester,
+          boundaryBox,
+          part.centerLeft + const Offset(-4, 0),
+        ),
+        red,
+      );
+    });
+
+    testWidgets('a part in a modal inside another modal sees the inner '
+        'one', (tester) async {
+      const outer = BorderRadius.all(Radius.circular(30));
+      const inner = BorderRadius.all(Radius.circular(10));
+      final found = <ModalShapeScope?>[];
+      await tester.pumpWidget(
+        themedHost(
+          _modal(
+            radius: outer,
+            scrollBody: false,
+            body: _modal(radius: inner, body: probe(found), scrollBody: false),
+          ),
+        ),
+      );
+
+      expect(found.last!.corners, inner);
+    });
+
+    testWidgets('a modal inside another modal at its corner bends its parts '
+        'and clips to the corners its surface paints', (tester) async {
+      const innerKey = Key('inner');
+      const boundary = Key('boundary');
+      const noPadding = ModalLayoutStyle(
+        surface: WidgetStyle(padding: EdgeInsets.zero),
+      );
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: themedHost(
+            _modal(
+              radius: const BorderRadius.all(Radius.circular(48)),
+              showClose: false,
+              scrollBody: false,
+              style: const ModalLayoutStyle(
+                surface: WidgetStyle(padding: EdgeInsets.all(4)),
+              ),
+              body: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: SizedBox(
+                  key: innerKey,
+                  width: 200,
+                  child: _modal(
+                    radius: const BorderRadius.all(Radius.circular(16)),
+                    showClose: false,
+                    scrollBody: false,
+                    style: noPadding,
+                    body: const ContainerLayout(
+                      key: partKey,
+                      style: WidgetStyle(height: 120),
+                      child: ColoredBox(color: red),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final innerBox = find
+          .descendant(
+            of: find
+                .descendant(
+                  of: find.byKey(innerKey),
+                  matching: find.byType(AnimatedStyledBox),
+                )
+                .first,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is DecoratedBox,
+            ),
+          )
+          .first;
+      final outerRect = tester.getRect(_surfaceBox);
+      final innerRect = tester.getRect(innerBox);
+      final painted = bendCorners(
+        own: const BorderRadius.all(Radius.circular(16)),
+        part: innerRect.shift(-outerRect.topLeft),
+        shape: ModalShape(
+          corners: const BorderRadius.all(Radius.circular(48)),
+          size: outerRect.size,
+        ),
+      );
+      expect(painted.topLeft.x, greaterThan(16));
+      final part = find.byKey(partKey);
+
+      expect(bentOf(tester, part).topLeft, painted.topLeft);
+      // Inside the inner surface's own 16 px curve, outside the curve it
+      // paints: the clip trims the part there.
+      final corner = innerRect.topLeft + const Offset(8, 8);
+      expect(await pixelAt(tester, find.byKey(boundary), corner), isNot(red));
+    });
+
+    testWidgets('the slots are clipped along the surface corners', (
+      tester,
+    ) async {
+      const boundary = Key('boundary');
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: themedHost(
+            _modal(
+              radius: const BorderRadius.all(Radius.circular(24)),
+              showClose: false,
+              scrollBody: false,
+              body: const ColoredBox(color: red, child: SizedBox(height: 200)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final surface = tester.getRect(_surfaceBox);
+
+      expect(
+        await pixelAt(
+          tester,
+          find.byKey(boundary),
+          surface.topLeft + const Offset(2, 2),
+        ),
+        isNot(red),
+      );
+      expect(await pixelAt(tester, find.byKey(boundary), surface.center), red);
+    });
+
+    testWidgets('the clip follows the surface corners while they animate', (
+      tester,
+    ) async {
+      const boundary = Key('boundary');
+      Widget host(double radius) => RepaintBoundary(
+        key: boundary,
+        child: themedHost(
+          _modal(
+            showClose: false,
+            scrollBody: false,
+            style: ModalLayoutStyle(
+              surface: WidgetStyle(
+                borderRadius: BorderRadius.all(Radius.circular(radius)),
+                animationStyle: const AnimationStyle(
+                  duration: Duration(milliseconds: 200),
+                  curve: Curves.linear,
+                ),
+              ),
+            ),
+            body: const ColoredBox(color: red, child: SizedBox(height: 200)),
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(0));
+      await tester.pumpWidget(host(40));
+      await tester.pump(const Duration(milliseconds: 100));
+      final surface = tester.getRect(_surfaceBox);
+
+      // Inside the painted 20 px curve halfway through, but outside the
+      // 40 px curve the corners end on.
+      expect(
+        await pixelAt(
+          tester,
+          find.byKey(boundary),
+          surface.topLeft + const Offset(8, 8),
+        ),
+        red,
+      );
+    });
+
+    testWidgets('target size: a tap on the corner of a part that the '
+        'surface curve trims still reaches the part', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        themedHost(
+          _modal(
+            radius: const BorderRadius.all(Radius.circular(24)),
+            showClose: false,
+            scrollBody: false,
+            style: const ModalLayoutStyle(
+              surface: WidgetStyle(padding: EdgeInsets.zero),
+            ),
+            body: GestureDetector(
+              key: partKey,
+              behavior: HitTestBehavior.opaque,
+              onTap: () => taps++,
+              child: const SizedBox(height: 200),
+            ),
+          ),
+        ),
+      );
+      final surface = tester.getRect(_surfaceBox);
+      final corner = surface.topLeft + const Offset(2, 2);
+      expect(tester.getRect(find.byKey(partKey)).contains(corner), isTrue);
+      expect(
+        const BorderRadius.all(Radius.circular(24))
+            .toRRect(surface)
+            .contains(corner),
+        isFalse,
+      );
+
+      await tester.tapAt(corner);
+
+      expect(taps, 1);
+    });
+
+    testWidgets('a part flush with a padded sheet bottom keeps what lies '
+        'inside the surface curve', (tester) async {
+      _view(tester, _phone);
+      const boundary = Key('boundary');
+      const radius = 55.0;
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: themedHost(
+            _modal(
+              type: ModalLayoutType.bottomSheet,
+              radius: const BorderRadius.all(Radius.circular(radius)),
+              safeArea: false,
+              scrollBody: false,
+              body: const ColoredBox(color: red, child: SizedBox(height: 200)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final surface = tester.getRect(_surfaceBox);
+      final padding = _surfaceStyle(tester).padding!.resolve(TextDirection.ltr);
+      // Inside the surface's bottom-left curve, but outside a curve of the
+      // same radius drawn on the padded slot box.
+      final probe = Offset(
+        surface.left + 25,
+        surface.bottom - padding.bottom - 1.5,
+      );
+
+      expect(await pixelAt(tester, find.byKey(boundary), probe), red);
+    });
+
+    testWidgets('a part flush with a floating sheet painted edge bends '
+        'from it, and again after a rebuild', (tester) async {
+      _view(tester, _phone);
+      Widget sheet(ModalLayoutSize size) => themedHost(
+        _modal(
+          type: ModalLayoutType.floating,
+          size: size,
+          showClose: false,
+          body: const ContainerLayout(
+            key: partKey,
+            style: WidgetStyle(height: 120),
+          ),
+          scrollBody: false,
+        ),
+      );
+      await tester.pumpWidget(sheet(ModalLayoutSize.medium));
+      final part = find.byKey(partKey);
+
+      expect(tester.getTopLeft(part).dx, tester.getTopLeft(_surfaceBox).dx);
+      expect(bentOf(tester, part), expectedBend(tester, tester.getRect(part)));
+
+      await tester.pumpWidget(sheet(ModalLayoutSize.large));
+
+      expect(bentOf(tester, part), expectedBend(tester, tester.getRect(part)));
+      expect(bentOf(tester, part), isNot(BorderRadius.zero));
+    });
+
+    for (final (name, transform, bends) in [
+      ('rotate', Transform.rotate(angle: 0.1), false),
+      ('scale', Transform.scale(scale: 0.5), false),
+      ('translate', Transform.translate(offset: const Offset(6, 0)), true),
+    ]) {
+      testWidgets('a part under a $name transform '
+          '${bends ? 'bends at its moved place' : 'keeps its own radius'}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            _modal(
+              radius: const BorderRadius.all(Radius.circular(60)),
+              showClose: false,
+              scrollBody: false,
+              body: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: Transform(
+                  transform: transform.transform,
+                  child: const ContainerLayout(
+                    key: partKey,
+                    style: WidgetStyle(width: 100, height: 100),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final part = find.byKey(partKey);
+
+        final bent = bentOf(tester, part);
+
+        if (bends) {
+          expect(bent, expectedBend(tester, tester.getRect(part)));
+          expect(bent, isNot(BorderRadius.zero));
+        } else {
+          expect(bent, BorderRadius.zero);
+        }
+      });
+    }
+
+    for (final reduced in [false, true]) {
+      testWidgets(
+        'a popover opened from a part at a modal corner keeps its '
+        'own radius on every frame${reduced ? ' under reduced motion' : ''}',
+        (tester) async {
+          const popKey = Key('pop');
+          const own = BorderRadius.all(Radius.circular(8));
+          final controller = StratumOverlayController();
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            themedHost(
+              _media(
+                _modal(
+                  radius: const BorderRadius.all(Radius.circular(40)),
+                  showClose: false,
+                  scrollBody: false,
+                  style: const ModalLayoutStyle(
+                    surface: WidgetStyle(
+                      height: 300,
+                      padding: EdgeInsets.all(4),
+                    ),
+                  ),
+                  body: Align(
+                    alignment: AlignmentDirectional.topStart,
+                    child: AnchoredOverlay(
+                      controller: controller,
+                      side: StratumOverlaySide.top,
+                      overlayBuilder: (context, side, arrow) =>
+                          const ContainerLayout(
+                            key: popKey,
+                            style: WidgetStyle(
+                              width: 60,
+                              height: 32,
+                              backgroundColor: red,
+                              borderRadius: own,
+                            ),
+                          ),
+                      child: const SizedBox(width: 24, height: 24),
+                    ),
+                  ),
+                ),
+                (data) => data.copyWith(disableAnimations: reduced),
+              ),
+            ),
+          );
+
+          controller.open();
+          await tester.pump();
+          for (var frame = 1; frame <= 3; frame++) {
+            final painted = <RRect>[];
+            expect(
+              tester.renderObject(
+                find.descendant(
+                  of: find.byKey(popKey),
+                  matching: find.byType(BentRadius),
+                ),
+              ),
+              paints..everything((method, arguments) {
+                if (method == #drawRRect) painted.add(arguments[0] as RRect);
+                return true;
+              }),
+            );
+            expect(
+              painted.first.tlRadius,
+              own.topLeft,
+              reason: 'frame $frame, reduced motion $reduced',
+            );
+            if (!tester.binding.hasScheduledFrame) break;
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        },
+      );
+    }
+
+    testWidgets('a part at the top of a bottom sheet bends further when the '
+        'sheet reaches the status bar and its corners grow', (tester) async {
+      _view(tester, _phone);
+      Widget sheet({required bool reachesTop}) => themedHost(
+        _media(
+          _modal(
+            type: ModalLayoutType.bottomSheet,
+            reachesTop: reachesTop,
+            showClose: false,
+            scrollBody: false,
+            style: const ModalLayoutStyle(
+              surface: WidgetStyle(padding: EdgeInsets.zero),
+            ),
+            body: const ContainerLayout(
+              key: partKey,
+              style: WidgetStyle(height: 120, backgroundColor: red),
+            ),
+          ),
+          (data) => data.applyDisplayCornerRadii(
+            const BorderRadius.all(Radius.circular(46)),
+          ),
+        ),
+      );
+      Radius paintedTopLeft() {
+        final painted = <RRect>[];
+        expect(
+          tester.renderObject(
+            find.descendant(
+              of: find.byKey(partKey),
+              matching: find.byType(BentRadius),
+            ),
+          ),
+          paints..everything((method, arguments) {
+            if (method == #drawRRect) painted.add(arguments[0] as RRect);
+            return true;
+          }),
+        );
+        return painted.first.tlRadius;
+      }
+
+      await tester.pumpWidget(sheet(reachesTop: false));
+      await tester.pumpAndSettle();
+      final part = find.byKey(partKey);
+      final below = paintedTopLeft();
+      expect(below, expectedBend(tester, tester.getRect(part)).topLeft);
+
+      await tester.pumpWidget(sheet(reachesTop: true));
+      await tester.pumpAndSettle();
+
+      final reaching = paintedTopLeft();
+      expect(reaching, expectedBend(tester, tester.getRect(part)).topLeft);
+      expect(reaching.x, greaterThan(below.x));
+    });
+
+    testWidgets('a modal layout times its corner pass on the timeline', (
+      tester,
+    ) async {
+      FlutterTimeline.debugCollectionEnabled = true;
+      addTearDown(() => FlutterTimeline.debugCollectionEnabled = false);
+
+      await tester.pumpWidget(
+        themedHost(
+          _modal(showClose: false, scrollBody: false, body: const Text('A')),
+        ),
+      );
+
+      expect(
+        FlutterTimeline.debugCollect().timedBlocks.map((block) => block.name),
+        contains('ModalBendPass'),
       );
     });
   });
@@ -4014,12 +4708,12 @@ void main() {
       expect(_surfaceStyle(tester).padding, const EdgeInsets.only(left: 10));
     });
 
-    testWidgets('a bottom sheet capped at 400 on a 440 wide window is flat at '
-        'the bottom and takes the sheet radius on top', (tester) async {
+    testWidgets('a bottom sheet on a 440 wide window takes the window width '
+        'and the screen radius at the bottom', (tester) async {
       const corners = BorderRadius.all(Radius.circular(55));
       await _pumpApp(
         tester,
-        const _Opener(),
+        const _Opener(type: ModalLayoutType.bottomSheet),
         size: const Size(440, 844),
         media: (data) => data.applyDisplayCornerRadii(corners),
       );
@@ -4027,9 +4721,50 @@ void main() {
 
       final radius = _surfaceStyle(tester).borderRadius! as BorderRadius;
 
+      expect(_surfaceStyle(tester).width, 440);
+      expect(radius.bottomLeft, const Radius.circular(55));
+      expect(radius.topLeft, const Radius.circular(40));
+    });
+
+    testWidgets('a bottom sheet capped at 400 on a 441 wide window is flat at '
+        'the bottom and takes the sheet radius on top', (tester) async {
+      const corners = BorderRadius.all(Radius.circular(55));
+      await _pumpApp(
+        tester,
+        const _Opener(type: ModalLayoutType.bottomSheet),
+        size: const Size(441, 844),
+        media: (data) => data.applyDisplayCornerRadii(corners),
+      );
+      await _open(tester);
+
+      final radius = _surfaceStyle(tester).borderRadius! as BorderRadius;
+
+      expect(_surfaceStyle(tester).width, 400);
       expect(radius.bottomLeft, Radius.zero);
       expect(radius.bottomRight, Radius.zero);
       expect(radius.topLeft, const Radius.circular(40));
+    });
+
+    testWidgets('no type on a 402 wide phone with 46 px screen corners opens '
+        'a floating sheet 8 px in from the window edges', (tester) async {
+      await _pumpApp(
+        tester,
+        const _Opener(),
+        size: const Size(402, 874),
+        media: (data) => data.applyDisplayCornerRadii(
+          const BorderRadius.all(Radius.circular(46)),
+        ),
+      );
+      await _open(tester);
+
+      final style = _surfaceStyle(tester);
+      final rect = tester.getRect(_surface);
+
+      expect(style.margin, const EdgeInsets.all(8));
+      expect(style.width, 402 - 16);
+      expect(rect.left, 0);
+      expect(rect.right, 402);
+      expect(style.borderRadius, BorderRadius.circular(38));
     });
 
     testWidgets('a bottom sheet a customStyle makes 360 wide on a 390 wide '
@@ -4061,7 +4796,7 @@ void main() {
       const corners = BorderRadius.all(Radius.circular(46));
       await _pumpApp(
         tester,
-        const _Opener(),
+        const _Opener(type: ModalLayoutType.bottomSheet),
         media: (data) => data.applyDisplayCornerRadii(corners),
       );
       await _open(tester);
@@ -4078,7 +4813,11 @@ void main() {
       const corners = BorderRadius.all(Radius.circular(46));
       MediaQueryData media(MediaQueryData data) =>
           data.applyDisplayCornerRadii(corners);
-      await _pumpApp(tester, _Opener(body: _tall(2000)), media: media);
+      await _pumpApp(
+        tester,
+        _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+        media: media,
+      );
       tester.view
         ..padding = const FakeViewPadding(top: 47)
         ..viewPadding = const FakeViewPadding(top: 47);
@@ -4090,7 +4829,11 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      await _pumpApp(tester, _Opener(body: _tall(200)), media: media);
+      await _pumpApp(
+        tester,
+        _Opener(type: ModalLayoutType.bottomSheet, body: _tall(200)),
+        media: media,
+      );
       await _open(tester);
       final short = _surfaceStyle(tester).borderRadius! as BorderRadius;
       expect(short.topLeft, const Radius.circular(40));

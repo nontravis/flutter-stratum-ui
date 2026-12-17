@@ -10,12 +10,14 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_caret_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
@@ -205,6 +207,7 @@ class _AccordionHeaderState extends State<AccordionHeader>
       top: Radius.circular(widget.radius),
       bottom: Radius.circular(widget.expanded ? 0 : widget.radius),
     );
+    final modalShape = ModalShapeScope.maybeOf(context);
     return StratumInkWell(
       onTap: widget.onToggle,
       borderRadius: shape,
@@ -222,10 +225,18 @@ class _AccordionHeaderState extends State<AccordionHeader>
           tween: ColorTween(end: _overlay(_states.value, disabled)),
           duration: durationOf(_fast),
           curve: curveOf(_fast),
-          builder: (context, color, child) => DecoratedBox(
-            decoration: BoxDecoration(color: color, borderRadius: shape),
-            child: child,
-          ),
+          builder: (context, color, child) {
+            final decoration = BoxDecoration(color: color, borderRadius: shape);
+            if (modalShape == null) {
+              return DecoratedBox(decoration: decoration, child: child);
+            }
+            // Inside a modal layout the fill measures its own box, so it
+            // bends as the accordion box around it does.
+            return BentRadius(
+              scope: modalShape,
+              child: BentDecoratedBox(decoration: decoration, child: child),
+            );
+          },
           child: child,
         ),
         child: RowLayout(

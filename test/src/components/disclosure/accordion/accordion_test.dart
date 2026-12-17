@@ -5,11 +5,15 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_caret_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
@@ -2137,6 +2141,80 @@ void main() {
           }
         }
       }
+
+      testWidgets('a hovered header at a modal corner bends its state fill '
+          'with the corner', (tester) async {
+        const modalRadius = BorderRadius.all(Radius.circular(40));
+        await tester.pumpWidget(
+          themedHost(
+            const ModalLayout(
+              type: ModalLayoutType.modal,
+              showClose: false,
+              scrollBody: false,
+              borderRadius: modalRadius,
+              customStyle: ModalLayoutStyle(
+                surface: WidgetStyle(padding: EdgeInsets.all(4)),
+              ),
+              body: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: SizedBox(
+                  width: 300,
+                  child: StratumAccordion(
+                    label: label,
+                    body: SizedBox(),
+                    style: StratumAccordionStyle.shaded,
+                    state: FullWidgetState.hovered,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final fill = find
+            .descendant(
+              of: _header,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is DecoratedBox &&
+                    widget.position == DecorationPosition.background &&
+                    widget.decoration is BoxDecoration &&
+                    (widget.decoration as BoxDecoration).color != null,
+              ),
+            )
+            .first;
+        final surface = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(ModalLayout),
+                matching: find.byWidgetPredicate(
+                  (widget) => widget is DecoratedBox,
+                ),
+              )
+              .first,
+        );
+        final own =
+            ((tester.widget<DecoratedBox>(fill).decoration as BoxDecoration)
+                    .borderRadius!)
+                .resolve(TextDirection.ltr);
+        final expected = bendCorners(
+          own: own,
+          part: tester.getRect(fill).shift(-surface.topLeft),
+          shape: ModalShape(corners: modalRadius, size: surface.size),
+        );
+        expect(expected.topLeft, isNot(own.topLeft));
+        final painted = <RRect>[];
+
+        expect(
+          tester.renderObject(fill),
+          paints..everything((method, arguments) {
+            if (method == #drawRRect) painted.add(arguments[0] as RRect);
+            return true;
+          }),
+        );
+
+        expect(painted.first.tlRadius, expected.topLeft);
+      });
 
       testWidgets('a forced hovered outline header rounds the top corners '
           'only while open', (tester) async {

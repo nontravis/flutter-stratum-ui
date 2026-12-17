@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,10 +17,10 @@ Rect _surface(WidgetTester tester) {
   final box = find
       .descendant(
         of: find.byType(ModalLayout),
-        matching: find.byType(ContainerLayout),
+        matching: find.byType(AnimatedStyledBox),
       )
       .evaluate()
-      .map((element) => element.widget as ContainerLayout)
+      .map((element) => element.widget as AnimatedStyledBox)
       .firstWhere((box) => box.style?.dropShadow == theme.shadow.level4);
   return tester.getRect(find.byWidget(box));
 }

@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
@@ -372,11 +373,15 @@ class _StratumTabsState extends State<StratumTabs>
     );
     final columnWidth =
         fit.width ?? (vertical ? metrics.verticalColumnWidth : null);
+    final modalShape = ModalShapeScope.maybeOf(context);
     // One root shape whatever the width: a width that comes and goes would
-    // remount the scroll view and lose its offset.
+    // remount the scroll view and lose its offset. Inside a modal layout the
+    // track measures its own box, so its fill bends where it paints.
     Widget sized(Widget bar) => ContainerLayout(
       style: WidgetStyle(width: columnWidth),
-      child: bar,
+      child: modalShape == null
+          ? bar
+          : BentRadius(scope: modalShape, child: bar),
     );
     // The same Focus stays mounted while the list is empty, so its focus loss
     // reaches the handler and no ring outlives the tabs.

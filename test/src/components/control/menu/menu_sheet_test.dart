@@ -3,7 +3,7 @@ import 'dart:ui' show CheckedState, Tristate;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, ValueListenable, debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart'
-    show RenderAnimatedOpacity, RenderObject, RenderOpacity;
+    show RenderAnimatedOpacity, RenderClipRRect, RenderObject, RenderOpacity;
 import 'package:flutter/semantics.dart'
     show SemanticsAction, SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -11,14 +11,19 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
     show TriggerSemantics;
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
@@ -41,6 +46,7 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/rendered_pixels.dart';
 
 const _triggerKey = Key('trigger');
 const _afterKey = Key('after');
@@ -1799,16 +1805,212 @@ void main() {
       });
     }
   });
+
+  group('MenuItemRow at a modal corner', () {
+    const boundary = Key('boundary');
+    const slotKey = Key('slot');
+    const red = Color(0xFFFF0000);
+
+    // A point on the diagonal 4.6 px in from a corner: inside the row's own
+    // 12 px corner, outside the larger corner it bends to near the modal's.
+    const probe = Offset(4.6, 4.6);
+
+    /// [row] 12 px in from the top-left of a centered modal layout with 40 px
+    /// corners.
+    Widget inModal(Widget row, {double inset = 0}) => RepaintBoundary(
+      key: boundary,
+      child: themedHost(
+        ModalLayout(
+          type: ModalLayoutType.modal,
+          showClose: false,
+          scrollBody: false,
+          borderRadius: BorderRadius.circular(40),
+          customStyle: const ModalLayoutStyle(
+            surface: WidgetStyle(padding: EdgeInsets.all(12)),
+          ),
+          body: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(start: inset, top: inset),
+              child: SizedBox(width: 200, child: row),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    MenuItemRow slotRow() => const MenuItemRow(
+      item: StratumMenuItem.slot(
+        child: SizedBox(
+          key: slotKey,
+          width: 100,
+          height: 40,
+          child: ColoredBox(color: red),
+        ),
+      ),
+      size: WidgetSize.medium,
+    );
+
+    MenuItemRow actionRow() => const MenuItemRow(
+      item: StratumMenuItem.action(label: 'Copy'),
+      size: WidgetSize.medium,
+      isHighlighted: true,
+    );
+
+    Future<Color> pixelAt(WidgetTester tester, Offset at) async {
+      final pixels = await pixelsOf(tester, find.byKey(boundary));
+      final i = (at.dy.floor() * pixels.width + at.dx.floor()) * 4;
+      return Color.fromARGB(
+        pixels.rgba[i + 3],
+        pixels.rgba[i],
+        pixels.rgba[i + 1],
+        pixels.rgba[i + 2],
+      );
+    }
+
+    testWidgets('a slot row clips its child to the bent corner at the '
+        'sheet corner and to its own corner elsewhere', (tester) async {
+      await tester.pumpWidget(inModal(slotRow()));
+      await tester.pump();
+
+      final child = tester.getTopLeft(find.byKey(slotKey));
+      expect(await pixelAt(tester, child + const Offset(30, 20)), red);
+      expect(await pixelAt(tester, child + probe), isNot(red));
+      final topRight = tester.getTopRight(find.byKey(slotKey));
+      expect(await pixelAt(tester, topRight + const Offset(-4.6, 4.6)), red);
+    });
+
+    testWidgets("a slot row clips its child at the clip's own place, a "
+        'padding further in than the row it sits in', (tester) async {
+      await tester.pumpWidget(inModal(slotRow()));
+      await tester.pump();
+
+      final clip = tester.renderObject<RenderClipRRect>(
+        find.byType(BentClipRRect),
+      );
+      final surface = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(ModalLayout),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is DecoratedBox,
+              ),
+            )
+            .first,
+      );
+      final own = clip.borderRadius.resolve(TextDirection.ltr);
+      final expected = bendCorners(
+        own: own,
+        part: tester
+            .getRect(find.byType(BentClipRRect))
+            .shift(-surface.topLeft),
+        shape: ModalShape(
+          corners: BorderRadius.circular(40),
+          size: surface.size,
+        ),
+      );
+      expect(expected.topLeft, isNot(own.topLeft));
+
+      expect(BentRadius.of(clip)!.resolve(own), expected);
+    });
+
+    testWidgets('a highlighted row tints its bent corner at the sheet corner', (
+      tester,
+    ) async {
+      await tester.pumpWidget(inModal(actionRow()));
+      await tester.pump(const Duration(seconds: 1));
+
+      final row = tester.getRect(find.byType(MenuItemRow));
+      final outside = await pixelAt(tester, row.topLeft + probe);
+      final inside = await pixelAt(tester, row.center);
+      expect(outside, isNot(inside));
+      final topRight = await pixelAt(
+        tester,
+        row.topRight + const Offset(-4.6, 4.6),
+      );
+      expect(topRight, inside);
+    });
+
+    testWidgets('a pressable slot row clips its child to the bent corner at '
+        'the sheet corner', (tester) async {
+      await tester.pumpWidget(
+        inModal(
+          MenuItemRow(
+            item: StratumMenuItem.slot(
+              onPressed: () {},
+              semanticLabel: 'Pick',
+              child: const SizedBox(
+                key: slotKey,
+                width: 100,
+                height: 40,
+                child: ColoredBox(color: red),
+              ),
+            ),
+            size: WidgetSize.medium,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final child = tester.getTopLeft(find.byKey(slotKey));
+      expect(await pixelAt(tester, child + const Offset(30, 20)), red);
+      expect(await pixelAt(tester, child + probe), isNot(red));
+    });
+
+    testWidgets('a highlighted row bends its focus ring at the sheet corner', (
+      tester,
+    ) async {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      // Away from the sheet edges the ring's corner arcs through the diagonal
+      // 1 px in from the row's corner; at the sheet corner it bends out to
+      // arc through the diagonal 6 px in.
+      const near = Offset(1, 1);
+      const far = Offset(6, 6);
+      await tester.pumpWidget(inModal(actionRow(), inset: 100));
+      await tester.pumpAndSettle();
+      final away = tester.getRect(find.byType(MenuItemRow)).topLeft;
+      final ring = await pixelAt(tester, away + near);
+
+      await tester.pumpWidget(inModal(actionRow()));
+      await tester.pumpAndSettle();
+      final corner = tester.getRect(find.byType(MenuItemRow)).topLeft;
+      expect(await pixelAt(tester, corner + near), isNot(ring));
+      expect(await pixelAt(tester, corner + far), ring);
+    });
+
+    testWidgets('a slot row outside a modal clips to its own corner', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: themedHost(
+            Align(alignment: AlignmentDirectional.topStart, child: slotRow()),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final child = tester.getTopLeft(find.byKey(slotKey));
+      expect(await pixelAt(tester, child + probe), red);
+      expect(find.byType(BentClipRRect), findsNothing);
+    });
+  });
 }
 
 /// The fill of the open sheet's surface: the box that draws its shadow.
 Color? _sheetFill(WidgetTester tester) {
   final theme = StratumTheme.of(tester.element(find.byType(ModalLayout)));
   return tester
-      .widgetList<ContainerLayout>(
+      .widgetList<AnimatedStyledBox>(
         find.descendant(
           of: find.byType(ModalLayout),
-          matching: find.byType(ContainerLayout),
+          matching: find.byType(AnimatedStyledBox),
         ),
       )
       .firstWhere((box) => box.style?.dropShadow == theme.shadow.level4)

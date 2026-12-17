@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -43,8 +45,8 @@ enum ModalLayoutType {
 /// The content width of a [ModalLayout], the Figma
 /// `size` values `MEDIUM`, `LARGE`, `HUGE`, and `FILL_WIDTH`.
 ///
-/// Below [WindowSize.tablet] a floating sheet takes the window width less its
-/// margin and a bottom sheet the window width up to 400, centred, both
+/// Below [WindowSize.tablet] a bottom sheet takes the window width up to 440
+/// and 400 above, centred, and a floating sheet that less its margin, both
 /// ignoring the size.
 enum ModalLayoutSize {
   /// 400 px, the Figma default.
@@ -63,21 +65,33 @@ enum ModalLayoutSize {
 }
 
 /// The [ModalLayoutType] shown for [type] in a [window]: [type] when set,
-/// else a bottom sheet below [WindowSize.tablet] and a modal at tablet and
-/// above.
+/// else a centered modal at tablet and above, below it a floating sheet when
+/// the smaller bottom corner of [screen] is 32 px or more, else a bottom
+/// sheet.
 ///
-/// Internal: `layout.dart` hides it; `showModalLayout` imports this file.
+/// A null [screen] means the radius is unknown. Internal: `layout.dart` hides
+/// it; `showModalLayout` imports this file.
 ModalLayoutType resolveModalLayoutType(
   ModalLayoutType? type,
-  WindowSize window,
-) => type ?? _defaultModalType.resolve(window);
+  WindowSize window, {
+  BorderRadius? screen,
+}) {
+  if (type != null) return type;
+  if (!_belowTablet.resolve(window)) return ModalLayoutType.modal;
+  final bottom = screen == null
+      ? 0.0
+      : math.min(screen.bottomLeft.x, screen.bottomRight.x);
+  return bottom >= _floatingMinScreenRadius
+      ? ModalLayoutType.floating
+      : ModalLayoutType.bottomSheet;
+}
 
-/// The layout a call that passes no [ModalLayoutType] gets per window:
-/// a bottom sheet below tablet, a modal from tablet up.
-const Responsive<ModalLayoutType> _defaultModalType = Responsive(
-  ModalLayoutType.bottomSheet,
-  tablet: ModalLayoutType.modal,
-);
+/// Whether a window is below tablet: true below it, false from tablet up.
+const Responsive<bool> _belowTablet = Responsive(true, tablet: false);
+
+/// The smaller bottom screen corner radius from which a no-type modal below
+/// tablet floats.
+const double _floatingMinScreenRadius = 32;
 
 /// The content width of a modal layout of [type] and [size] in a window
 /// [windowWidth] wide.
@@ -85,9 +99,9 @@ const Responsive<ModalLayoutType> _defaultModalType = Responsive(
 /// Fill width takes [windowWidth] for a bottom sheet, less its 8 px margin
 /// on each side for a floating sheet, and less [modalMargin] on each side
 /// for a modal, never below 0. Otherwise, below [WindowSize.tablet] a
-/// bottom sheet takes [windowWidth], at most 400, and a floating sheet
-/// [windowWidth] less its 8 px edge margin on each side, at most 400 with the
-/// margins, both ignoring [size]; from tablet up, and for a modal, [size] sets
+/// bottom sheet takes [windowWidth] up to 440 and 400 above, and a floating
+/// sheet that less its 8 px edge margin on each side, both ignoring [size];
+/// from tablet up, and for a modal, [size] sets
 /// the width (a floating sheet's less its 8 px margin on each side), clamped to
 /// [windowWidth] less [edgeMargin] on each side, never below 0.
 ///
@@ -107,14 +121,13 @@ double modalContentWidth({
       ModalLayoutType.modal => windowWidth - 2 * modalMargin,
     });
   }
-  if (type != ModalLayoutType.modal && _sheetSpansWindow.resolve(window)) {
-    return switch (type) {
-      ModalLayoutType.floating => math.max(
-        0,
-        math.min(windowWidth, _sheetMaxWidth) - 2 * _floatingMargin,
-      ),
-      _ => math.min(windowWidth, _sheetMaxWidth),
-    };
+  if (type != ModalLayoutType.modal && _belowTablet.resolve(window)) {
+    final sheet = windowWidth <= _fullWidthSheetBand
+        ? windowWidth
+        : _sheetMaxWidth;
+    return type == ModalLayoutType.floating
+        ? math.max(0, sheet - 2 * _floatingMargin)
+        : sheet;
   }
   final limit = math.max(0.0, windowWidth - 2 * edgeMargin);
   final step = switch (size) {
@@ -129,10 +142,6 @@ double modalContentWidth({
   return math.min(width, limit);
 }
 
-/// Whether a bottom sheet or floating sheet spans the window, ignoring its
-/// size: true below tablet, false from tablet up.
-const Responsive<bool> _sheetSpansWindow = Responsive(true, tablet: false);
-
 /// The floating sheet's edge margin.
 const double _floatingMargin = 8;
 
@@ -143,6 +152,10 @@ const double _floatingRadius = 38;
 /// The widest a sheet that spans the window is, a floating sheet's margins
 /// included, as the design draws it.
 const double _sheetMaxWidth = 400;
+
+/// The window width up to which a sheet below tablet takes the whole window
+/// instead of [_sheetMaxWidth].
+const double _fullWidthSheetBand = 440;
 
 /// The close glyph's size, as its design node draws it.
 const double _closeIconSize = 20;
@@ -325,8 +338,10 @@ class ModalLayout extends StatelessWidget {
   /// The slot below [tab].
   final Widget body;
 
-  /// The type shown; null takes the route's, else a bottom sheet below
-  /// [WindowSize.tablet] and a modal at tablet and above.
+  /// The type shown; null takes the route's, else a modal at
+  /// [WindowSize.tablet] and above, and below it a floating sheet when the
+  /// screen's smaller bottom corner radius is 32 px or more, else a bottom
+  /// sheet.
   final ModalLayoutType? type;
 
   /// The content width.
@@ -392,7 +407,7 @@ class ModalLayout extends StatelessWidget {
     final type =
         this.type ??
         scope?.type ??
-        resolveModalLayoutType(null, window.windowSize);
+        resolveModalLayoutType(null, window.windowSize, screen: window.radius);
     final reachesTop = this.reachesTop ?? scope?.reachesTop ?? false;
     final onClose = this.onClose ?? scope?.onDismiss;
     final labels = builtInLabelsOf(context);
@@ -553,35 +568,51 @@ class ModalLayout extends StatelessWidget {
               (closeStyle?.height ?? _closeSide) +
               closeReach.dy;
 
-    Widget surfaceBox() => ContainerLayout(
-      style: surface.copyWith(
-        padding: padding,
-        minHeight: closeMinHeight == null
-            ? surface.minHeight
-            : math.max(surface.minHeight ?? 0, closeMinHeight),
-      ),
-      child: DefaultTextStyle.merge(
-        style: TextStyle(color: theme.color.text.defaults.primary),
-        child: IconTheme.merge(
-          data: IconThemeData(color: theme.color.icon.defaults.primary),
-          child: StackLayout(
-            alignment: AlignmentDirectional.topEnd,
-            clipBehavior: Clip.none,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) => _slotMedia(
-                  context,
-                  type,
-                  reachesTop: reachesTop,
-                  child: _slots(
-                    style,
-                    handle: handleLine,
-                    bounded: constraints.hasBoundedHeight,
-                    inRoute: scope != null,
+    // The surface paints through AnimatedStyledBox itself, the box under
+    // every box layout, for its box builder: the mark there wraps the
+    // painted box inside the margin, so the parts bend to its corners.
+    Widget surfaceBox() => ModalShapeSurface(
+      corners:
+          surface.borderRadius?.resolve(Directionality.of(context)) ??
+          BorderRadius.zero,
+      builder: (mark) => AnimatedStyledBox(
+        style: surface
+            .copyWith(
+              padding: padding,
+              minHeight: closeMinHeight == null
+                  ? surface.minHeight
+                  : math.max(surface.minHeight ?? 0, closeMinHeight),
+            )
+            .resolvedIn(context),
+        boxBuilder: (style, box) => mark(style.borderRadius, box),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: theme.color.text.defaults.primary),
+          child: IconTheme.merge(
+            data: IconThemeData(color: theme.color.icon.defaults.primary),
+            child: StackLayout(
+              alignment: AlignmentDirectional.topEnd,
+              clipBehavior: Clip.none,
+              children: [
+                // The slots clip along the painted surface's own curve, not
+                // one drawn on the padded slot box, so the padding trims
+                // nothing the surface keeps; the shadow stays outside.
+                ModalSurfaceClip(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => _slotMedia(
+                      context,
+                      type,
+                      reachesTop: reachesTop,
+                      child: _slots(
+                        style,
+                        handle: handleLine,
+                        bounded: constraints.hasBoundedHeight,
+                        inRoute: scope != null,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

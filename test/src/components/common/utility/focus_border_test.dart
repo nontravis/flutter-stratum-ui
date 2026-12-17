@@ -1,5 +1,10 @@
+import 'package:flutter/rendering.dart' show BoxHitTestResult;
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
@@ -13,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/rendered_pixels.dart';
 
 // Build Gate rows target size and pointer and drag n/a: a decorator whose
 // state the caller supplies; each host's gate proves its target and gesture.
@@ -189,6 +195,97 @@ Future<void> _expectShownLooksOnly(
       }
     }
   }
+}
+
+const _white = Color(0xFFFFFFFF);
+const _blue = Color(0xFF0000FF);
+const _partKey = Key('part');
+const _boundaryKey = Key('boundary');
+
+/// A focused [StratumFocusBorder] around a transparent 100 x [height] part
+/// with an 8 px radius, or [part] in its place, [inset] from the top-left
+/// of a centered modal layout whose white surface has [corners] round
+/// corners, inside a repaint boundary for pixel reads.
+Widget _ringInModal({
+  Offset inset = const Offset(12, 12),
+  double corners = 40,
+  double height = 64,
+  StratumFocusBorderStyle? customStyle,
+  Widget? part,
+  TextDirection textDirection = TextDirection.ltr,
+}) {
+  return RepaintBoundary(
+    key: _boundaryKey,
+    child: themedHost(
+      textDirection: textDirection,
+      ModalLayout(
+        type: ModalLayoutType.modal,
+        showClose: false,
+        scrollBody: false,
+        borderRadius: BorderRadius.circular(corners),
+        customStyle: const ModalLayoutStyle(
+          surface: WidgetStyle(
+            height: 300,
+            padding: EdgeInsets.zero,
+            backgroundColor: _white,
+          ),
+        ),
+        body: Align(
+          alignment: AlignmentDirectional.topStart,
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(start: inset.dx, top: inset.dy),
+            child:
+                part ??
+                StratumFocusBorder(
+                  state: FullWidgetState.focused,
+                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  customStyle: customStyle,
+                  child: SizedBox(key: _partKey, width: 100, height: height),
+                ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The ring [StratumFocusBorder] paints inside a modal layout, in its
+/// child's frame.
+({RRect outer, RRect inner, Color color}) _bentRing(WidgetTester tester) {
+  late RRect outer;
+  late RRect inner;
+  late Color color;
+  expect(
+    tester.renderObject(
+      find
+          .descendant(
+            of: find.byType(StratumFocusBorder),
+            matching: find.byType(BentRadius),
+          )
+          .first,
+    ),
+    paints..something((method, arguments) {
+      if (method != #drawDRRect) return false;
+      outer = arguments[0] as RRect;
+      inner = arguments[1] as RRect;
+      color = (arguments[2] as Paint).color;
+      return true;
+    }),
+  );
+  return (outer: outer, inner: inner, color: color);
+}
+
+/// The color of the pixel at [at] in the boundary, as the last frame
+/// painted it.
+Future<Color> _pixelAt(WidgetTester tester, Offset at) async {
+  final pixels = await pixelsOf(tester, find.byKey(_boundaryKey));
+  final i = (at.dy.floor() * pixels.width + at.dx.floor()) * 4;
+  return Color.fromARGB(
+    pixels.rgba[i + 3],
+    pixels.rgba[i],
+    pixels.rgba[i + 1],
+    pixels.rgba[i + 2],
+  );
 }
 
 void main() {
@@ -1292,6 +1389,312 @@ void main() {
       } finally {
         debugDisableShadows = true;
       }
+    });
+  });
+
+  group('StratumFocusBorder in a modal layout', () {
+    const radius16 = StratumFocusBorderStyle(
+      radius: WidgetStatePropertyAll(BorderRadius.all(Radius.circular(16))),
+    );
+    const radius32 = StratumFocusBorderStyle(
+      radius: WidgetStatePropertyAll(BorderRadius.all(Radius.circular(32))),
+    );
+
+    testWidgets('a ring whose focus style sets a radius bends from that '
+        'radius near a modal corner, and keeps a radius rounder than the '
+        'corner needs', (tester) async {
+      // 12 px from both edges of a 40 px corner, a corner needs 28 px.
+      await tester.pumpWidget(_ringInModal(customStyle: radius16));
+      await tester.pump();
+      var ring = _bentRing(tester);
+      expect(ring.inner.tlRadius, const Radius.circular(28 + 2));
+      expect(ring.inner.trRadius, const Radius.circular(16 + 2));
+
+      await tester.pumpWidget(_ringInModal(customStyle: radius32));
+      await tester.pumpAndSettle();
+      ring = _bentRing(tester);
+      expect(ring.inner.tlRadius, const Radius.circular(32 + 2));
+    });
+
+    testWidgets('outside a modal layout a focus style radius wins over the '
+        'child radius as before', (tester) async {
+      await tester.pumpWidget(
+        _ring(state: FullWidgetState.focused, customStyle: radius16),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BentRadius), findsNothing);
+      expect(_painted(tester).inner, _rrect(-2, -2, 42, 22, 18));
+    });
+
+    testWidgets('an outside ring on a part flush with the modal side draws '
+        'on the part inner edge, where the clip never hides it', (
+      tester,
+    ) async {
+      const red = StratumFocusBorderStyle(color: WidgetStatePropertyAll(_red));
+      await tester.pumpWidget(
+        _ringInModal(inset: const Offset(0, 100), customStyle: red),
+      );
+      await tester.pump();
+
+      final ring = _bentRing(tester);
+      expect(ring.outer, _rrect(0, 0, 100, 64, 8));
+      expect(ring.inner, _rrect(3, 3, 97, 61, 5));
+      final part = tester.getRect(find.byKey(_partKey));
+      expect(
+        await _pixelAt(tester, part.centerLeft + const Offset(1, 0)),
+        isSameColorAs(_red),
+      );
+    });
+
+    testWidgets('an outside ring away from the modal edges stays around the '
+        'part after the gap', (tester) async {
+      await tester.pumpWidget(_ringInModal(inset: const Offset(60, 100)));
+      await tester.pump();
+      expect(_bentRing(tester).inner, _rrect(-2, -2, 102, 66, 10));
+    });
+
+    testWidgets('a ring on a part the modal clip trims follows the trimmed '
+        'outline inside the modal curve', (tester) async {
+      const red = StratumFocusBorderStyle(color: WidgetStatePropertyAll(_red));
+      // A 40 px tall part flush with the side, 20 px below the top of a
+      // 54 px corner, caps at 20 px, rounder than its half side allows.
+      await tester.pumpWidget(
+        _ringInModal(
+          inset: const Offset(0, 20),
+          corners: 54,
+          height: 40,
+          customStyle: red,
+        ),
+      );
+      await tester.pump();
+
+      final part = tester.getRect(find.byKey(_partKey));
+      final surface = part.topLeft - const Offset(0, 20);
+      // 10 px down the part the modal curve lies 5.6 px in from the side;
+      // the ring strokes the 3 px just inside it.
+      expect(
+        await _pixelAt(tester, surface + const Offset(7, 30)),
+        isSameColorAs(_red),
+      );
+      // Lower down the side the ring keeps to the part's edge.
+      expect(
+        await _pixelAt(tester, part.centerLeft + const Offset(1, 10)),
+        isSameColorAs(_red),
+      );
+      // Outside the curve the modal shows nothing.
+      expect(
+        await _pixelAt(tester, surface + const Offset(1, 21)),
+        isNot(isSameColorAs(_red)),
+      );
+      expect(await _pixelAt(tester, part.center), isSameColorAs(_white));
+    });
+
+    testWidgets('under right-to-left text a ring at the start of a modal '
+        'bends at the top-right corner it sits in', (tester) async {
+      await tester.pumpWidget(_ringInModal(textDirection: TextDirection.rtl));
+      await tester.pump();
+
+      final ring = _bentRing(tester);
+      expect(ring.inner.trRadius, const Radius.circular(28 + 2));
+      expect(ring.inner.tlRadius, const Radius.circular(8 + 2));
+    });
+
+    testWidgets('under right-to-left text a ring on a part the modal clip '
+        'trims follows the trimmed outline at the top-right corner', (
+      tester,
+    ) async {
+      const red = StratumFocusBorderStyle(color: WidgetStatePropertyAll(_red));
+      await tester.pumpWidget(
+        _ringInModal(
+          inset: const Offset(0, 20),
+          corners: 54,
+          height: 40,
+          customStyle: red,
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      await tester.pump();
+
+      final part = tester.getRect(find.byKey(_partKey));
+      final surface = part.topRight - const Offset(0, 20);
+      expect(
+        await _pixelAt(tester, surface + const Offset(-7.5, 30)),
+        isSameColorAs(_red),
+      );
+      expect(
+        await _pixelAt(tester, part.centerRight + const Offset(-1.5, 10)),
+        isSameColorAs(_red),
+      );
+      expect(
+        await _pixelAt(tester, surface + const Offset(-1.5, 21)),
+        isNot(isSameColorAs(_red)),
+      );
+    });
+
+    testWidgets('a ring on a part the modal clip trims paints without a '
+        'save layer when one opaque band shows', (tester) async {
+      const red = StratumFocusBorderStyle(color: WidgetStatePropertyAll(_red));
+      await tester.pumpWidget(
+        _ringInModal(
+          inset: const Offset(0, 20),
+          corners: 54,
+          height: 40,
+          customStyle: red,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.renderObject(find.byType(StratumFocusBorder)),
+        isNot(paints..something((method, arguments) => method == #saveLayer)),
+      );
+      final part = tester.getRect(find.byKey(_partKey));
+      expect(
+        await _pixelAt(tester, part.centerLeft + const Offset(1, 10)),
+        isSameColorAs(_red),
+      );
+    });
+
+    testWidgets('a translucent ring over a second ring on a part the modal '
+        'clip trims blends with the part, never with the second ring', (
+      tester,
+    ) async {
+      const halfRed = Color(0x80FF0000);
+      await tester.pumpWidget(
+        _ringInModal(
+          inset: const Offset(0, 20),
+          corners: 54,
+          height: 40,
+          customStyle: const StratumFocusBorderStyle(
+            color: WidgetStatePropertyAll(halfRed),
+            secondRing: WidgetStatePropertyAll((color: _blue, width: null)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final part = tester.getRect(find.byKey(_partKey));
+      final band = await _pixelAt(
+        tester,
+        part.centerLeft + const Offset(1, 10),
+      );
+      final expected = Color.alphaBlend(halfRed, _white);
+      expect(band.r, closeTo(expected.r, 0.02));
+      expect(band.b, closeTo(expected.b, 0.02));
+    });
+
+    testWidgets('a ring near a modal corner takes a pointer anywhere in its '
+        'box, as it does outside a modal layout', (tester) async {
+      await tester.pumpWidget(_ringInModal());
+      await tester.pump();
+      final ring = tester.renderObject<RenderBox>(
+        find
+            .descendant(
+              of: find.byType(StratumFocusBorder),
+              matching: find.byType(BentRadius),
+            )
+            .first,
+      );
+
+      // The box's very corner, outside both its own and its bent radius,
+      // over a child that hits nothing.
+      expect(
+        ring.hitTest(BoxHitTestResult(), position: const Offset(0.5, 0.5)),
+        isTrue,
+      );
+    });
+
+    testWidgets('a ring around a pill near a modal corner, which would cross '
+        'the curve, draws on the pill inner edge', (tester) async {
+      // A 32 px tall pill 8 px from both edges of a 40 px corner: a ring
+      // 2 px out and 3 px wide would pass the curve by about 3 px.
+      await tester.pumpWidget(
+        _ringInModal(
+          inset: const Offset(8, 8),
+          part: const StratumFocusBorder(
+            state: FullWidgetState.focused,
+            borderRadius: BorderRadius.all(Radius.circular(999)),
+            customStyle: StratumFocusBorderStyle(
+              color: WidgetStatePropertyAll(_red),
+            ),
+            child: SizedBox(key: _partKey, width: 100, height: 32),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final part = tester.getRect(find.byKey(_partKey));
+      expect(
+        await _pixelAt(tester, part.centerLeft + const Offset(1, 0)),
+        isSameColorAs(_red),
+      );
+      expect(
+        await _pixelAt(tester, part.centerLeft + const Offset(-4, 0)),
+        isNot(isSameColorAs(_red)),
+      );
+    });
+
+    testWidgets('a ring moved into a modal corner by layout alone, behind a '
+        'repaint boundary, bends with its fill in that frame', (tester) async {
+      const red = StratumFocusBorderStyle(
+        color: WidgetStatePropertyAll(_red),
+        radius: WidgetStatePropertyAll(BorderRadius.all(Radius.circular(20))),
+      );
+      final top = ValueNotifier<double>(100);
+      addTearDown(top.dispose);
+      await tester.pumpWidget(
+        _ringInModal(
+          inset: const Offset(12, 0),
+          part: ValueListenableBuilder<double>(
+            valueListenable: top,
+            builder: (context, value, child) => Padding(
+              padding: EdgeInsets.only(top: value),
+              child: child,
+            ),
+            child: const RepaintBoundary(
+              child: StratumFocusBorder(
+                state: FullWidgetState.focused,
+                borderRadius: BorderRadius.all(Radius.circular(8)),
+                customStyle: red,
+                child: ContainerLayout(
+                  key: _partKey,
+                  style: WidgetStyle(
+                    width: 100,
+                    height: 64,
+                    backgroundColor: _blue,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      top.value = 12;
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      final part = tester.getRect(find.byKey(_partKey));
+      // The ring now rounds 28 px plus its gap: its stroke crosses the
+      // corner's diagonal 5 px in, where a 20 px ring would leave white.
+      expect(
+        await _pixelAt(tester, part.topLeft + const Offset(5, 5)),
+        isSameColorAs(_red),
+      );
+      expect(
+        await _pixelAt(tester, part.topLeft + const Offset(3, 3)),
+        isSameColorAs(_white),
+      );
+      // The fill bent to 28 px too.
+      expect(
+        await _pixelAt(tester, part.topLeft + const Offset(9, 9)),
+        isSameColorAs(_blue),
+      );
+      expect(
+        await _pixelAt(tester, part.topLeft + const Offset(7, 7)),
+        isNot(isSameColorAs(_blue)),
+      );
     });
   });
 }

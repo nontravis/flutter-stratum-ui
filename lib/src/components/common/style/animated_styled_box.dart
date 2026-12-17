@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_split.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -33,6 +35,10 @@ typedef StyledScrollBuilder = Widget Function(Widget content);
 /// shadows, blur, and opacity still fade over the full duration. The fade
 /// keeps its duration on every platform, because the controller uses
 /// [AnimationBehavior.preserve].
+///
+/// Inside a modal layout, a box with no [transform] bends the corners of
+/// its fill, border, shadows, blur clip, and own clip near a modal corner
+/// at paint time; its hit test keeps its own radius.
 class AnimatedStyledBox extends StatefulWidget {
   const new({
     super.key,
@@ -128,6 +134,10 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
   /// [didChangeDependencies]; every level of a theme uses it.
   Curve _themeCurve = _packageCurve;
 
+  /// The nearest modal layout's shape, read in [didChangeDependencies];
+  /// null outside a modal layout.
+  ModalShapeScope? _modalShape;
+
   static final Curve _packageCurve =
       StratumAnimation.packageDefault.defaultStyle.curve!;
 
@@ -148,6 +158,7 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
             .defaultStyle
             .curve ??
         _packageCurve;
+    _modalShape = ModalShapeScope.maybeOf(context);
     _syncCurve();
     // The window size scope above notifies with no new widget when the
     // window crosses a breakpoint, so a style with overrides retargets here.
@@ -221,6 +232,8 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
 
   Widget _buildBox(WidgetStyle style) {
     final child = widget.child;
+    final modalShape = widget.transform == null ? _modalShape : null;
+    final bends = modalShape != null;
     final blur = style.backgroundBlur;
     // Wrappers above the child come and go with the style. The GlobalKey
     // makes Flutter move the child's element instead of rebuilding it, so
@@ -257,14 +270,15 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       final inner = marked.isEmpty
           ? style.innerShadow
           : [...?style.innerShadow, ...marked];
-      current = DecoratedBox(
-        decoration: StyleDecoration(
+      current = _decorated(
+        StyleDecoration(
           color: style.backgroundColor,
           gradient: style.backgroundGradient,
           image: style.backgroundImage,
           borderRadius: style.borderRadius,
           innerShadow: inner,
         ),
+        bends: bends,
         child: current,
       );
       current = BackdropReader(
@@ -275,22 +289,24 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       style,
       hasBlur: blur != null,
       scrolls: scrollBuilder != null,
+      bends: bends,
       child: current,
     );
     if (blur != null) {
       final outside = outsideLayers(style.dropShadow);
       if (outside.isNotEmpty) {
-        current = DecoratedBox(
-          decoration: StyleDecoration(
+        current = _decorated(
+          StyleDecoration(
             borderRadius: style.borderRadius,
             dropShadow: outside,
           ),
+          bends: bends,
           child: current,
         );
       }
     } else if (_hasBackground(style)) {
-      current = DecoratedBox(
-        decoration: StyleDecoration(
+      current = _decorated(
+        StyleDecoration(
           color: style.backgroundColor,
           gradient: style.backgroundGradient,
           image: style.backgroundImage,
@@ -298,19 +314,21 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
           dropShadow: style.dropShadow,
           innerShadow: style.innerShadow,
         ),
+        bends: bends,
         child: current,
       );
     }
     if (_hasForeground(style)) {
-      current = DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
+      current = _decorated(
+        BoxDecoration(
           color: style.foregroundColor,
           gradient: style.foregroundGradient,
           image: style.foregroundImage,
           border: style.border,
           borderRadius: style.borderRadius,
         ),
+        position: DecorationPosition.foreground,
+        bends: bends,
         child: current,
       );
     }
@@ -324,6 +342,11 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
     final boxBuilder = widget.boxBuilder;
     if (boxBuilder != null) {
       current = KeyedSubtree(key: _boxKey, child: boxBuilder(style, current));
+    }
+    // Inside the margin, so its size is the painted box, and above the
+    // box builder, so every painter below it shares its one radius.
+    if (modalShape != null) {
+      current = BentRadius(scope: modalShape, child: current);
     }
     final margin = style.margin;
     if (margin != null) {
@@ -357,17 +380,40 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       style.foregroundImage != null ||
       style.border != null;
 
+  /// A [DecoratedBox] of [decoration], bending at paint time when [bends].
+  static Widget _decorated(
+    Decoration decoration, {
+    DecorationPosition position = DecorationPosition.background,
+    required bool bends,
+    required Widget child,
+  }) {
+    if (bends) {
+      return BentDecoratedBox(
+        decoration: decoration,
+        position: position,
+        child: child,
+      );
+    }
+    return DecoratedBox(
+      decoration: decoration,
+      position: position,
+      child: child,
+    );
+  }
+
   /// The one clip of the box: when a blur is set, when
   /// [WidgetStyle.clipBehavior] asks for it, or when a rounded box scrolls.
   ///
   /// A blur is always clipped, because an unclipped `BackdropFilter` blurs
   /// everything up to the nearest ancestor clip. A rounded scrolling box
   /// clips with [Clip.antiAlias], which adds no save layer; the scroll view
-  /// keeps its own rectangular clip inside it.
+  /// keeps its own rectangular clip inside it. When [bends], a square box's
+  /// corner can round, so its default clip is anti-aliased too.
   static Widget _clip(
     WidgetStyle style, {
     required bool hasBlur,
     required bool scrolls,
+    required bool bends,
     required Widget child,
   }) {
     final radius = style.borderRadius;
@@ -377,7 +423,14 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
     if (!hasBlur && requested == Clip.none) return child;
     final behavior = requested != Clip.none
         ? requested
-        : (radius == null ? Clip.hardEdge : Clip.antiAlias);
+        : (radius == null && !bends ? Clip.hardEdge : Clip.antiAlias);
+    if (bends) {
+      return BentClipRRect(
+        borderRadius: radius ?? BorderRadius.zero,
+        clipBehavior: behavior,
+        child: child,
+      );
+    }
     if (radius == null) {
       return ClipRect(clipBehavior: behavior, child: child);
     }
