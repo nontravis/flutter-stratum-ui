@@ -1,9 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
@@ -26,6 +27,9 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 /// - Labels that merge up into the named node are dropped; a descendant that
 ///   forms its own semantics node keeps its label
 /// - The bubble stays hidden from the screen reader
+/// - [shortcut] ends the trigger's description with its key names while the
+///   hint visibility shows hints, unless a control below draws the same
+///   shortcut's caps itself and reads them
 /// - A null or empty [text] shows nothing and adds no semantics
 class StratumSimpleTooltipContainer extends StratumStatefulWidget {
   const new({
@@ -33,7 +37,7 @@ class StratumSimpleTooltipContainer extends StratumStatefulWidget {
     required this.child,
     required this.triggerLabel,
     required this.text,
-    this.shortcutKeys,
+    this.shortcut,
     this.side = StratumOverlaySide.top,
     this.touchTrigger = StratumTouchTrigger.longPress,
     this.controller,
@@ -49,8 +53,9 @@ class StratumSimpleTooltipContainer extends StratumStatefulWidget {
   /// The hint; null or empty shows nothing.
   final String? text;
 
-  /// The keys of the trigger's shortcut, drawn after the text.
-  final List<StratumKey>? shortcutKeys;
+  /// The shortcut a scope above declares, drawn after the text as its
+  /// resolved keys; null draws none. A tap on the bubble runs nothing.
+  final StratumKeyboardShortcut? shortcut;
 
   /// The preferred side of [child], flipped when it does not fit.
   ///
@@ -89,7 +94,7 @@ class _StratumSimpleTooltipContainerState
   ) {
     return StratumSimpleTooltip(
       text: widget.text,
-      shortcutKeys: widget.shortcutKeys,
+      shortcut: widget.shortcut,
       tailSide: tailSideToward(side),
       tailOffset: arrowOffset,
       themeMode: widget.themeMode,
@@ -99,12 +104,22 @@ class _StratumSimpleTooltipContainerState
   @override
   Widget build(BuildContext context) {
     final text = widget.text;
+    final shortcut = widget.shortcut;
+    final hint = ShortcutHint.of(
+      context,
+      shortcut,
+      componentDisabled: false,
+      ownAction: null,
+      registersWithTrigger: false,
+    );
     return TooltipTrigger(
       controller: _controller,
       side: widget.side,
       gap: context.theme.space.xs2 - simpleTooltipTailHeight,
       triggerLabel: widget.triggerLabel,
       description: text,
+      shortcutId: shortcut?.id,
+      keyPhrase: hint.nameSuffix,
       isEnabled: text != null && text.isNotEmpty,
       touchTrigger: widget.touchTrigger,
       interactive: false,

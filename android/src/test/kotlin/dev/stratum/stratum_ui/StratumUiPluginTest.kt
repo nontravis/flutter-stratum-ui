@@ -1,5 +1,8 @@
 package dev.stratum.stratum_ui
 
+import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.net.Uri
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
@@ -12,6 +15,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugins.webviewflutter.WebViewFlutterAndroidExternalApi
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anySet
@@ -23,6 +27,10 @@ internal class StratumUiPluginTest {
     private val binding =
         Mockito.mock(FlutterPlugin.FlutterPluginBinding::class.java).also {
             Mockito.`when`(it.binaryMessenger).thenReturn(Mockito.mock(BinaryMessenger::class.java))
+            // Built before the stub: stubbing inside thenReturn's argument
+            // leaves the outer stubbing unfinished.
+            val context = applicationContext()
+            Mockito.`when`(it.applicationContext).thenReturn(context)
         }
     private val first = Mockito.mock(WebView::class.java)
     private val second = Mockito.mock(WebView::class.java)
@@ -226,6 +234,59 @@ internal class StratumUiPluginTest {
             val result = plugin.callWith("runThroughReplyProxy", proxyCall(1L, 0L))
             Mockito.verify(result).error(Mockito.eq("reply-proxy-gone"), anyString(), Mockito.isNull())
         }
+
+    @Test
+    fun hardwareKeyboard_isInUseOnlyAsAQwertyKeyboardThatIsNotHidden() {
+        val qwerty = Configuration.KEYBOARD_QWERTY
+        val shown = Configuration.HARDKEYBOARDHIDDEN_NO
+        val hidden = Configuration.HARDKEYBOARDHIDDEN_YES
+        assertEquals(true, StratumKeyboardProbe.hasHardwareKeyboard(qwerty, shown))
+        assertEquals(false, StratumKeyboardProbe.hasHardwareKeyboard(qwerty, hidden))
+        assertEquals(false, StratumKeyboardProbe.hasHardwareKeyboard(Configuration.KEYBOARD_NOKEYS, shown))
+        assertEquals(false, StratumKeyboardProbe.hasHardwareKeyboard(Configuration.KEYBOARD_12KEY, shown))
+    }
+
+    @Test
+    fun engineDetach_stopsFollowingTheKeyboard() =
+        withPlatform {
+            val context = applicationContext()
+            Mockito.`when`(binding.applicationContext).thenReturn(context)
+            val plugin = StratumUiPlugin()
+            plugin.onAttachedToEngine(binding)
+            plugin.onDetachedFromEngine(binding)
+            Mockito.verify(context).registerComponentCallbacks(any())
+            Mockito.verify(context).unregisterComponentCallbacks(any())
+        }
+
+    @Test
+    fun keyboardProbe_sendsOnlyAChangeOfTheKeyboardInUse() {
+        val messenger = Mockito.mock(BinaryMessenger::class.java)
+        val probe = StratumKeyboardProbe(messenger, applicationContext())
+        val keyboard = keyboardConfiguration(Configuration.KEYBOARD_QWERTY)
+        probe.takeConfiguration(keyboard)
+        probe.takeConfiguration(keyboard)
+        probe.takeConfiguration(keyboardConfiguration(Configuration.KEYBOARD_NOKEYS))
+        Mockito
+            .verify(messenger, Mockito.times(2))
+            .send(Mockito.eq(StratumKeyboardProbe.CHANNEL), any(), any())
+    }
+
+    /** A configuration holding [keyboard], not hidden. */
+    private fun keyboardConfiguration(keyboard: Int): Configuration =
+        Mockito.mock(Configuration::class.java).also {
+            it.keyboard = keyboard
+            it.hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO
+        }
+
+    /** An application context whose configuration holds no keyboard. */
+    private fun applicationContext(): Context {
+        val configuration = Mockito.mock(Configuration::class.java)
+        val resources = Mockito.mock(Resources::class.java)
+        Mockito.`when`(resources.configuration).thenReturn(configuration)
+        return Mockito.mock(Context::class.java).also {
+            Mockito.`when`(it.resources).thenReturn(resources)
+        }
+    }
 
     private fun proxyCall(
         id: Long,

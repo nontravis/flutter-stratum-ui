@@ -1,9 +1,11 @@
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
@@ -28,7 +30,8 @@ const double _strokeAlpha = 0.1;
 ///
 /// Also called: Hint, Tooltip Bubble. The bubble only draws; it places,
 /// opens, and closes nothing, and it takes its width from its parent's
-/// constraints, so a long [text] wraps inside them.
+/// constraints, so a long [text] wraps inside them. A scope above it
+/// declares [shortcut].
 ///
 /// ## Use when
 ///
@@ -48,19 +51,21 @@ const double _strokeAlpha = 0.1;
 /// - Write [text] in under about 60 characters, in sentence case, with no
 ///   trailing period
 /// - A null or empty [text] draws nothing
+/// - The caps of [shortcut] show while the hint visibility shows hints
 ///
 /// ## Accessibility
 ///
 /// - The bubble stays hidden from the screen reader: its text names or
 ///   describes the trigger, which carries the label
-/// - Adds no focus stop, tap target, or key handling
+/// - Adds no focus stop, tap target, or key handling; a tap on the bubble or
+///   its caps runs nothing
 /// - Grows with its text at a larger text scale and wraps
 /// - Moves and resizes nothing itself, so reduced motion changes nothing
 class StratumSimpleTooltip extends StratumStatelessWidget {
   const new({
     super.key,
     required this.text,
-    this.shortcutKeys,
+    this.shortcut,
     this.tailSide,
     this.tailOffset = 0.5,
     super.themeMode,
@@ -69,9 +74,10 @@ class StratumSimpleTooltip extends StratumStatelessWidget {
   /// The hint; null or empty draws nothing.
   final String? text;
 
-  /// The keys of the trigger's shortcut, drawn after the text on the bubble's
-  /// own color; null or empty hides the shortcut.
-  final List<StratumKey>? shortcutKeys;
+  /// The shortcut whose resolved keys draw after the text on the bubble's own
+  /// color; null draws none. A scope above declares it, and the hint
+  /// visibility decides whether its caps show.
+  final StratumKeyboardShortcut? shortcut;
 
   /// The side of the bubble the tail points out of; null draws no tail.
   ///
@@ -103,7 +109,14 @@ class StratumSimpleTooltip extends StratumStatelessWidget {
         width: _strokeWidth,
       ),
     );
-    final keys = shortcutKeys;
+    final hint = ShortcutHint.of(
+      context,
+      shortcut,
+      componentDisabled: false,
+      ownAction: null,
+      registersWithTrigger: false,
+    );
+    final caps = hint.capsKeys;
     return ExcludeSemantics(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: _maxWidth),
@@ -142,8 +155,11 @@ class StratumSimpleTooltip extends StratumStatelessWidget {
                     ),
                   ),
                 ),
-                if (keys != null && keys.isNotEmpty)
-                  StratumShortcutGroup(keys: keys, onColor: true),
+                if (caps != null)
+                  StratumDisabled(
+                    disabled: hint.capsDimmed,
+                    child: StratumShortcutGroup(keys: caps, onColor: true),
+                  ),
               ],
             ),
           ),

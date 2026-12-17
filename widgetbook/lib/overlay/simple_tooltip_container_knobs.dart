@@ -1,6 +1,6 @@
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -17,7 +17,7 @@ class SimpleTooltipContainerKnobs {
     required this.child,
     required this.triggerLabel,
     required this.text,
-    required this.shortcutKeys,
+    required this.shortcut,
     this.side = StratumOverlaySide.top,
     this.touchTrigger = StratumTouchTrigger.longPress,
     this.themeMode,
@@ -26,7 +26,7 @@ class SimpleTooltipContainerKnobs {
   final RequiredPreset<Widget> child;
   final RequiredPreset<String> triggerLabel;
   final Preset<String> text;
-  final Preset<List<StratumKey>> shortcutKeys;
+  final Preset<StratumKeyboardShortcut> shortcut;
   final StratumOverlaySide side;
   final StratumTouchTrigger touchTrigger;
   final ThemeMode? themeMode;

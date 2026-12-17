@@ -6,10 +6,13 @@ library;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -22,8 +25,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -80,12 +83,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// ## Accessibility
 ///
 /// - Reads [semanticLabel] when set, else [label], as the name of its one
-///   button node, followed by [badgeText], with its enabled, disabled, and
+///   button node, followed by [badgeText] and, after a comma, the key names
+///   of [shortcut] while its caps show, with its enabled, disabled, and
 ///   focused states; add the object to the name when one label repeats on a
 ///   screen, such as "Edit address"
-/// - Hides the label, icons, badge, and shortcut keys from the screen reader
-///   so the name is read once; the shortcut keys are a visual hint and bind no
-///   key
+/// - Hides the label, icons, badge, and shortcut caps from the screen reader
+///   so the name is read once; the button binds no key of [shortcut]
 /// - While [loading], keeps its size, focus, and Tab stop but runs nothing on
 ///   a tap, Enter, or Space; reads the name, then [loadingLabel] or the
 ///   built-in loading label, or the percent once [progress] shows
@@ -100,7 +103,7 @@ class StratumButton extends StratumStatefulWidget {
     this.leadingIcon,
     this.trailingIcon,
     this.badgeText,
-    this.shortcutKeys,
+    this.shortcut,
     this.loadingLabel,
     this.progress,
     this.style,
@@ -151,9 +154,13 @@ class StratumButton extends StratumStatefulWidget {
   /// reads it after the name. Null draws no badge.
   final String? badgeText;
 
-  /// The keys of a shortcut hint drawn after the label as a subtle small
-  /// group; the button binds no key to them. Null or empty draws none.
-  final List<StratumKey>? shortcutKeys;
+  /// The shortcut whose resolved keys draw after the label as a subtle small
+  /// group while the hint visibility shows them; a scope above declares and
+  /// runs it, and the button binds no key itself. Null draws none.
+  ///
+  /// With no [onPressed], a tap runs the shortcut; one that cannot run dims
+  /// the button and leaves it inert.
+  final StratumKeyboardShortcut? shortcut;
 
   /// What a screen reader reads after the name while [loading] shows no
   /// progress; null stands for the built-in loading label. Never shows on
@@ -164,7 +171,8 @@ class StratumButton extends StratumStatefulWidget {
   /// to 0 to 1; null or not a number keeps the spinner.
   final double? progress;
 
-  /// Runs on a tap, Enter, or Space; null leaves the button inert.
+  /// Runs on a tap, Enter, or Space; null runs [shortcut], else leaves the
+  /// button inert.
   final VoidCallback? onPressed;
 
   /// This button's own height, icon side, padding, radius, and colors, over
@@ -199,6 +207,10 @@ class _StratumButtonState extends State<StratumButton>
 
   /// The space between the busy arc and the edge of its box.
   static const double _spinnerInset = 4;
+
+  /// Keeps the box's state while an inert button's dimming wrapper comes and
+  /// goes.
+  final GlobalKey _boxKey = GlobalKey();
 
   @override
   FullWidgetState get forcedState => widget.state;
@@ -241,7 +253,14 @@ class _StratumButtonState extends State<StratumButton>
     final borderColor = custom?.borderColor ?? look.border;
     final foreground = custom?.foreground;
     final loading = widget.loading;
-    final active = !widget.disabled && !loading && widget.onPressed != null;
+    final hint = ShortcutHint.of(
+      context,
+      widget.shortcut,
+      componentDisabled: widget.disabled,
+      ownAction: widget.onPressed,
+    );
+    final active = !widget.disabled && !loading && hint.tap != null;
+    final dimsInert = hint.isInert && !loading && !widget.disabled;
     final pressed =
         active && (this.pressed || widget.state == FullWidgetState.pressed);
     final hovered =
@@ -258,7 +277,15 @@ class _StratumButtonState extends State<StratumButton>
         (fit.height ?? double.infinity) < stepMetrics.height;
     final background =
         custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
-    return ContainerLayout(
+    final hasAction = widget.onPressed != null || hint.tap != null;
+    // A tap surface shows the forbidden cursor only while it holds an action,
+    // so a disabled button hands it the one it would run and the surface
+    // refuses it.
+    final tap = resolved.withAfterPress(
+      widget.disabled ? hint.action : hint.tap,
+    );
+    final box = ContainerLayout(
+      key: _boxKey,
       style: WidgetStyle(
         width: fit.width,
         minHeight: custom?.height ?? fit.height ?? metrics.height,
@@ -299,8 +326,8 @@ class _StratumButtonState extends State<StratumButton>
               ),
       ),
       interaction: Interaction(
-        onTap: loading && widget.onPressed != null ? _ignoreTap : resolved.tap,
-        disabled: widget.disabled,
+        onTap: loading && hasAction ? _ignoreTap : tap,
+        disabled: widget.disabled || dimsInert,
         statesController: states,
         themeMode: resolved.mode,
         focusNode: ButtonFocusNode.maybeOf(context),
@@ -308,11 +335,13 @@ class _StratumButtonState extends State<StratumButton>
         // which would darken it twice, and a busy button shows neither.
         disabledPressAnimation: ownFill || loading,
         enableFeedback: !loading,
-        mouseCursor: loading ? SystemMouseCursors.basic : null,
+        mouseCursor: dimsInert
+            ? SystemMouseCursors.forbidden
+            : (loading ? SystemMouseCursors.basic : null),
         onHover: (hovered) => trackPointer(hovered: hovered),
         onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
       ),
-      semantics: SemanticsProperties(label: _nameOf(widget)),
+      semantics: SemanticsProperties(label: _nameOf(widget, hint)),
       child: Align(
         widthFactor: 1,
         heightFactor: 1,
@@ -326,6 +355,7 @@ class _StratumButtonState extends State<StratumButton>
                 child: _parts(
                   context,
                   resolved,
+                  hint,
                   metrics: metrics,
                   iconSide: iconSide,
                   labelColor: foreground ?? _labelColorOf(style, tokens),
@@ -350,12 +380,18 @@ class _StratumButtonState extends State<StratumButton>
         ),
       ),
     );
+    return ShownShortcutReporter(
+      id: hint.shownId,
+      keyPhrase: hint.nameSuffix,
+      child: dimsInert ? StratumDisabled(disabled: true, child: box) : box,
+    );
   }
 
   /// What a screen reader reads as the button's name: the semantic label,
-  /// else the label, then the badge text.
-  static String _nameOf(StratumButton button) =>
-      [button.semanticLabel ?? button.label, ?button.badgeText].join(' ');
+  /// else the label, then the badge text and the shortcut's key names.
+  static String _nameOf(StratumButton button, ShortcutHint hint) =>
+      '${[button.semanticLabel ?? button.label, ?button.badgeText].join(' ')}'
+      '${hint.nameSuffix ?? ''}';
 
   /// The look of [style], with the strong hover and press tiers the Figma
   /// Button binds on its brand fill where the icon button binds the plain
@@ -463,7 +499,8 @@ class _StratumButtonState extends State<StratumButton>
   /// width narrower than the other parts clips the row at its edge.
   Widget _parts(
     BuildContext context,
-    _Resolved resolved, {
+    _Resolved resolved,
+    ShortcutHint hint, {
     required StratumButtonMetrics metrics,
     required double iconSide,
     required Color labelColor,
@@ -486,7 +523,7 @@ class _StratumButtonState extends State<StratumButton>
             .build(context),
       ),
     );
-    final keys = widget.shortcutKeys;
+    final caps = hint.capsKeys;
     return ButtonContentBox(
       child: RowLayout(
         mainAxisSize: MainAxisSize.min,
@@ -507,16 +544,19 @@ class _StratumButtonState extends State<StratumButton>
                 ),
               ),
             ),
-          if (keys != null && keys.isNotEmpty)
+          if (caps != null)
             Padding(
               padding: tail,
               child: _inMode(
                 resolved.mode,
-                StratumShortcutGroup(
-                  keys: keys,
-                  style: StratumShortcutStyle.subtle,
-                  size: WidgetSize.small,
-                  onColor: _shortcutOnColorOf(resolved.style),
+                StratumDisabled(
+                  disabled: hint.capsDimmed,
+                  child: StratumShortcutGroup(
+                    keys: caps,
+                    style: StratumShortcutStyle.subtle,
+                    size: WidgetSize.small,
+                    onColor: _shortcutOnColorOf(resolved.style),
+                  ),
                 ),
               ),
             ),
@@ -668,17 +708,14 @@ class _Resolved {
         ),
   ).resolveBoxSize(context, boxOf: boxOf, steps: steps);
 
-  /// The tap of an active button: [StratumButton.onPressed], then the
-  /// surface's after-press hook while the button is one of its slot widgets.
-  VoidCallback? get tap {
-    final onPressed = button.onPressed;
+  /// [action], then the surface's after-press hook while the button is one
+  /// of its slot widgets.
+  VoidCallback? withAfterPress(VoidCallback? action) {
     final afterPress = scope?.afterPress;
     final isSlot = scope?.slots?.any((slot) => identical(slot, button));
-    if (onPressed == null || afterPress == null || isSlot != true) {
-      return onPressed;
-    }
+    if (action == null || afterPress == null || isSlot != true) return action;
     return () {
-      onPressed();
+      action();
       afterPress();
     };
   }

@@ -6,11 +6,17 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip_container.dart';
@@ -78,11 +84,13 @@ StratumRichTooltip _tooltip({
   String? description = _description,
   String? primaryActionLabel = _primary,
   String? secondaryActionLabel = _secondary,
+  StratumKeyboardShortcut? shortcut,
   double? customWidth,
   VoidCallback? onPrimaryPressed,
   VoidCallback? onSecondaryPressed,
 }) => StratumRichTooltip(
   title: title,
+  shortcut: shortcut,
   description: description,
   primaryActionLabel: primaryActionLabel,
   secondaryActionLabel: secondaryActionLabel,
@@ -113,6 +121,7 @@ Widget _app(
   double textScale = 1,
   ThemeMode mode = ThemeMode.light,
   StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+  StratumShortcutHintVisibility visibility = .always,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -124,7 +133,15 @@ Widget _app(
     textScale: textScale,
     mode: mode,
     highContrast: highContrast,
+    visibility: visibility,
   ),
+);
+
+/// The share shortcut a scope above the trigger declares.
+StratumKeyboardShortcut _share() => StratumKeyboardShortcut(
+  id: 'share',
+  keys: const [StratumKey.primary(), StratumKey.character('K')],
+  onInvoked: () {},
 );
 
 Widget _themed(
@@ -132,6 +149,7 @@ Widget _themed(
   double textScale = 1,
   ThemeMode mode = ThemeMode.light,
   StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+  StratumShortcutHintVisibility visibility = .always,
 }) => Builder(
   builder: (context) => MediaQuery(
     data: MediaQuery.of(context)
@@ -142,7 +160,14 @@ Widget _themed(
       highContrast: highContrast,
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: Center(child: child),
+        child: ShortcutSetup(
+          overrides: const {},
+          hintVisibility: visibility,
+          child: StratumShortcutScope(
+            shortcuts: [_share()],
+            child: Center(child: child),
+          ),
+        ),
       ),
     ),
   ),
@@ -1162,6 +1187,55 @@ void main() {
         handle.dispose();
       },
     );
+
+    testWidgets('a tooltip holding only a shortcut opens a bubble of caps '
+        'on focus', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            _glyph(),
+            tooltip: _tooltip(
+              title: null,
+              description: null,
+              primaryActionLabel: null,
+              secondaryActionLabel: null,
+              shortcut: _share(),
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+
+      await _tab(tester);
+
+      expect(controller.isOpen, isTrue);
+      expect(find.byType(StratumShortcutGroup), findsOneWidget);
+    });
+
+    testWidgets('a tooltip holding only a shortcut opens nothing on focus '
+        'under hint visibility never', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            _glyph(),
+            tooltip: _tooltip(
+              title: null,
+              description: null,
+              primaryActionLabel: null,
+              secondaryActionLabel: null,
+              shortcut: _share(),
+            ),
+            controller: controller,
+          ),
+          visibility: StratumShortcutHintVisibility.never,
+        ),
+      );
+
+      await _tab(tester);
+
+      expect(controller.isOpen, isFalse);
+      expect(_bubble, findsNothing);
+    });
 
     testWidgets('keyboard and focus: focus on the trigger opens the tooltip '
         'at once, Tab moves into the actions and past the last closes it, '

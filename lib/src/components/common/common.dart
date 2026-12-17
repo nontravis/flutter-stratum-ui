@@ -8,6 +8,7 @@ export 'ink_well.dart'
         tapSurfaceHeadingLevel,
         tapSurfaceStateOf,
         tapSurfaceTakesFocus;
+export 'keyboard_shortcuts/keyboard_shortcuts.dart';
 export 'layout/layout.dart';
 export 'loading/loading.dart';
 export 'model/model.dart';

@@ -1,10 +1,18 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,13 +27,29 @@ const _outer = 'Menu';
 const _busy = 'Loading';
 const _percent = '40%';
 
-Widget _app(Widget child) => WidgetsApp(
+Widget _app(
+  Widget child, {
+  StratumShortcutHintVisibility visibility = .always,
+}) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
     settings: settings,
     pageBuilder: (context, _, _) => builder(context),
   ),
-  home: themedHost(child),
+  home: themedHost(
+    ShortcutSetup(
+      overrides: const {},
+      hintVisibility: visibility,
+      child: StratumShortcutScope(shortcuts: [_save()], child: child),
+    ),
+  ),
+);
+
+/// The save shortcut a scope above the trigger declares.
+StratumKeyboardShortcut _save() => StratumKeyboardShortcut(
+  id: 'save',
+  keys: const [StratumKey.primary(), StratumKey.character('S')],
+  onInvoked: () {},
 );
 
 /// A bare glyph on the tap surface, with no name of its own.
@@ -40,6 +64,16 @@ Widget _named({String label = _name, Key? key = _triggerKey}) => StratumInkWell(
   key: key,
   onTap: () {},
   semantics: SemanticsProperties(label: label),
+  child: const SizedBox(width: 24, height: 24),
+);
+
+const _ownHint = 'Its own hint';
+
+/// The named surface, with a tooltip of its own.
+Widget _ownTip() => StratumInkWell(
+  key: _triggerKey,
+  onTap: () {},
+  semantics: const SemanticsProperties(label: _other, tooltip: _ownHint),
   child: const SizedBox(width: 24, height: 24),
 );
 
@@ -82,10 +116,12 @@ Widget _container(
   Widget child, {
   String triggerLabel = _name,
   String? text = _hint,
+  StratumKeyboardShortcut? shortcut,
   StratumOverlayController? controller,
 }) => StratumSimpleTooltipContainer(
   triggerLabel: triggerLabel,
   text: text,
+  shortcut: shortcut,
   controller: controller,
   child: child,
 );
@@ -245,6 +281,135 @@ void main() {
       expect(reading, hasLength(1));
       expect(reading.single.label, _name);
       expect(reading.single.tooltip, _hint);
+    });
+
+    for (final open in [false, true]) {
+      _semanticsTest('a declared shortcut ends the description with its key '
+          'names while the caps show, bubble ${open ? 'open' : 'closed'}', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _app(_container(_named(), shortcut: _save(), controller: controller)),
+        );
+        if (open) await _open(tester, controller);
+
+        final reading = _nodes(tester);
+
+        expect(reading, hasLength(1));
+        expect(reading.single.label, _name);
+        expect(reading.single.tooltip, '$_hint, Command S');
+      });
+    }
+
+    for (final text in <String?>[null, '']) {
+      _semanticsTest('an empty hint (${text == null ? 'null' : 'empty'}) with '
+          'a shortcut reads the child as it reads bare', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(_app(_ownTip()));
+        final bare = _nodes(tester);
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _ownTip(),
+              text: text,
+              shortcut: _save(),
+              controller: controller,
+            ),
+          ),
+        );
+
+        final reading = _nodes(tester);
+
+        List<(String, String)> read(List<SemanticsData> nodes) => [
+          for (final node in nodes) (node.label, node.tooltip),
+        ];
+        expect(read(reading), read(bare));
+        expect(read(reading), [(_other, _ownHint)]);
+        expect(
+          reading.any(
+            (node) =>
+                node.label.contains('Command') ||
+                node.tooltip.contains('Command'),
+          ),
+          isFalse,
+        );
+      });
+    }
+
+    _semanticsTest('hint visibility never leaves the key names out of the '
+        'description', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(_named(), shortcut: _save(), controller: controller),
+          visibility: StratumShortcutHintVisibility.never,
+        ),
+      );
+
+      expect(_nodes(tester).single.tooltip, _hint);
+    });
+
+    _semanticsTest('a child that shows the same shortcut reads the key names '
+        'once, in its name and not in the description', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        _app(
+          _container(
+            StratumButton(label: _name, shortcut: _save()),
+            shortcut: _save(),
+            controller: controller,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_nodes(tester).map((node) => (node.label, node.tooltip)), [
+        ('$_name, Command S', _hint),
+      ]);
+    });
+
+    _semanticsTest('a child that shows another shortcut reads its own key '
+        "names in its name and the tooltip's in the description", (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final other = StratumKeyboardShortcut(
+        id: 'other',
+        keys: const [StratumKey.primary(), StratumKey.character('O')],
+        onInvoked: () {},
+      );
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          home: themedHost(
+            ShortcutSetup(
+              overrides: const {},
+              hintVisibility: StratumShortcutHintVisibility.always,
+              child: StratumShortcutScope(
+                shortcuts: [_save(), other],
+                child: _container(
+                  StratumButton(label: _name, shortcut: other),
+                  shortcut: _save(),
+                  controller: controller,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_nodes(tester).map((node) => (node.label, node.tooltip)), [
+        ('$_name, Command O', '$_hint, Command S'),
+      ]);
     });
 
     _semanticsTest('the open bubble adds no node', (tester) async {

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -10,7 +10,8 @@ part 'generated/stratum_menu_item.freezed.dart';
 ///
 /// Each kind takes only the parts it draws, so a part a kind never shows
 /// cannot be passed. A null optional part is hidden. A `badgeCount` is a
-/// number only, and a `shortcut` only displays keys the app binds itself.
+/// number only. A `shortcut` is declared and run by a scope above the menu;
+/// the row shows its resolved keys and binds none.
 @valueModel
 sealed class StratumMenuItem with _$StratumMenuItem {
   /// A command or destination, closing the menu on press.
@@ -20,6 +21,10 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   /// by [moreButtonLabel] for a screen reader; a row takes a [submenu] or a
   /// [morePopover], never both. [isDestructive] draws the row for an action
   /// that deletes or cannot be undone.
+  ///
+  /// With no [onPressed] or [submenu], a press runs [shortcut]. A row with
+  /// neither and no [morePopover], whose [shortcut] cannot run, is inert, with
+  /// no focus.
   @Assert(
     'morePopover == null || '
         '(moreButtonLabel != null && moreButtonLabel.length > 0)',
@@ -38,7 +43,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     String? description,
     StratumMenuItemLead? lead,
     int? badgeCount,
-    List<StratumKey>? shortcut,
+    StratumKeyboardShortcut? shortcut,
     Widget? right,
     List<StratumMenuItem>? submenu,
     Widget? morePopover,
@@ -55,7 +60,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     String? description,
     StratumMenuItemLead? lead,
     int? badgeCount,
-    List<StratumKey>? shortcut,
+    StratumKeyboardShortcut? shortcut,
     required bool value,
     @Default(false) bool disabled,
     @Default(false) bool loading,
@@ -70,7 +75,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     String? description,
     StratumMenuItemLead? lead,
     int? badgeCount,
-    List<StratumKey>? shortcut,
+    StratumKeyboardShortcut? shortcut,
     required bool value,
     @Default(false) bool disabled,
     @Default(false) bool loading,
@@ -83,7 +88,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     String? description,
     StratumMenuItemLead? lead,
     int? badgeCount,
-    List<StratumKey>? shortcut,
+    StratumKeyboardShortcut? shortcut,
     required bool value,
     @Default(false) bool disabled,
     @Default(false) bool loading,

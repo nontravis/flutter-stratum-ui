@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -10,14 +12,14 @@ import '../kit/sample_text.dart';
 class SimpleTooltipKnobs {
   const SimpleTooltipKnobs({
     required this.text,
-    required this.shortcutKeys,
+    required this.shortcut,
     this.tailSide,
     this.tailOffset = 0.5,
     this.themeMode,
   });
 
   final Preset<String> text;
-  final Preset<List<StratumKey>> shortcutKeys;
+  final Preset<StratumKeyboardShortcut> shortcut;
   final StratumOverlaySide? tailSide;
   final double tailOffset;
   final ThemeMode? themeMode;
@@ -32,23 +34,40 @@ final simpleTooltipTextPresets = <Preset<String>>[
   const Preset.none(),
 ];
 
+/// The bold shortcut the bubble's presets, scenes, and variants show.
+final simpleTooltipBoldShortcut = StratumKeyboardShortcut(
+  id: 'bold',
+  keys: const [StratumKey.primary(), StratumKey.character('B')],
+  onInvoked: _noop,
+);
+
+/// The palette shortcut, three keys long.
+final simpleTooltipPaletteShortcut = StratumKeyboardShortcut(
+  id: 'palette',
+  keys: const [
+    StratumKey.primary(),
+    StratumKey.shift(),
+    StratumKey.character('P'),
+  ],
+  onInvoked: _noop,
+);
+
 /// The shortcut of the bubble: `None`, one modifier and a letter, then three
-/// keys.
-final simpleTooltipShortcutKeysPresets = <Preset<List<StratumKey>>>[
+/// keys; a scope above the bubble declares both.
+final simpleTooltipShortcutPresets = <Preset<StratumKeyboardShortcut>>[
   const Preset.none(),
-  Preset(
-    'Command B',
-    (_) => const [StratumKey.command(), StratumKey.character('B')],
-  ),
-  Preset(
-    'Command Shift P',
-    (_) => const [
-      StratumKey.command(),
-      StratumKey.shift(),
-      StratumKey.character('P'),
-    ],
-  ),
+  Preset('Primary B', (_) => simpleTooltipBoldShortcut),
+  Preset('Primary Shift P', (_) => simpleTooltipPaletteShortcut),
 ];
+
+/// [child] under a scope that declares every shortcut the bubble's presets
+/// name.
+Widget inSimpleTooltipShortcutScope(Widget child) => StratumShortcutScope(
+  shortcuts: [simpleTooltipBoldShortcut, simpleTooltipPaletteShortcut],
+  child: child,
+);
+
+void _noop() {}
 
 /// The texts the bubble's presets and scenes share, in Thai and English.
 abstract final class SimpleTooltipTexts {

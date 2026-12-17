@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
@@ -80,7 +80,7 @@ RichTooltipKnobsArgs _knobs() => RichTooltipKnobsArgs(
   title: presetKnob('title', richTooltipTitlePresets),
   description: presetKnob('description', richTooltipDescriptionPresets),
   image: presetKnob('image', richTooltipImagePresets),
-  shortcutKeys: presetKnob('shortcutKeys', richTooltipShortcutKeysPresets),
+  shortcut: presetKnob('shortcut', richTooltipShortcutPresets),
   primaryActionLabel: presetKnob(
     'primaryActionLabel',
     richTooltipPrimaryActionPresets,
@@ -97,7 +97,7 @@ RichTooltipKnobsArgs _fixedKnobs() => RichTooltipKnobsArgs.fixed(
   title: richTooltipTitlePresets.first,
   description: richTooltipDescriptionPresets.first,
   image: richTooltipImagePresets.first,
-  shortcutKeys: richTooltipShortcutKeysPresets.first,
+  shortcut: richTooltipShortcutPresets.first,
   primaryActionLabel: richTooltipPrimaryActionPresets.first,
   secondaryActionLabel: richTooltipSecondaryActionPresets.first,
   customWidth: richTooltipCustomWidthPresets.first,
@@ -112,8 +112,6 @@ StratumRichTooltip _frameChild(
 
 void _noop() {}
 
-const _commandK = [StratumKey.command(), StratumKey.character('K')];
-
 /// The bubble with the parts the arguments name; `null` leaves a part out.
 ///
 /// [onPress] runs each action; the Variants and Accessibility stories pass
@@ -123,25 +121,27 @@ Widget _bubble(
   SampleText? title = RichTooltipTexts.title,
   SampleText? description = RichTooltipTexts.description,
   bool image = false,
-  List<StratumKey>? keys,
+  StratumKeyboardShortcut? shortcut,
   SampleText? primary,
   SampleText? secondary,
   StratumOverlaySide? tailSide,
   double tailOffset = 0.5,
   double? width,
   VoidCallback onPress = _noop,
-}) => StratumRichTooltip(
-  title: title?.of(context),
-  description: description?.of(context),
-  image: image ? sampleRichTooltipImage(context) : null,
-  shortcutKeys: keys,
-  primaryActionLabel: primary?.of(context),
-  secondaryActionLabel: secondary?.of(context),
-  tailSide: tailSide,
-  tailOffset: tailOffset,
-  customWidth: width,
-  onPrimaryPressed: onPress,
-  onSecondaryPressed: onPress,
+}) => inRichTooltipShortcutScope(
+  StratumRichTooltip(
+    title: title?.of(context),
+    description: description?.of(context),
+    image: image ? sampleRichTooltipImage(context) : null,
+    shortcut: shortcut,
+    primaryActionLabel: primary?.of(context),
+    secondaryActionLabel: secondary?.of(context),
+    tailSide: tailSide,
+    tailOffset: tailOffset,
+    customWidth: width,
+    onPrimaryPressed: onPress,
+    onSecondaryPressed: onPress,
+  ),
 );
 
 /// The tail positions the Figma set draws: each side at its start, middle,
@@ -159,7 +159,7 @@ Widget _variantsGrid() => Builder(
           VariantCell(caption: 'image', child: _bubble(context, image: true)),
           VariantCell(
             caption: 'shortcut',
-            child: _bubble(context, keys: _commandK),
+            child: _bubble(context, shortcut: richTooltipShareShortcut),
           ),
           VariantCell(
             caption: 'one action',
@@ -194,14 +194,22 @@ Widget _variantsGrid() => Builder(
   ),
 );
 
+/// [playgroundSetup] with every shortcut preset declared in a scope around the
+/// bubble.
+Widget _playgroundSetup(
+  BuildContext context,
+  Widget child,
+  StoryArgs<Widget> args,
+) => playgroundSetup(context, inRichTooltipShortcutScope(child), args);
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: _playgroundSetup,
   builder: (context, args) => StratumRichTooltip(
     title: args.title.build(context),
     description: args.description.build(context),
     image: args.image.build(context),
-    shortcutKeys: args.shortcutKeys.build(context),
+    shortcut: args.shortcut.build(context),
     primaryActionLabel: args.primaryActionLabel.build(context),
     secondaryActionLabel: args.secondaryActionLabel.build(context),
     tailSide: args.tailSide,
@@ -336,7 +344,7 @@ Widget _commandScene(BuildContext context) => _stage(
     context,
     title: null,
     description: _commandBody,
-    keys: _commandK,
+    shortcut: richTooltipShareShortcut,
     tailSide: StratumOverlaySide.top,
     tailOffset: 0.15,
   ),

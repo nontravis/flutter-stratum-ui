@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -19,7 +21,7 @@ class RichTooltipKnobs {
     required this.title,
     required this.description,
     required this.image,
-    required this.shortcutKeys,
+    required this.shortcut,
     required this.primaryActionLabel,
     required this.secondaryActionLabel,
     this.tailSide,
@@ -31,7 +33,7 @@ class RichTooltipKnobs {
   final Preset<String> title;
   final Preset<String> description;
   final Preset<StratumImage> image;
-  final Preset<List<StratumKey>> shortcutKeys;
+  final Preset<StratumKeyboardShortcut> shortcut;
   final Preset<String> primaryActionLabel;
   final Preset<String> secondaryActionLabel;
   final StratumOverlaySide? tailSide;
@@ -79,23 +81,40 @@ final richTooltipImagePresets = <Preset<StratumImage>>[
   Preset('Sample picture', sampleRichTooltipImage),
 ];
 
+/// The share shortcut the bubble's presets, scenes, and variants show.
+final richTooltipShareShortcut = StratumKeyboardShortcut(
+  id: 'share',
+  keys: const [StratumKey.primary(), StratumKey.character('K')],
+  onInvoked: _noop,
+);
+
+/// The palette shortcut, three keys long.
+final richTooltipPaletteShortcut = StratumKeyboardShortcut(
+  id: 'palette',
+  keys: const [
+    StratumKey.primary(),
+    StratumKey.shift(),
+    StratumKey.character('P'),
+  ],
+  onInvoked: _noop,
+);
+
 /// The shortcut of the bubble: `None`, one modifier and a letter, then three
-/// keys.
-final richTooltipShortcutKeysPresets = <Preset<List<StratumKey>>>[
+/// keys; a scope above the bubble declares both.
+final richTooltipShortcutPresets = <Preset<StratumKeyboardShortcut>>[
   const Preset.none(),
-  Preset(
-    'Command K',
-    (_) => const [StratumKey.command(), StratumKey.character('K')],
-  ),
-  Preset(
-    'Command Shift P',
-    (_) => const [
-      StratumKey.command(),
-      StratumKey.shift(),
-      StratumKey.character('P'),
-    ],
-  ),
+  Preset('Primary K', (_) => richTooltipShareShortcut),
+  Preset('Primary Shift P', (_) => richTooltipPaletteShortcut),
 ];
+
+/// [child] under a scope that declares every shortcut the bubble's presets
+/// name.
+Widget inRichTooltipShortcutScope(Widget child) => StratumShortcutScope(
+  shortcuts: [richTooltipShareShortcut, richTooltipPaletteShortcut],
+  child: child,
+);
+
+void _noop() {}
 
 /// The first action: a verb label, then `None`, which shows no action.
 final richTooltipPrimaryActionPresets = <Preset<String>>[

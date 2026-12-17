@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -11,6 +12,10 @@ void _press() {}
 void _change(bool value) {}
 
 void _type(String text) {}
+
+/// A shortcut named [id] that [keys] press.
+StratumKeyboardShortcut _shortcutOf(String id, List<StratumKey> keys) =>
+    StratumKeyboardShortcut(id: id, keys: keys, onInvoked: _press);
 
 void main() {
   const icon = IconData(0xe000);
@@ -51,9 +56,12 @@ void main() {
     test('an action row keeps every field it is given', () {
       const submenuRow = StratumMenuItem.action(label: 'Inner');
       const lead = StratumMenuItemLead.icon(icon);
-      const shortcut = [StratumKey.command(), StratumKey.character('K')];
+      final shortcut = _shortcutOf('find', const [
+        StratumKey.command(),
+        StratumKey.character('K'),
+      ]);
       const right = SizedBox();
-      const item = StratumMenuItem.action(
+      final item = StratumMenuItem.action(
         label: 'Copy',
         description: 'Copy the selection',
         lead: lead,
@@ -67,7 +75,7 @@ void main() {
       );
 
       expect(item, isA<StratumMenuItemAction>());
-      const action = item as StratumMenuItemAction;
+      final action = item as StratumMenuItemAction;
       expect(action.label, 'Copy');
       expect(action.description, 'Copy the selection');
       expect(action.lead, lead);
@@ -103,35 +111,39 @@ void main() {
     });
 
     test('checkbox, radio, and toggle rows keep their value and callback', () {
+      final shift = _shortcutOf('shift', const [
+        StratumKey.shift(),
+        StratumKey.character('K'),
+      ]);
       final rows = <StratumMenuItem>[
-        const StratumMenuItem.checkbox(
+        StratumMenuItem.checkbox(
           label: 'Core',
           description: 'd',
-          lead: StratumMenuItemLead.icon(icon),
+          lead: const StratumMenuItemLead.icon(icon),
           badgeCount: 2,
-          shortcut: [StratumKey.shift()],
+          shortcut: shift,
           value: true,
           disabled: true,
           loading: true,
           onChanged: _change,
         ),
-        const StratumMenuItem.radio(
+        StratumMenuItem.radio(
           label: 'Core',
           description: 'd',
-          lead: StratumMenuItemLead.icon(icon),
+          lead: const StratumMenuItemLead.icon(icon),
           badgeCount: 2,
-          shortcut: [StratumKey.shift()],
+          shortcut: shift,
           value: true,
           disabled: true,
           loading: true,
           onChanged: _change,
         ),
-        const StratumMenuItem.toggle(
+        StratumMenuItem.toggle(
           label: 'Core',
           description: 'd',
-          lead: StratumMenuItemLead.icon(icon),
+          lead: const StratumMenuItemLead.icon(icon),
           badgeCount: 2,
-          shortcut: [StratumKey.shift()],
+          shortcut: shift,
           value: true,
           disabled: true,
           loading: true,
@@ -147,7 +159,7 @@ void main() {
       expect(checkbox.description, 'd');
       expect(checkbox.lead, const StratumMenuItemLead.icon(icon));
       expect(checkbox.badgeCount, 2);
-      expect(checkbox.shortcut, const [StratumKey.shift()]);
+      expect(checkbox.shortcut, shift);
       expect(checkbox.value, isTrue);
       expect(checkbox.disabled, isTrue);
       expect(checkbox.loading, isTrue);
@@ -157,7 +169,7 @@ void main() {
       expect(radio.description, 'd');
       expect(radio.lead, const StratumMenuItemLead.icon(icon));
       expect(radio.badgeCount, 2);
-      expect(radio.shortcut, const [StratumKey.shift()]);
+      expect(radio.shortcut, shift);
       expect(radio.value, isTrue);
       expect(radio.disabled, isTrue);
       expect(radio.loading, isTrue);
@@ -167,7 +179,7 @@ void main() {
       expect(toggle.description, 'd');
       expect(toggle.lead, const StratumMenuItemLead.icon(icon));
       expect(toggle.badgeCount, 2);
-      expect(toggle.shortcut, const [StratumKey.shift()]);
+      expect(toggle.shortcut, shift);
       expect(toggle.value, isTrue);
       expect(toggle.disabled, isTrue);
       expect(toggle.loading, isTrue);

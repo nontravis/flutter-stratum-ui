@@ -338,6 +338,9 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 **Key props:**
 
 - **`StratumKey.shift()`, `.control()`, `.option()`, `.command()`** — a modifier; either side of the keyboard matches.
+- **`StratumKey.primary()`** — the platform's main shortcut modifier: Command on macOS and iOS (a browser on either
+  included), Control on every other platform. The cap draws, speaks, and matches the key it stands for; a `label`
+  replaces its text as on any modifier.
 - **`StratumKey.character(String, {logicalKey})`** — a key by its character, case ignored. These spellings name their own
   keys: `Esc` or `Escape`; `Space` or a single space; `↑`, `↓`, `←`, `→`; `Return`, `Enter`, or `↵`; `Backspace` or
   `⌫`. `logicalKey` names the key for any other character. A shifted symbol or a keypad key matches only through

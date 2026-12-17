@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show PassesDisabledBlock;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
@@ -430,6 +431,8 @@ class TooltipTrigger extends StatefulWidget {
     this.gap = 0,
     required this.triggerLabel,
     this.description,
+    this.shortcutId,
+    this.keyPhrase,
     this.isEnabled = true,
     this.namesTrigger = true,
     this.hostHasKeyboardFocus,
@@ -456,6 +459,14 @@ class TooltipTrigger extends StatefulWidget {
   /// The tooltip text the trigger reads as its description; null or equal to
   /// [triggerLabel] adds none.
   final String? description;
+
+  /// The id of the shortcut the tooltip shows; with [keyPhrase], it lets the
+  /// trigger leave the phrase out when [child] draws that shortcut's caps.
+  final String? shortcutId;
+
+  /// The key names, after a comma, that end the trigger's description; null
+  /// adds none.
+  final String? keyPhrase;
 
   /// Whether the tooltip opens and names the trigger; false keeps the child
   /// where it is and does nothing else, so its State and focus survive a
@@ -969,7 +980,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
       );
     }
     final description = widget.description;
-    final shown = description == widget.triggerLabel ? null : description;
+    final named = description == widget.triggerLabel ? null : description;
     // A trigger above, such as a popover's, shares the one node: the control
     // below names it once, runs a screen reader's tap for both, and keeps the
     // expanded state of the trigger above.
@@ -978,23 +989,31 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
         (widget.interactive ? widget.controller.isOpen : null);
     final onTap = outer?.onTap;
     final claim = outer?.claim ?? _claim;
-    return TriggerSemanticsScope(
-      label: widget.isEnabled ? widget.triggerLabel : null,
-      description: shown,
-      isExpanded: isExpanded,
-      onTap: onTap,
-      onPointerTap: outer?.onPointerTap,
-      claim: claim,
-      isTooltip: true,
-      child: TriggerSemantics(
-        isActive: widget.isEnabled,
-        label: widget.triggerLabel,
-        description: shown,
-        isExpanded: isExpanded,
-        onTap: onTap,
-        claim: claim,
-        child: child,
-      ),
+    return _KeyPhraseHost(
+      shortcutId: widget.shortcutId,
+      keyPhrase: widget.keyPhrase,
+      builder: (context, keyPhrase, child) {
+        final shown = _describedBy(named, keyPhrase);
+        return TriggerSemanticsScope(
+          label: widget.isEnabled ? widget.triggerLabel : null,
+          description: shown,
+          isExpanded: isExpanded,
+          onTap: onTap,
+          onPointerTap: outer?.onPointerTap,
+          claim: claim,
+          isTooltip: true,
+          child: TriggerSemantics(
+            isActive: widget.isEnabled,
+            label: widget.triggerLabel,
+            description: shown,
+            isExpanded: isExpanded,
+            onTap: onTap,
+            claim: claim,
+            child: child,
+          ),
+        );
+      },
+      child: child!,
     );
   }
 
@@ -1123,5 +1142,68 @@ class _RenderTriggerPointerRegion extends RenderMouseRegion
       default:
         break;
     }
+  }
+}
+
+/// [description] with [keyPhrase] after it; the phrase alone, without its
+/// comma, when [description] is null.
+String? _describedBy(String? description, String? keyPhrase) {
+  if (keyPhrase == null) return description;
+  if (description == null) return keyPhrase.replaceFirst(_leadingComma, '');
+  return '$description$keyPhrase';
+}
+
+final RegExp _leadingComma = RegExp(r'^,\s*');
+
+/// Holds the registry of the shortcuts [child] draws caps for, and builds
+/// the trigger with the key phrase unless [child] already draws the
+/// tooltip's shortcut.
+class _KeyPhraseHost extends StatefulWidget {
+  const new({
+    required this.shortcutId,
+    required this.keyPhrase,
+    required this.builder,
+    required this.child,
+  });
+
+  final String? shortcutId;
+
+  final String? keyPhrase;
+
+  /// Builds the trigger around its child, given the phrase to read, null
+  /// when [child] reads the shortcut itself.
+  final Widget Function(BuildContext context, String? keyPhrase, Widget child)
+  builder;
+
+  final Widget child;
+
+  @override
+  State<_KeyPhraseHost> createState() => _KeyPhraseHostState();
+}
+
+class _KeyPhraseHostState extends State<_KeyPhraseHost> {
+  final ShownShortcuts _shown = ShownShortcuts();
+
+  @override
+  void dispose() {
+    _shown.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _shown,
+      child: widget.child,
+      builder: (context, child) {
+        final id = widget.shortcutId;
+        final isDrawn = id != null && _shown.shows(id);
+        return widget.builder(
+          context,
+          isDrawn ? null : widget.keyPhrase,
+          ShownShortcutsScope(shortcuts: _shown, child: child!),
+        );
+      },
+    );
   }
 }

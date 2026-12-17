@@ -1,10 +1,16 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
@@ -54,12 +60,14 @@ Widget _container(
   Widget child, {
   String triggerLabel = _name,
   String? text = _hint,
+  StratumKeyboardShortcut? shortcut,
   StratumOverlaySide side = StratumOverlaySide.top,
   StratumTouchTrigger touchTrigger = StratumTouchTrigger.longPress,
   StratumOverlayController? controller,
 }) => StratumSimpleTooltipContainer(
   triggerLabel: triggerLabel,
   text: text,
+  shortcut: shortcut,
   side: side,
   touchTrigger: touchTrigger,
   controller: controller,
@@ -73,6 +81,7 @@ Widget _app(
   ThemeMode mode = ThemeMode.light,
   StratumHighContrastMode highContrast = StratumHighContrastMode.off,
   double textScale = 1,
+  StratumShortcutHintVisibility visibility = .always,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -89,11 +98,25 @@ Widget _app(
         highContrast: highContrast,
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: Center(child: child),
+          child: ShortcutSetup(
+            overrides: const {},
+            hintVisibility: visibility,
+            child: StratumShortcutScope(
+              shortcuts: [_save()],
+              child: Center(child: child),
+            ),
+          ),
         ),
       ),
     ),
   ),
+);
+
+/// The save shortcut a scope above the trigger declares.
+StratumKeyboardShortcut _save() => StratumKeyboardShortcut(
+  id: 'save',
+  keys: const [StratumKey.primary(), StratumKey.character('S')],
+  onInvoked: () {},
 );
 
 Future<void> _open(
@@ -187,6 +210,26 @@ void main() {
   });
 
   group('StratumSimpleTooltipContainer', () {
+    testWidgets('draws the declared shortcut in the open bubble only while '
+        'the hint visibility shows it', (tester) async {
+      await tester.pumpWidget(
+        _app(_container(_glyph(), shortcut: _save(), controller: controller)),
+      );
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+      await _open(tester, controller);
+      expect(find.byType(StratumShortcutGroup), findsOneWidget);
+
+      await tester.pumpWidget(
+        _app(
+          _container(_glyph(), shortcut: _save(), controller: controller),
+          visibility: StratumShortcutHintVisibility.never,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_bubble, findsOneWidget);
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+    });
+
     testWidgets('builds only the child while closed', (tester) async {
       await tester.pumpWidget(
         _app(_container(_glyph(), controller: controller)),

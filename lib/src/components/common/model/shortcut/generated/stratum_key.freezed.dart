@@ -13,7 +13,7 @@ part of '../stratum_key.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
-mixin _$StratumKey {
+mixin _$StratumKey implements DiagnosticableTreeMixin {
 
  String? get label;
 /// Create a copy of StratumKey
@@ -23,6 +23,13 @@ mixin _$StratumKey {
 $StratumKeyCopyWith<StratumKey> get copyWith => _$StratumKeyCopyWithImpl<StratumKey>(this as StratumKey, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  final _this = this as StratumKey;
+  properties
+    ..add(DiagnosticsProperty('type', 'StratumKey'))
+    ..add(DiagnosticsProperty('label', _this.label));
+}
 
 @override
 bool operator ==(Object other) {
@@ -38,7 +45,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as StratumKey;
   return 'StratumKey(label: ${_this.label})';
 }
@@ -82,7 +89,7 @@ as String?,
 /// @nodoc
 
 
-class _ShiftKey extends StratumKey {
+class _ShiftKey extends StratumKey with DiagnosticableTreeMixin {
   const _ShiftKey({this.label}): assert(label == null || label.length > 0, 'label must not be empty'),super._();
   
 
@@ -95,6 +102,12 @@ class _ShiftKey extends StratumKey {
 _$ShiftKeyCopyWith<_ShiftKey> get copyWith => __$ShiftKeyCopyWithImpl<_ShiftKey>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'StratumKey.shift'))
+    ..add(DiagnosticsProperty('label', label));
+}
 
 @override
 bool operator ==(Object other) {
@@ -108,7 +121,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'StratumKey.shift(label: $label)';
 }
 
@@ -150,7 +163,7 @@ as String?,
 /// @nodoc
 
 
-class _ControlKey extends StratumKey {
+class _ControlKey extends StratumKey with DiagnosticableTreeMixin {
   const _ControlKey({this.label}): assert(label == null || label.length > 0, 'label must not be empty'),super._();
   
 
@@ -163,6 +176,12 @@ class _ControlKey extends StratumKey {
 _$ControlKeyCopyWith<_ControlKey> get copyWith => __$ControlKeyCopyWithImpl<_ControlKey>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'StratumKey.control'))
+    ..add(DiagnosticsProperty('label', label));
+}
 
 @override
 bool operator ==(Object other) {
@@ -176,7 +195,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'StratumKey.control(label: $label)';
 }
 
@@ -218,7 +237,7 @@ as String?,
 /// @nodoc
 
 
-class _OptionKey extends StratumKey {
+class _OptionKey extends StratumKey with DiagnosticableTreeMixin {
   const _OptionKey({this.label}): assert(label == null || label.length > 0, 'label must not be empty'),super._();
   
 
@@ -231,6 +250,12 @@ class _OptionKey extends StratumKey {
 _$OptionKeyCopyWith<_OptionKey> get copyWith => __$OptionKeyCopyWithImpl<_OptionKey>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'StratumKey.option'))
+    ..add(DiagnosticsProperty('label', label));
+}
 
 @override
 bool operator ==(Object other) {
@@ -244,7 +269,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'StratumKey.option(label: $label)';
 }
 
@@ -286,7 +311,7 @@ as String?,
 /// @nodoc
 
 
-class _CommandKey extends StratumKey {
+class _CommandKey extends StratumKey with DiagnosticableTreeMixin {
   const _CommandKey({this.label}): assert(label == null || label.length > 0, 'label must not be empty'),super._();
   
 
@@ -299,6 +324,12 @@ class _CommandKey extends StratumKey {
 _$CommandKeyCopyWith<_CommandKey> get copyWith => __$CommandKeyCopyWithImpl<_CommandKey>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'StratumKey.command'))
+    ..add(DiagnosticsProperty('label', label));
+}
 
 @override
 bool operator ==(Object other) {
@@ -312,7 +343,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'StratumKey.command(label: $label)';
 }
 
@@ -354,7 +385,81 @@ as String?,
 /// @nodoc
 
 
-class _CharacterKey extends StratumKey {
+class _PrimaryKey extends StratumKey with DiagnosticableTreeMixin {
+  const _PrimaryKey({this.label}): assert(label == null || label.length > 0, 'label must not be empty'),super._();
+  
+
+@override final  String? label;
+
+/// Create a copy of StratumKey
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PrimaryKeyCopyWith<_PrimaryKey> get copyWith => __$PrimaryKeyCopyWithImpl<_PrimaryKey>(this, _$identity);
+
+
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'StratumKey.primary'))
+    ..add(DiagnosticsProperty('label', label));
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrimaryKey&&(identical(other.label, label) || other.label == label));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,label);
+}
+
+@override
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
+    return 'StratumKey.primary(label: $label)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PrimaryKeyCopyWith<$Res> implements $StratumKeyCopyWith<$Res> {
+  factory _$PrimaryKeyCopyWith(_PrimaryKey value, $Res Function(_PrimaryKey) _then) = __$PrimaryKeyCopyWithImpl;
+@override @useResult
+$Res call({
+ String? label
+});
+
+
+
+
+}
+/// @nodoc
+class __$PrimaryKeyCopyWithImpl<$Res>
+    implements _$PrimaryKeyCopyWith<$Res> {
+  __$PrimaryKeyCopyWithImpl(this._self, this._then);
+
+  final _PrimaryKey _self;
+  final $Res Function(_PrimaryKey) _then;
+
+/// Create a copy of StratumKey
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? label = freezed,}) {
+  return _then(_PrimaryKey(
+label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _CharacterKey extends StratumKey with DiagnosticableTreeMixin {
   const _CharacterKey(this.character, {this.logicalKey, this.label}): assert(character.length > 0, 'character must not be empty'),assert(label == null || label.length > 0, 'label must not be empty'),super._();
   
 
@@ -369,6 +474,12 @@ class _CharacterKey extends StratumKey {
 _$CharacterKeyCopyWith<_CharacterKey> get copyWith => __$CharacterKeyCopyWithImpl<_CharacterKey>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'StratumKey.character'))
+    ..add(DiagnosticsProperty('character', character))..add(DiagnosticsProperty('logicalKey', logicalKey))..add(DiagnosticsProperty('label', label));
+}
 
 @override
 bool operator ==(Object other) {
@@ -382,7 +493,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'StratumKey.character(character: $character, logicalKey: $logicalKey, label: $label)';
 }
 

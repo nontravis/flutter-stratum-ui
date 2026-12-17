@@ -33,12 +33,15 @@ import java.lang.ref.WeakReference
  * attached and drops every reply proxy before an id can be reused.
  *
  * Engine detach does the same.
+ *
+ * The plugin also holds the [StratumKeyboardProbe] of the engine.
  */
 class StratumUiPlugin :
     FlutterPlugin,
     MethodChannel.MethodCallHandler {
     private var binding: FlutterPlugin.FlutterPluginBinding? = null
     private var channel: MethodChannel? = null
+    private var keyboardProbe: StratumKeyboardProbe? = null
 
     /**
      * The reply proxy of the latest main-frame message of each WebView, by
@@ -61,10 +64,13 @@ class StratumUiPlugin :
             MethodChannel(binding.binaryMessenger, CHANNEL).also {
                 it.setMethodCallHandler(this)
             }
+        keyboardProbe = StratumKeyboardProbe(binding.binaryMessenger, binding.applicationContext)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         reset()
+        keyboardProbe?.dispose()
+        keyboardProbe = null
         channel?.setMethodCallHandler(null)
         channel = null
         this.binding = null

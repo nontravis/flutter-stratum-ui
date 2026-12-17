@@ -29,6 +29,11 @@ takes the press and the focus, and the control takes neither. A group
 heading and a divider build with no focus node, so arrow traversal passes
 over them.
 
+A row with a shortcut that a scope above declares draws its resolved caps,
+ends its name with their key names, and binds no key. An action row with
+no press action of its own runs the shortcut on a press, and is inert while
+the shortcut cannot run.
+
 Internal: no barrel exports this file, so it changes with no deprecation.''',
   stories: [
     $Playground..$generatedName = 'Playground',

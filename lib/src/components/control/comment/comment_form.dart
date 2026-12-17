@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart'
     show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/primary_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -47,8 +48,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads the field as a multiline text field named "Comment", or in a reply
 ///   form "Reply to" the author it answers; [fieldLabel] replaces the name
 /// - Tab moves from the field to the post button, then Retry and Cancel; Enter
-///   adds a line, Ctrl+Enter, or Cmd+Enter on macOS, posts, and Esc closes a
-///   reply form
+///   adds a line, Ctrl+Enter, or Cmd+Enter on macOS and iOS, posts, and Esc
+///   closes a reply form
 /// - Leaves the post button disabled while the text is blank, and runs
 ///   nothing on a tap or a key while [loading], when the field turns read
 ///   only and reads Loading after its name and Retry is disabled; under high
@@ -156,8 +157,9 @@ class StratumCommentForm extends StratumStatefulWidget {
   final String? postedAnnouncement;
 
   /// Called with the text as typed when the user posts it by the post button,
-  /// by Retry, or by Ctrl+Enter, or Cmd+Enter on macOS; never while the text
-  /// is blank or [loading]. Retry shows only with an [errorText] and this.
+  /// by Retry, or by Ctrl+Enter, or Cmd+Enter on macOS and iOS; never while
+  /// the text is blank or [loading]. Retry shows only with an [errorText] and
+  /// this.
   final ValueChanged<String>? onSubmitted;
 
   /// Called on a tap of Cancel, or on Esc, in a reply form.
@@ -331,18 +333,18 @@ class _StratumCommentFormState extends State<StratumCommentForm> {
     return widget.loading ? '$name, ${labels.loadingLabel}' : name;
   }
 
-  /// Posts on the first press of Ctrl+Enter, or Cmd+Enter on macOS, and takes
-  /// the key repeats of a held chord too: left unhandled, a repeat reaches the
-  /// platform text input, which may add a line to the field.
+  /// Posts on the first press of Ctrl+Enter, or Cmd+Enter on macOS and iOS,
+  /// and takes the key repeats of a held chord too: left unhandled, a repeat
+  /// reaches the platform text input, which may add a line to the field.
   KeyEventResult _onFieldKey(FocusNode node, KeyEvent event) {
     if (event.logicalKey != LogicalKeyboardKey.enter) {
       return KeyEventResult.ignored;
     }
     final keys = HardwareKeyboard.instance;
-    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    final command = primaryIsCommand(defaultTargetPlatform);
     final chord =
         (keys.isControlPressed && !keys.isMetaPressed) ||
-        (mac && keys.isMetaPressed && !keys.isControlPressed);
+        (command && keys.isMetaPressed && !keys.isControlPressed);
     if (!chord || keys.isShiftPressed || keys.isAltPressed) {
       return KeyEventResult.ignored;
     }

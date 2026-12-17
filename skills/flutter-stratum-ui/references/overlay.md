@@ -109,8 +109,12 @@ StratumButton(
 **When to use and not:** Draw the bubble of a one-phrase hint inside a container you build yourself; never place it on a
 page on its own, since it places and opens nothing. Wrap a control in `StratumSimpleTooltipContainer` to show a hint.
 
-**Key props:** `text` (required; null or empty draws nothing), `shortcutKeys`, `tailSide` (null draws no tail),
+**Key props:** `text` (required; null or empty draws nothing), `shortcut`, `tailSide` (null draws no tail),
 `tailOffset` (0.5), `themeMode`.
+
+- `shortcut` is a `StratumKeyboardShortcut` a `StratumShortcutScope` above the bubble declares (see the keyboard
+  shortcuts section of `setup.md`); its resolved keys draw after the text while the hint visibility shows them. The
+  bubble runs nothing on a tap.
 
 **Catalog path:** Overlay / Simple tooltip
 
@@ -129,10 +133,14 @@ StratumSimpleTooltipContainer(
 );
 ```
 
-**Key props:** `child` and `triggerLabel` (the control's screen-reader name) and `text` are required; `shortcutKeys`,
+**Key props:** `child` and `triggerLabel` (the control's screen-reader name) and `text` are required; `shortcut`,
 `side` (`StratumOverlaySide.top`), `touchTrigger` (`StratumTouchTrigger.longPress`), `controller`, `themeMode`.
 
 - A null or empty `text` shows nothing and adds no semantics.
+- `shortcut` (a `StratumKeyboardShortcut` a scope above declares) draws in the bubble and ends the trigger's
+  description with its key names while the hint visibility shows hints, unless a control inside the container draws the
+  same shortcut itself. A control inside keeps its own key names after the container's `triggerLabel`, so each key name
+  reads once.
 - An icon-only button such as `StratumIconButton` already shows its name as this tooltip: set its own `tooltip` to
   change the text. A container around it takes over its hint while it encloses it.
 
@@ -143,9 +151,11 @@ StratumSimpleTooltipContainer(
 **When to use and not:** Draw the bubble of a hint with a title, a body, an image, or actions; hand it to
 `StratumRichTooltipContainer`, never place it on a page on its own.
 
-**Key props:** `title`, `description`, `image`, `shortcutKeys`, `primaryActionLabel`, `secondaryActionLabel`,
+**Key props:** `title`, `description`, `image`, `shortcut`, `primaryActionLabel`, `secondaryActionLabel`,
 `tailSide`, `tailOffset` (0.5), `customWidth`, `themeMode`, `onPrimaryPressed`, `onSecondaryPressed`. A null or empty
 text draws nothing for that part. A container draws the tail, so leave `tailSide` and `tailOffset` unset there.
+`shortcut` is a `StratumKeyboardShortcut` a scope above declares; its keys draw in the bubble while the hint visibility
+shows them, and a tap on the bubble runs nothing.
 
 **Catalog path:** Overlay / Rich tooltip
 
@@ -175,6 +185,9 @@ StratumRichTooltipContainer(
 - A tooltip with an action stays open while the pointer or focus is on the control or the bubble. An action closes the
   bubble, then runs its handler.
 - A tooltip that sets `tailSide` or `tailOffset` asserts in a debug build.
+- The tooltip's `shortcut` ends the trigger's description with its key names while the hint visibility shows hints,
+  unless a control inside the container draws the same shortcut itself; a tooltip holding only a shortcut opens
+  nothing while the hint visibility hides it.
 
 **Catalog path:** Overlay / Rich tooltip container
 

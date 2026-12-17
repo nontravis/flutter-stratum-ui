@@ -27,7 +27,8 @@ hint, with an optional shortcut and a pointing tail.
 
 Also called: Hint, Tooltip Bubble. The bubble only draws; it places,
 opens, and closes nothing, and it takes its width from its parent's
-constraints, so a long [text] wraps inside them.
+constraints, so a long [text] wraps inside them. A scope above it
+declares [shortcut].
 
 ## Use when
 
@@ -47,12 +48,14 @@ constraints, so a long [text] wraps inside them.
 - Write [text] in under about 60 characters, in sentence case, with no
   trailing period
 - A null or empty [text] draws nothing
+- The caps of [shortcut] show while the hint visibility shows hints
 
 ## Accessibility
 
 - The bubble stays hidden from the screen reader: its text names or
   describes the trigger, which carries the label
-- Adds no focus stop, tap target, or key handling
+- Adds no focus stop, tap target, or key handling; a tap on the bubble or
+  its caps runs nothing
 - Grows with its text at a larger text scale and wraps
 - Moves and resizes nothing itself, so reduced motion changes nothing''',
       stories: [
@@ -84,12 +87,12 @@ class StratumSimpleTooltipStory
 class SimpleTooltipKnobsArgs extends StoryArgs<StratumSimpleTooltip> {
   SimpleTooltipKnobsArgs({
     required Arg<Preset<String>> text,
-    required Arg<Preset<List<StratumKey>>> shortcutKeys,
+    required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     Arg<StratumOverlaySide?>? tailSide,
     Arg<double>? tailOffset,
     Arg<ThemeMode?>? themeMode,
   }) : this.textArg = $initArg('text', text, null)!,
-       this.shortcutKeysArg = $initArg('shortcutKeys', shortcutKeys, null)!,
+       this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.tailSideArg = $initArg(
          'tailSide',
          tailSide,
@@ -107,16 +110,12 @@ class SimpleTooltipKnobsArgs extends StoryArgs<StratumSimpleTooltip> {
 
   SimpleTooltipKnobsArgs.fixed({
     required Preset<String> text,
-    required Preset<List<StratumKey>> shortcutKeys,
+    required Preset<StratumKeyboardShortcut> shortcut,
     StratumOverlaySide? tailSide = null,
     double tailOffset = 0.5,
     ThemeMode? themeMode = null,
   }) : this.textArg = $initArg('text', Arg.fixed(text), null)!,
-       this.shortcutKeysArg = $initArg(
-         'shortcutKeys',
-         Arg.fixed(shortcutKeys),
-         null,
-       )!,
+       this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.tailSideArg = $initArg(
          'tailSide',
          tailSide == null ? null : Arg.fixed(tailSide),
@@ -135,7 +134,7 @@ class SimpleTooltipKnobsArgs extends StoryArgs<StratumSimpleTooltip> {
 
   final Arg<Preset<String>> textArg;
 
-  final Arg<Preset<List<StratumKey>>> shortcutKeysArg;
+  final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<StratumOverlaySide?>? tailSideArg;
 
@@ -145,7 +144,7 @@ class SimpleTooltipKnobsArgs extends StoryArgs<StratumSimpleTooltip> {
 
   Preset<String> get text => textArg.value;
 
-  Preset<List<StratumKey>> get shortcutKeys => shortcutKeysArg.value;
+  Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   StratumOverlaySide? get tailSide => tailSideArg?.value;
 
@@ -156,7 +155,7 @@ class SimpleTooltipKnobsArgs extends StoryArgs<StratumSimpleTooltip> {
   @override
   List<Arg?> get list => [
     textArg,
-    shortcutKeysArg,
+    shortcutArg,
     tailSideArg,
     tailOffsetArg,
     themeModeArg,

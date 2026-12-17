@@ -409,7 +409,7 @@ class _MenuListState extends State<MenuList> {
   /// The indexes of the rows that take focus, top to bottom.
   List<int> get _focusable => [
     for (var i = 0; i < widget.items.length; i++)
-      if (MenuItemRow.takesFocus(widget.items[i])) i,
+      if (MenuItemRow.takesFocus(widget.items[i], context)) i,
   ];
 
   @override
@@ -570,7 +570,7 @@ class _MenuListState extends State<MenuList> {
     ];
     final keys = [
       if (rows.isNotEmpty) rows.first.measureThemeKey(context),
-      for (final row in rows) row.measureKey(),
+      for (final row in rows) row.measureKey(context),
     ];
     if (_fitStep == step &&
         _fitScaler == scaler &&
@@ -632,7 +632,7 @@ class _MenuListState extends State<MenuList> {
     ];
     final keys = [
       if (rows.isNotEmpty) rows.first.measureThemeKey(context),
-      for (final row in rows) row.measureKey(),
+      for (final row in rows) row.measureKey(context),
     ];
     if (_extentWidth == width &&
         _extentStep == step &&
@@ -700,7 +700,7 @@ class _MenuListState extends State<MenuList> {
   }
 
   Widget _rowBody(StratumMenuItem item, int index, WidgetSize step) {
-    final takesFocus = MenuItemRow.takesFocus(item);
+    final takesFocus = MenuItemRow.takesFocus(item, context);
     if (item case StratumMenuItemAction(submenu: final children?)
         when takesFocus) {
       return _SubmenuRow(

@@ -4,6 +4,11 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/semantics.dart' show SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
@@ -29,7 +34,18 @@ const _description = 'Send a read-only link.';
 const _primary = 'Copy link';
 const _secondary = 'Not now';
 const _figmaWidth = 180.0;
-const _keys = [StratumKey.command(), StratumKey.character('K')];
+
+/// A share shortcut that counts its runs in [runs].
+StratumKeyboardShortcut _share({List<int>? runs, bool disabled = false}) =>
+    StratumKeyboardShortcut(
+      id: 'share',
+      keys: const [StratumKey.primary(), StratumKey.character('K')],
+      disabled: disabled,
+      onInvoked: () => runs?.add(1),
+    );
+
+/// Any label that reads a key name.
+final _keyNames = RegExp('Command|Control');
 
 Finder get _subject => find.byType(StratumRichTooltip);
 
@@ -68,7 +84,8 @@ Widget _widget({
   String? title = _title,
   String? description = _description,
   bool image = true,
-  List<StratumKey>? shortcutKeys = _keys,
+  StratumKeyboardShortcut? shortcut,
+  bool noShortcut = false,
   String? primaryActionLabel = _primary,
   String? secondaryActionLabel = _secondary,
   StratumOverlaySide? tailSide,
@@ -83,7 +100,7 @@ Widget _widget({
   image: image
       ? const StratumImage(image: null, semanticLabel: 'A shared view')
       : null,
-  shortcutKeys: shortcutKeys,
+  shortcut: noShortcut ? null : (shortcut ?? _share()),
   primaryActionLabel: primaryActionLabel,
   secondaryActionLabel: secondaryActionLabel,
   tailSide: tailSide,
@@ -96,19 +113,35 @@ Widget _widget({
 
 void _noop() {}
 
+/// [child] under a scope declaring [declared], with the caps shown as
+/// [visibility] says.
+Widget _declared(
+  Widget child, {
+  List<StratumKeyboardShortcut>? declared,
+  StratumShortcutHintVisibility visibility = .always,
+}) => ShortcutSetup(
+  overrides: const {},
+  hintVisibility: visibility,
+  child: StratumShortcutScope(shortcuts: declared ?? [_share()], child: child),
+);
+
 /// [child] under the package default themes, in [mode] and [direction].
 Widget _themeHost(
   Widget child, {
   ThemeMode mode = ThemeMode.light,
   TextDirection direction = TextDirection.ltr,
   StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+  StratumShortcutHintVisibility visibility = .always,
+  List<StratumKeyboardShortcut>? declared,
 }) => StratumThemeApplication(
   themes: defaultThemeSet,
   themeMode: mode,
   highContrast: highContrast,
   child: Directionality(
     textDirection: direction,
-    child: Center(child: child),
+    child: Center(
+      child: _declared(child, declared: declared, visibility: visibility),
+    ),
   ),
 );
 
@@ -246,10 +279,7 @@ void main() {
         () => _descriptionText,
       ),
       'image': ((shown) => _widget(image: shown), () => _image),
-      'shortcut': (
-        (shown) => _widget(shortcutKeys: shown ? _keys : null),
-        () => _shortcut,
-      ),
+      'shortcut': ((shown) => _widget(noShortcut: !shown), () => _shortcut),
       'primary action': (
         (shown) => _widget(primaryActionLabel: shown ? _primary : null),
         () => _primaryButton,
@@ -276,7 +306,7 @@ void main() {
           _widget(
             title: '',
             description: '',
-            shortcutKeys: const [],
+            noShortcut: true,
             primaryActionLabel: '',
             secondaryActionLabel: '',
           ),
@@ -322,6 +352,93 @@ void main() {
       final theme = _theme(tester);
       final bubble = tester.getRect(_subject);
       expect(bubble.bottom - tester.getRect(_shortcut).bottom, theme.space.sm);
+    });
+
+    for (final (platform, name, key) in [
+      (TargetPlatform.macOS, 'command', const StratumKey.command()),
+      (TargetPlatform.windows, 'control', const StratumKey.control()),
+    ]) {
+      testWidgets('a primary shortcut draws $name on ${platform.name} in the '
+          'on-color look', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(_themeHost(_widget()));
+        final group = tester.widget<StratumShortcutGroup>(_shortcut);
+        expect(group.onColor, isTrue);
+        expect(group.keys, [key, const StratumKey.character('K')]);
+      });
+    }
+
+    testWidgets('hint visibility never draws no group and keeps the gap under '
+        'the text above the actions', (tester) async {
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(image: false),
+          visibility: StratumShortcutHintVisibility.never,
+        ),
+      );
+      expect(_shortcut, findsNothing);
+      final theme = _theme(tester);
+      expect(
+        tester.getRect(_primaryButton).top -
+            tester.getRect(_descriptionText).bottom,
+        theme.space.sm,
+      );
+    });
+
+    testWidgets('hint visibility never measures as a bubble with no shortcut', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(primaryActionLabel: null, secondaryActionLabel: null),
+          visibility: StratumShortcutHintVisibility.never,
+        ),
+      );
+      final size = tester.getSize(_subject);
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(
+            noShortcut: true,
+            primaryActionLabel: null,
+            secondaryActionLabel: null,
+          ),
+        ),
+      );
+      expect(tester.getSize(_subject), size);
+    });
+
+    testWidgets('a disabled shortcut draws its caps in the disabled look', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_themeHost(_widget()));
+      expect(StratumDisabled.fadesOf(tester.element(_shortcut)), isFalse);
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(shortcut: _share(disabled: true)),
+          declared: [_share(disabled: true)],
+        ),
+      );
+      expect(StratumDisabled.fadesOf(tester.element(_shortcut)), isTrue);
+    });
+
+    testWidgets('a tap on the bubble or its caps runs nothing', (tester) async {
+      final runs = <int>[];
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(
+            shortcut: _share(runs: runs),
+            primaryActionLabel: null,
+            secondaryActionLabel: null,
+          ),
+          declared: [_share(runs: runs)],
+        ),
+      );
+      await tester.tap(_shortcut);
+      await tester.tap(_titleText);
+      await tester.tap(_subject);
+      await tester.pump();
+      expect(runs, isEmpty);
     });
 
     testWidgets('lays out the actions in one start-aligned row that wraps', (
@@ -673,6 +790,46 @@ void main() {
       );
       expect(find.bySemanticsLabel(_title), findsNothing);
       expect(find.bySemanticsLabel(_description), findsNothing);
+      expect(find.bySemanticsLabel(_keyNames), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a bubble with actions leaves the key names to '
+        'its trigger', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_themeHost(_widget()));
+      expect(_shortcut, findsOneWidget);
+      expect(find.bySemanticsLabel(_keyNames), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a disabled shortcut adds no node to a bubble '
+        'with actions', (tester) async {
+      final handle = tester.ensureSemantics();
+      int regionNodes() {
+        var count = 0;
+        void visit(SemanticsNode node) {
+          count++;
+          node.visitChildren((child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        visit(tester.getSemantics(find.bySemanticsLabel(_title)));
+        return count;
+      }
+
+      await tester.pumpWidget(_themeHost(_widget()));
+      final enabled = regionNodes();
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(shortcut: _share(disabled: true)),
+          declared: [_share(disabled: true)],
+        ),
+      );
+
+      expect(regionNodes(), enabled);
       handle.dispose();
     });
 

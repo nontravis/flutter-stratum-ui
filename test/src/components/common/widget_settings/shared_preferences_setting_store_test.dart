@@ -38,6 +38,20 @@ void main() {
     });
   });
 
+  test('a list of text the platform reads back as a list of objects reads '
+      'as a list of text, any element that is not text left out', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
+          'stratum/d/n/g/list': <Object?>['a', 2, null, 'b'],
+        });
+    final store = StratumSharedPreferencesSettingStore();
+
+    final values = await store.read('stratum/d/');
+
+    expect(values['stratum/d/n/g/list'], isA<List<String>>());
+    expect(values['stratum/d/n/g/list'], ['a', 'b']);
+  });
+
   test('a removal leaves every other key, the host key included', () async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({

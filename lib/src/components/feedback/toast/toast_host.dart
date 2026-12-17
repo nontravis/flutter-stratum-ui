@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/primary_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
@@ -51,11 +52,10 @@ String? _kindLabel(
   };
 }
 
-/// Whether [defaultTargetPlatform] is one of Apple's, where F8 is a media
-/// key, so the host shortcut's default order puts Option+T first.
-bool get _appleTargetPlatform =>
-    defaultTargetPlatform == TargetPlatform.macOS ||
-    defaultTargetPlatform == TargetPlatform.iOS;
+/// Whether the primary key is command on [defaultTargetPlatform], which is
+/// where F8 is a media key, so the host shortcut's default order puts
+/// Option+T first.
+bool get _appleTargetPlatform => primaryIsCommand(defaultTargetPlatform);
 
 /// `focusShortcuts`'s default order: Option+T then F8 on macOS and iOS,
 /// F8 then Alt+T on every other platform.

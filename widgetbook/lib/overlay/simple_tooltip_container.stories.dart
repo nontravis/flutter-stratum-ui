@@ -1,8 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
@@ -23,7 +23,11 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'simple_tooltip_container_knobs.dart';
-import 'simple_tooltip_knobs.dart' show simpleTooltipShortcutKeysPresets;
+import 'simple_tooltip_knobs.dart'
+    show
+        inSimpleTooltipShortcutScope,
+        simpleTooltipBoldShortcut,
+        simpleTooltipShortcutPresets;
 
 part 'simple_tooltip_container.stories.g.dart';
 part 'simple_tooltip_container.stories.usage.g.dart';
@@ -94,7 +98,7 @@ SimpleTooltipContainerKnobsArgs _knobs() => SimpleTooltipContainerKnobsArgs(
     simpleTooltipContainerTriggerLabelPresets,
   ),
   text: presetKnob('text', simpleTooltipContainerTextPresets),
-  shortcutKeys: presetKnob('shortcutKeys', simpleTooltipShortcutKeysPresets),
+  shortcut: presetKnob('shortcut', simpleTooltipShortcutPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -103,7 +107,7 @@ SimpleTooltipContainerKnobsArgs _fixedKnobs() =>
       child: simpleTooltipContainerChildPresets.first,
       triggerLabel: simpleTooltipContainerTriggerLabelPresets.first,
       text: simpleTooltipContainerTextPresets.first,
-      shortcutKeys: simpleTooltipShortcutKeysPresets.first,
+      shortcut: simpleTooltipShortcutPresets.first,
     );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -118,14 +122,14 @@ StratumSimpleTooltipContainer _frameChild(
 StratumSimpleTooltipContainer _container(
   BuildContext context, {
   SampleText? text = SimpleTooltipContainerTexts.name,
-  List<StratumKey>? keys,
+  StratumKeyboardShortcut? shortcut,
   StratumOverlaySide side = StratumOverlaySide.top,
   IconData icon = PhosphorIconsRegular.trash,
   SampleText name = SimpleTooltipContainerTexts.name,
 }) => StratumSimpleTooltipContainer(
   triggerLabel: name.of(context),
   text: text?.of(context),
-  shortcutKeys: keys,
+  shortcut: shortcut,
   side: side,
   child: StratumButton(
     label: name.of(context),
@@ -136,47 +140,55 @@ StratumSimpleTooltipContainer _container(
 
 void _noop() {}
 
-const _commandD = [StratumKey.command(), StratumKey.character('D')];
-
 /// The four sides, then the hint with a shortcut and the empty hint; open one
 /// at a time by hovering, focusing, or long-pressing it.
 Widget _variantsGrid() => Builder(
-  builder: (context) => VariantsGrid(
-    sections: [
-      VariantSection(
-        title: 'Side',
-        cells: [
-          for (final side in StratumOverlaySide.values)
+  builder: (context) => inSimpleTooltipShortcutScope(
+    VariantsGrid(
+      sections: [
+        VariantSection(
+          title: 'Side',
+          cells: [
+            for (final side in StratumOverlaySide.values)
+              VariantCell(
+                caption: side.name,
+                child: _container(context, side: side),
+              ),
+          ],
+        ),
+        VariantSection(
+          title: 'Hint',
+          cells: [
             VariantCell(
-              caption: side.name,
-              child: _container(context, side: side),
+              caption: 'with shortcut',
+              child: _container(context, shortcut: simpleTooltipBoldShortcut),
             ),
-        ],
-      ),
-      VariantSection(
-        title: 'Hint',
-        cells: [
-          VariantCell(
-            caption: 'with shortcut',
-            child: _container(context, keys: _commandD),
-          ),
-          VariantCell(
-            caption: 'no text',
-            child: _container(context, text: null),
-          ),
-        ],
-      ),
-    ],
+            VariantCell(
+              caption: 'no text',
+              child: _container(context, text: null),
+            ),
+          ],
+        ),
+      ],
+    ),
   ),
 );
 
+/// [playgroundSetup] with every shortcut preset declared in a scope around the
+/// container.
+Widget _playgroundSetup(
+  BuildContext context,
+  Widget child,
+  StoryArgs<Widget> args,
+) => playgroundSetup(context, inSimpleTooltipShortcutScope(child), args);
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: _playgroundSetup,
   builder: (context, args) => StratumSimpleTooltipContainer(
     triggerLabel: args.triggerLabel.valueOf(context),
     text: args.text.build(context),
-    shortcutKeys: args.shortcutKeys.build(context),
+    shortcut: args.shortcut.build(context),
     side: args.side,
     touchTrigger: args.touchTrigger,
     themeMode: args.themeMode,
@@ -192,10 +204,12 @@ final $Variants = _Story(
 
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
-    build: (context) => _container(
-      context,
-      text: SimpleTooltipContainerTexts.detail,
-      side: StratumOverlaySide.bottom,
+    build: (context) => inSimpleTooltipShortcutScope(
+      _container(
+        context,
+        text: SimpleTooltipContainerTexts.detail,
+        side: StratumOverlaySide.bottom,
+      ),
     ),
   ),
   args: _fixedKnobs(),
@@ -223,13 +237,16 @@ const _fieldHint = SampleText(
 );
 
 /// [children] in a padded column, with room around them for the bubble.
-Widget _stage(BuildContext context, List<Widget> children) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.xl)),
-  gap: context.theme.space.md,
-  children: children,
-);
+Widget _stage(BuildContext context, List<Widget> children) =>
+    inSimpleTooltipShortcutScope(
+      ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.xl)),
+        gap: context.theme.space.md,
+        children: children,
+      ),
+    );
 
 Widget _noteScene(BuildContext context) => _stage(context, [
   Text(_noteTitle.of(context)),

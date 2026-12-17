@@ -48,8 +48,8 @@ button, and fades in when it opens.
 - Reads the field as a multiline text field named "Comment", or in a reply
   form "Reply to" the author it answers; [fieldLabel] replaces the name
 - Tab moves from the field to the post button, then Retry and Cancel; Enter
-  adds a line, Ctrl+Enter, or Cmd+Enter on macOS, posts, and Esc closes a
-  reply form
+  adds a line, Ctrl+Enter, or Cmd+Enter on macOS and iOS, posts, and Esc
+  closes a reply form
 - Leaves the post button disabled while the text is blank, and runs
   nothing on a tap or a key while [loading], when the field turns read
   only and reads Loading after its name and Retry is disabled; under high

@@ -1,5 +1,7 @@
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -24,11 +26,21 @@ import 'simple_tooltip_knobs.dart';
 part 'simple_tooltip.stories.g.dart';
 part 'simple_tooltip.stories.usage.g.dart';
 
+/// The shortcut the shown usage code passes; a scope above declares it.
+final _deleteShortcut = StratumKeyboardShortcut(
+  id: 'delete',
+  keys: const [StratumKey.primary(), StratumKey.character('D')],
+  onInvoked: () {},
+);
+
 @UsageExample.show()
-Widget _example(BuildContext context) => const StratumSimpleTooltip(
-  text: 'Delete',
-  shortcutKeys: [StratumKey.command(), StratumKey.character('D')],
-  tailSide: StratumOverlaySide.bottom,
+Widget _example(BuildContext context) => StratumShortcutScope(
+  shortcuts: [_deleteShortcut],
+  child: StratumSimpleTooltip(
+    text: 'Delete',
+    shortcut: _deleteShortcut,
+    tailSide: StratumOverlaySide.bottom,
+  ),
 );
 
 final _docs = CatalogDocs(
@@ -75,13 +87,13 @@ final componentMeta = ComponentMeta(
 /// A fresh set of knobs: one per constructor param, in constructor order.
 SimpleTooltipKnobsArgs _knobs() => SimpleTooltipKnobsArgs(
   text: presetKnob('text', simpleTooltipTextPresets),
-  shortcutKeys: presetKnob('shortcutKeys', simpleTooltipShortcutKeysPresets),
+  shortcut: presetKnob('shortcut', simpleTooltipShortcutPresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 SimpleTooltipKnobsArgs _fixedKnobs() => SimpleTooltipKnobsArgs.fixed(
   text: simpleTooltipTextPresets.first,
-  shortcutKeys: simpleTooltipShortcutKeysPresets.first,
+  shortcut: simpleTooltipShortcutPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -96,12 +108,12 @@ StratumSimpleTooltip _frameChild(
 Widget _bubble(
   BuildContext context, {
   SampleText text = SimpleTooltipTexts.name,
-  List<StratumKey>? keys,
+  StratumKeyboardShortcut? shortcut,
   StratumOverlaySide? tailSide,
   double tailOffset = 0.5,
 }) => StratumSimpleTooltip(
   text: text.of(context),
-  shortcutKeys: keys,
+  shortcut: shortcut,
   tailSide: tailSide,
   tailOffset: tailOffset,
 );
@@ -110,47 +122,55 @@ Widget _bubble(
 /// and end, and the bubble with no tail.
 const _tailOffsets = [(0.15, 'start'), (0.5, 'middle'), (0.85, 'end')];
 
-const _commandB = [StratumKey.command(), StratumKey.character('B')];
-
 /// The bubble with no tail, with a shortcut, then each side's three tail
 /// positions.
 Widget _variantsGrid() => Builder(
-  builder: (context) => VariantsGrid(
-    sections: [
-      VariantSection(
-        title: 'No tail',
-        cells: [VariantCell(caption: 'none', child: _bubble(context))],
-      ),
-      VariantSection(
-        title: 'With shortcut',
-        cells: [
-          VariantCell(
-            caption: 'keys',
-            child: _bubble(context, keys: _commandB),
-          ),
-        ],
-      ),
-      for (final side in StratumOverlaySide.values)
+  builder: (context) => inSimpleTooltipShortcutScope(
+    VariantsGrid(
+      sections: [
         VariantSection(
-          title: 'Tail on ${side.name}',
+          title: 'No tail',
+          cells: [VariantCell(caption: 'none', child: _bubble(context))],
+        ),
+        VariantSection(
+          title: 'With shortcut',
           cells: [
-            for (final (offset, caption) in _tailOffsets)
-              VariantCell(
-                caption: caption,
-                child: _bubble(context, tailSide: side, tailOffset: offset),
-              ),
+            VariantCell(
+              caption: 'keys',
+              child: _bubble(context, shortcut: simpleTooltipBoldShortcut),
+            ),
           ],
         ),
-    ],
+        for (final side in StratumOverlaySide.values)
+          VariantSection(
+            title: 'Tail on ${side.name}',
+            cells: [
+              for (final (offset, caption) in _tailOffsets)
+                VariantCell(
+                  caption: caption,
+                  child: _bubble(context, tailSide: side, tailOffset: offset),
+                ),
+            ],
+          ),
+      ],
+    ),
   ),
 );
 
+/// [playgroundSetup] with every shortcut preset declared in a scope around the
+/// bubble.
+Widget _playgroundSetup(
+  BuildContext context,
+  Widget child,
+  StoryArgs<Widget> args,
+) => playgroundSetup(context, inSimpleTooltipShortcutScope(child), args);
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: _playgroundSetup,
   builder: (context, args) => StratumSimpleTooltip(
     text: args.text.build(context),
-    shortcutKeys: args.shortcutKeys.build(context),
+    shortcut: args.shortcut.build(context),
     tailSide: args.tailSide,
     tailOffset: args.tailOffset,
     themeMode: args.themeMode,
@@ -165,8 +185,13 @@ final $Variants = _Story(
 
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
-    build: (context) =>
-        _bubble(context, keys: _commandB, tailSide: StratumOverlaySide.bottom),
+    build: (context) => inSimpleTooltipShortcutScope(
+      _bubble(
+        context,
+        shortcut: simpleTooltipBoldShortcut,
+        tailSide: StratumOverlaySide.bottom,
+      ),
+    ),
   ),
   args: _fixedKnobs(),
   builder: _frameChild,
@@ -198,7 +223,7 @@ Widget _stage(
   final gap = context.theme.space.xs2;
   final label = Text(trigger.of(context));
   final children = bubbleFirst ? [bubble, label] : [label, bubble];
-  return switch (axis) {
+  return inSimpleTooltipShortcutScope(switch (axis) {
     Axis.vertical => ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,7 +237,7 @@ Widget _stage(
       gap: gap,
       children: [for (final child in children) Flexible(child: child)],
     ),
-  };
+  });
 }
 
 Widget _deleteScene(BuildContext context) => _stage(
@@ -232,7 +257,7 @@ Widget _boldScene(BuildContext context) => _stage(
   bubble: _bubble(
     context,
     text: _bold,
-    keys: _commandB,
+    shortcut: simpleTooltipBoldShortcut,
     tailSide: StratumOverlaySide.top,
     tailOffset: 0.15,
   ),

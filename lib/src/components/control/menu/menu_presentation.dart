@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_resolution.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope_bridge.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
     show ModalLayout, ModalLayoutScope, ModalLayoutType, resolveModalLayoutType;
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
@@ -92,6 +94,9 @@ WidgetStyle _titleRowStyle(StratumTheme theme) => WidgetStyle(
 /// [onKeyEvent] sees each key event from anywhere in the sheet, its drag
 /// handle included, before the sheet's own focus trap does.
 ///
+/// The sheet reads the shortcut scopes above [context] as an anchored menu
+/// does: a key it leaves unhandled runs their shortcut, and the sheet closes.
+///
 /// The sheet draws in [themeMode] when given, else in the mode a component
 /// above [context] gives its subtree, as the anchored list does; a route never
 /// carries a given mode itself.
@@ -109,64 +114,79 @@ Future<void> showMenuSheet(
   final givenMode =
       themeMode ??
       context.getInheritedWidgetOfExactType<GivenThemeMode>()?.mode;
+  final openerShortcuts = ShortcutLinkScope.read(context);
   return showModalLayout<void>(
     context,
     type: type,
     semanticsLabel: semanticsLabel,
-    builder: (context) => givenSubtree(
-      windowSize: null,
-      themeMode: givenMode,
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onKeyEvent: (_, event) => onKeyEvent(event),
-        child: Builder(
-          builder: (context) {
-            final type =
-                ModalLayoutScope.maybeOf(context)?.type ??
-                resolveModalLayoutType(
-                  null,
-                  context.deviceWindow.windowSize,
-                  screen: context.deviceWindow.radius,
-                );
-            final padding = menuSheetBodyPadding(
-              StratumTheme.of(context),
-              type,
-              ringReach: focusBorderOutsideReach(context),
-            );
-            final shownTitle = title == null || title.isEmpty ? null : title;
-            return ModalLayout(
-              scrollBody: !isLazy,
-              top: shownTitle == null
-                  ? null
-                  : Semantics(
-                      container: true,
-                      header: true,
-                      child: StratumText(
-                        shownTitle,
-                        style: StratumTextStyle.header.s20.colorPrimary.build(
-                          context,
-                        ),
-                      ),
-                    ),
-              customStyle: ModalLayoutStyle(
-                surface: WidgetStyle(
-                  backgroundColor: StratumTheme.of(context)
-                      .color
-                      .background
-                      .control
-                      .popover,
-                ),
+    builder: (sheetContext) => ShortcutScopeBridge(
+      opener: openerShortcuts,
+      onShortcutRun: () => _closeSheetOf(sheetContext),
+      child: givenSubtree(
+        windowSize: null,
+        themeMode: givenMode,
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: (_, event) => onKeyEvent(event),
+          child: Builder(
+            builder: (context) {
+              final type =
+                  ModalLayoutScope.maybeOf(context)?.type ??
+                  resolveModalLayoutType(
+                    null,
+                    context.deviceWindow.windowSize,
+                    screen: context.deviceWindow.radius,
+                  );
+              final padding = menuSheetBodyPadding(
+                StratumTheme.of(context),
+                type,
+                ringReach: focusBorderOutsideReach(context),
+              );
+              final shownTitle = title == null || title.isEmpty ? null : title;
+              return ModalLayout(
+                scrollBody: !isLazy,
                 top: shownTitle == null
                     ? null
-                    : _titleRowStyle(StratumTheme.of(context)),
-                body: isLazy ? null : WidgetStyle(padding: padding),
-              ),
-              body: builder(context, isLazy ? padding : EdgeInsets.zero),
-            );
-          },
+                    : Semantics(
+                        container: true,
+                        header: true,
+                        child: StratumText(
+                          shownTitle,
+                          style: StratumTextStyle.header.s20.colorPrimary.build(
+                            context,
+                          ),
+                        ),
+                      ),
+                customStyle: ModalLayoutStyle(
+                  surface: WidgetStyle(
+                    backgroundColor: StratumTheme.of(context)
+                        .color
+                        .background
+                        .control
+                        .popover,
+                  ),
+                  top: shownTitle == null
+                      ? null
+                      : _titleRowStyle(StratumTheme.of(context)),
+                  body: isLazy ? null : WidgetStyle(padding: padding),
+                ),
+                body: builder(context, isLazy ? padding : EdgeInsets.zero),
+              );
+            },
+          ),
         ),
       ),
     ),
   );
+}
+
+/// Pops the sheet route [sheetContext] sits in, or removes it when a route
+/// sits above it.
+void _closeSheetOf(BuildContext sheetContext) {
+  if (!sheetContext.mounted) return;
+  final route = ModalRoute.of(sheetContext);
+  final navigator = route?.navigator;
+  if (route == null || navigator == null || !route.isActive) return;
+  route.isCurrent ? navigator.pop() : navigator.removeRoute(route);
 }

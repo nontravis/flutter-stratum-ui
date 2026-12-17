@@ -10,13 +10,18 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -31,6 +36,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dar
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
@@ -116,6 +122,7 @@ Widget _app(
   WindowSize? givenWindowSize,
   StratumHighContrastMode highContrast = StratumHighContrastMode.system,
   double textScale = 1,
+  List<StratumKeyboardShortcut>? declared,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -133,7 +140,7 @@ Widget _app(
           disableAnimations: reducedMotion ? true : null,
           textScaler: textScale == 1 ? null : TextScaler.linear(textScale),
         ),
-        child: child!,
+        child: _declaring(declared, child!),
       ),
     ),
   ),
@@ -194,6 +201,16 @@ Widget _app(
     ),
   ),
 );
+
+/// [child] under a scope that declares [declared], none when null.
+Widget _declaring(List<StratumKeyboardShortcut>? declared, Widget child) =>
+    declared == null
+    ? child
+    : ShortcutSetup(
+        overrides: const {},
+        hintVisibility: StratumShortcutHintVisibility.always,
+        child: StratumShortcutScope(shortcuts: declared, child: child),
+      );
 
 /// A component given a window size that shows [child].
 class _GivenWindow extends StratumStatelessWidget {
@@ -308,6 +325,48 @@ Finder get _overlayMenu => find.descendant(
 
 void main() {
   group('PopupMenu below the tablet window size', () {
+    testWidgets('a row whose shortcut a screen scope declares draws its caps, '
+        'runs the shortcut on a press and closes the sheet', (tester) async {
+      _phone(tester);
+      final runs = <int>[];
+      final shortcut = StratumKeyboardShortcut(
+        id: 'copy',
+        keys: const [StratumKey.control(), StratumKey.character('C')],
+        onInvoked: () => runs.add(1),
+      );
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          controller,
+          declared: [shortcut],
+          liveItems: ValueNotifier([
+            StratumMenuItem.action(label: 'Copy', shortcut: shortcut),
+            const StratumMenuItem.action(label: 'Paste'),
+          ]),
+        ),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: _rowsInSheet,
+          matching: find.byType(StratumShortcutGroup),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(MenuItemRow, 'Copy'));
+      await tester.pumpAndSettle();
+
+      expect(runs, hasLength(1));
+      expect(controller.isOpen, isFalse);
+      expect(_rowsInSheet, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the rows inside the sheet are fully opaque on its first '
         'frames, with no menu fade or scale', (tester) async {
       _phone(tester);

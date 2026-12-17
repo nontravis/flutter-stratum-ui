@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -30,6 +31,10 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 ///   title, or by [triggerLabel] when it has none
 /// - With no action, the bubble stays hidden from the screen reader and takes
 ///   no Tab stop
+/// - The tooltip's shortcut ends the trigger's description with its key names
+///   while the hint visibility shows hints, unless a control below draws the
+///   same shortcut's caps itself and reads them; a tooltip holding only a
+///   shortcut opens nothing while the hint visibility hides it
 class StratumRichTooltipContainer extends StratumStatefulWidget {
   const new({
     super.key,
@@ -82,13 +87,12 @@ class _StratumRichTooltipContainerState
       _isShown(widget.tooltip.primaryActionLabel) ||
       _isShown(widget.tooltip.secondaryActionLabel);
 
-  bool get _hasContent {
+  bool _hasContent(ShortcutHint hint) {
     final tooltip = widget.tooltip;
-    final keys = tooltip.shortcutKeys;
     return _isShown(tooltip.title) ||
         _isShown(tooltip.description) ||
         tooltip.image != null ||
-        (keys != null && keys.isNotEmpty) ||
+        hint.capsKeys != null ||
         _hasActions;
   }
 
@@ -121,7 +125,7 @@ class _StratumRichTooltipContainerState
       title: tooltip.title,
       description: tooltip.description,
       image: tooltip.image,
-      shortcutKeys: tooltip.shortcutKeys,
+      shortcut: tooltip.shortcut,
       primaryActionLabel: tooltip.primaryActionLabel,
       secondaryActionLabel: tooltip.secondaryActionLabel,
       tailSide: tailSideToward(side),
@@ -141,13 +145,23 @@ class _StratumRichTooltipContainerState
       'tailOffset of its tooltip unset.',
     );
     final hasActions = _hasActions;
+    final shortcut = widget.tooltip.shortcut;
+    final hint = ShortcutHint.of(
+      context,
+      shortcut,
+      componentDisabled: false,
+      ownAction: null,
+      registersWithTrigger: false,
+    );
     return TooltipTrigger(
       controller: _controller,
       side: widget.side,
       gap: context.theme.space.sm - richTooltipTailHeight,
       triggerLabel: widget.triggerLabel,
       description: hasActions ? null : _hintText,
-      isEnabled: _hasContent,
+      shortcutId: shortcut?.id,
+      keyPhrase: hint.nameSuffix,
+      isEnabled: _hasContent(hint),
       touchTrigger: widget.touchTrigger,
       interactive: hasActions,
       overlayBuilder: _buildBubble,

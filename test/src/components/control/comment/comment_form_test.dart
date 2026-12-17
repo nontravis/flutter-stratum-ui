@@ -892,54 +892,84 @@ void main() {
       expect(reached, isEmpty);
     });
 
-    testWidgets('Cmd+Enter posts the text on macOS', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final posted = <String>[];
-      await tester.pumpWidget(_keyboardHost(_form(onSubmitted: posted.add)));
-      await _type(tester, 'Posted by Cmd');
-      await _enterWith(tester, LogicalKeyboardKey.metaLeft);
-      expect(posted, ['Posted by Cmd']);
-    });
+    for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+      testWidgets('Cmd+Enter posts the text on $platform', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final posted = <String>[];
+        await tester.pumpWidget(_keyboardHost(_form(onSubmitted: posted.add)));
+        await _type(tester, 'Posted by Cmd');
+        await _enterWith(tester, LogicalKeyboardKey.metaLeft);
+        expect(posted, ['Posted by Cmd']);
+      });
+    }
 
-    testWidgets('Cmd+Enter posts nothing off macOS', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final posted = <String>[];
-      await tester.pumpWidget(_keyboardHost(_form(onSubmitted: posted.add)));
-      await _type(tester, 'Not posted');
-      await _enterWith(tester, LogicalKeyboardKey.metaLeft);
-      expect(posted, isEmpty);
-    });
+    for (final platform in [
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    ]) {
+      testWidgets('Ctrl+Enter posts the text on $platform', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final posted = <String>[];
+        await tester.pumpWidget(_keyboardHost(_form(onSubmitted: posted.add)));
+        await _type(tester, 'Posted by Ctrl');
+        await _enterWith(tester, LogicalKeyboardKey.controlLeft);
+        expect(posted, ['Posted by Ctrl']);
+      });
+    }
 
-    testWidgets('Ctrl+Enter or Cmd+Enter with Shift, Alt, or the other '
-        'modifier held posts nothing', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final posted = <String>[];
-      await tester.pumpWidget(_keyboardHost(_form(onSubmitted: posted.add)));
-      await _type(tester, 'Not posted');
-      await tester.showKeyboard(_editable);
-      final chords = [
-        [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.shiftLeft],
-        [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.altLeft],
-        [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.shiftLeft],
-        [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.altLeft],
-        [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.controlLeft],
-      ];
-      for (final held in chords) {
-        for (final key in held) {
-          await tester.sendKeyDownEvent(key);
+    for (final platform in [
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.android,
+    ]) {
+      testWidgets('Cmd+Enter posts nothing off macOS and iOS on $platform', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final posted = <String>[];
+        await tester.pumpWidget(_keyboardHost(_form(onSubmitted: posted.add)));
+        await _type(tester, 'Not posted');
+        await _enterWith(tester, LogicalKeyboardKey.metaLeft);
+        expect(posted, isEmpty);
+      });
+    }
+
+    for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+      testWidgets('Ctrl+Enter or Cmd+Enter with Shift, Alt, or the other '
+          'modifier held posts nothing on $platform', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final posted = <String>[];
+        await tester.pumpWidget(_keyboardHost(_form(onSubmitted: posted.add)));
+        await _type(tester, 'Not posted');
+        await tester.showKeyboard(_editable);
+        final chords = [
+          [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.shiftLeft],
+          [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.altLeft],
+          [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.shiftLeft],
+          [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.altLeft],
+          [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.controlLeft],
+        ];
+        for (final held in chords) {
+          for (final key in held) {
+            await tester.sendKeyDownEvent(key);
+          }
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+          for (final key in held.reversed) {
+            await tester.sendKeyUpEvent(key);
+          }
         }
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
-        for (final key in held.reversed) {
-          await tester.sendKeyUpEvent(key);
-        }
-      }
-      await tester.pump();
-      expect(posted, isEmpty);
-    });
+        await tester.pump();
+        expect(posted, isEmpty);
+      });
+    }
 
     testWidgets('Ctrl+Enter on a blank field posts nothing', (tester) async {
       final posted = <String>[];

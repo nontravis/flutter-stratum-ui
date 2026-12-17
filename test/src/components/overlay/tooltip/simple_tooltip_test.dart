@@ -3,6 +3,11 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderParagraph, RendererBinding;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -43,16 +48,37 @@ Finder get _shortcut =>
 
 Widget _widget({
   String? text = _text,
-  List<StratumKey>? shortcutKeys,
+  StratumKeyboardShortcut? shortcut,
   StratumOverlaySide? tailSide,
   double tailOffset = 0.5,
   ThemeMode? themeMode,
 }) => StratumSimpleTooltip(
   text: text,
-  shortcutKeys: shortcutKeys,
+  shortcut: shortcut,
   tailSide: tailSide,
   tailOffset: tailOffset,
   themeMode: themeMode,
+);
+
+/// An open-the-menu shortcut that counts its runs in [runs].
+StratumKeyboardShortcut _open({List<int>? runs, bool disabled = false}) =>
+    StratumKeyboardShortcut(
+      id: 'open',
+      keys: const [StratumKey.primary(), StratumKey.character('D')],
+      disabled: disabled,
+      onInvoked: () => runs?.add(1),
+    );
+
+/// [child] under a scope declaring [declared], with the caps shown as
+/// [visibility] says.
+Widget _declared(
+  Widget child, {
+  List<StratumKeyboardShortcut>? declared,
+  StratumShortcutHintVisibility visibility = .always,
+}) => ShortcutSetup(
+  overrides: const {},
+  hintVisibility: visibility,
+  child: StratumShortcutScope(shortcuts: declared ?? [_open()], child: child),
 );
 
 /// [child] under the package default themes, in [mode] and [direction].
@@ -61,20 +87,26 @@ Widget _themeHost(
   ThemeMode mode = ThemeMode.light,
   TextDirection direction = TextDirection.ltr,
   StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+  StratumShortcutHintVisibility visibility = .always,
+  List<StratumKeyboardShortcut>? declared,
 }) => StratumThemeApplication(
   themes: defaultThemeSet,
   themeMode: mode,
   highContrast: highContrast,
   child: Directionality(
     textDirection: direction,
-    child: Center(child: child),
+    child: Center(
+      child: _declared(child, declared: declared, visibility: visibility),
+    ),
   ),
 );
 
 /// [child] on the page background of [theme], so text contrast reads
 /// against the surface an app paints behind the bubble.
 Widget _pageHost(Widget child, StratumThemeData theme) => themedHost(
-  ColoredBox(color: theme.color.background.defaults.normal, child: child),
+  _declared(
+    ColoredBox(color: theme.color.background.defaults.normal, child: child),
+  ),
   theme: theme,
 );
 
@@ -157,10 +189,7 @@ void main() {
       testWidgets('draws the bubble fill, stroke, radius, padding, gap, '
           'shadow, and text style from the ${mode.name} theme', (tester) async {
         await tester.pumpWidget(
-          _themeHost(
-            _widget(shortcutKeys: const [StratumKey.command()]),
-            mode: mode,
-          ),
+          _themeHost(_widget(shortcut: _open()), mode: mode),
         );
         final theme = _theme(tester);
         final decoration = _decoration(tester);
@@ -205,35 +234,75 @@ void main() {
       });
     }
 
-    testWidgets('an empty shortcut list draws no shortcut and no gap', (
-      tester,
-    ) async {
+    testWidgets('no shortcut draws no group and no gap', (tester) async {
       await tester.pumpWidget(_themeHost(_widget()));
-      final bare = tester.getSize(_subject);
-      await tester.pumpWidget(_themeHost(_widget(shortcutKeys: const [])));
       expect(_shortcut, findsNothing);
-      expect(tester.getSize(_subject), bare);
+      final bare = tester.getSize(_subject);
+      await tester.pumpWidget(_themeHost(_widget(shortcut: _open())));
+      expect(_shortcut, findsOneWidget);
+      expect(tester.getSize(_subject).width, greaterThan(bare.width));
     });
 
-    testWidgets('shows the shortcut keys in the on-color look only when keys '
-        'are given', (tester) async {
-      await tester.pumpWidget(_themeHost(_widget()));
-      expect(_shortcut, findsNothing);
+    for (final (platform, name, key) in [
+      (TargetPlatform.macOS, 'command', const StratumKey.command()),
+      (TargetPlatform.linux, 'control', const StratumKey.control()),
+    ]) {
+      testWidgets('a primary shortcut draws $name on ${platform.name} in the '
+          'on-color look', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(_themeHost(_widget(shortcut: _open())));
+        final group = tester.widget<StratumShortcutGroup>(_shortcut);
+        expect(group.onColor, isTrue);
+        expect(group.keys, [key, const StratumKey.character('D')]);
+      });
+    }
 
+    testWidgets('hint visibility never draws no group and keeps the text '
+        'padding of a bubble with no shortcut', (tester) async {
+      await tester.pumpWidget(_themeHost(_widget()));
+      final bare = tester.getSize(_subject);
       await tester.pumpWidget(
         _themeHost(
-          _widget(
-            shortcutKeys: const [
-              StratumKey.command(),
-              StratumKey.character('B'),
-            ],
-          ),
+          _widget(shortcut: _open()),
+          visibility: StratumShortcutHintVisibility.never,
         ),
       );
-      expect(_shortcut, findsOneWidget);
-      final group = tester.widget<StratumShortcutGroup>(_shortcut);
-      expect(group.onColor, isTrue);
-      expect(group.keys, hasLength(2));
+      expect(_shortcut, findsNothing);
+      expect(tester.getSize(_subject), bare);
+      final theme = _theme(tester);
+      expect(
+        tester.getRect(_subject).right - tester.getRect(_paragraph).right,
+        theme.space.xs2,
+      );
+    });
+
+    testWidgets('a disabled shortcut draws its caps in the disabled look', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_themeHost(_widget(shortcut: _open())));
+      expect(StratumDisabled.fadesOf(tester.element(_shortcut)), isFalse);
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(shortcut: _open(disabled: true)),
+          declared: [_open(disabled: true)],
+        ),
+      );
+      expect(StratumDisabled.fadesOf(tester.element(_shortcut)), isTrue);
+    });
+
+    testWidgets('a tap on the bubble or its caps runs nothing', (tester) async {
+      final runs = <int>[];
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(shortcut: _open(runs: runs)),
+          declared: [_open(runs: runs)],
+        ),
+      );
+      await tester.tap(_paragraph);
+      await tester.tap(_shortcut);
+      await tester.pump();
+      expect(runs, isEmpty);
     });
 
     for (final side in StratumOverlaySide.values) {
@@ -300,9 +369,7 @@ void main() {
     testWidgets('builds nothing for null or empty text', (tester) async {
       for (final text in <String?>[null, '']) {
         await tester.pumpWidget(
-          _themeHost(
-            _widget(text: text, shortcutKeys: const [StratumKey.command()]),
-          ),
+          _themeHost(_widget(text: text, shortcut: _open())),
         );
         expect(tester.getSize(_subject), Size.zero, reason: '"$text"');
         expect(
@@ -453,10 +520,7 @@ void main() {
       (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
-          _pageHost(
-            _widget(shortcutKeys: const [StratumKey.command()]),
-            defaultThemeSet.light,
-          ),
+          _pageHost(_widget(shortcut: _open()), defaultThemeSet.light),
         );
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -468,9 +532,7 @@ void main() {
     testWidgets('keyboard and focus: the bubble adds no focus node', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _themeHost(_widget(shortcutKeys: const [StratumKey.command()])),
-      );
+      await tester.pumpWidget(_themeHost(_widget(shortcut: _open())));
       expect(
         FocusManager.instance.rootScope.traversalDescendants.where(
           (node) => node is! FocusScopeNode,
@@ -504,9 +566,7 @@ void main() {
 
     testWidgets('target size: the bubble adds no tap target', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _themeHost(_widget(shortcutKeys: const [StratumKey.command()])),
-      );
+      await tester.pumpWidget(_themeHost(_widget(shortcut: _open())));
       expect(
         find.descendant(of: _subject, matching: find.byType(GestureDetector)),
         findsNothing,
@@ -523,14 +583,12 @@ void main() {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
           _themeHost(
-            _widget(
-              tailSide: StratumOverlaySide.bottom,
-              shortcutKeys: const [StratumKey.command()],
-            ),
+            _widget(tailSide: StratumOverlaySide.bottom, shortcut: _open()),
           ),
         );
         expect(find.bySemanticsLabel(_text), findsNothing);
         expect(find.bySemanticsLabel('Command'), findsNothing);
+        expect(find.bySemanticsLabel('Control'), findsNothing);
         expect(
           find.descendant(
             of: _subject,

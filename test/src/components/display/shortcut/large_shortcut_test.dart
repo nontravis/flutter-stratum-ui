@@ -135,6 +135,31 @@ void main() {
       expect(find.text('⌃'), findsOneWidget);
     });
 
+    testWidgets('a primary cap takes the command width on macOS and the '
+        'control width elsewhere', (tester) async {
+      useMobileWindow(tester);
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      for (final (platform, glyph, word, width) in [
+        (TargetPlatform.macOS, '⌘', 'command', commandMinWidth),
+        (TargetPlatform.windows, '⌃', 'control', controlMinWidth),
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        await tester.pumpWidget(
+          themedHost(_widget(keyboardKey: const StratumKey.primary())),
+        );
+        await tester.pumpAndSettle();
+        final wordRect = tester.getRect(find.text(word));
+
+        expect(find.text(glyph), findsOneWidget, reason: '$platform');
+        expect(
+          capFaceRect(tester, word).width,
+          math.max(width, wordRect.width + 2 * modifierInset),
+          reason: '$platform',
+        );
+      }
+    });
+
     testWidgets('a character cap shows its character at the character size, '
         'as wide as the character plus its side insets', (tester) async {
       useMobileWindow(tester);

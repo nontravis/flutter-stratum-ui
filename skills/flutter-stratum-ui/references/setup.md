@@ -160,3 +160,54 @@
   so `auto` icons pick the color of higher contrast against it. A translucent color blends over the fills beneath it.
   Neither `SystemStyleScope` nor `SystemBarFill` paints, adds a semantics node, takes focus, or handles a gesture; a
   bar color a scope sets, the application paints under the bar.
+
+## Keyboard shortcuts
+
+- **Declare once** — `StratumKeyboardShortcut(id: 'save', keys: [StratumKey.primary(), StratumKey.character('S')],
+  onInvoked: save)` names one shortcut: the `keys` that bind it and the key caps that hint it are the same list. An
+  empty `id` or an empty `keys` asserts in debug builds; `disabled: true` keeps the keys from running anything, an
+  outer scope's shortcut included, and shows its caps dimmed.
+- **`primary`** — `StratumKey.primary()` is Command on macOS and iOS and Control on every other platform, so one
+  declaration serves every platform; the browser's operating system picks it on the web. A cap draws and speaks the
+  key it stands for. Use it for the main chord (save, post, find) and name `StratumKey.command()` or
+  `StratumKey.control()` only for a chord that must stay on that one key.
+- **Scope** — wrap the app's navigator, through the app widget's `builder`, in
+  `StratumShortcutScope(shortcuts: [...], child: child!)` for app-wide shortcuts, and wrap a screen in its own
+  `StratumShortcutScope` for that screen's. A shortcut runs once when its keys are pressed with focus inside its scope:
+  the held Control, Option, and Command must equal the declared ones. Shift must match too beside a letter of any
+  script, a digit, or a named key (Enter, an arrow, Tab, F5), so Command S and Command Shift S are two shortcuts and
+  Shift Enter never runs on Enter; a printable symbol such as `?` or `+` matches the character typed with or without
+  Shift (so `StratumKey.character('?')` runs on Shift and /). Holding the keys down runs it once.
+  A disabled shortcut runs nothing and keeps an outer scope from running the same keys. The scope nearest the focus
+  runs keys an outer scope also declares; the outer one does not. A menu, a popover, or a menu sheet keeps the shortcuts
+  of the screen that opened it; an open menu or menu sheet closes after one runs. A modal route reads only the app
+  scope and its own scopes. A focused text field keeps each key it types or handles itself (letters, digits, Space,
+  Enter, Tab, arrows, copy, Escape) unless Control, Option, or Command is held for a typed key, Enter, or Tab; a key it
+  leaves unhandled runs the shortcut. Two shortcuts with equal keys in one scope, Shift ignored beside a symbol, assert in debug builds;
+  a release build runs the one declared last. Two shortcuts with one `id` in one scope assert too.
+- **Override by id** — `StratumApplication(shortcutOverrides: {'save': StratumShortcutOverride.keys([...])})`
+  replaces the keys of every shortcut with that id, in every scope and cap, without editing the declarations.
+  `StratumShortcutOverride.platforms({TargetPlatform.windows: [...]})` replaces them only on the platforms it names;
+  every other platform keeps the declared keys. `StratumShortcutOverride.off()` binds nothing and hides the caps, and
+  leaves the keys to an outer scope. Each key list holds exactly one key besides the modifiers and passes the same
+  checks as a declaration: equal keys in one scope and, on the web, a browser-kept key assert in debug builds. An
+  override for an id no shortcut declares raises nothing and applies once a scope declares the id.
+- **EndUser choices** — the app's own settings screen calls `StratumShortcutChoices.of(context)`:
+  `await setKeys('save', [...])` binds new keys, `await turnOff('save')` binds nothing and hides the caps, and
+  `await reset('save')` returns to the override or the declared keys; each completes once the choice is stored. A
+  choice wins over `shortcutOverrides`. `setKeys` returns a `StratumShortcutChoiceResult` to `switch` over:
+  `StratumShortcutChoiceDone`; `StratumShortcutChoiceInvalid` when the keys hold no key, or more than one, besides
+  the modifiers; `StratumShortcutChoiceReserved(key)` for a browser-kept key on the web; or
+  `StratumShortcutChoiceTaken(otherId)` when another shortcut holds the keys in a mounted scope that declares the id,
+  or one above or below it (a screen never opened cannot be checked). A refusal keeps the old keys. Choices are kept
+  in the widget settings of `StratumApplication` under the `stratum.keyboard_shortcuts` namespace, so they survive a
+  restart, follow `switchUser`, and go with `resetAll` or `resetId('stratum.keyboard_shortcuts', id)`. With no
+  widget settings they last while the app stays mounted; with no `StratumApplication`, while the outermost
+  `StratumShortcutScope` does.
+- **Hint visibility** — `StratumApplication(shortcutHintVisibility: StratumShortcutHintVisibility.auto)`, the
+  default, shows the caps only where a hardware keyboard is in use: always on macOS, Windows, and Linux; on iOS and
+  Android while the OS reports a connected hardware keyboard (a QWERTY one that is not hidden on Android); on the web
+  from the start until a touch, and again after a hardware key. `always` shows them everywhere and `never` nowhere.
+  The shortcut's keys run it whether its caps show or not. With no
+  `StratumApplication`, the outermost `StratumShortcutScope` follows `auto`. A simulator, an emulator, or a Device Hub
+  can report a keyboard that is not there; check on a real device.

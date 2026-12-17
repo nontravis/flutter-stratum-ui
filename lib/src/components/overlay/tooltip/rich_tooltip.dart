@@ -1,10 +1,12 @@
 import 'package:flutter/semantics.dart' show SemanticsRole;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -51,6 +53,7 @@ const double _contentWidth = 156;
 /// - Give each action a verb label, and at most two actions
 /// - A null or empty [title], [description], [primaryActionLabel], or
 ///   [secondaryActionLabel] draws nothing for that part
+/// - The caps of [shortcut] show while the hint visibility shows hints
 ///
 /// ## Accessibility
 ///
@@ -59,7 +62,8 @@ const double _contentWidth = 156;
 /// - With an action, the bubble reads as a region named by [title], or by the
 ///   label of the trigger holding it when it has none; each action reads as a
 ///   button named by its label and takes a Tab stop in reading order; the
-///   bubble adds no tap target of its own
+///   bubble adds no tap target of its own; a tap on the bubble or the shortcut
+///   caps runs nothing
 /// - A scrolling bubble with no action takes no Tab stop for its scroll box
 /// - Wraps its text and grows with it at a larger text scale
 /// - Moves and resizes nothing itself, so reduced motion changes nothing
@@ -69,7 +73,7 @@ class StratumRichTooltip extends StratumStatelessWidget {
     this.title,
     this.description,
     this.image,
-    this.shortcutKeys,
+    this.shortcut,
     this.primaryActionLabel,
     this.secondaryActionLabel,
     this.tailSide,
@@ -89,9 +93,10 @@ class StratumRichTooltip extends StratumStatelessWidget {
   /// A picture above the text; the caller builds it with its own label.
   final StratumImage? image;
 
-  /// The keys of the trigger's shortcut, drawn on the bubble's own color; null
-  /// or empty shows no shortcut.
-  final List<StratumKey>? shortcutKeys;
+  /// The shortcut whose resolved keys draw on the bubble's own color; null
+  /// shows none. A scope above declares it, and the hint visibility decides
+  /// whether its caps show.
+  final StratumKeyboardShortcut? shortcut;
 
   /// The label of the first action; null or empty shows no first action.
   final String? primaryActionLabel;
@@ -136,6 +141,13 @@ class StratumRichTooltip extends StratumStatelessWidget {
     final padding = EdgeInsets.all(theme.space.sm);
     final hasActions =
         _isShown(primaryActionLabel) || _isShown(secondaryActionLabel);
+    final hint = ShortcutHint.of(
+      context,
+      shortcut,
+      componentDisabled: false,
+      ownAction: null,
+      registersWithTrigger: false,
+    );
     final bubble = DecoratedBox(
       decoration: ShapeDecoration(
         color: theme.color.background.control.tooltip,
@@ -156,7 +168,7 @@ class StratumRichTooltip extends StratumStatelessWidget {
           child: ContainerLayout(
             style: WidgetStyle(padding: padding),
             scroll: const Scroll(),
-            child: _content(context, theme, isRegion: hasActions),
+            child: _content(context, theme, hint, isRegion: hasActions),
           ),
         ),
       ),
@@ -183,10 +195,11 @@ class StratumRichTooltip extends StratumStatelessWidget {
 
   Widget _content(
     BuildContext context,
-    StratumTheme theme, {
+    StratumTheme theme,
+    ShortcutHint hint, {
     required bool isRegion,
   }) {
-    final keys = shortcutKeys;
+    final caps = hint.capsKeys;
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,10 +208,16 @@ class StratumRichTooltip extends StratumStatelessWidget {
         ?image,
         if (_isShown(title) || _isShown(description))
           _text(context, theme, isRegion: isRegion),
-        if (keys != null && keys.isNotEmpty)
+        if (caps != null)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: StratumShortcutGroup(keys: keys, onColor: true),
+            // The trigger reads the key names; a disabled look adds no node.
+            child: ExcludeSemantics(
+              child: StratumDisabled(
+                disabled: hint.capsDimmed,
+                child: StratumShortcutGroup(keys: caps, onColor: true),
+              ),
+            ),
           ),
         if (_isShown(primaryActionLabel) || _isShown(secondaryActionLabel))
           TooltipAction(

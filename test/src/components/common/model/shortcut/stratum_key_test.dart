@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -142,6 +143,75 @@ void main() {
         expect(key.isDownIn(const {}), isFalse);
       });
     }
+  });
+
+  group('primary', () {
+    for (final (platform, resolved) in [
+      (TargetPlatform.macOS, const StratumKey.command()),
+      (TargetPlatform.iOS, const StratumKey.command()),
+      (TargetPlatform.android, const StratumKey.control()),
+      (TargetPlatform.windows, const StratumKey.control()),
+      (TargetPlatform.linux, const StratumKey.control()),
+      (TargetPlatform.fuchsia, const StratumKey.control()),
+    ]) {
+      test('resolves to ${resolved.spokenName(en)} on $platform', () {
+        expect(const StratumKey.primary().resolvedFor(platform), resolved);
+      });
+    }
+
+    test('keeps its label on the key it resolves to', () {
+      expect(
+        const StratumKey.primary(label: 'Mod')
+            .resolvedFor(TargetPlatform.macOS),
+        const StratumKey.command(label: 'Mod'),
+      );
+    });
+
+    test('leaves every other key as it is', () {
+      for (final key in [
+        const StratumKey.shift(),
+        const StratumKey.control(),
+        const StratumKey.option(),
+        const StratumKey.command(),
+        const StratumKey.character('K'),
+      ]) {
+        expect(key.resolvedFor(TargetPlatform.macOS), key);
+      }
+    });
+
+    test('an empty label asserts in debug', () {
+      expect(() => StratumKey.primary(label: ''), throwsAssertionError);
+    });
+
+    for (final (platform, resolved) in [
+      (TargetPlatform.macOS, const StratumKey.command()),
+      (TargetPlatform.windows, const StratumKey.control()),
+    ]) {
+      test('reads as the resolved key on $platform', () {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        const key = StratumKey.primary();
+
+        expect(key.glyph(), resolved.glyph());
+        expect(key.word(en), resolved.word(en));
+        expect(key.spokenName(en), resolved.spokenName(en));
+      });
+    }
+
+    test('is down on meta under macOS and on control under Windows', () {
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const key = StratumKey.primary();
+      final meta = {LogicalKeyboardKey.metaLeft};
+      final control = {LogicalKeyboardKey.controlRight};
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      expect(key.isDownIn(meta), isTrue);
+      expect(key.isDownIn(control), isFalse);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      expect(key.isDownIn(control), isTrue);
+      expect(key.isDownIn(meta), isFalse);
+    });
   });
 
   group('a character key', () {

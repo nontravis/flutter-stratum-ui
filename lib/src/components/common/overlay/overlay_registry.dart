@@ -115,6 +115,13 @@ class OverlayRegistry {
     back._dispose();
   }
 
+  /// Closes every open menu, as after a keyboard shortcut ran.
+  void dismissMenus() {
+    for (final overlay in List.of(_open)) {
+      if (overlay.kind == OverlayKind.menu) overlay.dismiss();
+    }
+  }
+
   /// Forgets [overlay] once it is closed or gone.
   void closed(OverlayParticipant overlay) {
     _open.remove(overlay);

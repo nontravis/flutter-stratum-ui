@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
@@ -93,8 +94,11 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   bool get _sinks =>
       widget.state == FullWidgetState.pressed || _keyDown || _surfacePressed;
 
-  /// The key without its label, which only changes the cap's text.
-  StratumKey get _bareKey => widget.keyboardKey.copyWith(label: null);
+  /// The key on this platform without its label, which only changes the
+  /// cap's text.
+  StratumKey get _bareKey => widget.keyboardKey
+      .resolvedFor(defaultTargetPlatform)
+      .copyWith(label: null);
 
   /// Whether the key shows one character, which cannot wrap.
   bool get _isSingleGlyph => widget.keyboardKey.glyph().characters.length == 1;

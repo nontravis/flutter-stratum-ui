@@ -46,6 +46,7 @@ than its parent allows, it keeps that height and scrolls its content.
 - Give each action a verb label, and at most two actions
 - A null or empty [title], [description], [primaryActionLabel], or
   [secondaryActionLabel] draws nothing for that part
+- The caps of [shortcut] show while the hint visibility shows hints
 
 ## Accessibility
 
@@ -54,7 +55,8 @@ than its parent allows, it keeps that height and scrolls its content.
 - With an action, the bubble reads as a region named by [title], or by the
   label of the trigger holding it when it has none; each action reads as a
   button named by its label and takes a Tab stop in reading order; the
-  bubble adds no tap target of its own
+  bubble adds no tap target of its own; a tap on the bubble or the shortcut
+  caps runs nothing
 - A scrolling bubble with no action takes no Tab stop for its scroll box
 - Wraps its text and grows with it at a larger text scale
 - Moves and resizes nothing itself, so reduced motion changes nothing''',
@@ -89,7 +91,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
     required Arg<Preset<String>> title,
     required Arg<Preset<String>> description,
     required Arg<Preset<StratumImage>> image,
-    required Arg<Preset<List<StratumKey>>> shortcutKeys,
+    required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     required Arg<Preset<String>> primaryActionLabel,
     required Arg<Preset<String>> secondaryActionLabel,
     Arg<StratumOverlaySide?>? tailSide,
@@ -99,7 +101,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
   }) : this.titleArg = $initArg('title', title, null)!,
        this.descriptionArg = $initArg('description', description, null)!,
        this.imageArg = $initArg('image', image, null)!,
-       this.shortcutKeysArg = $initArg('shortcutKeys', shortcutKeys, null)!,
+       this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.primaryActionLabelArg = $initArg(
          'primaryActionLabel',
          primaryActionLabel,
@@ -130,7 +132,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
     required Preset<String> title,
     required Preset<String> description,
     required Preset<StratumImage> image,
-    required Preset<List<StratumKey>> shortcutKeys,
+    required Preset<StratumKeyboardShortcut> shortcut,
     required Preset<String> primaryActionLabel,
     required Preset<String> secondaryActionLabel,
     StratumOverlaySide? tailSide = null,
@@ -144,11 +146,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
          null,
        )!,
        this.imageArg = $initArg('image', Arg.fixed(image), null)!,
-       this.shortcutKeysArg = $initArg(
-         'shortcutKeys',
-         Arg.fixed(shortcutKeys),
-         null,
-       )!,
+       this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.primaryActionLabelArg = $initArg(
          'primaryActionLabel',
          Arg.fixed(primaryActionLabel),
@@ -186,7 +184,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
 
   final Arg<Preset<StratumImage>> imageArg;
 
-  final Arg<Preset<List<StratumKey>>> shortcutKeysArg;
+  final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<Preset<String>> primaryActionLabelArg;
 
@@ -206,7 +204,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
 
   Preset<StratumImage> get image => imageArg.value;
 
-  Preset<List<StratumKey>> get shortcutKeys => shortcutKeysArg.value;
+  Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   Preset<String> get primaryActionLabel => primaryActionLabelArg.value;
 
@@ -225,7 +223,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
     titleArg,
     descriptionArg,
     imageArg,
-    shortcutKeysArg,
+    shortcutArg,
     primaryActionLabelArg,
     secondaryActionLabelArg,
     tailSideArg,

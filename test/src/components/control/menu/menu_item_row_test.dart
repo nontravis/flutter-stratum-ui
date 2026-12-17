@@ -1,6 +1,10 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -20,9 +24,24 @@ import '../../common/fakes/item_icon_probes.dart';
 
 const _copy = 'Copy';
 
+const _controlC = [StratumKey.control(), StratumKey.character('C')];
+
+/// A "copy" shortcut that adds to [runs] when it runs.
+StratumKeyboardShortcut _copyShortcut([List<int>? runs]) =>
+    StratumKeyboardShortcut(
+      id: 'copy',
+      keys: _controlC,
+      onInvoked: () => runs?.add(1),
+    );
+
+/// A menu opened by a trigger under a scope that declares [declared], else
+/// the "copy" shortcut, and, with [hasScope] false, under no scope at all.
 Widget _app({
   required StratumOverlayController controller,
   required List<StratumMenuItem> items,
+  List<StratumKeyboardShortcut>? declared,
+  StratumShortcutHintVisibility visibility = .always,
+  bool hasScope = true,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -34,20 +53,43 @@ Widget _app({
     themeMode: ThemeMode.light,
     child: Directionality(
       textDirection: TextDirection.ltr,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: StratumPopupMenu(
-          triggerLabel: 'Edit',
-          items: items,
-          controller: controller,
-          child: StratumInkWell(
-            onTap: () {},
-            child: const SizedBox.square(dimension: 48),
+      child: _scoped(
+        declared ?? [_copyShortcut()],
+        visibility,
+        hasScope,
+        Align(
+          alignment: Alignment.topLeft,
+          child: StratumPopupMenu(
+            triggerLabel: 'Edit',
+            items: items,
+            controller: controller,
+            child: StratumInkWell(
+              onTap: () {},
+              child: const SizedBox.square(dimension: 48),
+            ),
           ),
         ),
       ),
     ),
   ),
+);
+
+/// [child] under a scope declaring [declared] with a focus to start from,
+/// else, with [hasScope] false, under the setup alone.
+Widget _scoped(
+  List<StratumKeyboardShortcut> declared,
+  StratumShortcutHintVisibility visibility,
+  bool hasScope,
+  Widget child,
+) => ShortcutSetup(
+  overrides: const {},
+  hintVisibility: visibility,
+  child: hasScope
+      ? StratumShortcutScope(
+          shortcuts: declared,
+          child: Focus(autofocus: true, child: child),
+        )
+      : Focus(autofocus: true, child: child),
 );
 
 Finder get _copyRow => find.widgetWithText(MenuItemRow, _copy);
@@ -70,15 +112,17 @@ bool _hasFocusIn(Finder target) {
 void main() {
   late StratumOverlayController controller;
   late int pressed;
+  late List<int> runs;
   late List<StratumMenuItem> items;
 
   setUp(() {
     controller = StratumOverlayController();
     pressed = 0;
+    runs = [];
     items = [
       StratumMenuItem.action(
         label: _copy,
-        shortcut: const [StratumKey.control(), StratumKey.character('C')],
+        shortcut: _copyShortcut(runs),
         onPressed: () => pressed++,
       ),
       const StratumMenuItem.action(label: 'Paste'),
@@ -86,8 +130,19 @@ void main() {
     addTearDown(controller.dispose);
   });
 
-  Future<void> openMenu(WidgetTester tester) async {
-    await tester.pumpWidget(_app(controller: controller, items: items));
+  Future<void> openMenu(
+    WidgetTester tester, {
+    List<StratumKeyboardShortcut>? declared,
+    StratumShortcutHintVisibility visibility = .always,
+  }) async {
+    await tester.pumpWidget(
+      _app(
+        controller: controller,
+        items: items,
+        declared: declared ?? [_copyShortcut(runs)],
+        visibility: visibility,
+      ),
+    );
     controller.open();
     await tester.pumpAndSettle();
     expect(controller.isOpen, isTrue);
@@ -417,70 +472,165 @@ void main() {
   });
 
   group('a row shortcut', () {
-    testWidgets('binds no key: Ctrl+C with the menu closed runs nothing', (
-      tester,
+    Future<void> pressControl(
+      WidgetTester tester,
+      LogicalKeyboardKey key,
     ) async {
-      await tester.pumpWidget(_app(controller: controller, items: items));
-      expect(controller.isOpen, isFalse);
-
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyEvent(key);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
+    }
 
+    testWidgets('runs from the scope above with the menu closed', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          controller: controller,
+          items: items,
+          declared: [_copyShortcut(runs)],
+        ),
+      );
+      expect(controller.isOpen, isFalse);
+
+      await pressControl(tester, LogicalKeyboardKey.keyC);
+
+      expect(runs, hasLength(1));
       expect(pressed, 0);
     });
 
-    testWidgets('reads in words as one phrase of its key names', (
+    testWidgets('runs with the menu open and not modal, and closes the menu', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
       await openMenu(tester);
 
-      expect(find.bySemanticsLabel('Control C'), findsOneWidget);
+      await pressControl(tester, LogicalKeyboardKey.keyC);
 
-      handle.dispose();
+      expect(runs, hasLength(1));
+      expect(pressed, 0);
+      expect(controller.isOpen, isFalse);
     });
 
-    testWidgets('leaves the row label as the only other node, with the '
-        'badge count and description given no node of their own', (
+    testWidgets('is bound by the scope alone: the row given other keys than '
+        'the scope declares runs nothing on its own', (tester) async {
+      final scoped = StratumKeyboardShortcut(
+        id: 'copy',
+        keys: const [StratumKey.control(), StratumKey.character('X')],
+        onInvoked: () => runs.add(1),
+      );
+      await openMenu(tester, declared: [scoped]);
+      expect(_hasFocusIn(_copyRow), isTrue);
+
+      await pressControl(tester, LogicalKeyboardKey.keyC);
+
+      expect(runs, isEmpty);
+      expect(pressed, 0);
+      expect(controller.isOpen, isTrue);
+
+      await pressControl(tester, LogicalKeyboardKey.keyX);
+
+      expect(runs, hasLength(1));
+    });
+
+    testWidgets(
+      'screen reader: reads after the label as one phrase of its key names',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await openMenu(tester);
+
+        expect(find.bySemanticsLabel('Copy, Control C'), findsOneWidget);
+        expect(find.bySemanticsLabel('Control C'), findsNothing);
+
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'screen reader: reads no key names while the hint visibility hides the '
+      'caps',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await openMenu(tester, visibility: .never);
+
+        expect(find.bySemanticsLabel(_copy), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('Control')), findsNothing);
+
+        handle.dispose();
+      },
+    );
+
+    testWidgets('screen reader: leaves the row name as the only node, with '
+        'the badge count and description given no node of their own', (
       tester,
     ) async {
       items = [
-        const StratumMenuItem.action(
+        StratumMenuItem.action(
           label: _copy,
           description: 'Copies the selection',
           badgeCount: 7,
-          shortcut: [StratumKey.control(), StratumKey.character('C')],
+          shortcut: _copyShortcut(runs),
         ),
         const StratumMenuItem.action(label: 'Paste'),
       ];
       final handle = tester.ensureSemantics();
       await openMenu(tester);
 
-      expect(find.bySemanticsLabel(_copy), findsOneWidget);
-      expect(find.bySemanticsLabel('Control C'), findsOneWidget);
+      expect(find.bySemanticsLabel('Copy, Control C'), findsOneWidget);
       expect(find.bySemanticsLabel('7'), findsNothing);
       expect(find.bySemanticsLabel('Copies the selection'), findsNothing);
       expect(
-        tester.getSemantics(find.bySemanticsLabel(_copy)).hint,
+        tester.getSemantics(find.bySemanticsLabel('Copy, Control C')).hint,
         'Copies the selection',
       );
 
       handle.dispose();
     });
 
-    testWidgets('binds no key: Ctrl+C with the menu open runs nothing and '
-        'leaves the menu open', (tester) async {
+    testWidgets('a row with a shortcut and no press action runs the shortcut '
+        'on a press and closes the menu', (tester) async {
+      items = [
+        StratumMenuItem.action(label: _copy, shortcut: _copyShortcut(runs)),
+        const StratumMenuItem.action(label: 'Paste'),
+      ];
       await openMenu(tester);
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.tap(_copyRow);
       await tester.pumpAndSettle();
 
-      expect(pressed, 0);
-      expect(controller.isOpen, isTrue);
+      expect(runs, hasLength(1));
+      expect(controller.isOpen, isFalse);
+    });
+
+    testWidgets('a row whose shortcut cannot run and that has no press action '
+        'takes no focus, so the arrows pass over it in both directions', (
+      tester,
+    ) async {
+      final off = StratumKeyboardShortcut(
+        id: 'cut',
+        keys: const [StratumKey.control(), StratumKey.character('X')],
+        disabled: true,
+        onInvoked: () => runs.add(1),
+      );
+      items = [
+        StratumMenuItem.action(label: _copy, onPressed: () => pressed++),
+        StratumMenuItem.action(label: 'Cut', shortcut: off),
+        const StratumMenuItem.action(label: 'Paste'),
+      ];
+      await openMenu(tester, declared: [off]);
+      expect(_hasFocusIn(_copyRow), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+
+      expect(_hasFocusIn(_pasteRow), isTrue);
+      expect(_hasFocusIn(find.widgetWithText(MenuItemRow, 'Cut')), isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+
+      expect(_hasFocusIn(_copyRow), isTrue);
+      expect(_hasFocusIn(find.widgetWithText(MenuItemRow, 'Cut')), isFalse);
     });
   });
 

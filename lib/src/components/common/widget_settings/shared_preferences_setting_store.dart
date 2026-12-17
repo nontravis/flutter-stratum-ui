@@ -23,10 +23,16 @@ final class StratumSharedPreferencesSettingStore
     if (kept.isEmpty) return {};
     final values = await _preferences.getAll(allowList: kept);
     return {
-      for (final entry in values.entries)
-        if (entry.value != null) entry.key: entry.value!,
+      for (final MapEntry(:key, :value) in values.entries)
+        if (value != null) key: _typed(value),
     };
   }
+
+  /// [value] as the type it was written as: a platform reads a list of text
+  /// back as a list of objects, which no `List<String>` check accepts. An
+  /// element that is not text, which only a foreign writer leaves, is dropped.
+  static Object _typed(Object value) =>
+      value is List ? value.whereType<String>().toList() : value;
 
   @override
   Future<void> write(String key, Object value) async {

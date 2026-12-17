@@ -55,12 +55,12 @@ platform minimum around the drawn size.
 ## Accessibility
 
 - Reads [semanticLabel] when set, else [label], as the name of its one
-  button node, followed by [badgeText], with its enabled, disabled, and
+  button node, followed by [badgeText] and, after a comma, the key names
+  of [shortcut] while its caps show, with its enabled, disabled, and
   focused states; add the object to the name when one label repeats on a
   screen, such as "Edit address"
-- Hides the label, icons, badge, and shortcut keys from the screen reader
-  so the name is read once; the shortcut keys are a visual hint and bind no
-  key
+- Hides the label, icons, badge, and shortcut caps from the screen reader
+  so the name is read once; the button binds no key of [shortcut]
 - While [loading], keeps its size, focus, and Tab stop but runs nothing on
   a tap, Enter, or Space; reads the name, then [loadingLabel] or the
   built-in loading label, or the percent once [progress] shows
@@ -97,7 +97,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
     required Arg<Preset<IconData>> leadingIcon,
     required Arg<Preset<IconData>> trailingIcon,
     required Arg<Preset<String>> badgeText,
-    required Arg<Preset<List<StratumKey>>> shortcutKeys,
+    required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     required Arg<Preset<String>> loadingLabel,
     Arg<double?>? progress,
     Arg<StratumButtonStyle>? style,
@@ -121,7 +121,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
        this.leadingIconArg = $initArg('leadingIcon', leadingIcon, null)!,
        this.trailingIconArg = $initArg('trailingIcon', trailingIcon, null)!,
        this.badgeTextArg = $initArg('badgeText', badgeText, null)!,
-       this.shortcutKeysArg = $initArg('shortcutKeys', shortcutKeys, null)!,
+       this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.progressArg = $initArg(
          'progress',
@@ -177,7 +177,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
     required Preset<IconData> leadingIcon,
     required Preset<IconData> trailingIcon,
     required Preset<String> badgeText,
-    required Preset<List<StratumKey>> shortcutKeys,
+    required Preset<StratumKeyboardShortcut> shortcut,
     required Preset<String> loadingLabel,
     double? progress = null,
     StratumButtonStyle style = StratumButtonStyle.filledBrand,
@@ -209,11 +209,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
          null,
        )!,
        this.badgeTextArg = $initArg('badgeText', Arg.fixed(badgeText), null)!,
-       this.shortcutKeysArg = $initArg(
-         'shortcutKeys',
-         Arg.fixed(shortcutKeys),
-         null,
-       )!,
+       this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
@@ -275,7 +271,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
 
   final Arg<Preset<String>> badgeTextArg;
 
-  final Arg<Preset<List<StratumKey>>> shortcutKeysArg;
+  final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<Preset<String>> loadingLabelArg;
 
@@ -315,7 +311,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
 
   Preset<String> get badgeText => badgeTextArg.value;
 
-  Preset<List<StratumKey>> get shortcutKeys => shortcutKeysArg.value;
+  Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
@@ -353,7 +349,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
     leadingIconArg,
     trailingIconArg,
     badgeTextArg,
-    shortcutKeysArg,
+    shortcutArg,
     loadingLabelArg,
     progressArg,
     styleArg,

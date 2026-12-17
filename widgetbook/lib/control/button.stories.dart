@@ -4,6 +4,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
@@ -62,11 +64,13 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'A screen reader reads the semantic label, else the label, as the name of '
-        'one button node, followed by the badge text, with its enabled, '
+        'one button node, followed by the badge text and, after a comma, the '
+        'key names of its shortcut while its caps show, with its enabled, '
         'disabled, and focused states.',
     'Tab reaches the button; Enter and Space run the action; the focus ring '
         'draws outside the button.',
-    'The shortcut keys are a visual hint and bind no key.',
+    'The button binds no key of its shortcut: a scope above runs it, and with '
+        'no action of its own a tap runs it too.',
     'The target grows to the platform minimum around the drawn size, and the '
         'label scales and wraps with the text size.',
     'While loading, the button keeps its size, place, and Tab stop but runs '
@@ -124,12 +128,43 @@ final _customStyles = <Preset<StratumButtonCustomStyle>>[
   ),
 ];
 
+/// The shortcut the scenes and the variants show on a button.
+final _saveShortcut = StratumKeyboardShortcut(
+  id: 'save',
+  keys: const [StratumKey.primary(), StratumKey.character('S')],
+  onInvoked: () {},
+);
+
+/// [button] under a scope that declares [_saveShortcut].
+Widget _inSaveScope(Widget button) =>
+    StratumShortcutScope(shortcuts: [_saveShortcut], child: button);
+
+/// [playgroundSetup] with every shortcut preset declared in a scope around the
+/// button, so the one a knob picks can run and draw its caps; the presets
+/// build below the callback report the setup adds.
+Widget _playgroundSetup(
+  BuildContext context,
+  Widget child,
+  StoryArgs<Widget> args,
+) => playgroundSetup(
+  context,
+  Builder(
+    builder: (context) => StratumShortcutScope(
+      shortcuts: [
+        for (final preset in buttonShortcutPresets) ?preset.build(context),
+      ],
+      child: child,
+    ),
+  ),
+  args,
+);
+
 /// A fresh set of knobs: one per constructor param, in constructor order.
 ButtonKnobsArgs _knobs() => ButtonKnobsArgs(
   leadingIcon: presetKnob('leadingIcon', buttonIconPresets),
   trailingIcon: presetKnob('trailingIcon', buttonIconPresets),
   badgeText: presetKnob('badgeText', buttonBadgePresets),
-  shortcutKeys: presetKnob('shortcutKeys', buttonShortcutPresets),
+  shortcut: presetKnob('shortcut', buttonShortcutPresets),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: _buttonSizes),
   customWidth: presetKnob('customWidth', buttonCustomWidthPresets),
   customHeight: presetKnob('customHeight', buttonCustomHeightPresets),
@@ -159,7 +194,7 @@ ButtonKnobsArgs _fixedKnobs() => ButtonKnobsArgs.fixed(
   leadingIcon: buttonIconPresets.first,
   trailingIcon: buttonIconPresets.first,
   badgeText: buttonBadgePresets.first,
-  shortcutKeys: buttonShortcutPresets.first,
+  shortcut: buttonShortcutPresets.first,
   loadingLabel: _loadingLabels.first,
   customStyle: _customStyles.first,
   customWidth: buttonCustomWidthPresets.first,
@@ -358,16 +393,15 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
             ),
           ),
           VariantCell(
-            caption: 'shortcut keys',
-            child: StratumButton(
-              label: _saveLabel.of(context),
-              style: style,
-              size: WidgetSize.large,
-              shortcutKeys: const [
-                StratumKey.command(),
-                StratumKey.character('S'),
-              ],
-              onPressed: () {},
+            caption: 'shortcut',
+            child: _inSaveScope(
+              StratumButton(
+                label: _saveLabel.of(context),
+                style: style,
+                size: WidgetSize.large,
+                shortcut: _saveShortcut,
+                onPressed: () {},
+              ),
             ),
           ),
         ],
@@ -377,7 +411,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: _playgroundSetup,
   builder: (context, args) => StratumButton(
     label: args.label,
     semanticLabel: args.semanticLabel,
@@ -388,7 +422,7 @@ final $Playground = _Story(
     leadingIcon: args.leadingIcon.build(context),
     trailingIcon: args.trailingIcon.build(context),
     badgeText: args.badgeText.build(context),
-    shortcutKeys: args.shortcutKeys.build(context),
+    shortcut: args.shortcut.build(context),
     state: args.state,
     disabled: args.disabled,
     loading: args.loading,
@@ -485,13 +519,15 @@ Widget _bankScene(BuildContext context) => ColumnLayout(
   children: [
     Text(_recipient.of(context)),
     Text(_amount.of(context)),
-    StratumButton(
-      label: _confirmTransfer.of(context),
-      style: StratumButtonStyle.filled,
-      size: WidgetSize.large,
-      leadingIcon: PhosphorIconsRegular.check,
-      shortcutKeys: const [StratumKey.command(), StratumKey.character('S')],
-      onPressed: () {},
+    _inSaveScope(
+      StratumButton(
+        label: _confirmTransfer.of(context),
+        style: StratumButtonStyle.filled,
+        size: WidgetSize.large,
+        leadingIcon: PhosphorIconsRegular.check,
+        shortcut: _saveShortcut,
+        onPressed: () {},
+      ),
     ),
     StratumButton(
       label: _confirmTransfer.of(context),

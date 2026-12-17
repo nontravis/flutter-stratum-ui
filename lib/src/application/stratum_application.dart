@@ -4,6 +4,9 @@ library;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/app_config.dart';
 import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
@@ -19,10 +22,11 @@ import 'package:flutter_stratum_ui/src/themes/theme_preloader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 
 /// Wraps the app in Stratum's layers, outer to inner: the theme runtime
-/// (or [controller]), then, inside
-/// [StratumAppConfig.builder], `StratumThemeApplication`, [updateGate],
-/// the notice host, and [webZoom], around the app widget [appBuilder]
-/// returns.
+/// (or [controller]), the shortcut setup holding [shortcutOverrides] and
+/// [shortcutHintVisibility], then,
+/// inside [StratumAppConfig.builder], `StratumThemeApplication`,
+/// [updateGate], the notice host, and [webZoom], around the app widget
+/// [appBuilder] returns.
 ///
 /// - Mount ONE per process with [notices] true, since toastification under
 ///   the notice host is process-wide; every other view's
@@ -60,6 +64,8 @@ class StratumApplication extends StatefulWidget {
     this.noticeHost,
     this.updateGate,
     this.widgetSettings,
+    this.shortcutOverrides = const {},
+    this.shortcutHintVisibility = .auto,
     required this.appBuilder,
   });
 
@@ -150,6 +156,14 @@ class StratumApplication extends StatefulWidget {
   /// scope above, else one of its own, read once at the first
   /// build.
   final StratumWidgetSettingsController? widgetSettings;
+
+  /// The keys that replace those of every keyboard shortcut with the id, or
+  /// turn it off; an id no shortcut declares waits until one does.
+  final Map<String, StratumShortcutOverride> shortcutOverrides;
+
+  /// Where the key caps of keyboard shortcuts show; a shortcut's keys run it
+  /// either way.
+  final StratumShortcutHintVisibility shortcutHintVisibility;
 
   /// Builds the app's own Material, iOS-style, or plain app widget from
   /// the [StratumAppConfig] it is handed.
@@ -353,9 +367,13 @@ class _StratumApplicationState extends State<StratumApplication> {
           listenable: controller,
           builder: (context, _) => KeyedSubtree(
             key: _appKey,
-            child: widget.appBuilder(
-              context,
-              _config(context, controller, locale),
+            child: ShortcutSetup(
+              overrides: widget.shortcutOverrides,
+              hintVisibility: widget.shortcutHintVisibility,
+              child: widget.appBuilder(
+                context,
+                _config(context, controller, locale),
+              ),
             ),
           ),
         ),

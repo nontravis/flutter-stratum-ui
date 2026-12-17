@@ -243,9 +243,12 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
   four lack takes its nearest step, the smaller one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`.
   `label` is required and must not be empty; a debug build asserts. `leadingIcon` and `trailingIcon` (an `IconData`, a
   `PhosphorIcons<Weight>` member) draw a glyph before and after the label, `badgeText` draws a small badge after it, and
-  `shortcutKeys` (a list of `StratumKey`) draws a subtle small shortcut group after that, as a visual hint: the button
-  binds no key to it. Padding follows the theme's `space` tokens, 14 px above and below at `huge`, and the corner radius
-  the theme's `radius` tokens.
+  `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares; see the keyboard shortcuts section
+  of `setup.md`) draws its resolved keys as a subtle small shortcut group after that while the hint visibility shows
+  them; the button binds no key, and the scope runs the shortcut. With no `onPressed`, a tap runs the shortcut; a
+  shortcut that is off or disabled leaves the button dimmed and inert, and with no `shortcut` either, the button keeps
+  its look and is inert. A disabled button refuses the tap, dims its caps, and the keys still run. Padding follows the
+  theme's `space` tokens, 14 px above and below at `huge`, and the corner radius the theme's `radius` tokens.
 - **Width and wrapping:** in a parent that gives no tight width, such as a `Row`, the button is as wide as its content;
   in a parent with a tight width, such as a `SizedBox(width: 320)` or a stretched column, it fills that width with the
   content centered. A label that does not fit the width, or a larger text scale, wraps onto more lines and the button
@@ -253,9 +256,9 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
 - **Look and input:** a hovered button draws its style's hover fill and the inner bevel of the theme's `shadow.hover`,
   `shadow.hover-light`, or `shadow.hover-destructive` level its Figma frame binds (none on `ghost`); the brand fill
   binds the strong hover and press tiers. Pressed, disabled, and loading buttons draw no bevel. A tap, Enter, or Space
-  runs `onPressed`; a null `onPressed` leaves the button inert, with no hover look and no Tab stop. `disabled` (half
-  opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`, `size`, and `style` are
-  its other shared parameters.
+  runs `onPressed`; a null `onPressed` with no `shortcut` either leaves the button inert, with no hover look and no
+  Tab stop. `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview),
+  `themeMode`, `size`, and `style` are its other shared parameters.
 - **Name:** a screen reader reads one button node named by `semanticLabel` when set, else by `label`, followed by the
   `badgeText`; the visible label, icons, badge, and keys add no node of their own. Add the object to `semanticLabel`
   when one label repeats on a screen, such as "Edit address". An empty `semanticLabel` asserts in debug builds.
@@ -281,19 +284,19 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
 
 **Short example:** `StratumButton(label: 'Save changes', onPressed: <save the changes>)`
 
-**Key props:** `label`, `semanticLabel`, `style`, `size`, `customWidth`, `customHeight`, `leadingIcon`, `trailingIcon`, `badgeText`, `shortcutKeys`,
+**Key props:** `label`, `semanticLabel`, `style`, `size`, `customWidth`, `customHeight`, `leadingIcon`, `trailingIcon`, `badgeText`, `shortcut`,
 `disabled`, `state`, `loading`, `progress`, `themeMode`, `onPressed`, `customStyle`, and `metrics`, each described
 above.
 
 **Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and
-progress; with a leading icon, a trailing icon, badge text, and shortcut keys.
+progress; with a leading icon, a trailing icon, badge text, and a shortcut.
 
-**Slots:** `leadingIcon`, `trailingIcon`, `badgeText`, and `shortcutKeys` are optional parts, none by default.
+**Slots:** `leadingIcon`, `trailingIcon`, `badgeText`, and `shortcut` are optional parts, none by default.
 
 **Responsive props:** —
 
-**Accessibility:** One button node reads the name, then the badge text, with its enabled, disabled, and focused
-states. Tab reaches it, Enter and Space run it, and the focus ring draws outside the button. The target grows to the
+**Accessibility:** One button node reads the name, then the badge text and, after a comma, the key names of its shortcut
+while its caps show, with its enabled, disabled, and focused states. Tab reaches it, Enter and Space run it, and the focus ring draws outside the button. The target grows to the
 platform minimum around the drawn size, and the label scales and wraps with the text size, growing the button taller.
 While `loading` it reads the name, then the built-in loading label, or the percent while `progress` shows, and
 ignores taps and keys. The hover and press change jumps under reduced motion, and the spinner stops on a still frame.
@@ -2123,7 +2126,7 @@ reply thread. Showing or reading a comment already posted takes `StratumComment`
   non-null `replyTo` (the author the reply answers) makes it a reply form: the reply placeholder and button text, a field
   a screen reader reads as "Reply to <author>", a Cancel button, and a fade in when it opens. Closing a reply form drops
   its text when the form keeps its own, and leaves it to the app when the app passes a `controller`. Enter adds a line;
-  Ctrl+Enter, or Cmd+Enter on macOS, posts; Esc closes a reply form through `onCancelled`. `onMentionQuery` gets the name
+  Ctrl+Enter, or Cmd+Enter on macOS and iOS, posts; Esc closes a reply form through `onCancelled`. `onMentionQuery` gets the name
   typed after an `@` that starts a word, made of letters, digits, underscore, dot, and hyphen ("ja" for "Hi @ja", "" for
   a bare `@`), each time it changes (not when the mention ends: an app that shows a list passes a `controller` and closes the list from
   its text and caret); the app shows its own list of matches, and with no callback `@` is plain text.
@@ -2148,7 +2151,7 @@ failed post, and disabled.
 
 **Accessibility:** The field reads as a multiline text field named "Comment", or "Reply to <author>" in a reply form,
 with the placeholder as its hint. Tab moves from the field to the post button, then Retry and Cancel; Enter adds a
-line, Ctrl+Enter or Cmd+Enter on macOS posts, and Esc closes a reply form. The post button stays disabled while the
+line, Ctrl+Enter or Cmd+Enter on macOS and iOS posts, and Esc closes a reply form. The post button stays disabled while the
 text is blank and reads Loading while `loading`, when the field is read only and reads Loading after its name. A failed post shows a glyph beside its text and is announced once, so
 no meaning rests on color alone. Under high contrast the post button draws as the neutral filled look. The avatar
 keeps its size at any text scale, the buttons wrap, and every target keeps 44 by 44 points. The brand post button's
@@ -2729,12 +2732,17 @@ scrollbar.
 **When to use and not:** Describe one row of a menu, a command, a destination, or a selectable value. `StratumPopupMenu` opens the rows.
 
 - **`StratumMenuItem`** — a sealed value with one factory per row kind, so a part a kind never draws cannot be passed.
-  `StratumMenuItem.action(label: 'Copy', shortcut: [StratumKey.command(), StratumKey.character('C')], onPressed:
-  <run it>)` is a command; `isDestructive: true` draws the row for an action that deletes or cannot be undone, and it
-  goes last, after a divider. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
-  `badgeCount` (a number, never status text), and `shortcut` (a list of `StratumKey` that the row only displays; the
-  app binds them), where each null part is hidden. Those four and the slot take `disabled`, which fades the row; those four take `loading`, which draws a skeleton in its
-  place. An action row also takes `right` (a custom end widget), `submenu` (a list of rows that opens beside the row
+  `StratumMenuItem.action(label: 'Copy', shortcut: <a StratumKeyboardShortcut>, onPressed: <run it>)` is a command;
+  `isDestructive: true` draws the row for an action that deletes or cannot be undone, and it goes last, after a
+  divider. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
+  `badgeCount` (a number, never status text), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
+  above the menu declares and runs; the row shows its resolved keys while the hint visibility shows them, ends its
+  screen reader name with the key names, and binds no key), where each null part is hidden. An action row with a
+  `shortcut` and no `onPressed` or `submenu` runs the shortcut on a press and closes the menu; one whose shortcut is off
+  or disabled is dimmed, takes no focus, and runs nothing, unless it has a `morePopover` or is `loading`, which keep it
+  from going inert. A checkbox, radio, or toggle row only shows
+  the keys, and keeps its own press. Those four and the slot take `disabled`, which fades the row; those four take
+  `loading`, which draws a skeleton in its place. An action row also takes `right` (a custom end widget), `submenu` (a list of rows that opens beside the row
   and shows a caret), and `morePopover` (the content of a more button's popover, a plain `Widget`) with its
   `moreButtonLabel`. A row with a `submenu` runs no `onPressed` and takes no `morePopover`; a `morePopover` needs a not
   empty `moreButtonLabel`; a debug build asserts on each.
@@ -2766,10 +2774,12 @@ normal, disabled, or loading where it takes them.
 
 **Accessibility:** A row reads as a menu item, menu item checkbox, or menu item radio by its kind, with its checked
 state; a toggle reads its on or off state. A group heading reads as a heading, and a heading and a divider take no focus.
-A slot with `onPressed` and a text field are named by `semanticLabel`. A destructive row carries a verb label, so its
-red is not the only cue.
+A slot with `onPressed` and a text field are named by `semanticLabel`. A row whose shortcut caps show ends its name with
+a comma and the key names, and the caps are not read again. A destructive row carries a verb label, so its red is not
+the only cue.
 
-**Related:** `StratumKey` names a shortcut's keys; `StratumPopupMenu` opens the rows.
+**Related:** `StratumKeyboardShortcut` and `StratumShortcutScope` declare a row's shortcut; `StratumPopupMenu` opens the
+rows.
 
 **Catalog path:** Control / Menu / Menu item
 

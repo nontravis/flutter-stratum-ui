@@ -2,6 +2,7 @@ import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../kit/callback_report.dart';
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 
@@ -25,7 +27,7 @@ class ButtonKnobs {
     required this.leadingIcon,
     required this.trailingIcon,
     required this.badgeText,
-    required this.shortcutKeys,
+    required this.shortcut,
     required this.loadingLabel,
     this.progress,
     this.style = StratumButtonStyle.filledBrand,
@@ -47,7 +49,7 @@ class ButtonKnobs {
   final Preset<IconData> leadingIcon;
   final Preset<IconData> trailingIcon;
   final Preset<String> badgeText;
-  final Preset<List<StratumKey>> shortcutKeys;
+  final Preset<StratumKeyboardShortcut> shortcut;
   final Preset<String> loadingLabel;
   final double? progress;
   final StratumButtonStyle style;
@@ -80,20 +82,29 @@ final buttonBadgePresets = <Preset<String>>[
   Preset('Word', (context) => 'New'),
 ];
 
-/// `None`, then two shortcuts.
-final buttonShortcutPresets = <Preset<List<StratumKey>>>[
+/// `None`, then two shortcuts; the Playground declares both in a scope above
+/// the button.
+final buttonShortcutPresets = <Preset<StratumKeyboardShortcut>>[
   const Preset.none(),
   Preset(
-    'Command S',
-    (context) => const [StratumKey.command(), StratumKey.character('S')],
+    'Primary S',
+    (context) => StratumKeyboardShortcut(
+      id: 'save',
+      keys: const [StratumKey.primary(), StratumKey.character('S')],
+      onInvoked: reportCallback(context, 'shortcut'),
+    ),
   ),
   Preset(
-    'Control Shift P',
-    (context) => const [
-      StratumKey.control(),
-      StratumKey.shift(),
-      StratumKey.character('P'),
-    ],
+    'Primary Shift P',
+    (context) => StratumKeyboardShortcut(
+      id: 'palette',
+      keys: const [
+        StratumKey.primary(),
+        StratumKey.shift(),
+        StratumKey.character('P'),
+      ],
+      onInvoked: reportCallback(context, 'shortcut'),
+    ),
   ),
 ];
 

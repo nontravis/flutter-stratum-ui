@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -58,7 +60,24 @@ abstract final class PopupMenuTexts {
 }
 
 /// The shortcut of the copy row.
-const popupMenuCopyShortcut = [StratumKey.command(), StratumKey.character('C')];
+final popupMenuCopyShortcut = StratumKeyboardShortcut(
+  id: 'copy',
+  keys: const [StratumKey.primary(), StratumKey.character('C')],
+  onInvoked: () {},
+);
+
+/// The shortcut of the paste row.
+final popupMenuPasteShortcut = StratumKeyboardShortcut(
+  id: 'paste',
+  keys: const [StratumKey.primary(), StratumKey.character('V')],
+  onInvoked: () {},
+);
+
+/// [child] under a scope that declares the shortcuts the menu rows show.
+Widget inPopupMenuShortcutScope(Widget child) => StratumShortcutScope(
+  shortcuts: [popupMenuCopyShortcut, popupMenuPasteShortcut],
+  child: child,
+);
 
 /// The edit commands: two actions with shortcuts, a divider, then a
 /// destructive action.
@@ -72,7 +91,7 @@ List<StratumMenuItem> editCommands(BuildContext context) {
     ),
     StratumMenuItem.action(
       label: PopupMenuTexts.paste.of(context),
-      shortcut: const [StratumKey.command(), StratumKey.character('V')],
+      shortcut: popupMenuPasteShortcut,
       onPressed: pressed,
     ),
     const StratumMenuItem.divider(),

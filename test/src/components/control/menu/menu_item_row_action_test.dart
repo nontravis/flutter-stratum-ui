@@ -1,10 +1,20 @@
+import 'dart:ui' show Tristate;
+
+import 'package:flutter/semantics.dart' show SemanticsAction;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
@@ -77,6 +87,19 @@ const _description = 'Copies the selection';
 /// The height of one 12 px description line.
 const _descriptionLine = 16.0;
 
+const _primaryC = [StratumKey.primary(), StratumKey.character('C')];
+
+/// A "copy" shortcut that counts its runs in [runs].
+StratumKeyboardShortcut _copyShortcut({
+  List<int>? runs,
+  bool disabled = false,
+}) => StratumKeyboardShortcut(
+  id: 'copy',
+  keys: _primaryC,
+  disabled: disabled,
+  onInvoked: () => runs?.add(1),
+);
+
 Widget _host(
   StratumMenuItem item, {
   WidgetSize size = WidgetSize.large,
@@ -85,17 +108,28 @@ Widget _host(
   bool disableAnimations = false,
   TextDirection textDirection = TextDirection.ltr,
   StratumThemeData? theme,
+  List<StratumKeyboardShortcut>? declared,
+  StratumShortcutHintVisibility visibility = .always,
+  Map<String, StratumShortcutOverride> overrides = const {},
+  VoidCallback? onPressed,
 }) => themedHost(
   theme: theme,
   textDirection: textDirection,
-  MediaQuery(
-    data: MediaQueryData(
-      textScaler: TextScaler.linear(textScale),
-      disableAnimations: disableAnimations,
-    ),
-    child: SizedBox(
-      width: width,
-      child: MenuItemRow(item: item, size: size),
+  ShortcutSetup(
+    overrides: overrides,
+    hintVisibility: visibility,
+    child: StratumShortcutScope(
+      shortcuts: declared ?? [_copyShortcut()],
+      child: MediaQuery(
+        data: MediaQueryData(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: disableAnimations,
+        ),
+        child: SizedBox(
+          width: width,
+          child: MenuItemRow(item: item, size: size, onPressed: onPressed),
+        ),
+      ),
     ),
   ),
 );
@@ -305,10 +339,7 @@ void main() {
                 description: _description,
                 lead: const StratumMenuItemLead.icon(Icons.copy),
                 badgeCount: 3,
-                shortcut: const [
-                  StratumKey.command(),
-                  StratumKey.character('C'),
-                ],
+                shortcut: _copyShortcut(),
                 isDestructive: destructive,
                 disabled: true,
               ),
@@ -336,12 +367,12 @@ void main() {
           'opacity', (tester) async {
         await tester.pumpWidget(
           _host(
-            const StratumMenuItem.action(
+            StratumMenuItem.action(
               label: 'Copy',
               description: _description,
-              lead: StratumMenuItemLead.icon(Icons.copy),
+              lead: const StratumMenuItemLead.icon(Icons.copy),
               badgeCount: 3,
-              shortcut: [StratumKey.command(), StratumKey.character('C')],
+              shortcut: _copyShortcut(),
             ),
             size: step.size,
           ),
@@ -357,13 +388,13 @@ void main() {
           'while loading', (tester) async {
         await tester.pumpWidget(
           _host(
-            const StratumMenuItem.action(
+            StratumMenuItem.action(
               label: 'Copy',
               description: _description,
-              lead: StratumMenuItemLead.icon(Icons.copy),
+              lead: const StratumMenuItemLead.icon(Icons.copy),
               badgeCount: 3,
-              shortcut: [StratumKey.command(), StratumKey.character('C')],
-              submenu: [StratumMenuItem.action(label: 'Inner')],
+              shortcut: _copyShortcut(),
+              submenu: [const StratumMenuItem.action(label: 'Inner')],
               loading: true,
             ),
             size: step.size,
@@ -567,15 +598,15 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _host(
-          const StratumMenuItem.action(
+          StratumMenuItem.action(
             label: 'A label that is long enough to need the whole line',
             description:
                 'A description that wraps onto a second line when '
                 'the text grows to twice its size',
-            lead: StratumMenuItemLead.avatar(name: 'Jane Cooper'),
+            lead: const StratumMenuItemLead.avatar(name: 'Jane Cooper'),
             badgeCount: 12,
-            shortcut: [StratumKey.command(), StratumKey.character('C')],
-            submenu: [StratumMenuItem.action(label: 'Inner')],
+            shortcut: _copyShortcut(),
+            submenu: [const StratumMenuItem.action(label: 'Inner')],
           ),
           textScale: 2,
         ),
@@ -624,10 +655,7 @@ void main() {
       ) async {
         await tester.pumpWidget(
           _host(
-            const StratumMenuItem.action(
-              label: 'Copy',
-              shortcut: [StratumKey.command(), StratumKey.character('C')],
-            ),
+            StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut()),
             size: size,
           ),
         );
@@ -640,5 +668,354 @@ void main() {
         );
       });
     }
+  });
+  group('MenuItemRow shortcut', () {
+    final macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+    final windows = TargetPlatformVariant.only(TargetPlatform.windows);
+
+    List<StratumKey> capsOf(WidgetTester tester) => tester
+        .widget<StratumShortcutGroup>(find.byType(StratumShortcutGroup))
+        .keys;
+
+    testWidgets('an action row draws command for primary on macOS', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut())),
+      );
+
+      expect(capsOf(tester), const [
+        StratumKey.command(),
+        StratumKey.character('C'),
+      ]);
+    }, variant: macOS);
+
+    testWidgets('an action row draws control for primary on Windows', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut())),
+      );
+
+      expect(capsOf(tester), const [
+        StratumKey.control(),
+        StratumKey.character('C'),
+      ]);
+    }, variant: windows);
+
+    testWidgets('a press with no press action runs the shortcut once', (
+      tester,
+    ) async {
+      final runs = <int>[];
+      var closes = 0;
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.action(
+            label: 'Copy',
+            shortcut: _copyShortcut(runs: runs),
+          ),
+          declared: [_copyShortcut(runs: runs)],
+          onPressed: () => closes++,
+        ),
+      );
+
+      await tester.tap(_row);
+
+      expect(runs, hasLength(1));
+      expect(closes, 1);
+    });
+
+    testWidgets('a press with a press action runs only that action', (
+      tester,
+    ) async {
+      final runs = <int>[];
+      var presses = 0;
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.action(
+            label: 'Copy',
+            shortcut: _copyShortcut(runs: runs),
+            onPressed: () => presses++,
+          ),
+          declared: [_copyShortcut(runs: runs)],
+        ),
+      );
+
+      await tester.tap(_row);
+
+      expect(presses, 1);
+      expect(runs, isEmpty);
+    });
+
+    for (final (name, disabled, overrides)
+        in <(String, bool, Map<String, StratumShortcutOverride>)>[
+          ('disabled', true, const {}),
+          ('off', false, {'copy': const StratumShortcutOverride.off()}),
+        ]) {
+      testWidgets('a row with no press action and a $name shortcut is inert: '
+          'dimmed, with no tap and no focus, running nothing', (tester) async {
+        final handle = tester.ensureSemantics();
+        final runs = <int>[];
+        var closes = 0;
+        final item = StratumMenuItem.action(
+          label: 'Copy',
+          shortcut: _copyShortcut(runs: runs, disabled: disabled),
+        );
+        await tester.pumpWidget(
+          _host(
+            item,
+            declared: [_copyShortcut(runs: runs, disabled: disabled)],
+            overrides: overrides,
+            onPressed: () => closes++,
+          ),
+        );
+
+        await tester.tap(_row, warnIfMissed: false);
+
+        expect(runs, isEmpty);
+        expect(closes, 0);
+        expect(paintedOpacity(tester, find.text('Copy')), 0.4);
+        final node = tester.getSemantics(
+          find.bySemanticsLabel(RegExp('^Copy')),
+        );
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+        expect(
+          node.getSemanticsData().flagsCollection.isEnabled,
+          Tristate.isFalse,
+        );
+        expect(MenuItemRow.takesFocus(item, tester.element(_row)), isFalse);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('a loading row with no press action and a shortcut turned off '
+        'is busy, not inert: its lead skeleton keeps full opacity', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.action(
+            label: 'Copy',
+            lead: const StratumMenuItemLead.icon(Icons.copy),
+            shortcut: _copyShortcut(),
+            loading: true,
+          ),
+          overrides: {'copy': const StratumShortcutOverride.off()},
+        ),
+      );
+
+      expect(paintedOpacity(tester, find.byType(StratumOvalSkeleton)), 1);
+    });
+
+    testWidgets('screen reader: a row whose caps show reads its label then a '
+        'comma and the key phrase, with the caps given no node of their own', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut())),
+      );
+
+      expect(find.bySemanticsLabel('Copy, Command C'), findsOneWidget);
+      expect(find.bySemanticsLabel('Command C'), findsNothing);
+      handle.dispose();
+    }, variant: macOS);
+
+    testWidgets('screen reader: a row whose caps hide under hint visibility '
+        'never reads its '
+        'bare label, draws no caps, and measures as a row with no shortcut', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final item = StratumMenuItem.action(
+        label: 'Copy',
+        shortcut: _copyShortcut(),
+      );
+      await tester.pumpWidget(_host(item, visibility: .never));
+
+      expect(find.bySemanticsLabel('Copy'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Copy,')), findsNothing);
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+      final context = tester.element(_row);
+      const bare = MenuItemRow(
+        item: StratumMenuItem.action(label: 'Copy'),
+        size: WidgetSize.large,
+      );
+      final hidden = MenuItemRow(item: item, size: WidgetSize.large);
+      expect(hidden.measureWidth(context), isNotNull);
+      expect(hidden.measureWidth(context), bare.measureWidth(context));
+      expect(
+        hidden.measureHeight(context, 320),
+        bare.measureHeight(context, 320),
+      );
+      expect(hidden.measureKey(context), bare.measureKey(context));
+      handle.dispose();
+    });
+
+    testWidgets('a row whose caps show is never measured, as it lays out', (
+      tester,
+    ) async {
+      final item = StratumMenuItem.action(
+        label: 'Copy',
+        shortcut: _copyShortcut(),
+      );
+      await tester.pumpWidget(_host(item));
+
+      final row = MenuItemRow(item: item, size: WidgetSize.large);
+      expect(row.measureWidth(tester.element(_row)), isNull);
+    });
+
+    testWidgets('a disabled row runs nothing on a press and dims its caps to '
+        'the disabled opacity', (tester) async {
+      final runs = <int>[];
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.action(
+            label: 'Copy',
+            shortcut: _copyShortcut(runs: runs),
+            disabled: true,
+          ),
+          declared: [_copyShortcut(runs: runs)],
+        ),
+      );
+
+      await tester.tap(_row, warnIfMissed: false);
+
+      expect(runs, isEmpty);
+      expect(paintedOpacity(tester, find.byType(StratumShortcutGroup)), 0.5);
+    });
+
+    testWidgets('a disabled shortcut dims only the caps of an enabled row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.action(
+            label: 'Copy',
+            shortcut: _copyShortcut(disabled: true),
+            onPressed: () {},
+          ),
+          declared: [_copyShortcut(disabled: true)],
+        ),
+      );
+
+      expect(paintedOpacity(tester, find.byType(StratumShortcutGroup)), 0.5);
+      expect(paintedOpacity(tester, find.text('Copy')), 1);
+    });
+
+    testWidgets('a submenu row opens its submenu on a press, runs no shortcut, '
+        'and keeps its focus when the shortcut cannot run', (tester) async {
+      final runs = <int>[];
+      var opens = 0;
+      final item = StratumMenuItem.action(
+        label: 'Copy',
+        shortcut: _copyShortcut(runs: runs, disabled: true),
+        submenu: const [StratumMenuItem.action(label: 'Inner')],
+      );
+      await tester.pumpWidget(
+        _host(
+          item,
+          declared: [_copyShortcut(runs: runs, disabled: true)],
+          onPressed: () => opens++,
+        ),
+      );
+
+      await tester.tap(_row);
+
+      expect(opens, 1);
+      expect(runs, isEmpty);
+      expect(paintedOpacity(tester, find.text('Copy')), 1);
+      expect(MenuItemRow.takesFocus(item, tester.element(_row)), isTrue);
+    });
+
+    testWidgets('a more popover row runs a runnable shortcut on a press', (
+      tester,
+    ) async {
+      final runs = <int>[];
+      final item = StratumMenuItem.action(
+        label: 'Copy',
+        shortcut: _copyShortcut(runs: runs),
+        morePopover: const SizedBox(),
+        moreButtonLabel: 'More',
+      );
+      await tester.pumpWidget(
+        _host(item, declared: [_copyShortcut(runs: runs)]),
+      );
+
+      await tester.tap(_row);
+
+      expect(runs, hasLength(1));
+    });
+
+    testWidgets('a more popover row whose shortcut cannot run keeps its focus '
+        'and its more button, and runs nothing on a press, closing the menu', (
+      tester,
+    ) async {
+      final runs = <int>[];
+      var closes = 0;
+      final item = StratumMenuItem.action(
+        label: 'Copy',
+        shortcut: _copyShortcut(runs: runs, disabled: true),
+        morePopover: const SizedBox(),
+        moreButtonLabel: 'More',
+      );
+      final scope = FocusScopeNode();
+      addTearDown(scope.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          ShortcutSetup(
+            overrides: const {},
+            hintVisibility: StratumShortcutHintVisibility.always,
+            child: StratumShortcutScope(
+              shortcuts: [_copyShortcut(runs: runs, disabled: true)],
+              child: SizedBox(
+                width: 320,
+                child: MenuList(
+                  items: [item],
+                  size: WidgetSize.large,
+                  scopeNode: scope,
+                  semanticLabel: 'Edit',
+                  onClose: () => closes++,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Copy'));
+
+      expect(runs, isEmpty);
+      expect(closes, 1);
+      expect(find.byType(MenuMoreButton), findsOneWidget);
+      expect(paintedOpacity(tester, find.text('Copy')), 1);
+      expect(MenuItemRow.takesFocus(item, tester.element(_row)), isTrue);
+    });
+
+    testWidgets('takes focus as a pressable row does when the shortcut can '
+        'run', (tester) async {
+      final item = StratumMenuItem.action(
+        label: 'Copy',
+        shortcut: _copyShortcut(),
+      );
+      await tester.pumpWidget(_host(item));
+
+      expect(MenuItemRow.takesFocus(item, tester.element(_row)), isTrue);
+    });
+
+    testWidgets('rtl: places the caps at the end of the row', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut()),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+
+      final caps = tester.getRect(find.byType(StratumShortcutGroup));
+      expect(
+        caps.center.dx,
+        lessThan(tester.getRect(find.text('Copy')).center.dx),
+      );
+    });
   });
 }

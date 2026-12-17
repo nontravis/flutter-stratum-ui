@@ -14,6 +14,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
@@ -1225,8 +1226,12 @@ class _StratumInkWellState extends State<StratumInkWell>
     // that merge up into it; a descendant that forms its own node keeps its
     // label. A surface that excludes its semantics takes no name, so the
     // trigger names it. The caller's own label yields at its source, so the
-    // descendant nodes under it stay in the tree.
+    // descendant nodes under it stay in the tree; the key names that end it
+    // stay after the trigger's name.
     final trigger = _trigger;
+    final triggerLabel = trigger == null
+        ? null
+        : '${trigger.label}${ShownShortcutReporter.keyPhraseOf(context) ?? ''}';
     if (properties != null) {
       result = tapSurfaceCallerSemantics(
         properties: surfaceOwnsActions
@@ -1269,7 +1274,7 @@ class _StratumInkWellState extends State<StratumInkWell>
         // merges) ever sets the enabled tristate; a pass node above it
         // flags `hidden` only then, else `join`.
         setsEnabledTristate: hasActivation || properties?.enabled != null,
-        triggerLabel: trigger?.label,
+        triggerLabel: triggerLabel,
         triggerDescription: trigger?.description,
         triggerIsExpanded: trigger?.isExpanded,
         child: result,

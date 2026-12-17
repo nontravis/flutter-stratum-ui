@@ -44,6 +44,9 @@ focus, or a touch, and names [child] for a screen reader.
 - Labels that merge up into the named node are dropped; a descendant that
   forms its own semantics node keeps its label
 - The bubble stays hidden from the screen reader
+- [shortcut] ends the trigger's description with its key names while the
+  hint visibility shows hints, unless a control below draws the same
+  shortcut's caps itself and reads them
 - A null or empty [text] shows nothing and adds no semantics''',
       stories: [
         $Playground..$generatedName = 'Playground',
@@ -78,14 +81,14 @@ class SimpleTooltipContainerKnobsArgs
     required Arg<RequiredPreset<Widget>> child,
     required Arg<RequiredPreset<String>> triggerLabel,
     required Arg<Preset<String>> text,
-    required Arg<Preset<List<StratumKey>>> shortcutKeys,
+    required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     Arg<StratumOverlaySide>? side,
     Arg<StratumTouchTrigger>? touchTrigger,
     Arg<ThemeMode?>? themeMode,
   }) : this.childArg = $initArg('child', child, null)!,
        this.triggerLabelArg = $initArg('triggerLabel', triggerLabel, null)!,
        this.textArg = $initArg('text', text, null)!,
-       this.shortcutKeysArg = $initArg('shortcutKeys', shortcutKeys, null)!,
+       this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.sideArg = $initArg(
          'side',
          side,
@@ -112,7 +115,7 @@ class SimpleTooltipContainerKnobsArgs
     required RequiredPreset<Widget> child,
     required RequiredPreset<String> triggerLabel,
     required Preset<String> text,
-    required Preset<List<StratumKey>> shortcutKeys,
+    required Preset<StratumKeyboardShortcut> shortcut,
     StratumOverlaySide side = StratumOverlaySide.top,
     StratumTouchTrigger touchTrigger = StratumTouchTrigger.longPress,
     ThemeMode? themeMode = null,
@@ -123,11 +126,7 @@ class SimpleTooltipContainerKnobsArgs
          null,
        )!,
        this.textArg = $initArg('text', Arg.fixed(text), null)!,
-       this.shortcutKeysArg = $initArg(
-         'shortcutKeys',
-         Arg.fixed(shortcutKeys),
-         null,
-       )!,
+       this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.sideArg = $initArg('side', Arg.fixed(side), null)!,
        this.touchTriggerArg = $initArg(
          'touchTrigger',
@@ -146,7 +145,7 @@ class SimpleTooltipContainerKnobsArgs
 
   final Arg<Preset<String>> textArg;
 
-  final Arg<Preset<List<StratumKey>>> shortcutKeysArg;
+  final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<StratumOverlaySide> sideArg;
 
@@ -160,7 +159,7 @@ class SimpleTooltipContainerKnobsArgs
 
   Preset<String> get text => textArg.value;
 
-  Preset<List<StratumKey>> get shortcutKeys => shortcutKeysArg.value;
+  Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   StratumOverlaySide get side => sideArg.value;
 
@@ -173,7 +172,7 @@ class SimpleTooltipContainerKnobsArgs
     childArg,
     triggerLabelArg,
     textArg,
-    shortcutKeysArg,
+    shortcutArg,
     sideArg,
     touchTriggerArg,
     themeModeArg,

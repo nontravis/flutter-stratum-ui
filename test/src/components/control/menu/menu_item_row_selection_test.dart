@@ -1,5 +1,8 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
@@ -119,11 +122,19 @@ final List<_Step> _steps = [
 
 const _description = 'Copies the selection';
 
+/// The "copy" shortcut the rows under test show.
+StratumKeyboardShortcut _copyShortcut([List<int>? runs]) =>
+    StratumKeyboardShortcut(
+      id: 'copy',
+      keys: const [StratumKey.command(), StratumKey.character('C')],
+      onInvoked: () => runs?.add(1),
+    );
+
 StratumMenuItem _item(
   _Kind kind, {
   String label = 'Copy',
   String? description,
-  List<StratumKey>? shortcut,
+  StratumKeyboardShortcut? shortcut,
   int? badgeCount,
   bool value = false,
   bool disabled = false,
@@ -172,11 +183,19 @@ Widget _host(
   StratumMenuItem item, {
   WidgetSize size = WidgetSize.large,
   TextDirection textDirection = TextDirection.ltr,
+  List<int>? runs,
 }) => themedHost(
   textDirection: textDirection,
-  SizedBox(
-    width: 320,
-    child: MenuItemRow(item: item, size: size),
+  ShortcutSetup(
+    overrides: const {},
+    hintVisibility: .always,
+    child: StratumShortcutScope(
+      shortcuts: [_copyShortcut(runs)],
+      child: SizedBox(
+        width: 320,
+        child: MenuItemRow(item: item, size: size),
+      ),
+    ),
   ),
 );
 
@@ -422,7 +441,7 @@ void main() {
     group('the ${step.size.name} selection rows', () {
       testWidgets('centre the badge and the shortcut of a checkbox and a '
           'radio on the label', (tester) async {
-        const shortcut = [StratumKey.command(), StratumKey.character('C')];
+        final shortcut = _copyShortcut();
         for (final kind in [_Kind.checkbox, _Kind.radio]) {
           await tester.pumpWidget(
             _host(
@@ -443,7 +462,7 @@ void main() {
 
       testWidgets('put the checkbox and radio before the label and the '
           'toggle after the shortcut', (tester) async {
-        const shortcut = [StratumKey.command(), StratumKey.character('C')];
+        final shortcut = _copyShortcut();
         for (final kind in _Kind.values) {
           await tester.pumpWidget(
             _host(
@@ -530,6 +549,44 @@ void main() {
         await tester.tap(_row);
 
         expect(changes, isEmpty);
+      }
+    });
+
+    testWidgets('show the caps and end the name with the key names, yet a '
+        'press runs only their own press', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final kind in _Kind.values) {
+        final runs = <int>[];
+        final changes = <bool>[];
+        await tester.pumpWidget(
+          _host(
+            _item(kind, shortcut: _copyShortcut(runs), onChanged: changes.add),
+            runs: runs,
+          ),
+        );
+
+        await tester.tap(_row);
+
+        expect(changes, hasLength(1), reason: '$kind');
+        expect(runs, isEmpty, reason: '$kind');
+        expect(find.byType(StratumShortcutGroup), findsOneWidget);
+        expect(_labeledNodes(tester, 'Copy, Command C'), 1, reason: '$kind');
+      }
+      handle.dispose();
+    });
+
+    testWidgets('with no change callback take a press and run no shortcut', (
+      tester,
+    ) async {
+      for (final kind in _Kind.values) {
+        final runs = <int>[];
+        await tester.pumpWidget(
+          _host(_item(kind, shortcut: _copyShortcut(runs)), runs: runs),
+        );
+
+        await tester.tap(_row);
+
+        expect(runs, isEmpty, reason: '$kind');
       }
     });
   });

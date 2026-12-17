@@ -49,7 +49,11 @@ focus, or a touch, and names [child] for a screen reader.
 - With an action, the bubble reads as a region named by the tooltip's
   title, or by [triggerLabel] when it has none
 - With no action, the bubble stays hidden from the screen reader and takes
-  no Tab stop''',
+  no Tab stop
+- The tooltip's shortcut ends the trigger's description with its key names
+  while the hint visibility shows hints, unless a control below draws the
+  same shortcut's caps itself and reads them; a tooltip holding only a
+  shortcut opens nothing while the hint visibility hides it''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

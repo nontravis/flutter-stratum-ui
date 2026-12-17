@@ -1,6 +1,8 @@
 import 'package:flutter/semantics.dart' show SemanticsRole;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -33,25 +35,24 @@ part 'menu_item.stories.g.dart';
 part 'menu_item.stories.usage.g.dart';
 
 @UsageExample.show()
-Widget _example(BuildContext context) => StratumPopupMenu(
-  triggerLabel: 'Edit',
-  items: [
-    StratumMenuItem.action(
-      label: 'Copy',
-      shortcut: const [StratumKey.command(), StratumKey.character('C')],
+Widget _example(BuildContext context) => StratumShortcutScope(
+  shortcuts: [_copyShortcut],
+  child: StratumPopupMenu(
+    triggerLabel: 'Edit',
+    items: [
+      StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut),
+      const StratumMenuItem.divider(),
+      StratumMenuItem.action(
+        label: 'Delete',
+        isDestructive: true,
+        onPressed: () {},
+      ),
+    ],
+    child: StratumButton(
+      label: 'Edit',
+      style: StratumButtonStyle.outline,
       onPressed: () {},
     ),
-    const StratumMenuItem.divider(),
-    StratumMenuItem.action(
-      label: 'Delete',
-      isDestructive: true,
-      onPressed: () {},
-    ),
-  ],
-  child: StratumButton(
-    label: 'Edit',
-    style: StratumButtonStyle.outline,
-    onPressed: () {},
   ),
 );
 
@@ -64,8 +65,8 @@ final _docs = CatalogDocs(
   dos: [
     'Write the label as a short verb or noun phrase in sentence case, with no '
         'closing punctuation; it stays on one line.',
-    'Use the badge for a number only, and show a shortcut only when the app '
-        'binds it: the row only displays the keys.',
+    'Use the badge for a number only, and give a row a shortcut that a scope '
+        'above the menu declares: the row shows its keys and binds none.',
     'Put the destructive action last, after a divider, and give it a verb '
         'label so its red color is not the only cue.',
     'Give a slot row that has a press action a semantic label, and a text '
@@ -86,6 +87,10 @@ final _docs = CatalogDocs(
         'drawn only and takes no focus of its own.',
     'A group heading row reads as a heading and takes no focus; a divider '
         'row takes no focus.',
+    'While its shortcut caps show, the row name ends with the key names after '
+        'a comma; the caps are not read a second time.',
+    'A row with a shortcut and no press action runs the shortcut on a press; '
+        'one whose shortcut cannot run is dimmed and takes no focus.',
     'A disabled row fades, announces disabled, and is skipped by the arrows.',
     'On iOS and Android the rows are large at least, so each is 48 px high '
         'or more; at 200% text the rows grow taller and nothing clips.',
@@ -121,16 +126,30 @@ const _sampleSlot = SampleText(
   en: 'A row the app draws',
 );
 
-const _copyShortcut = [StratumKey.command(), StratumKey.character('C')];
+final _copyShortcut = StratumKeyboardShortcut(
+  id: 'copy',
+  keys: const [StratumKey.primary(), StratumKey.character('C')],
+  onInvoked: () {},
+);
+
+final _pasteShortcut = StratumKeyboardShortcut(
+  id: 'paste',
+  keys: const [StratumKey.primary(), StratumKey.character('V')],
+  onInvoked: () {},
+);
 
 /// Draws [child] on the popover surface color in a column [_menuWidth] wide,
-/// the stand-in for a menu surface.
-Widget _frame(BuildContext context, Widget child) => ContainerLayout(
-  style: WidgetStyle(
-    width: _menuWidth,
-    backgroundColor: context.theme.color.background.control.popover,
+/// the stand-in for a menu surface, under a scope that declares the shortcuts
+/// its rows show.
+Widget _frame(BuildContext context, Widget child) => StratumShortcutScope(
+  shortcuts: [_copyShortcut, _pasteShortcut],
+  child: ContainerLayout(
+    style: WidgetStyle(
+      width: _menuWidth,
+      backgroundColor: context.theme.color.background.control.popover,
+    ),
+    child: child,
   ),
-  child: child,
 );
 
 MenuItemRow _menuRow(
@@ -158,7 +177,7 @@ StratumMenuItem _itemOf(
   String? description,
   StratumMenuItemLead? lead,
   int? badgeCount,
-  List<StratumKey>? shortcut,
+  StratumKeyboardShortcut? shortcut,
   Widget? right,
   bool disabled = false,
   bool loading = false,
@@ -572,7 +591,7 @@ Widget _editorScene(BuildContext context) => _menuScene(context, [
   _menuRow(
     StratumMenuItem.action(
       label: _text(context, 'วาง', 'Paste'),
-      shortcut: const [StratumKey.command(), StratumKey.character('V')],
+      shortcut: _pasteShortcut,
       onPressed: () {},
     ),
   ),

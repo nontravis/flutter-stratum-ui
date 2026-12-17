@@ -6,7 +6,11 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -16,6 +20,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
@@ -28,6 +35,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_glyph_colors.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
@@ -67,6 +75,65 @@ Finder get _leading => find.byIcon(PhosphorIconsRegular.check);
 Finder get _trailing => find.byIcon(PhosphorIconsRegular.arrowRight);
 Finder get _badge => find.byType(StratumBadge);
 Finder get _shortcut => find.byType(StratumShortcutGroup);
+
+const _primaryS = [StratumKey.primary(), StratumKey.character('S')];
+
+final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+
+/// A "save" shortcut that counts its runs in [runs].
+StratumKeyboardShortcut _saveShortcut({
+  List<int>? runs,
+  bool disabled = false,
+  List<StratumKey> keys = _primaryS,
+}) => StratumKeyboardShortcut(
+  id: 'save',
+  keys: keys,
+  disabled: disabled,
+  onInvoked: () => runs?.add(1),
+);
+
+/// [child] under a scope declaring [declared], with the caps shown as
+/// [visibility] says.
+Widget _declared(
+  Widget child, {
+  List<StratumKeyboardShortcut>? declared,
+  StratumShortcutHintVisibility visibility = .always,
+  Map<String, StratumShortcutOverride> overrides = const {},
+}) => ShortcutSetup(
+  overrides: overrides,
+  hintVisibility: visibility,
+  child: StratumShortcutScope(
+    shortcuts: declared ?? [_saveShortcut()],
+    child: child,
+  ),
+);
+
+/// [child] beside a focused box inside [_declared], so the shortcut's keys
+/// reach the scope.
+Widget _focusedInScope(
+  Widget child, {
+  required List<StratumKeyboardShortcut> declared,
+}) => _declared(
+  declared: declared,
+  Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Focus(autofocus: true, child: SizedBox.square(dimension: 10)),
+      child,
+    ],
+  ),
+);
+
+Future<void> _pressPrimaryS(WidgetTester tester) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+  await tester.pump();
+}
+
+/// Whether the part [finder] finds draws in the disabled look.
+bool _dims(WidgetTester tester, Finder finder) =>
+    StratumDisabled.fadesOf(tester.element(finder.first));
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 
 Finder get _bar => find.descendant(
@@ -82,7 +149,7 @@ Widget _widget({
   IconData? leadingIcon,
   IconData? trailingIcon,
   String? badgeText,
-  List<StratumKey>? shortcutKeys,
+  StratumKeyboardShortcut? shortcut,
   FullWidgetState state = FullWidgetState.normal,
   bool disabled = false,
   bool loading = false,
@@ -104,7 +171,7 @@ Widget _widget({
   leadingIcon: leadingIcon,
   trailingIcon: trailingIcon,
   badgeText: badgeText,
-  shortcutKeys: shortcutKeys,
+  shortcut: shortcut,
   state: state,
   disabled: disabled,
   loading: loading,
@@ -1106,13 +1173,7 @@ void main() {
           'onColor $onColor', (tester) async {
         await tester.pumpWidget(
           themedHost(
-            _widget(
-              style: style,
-              shortcutKeys: const [
-                StratumKey.command(),
-                StratumKey.character('S'),
-              ],
-            ),
+            _declared(_widget(style: style, shortcut: _saveShortcut())),
           ),
         );
         final group = tester.widget<StratumShortcutGroup>(_shortcut);
@@ -1124,7 +1185,7 @@ void main() {
         expect(group.size, WidgetSize.small);
         expect(group.onColor, onColor);
         expect(group.pressesOnKey, isFalse);
-      });
+      }, variant: _macOS);
     }
 
     testWidgets('no shortcut keys draw no shortcut group', (tester) async {
@@ -1132,35 +1193,36 @@ void main() {
       expect(_shortcut, findsNothing);
     });
 
-    testWidgets('pressing the shortcut keys calls nothing', (tester) async {
+    testWidgets('the shortcut keys run the scope action and never onPressed', (
+      tester,
+    ) async {
+      final runs = <int>[];
       var presses = 0;
+      final save = _saveShortcut(runs: runs);
       await tester.pumpWidget(
-        _keyboardHost(
-          _widget(
-            shortcutKeys: const [
-              StratumKey.command(),
-              StratumKey.character('S'),
-            ],
-            onPressed: () => presses++,
+        themedHost(
+          _focusedInScope(
+            _widget(shortcut: save, onPressed: () => presses++),
+            declared: [save],
           ),
         ),
       );
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
-      await tester.pump();
+      await _pressPrimaryS(tester);
+      expect(runs, hasLength(1));
       expect(presses, 0);
       expect(tester.takeException(), isNull);
-    });
+    }, variant: _macOS);
 
     testWidgets('every part draws at once without overflow', (tester) async {
       await tester.pumpWidget(
         themedHost(
-          _widget(
-            leadingIcon: PhosphorIconsRegular.check,
-            trailingIcon: PhosphorIconsRegular.arrowRight,
-            badgeText: '3',
-            shortcutKeys: const [StratumKey.character('S')],
+          _declared(
+            _widget(
+              leadingIcon: PhosphorIconsRegular.check,
+              trailingIcon: PhosphorIconsRegular.arrowRight,
+              badgeText: '3',
+              shortcut: _saveShortcut(),
+            ),
           ),
         ),
       );
@@ -1520,13 +1582,15 @@ void main() {
     testWidgets('a busy button keeps its width and height with every part '
         'given', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
-        Widget build({bool loading = false, double? progress}) => _widget(
-          leadingIcon: PhosphorIconsRegular.check,
-          trailingIcon: PhosphorIconsRegular.arrowRight,
-          badgeText: '12',
-          shortcutKeys: const [StratumKey.character('S')],
-          loading: loading,
-          progress: progress,
+        Widget build({bool loading = false, double? progress}) => _declared(
+          _widget(
+            leadingIcon: PhosphorIconsRegular.check,
+            trailingIcon: PhosphorIconsRegular.arrowRight,
+            badgeText: '12',
+            shortcut: _saveShortcut(),
+            loading: loading,
+            progress: progress,
+          ),
         );
         await tester.pumpWidget(themedHost(build()));
         final idle = tester.getSize(_subject);
@@ -1544,12 +1608,14 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
-          _widget(
-            loading: true,
-            leadingIcon: PhosphorIconsRegular.check,
-            trailingIcon: PhosphorIconsRegular.arrowRight,
-            badgeText: '12',
-            shortcutKeys: const [StratumKey.character('S')],
+          _declared(
+            _widget(
+              loading: true,
+              leadingIcon: PhosphorIconsRegular.check,
+              trailingIcon: PhosphorIconsRegular.arrowRight,
+              badgeText: '12',
+              shortcut: _saveShortcut(),
+            ),
           ),
         ),
       );
@@ -2116,6 +2182,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
+      final save = _saveShortcut(keys: const [StratumKey.character('S')]);
       for (final host in [
         (Widget child) => SizedBox(width: 40, child: child),
         (Widget child) => Align(child: child),
@@ -2123,12 +2190,15 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             host(
-              _widget(
-                leadingIcon: PhosphorIconsRegular.check,
-                trailingIcon: PhosphorIconsRegular.arrowRight,
-                badgeText: '12',
-                shortcutKeys: const [StratumKey.character('S')],
-                customWidth: 20,
+              _declared(
+                declared: [save],
+                _widget(
+                  leadingIcon: PhosphorIconsRegular.check,
+                  trailingIcon: PhosphorIconsRegular.arrowRight,
+                  badgeText: '12',
+                  shortcut: save,
+                  customWidth: 20,
+                ),
               ),
             ),
           ),
@@ -2136,7 +2206,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(
           _buttonNodes(tester).single.getSemanticsData().label,
-          '$_label 12',
+          '$_label 12, S',
         );
         expect(tester.renderObject(_subject), paints..clipRect());
       }
@@ -2149,11 +2219,13 @@ void main() {
     ) async {
       await tester.pumpWidget(
         themedHost(
-          _widget(
-            leadingIcon: PhosphorIconsRegular.check,
-            trailingIcon: PhosphorIconsRegular.arrowRight,
-            badgeText: '12',
-            shortcutKeys: const [StratumKey.character('S')],
+          _declared(
+            _widget(
+              leadingIcon: PhosphorIconsRegular.check,
+              trailingIcon: PhosphorIconsRegular.arrowRight,
+              badgeText: '12',
+              shortcut: _saveShortcut(),
+            ),
           ),
           textDirection: TextDirection.rtl,
         ),
@@ -2188,12 +2260,14 @@ void main() {
             child: themedHost(
               SizedBox(
                 width: 320,
-                child: _widget(
-                  size: WidgetSize.large,
-                  leadingIcon: PhosphorIconsRegular.check,
-                  trailingIcon: PhosphorIconsRegular.arrowRight,
-                  badgeText: '12',
-                  shortcutKeys: const [StratumKey.character('S')],
+                child: _declared(
+                  _widget(
+                    size: WidgetSize.large,
+                    leadingIcon: PhosphorIconsRegular.check,
+                    trailingIcon: PhosphorIconsRegular.arrowRight,
+                    badgeText: '12',
+                    shortcut: _saveShortcut(),
+                  ),
                 ),
               ),
             ),
@@ -2279,23 +2353,60 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the shortcut keys add no node and no name to a button with '
-        'a semantic label', (tester) async {
+    testWidgets('screen reader: a badge and a declared shortcut read as one '
+        'button: the name, the badge, then the key phrase after a comma', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
-          _widget(
-            shortcutKeys: const [
-              StratumKey.command(),
-              StratumKey.character('S'),
-            ],
+          _declared(_widget(badgeText: '3', shortcut: _saveShortcut())),
+        ),
+      );
+      expect(_buttonNodes(tester), hasLength(1));
+      expect(_buttonNodes(tester).single.label, '$_label 3, Command S');
+      expect(_badge, findsOneWidget);
+      expect(find.byType(ShortcutCap), findsNWidgets(2));
+      handle.dispose();
+    }, variant: _macOS);
+
+    testWidgets('screen reader: a semantic label replaces the label and the '
+        'badge and key names still follow', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _declared(
+            _widget(
+              semanticLabel: 'Save address',
+              badgeText: '3',
+              shortcut: _saveShortcut(),
+            ),
           ),
         ),
       );
       expect(_buttonNodes(tester), hasLength(1));
-      expect(_buttonNodes(tester).single.label, _label);
+      expect(_buttonNodes(tester).single.label, 'Save address 3, Command S');
       handle.dispose();
-    });
+    }, variant: _macOS);
+
+    testWidgets('screen reader: caps hidden by the hint visibility leave the '
+        'name with no key names and take no width', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_declared(_widget(badgeText: '3'))));
+      final bare = tester.getSize(_subject).width;
+      await tester.pumpWidget(
+        themedHost(
+          _declared(
+            _widget(badgeText: '3', shortcut: _saveShortcut()),
+            visibility: .never,
+          ),
+        ),
+      );
+      expect(_buttonNodes(tester).single.label, '$_label 3');
+      expect(_shortcut, findsNothing);
+      expect(tester.getSize(_subject).width, bare);
+      handle.dispose();
+    }, variant: _macOS);
   });
 
   group('StratumButton custom size', () {
@@ -2882,13 +2993,15 @@ void main() {
       WidgetTester tester,
       Color Function() read,
     ) async {
-      Widget button({ThemeMode? themeMode}) => StratumButton(
-        label: _label,
-        badgeText: '3',
-        shortcutKeys: const [StratumKey.character('S')],
-        style: StratumButtonStyle.outline,
-        themeMode: themeMode,
-        onPressed: () {},
+      Widget button({ThemeMode? themeMode}) => _declared(
+        StratumButton(
+          label: _label,
+          badgeText: '3',
+          shortcut: _saveShortcut(),
+          style: StratumButtonStyle.outline,
+          themeMode: themeMode,
+          onPressed: () {},
+        ),
       );
       Future<Color> drawn(Widget host) async {
         await tester.pumpWidget(bothModesHost(host));
@@ -2935,5 +3048,292 @@ void main() {
       expect(colors.dark, isNot(colors.light));
       expect(colors.scoped, isSameColorAs(colors.dark));
     });
+  });
+
+  group('StratumButton shortcut', () {
+    /// The semantics of the button, found by its name.
+    SemanticsData button(WidgetTester tester) => tester
+        .getSemantics(find.bySemanticsLabel(RegExp('^$_label')))
+        .getSemanticsData();
+
+    Widget withOther(Widget subject, FocusNode other) => _keyboardHost(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          subject,
+          Focus(focusNode: other, child: const SizedBox(width: 10, height: 10)),
+        ],
+      ),
+    );
+
+    testWidgets('with no onPressed and a runnable shortcut a tap runs the '
+        'shortcut once and the button keeps its Tab stop', (tester) async {
+      final handle = tester.ensureSemantics();
+      final runs = <int>[];
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        withOther(
+          _declared(
+            StratumButton(label: _label, shortcut: _saveShortcut()),
+            declared: [_saveShortcut(runs: runs)],
+          ),
+          other,
+        ),
+      );
+      await tester.tap(_subject);
+      expect(runs, hasLength(1));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(other.hasFocus, isFalse);
+      expect(button(tester).hasAction(SemanticsAction.focus), isTrue);
+      expect(button(tester).flagsCollection.isButton, isTrue);
+      handle.dispose();
+    }, variant: _macOS);
+
+    for (final (name, declared, overrides)
+        in <(String, bool, Map<String, StratumShortcutOverride>)>[
+          ('disabled', true, const {}),
+          ('off', false, {'save': const StratumShortcutOverride.off()}),
+        ]) {
+      testWidgets('with no onPressed and a $name shortcut the button dims, '
+          'takes no Tab stop, and a tap runs nothing', (tester) async {
+        final handle = tester.ensureSemantics();
+        final runs = <int>[];
+        final other = FocusNode();
+        addTearDown(other.dispose);
+        await tester.pumpWidget(
+          withOther(
+            _declared(
+              StratumButton(
+                label: _label,
+                shortcut: _saveShortcut(runs: runs, disabled: declared),
+              ),
+              declared: [_saveShortcut(runs: runs, disabled: declared)],
+              overrides: overrides,
+            ),
+            other,
+          ),
+        );
+        await tester.tap(_subject, warnIfMissed: false);
+        expect(runs, isEmpty);
+        expect(_dims(tester, _text), isTrue);
+        expect(
+          await cursorAt(tester, tester.getCenter(_subject)),
+          SystemMouseCursors.forbidden,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(other.hasFocus, isTrue);
+        expect(button(tester).hasAction(SemanticsAction.focus), isFalse);
+        expect(button(tester).hasAction(SemanticsAction.tap), isFalse);
+        handle.dispose();
+      }, variant: _macOS);
+    }
+
+    testWidgets('a disabled button with an enabled shortcut dims its caps, '
+        'refuses the tap, and the keys still run', (tester) async {
+      final runs = <int>[];
+      var presses = 0;
+      final save = _saveShortcut(runs: runs);
+      await tester.pumpWidget(
+        themedHost(
+          _focusedInScope(
+            _widget(disabled: true, shortcut: save, onPressed: () => presses++),
+            declared: [save],
+          ),
+        ),
+      );
+      await tester.tap(_subject, warnIfMissed: false);
+      expect(presses, 0);
+      expect(runs, isEmpty);
+      expect(_dims(tester, find.byType(ShortcutCap)), isTrue);
+      await _pressPrimaryS(tester);
+      expect(runs, hasLength(1));
+      expect(presses, 0);
+    }, variant: _macOS);
+
+    testWidgets('a disabled button with a shortcut and no onPressed reads as '
+        'a disabled button and shows the forbidden cursor', (tester) async {
+      final handle = tester.ensureSemantics();
+      final runs = <int>[];
+      final save = _saveShortcut(runs: runs);
+      await tester.pumpWidget(
+        themedHost(
+          _focusedInScope(
+            StratumButton(label: _label, shortcut: save, disabled: true),
+            declared: [save],
+          ),
+        ),
+      );
+      await tester.tap(_subject, warnIfMissed: false);
+
+      expect(runs, isEmpty);
+      expect(button(tester).flagsCollection.isButton, isTrue);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(RegExp('^$_label'))),
+        matchesSemantics(
+          label: '$_label, Command S',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      expect(
+        await cursorAt(tester, tester.getCenter(_subject)),
+        SystemMouseCursors.forbidden,
+      );
+      handle.dispose();
+    }, variant: _macOS);
+
+    testWidgets('a slot button with no onPressed runs its shortcut on a tap, '
+        "then the surface's after-press", (tester) async {
+      final pressed = <String>[];
+      final undo = StratumKeyboardShortcut(
+        id: 'undo',
+        keys: const [StratumKey.primary(), StratumKey.character('Z')],
+        onInvoked: () => pressed.add('undo'),
+      );
+      final slot = StratumButton(label: 'Undo', shortcut: undo);
+      await tester.pumpWidget(
+        themedHost(
+          _declared(
+            declared: [undo],
+            FeedbackSlotScope(
+              slots: [slot],
+              afterPress: () => pressed.add('close'),
+              child: slot,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(_subject);
+
+      expect(pressed, ['undo', 'close']);
+    }, variant: _macOS);
+
+    testWidgets('a disabled shortcut dims only the caps of an enabled button '
+        'and a tap still runs onPressed', (tester) async {
+      final runs = <int>[];
+      var presses = 0;
+      final save = _saveShortcut(runs: runs, disabled: true);
+      await tester.pumpWidget(
+        themedHost(
+          _focusedInScope(
+            _widget(shortcut: save, onPressed: () => presses++),
+            declared: [save],
+          ),
+        ),
+      );
+      expect(_dims(tester, find.byType(ShortcutCap)), isTrue);
+      expect(_dims(tester, _text), isFalse);
+      await tester.tap(_subject);
+      await _pressPrimaryS(tester);
+      expect(presses, 1);
+      expect(runs, isEmpty);
+    }, variant: _macOS);
+
+    testWidgets('a tap on a cap runs the action once and the cap adds no tap '
+        'action of its own', (tester) async {
+      final handle = tester.ensureSemantics();
+      final runs = <int>[];
+      var presses = 0;
+      await tester.pumpWidget(
+        themedHost(
+          _declared(
+            _widget(
+              shortcut: _saveShortcut(runs: runs),
+              onPressed: () => presses++,
+            ),
+            declared: [_saveShortcut(runs: runs)],
+          ),
+        ),
+      );
+      await tester.tap(find.byType(ShortcutCap).first);
+      expect(presses, 1);
+      expect(runs, isEmpty);
+      final tappable = _semanticsNodes(
+        tester,
+      ).where((node) => node.getSemanticsData().hasAction(SemanticsAction.tap));
+      expect(tappable, hasLength(1));
+      expect(
+        tappable.single.getSemanticsData().flagsCollection.isButton,
+        isTrue,
+      );
+      handle.dispose();
+    }, variant: _macOS);
+
+    testWidgets(
+      'a busy button keeps its look and runs nothing on a tap when its '
+      'shortcut cannot run or can, and only a runnable one keeps its Tab stop',
+      (tester) async {
+        final runs = <int>[];
+        final other = FocusNode();
+        addTearDown(other.dispose);
+        for (final disabled in [true, false]) {
+          await tester.pumpWidget(
+            withOther(
+              _declared(
+                StratumButton(
+                  label: _label,
+                  loading: true,
+                  shortcut: _saveShortcut(runs: runs, disabled: disabled),
+                ),
+                declared: [_saveShortcut(runs: runs, disabled: disabled)],
+              ),
+              other,
+            ),
+          );
+          await tester.tap(_subject, warnIfMissed: false);
+          expect(runs, isEmpty);
+          expect(_dims(tester, _text), isFalse);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(other.hasFocus, disabled);
+        }
+      },
+      variant: _macOS,
+    );
+
+    testWidgets('a button flipping between inert and runnable keeps the '
+        'state of its content', (tester) async {
+      Widget host({required bool disabled}) => themedHost(
+        _declared(
+          StratumButton(label: _label, shortcut: _saveShortcut()),
+          declared: [_saveShortcut(disabled: disabled)],
+        ),
+      );
+      await tester.pumpWidget(host(disabled: false));
+      final before = tester.state(find.byType(ShownShortcutReporter));
+      await tester.pumpWidget(host(disabled: true));
+      expect(_dims(tester, _text), isTrue);
+      expect(tester.state(find.byType(ShownShortcutReporter)), same(before));
+      await tester.pumpWidget(host(disabled: false));
+      expect(_dims(tester, _text), isFalse);
+      expect(tester.state(find.byType(ShownShortcutReporter)), same(before));
+    }, variant: _macOS);
+
+    testWidgets('the button reports its shown shortcut while it draws caps '
+        'and none while they hide', (tester) async {
+      final shown = ShownShortcuts();
+      addTearDown(shown.dispose);
+      Widget host(StratumShortcutHintVisibility visibility) => themedHost(
+        ShownShortcutsScope(
+          shortcuts: shown,
+          child: _declared(
+            _widget(shortcut: _saveShortcut()),
+            visibility: visibility,
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(.always));
+      await tester.pump();
+      expect(shown.shows('save'), isTrue);
+      await tester.pumpWidget(host(.never));
+      await tester.pump();
+      expect(shown.shows('save'), isFalse);
+    }, variant: _macOS);
   });
 }
