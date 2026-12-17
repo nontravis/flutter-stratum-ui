@@ -3228,26 +3228,28 @@ void main() {
           RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1)!;
 
       for (final dismissOnDrag in [true, false]) {
-        testWidgets('a mouse over a sheet handle shows the grab cursor '
-            'for ${ModalLayoutType.bottomSheet} with dismissOnDrag '
-            '$dismissOnDrag', (tester) async {
-          await _pumpApp(
-            tester,
-            _Opener(
-              type: ModalLayoutType.bottomSheet,
-              dismissOnDrag: dismissOnDrag,
-              body: _tall(400),
-            ),
-          );
-          await _open(tester);
-          await mouseAt(tester, tester.getCenter(_pill));
-          expect(cursor(), SystemMouseCursors.grab);
-        });
+        testWidgets(
+          'mouse cursor: a mouse over a sheet handle shows the grab cursor '
+          'for ${ModalLayoutType.bottomSheet} with dismissOnDrag '
+          '$dismissOnDrag',
+          (tester) async {
+            await _pumpApp(
+              tester,
+              _Opener(
+                type: ModalLayoutType.bottomSheet,
+                dismissOnDrag: dismissOnDrag,
+                body: _tall(400),
+              ),
+            );
+            await _open(tester);
+            await mouseAt(tester, tester.getCenter(_pill));
+            expect(cursor(), SystemMouseCursors.grab);
+          },
+        );
       }
 
-      testWidgets('a pressed handle shows the grabbing cursor while it drags', (
-        tester,
-      ) async {
+      testWidgets('mouse cursor: a pressed handle shows the grabbing cursor '
+          'while it drags', (tester) async {
         await _pumpApp(
           tester,
           _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
@@ -3271,26 +3273,29 @@ void main() {
         expect(cursor(), SystemMouseCursors.grab);
       });
 
-      testWidgets('a secondary button press on the handle keeps the grab '
-          'cursor', (tester) async {
-        await _pumpApp(
-          tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
-        );
-        await _open(tester);
-        final at = tester.getCenter(_pill);
-        final mouse = await tester.createGesture(
-          kind: PointerDeviceKind.mouse,
-          buttons: kSecondaryMouseButton,
-        );
-        await mouse.addPointer(location: at);
-        addTearDown(mouse.removePointer);
-        await tester.pump();
-        await mouse.down(at);
-        await tester.pump();
-        expect(cursor(), SystemMouseCursors.grab);
-        await mouse.up();
-      });
+      testWidgets(
+        'mouse cursor: a secondary button press on the handle keeps the grab '
+        'cursor',
+        (tester) async {
+          await _pumpApp(
+            tester,
+            _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+          );
+          await _open(tester);
+          final at = tester.getCenter(_pill);
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+            buttons: kSecondaryMouseButton,
+          );
+          await mouse.addPointer(location: at);
+          addTearDown(mouse.removePointer);
+          await tester.pump();
+          await mouse.down(at);
+          await tester.pump();
+          expect(cursor(), SystemMouseCursors.grab);
+          await mouse.up();
+        },
+      );
 
       testWidgets('with dismissOnDrag false a mouse tap on a control '
           'under the handle band still fires it', (tester) async {
@@ -3347,39 +3352,47 @@ void main() {
       });
 
       for (final onClose in <VoidCallback?>[null, _noop]) {
-        testWidgets('an inline sheet handle keeps the basic cursor with '
-            '${onClose == null ? 'no' : 'an'} onClose', (tester) async {
+        testWidgets(
+          'mouse cursor: an inline sheet handle keeps the basic cursor with '
+          '${onClose == null ? 'no' : 'an'} onClose',
+          (tester) async {
+            await tester.pumpWidget(
+              themedHost(
+                _modal(
+                  type: ModalLayoutType.bottomSheet,
+                  onClose: onClose,
+                  body: _tall(40),
+                ),
+              ),
+            );
+            await mouseAt(tester, tester.getCenter(_pill));
+            expect(cursor(), SystemMouseCursors.basic);
+          },
+        );
+      }
+
+      testWidgets(
+        'mouse cursor: an inline sheet under a scope with no route keeps the '
+        'basic cursor',
+        (tester) async {
           await tester.pumpWidget(
             themedHost(
-              _modal(
+              ModalLayoutScope(
                 type: ModalLayoutType.bottomSheet,
-                onClose: onClose,
-                body: _tall(40),
+                onDismiss: _noop,
+                dismissOnDrag: false,
+                child: _modal(type: ModalLayoutType.bottomSheet),
               ),
             ),
           );
           await mouseAt(tester, tester.getCenter(_pill));
           expect(cursor(), SystemMouseCursors.basic);
-        });
-      }
+        },
+      );
 
-      testWidgets('an inline sheet under a scope with no route keeps the '
-          'basic cursor', (tester) async {
-        await tester.pumpWidget(
-          themedHost(
-            ModalLayoutScope(
-              type: ModalLayoutType.bottomSheet,
-              onDismiss: _noop,
-              dismissOnDrag: false,
-              child: _modal(type: ModalLayoutType.bottomSheet),
-            ),
-          ),
-        );
-        await mouseAt(tester, tester.getCenter(_pill));
-        expect(cursor(), SystemMouseCursors.basic);
-      });
-
-      testWidgets('a centered modal shows no grab cursor', (tester) async {
+      testWidgets('mouse cursor: a centered modal shows no grab cursor', (
+        tester,
+      ) async {
         await _pumpApp(
           tester,
           const _Opener(type: ModalLayoutType.modal),
