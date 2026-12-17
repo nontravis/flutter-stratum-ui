@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/radio/stratum_rad
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio_group.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -1369,16 +1370,28 @@ void main() {
     });
 
     testWidgets('mouse cursor: the circle shows the cursor a plain tap surface '
-        'shows, a disabled one the forbidden cursor', (tester) async {
+        'shows, a disabled or read-only one the forbidden cursor', (
+      tester,
+    ) async {
       final plain = await plainInkWellCursor(tester, themedHost);
-      for (final (radio, cursor) in [
-        (_radio(), plain),
-        (_radio(disabled: true), SystemMouseCursors.forbidden),
+      for (final (widget, cursor) in [
+        (_widget(radio: _radio()), plain),
+        (_widget(radio: _radio(disabled: true)), SystemMouseCursors.forbidden),
+        (
+          StratumRadioGroup<int>(
+            groupValue: _value,
+            onChanged: null,
+            groupLabel: _label,
+            children: [_radio()],
+          ),
+          SystemMouseCursors.forbidden,
+        ),
       ]) {
-        await tester.pumpWidget(
-          themedHost(withCursorSentinel(_widget(radio: radio))),
+        await tester.pumpWidget(themedHost(withCursorSentinel(widget)));
+        expect(
+          await cursorAt(tester, tester.getCenter(_drawnBox.first)),
+          cursor,
         );
-        expect(await cursorAt(tester, tester.getCenter(_subject)), cursor);
       }
     });
 
