@@ -1,0 +1,351 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/code_state_frame.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _glyphKey = Key('glyph');
+const _glyphSize = Size(100, 100);
+
+Widget _frame(
+  CodeLook look, {
+  Size glyphSize = _glyphSize,
+  VoidCallback? onRefreshPressed,
+}) => CodeStateFrame(
+  glyph: const SizedBox.expand(key: _glyphKey),
+  glyphSize: glyphSize,
+  look: look,
+  label: 'Code',
+  onRefreshPressed: onRefreshPressed,
+);
+
+Widget _host(
+  Widget child, {
+  ThemeMode mode = ThemeMode.light,
+  double textScale = 1,
+  bool reducedMotion = false,
+}) => MediaQuery(
+  data: MediaQueryData(
+    textScaler: TextScaler.linear(textScale),
+    disableAnimations: reducedMotion,
+  ),
+  child: StratumThemeApplication(
+    themes: defaultThemeSet,
+    themeMode: mode,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Shortcuts(
+        shortcuts: WidgetsApp.defaultShortcuts,
+        child: Actions(
+          actions: WidgetsApp.defaultActions,
+          child: FocusScope(autofocus: true, child: Center(child: child)),
+        ),
+      ),
+    ),
+  ),
+);
+
+Finder get _switcher => find.byType(AnimatedSwitcher);
+Finder get _skeleton => find.byType(StratumSquareSkeleton);
+Finder get _button => find.byType(StratumButton);
+
+void main() {
+  group('CodeStateFrame', () {
+    test('codeLookOf orders loading over error over expired over code', () {
+      CodeLook look({
+        required bool loading,
+        required bool fits,
+        required bool expired,
+      }) => codeLookOf(loading: loading, fits: fits, expired: expired);
+
+      expect(look(loading: true, fits: false, expired: true), CodeLook.loading);
+      expect(look(loading: false, fits: false, expired: true), CodeLook.error);
+      expect(look(loading: false, fits: true, expired: true), CodeLook.expired);
+      expect(look(loading: false, fits: true, expired: false), CodeLook.code);
+    });
+
+    testWidgets('loading look fills the glyph size with a skeleton', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_frame(CodeLook.loading)));
+
+      expect(_skeleton, findsOneWidget);
+      expect(tester.getSize(_skeleton), _glyphSize);
+      expect(tester.hasRunningAnimations, isTrue);
+    });
+
+    testWidgets('reduced motion stops the shimmer', (tester) async {
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.loading), reducedMotion: true),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(_skeleton, findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('expired look dims the glyph', (tester) async {
+      await tester.pumpWidget(_host(_frame(CodeLook.expired)));
+
+      final dim = find.ancestor(
+        of: find.byKey(_glyphKey),
+        matching: find.byType(Opacity),
+      );
+      expect(tester.widget<Opacity>(dim).opacity, lessThan(1));
+    });
+
+    testWidgets('expired look shows its icon and text and no button without '
+        'onRefreshPressed', (tester) async {
+      await tester.pumpWidget(_host(_frame(CodeLook.expired)));
+
+      expect(find.byIcon(PhosphorIconsRegular.clockCountdown), findsOneWidget);
+      expect(find.text('Code expired'), findsOneWidget);
+      expect(_button, findsNothing);
+    });
+
+    testWidgets('a parent with less room shrinks the glyph keeping its '
+        'aspect ratio', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 40,
+            child: _frame(CodeLook.code, glyphSize: const Size(80, 40)),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byKey(_glyphKey)), const Size(40, 20));
+    });
+
+    testWidgets('code look shows the glyph at full strength', (tester) async {
+      await tester.pumpWidget(_host(_frame(CodeLook.code)));
+
+      expect(tester.getSize(find.byKey(_glyphKey)), _glyphSize);
+      expect(
+        find.ancestor(
+          of: find.byKey(_glyphKey),
+          matching: find.byType(Opacity),
+        ),
+        findsNothing,
+      );
+    });
+
+    for (final look in [CodeLook.error, CodeLook.expired]) {
+      testWidgets('overflowing state content enlarges the box in the '
+          '${look.name} look', (tester) async {
+        const short = Size(120, 40);
+        await tester.pumpWidget(
+          _host(
+            _frame(look, glyphSize: short, onRefreshPressed: () {}),
+            textScale: 2,
+          ),
+        );
+
+        final box = tester.getSize(find.byType(CodeStateFrame));
+        expect(box.width, short.width);
+        expect(box.height, greaterThan(short.height));
+      });
+    }
+
+    testWidgets('Refresh runs onRefreshPressed on Enter and Space', (
+      tester,
+    ) async {
+      var pressed = 0;
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.expired, onRefreshPressed: () => pressed++)),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(pressed, 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(pressed, 2);
+    });
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('Refresh is the outline small Button with its icon under '
+          'the light mode in a ${mode.name} app theme', (tester) async {
+        await tester.pumpWidget(
+          _host(_frame(CodeLook.expired, onRefreshPressed: () {}), mode: mode),
+        );
+
+        final button = tester.widget<StratumButton>(_button);
+        expect(button.label, 'Refresh');
+        expect(button.style, StratumButtonStyle.outline);
+        expect(button.size, WidgetSize.small);
+        expect(button.leadingIcon, PhosphorIconsRegular.arrowClockwise);
+        expect(button.themeMode, ThemeMode.light);
+      });
+    }
+
+    testWidgets('error look shows its icon and text under the light mode', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.error), mode: ThemeMode.dark),
+      );
+
+      expect(find.byIcon(PhosphorIconsRegular.warningCircle), findsOneWidget);
+      final context = tester.element(find.text("Can't show code"));
+      final style = StratumTextStyle.body.s14.regular;
+      final text = tester.widget<Text>(find.text("Can't show code"));
+      expect(
+        text.style?.color,
+        isSameColorAs(style.lightTheme.build(context).color!),
+      );
+      expect(
+        text.style?.color,
+        isNot(isSameColorAs(style.darkTheme.build(context).color!)),
+      );
+      final icon = tester.widget<Icon>(
+        find.byIcon(PhosphorIconsRegular.warningCircle),
+      );
+      final light = StratumTheme.of(context, themeMode: ThemeMode.light);
+      expect(icon.color, isSameColorAs(light.color.icon.defaults.primary));
+    });
+
+    testWidgets('state change crossfades on the default curve', (tester) async {
+      await tester.pumpWidget(_host(_frame(CodeLook.loading)));
+      await tester.pumpWidget(_host(_frame(CodeLook.error)));
+      await tester.pump(const Duration(milliseconds: 1));
+
+      final switcher = tester.widget<AnimatedSwitcher>(_switcher);
+      expect(switcher.duration, greaterThan(Duration.zero));
+      expect(switcher.switchInCurve, Curves.easeInOutSine);
+      expect(switcher.switchOutCurve, Curves.easeInOutSine);
+      expect(_skeleton, findsOneWidget);
+      expect(find.text("Can't show code"), findsOneWidget);
+
+      await tester.pump(switcher.duration);
+      expect(_skeleton, findsNothing);
+    });
+
+    testWidgets('loading skeleton draws under the light mode in a dark app '
+        'theme', (tester) async {
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.loading), mode: ThemeMode.dark),
+      );
+
+      expect(
+        tester.widget<StratumSquareSkeleton>(_skeleton).themeMode,
+        ThemeMode.light,
+      );
+    });
+
+    for (final gapMs in [20, 100]) {
+      testWidgets('a look that returns within its fade lays out clean with '
+          '$gapMs ms between changes', (tester) async {
+        await tester.pumpWidget(_host(_frame(CodeLook.code)));
+        for (final look in [
+          CodeLook.expired,
+          CodeLook.code,
+          CodeLook.expired,
+        ]) {
+          await tester.pumpWidget(_host(_frame(look)));
+          await tester.pump(Duration(milliseconds: gapMs));
+          expect(tester.takeException(), isNull);
+        }
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Code expired'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a leaving Refresh takes no tap and no key while the look '
+        'fades', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.expired, onRefreshPressed: () => pressed++)),
+      );
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.loading, onRefreshPressed: () => pressed++)),
+      );
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(_button, findsOneWidget);
+      await tester.tap(_button, warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(pressed, 0);
+    });
+
+    for (final look in [CodeLook.error, CodeLook.expired]) {
+      testWidgets('state content sits on an opaque light backing in a dark '
+          'app theme in the ${look.name} look', (tester) async {
+        await tester.pumpWidget(_host(_frame(look), mode: ThemeMode.dark));
+
+        final text = find.text(
+          look == CodeLook.error ? "Can't show code" : 'Code expired',
+        );
+        final backing = find.ancestor(
+          of: text,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is DecoratedBox &&
+                widget.decoration is StyleDecoration &&
+                (widget.decoration as StyleDecoration).color != null,
+          ),
+        );
+        final color =
+            (tester.widget<DecoratedBox>(backing.first).decoration
+                    as StyleDecoration)
+                .color!;
+        final light = StratumTheme.of(
+          tester.element(text),
+          themeMode: ThemeMode.light,
+        );
+        expect(color, isSameColorAs(light.transparent.white.p100));
+        expect(color.a, 1);
+      });
+    }
+
+    testWidgets('expiredText, refreshLabel, and errorText replace the '
+        'built-in strings', (tester) async {
+      Widget frame(CodeLook look) => CodeStateFrame(
+        glyph: const SizedBox.expand(),
+        glyphSize: _glyphSize,
+        look: look,
+        label: 'Code',
+        expiredText: 'Ablaufen',
+        refreshLabel: 'Neu laden',
+        errorText: 'Fehler',
+        onRefreshPressed: () {},
+      );
+
+      await tester.pumpWidget(_host(frame(CodeLook.expired)));
+      expect(find.text('Ablaufen'), findsOneWidget);
+      expect(find.text('Neu laden'), findsOneWidget);
+      expect(find.text('Code expired'), findsNothing);
+
+      await tester.pumpWidget(_host(frame(CodeLook.error)));
+      await tester.pumpAndSettle();
+      expect(find.text('Fehler'), findsOneWidget);
+      expect(find.text("Can't show code"), findsNothing);
+    });
+
+    testWidgets('reduced motion shows the new look at once', (tester) async {
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.loading), reducedMotion: true),
+      );
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.error), reducedMotion: true),
+      );
+      await tester.pump();
+
+      expect(_skeleton, findsNothing);
+      expect(find.text("Can't show code"), findsOneWidget);
+    });
+  });
+}

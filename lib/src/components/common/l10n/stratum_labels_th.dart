@@ -719,4 +719,19 @@ class StratumLabelsTh extends StratumLabels {
     );
     return '$_temp0';
   }
+
+  @override
+  String get qrCodeLabel => 'คิวอาร์โค้ด';
+
+  @override
+  String get barcodeLabel => 'บาร์โค้ด';
+
+  @override
+  String get codeExpiredText => 'โค้ดหมดอายุ';
+
+  @override
+  String get codeRefreshLabel => 'รีเฟรช';
+
+  @override
+  String get codeErrorText => 'แสดงโค้ดไม่ได้';
 }

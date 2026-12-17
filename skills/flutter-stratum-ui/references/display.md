@@ -224,6 +224,77 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`themeMode`** — a `ThemeMode` the box, its placeholder, spinner, skeleton, and close button follow; null (the
   default) follows the nearest mode a component was given, else the app's.
 
+## QR code
+
+**When to use and not:** Draw text your backend sends, such as a link or a ticket number, as a QR code a phone camera
+reads; not for product numbers in bars, and not for a picture (use `StratumImage`).
+
+**Short example:** `StratumQrCode(data: ticket.link)` draws a 200 px white card holding the code;
+`StratumQrCode(data: ticket.link, customSize: 160)` draws it 160 px wide and 160 px high.
+
+**Key props:**
+
+- **`data`** — the text to encode. Null, empty, or longer than a QR code holds shows the error look; it never throws.
+  A rebuild with the same data does not encode it again.
+- **`logo`** — any `ImageProvider`, drawn at the center of the code. It takes at most 20% of the matrix width, the quiet
+  zone left out, so a larger image shrinks to that and a smaller one keeps its size. The code draws no module within one
+  module of that square, and a logo raises the error correction from level M to H so the code still scans. Null draws
+  no logo. The image's loading and errors stay Flutter's.
+- **`customSize`** — one value that sets both sides of the white card, modules and their quiet zone together; null is
+  200 px, and a value below 120 draws at 120 px. A parent that gives less room shrinks the card, still
+  square, while the state text and Refresh button keep their size. A value that is not finite stops a debug build.
+- **Card** — the code draws as dark modules that join their neighbours, on a white card with the theme's `radius.lg`
+  corners and a quiet zone of 4 modules. The colors are fixed in every theme and mode, so a dark app theme never
+  inverts the code, and `themeMode` changes nothing on the card.
+- **`loading`** — true shows a skeleton the size of the card, and wins over every other state.
+- **`expired`** — true dims the code and shows "Code expired" over it. Pass `expiredText` to replace the text.
+- **`onRefreshPressed`** — adds a Refresh button to the expired look; null draws none. Pass `refreshLabel` to replace
+  its label.
+- **`errorText`** — replaces the built-in "Can't show code" of the error look.
+- **Strings** — `semanticLabel` replaces the name a screen reader reads for the code (built-in "QR code"); `expiredText`,
+  `refreshLabel`, and `errorText` replace the text on screen and as read, the expired announcement included. A prop
+  left null reads the built-in entry, Thai under a Thai app and English otherwise, so one prop leaves the others
+  built-in.
+
+**Related:** `StratumImage` for a picture.
+
+## Barcode
+
+**When to use and not:** Draw a product, coupon, or parcel number your backend sends as bars a scanner reads, with its
+text under them; not for a link or a ticket (use `StratumQrCode`).
+
+**Short example:** `StratumBarcode(data: coupon.code)` fills its parent's width with code128 bars 80 px high and the
+text under them; `StratumBarcode(data: product.ean, type: StratumBarcodeType.ean13, customWidth: 240)` draws an EAN-13
+240 px wide.
+
+**Key props:**
+
+- **`data`** — the text or number to encode. Null, empty, or data the picked type cannot hold, such as an EAN-13 with a
+  wrong check digit or the wrong number of digits, or Thai letters or an emoji in `code128`, shows the error look; it
+  never throws. An EAN-13, EAN-8, or UPC-A number one digit short gets its check digit added, and the text shows it.
+- **`type`** — a `StratumBarcodeType`, `code128` by default: `code128`, `ean13`, `ean8`, `upcA`, `upcE`, `code39`,
+  `code93`, `itf`, `itf14`, or `codabar`.
+- **`showText`** — true by default; shows the data as text under the bars in the body token, under the light theme, and
+  it grows with the text scale while the bars keep their size. False draws the bars alone.
+- **`customWidth`** — the card's width; null fills the parent's width. A parent with no width limit, such as a `Row`,
+  gives the bars 2 px per narrowest bar, quiet zones included. A parent with less room shrinks the card.
+- **`customHeight`** — the bars' height alone; null is 80 px. The box grows taller for the text, so the card is taller
+  than this value.
+- **Card** — dark bars on a white card with the theme's `radius.lg` corners and a quiet zone of 10 narrowest bars on
+  each end. The colors are fixed in every theme and mode, so a dark app theme never inverts the code, and `themeMode`
+  changes nothing on the card.
+- **`loading`** — true shows one skeleton as high as the code, the text line included, and wins over every other state.
+- **`expired`** — true dims the code and shows "Code expired" over it. Pass `expiredText` to replace the text.
+- **`onRefreshPressed`** — adds a Refresh button to the expired look; null draws none. Pass `refreshLabel` to replace
+  its label.
+- **`errorText`** — replaces the built-in "Can't show code" of the error look.
+- **Strings** — `semanticLabel` replaces the name a screen reader reads for the code (built-in "Barcode"); `expiredText`,
+  `refreshLabel`, and `errorText` replace the text on screen and as read, the expired announcement included. A prop
+  left null reads the built-in entry, Thai under a Thai app and English otherwise, so one prop leaves the others
+  built-in.
+
+**Related:** `StratumQrCode` for a link or a ticket.
+
 ## Video poster box
 
 **When to use and not:** Hold a clip's poster in the same box as `StratumImage`, with a placeholder while the clip has no

@@ -741,4 +741,19 @@ class StratumLabelsEn extends StratumLabels {
     );
     return '$_temp0';
   }
+
+  @override
+  String get qrCodeLabel => 'QR code';
+
+  @override
+  String get barcodeLabel => 'Barcode';
+
+  @override
+  String get codeExpiredText => 'Code expired';
+
+  @override
+  String get codeRefreshLabel => 'Refresh';
+
+  @override
+  String get codeErrorText => 'Can\'t show code';
 }

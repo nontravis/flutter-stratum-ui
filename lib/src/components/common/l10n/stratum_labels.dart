@@ -1184,6 +1184,36 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'{count, plural, other{{count} more}}'**
   String moreItemsPhrase(int count);
+
+  /// QR code label: the name a screen reader reads for a QR code when the app gives none.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code'**
+  String get qrCodeLabel;
+
+  /// Barcode label: the name a screen reader reads for a barcode when the app gives none.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get barcodeLabel;
+
+  /// Code expired text: the text of an expired QR code or barcode, also announced to a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Code expired'**
+  String get codeExpiredText;
+
+  /// Code refresh label: the name of an expired QR code or barcode's refresh button.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get codeRefreshLabel;
+
+  /// Code error text: the text of a QR code or barcode whose data does not fit.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t show code'**
+  String get codeErrorText;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

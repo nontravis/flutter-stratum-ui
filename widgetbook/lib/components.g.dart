@@ -67,6 +67,7 @@ import 'package:stratum_ui_widgetbook/disclosure/text_accordion.stories.dart' as
 import 'package:stratum_ui_widgetbook/display/avatar_group.stories.dart' as _stratum_ui_widgetbook_display_avatar_group_stories;
 import 'package:stratum_ui_widgetbook/display/badge.stories.dart' as _stratum_ui_widgetbook_display_badge_stories;
 import 'package:stratum_ui_widgetbook/display/bar_chart.stories.dart' as _stratum_ui_widgetbook_display_bar_chart_stories;
+import 'package:stratum_ui_widgetbook/display/barcode.stories.dart' as _stratum_ui_widgetbook_display_barcode_stories;
 import 'package:stratum_ui_widgetbook/display/chart_arrow_diff.stories.dart' as _stratum_ui_widgetbook_display_chart_arrow_diff_stories;
 import 'package:stratum_ui_widgetbook/display/chart_bar_item.stories.dart' as _stratum_ui_widgetbook_display_chart_bar_item_stories;
 import 'package:stratum_ui_widgetbook/display/chart_legend.stories.dart' as _stratum_ui_widgetbook_display_chart_legend_stories;
@@ -84,6 +85,7 @@ import 'package:stratum_ui_widgetbook/display/large_shortcut_group.stories.dart'
 import 'package:stratum_ui_widgetbook/display/line_chart.stories.dart' as _stratum_ui_widgetbook_display_line_chart_stories;
 import 'package:stratum_ui_widgetbook/display/payment.stories.dart' as _stratum_ui_widgetbook_display_payment_stories;
 import 'package:stratum_ui_widgetbook/display/pie_chart.stories.dart' as _stratum_ui_widgetbook_display_pie_chart_stories;
+import 'package:stratum_ui_widgetbook/display/qr_code.stories.dart' as _stratum_ui_widgetbook_display_qr_code_stories;
 import 'package:stratum_ui_widgetbook/display/shortcut.stories.dart' as _stratum_ui_widgetbook_display_shortcut_stories;
 import 'package:stratum_ui_widgetbook/display/shortcut_group.stories.dart' as _stratum_ui_widgetbook_display_shortcut_group_stories;
 import 'package:stratum_ui_widgetbook/display/squared_avatar.stories.dart' as _stratum_ui_widgetbook_display_squared_avatar_stories;
@@ -222,6 +224,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_avatar_group_stories.StratumAvatarGroupComponent,
   _stratum_ui_widgetbook_display_badge_stories.StratumBadgeComponent,
   _stratum_ui_widgetbook_display_bar_chart_stories.StratumBarChartComponent,
+  _stratum_ui_widgetbook_display_barcode_stories.StratumBarcodeComponent,
   _stratum_ui_widgetbook_display_chart_arrow_diff_stories.StratumChartArrowDiffComponent,
   _stratum_ui_widgetbook_display_chart_bar_item_stories.StratumChartBarItemComponent,
   _stratum_ui_widgetbook_display_chart_legend_stories.StratumChartLegendComponent,
@@ -239,6 +242,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_line_chart_stories.StratumLineChartComponent,
   _stratum_ui_widgetbook_display_payment_stories.PaymentPageComponent,
   _stratum_ui_widgetbook_display_pie_chart_stories.StratumPieChartComponent,
+  _stratum_ui_widgetbook_display_qr_code_stories.StratumQrCodeComponent,
   _stratum_ui_widgetbook_display_shortcut_stories.StratumShortcutComponent,
   _stratum_ui_widgetbook_display_shortcut_group_stories.StratumShortcutGroupComponent,
   _stratum_ui_widgetbook_display_squared_avatar_stories.StratumSquaredAvatarComponent,

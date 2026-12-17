@@ -149,6 +149,8 @@ Open only the reference your task needs.
 | `StratumChartArrowDiff`               | Chart and graph             | built                                     |
 | `StratumChartBarItem`                 | Chart and graph             | built                                     |
 | `StratumCodeSnippet`                  | Code snippet                | planned                                   |
+| `StratumQrCode`                       | QR code                     | built                                     |
+| `StratumBarcode`, `StratumBarcodeType` | Barcode                     | built                                     |
 | `StratumDivider`                      | Divider                     | built                                     |
 | `StratumFile`, `StratumFileIcon`      | File                        | built                                     |
 | `PhosphorIcons<Weight>`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |

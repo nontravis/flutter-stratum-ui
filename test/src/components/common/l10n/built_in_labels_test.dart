@@ -398,6 +398,25 @@ void main() {
     });
   });
 
+  group('code strings', () {
+    test('code strings read Thai under a Thai locale '
+        'and English otherwise', () {
+      final th = builtInLabelsFor(const Locale('th'));
+      final ja = builtInLabelsFor(const Locale('ja'));
+
+      expect(th.qrCodeLabel, 'คิวอาร์โค้ด');
+      expect(th.barcodeLabel, 'บาร์โค้ด');
+      expect(th.codeExpiredText, 'โค้ดหมดอายุ');
+      expect(th.codeRefreshLabel, 'รีเฟรช');
+      expect(th.codeErrorText, 'แสดงโค้ดไม่ได้');
+      expect(ja.qrCodeLabel, 'QR code');
+      expect(ja.barcodeLabel, 'Barcode');
+      expect(ja.codeExpiredText, 'Code expired');
+      expect(ja.codeRefreshLabel, 'Refresh');
+      expect(ja.codeErrorText, "Can't show code");
+    });
+  });
+
   group('brand button labels', () {
     const badgeEnglish = <String, String Function(StratumLabels)>{
       'Get it on Google Play': _googlePlay,

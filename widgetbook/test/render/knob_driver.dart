@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
+import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/qr_code.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/playground_frame.dart';
@@ -112,7 +113,13 @@ final _stepLessPagePaths = {
   '${CatalogSection.control.label}/Scrollbar',
   '${CatalogSection.form.label}/Text area',
   '${CatalogSection.form.label}/Inline editable text',
+  '${CatalogSection.display.label}/Barcode',
 };
+
+/// The pages whose one `customSize` knob is the component's own param, which
+/// sizes both sides of its square card and leaves the base custom width and
+/// height unset.
+final _ownSizePagePaths = {'${CatalogSection.display.label}/QR code'};
 
 /// The pages whose component is square or round, a tile included: one
 /// `customSize` knob sizes both axes. Every other sized page is free-size, with
@@ -205,6 +212,7 @@ final _widthOnlyPagePaths = {
 /// Every page path the custom size tables name.
 Set<String> get customSizeTablePaths => {
   ..._stepLessPagePaths,
+  ..._ownSizePagePaths,
   ..._squarePagePaths,
   ..._markSidePagePaths,
   ..._fixedSizePagePaths,
@@ -234,7 +242,9 @@ bool _hasSizeKnob(Story story) => story.args.safeList.any(
 List<String> _expectedCustomKnobs(Story story) {
   final page = _pagePath(story);
   if (_fixedSizePagePaths.contains(page)) return const [];
-  if (_squarePagePaths.contains(page) || _markSidePagePaths.contains(page)) {
+  if (_squarePagePaths.contains(page) ||
+      _markSidePagePaths.contains(page) ||
+      _ownSizePagePaths.contains(page)) {
     return const ['customSize'];
   }
   if (_heightOnlyPagePaths.contains(page)) return const ['customHeight'];
@@ -294,6 +304,10 @@ void expectCustomSize(
       : value;
   final reason = '$label: $knob = $value';
   switch (knob) {
+    case 'customSize' when _ownSizePagePaths.contains(_pagePath(story)):
+      expect((component as StratumQrCode).customSize, built, reason: reason);
+      expect(component.customWidth, isNull, reason: reason);
+      expect(component.customHeight, isNull, reason: reason);
     case 'customSize':
       expect(
         component.customWidth,

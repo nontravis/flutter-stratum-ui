@@ -177,5 +177,10 @@
   "moreFilesLabel": "{count, plural, other{ไฟล์อีก {count} ไฟล์}}",
   "noOptionsLabel": "ไม่มีตัวเลือก",
   "pickedCountPhrase": "{count, plural, other{เลือกแล้ว {count} รายการ}}",
-  "moreItemsPhrase": "{count, plural, other{อีก {count} รายการ}}"
+  "moreItemsPhrase": "{count, plural, other{อีก {count} รายการ}}",
+  "qrCodeLabel": "คิวอาร์โค้ด",
+  "barcodeLabel": "บาร์โค้ด",
+  "codeExpiredText": "โค้ดหมดอายุ",
+  "codeRefreshLabel": "รีเฟรช",
+  "codeErrorText": "แสดงโค้ดไม่ได้"
 }
