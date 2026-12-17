@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 /// An opaque glyph color that passes text contrast on the light caps.
@@ -471,6 +472,29 @@ void main() {
           greaterThanOrEqualTo(minimum.width),
         );
       }, variant: TargetPlatformVariant.all());
+
+      testWidgets('mouse cursor: a mouse on the cap shows the basic cursor on '
+          'a native desktop, the forbidden cursor while disabled', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+        await tester.pumpWidget(themedHost(_widget(onPressed: _press)));
+        expect(
+          await cursorAt(tester, tester.getCenter(_subject)),
+          SystemMouseCursors.basic,
+        );
+
+        await tester.pumpWidget(
+          themedHost(_widget(onPressed: _press, disabled: true)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          await cursorAt(tester, tester.getCenter(_subject)),
+          SystemMouseCursors.forbidden,
+        );
+      });
     });
 
     testWidgets('without onPressed the cap takes no focus and no tap, and '

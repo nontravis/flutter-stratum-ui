@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
@@ -28,6 +30,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 StratumThemeData get _light => defaultThemeSet.light;
@@ -2804,6 +2807,47 @@ void main() {
         }
       });
     }
+
+    testWidgets('mouse cursor: a mouse on a pressable member and on the '
+        'overflow button shows the basic cursor on a native desktop, the '
+        'forbidden cursor while the group is disabled', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      Widget group({required bool disabled}) => _host(
+        _group(
+          [
+            for (var i = 0; i < 8; i++)
+              StratumAvatarGroupMember(name: 'Person $i', onPressed: () {}),
+          ],
+          maxAvatars: 3,
+          onPressed: () {},
+          disabled: disabled,
+        ),
+      );
+      final targets = {
+        'member': () => tester.getCenter(_avatars.last),
+        'overflow button': () => tester.getCenter(_overflowButton),
+      };
+
+      await tester.pumpWidget(group(disabled: false));
+      for (final MapEntry(:key, :value) in targets.entries) {
+        expect(
+          await cursorAt(tester, value()),
+          SystemMouseCursors.basic,
+          reason: key,
+        );
+      }
+
+      await tester.pumpWidget(group(disabled: true));
+      await tester.pumpAndSettle();
+      for (final MapEntry(:key, :value) in targets.entries) {
+        expect(
+          await cursorAt(tester, value()),
+          SystemMouseCursors.forbidden,
+          reason: key,
+        );
+      }
+    });
   });
 }
 

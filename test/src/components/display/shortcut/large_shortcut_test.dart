@@ -27,6 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:yaml/yaml.dart';
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'large_shortcut_test_support.dart';
 
@@ -478,6 +479,29 @@ void main() {
     });
 
     group('with onPressed', () {
+      testWidgets('mouse cursor: a mouse on the cap shows the basic cursor on '
+          'a native desktop, the forbidden cursor while disabled', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+        await tester.pumpWidget(themedHost(_widget(onPressed: _press)));
+        expect(
+          await cursorAt(tester, tester.getCenter(_subject)),
+          SystemMouseCursors.basic,
+        );
+
+        await tester.pumpWidget(
+          themedHost(_widget(onPressed: _press, disabled: true)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          await cursorAt(tester, tester.getCenter(_subject)),
+          SystemMouseCursors.forbidden,
+        );
+      });
+
       testWidgets('a tap runs the action and the cap shows pressed while the '
           'pointer is down', (tester) async {
         await tester.pumpWidget(themedHost(_widget(onPressed: _press)));
