@@ -2243,7 +2243,13 @@ void main() {
         'whole box', (tester) async {
       final plain = await plainInkWellCursor(tester, _host);
       await tester.pumpWidget(
-        _host(withCursorSentinel(_combobox(onCleared: () {}))),
+        themedHost(
+          withCursorSentinel(
+            Overlay.wrap(
+              child: Center(child: _combobox(onCleared: () {})),
+            ),
+          ),
+        ),
       );
       await _type(tester, 'be');
       final box = tester.getRect(_box);

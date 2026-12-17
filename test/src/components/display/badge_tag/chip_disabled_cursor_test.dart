@@ -9,7 +9,8 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'In review';
@@ -86,8 +87,11 @@ void main() {
             ownProp ? themedHost(withCursorSentinel(chip)) : _disabled(chip),
           );
 
+          final labelCursor = ownProp
+              ? sentinelCursor
+              : SystemMouseCursors.basic;
           final gesture = await _hoverOver(tester, find.text(_label));
-          expect(_cursor(tester), isNot(SystemMouseCursors.forbidden));
+          expect(_cursor(tester), labelCursor);
 
           await gesture.moveTo(
             tester.getCenter(find.byType(StratumBadgeCloseButton)),
@@ -97,7 +101,7 @@ void main() {
 
           await gesture.moveTo(tester.getCenter(find.text(_label)));
           await tester.pump();
-          expect(_cursor(tester), isNot(SystemMouseCursors.forbidden));
+          expect(_cursor(tester), labelCursor);
         });
       }
     }
