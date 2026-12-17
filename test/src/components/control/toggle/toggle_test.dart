@@ -1704,7 +1704,7 @@ void main() {
         (_widget(onChanged: null), SystemMouseCursors.forbidden),
         (_widget(loading: true), SystemMouseCursors.forbidden),
       ]) {
-        await tester.pumpWidget(themedHost(toggle));
+        await tester.pumpWidget(themedHost(withCursorSentinel(toggle)));
         expect(await cursorAt(tester, tester.getCenter(_subject)), cursor);
       }
     });

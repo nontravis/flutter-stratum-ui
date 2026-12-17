@@ -2273,14 +2273,16 @@ void main() {
           debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-          await tester.pumpWidget(_host(avatar(onPressed: () {})));
+          await tester.pumpWidget(
+            _host(withCursorSentinel(avatar(onPressed: () {}))),
+          );
           expect(
             await cursorAt(tester, tester.getCenter(_subject)),
             SystemMouseCursors.basic,
           );
 
           await tester.pumpWidget(
-            _host(avatar(disabled: true, onPressed: () {})),
+            _host(withCursorSentinel(avatar(disabled: true, onPressed: () {}))),
           );
           await tester.pumpAndSettle();
           expect(

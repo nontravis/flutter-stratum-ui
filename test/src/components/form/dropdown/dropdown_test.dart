@@ -1912,7 +1912,9 @@ void main() {
         tester,
       ) async {
         final plain = await plainInkWellCursor(tester, _host);
-        await tester.pumpWidget(_host(const _ClearableHolder(calls: [])));
+        await tester.pumpWidget(
+          _host(withCursorSentinel(const _ClearableHolder(calls: []))),
+        );
         final box = tester.getRect(_box);
 
         expect(
@@ -1926,7 +1928,11 @@ void main() {
 
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
-          _host(const _ClearableHolder(calls: [], disabled: true)),
+          _host(
+            withCursorSentinel(
+              const _ClearableHolder(calls: [], disabled: true),
+            ),
+          ),
         );
         expect(
           await cursorAt(

@@ -790,18 +790,24 @@ void main() {
     });
 
     testWidgets('mouse cursor: a mouse on a name shows the clickable cursor, '
-        'and plain text shows the basic one', (tester) async {
+        'and plain text none of its own', (tester) async {
       await tester.pumpWidget(
-        _host(_attachment(_five.take(1).toList(), onFilePressed: _ignoreFile)),
+        _host(
+          withCursorSentinel(
+            _attachment(_five.take(1).toList(), onFilePressed: _ignoreFile),
+          ),
+        ),
       );
       expect(
         await cursorAt(tester, tester.getCenter(_row('Report.pdf'))),
         SystemMouseCursors.click,
       );
-      await tester.pumpWidget(_host(_attachment(_five.take(1).toList())));
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_attachment(_five.take(1).toList()))),
+      );
       expect(
         await cursorAt(tester, tester.getCenter(_words('Report.pdf'))),
-        SystemMouseCursors.basic,
+        sentinelCursor,
       );
     });
 

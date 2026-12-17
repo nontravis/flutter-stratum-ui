@@ -38,6 +38,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:yaml/yaml.dart' show YamlMap, loadYaml;
 
+import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/item_icon_probes.dart';
 import '../../common/fakes/semantics_probes.dart';
@@ -2310,23 +2311,25 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       await tester.pumpWidget(
-        _tree(
-          nodes: const [
-            StratumTreeNode(
-              id: 'on',
-              label: 'On',
-              children: [StratumTreeNode(id: 'kid', label: 'Kid')],
-            ),
-            StratumTreeNode(
-              id: 'off',
-              label: 'Off',
-              disabled: true,
-              children: [StratumTreeNode(id: 'kin', label: 'Kin')],
-            ),
-          ],
-          expandedIds: const {},
-          onSelected: (_) {},
-          onExpandChanged: (_, _) {},
+        withCursorSentinel(
+          _tree(
+            nodes: const [
+              StratumTreeNode(
+                id: 'on',
+                label: 'On',
+                children: [StratumTreeNode(id: 'kid', label: 'Kid')],
+              ),
+              StratumTreeNode(
+                id: 'off',
+                label: 'Off',
+                disabled: true,
+                children: [StratumTreeNode(id: 'kin', label: 'Kin')],
+              ),
+            ],
+            expandedIds: const {},
+            onSelected: (_) {},
+            onExpandChanged: (_, _) {},
+          ),
         ),
       );
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);

@@ -881,12 +881,14 @@ void main() {
       'native desktop, the forbidden cursor while disabled',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.macOS, () async {
-          await tester.pumpWidget(themedHost(_widget()));
+          await tester.pumpWidget(themedHost(withCursorSentinel(_widget())));
           expect(
             await cursorAt(tester, tester.getCenter(_subject)),
             SystemMouseCursors.basic,
           );
-          await tester.pumpWidget(themedHost(_widget(disabled: true)));
+          await tester.pumpWidget(
+            themedHost(withCursorSentinel(_widget(disabled: true))),
+          );
           await tester.pumpAndSettle();
           expect(
             await cursorAt(tester, tester.getCenter(_subject)),
@@ -2373,12 +2375,14 @@ void main() {
       tester,
     ) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
-        await tester.pumpWidget(_overlayHost(_widget()));
+        await tester.pumpWidget(_overlayHost(withCursorSentinel(_widget())));
         expect(
           await cursorAt(tester, tester.getCenter(_subject)),
           SystemMouseCursors.basic,
         );
-        await tester.pumpWidget(_overlayHost(_widget(disabled: true)));
+        await tester.pumpWidget(
+          _overlayHost(withCursorSentinel(_widget(disabled: true))),
+        );
         await tester.pumpAndSettle();
         expect(
           await cursorAt(tester, tester.getCenter(_subject)),

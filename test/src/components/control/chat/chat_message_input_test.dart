@@ -1638,11 +1638,15 @@ void main() {
     });
 
     testWidgets('mouse cursor: the field shows the text cursor, the controls '
-        'the clickable one, and a disabled composer the basic one', (
+        'the clickable one, and a disabled composer none of its own', (
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(_input(controller: _controller('Hello'), uploads: const [_done])),
+        _host(
+          withCursorSentinel(
+            _input(controller: _controller('Hello'), uploads: const [_done]),
+          ),
+        ),
       );
       expect(
         await cursorAt(tester, tester.getCenter(_editable)),
@@ -1652,10 +1656,12 @@ void main() {
       for (final icon in [_file, _remove, _send]) {
         expect(await cursorAt(tester, tester.getCenter(icon)), clickable);
       }
-      await tester.pumpWidget(_host(_input(disabled: true)));
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_input(disabled: true))),
+      );
       expect(
         await cursorAt(tester, tester.getCenter(_editable)),
-        SystemMouseCursors.basic,
+        sentinelCursor,
       );
     });
 

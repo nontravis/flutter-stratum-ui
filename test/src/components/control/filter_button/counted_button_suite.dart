@@ -1071,7 +1071,9 @@ void countedButtonSuite({
         await _withTargetPlatform(TargetPlatform.macOS, () async {
           Future<SystemMouseCursor> cursor({bool disabled = false}) async {
             await tester.pumpWidget(
-              themedHost(widget(count: 3, disabled: disabled)),
+              themedHost(
+                withCursorSentinel(widget(count: 3, disabled: disabled)),
+              ),
             );
             await tester.pumpAndSettle();
             return cursorAt(tester, tester.getCenter(subject));

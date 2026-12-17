@@ -1299,10 +1299,10 @@ void main() {
     testWidgets("mouse cursor: the trigger's cursor is unchanged", (
       tester,
     ) async {
-      await tester.pumpWidget(_app(_glyph()));
+      await tester.pumpWidget(_app(withCursorSentinel(_glyph())));
       final bare = await cursorAt(tester, tester.getCenter(_trigger));
 
-      await tester.pumpWidget(_app(_container(_glyph())));
+      await tester.pumpWidget(_app(withCursorSentinel(_container(_glyph()))));
 
       expect(await cursorAt(tester, tester.getCenter(_trigger)), bare);
     });

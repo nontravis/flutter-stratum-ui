@@ -947,29 +947,39 @@ void main() {
   });
 
   group('StratumBackButton accessibility gate', () {
-    for (final layout in _layouts) {
-      testWidgets(
-        'mouse cursor: the basic cursor on a native desktop, the forbidden '
-        'cursor while disabled, in the ${layout.name} layout',
-        (tester) async {
-          _view(tester, layout.window);
-          await _withTargetPlatform(TargetPlatform.macOS, () async {
+    testWidgets(
+      'mouse cursor: the basic cursor on a native desktop, the forbidden '
+      'cursor while disabled, in every layout',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          for (final layout in _layouts) {
+            _view(tester, layout.window);
             Future<SystemMouseCursor> cursor({bool disabled = false}) async {
               await tester.pumpWidget(
                 themedHost(
-                  _widget(previousTitle: layout.title, disabled: disabled),
+                  withCursorSentinel(
+                    _widget(previousTitle: layout.title, disabled: disabled),
+                  ),
                 ),
               );
               await tester.pumpAndSettle();
               return cursorAt(tester, tester.getCenter(_surface(tester)));
             }
 
-            expect(await cursor(), SystemMouseCursors.basic);
-            expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
-          });
-        },
-      );
-    }
+            expect(
+              await cursor(),
+              SystemMouseCursors.basic,
+              reason: layout.name,
+            );
+            expect(
+              await cursor(disabled: true),
+              SystemMouseCursors.forbidden,
+              reason: layout.name,
+            );
+          }
+        });
+      },
+    );
 
     for (final layout in _layouts) {
       testWidgets(

@@ -2094,20 +2094,22 @@ void main() {
   group('mouse cursor', () {
     testWidgets('mouse cursor: a section link shows the click cursor, a '
         'disabled link the forbidden cursor, and a plain section and the '
-        'current page the arrow', (tester) async {
+        'current page none of its own', (tester) async {
       await tester.pumpWidget(
         _pageHost(
-          StratumBreadcrumb(
-            items: [
-              StratumBreadcrumbItem(label: 'Home', onPressed: () {}),
-              StratumBreadcrumbItem(
-                label: 'Shop',
-                onPressed: () {},
-                disabled: true,
-              ),
-              const StratumBreadcrumbItem(label: 'Ware'),
-              const StratumBreadcrumbItem(label: 'Shoes'),
-            ],
+          withCursorSentinel(
+            StratumBreadcrumb(
+              items: [
+                StratumBreadcrumbItem(label: 'Home', onPressed: () {}),
+                StratumBreadcrumbItem(
+                  label: 'Shop',
+                  onPressed: () {},
+                  disabled: true,
+                ),
+                const StratumBreadcrumbItem(label: 'Ware'),
+                const StratumBreadcrumbItem(label: 'Shoes'),
+              ],
+            ),
           ),
         ),
       );
@@ -2121,8 +2123,8 @@ void main() {
         SystemMouseCursors.forbidden,
         reason: 'disabled link',
       );
-      expect(await cursorOver(2), SystemMouseCursors.basic, reason: 'plain');
-      expect(await cursorOver(3), SystemMouseCursors.basic, reason: 'current');
+      expect(await cursorOver(2), sentinelCursor, reason: 'plain');
+      expect(await cursorOver(3), sentinelCursor, reason: 'current');
     });
   });
   group('a cut section label', () {

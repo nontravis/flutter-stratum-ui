@@ -24,6 +24,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:vector_graphics/vector_graphics.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 /// The badge widths at the medium height, 40 px, in the Figma set.
@@ -497,21 +499,25 @@ void main() {
     });
 
     testWidgets('mouse cursor: a mouse on the badge shows the hand cursor, '
-        'and the arrow when disabled', (tester) async {
+        'and none of its own when disabled', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         final cursor = RendererBinding.instance.mouseTracker;
-        await tester.pumpWidget(themedHost(_widget()));
+        await tester.pumpWidget(themedHost(withCursorSentinel(_widget())));
         await _hover(tester);
         await tester.pumpAndSettle();
         expect(cursor.debugDeviceActiveCursor(1), SystemMouseCursors.click);
-        await tester.pumpWidget(themedHost(_widget(inert: true)));
-        await tester.pump();
-        expect(cursor.debugDeviceActiveCursor(1), SystemMouseCursors.basic);
         await tester.pumpWidget(
-          themedHost(_widget(disabled: true, onPressed: _noop)),
+          themedHost(withCursorSentinel(_widget(inert: true))),
         );
         await tester.pump();
-        expect(cursor.debugDeviceActiveCursor(1), SystemMouseCursors.basic);
+        expect(cursor.debugDeviceActiveCursor(1), sentinelCursor);
+        await tester.pumpWidget(
+          themedHost(
+            withCursorSentinel(_widget(disabled: true, onPressed: _noop)),
+          ),
+        );
+        await tester.pump();
+        expect(cursor.debugDeviceActiveCursor(1), sentinelCursor);
       });
     });
 

@@ -362,7 +362,9 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-      await tester.pumpWidget(host(removable(onRemove: () {})));
+      await tester.pumpWidget(
+        host(removable(onRemove: () {}), around: withCursorSentinel),
+      );
       expect(
         await cursorAt(tester, tester.getCenter(button())),
         SystemMouseCursors.basic,
@@ -371,7 +373,8 @@ void main() {
       await tester.pumpWidget(
         host(
           removable(onRemove: () {}),
-          around: (video) => StratumDisabled(disabled: true, child: video),
+          around: (video) =>
+              withCursorSentinel(StratumDisabled(disabled: true, child: video)),
         ),
       );
       await tester.pumpAndSettle();

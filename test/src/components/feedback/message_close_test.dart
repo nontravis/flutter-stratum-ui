@@ -377,7 +377,9 @@ void main() {
       testWidgets('mouse cursor: a mouse on the close button shows the basic '
           'cursor on a native desktop', (tester) async {
         await _onMacOs(() async {
-          await tester.pumpWidget(_host(build(onClose: _noop)));
+          await tester.pumpWidget(
+            _host(withCursorSentinel(build(onClose: _noop))),
+          );
 
           expect(
             await cursorAt(tester, tester.getCenter(_close)),

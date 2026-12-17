@@ -155,7 +155,7 @@ void main() {
         'on a native desktop', (tester) async {
       _platform(TargetPlatform.macOS);
       await tester.pumpWidget(
-        _menuApp(controller: controller, pressed: pressed),
+        withCursorSentinel(_menuApp(controller: controller, pressed: pressed)),
       );
       await tester.tap(find.byKey(_triggerKey));
       await tester.pumpAndSettle();
@@ -589,7 +589,7 @@ void main() {
     testWidgets('mouse cursor: a mouse on the button shows the basic cursor '
         'on a native desktop', (tester) async {
       _platform(TargetPlatform.macOS);
-      await tester.pumpWidget(standalone());
+      await tester.pumpWidget(withCursorSentinel(standalone()));
 
       expect(
         await cursorAt(tester, tester.getCenter(_button)),

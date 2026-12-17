@@ -1413,21 +1413,23 @@ void main() {
       double textScale = 1,
       bool byKeyboard = false,
       bool hasAfter = false,
+      bool underCursorSentinel = false,
     }) async {
       _phone(tester);
       final controller = StratumOverlayController();
       addTearDown(controller.dispose);
       final live = ValueNotifier<List<StratumMenuItem>>(items ?? rows());
       addTearDown(live.dispose);
+      final app = _app(
+        controller,
+        liveItems: live,
+        themeMode: themeMode,
+        highContrast: highContrast,
+        textScale: textScale,
+        hasAfter: hasAfter,
+      );
       await tester.pumpWidget(
-        _app(
-          controller,
-          liveItems: live,
-          themeMode: themeMode,
-          highContrast: highContrast,
-          textScale: textScale,
-          hasAfter: hasAfter,
-        ),
+        underCursorSentinel ? withCursorSentinel(app) : app,
       );
       if (byKeyboard) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -1589,16 +1591,16 @@ void main() {
     });
 
     testWidgets('mouse cursor: an enabled row of the sheet shows the cursor a '
-        'plain tap surface shows, a disabled row the basic cursor', (
+        'plain tap surface shows, a disabled row none of its own', (
       tester,
     ) async {
       final plain = await plainInkWellCursor(tester, themedHost);
-      await open(tester);
+      await open(tester, underCursorSentinel: true);
 
       expect(await cursorAt(tester, tester.getCenter(row('Copy'))), plain);
       expect(
         await cursorAt(tester, tester.getCenter(row('Cut'))),
-        SystemMouseCursors.basic,
+        sentinelCursor,
       );
     });
 

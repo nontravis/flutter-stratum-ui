@@ -1271,13 +1271,14 @@ void main() {
       });
 
       testWidgets(
-        'mouse cursor: a mouse over the row shows the arrow, not the hand',
+        'mouse cursor: a mouse over the row shows none of its own, not the '
+        'hand',
         (tester) async {
-          await tester.pumpWidget(_host(_widget(score: 3)));
+          await tester.pumpWidget(_host(withCursorSentinel(_widget(score: 3))));
 
           expect(
             await cursorAt(tester, tester.getCenter(_faces.at(0))),
-            SystemMouseCursors.basic,
+            sentinelCursor,
           );
         },
       );
@@ -2400,10 +2401,14 @@ void main() {
         'and a disabled one the forbidden cursor',
         (tester) async {
           final plain = await plainInkWellCursor(tester, _host);
-          await tester.pumpWidget(_host(_collecting(score: 2)));
+          await tester.pumpWidget(
+            _host(withCursorSentinel(_collecting(score: 2))),
+          );
           expect(await cursorAt(tester, tester.getCenter(_faces.at(1))), plain);
 
-          await tester.pumpWidget(_host(_collecting(score: 2, disabled: true)));
+          await tester.pumpWidget(
+            _host(withCursorSentinel(_collecting(score: 2, disabled: true))),
+          );
           expect(
             await cursorAt(tester, tester.getCenter(_faces.at(1))),
             SystemMouseCursors.forbidden,

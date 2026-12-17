@@ -16,6 +16,8 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _text = 'Open the menu';
@@ -584,17 +586,17 @@ void main() {
       },
     );
 
-    testWidgets('mouse cursor: the basic cursor shows over the bubble', (
+    testWidgets('mouse cursor: no cursor of its own shows over the bubble', (
       tester,
     ) async {
-      await tester.pumpWidget(_themeHost(_widget()));
+      await tester.pumpWidget(_themeHost(withCursorSentinel(_widget())));
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(gesture.removePointer);
       await gesture.addPointer(location: tester.getCenter(_subject));
       await tester.pump();
       expect(
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-        SystemMouseCursors.basic,
+        sentinelCursor,
       );
     });
 

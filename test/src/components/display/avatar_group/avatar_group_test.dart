@@ -2814,14 +2814,16 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       Widget group({required bool disabled}) => _host(
-        _group(
-          [
-            for (var i = 0; i < 8; i++)
-              StratumAvatarGroupMember(name: 'Person $i', onPressed: () {}),
-          ],
-          maxAvatars: 3,
-          onPressed: () {},
-          disabled: disabled,
+        withCursorSentinel(
+          _group(
+            [
+              for (var i = 0; i < 8; i++)
+                StratumAvatarGroupMember(name: 'Person $i', onPressed: () {}),
+            ],
+            maxAvatars: 3,
+            onPressed: () {},
+            disabled: disabled,
+          ),
         ),
       );
       final targets = {

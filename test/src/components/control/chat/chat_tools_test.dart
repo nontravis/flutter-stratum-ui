@@ -961,12 +961,14 @@ void main() {
 
     testWidgets('mouse cursor: a mouse on a control shows the clickable '
         'cursor and on a disabled send the forbidden one', (tester) async {
-      await tester.pumpWidget(_host(_tools()));
+      await tester.pumpWidget(_host(withCursorSentinel(_tools())));
       final clickable = WidgetStateMouseCursor.adaptiveClickable.resolve({});
       for (final icon in [_file, _camera, _media, _emoji, _send]) {
         expect(await cursorAt(tester, tester.getCenter(icon)), clickable);
       }
-      await tester.pumpWidget(_host(_tools(canSend: false)));
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_tools(canSend: false))),
+      );
       await tester.pump(_morph);
       expect(
         await cursorAt(tester, tester.getCenter(_send)),

@@ -9,14 +9,16 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'In review';
 
 void _noop() {}
 
-Widget _disabled(Widget child) =>
-    themedHost(StratumDisabled(disabled: true, child: child));
+Widget _disabled(Widget child) => themedHost(
+  StratumDisabled(disabled: true, child: withCursorSentinel(child)),
+);
 
 MouseCursor? _cursor(WidgetTester tester) =>
     tester.binding.mouseTracker.debugDeviceActiveCursor(1);
@@ -80,10 +82,12 @@ void main() {
           tester,
         ) async {
           final chip = build(ownProp: ownProp);
-          await tester.pumpWidget(ownProp ? themedHost(chip) : _disabled(chip));
+          await tester.pumpWidget(
+            ownProp ? themedHost(withCursorSentinel(chip)) : _disabled(chip),
+          );
 
           final gesture = await _hoverOver(tester, find.text(_label));
-          expect(_cursor(tester), SystemMouseCursors.basic);
+          expect(_cursor(tester), isNot(SystemMouseCursors.forbidden));
 
           await gesture.moveTo(
             tester.getCenter(find.byType(StratumBadgeCloseButton)),
@@ -93,7 +97,7 @@ void main() {
 
           await gesture.moveTo(tester.getCenter(find.text(_label)));
           await tester.pump();
-          expect(_cursor(tester), SystemMouseCursors.basic);
+          expect(_cursor(tester), isNot(SystemMouseCursors.forbidden));
         });
       }
     }

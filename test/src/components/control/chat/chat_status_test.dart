@@ -1066,8 +1066,10 @@ void main() {
     });
 
     testWidgets('mouse cursor: a mouse on Retry or discard shows the '
-        'clickable cursor, and the checks show the basic one', (tester) async {
-      await tester.pumpWidget(_host(failedStatus()));
+        'clickable cursor, and the checks show none of their own', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(withCursorSentinel(failedStatus())));
       final clickable = WidgetStateMouseCursor.adaptiveClickable.resolve({});
       expect(
         await cursorAt(tester, tester.getCenter(find.text('Retry'))),
@@ -1081,14 +1083,16 @@ void main() {
         clickable,
       );
 
-      await tester.pumpWidget(_host(_status(StratumChatSendStatus.read)));
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_status(StratumChatSendStatus.read))),
+      );
       await tester.pump(_tick);
       expect(
         await cursorAt(
           tester,
           tester.getCenter(_icon(PhosphorIconsRegular.checks)),
         ),
-        SystemMouseCursors.basic,
+        sentinelCursor,
       );
     });
 

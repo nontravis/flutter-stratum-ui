@@ -30,6 +30,7 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _parentWidth = 360.0;
@@ -1050,7 +1051,9 @@ void main() {
         'required mark, the forbidden one over the whole box when disabled', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(const StratumTextInput(isRequired: true)));
+      await tester.pumpWidget(
+        _host(withCursorSentinel(const StratumTextInput(isRequired: true))),
+      );
       final mouse = await _hover(tester);
       await tester.pump();
       expect(
@@ -1065,16 +1068,18 @@ void main() {
       );
       await tester.pumpWidget(
         _host(
-          StratumTextInput(
-            isRequired: true,
-            disabled: true,
-            leftItem: const StratumTextInputLeftItem.icon(
-              icon: IconData(0xe001),
-            ),
-            rightItem: StratumTextInputRightItem.icon(
-              icon: const IconData(0xe002),
-              semanticLabel: 'Open',
-              onPressed: () {},
+          withCursorSentinel(
+            StratumTextInput(
+              isRequired: true,
+              disabled: true,
+              leftItem: const StratumTextInputLeftItem.icon(
+                icon: IconData(0xe001),
+              ),
+              rightItem: StratumTextInputRightItem.icon(
+                icon: const IconData(0xe002),
+                semanticLabel: 'Open',
+                onPressed: () {},
+              ),
             ),
           ),
         ),
@@ -2113,7 +2118,11 @@ void main() {
         final controller = TextEditingController(text: 'ann');
         addTearDown(controller.dispose);
         await tester.pumpWidget(
-          _host(StratumTextInput(controller: controller, isClearable: true)),
+          _host(
+            withCursorSentinel(
+              StratumTextInput(controller: controller, isClearable: true),
+            ),
+          ),
         );
         final mouse = await _hover(tester);
         await mouse.moveTo(tester.getCenter(clearButton()));

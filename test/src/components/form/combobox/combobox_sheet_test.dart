@@ -1060,7 +1060,7 @@ void main() {
         'tap surface shows', (tester) async {
       _phone(tester);
       final plain = await plainInkWellCursor(tester, themedHost);
-      await tester.pumpWidget(_app());
+      await tester.pumpWidget(withCursorSentinel(_app()));
       await _openByArrowButton(tester);
 
       expect(

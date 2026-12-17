@@ -1375,7 +1375,9 @@ void main() {
         (_radio(), plain),
         (_radio(disabled: true), SystemMouseCursors.forbidden),
       ]) {
-        await tester.pumpWidget(themedHost(_widget(radio: radio)));
+        await tester.pumpWidget(
+          themedHost(withCursorSentinel(_widget(radio: radio))),
+        );
         expect(await cursorAt(tester, tester.getCenter(_subject)), cursor);
       }
     });

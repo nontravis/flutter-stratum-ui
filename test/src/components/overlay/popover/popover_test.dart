@@ -22,6 +22,8 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _title = 'Filters';
@@ -676,10 +678,10 @@ void main() {
     });
 
     _test('mouse cursor: the buttons and the link show the clickable '
-        'cursor and the background the basic one', (tester) async {
+        'cursor and the background none of its own', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      await tester.pumpWidget(_themeHost(_widget()));
+      await tester.pumpWidget(_themeHost(withCursorSentinel(_widget())));
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
@@ -694,7 +696,7 @@ void main() {
       final shell = tester.getRect(_subject);
       expect(
         await cursorAt(shell.topLeft + const Offset(2, 2)),
-        SystemMouseCursors.basic,
+        sentinelCursor,
       );
 
       // A button gives the click cursor on web only, and the link on every

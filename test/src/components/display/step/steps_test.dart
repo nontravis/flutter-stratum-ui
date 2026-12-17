@@ -2873,15 +2873,15 @@ void main() {
 
         testWidgets('mouse cursor: a mouse on a pressable step shows the basic '
             'cursor on a native desktop, a disabled or loading step the '
-            'forbidden cursor, and a step with no onPressed the basic cursor: '
+            'forbidden cursor, and a step with no onPressed none of its own: '
             '${axis.name}', (tester) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
-          await tester.pumpWidget(host(axis, listOf(axis)));
+          await tester.pumpWidget(host(axis, withCursorSentinel(listOf(axis))));
 
           final expected = {
             'Cart': SystemMouseCursors.basic,
-            'Address': SystemMouseCursors.basic,
+            'Address': sentinelCursor,
             'Review': SystemMouseCursors.forbidden,
             'Upload': SystemMouseCursors.forbidden,
           };

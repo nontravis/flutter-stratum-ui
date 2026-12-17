@@ -5331,14 +5331,16 @@ void _finalFixes() {
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       await tester.pumpWidget(
         themedHost(
-          StratumTabs(
-            items: const [
-              StratumTabItem(label: 'Open', closable: true),
-              StratumTabItem(label: 'Locked', closable: true, disabled: true),
-            ],
-            selectedIndex: 0,
-            onSelected: (_) {},
-            onClose: (_) {},
+          withCursorSentinel(
+            StratumTabs(
+              items: const [
+                StratumTabItem(label: 'Open', closable: true),
+                StratumTabItem(label: 'Locked', closable: true, disabled: true),
+              ],
+              selectedIndex: 0,
+              onSelected: (_) {},
+              onClose: (_) {},
+            ),
           ),
         ),
       );

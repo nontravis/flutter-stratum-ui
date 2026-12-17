@@ -1162,7 +1162,11 @@ void main() {
             bool loading = false,
           }) async {
             await tester.pumpWidget(
-              themedHost(_widget(disabled: disabled, loading: loading)),
+              themedHost(
+                withCursorSentinel(
+                  _widget(disabled: disabled, loading: loading),
+                ),
+              ),
             );
             await tester.pump(const Duration(seconds: 1));
             return cursorAt(tester, tester.getCenter(_subject));

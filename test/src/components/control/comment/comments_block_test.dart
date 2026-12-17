@@ -2032,18 +2032,20 @@ void main() {
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       await tester.pumpWidget(
         _host(
-          _block(
-            comments: [
-              _data('jane', 'Jane Cooper', hiddenReplyCount: 2),
-              _kristin,
-            ],
-            onLoadMore: _noop,
-            onLoadMoreReplies: (_) {},
-            sortControlBuilder: (context, current, onPick) => StratumButton(
-              label: 'Sort by newest',
-              onPressed: () => onPick(StratumCommentSort.newest),
+          withCursorSentinel(
+            _block(
+              comments: [
+                _data('jane', 'Jane Cooper', hiddenReplyCount: 2),
+                _kristin,
+              ],
+              onLoadMore: _noop,
+              onLoadMoreReplies: (_) {},
+              sortControlBuilder: (context, current, onPick) => StratumButton(
+                label: 'Sort by newest',
+                onPressed: () => onPick(StratumCommentSort.newest),
+              ),
+              onSortChanged: (_) {},
             ),
-            onSortChanged: (_) {},
           ),
         ),
       );

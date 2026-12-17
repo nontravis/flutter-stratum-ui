@@ -20,6 +20,8 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart'
+    show sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _title = 'Share a view';
@@ -740,10 +742,10 @@ void main() {
     });
 
     testWidgets('mouse cursor: the actions show their button cursor and the '
-        'bubble the basic one', (tester) async {
+        'bubble none of its own', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      await tester.pumpWidget(_themeHost(_widget()));
+      await tester.pumpWidget(_themeHost(withCursorSentinel(_widget())));
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
@@ -757,7 +759,7 @@ void main() {
 
       final bubble = tester.getRect(_subject);
       final basic = await cursorAt(bubble.topLeft + const Offset(2, 2));
-      expect(basic, SystemMouseCursors.basic);
+      expect(basic, sentinelCursor);
 
       // The button gives the click cursor on web only; a vm run reaches the
       // native rule, so the click branch runs when this file runs on chrome.

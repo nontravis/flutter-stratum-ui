@@ -865,20 +865,20 @@ void main() {
     });
 
     testWidgets('mouse cursor: a mouse on a picture and on the tile shows the '
-        'cursor of a tap surface, and a plain picture shows the basic one', (
+        'cursor of a tap surface, and a plain picture none of its own', (
       tester,
     ) async {
       final plain = await plainInkWellCursor(tester, _host);
       final media = await _pictures(tester);
-      await tester.pumpWidget(_host(pressable(media)));
+      await tester.pumpWidget(_host(withCursorSentinel(pressable(media))));
       await tester.pumpAndSettle();
       expect(await cursorAt(tester, tester.getCenter(_thumbs.first)), plain);
       expect(await cursorAt(tester, tester.getCenter(_tile)), plain);
-      await tester.pumpWidget(_host(_attachment(media)));
+      await tester.pumpWidget(_host(withCursorSentinel(_attachment(media))));
       await tester.pumpAndSettle();
       expect(
         await cursorAt(tester, tester.getCenter(_thumbs.first)),
-        SystemMouseCursors.basic,
+        sentinelCursor,
       );
     });
 

@@ -1182,16 +1182,19 @@ void main() {
       },
     );
 
-    testWidgets('mouse cursor: a mouse on a cut label reads the basic cursor, '
-        'as the text adds none', (tester) async {
-      await _pumpApp(tester, _app(_tooltipText(_hostWidth)));
+    testWidgets('mouse cursor: a mouse on a cut label reads no cursor of its '
+        'own, as the text adds none', (tester) async {
+      await _pumpApp(
+        tester,
+        _app(withCursorSentinel(_tooltipText(_hostWidth))),
+      );
 
       final cursor = await cursorAt(
         tester,
         tester.getCenter(find.byType(StratumText)),
       );
 
-      expect(cursor, SystemMouseCursors.basic);
+      expect(cursor, sentinelCursor);
     });
   });
 }

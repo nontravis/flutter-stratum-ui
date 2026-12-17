@@ -1400,12 +1400,12 @@ void main() {
 
     testWidgets('mouse cursor: the field shows the text cursor and a disabled '
         'form shows the forbidden cursor over its text area', (tester) async {
-      await tester.pumpWidget(_host(_form()));
+      await tester.pumpWidget(_host(withCursorSentinel(_form())));
       expect(
         await cursorAt(tester, tester.getCenter(_editable)),
         SystemMouseCursors.text,
       );
-      await tester.pumpWidget(_host(_form(disabled: true)));
+      await tester.pumpWidget(_host(withCursorSentinel(_form(disabled: true))));
       final area = tester.getRect(_area);
       for (final at in [area.topLeft + const Offset(3, 3), area.center]) {
         expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
@@ -1419,13 +1419,15 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
         Widget form({bool disabled = false}) => _host(
-          _form(
-            controller: _readyText(),
-            replyTo: _replyTarget,
-            errorText: 'Failed',
-            disabled: disabled,
-            onSubmitted: _noopPost,
-            onCancelled: _noop,
+          withCursorSentinel(
+            _form(
+              controller: _readyText(),
+              replyTo: _replyTarget,
+              errorText: 'Failed',
+              disabled: disabled,
+              onSubmitted: _noopPost,
+              onCancelled: _noop,
+            ),
           ),
         );
         await tester.pumpWidget(form());

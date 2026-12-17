@@ -683,7 +683,9 @@ void main() {
         'forbidden cursor while disabled', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         Future<SystemMouseCursor> cursor({bool disabled = false}) async {
-          await tester.pumpWidget(themedHost(_widget(disabled: disabled)));
+          await tester.pumpWidget(
+            themedHost(withCursorSentinel(_widget(disabled: disabled))),
+          );
           await tester.pumpAndSettle();
           return cursorAt(tester, tester.getCenter(_subject));
         }

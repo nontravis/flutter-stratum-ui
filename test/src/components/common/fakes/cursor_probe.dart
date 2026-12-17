@@ -1,10 +1,20 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RendererBinding;
-import 'package:flutter/services.dart' show SystemMouseCursor;
-import 'package:flutter/widgets.dart' show Offset, SizedBox, Widget;
+import 'package:flutter/services.dart'
+    show SystemMouseCursor, SystemMouseCursors;
+import 'package:flutter/widgets.dart'
+    show MouseRegion, Offset, SizedBox, Widget;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show StratumInkWell;
 import 'package:flutter_test/flutter_test.dart';
+
+/// The cursor [withCursorSentinel] shows, one no Stratum widget uses.
+const SystemMouseCursor sentinelCursor = SystemMouseCursors.help;
+
+/// Wraps [child] so a target with no cursor of its own reports
+/// [sentinelCursor], not the arrow the mouse tracker shows over no surface.
+Widget withCursorSentinel(Widget child) =>
+    MouseRegion(cursor: sentinelCursor, child: child);
 
 /// Moves a mouse to [at] and returns the cursor the framework shows there.
 Future<SystemMouseCursor> cursorAt(WidgetTester tester, Offset at) async {

@@ -1261,7 +1261,7 @@ void main() {
           (build(), plain),
           (build(disabled: true), SystemMouseCursors.forbidden),
         ]) {
-          await tester.pumpWidget(themedHost(subject));
+          await tester.pumpWidget(themedHost(withCursorSentinel(subject)));
           for (final part in [
             _labelText,
             find.byKey(_iconKey),
@@ -2336,7 +2336,7 @@ void main() {
       (tester) async {
         final plain = await plainInkWellCursor(tester, themedHost);
         Future<MouseCursor> over(Widget card, Finder part) async {
-          await tester.pumpWidget(themedHost(card));
+          await tester.pumpWidget(themedHost(withCursorSentinel(card)));
           return cursorAt(tester, tester.getCenter(part));
         }
 

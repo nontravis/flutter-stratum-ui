@@ -1254,7 +1254,7 @@ void main() {
             SystemMouseCursors.forbidden,
           ),
         ]) {
-          await tester.pumpWidget(themedHost(widget));
+          await tester.pumpWidget(themedHost(withCursorSentinel(widget)));
           for (final part in [_labelText, find.text(_helper), _drawnBox]) {
             expect(await cursorAt(tester, tester.getCenter(part)), cursor);
           }
