@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/left_radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio_group.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/right_radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/selection_row.dart'
     show SelectionRowDefaults;
@@ -1243,14 +1244,22 @@ void main() {
       });
 
       testWidgets('mouse cursor: every part of the row shows the cursor a '
-          'plain tap surface shows, a disabled row the forbidden cursor', (
-        tester,
-      ) async {
+          'plain tap surface shows, a disabled or read-only row the '
+          'forbidden cursor', (tester) async {
         final plain = await plainInkWellCursor(tester, themedHost);
         for (final (widget, cursor) in [
           (row(helperText: _helper), plain),
           (
             row(helperText: _helper, disabled: true),
+            SystemMouseCursors.forbidden,
+          ),
+          (
+            StratumRadioGroup<int>(
+              groupValue: _other,
+              onChanged: null,
+              groupLabel: 'Shipping method',
+              children: [_row(left: left, helperText: _helper)],
+            ),
             SystemMouseCursors.forbidden,
           ),
         ]) {
