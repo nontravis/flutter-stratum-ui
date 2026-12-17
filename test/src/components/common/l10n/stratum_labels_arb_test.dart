@@ -304,6 +304,23 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.pickedCountPhrase(_placeholders['count']! as int),
   'moreItemsPhrase': (labels) =>
       labels.moreItemsPhrase(_placeholders['count']! as int),
+  'mediaViewerLabel': (labels) => labels.mediaViewerLabel,
+  'zoomInLabel': (labels) => labels.zoomInLabel,
+  'zoomOutLabel': (labels) => labels.zoomOutLabel,
+  'nextLabel': (labels) => labels.nextLabel,
+  'previousLabel': (labels) => labels.previousLabel,
+  'mediaPositionPhrase': (labels) => labels.mediaPositionPhrase(
+    _placeholders['position']! as int,
+    _placeholders['count']! as int,
+  ),
+  'mediaImagePhrase': (labels) => labels.mediaImagePhrase(
+    _placeholders['position']! as int,
+    _placeholders['count']! as int,
+  ),
+  'mediaVideoPhrase': (labels) => labels.mediaVideoPhrase(
+    _placeholders['position']! as int,
+    _placeholders['count']! as int,
+  ),
   'qrCodeLabel': (labels) => labels.qrCodeLabel,
   'barcodeLabel': (labels) => labels.barcodeLabel,
   'codeExpiredText': (labels) => labels.codeExpiredText,
@@ -357,9 +374,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 183 built-in string kinds', () {
+  test('the table holds exactly the 191 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(183));
+    expect(_getters, hasLength(191));
   });
 
   test('the chat status words read in English and Thai', () {

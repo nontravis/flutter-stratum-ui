@@ -463,6 +463,49 @@ void main() {
       }
     });
   });
+
+  group('media viewer labels', () {
+    test('en reads the viewer names, steps, and position phrases', () {
+      final labels = builtInLabelsFor(const Locale('en'));
+
+      expect(labels.mediaViewerLabel, 'Media viewer');
+      expect(labels.zoomInLabel, 'Zoom in');
+      expect(labels.zoomOutLabel, 'Zoom out');
+      expect(labels.nextLabel, 'Next');
+      expect(labels.previousLabel, 'Previous');
+      expect(labels.videoKindLabel, 'Video');
+      expect(labels.mediaPositionPhrase(3, 10), '3 of 10');
+      expect(labels.mediaImagePhrase(3, 10), 'Image 3 of 10');
+      expect(labels.mediaVideoPhrase(3, 10), 'Video 3 of 10');
+    });
+
+    test('th reads the Thai names, steps, and position phrases', () {
+      final labels = builtInLabelsFor(const Locale('th'));
+
+      expect(labels.mediaViewerLabel, 'ตัวดูรูปและวิดีโอ');
+      expect(labels.zoomInLabel, 'ซูมเข้า');
+      expect(labels.zoomOutLabel, 'ซูมออก');
+      expect(labels.nextLabel, 'ถัดไป');
+      expect(labels.previousLabel, 'ก่อนหน้า');
+      expect(labels.videoKindLabel, 'วิดีโอ');
+      expect(labels.mediaPositionPhrase(3, 10), '3 จาก 10');
+      expect(labels.mediaImagePhrase(3, 10), 'รูปที่ 3 จาก 10');
+      expect(labels.mediaVideoPhrase(3, 10), 'วิดีโอที่ 3 จาก 10');
+    });
+
+    test('ja, a language the table lacks, reads the English entries', () {
+      final labels = builtInLabelsFor(const Locale('ja'));
+
+      expect(labels.mediaViewerLabel, 'Media viewer');
+      expect(labels.zoomInLabel, 'Zoom in');
+      expect(labels.zoomOutLabel, 'Zoom out');
+      expect(labels.nextLabel, 'Next');
+      expect(labels.previousLabel, 'Previous');
+      expect(labels.mediaPositionPhrase(3, 10), '3 of 10');
+      expect(labels.mediaImagePhrase(3, 10), 'Image 3 of 10');
+      expect(labels.mediaVideoPhrase(3, 10), 'Video 3 of 10');
+    });
+  });
 }
 
 String _googlePlay(StratumLabels labels) => labels.googlePlayBadgeLabel;

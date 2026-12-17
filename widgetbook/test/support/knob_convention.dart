@@ -84,6 +84,7 @@ const Set<String> _nonWidgetBases = <String>{
   'ValueNotifier',
   'FocusNode',
   'ScrollController',
+  'PageController',
   'TransformationController',
   'Intent',
   'Action',
@@ -121,7 +122,9 @@ const Set<String> _nonWidgetBases = <String>{
   'ImageProvider',
   'ImageStreamCompleter',
   'PopupRoute',
+  'PageRoute',
   'ScrollPhysics',
+  'PageScrollPhysics',
   'ScrollBehavior',
   'BytesLoader',
 };

@@ -1185,6 +1185,54 @@ abstract class StratumLabels {
   /// **'{count, plural, other{{count} more}}'**
   String moreItemsPhrase(int count);
 
+  /// Media viewer label: the name of the media viewer's modal route.
+  ///
+  /// In en, this message translates to:
+  /// **'Media viewer'**
+  String get mediaViewerLabel;
+
+  /// Zoom in label: the name of the media viewer's zoom in button.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomInLabel;
+
+  /// Zoom out label: the name of the media viewer's zoom out button.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get zoomOutLabel;
+
+  /// Next label: the name of the media viewer's next side button.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextLabel;
+
+  /// Previous label: the name of the media viewer's previous side button.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previousLabel;
+
+  /// Media position phrase: the media viewer's counter, with the one-based item number and the item total.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {count}'**
+  String mediaPositionPhrase(int position, int count);
+
+  /// Media image phrase: the label of a media viewer image with none of its own, with the one-based item number and the item total.
+  ///
+  /// In en, this message translates to:
+  /// **'Image {position} of {count}'**
+  String mediaImagePhrase(int position, int count);
+
+  /// Media video phrase: the label of a media viewer video with none of its own, with the one-based item number and the item total.
+  ///
+  /// In en, this message translates to:
+  /// **'Video {position} of {count}'**
+  String mediaVideoPhrase(int position, int count);
+
   /// QR code label: the name a screen reader reads for a QR code when the app gives none.
   ///
   /// In en, this message translates to:

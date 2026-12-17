@@ -19,6 +19,7 @@ import '../support/catalog_pages.dart';
 /// The catalog pages that draw no Figma node: the layout primitives that
 /// wrap a Flutter widget, and the pages with no design.
 final _noFigmaPages = <String>{
+  '${CatalogSection.display.label}/Media viewer',
   '${CatalogSection.layout.label}/ColumnLayout',
   '${CatalogSection.layout.label}/ContainerLayout',
   '${CatalogSection.layout.label}/CustomScrollViewLayout',

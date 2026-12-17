@@ -1,0 +1,234 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of '../media_viewer_item.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$MediaViewerItem {
+
+ ImageProvider<Object>? get preview; String? get caption; String? get semanticLabel; Object? get heroTag;
+/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MediaViewerItemCopyWith<MediaViewerItem> get copyWith => _$MediaViewerItemCopyWithImpl<MediaViewerItem>(this as MediaViewerItem, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as MediaViewerItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MediaViewerItem&&(identical(other.preview, _this.preview) || other.preview == _this.preview)&&(identical(other.caption, _this.caption) || other.caption == _this.caption)&&(identical(other.semanticLabel, _this.semanticLabel) || other.semanticLabel == _this.semanticLabel)&&const DeepCollectionEquality().equals(other.heroTag, _this.heroTag));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as MediaViewerItem;
+  return Object.hash(runtimeType,_this.preview,_this.caption,_this.semanticLabel,const DeepCollectionEquality().hash(_this.heroTag));
+}
+
+@override
+String toString() {
+  final _this = this as MediaViewerItem;
+  return 'MediaViewerItem(preview: ${_this.preview}, caption: ${_this.caption}, semanticLabel: ${_this.semanticLabel}, heroTag: ${_this.heroTag})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MediaViewerItemCopyWith<$Res>  {
+  factory $MediaViewerItemCopyWith(MediaViewerItem value, $Res Function(MediaViewerItem) _then) = _$MediaViewerItemCopyWithImpl;
+@useResult
+$Res call({
+ ImageProvider<Object>? preview, String? caption, String? semanticLabel, Object? heroTag
+});
+
+
+
+
+}
+/// @nodoc
+class _$MediaViewerItemCopyWithImpl<$Res>
+    implements $MediaViewerItemCopyWith<$Res> {
+  _$MediaViewerItemCopyWithImpl(this._self, this._then);
+
+  final MediaViewerItem _self;
+  final $Res Function(MediaViewerItem) _then;
+
+/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? preview = freezed,Object? caption = freezed,Object? semanticLabel = freezed,Object? heroTag = freezed,}) {
+  return _then(_self.copyWith(
+preview: freezed == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
+as ImageProvider<Object>?,caption: freezed == caption ? _self.caption : caption // ignore: cast_nullable_to_non_nullable
+as String?,semanticLabel: freezed == semanticLabel ? _self.semanticLabel : semanticLabel // ignore: cast_nullable_to_non_nullable
+as String?,heroTag: freezed == heroTag ? _self.heroTag : heroTag ,
+  ));
+}
+
+}
+
+
+
+/// @nodoc
+
+
+class _MediaViewerImage extends MediaViewerItem {
+  const _MediaViewerImage(this.image, {this.preview, this.caption, this.semanticLabel, this.heroTag}): super._();
+  
+
+ final  ImageProvider<Object> image;
+@override final  ImageProvider<Object>? preview;
+@override final  String? caption;
+@override final  String? semanticLabel;
+@override final  Object? heroTag;
+
+/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$MediaViewerImageCopyWith<_MediaViewerImage> get copyWith => __$MediaViewerImageCopyWithImpl<_MediaViewerImage>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaViewerImage&&(identical(other.image, image) || other.image == image)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.semanticLabel, semanticLabel) || other.semanticLabel == semanticLabel)&&const DeepCollectionEquality().equals(other.heroTag, heroTag));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,image,preview,caption,semanticLabel,const DeepCollectionEquality().hash(heroTag));
+}
+
+@override
+String toString() {
+    return 'MediaViewerItem.image(image: $image, preview: $preview, caption: $caption, semanticLabel: $semanticLabel, heroTag: $heroTag)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$MediaViewerImageCopyWith<$Res> implements $MediaViewerItemCopyWith<$Res> {
+  factory _$MediaViewerImageCopyWith(_MediaViewerImage value, $Res Function(_MediaViewerImage) _then) = __$MediaViewerImageCopyWithImpl;
+@override @useResult
+$Res call({
+ ImageProvider<Object> image, ImageProvider<Object>? preview, String? caption, String? semanticLabel, Object? heroTag
+});
+
+
+
+
+}
+/// @nodoc
+class __$MediaViewerImageCopyWithImpl<$Res>
+    implements _$MediaViewerImageCopyWith<$Res> {
+  __$MediaViewerImageCopyWithImpl(this._self, this._then);
+
+  final _MediaViewerImage _self;
+  final $Res Function(_MediaViewerImage) _then;
+
+/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? image = null,Object? preview = freezed,Object? caption = freezed,Object? semanticLabel = freezed,Object? heroTag = freezed,}) {
+  return _then(_MediaViewerImage(
+null == image ? _self.image : image // ignore: cast_nullable_to_non_nullable
+as ImageProvider<Object>,preview: freezed == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
+as ImageProvider<Object>?,caption: freezed == caption ? _self.caption : caption // ignore: cast_nullable_to_non_nullable
+as String?,semanticLabel: freezed == semanticLabel ? _self.semanticLabel : semanticLabel // ignore: cast_nullable_to_non_nullable
+as String?,heroTag: freezed == heroTag ? _self.heroTag : heroTag ,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _MediaViewerVideo extends MediaViewerItem {
+  const _MediaViewerVideo(this.poster, {this.preview, this.caption, this.semanticLabel, this.heroTag}): super._();
+  
+
+ final  ImageProvider<Object> poster;
+@override final  ImageProvider<Object>? preview;
+@override final  String? caption;
+@override final  String? semanticLabel;
+@override final  Object? heroTag;
+
+/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$MediaViewerVideoCopyWith<_MediaViewerVideo> get copyWith => __$MediaViewerVideoCopyWithImpl<_MediaViewerVideo>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaViewerVideo&&(identical(other.poster, poster) || other.poster == poster)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.semanticLabel, semanticLabel) || other.semanticLabel == semanticLabel)&&const DeepCollectionEquality().equals(other.heroTag, heroTag));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,poster,preview,caption,semanticLabel,const DeepCollectionEquality().hash(heroTag));
+}
+
+@override
+String toString() {
+    return 'MediaViewerItem.video(poster: $poster, preview: $preview, caption: $caption, semanticLabel: $semanticLabel, heroTag: $heroTag)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$MediaViewerVideoCopyWith<$Res> implements $MediaViewerItemCopyWith<$Res> {
+  factory _$MediaViewerVideoCopyWith(_MediaViewerVideo value, $Res Function(_MediaViewerVideo) _then) = __$MediaViewerVideoCopyWithImpl;
+@override @useResult
+$Res call({
+ ImageProvider<Object> poster, ImageProvider<Object>? preview, String? caption, String? semanticLabel, Object? heroTag
+});
+
+
+
+
+}
+/// @nodoc
+class __$MediaViewerVideoCopyWithImpl<$Res>
+    implements _$MediaViewerVideoCopyWith<$Res> {
+  __$MediaViewerVideoCopyWithImpl(this._self, this._then);
+
+  final _MediaViewerVideo _self;
+  final $Res Function(_MediaViewerVideo) _then;
+
+/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? poster = null,Object? preview = freezed,Object? caption = freezed,Object? semanticLabel = freezed,Object? heroTag = freezed,}) {
+  return _then(_MediaViewerVideo(
+null == poster ? _self.poster : poster // ignore: cast_nullable_to_non_nullable
+as ImageProvider<Object>,preview: freezed == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
+as ImageProvider<Object>?,caption: freezed == caption ? _self.caption : caption // ignore: cast_nullable_to_non_nullable
+as String?,semanticLabel: freezed == semanticLabel ? _self.semanticLabel : semanticLabel // ignore: cast_nullable_to_non_nullable
+as String?,heroTag: freezed == heroTag ? _self.heroTag : heroTag ,
+  ));
+}
+
+
+}
+
+// dart format on

@@ -743,6 +743,36 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String get mediaViewerLabel => 'Media viewer';
+
+  @override
+  String get zoomInLabel => 'Zoom in';
+
+  @override
+  String get zoomOutLabel => 'Zoom out';
+
+  @override
+  String get nextLabel => 'Next';
+
+  @override
+  String get previousLabel => 'Previous';
+
+  @override
+  String mediaPositionPhrase(int position, int count) {
+    return '$position of $count';
+  }
+
+  @override
+  String mediaImagePhrase(int position, int count) {
+    return 'Image $position of $count';
+  }
+
+  @override
+  String mediaVideoPhrase(int position, int count) {
+    return 'Video $position of $count';
+  }
+
+  @override
   String get qrCodeLabel => 'QR code';
 
   @override

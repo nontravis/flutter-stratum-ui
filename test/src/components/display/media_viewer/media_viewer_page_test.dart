@@ -1,0 +1,392 @@
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/fake_picture.dart';
+
+const Size _window = Size(390, 844);
+const Duration _fade = Duration(milliseconds: 200);
+
+void main() {
+  Future<void> pumpPage(
+    WidgetTester tester,
+    MediaViewerItem item, {
+    int position = 3,
+    int count = 10,
+    String? videoBadgeLabel,
+    String Function(int position, int count, MediaViewerItem item)?
+    positionLabelBuilder,
+    bool reduceMotion = false,
+    bool isDetailed = false,
+    double devicePixelRatio = 1,
+  }) async {
+    tester.view.physicalSize = _window * devicePixelRatio;
+    tester.view.devicePixelRatio = devicePixelRatio;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        supportedLocales: const [Locale('en'), Locale('th')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: reduceMotion),
+          child: StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.dark,
+            child: child!,
+          ),
+        ),
+        home: SizedBox.fromSize(
+          size: _window,
+          child: MediaViewerPage(
+            item: item,
+            position: position,
+            count: count,
+            isDetailed: isDetailed,
+            videoBadgeLabel: videoBadgeLabel,
+            positionLabelBuilder: positionLabelBuilder,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Finder shownAs(ImageProvider provider) => find.byWidgetPredicate(
+    (widget) =>
+        widget is Image &&
+        (widget.image == provider ||
+            (widget.image is ResizeImage &&
+                (widget.image as ResizeImage).imageProvider == provider)),
+  );
+
+  int drawnPictures(WidgetTester tester) => tester
+      .widgetList<RawImage>(find.byType(RawImage))
+      .where((raw) => raw.image != null)
+      .length;
+
+  group('crossfade the preview to the picture', () {
+    testWidgets('the preview shows while the picture loads, then crossfades '
+        'to the picture inside the window', (tester) async {
+      final preview = ReadyPicture(
+        await pictureOf(tester, width: 8, height: 4),
+      );
+      final picture = PendingPicture();
+      await pumpPage(tester, MediaViewerItem.image(picture, preview: preview));
+      await tester.pump();
+
+      expect(shownAs(preview), findsOneWidget);
+      expect(drawnPictures(tester), 1);
+      final previewImage = tester.widget<Image>(shownAs(preview));
+      expect(previewImage.fit, BoxFit.contain);
+
+      picture.arrive(await pictureOf(tester, width: 8, height: 4));
+      await tester.pump();
+      await tester.pump(_fade ~/ 2);
+      expect(shownAs(picture), findsOneWidget);
+      expect(shownAs(preview), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(shownAs(picture), findsOneWidget);
+      expect(shownAs(preview), findsNothing);
+      expect(tester.widget<Image>(shownAs(picture)).fit, BoxFit.contain);
+    });
+
+    testWidgets('the preview decodes at most at the window size', (
+      tester,
+    ) async {
+      final preview = ReadyPicture(
+        await pictureOf(tester, width: 8, height: 4),
+      );
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(PendingPicture(), preview: preview),
+      );
+      await tester.pump();
+
+      final decoded = tester.widget<Image>(shownAs(preview)).image;
+      expect(decoded, isA<ResizeImage>());
+      decoded as ResizeImage;
+      expect(decoded.width, _window.width);
+      expect(decoded.height, _window.height);
+      expect(decoded.policy, ResizeImagePolicy.fit);
+      expect(decoded.allowUpscaling, isFalse);
+    });
+
+    testWidgets('the zoom detail stays within a pixel budget and keeps the '
+        'window ratio', (tester) async {
+      const budget = 16 * 1000 * 1000;
+      final picture = ReadyPicture(
+        await pictureOf(tester, width: 8, height: 4),
+      );
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(picture),
+        isDetailed: true,
+        devicePixelRatio: 3,
+      );
+      await tester.pump();
+
+      final decoded = tester
+          .widgetList<Image>(shownAs(picture))
+          .map((image) => image.image)
+          .whereType<ResizeImage>()
+          .reduce((a, b) => a.width! > b.width! ? a : b);
+      expect(decoded.width! * decoded.height!, lessThanOrEqualTo(budget));
+      expect(
+        decoded.width! / decoded.height!,
+        closeTo(_window.width / _window.height, 0.001),
+      );
+      expect(decoded.allowUpscaling, isFalse);
+    });
+
+    testWidgets('with no preview, nothing shows on the black until the '
+        'picture arrives', (tester) async {
+      final picture = PendingPicture();
+      await pumpPage(tester, MediaViewerItem.image(picture));
+      await tester.pump();
+
+      expect(drawnPictures(tester), 0);
+      expect(find.byType(MediaPlaceholder), findsNothing);
+    });
+
+    testWidgets('reduced motion: the picture replaces the preview at once', (
+      tester,
+    ) async {
+      final preview = ReadyPicture(await pictureOf(tester));
+      final picture = PendingPicture();
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(picture, preview: preview),
+        reduceMotion: true,
+      );
+      await tester.pump();
+      picture.arrive(await pictureOf(tester));
+      await tester.pump();
+      await tester.pump();
+
+      expect(shownAs(picture), findsOneWidget);
+      expect(shownAs(preview), findsNothing);
+    });
+  });
+
+  group('show the failed picture', () {
+    testWidgets('an image that fails shows the failed look with its label', (
+      tester,
+    ) async {
+      await pumpPage(tester, const MediaViewerItem.image(BrokenPicture()));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaPlaceholder), findsOneWidget);
+      expect(find.text('Image unavailable'), findsOneWidget);
+    });
+
+    testWidgets('a video whose poster fails shows its failed look, with '
+        'the badge', (tester) async {
+      await pumpPage(tester, const MediaViewerItem.video(BrokenPicture()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Video unavailable'), findsOneWidget);
+      expect(find.byType(StratumBadge), findsOneWidget);
+    });
+  });
+
+  group('every picture fails', () {
+    testWidgets('a viewer whose pictures all fail shows each failed look, '
+        'swipes, picks from the strip, and closes with no error', (
+      tester,
+    ) async {
+      tester.view.physicalSize = _window;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final failing = [
+        const MediaViewerItem.image(BrokenPicture(), preview: BrokenPicture()),
+        const MediaViewerItem.video(BrokenPicture(), preview: BrokenPicture()),
+        const MediaViewerItem.image(BrokenPicture()),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('en')],
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMediaViewer(context, items: failing),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      MediaViewerState viewer() =>
+          tester.state<MediaViewerState>(find.byType(MediaViewer));
+      expect(find.text('Image unavailable'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MediaViewerStrip),
+          matching: find.byType(MediaPlaceholder),
+        ),
+        findsNWidgets(3),
+      );
+
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(viewer().index, 1);
+      expect(find.text('Video unavailable'), findsOneWidget);
+
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(MediaViewerStrip),
+              matching: find.byType(StratumInkWell),
+            )
+            .at(2),
+      );
+      await tester.pumpAndSettle();
+      expect(viewer().index, 2);
+      expect(find.text('Image unavailable'), findsOneWidget);
+
+      await tester.tap(find.byType(StratumCloseButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('show a video by its poster', () {
+    testWidgets('a video shows its poster with the built-in "Video" badge '
+        'and no play button', (tester) async {
+      final poster = ReadyPicture(await pictureOf(tester, width: 8, height: 4));
+      await pumpPage(tester, MediaViewerItem.video(poster));
+      await tester.pumpAndSettle();
+
+      expect(shownAs(poster), findsOneWidget);
+      expect(
+        tester.widget<StratumBadge>(find.byType(StratumBadge)).label,
+        'Video',
+      );
+      expect(find.byType(Icon), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is GestureDetector && widget.onTap != null,
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the badge reads the text the Developer passes', (
+      tester,
+    ) async {
+      final poster = ReadyPicture(await pictureOf(tester));
+      await pumpPage(
+        tester,
+        MediaViewerItem.video(poster),
+        videoBadgeLabel: 'Clip',
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<StratumBadge>(find.byType(StratumBadge)).label,
+        'Clip',
+      );
+    });
+
+    testWidgets('an image carries no badge', (tester) async {
+      final picture = ReadyPicture(await pictureOf(tester));
+      await pumpPage(tester, MediaViewerItem.image(picture));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StratumBadge), findsNothing);
+    });
+  });
+
+  group('name each item', () {
+    testWidgets('screen reader: an image reads "Image n of m" as one image '
+        'node', (tester) async {
+      final handle = tester.ensureSemantics();
+      final picture = ReadyPicture(await pictureOf(tester));
+      await pumpPage(tester, MediaViewerItem.image(picture));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel(RegExp('Image')), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Image 3 of 10')),
+        matchesSemantics(label: 'Image 3 of 10', isImage: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a video reads "Video n of m" once, though '
+        'the badge also says video', (tester) async {
+      final handle = tester.ensureSemantics();
+      final poster = ReadyPicture(await pictureOf(tester));
+      await pumpPage(tester, MediaViewerItem.video(poster));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel(RegExp('Video')), findsOneWidget);
+      expect(find.bySemanticsLabel('Video 3 of 10'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the label the Developer passes wins', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final picture = ReadyPicture(await pictureOf(tester));
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(picture, semanticLabel: 'Sunset'),
+        positionLabelBuilder: (position, count, item) => 'unused',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('Sunset'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Image 3|unused')), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the position formatter words the fallback '
+        'label', (tester) async {
+      final handle = tester.ensureSemantics();
+      final picture = ReadyPicture(await pictureOf(tester));
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(picture),
+        positionLabelBuilder: (position, count, item) =>
+            'photo $position / $count',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('photo 3 / 10'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a failed picture still reads the one name', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpPage(tester, const MediaViewerItem.image(BrokenPicture()));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel(RegExp('Image')), findsOneWidget);
+      expect(find.bySemanticsLabel('Image 3 of 10'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+}

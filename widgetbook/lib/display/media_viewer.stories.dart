@@ -1,0 +1,500 @@
+import 'dart:async' show unawaited;
+
+import 'package:flutter/semantics.dart' show SemanticsProperties;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/video/video.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../kit/accessibility_scenarios.dart';
+import '../kit/docs/catalog_docs.dart';
+import '../kit/docs/catalog_usage.dart';
+import '../kit/docs/stratum_docs.dart';
+import '../kit/docs/usage_example.dart';
+import '../kit/example_scenario.dart';
+import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
+import '../kit/sample_text.dart';
+import '../kit/story_set.dart';
+import '../kit/variants_grid.dart';
+import '../shell/catalog_section.dart';
+import 'image_knobs.dart' show samplePicturePath;
+import 'media_viewer_knobs.dart';
+
+part 'media_viewer.stories.g.dart';
+part 'media_viewer.stories.usage.g.dart';
+
+@UsageExample.run()
+void _example(BuildContext context) => showMediaViewer(
+  context,
+  items: [
+    MediaViewerItem.image(
+      AssetImage('assets/sample_sunset.png'),
+      caption: 'The bay at dusk',
+      heroTag: 'sunset',
+    ),
+    MediaViewerItem.video(
+      AssetImage('assets/sample_ocean.png'),
+      caption: 'Boat trip, 0:42',
+    ),
+  ],
+  actions: [
+    MediaViewerAction(
+      icon: PhosphorIconsRegular.shareNetwork,
+      label: 'Share',
+      onPressed: (item) {},
+    ),
+  ],
+  useRootNavigator: false,
+);
+
+final _docs = CatalogDocs(
+  figma: null,
+  usage: _$usage,
+  dos: [
+    'Open it with showMediaViewer from the screen holding the thumbnails; '
+        'it fills the whole window as a route and completes when it closes.',
+    'Give an item a heroTag and a widget on the opener\'s screen the same '
+        'tag, wrapped in a Hero, so the viewer enlarges from it.',
+    'Pass any ImageProvider; for a disk cache, pass the cached provider your '
+        'app already uses.',
+    'Give an item a ThumbHash or a small preview so a slow picture shows '
+        'something while it loads.',
+    'Pass your own actions; the viewer only calls onPressed with the item in '
+        'view.',
+  ],
+  donts: [
+    'Pass an empty list; a debug build fails an assertion and a release '
+        'build opens nothing.',
+    'Expect it to save, share, forward, or delete a picture; the app does '
+        'that in an action.',
+    'Expect it to play a video; a video item shows its poster.',
+  ],
+  accessibility: [
+    'A screen reader reads a modal route, then one image node per item; '
+        'actions are custom actions on the item.',
+    'Tab cycles inside the viewer; Esc closes it and the arrow keys page, '
+        'zoom, and pan.',
+    'Every drag or pinch has a button or key: zoom buttons, previous and '
+        'next buttons, the thumbnail strip, and the close button.',
+    'Reduced motion fades the open and jumps paging, zoom, and the chrome.',
+    'The chrome draws in the dark theme tokens on black, whatever the '
+        'app\'s theme mode.',
+  ],
+);
+
+const meta = Meta(MediaViewer.new, argsType: MediaViewerKnobs.new);
+
+final componentMeta = ComponentMeta(
+  name: 'Media viewer',
+  path: CatalogSection.display.label,
+  docsBuilder: stratumDocs(
+    _docs,
+    args: [for (final arg in $Playground.args.list) ?arg],
+  ),
+);
+
+/// The side of a launcher thumbnail, in px.
+const _thumbnailSide = 72.0;
+
+/// The height the inline viewer of an Accessibility scene draws at, in px.
+const _viewerHeight = 480.0;
+
+const _openViewer = SampleText(th: 'เปิดตัวดูภาพ', en: 'Open the viewer');
+
+/// Opens the viewer on [items] at [index]; each story chooses the other
+/// arguments of `showMediaViewer`.
+typedef _OpenViewer = Future<void> Function(
+  BuildContext context,
+  List<MediaViewerItem> items,
+  int index,
+);
+
+/// A grid of thumbnails over a [Hero] each, whose tap opens the viewer on its
+/// picture, and, with [startIndex] set, a button that opens it at that index.
+///
+/// Every launcher makes its own hero tags, so two launchers on one screen
+/// never share one.
+class _MediaLauncher extends StatefulWidget {
+  const _MediaLauncher({
+    required this.samples,
+    required this.open,
+    this.startIndex,
+  });
+
+  final List<MediaSample> samples;
+  final _OpenViewer open;
+  final int? startIndex;
+
+  @override
+  State<_MediaLauncher> createState() => _MediaLauncherState();
+}
+
+class _MediaLauncherState extends State<_MediaLauncher> {
+  final _tags = <String, Object>{};
+
+  Object _tagOf(MediaSample sample) => _tags.putIfAbsent(sample.id, Object.new);
+
+  void _open(BuildContext context, int index) {
+    final items = [
+      for (final sample in widget.samples)
+        sample.toItem(context, _tagOf(sample)),
+    ];
+    unawaited(widget.open(context, items, index));
+  }
+
+  Widget _picture(BuildContext context, MediaSample sample) => sample.isVideo
+      ? StratumVideo(
+          poster: sample.thumbnail,
+          semanticLabel: sample.name.of(context),
+        )
+      : StratumImage(
+          image: sample.thumbnail,
+          semanticLabel: sample.name.of(context),
+          thumbHash: sample.previewHash,
+        );
+
+  Widget _thumbnail(BuildContext context, int index) {
+    final sample = widget.samples[index];
+    return fixedBox(
+      width: _thumbnailSide,
+      height: _thumbnailSide,
+      child: StratumInkWell(
+        semantics: const SemanticsProperties(button: true),
+        onTap: () => _open(context, index),
+        child: Hero(tag: _tagOf(sample), child: _picture(context, sample)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = context.theme.space.sm;
+    final startIndex = widget.startIndex;
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: gap,
+      children: [
+        WrapLayout(
+          gap: gap,
+          runGap: gap,
+          children: [
+            for (var i = 0; i < widget.samples.length; i++)
+              _thumbnail(context, i),
+          ],
+        ),
+        if (startIndex != null)
+          StratumButton(
+            label: _openViewer.of(context),
+            onPressed: () => _open(context, startIndex),
+          ),
+      ],
+    );
+  }
+}
+
+/// A fresh set of knobs: one per constructor param, in constructor order.
+MediaViewerKnobsArgs _knobs() => MediaViewerKnobsArgs(
+  items: requiredPresetKnob('items', mediaSetPresets),
+  initialIndex: IntArg(
+    0,
+    name: 'initialIndex',
+    style: const SliderIntArgStyle(min: 0, max: 3, divisions: 3),
+  ),
+  actions: presetKnob('actions', mediaActionPresets),
+  semanticLabel: presetKnob('semanticLabel', mediaSemanticLabelPresets),
+  zoomInLabel: presetKnob('zoomInLabel', mediaZoomInLabelPresets),
+  zoomOutLabel: presetKnob('zoomOutLabel', mediaZoomOutLabelPresets),
+  nextLabel: presetKnob('nextLabel', mediaNextLabelPresets),
+  previousLabel: presetKnob('previousLabel', mediaPreviousLabelPresets),
+  videoBadgeLabel: presetKnob('videoBadgeLabel', mediaVideoBadgeLabelPresets),
+  positionLabelBuilder: presetKnob(
+    'positionLabelBuilder',
+    mediaPositionLabelPresets,
+  ),
+);
+
+/// Knobs for a story that has no Playground: fixed, so the panel hides them.
+MediaViewerKnobsArgs _fixedKnobs() => MediaViewerKnobsArgs.fixed(
+  items: mediaSetPresets.first,
+  actions: mediaActionPresets.first,
+  semanticLabel: mediaSemanticLabelPresets.first,
+  zoomInLabel: mediaZoomInLabelPresets.first,
+  zoomOutLabel: mediaZoomOutLabelPresets.first,
+  nextLabel: mediaNextLabelPresets.first,
+  previousLabel: mediaPreviousLabelPresets.first,
+  videoBadgeLabel: mediaVideoBadgeLabelPresets.first,
+  positionLabelBuilder: mediaPositionLabelPresets.first,
+);
+
+/// The page widget Widgetbook's builder must return; the stories show their
+/// own layout through `setup`, which drops this child.
+MediaViewer _frameChild(BuildContext context, MediaViewerKnobsArgs args) =>
+    MediaViewer(
+      items: const [MediaViewerItem.image(AssetImage(samplePicturePath))],
+    );
+
+/// The launcher the Playground shows: the knobs' set as thumbnails, and
+/// `showMediaViewer` called with the knobs' other values.
+Widget _playgroundLauncher(BuildContext context, MediaViewerKnobsArgs args) {
+  final samples = args.items.valueOf(context);
+  return _MediaLauncher(
+    samples: samples,
+    startIndex: args.initialIndex.clamp(0, samples.length - 1),
+    open: (context, items, index) => showMediaViewer(
+      context,
+      items: items,
+      initialIndex: index,
+      actions: args.actions.build(context) ?? const [],
+      semanticLabel: args.semanticLabel.build(context),
+      zoomInLabel: args.zoomInLabel.build(context),
+      zoomOutLabel: args.zoomOutLabel.build(context),
+      nextLabel: args.nextLabel.build(context),
+      previousLabel: args.previousLabel.build(context),
+      videoBadgeLabel: args.videoBadgeLabel.build(context),
+      positionLabelBuilder: args.positionLabelBuilder.build(context),
+      useRootNavigator: false,
+    ),
+  );
+}
+
+final $Playground = _Story(
+  args: _knobs(),
+  builder: _frameChild,
+  setup: (context, child, args) => alignedPlaygroundSetup(
+    context,
+    _playgroundLauncher(context, args),
+    args,
+    Alignment.center,
+  ),
+);
+
+/// A launcher over the one [sample], opening the viewer with no extras.
+Widget _kindCell(MediaSample sample) => _MediaLauncher(
+  samples: [sample],
+  open: (context, items, index) => showMediaViewer(
+    context,
+    items: items,
+    initialIndex: index,
+    useRootNavigator: false,
+  ),
+);
+
+final $Variants = _Story(
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: (_, _, _) => VariantsGrid(
+    sections: [
+      VariantSection(
+        title: 'kind',
+        cells: [
+          VariantCell(caption: 'image', child: _kindCell(mediaImageSample)),
+          VariantCell(caption: 'video', child: _kindCell(mediaVideoSample)),
+          VariantCell(
+            caption: 'slow picture, preview first',
+            child: _kindCell(mediaSlowSample),
+          ),
+          VariantCell(
+            caption: 'failed picture',
+            child: _kindCell(mediaFailedSample),
+          ),
+        ],
+      ),
+    ],
+  ),
+);
+
+/// The viewer itself, drawn in place at [_viewerHeight], over [samples].
+Widget _inlineViewer(List<MediaSample> samples) => Builder(
+  builder: (context) => fixedBox(
+    height: _viewerHeight,
+    child: MediaViewer(
+      items: [for (final sample in samples) sample.toItem(context, null)],
+      actions: [
+        MediaViewerAction(
+          icon: PhosphorIconsRegular.shareNetwork,
+          label: _share.of(context),
+          onPressed: (item) {},
+        ),
+      ],
+    ),
+  ),
+);
+
+const _share = SampleText(th: 'แชร์', en: 'Share');
+
+Widget _accessible(BuildContext context) => _inlineViewer(mediaGallerySamples);
+
+/// The states the High contrast scenario shows, each with its cue that is no
+/// color.
+final _contrastStates = [
+  AccessibilityState(
+    name: const SampleText(th: 'ภาพที่โหลดไม่ได้', en: 'Failed picture'),
+    cue: const SampleText(
+      th: 'ไอคอนและข้อความ "ไม่พบรูปภาพ" แทนภาพ',
+      en: 'The icon and the failed text in place of the picture',
+    ),
+    build: (context) => _inlineViewer([mediaFailedSample]),
+  ),
+  AccessibilityState(
+    name: const SampleText(th: 'รายการวิดีโอ', en: 'Video item'),
+    cue: const SampleText(
+      th: 'ป้ายข้อความ "วิดีโอ" บนโปสเตอร์',
+      en: 'The Video badge text over the poster',
+    ),
+    build: (context) => _inlineViewer([mediaVideoSample]),
+  ),
+];
+
+const _gestureAlternatives = [
+  GestureAlternative(
+    gesture: SampleText(th: 'บีบนิ้วเพื่อซูม', en: 'Pinch to zoom'),
+    alternative: SampleText(
+      th: 'ปุ่มขยายและย่อ หรือกด + และ -',
+      en: 'the zoom in and zoom out buttons, or the + and - keys',
+    ),
+  ),
+  GestureAlternative(
+    gesture: SampleText(th: 'ปัดซ้ายหรือขวา', en: 'Swipe sideways'),
+    alternative: SampleText(
+      th: 'ปุ่มก่อนหน้าและถัดไป แถบภาพย่อ หรือปุ่มลูกศร',
+      en: 'the previous and next buttons, the thumbnails, or the arrow keys',
+    ),
+  ),
+  GestureAlternative(
+    gesture: SampleText(th: 'ปัดลงเพื่อปิด', en: 'Swipe down to close'),
+    alternative: SampleText(
+      th: 'ปุ่มปิด หรือกด Esc',
+      en: 'the close button, or Esc',
+    ),
+  ),
+  GestureAlternative(
+    gesture: SampleText(th: 'แตะสองครั้งเพื่อซูม', en: 'Double tap to zoom'),
+    alternative: SampleText(
+      th: 'ปุ่มขยาย และปุ่มย่อกลับเป็น 1 เท่า',
+      en: 'the zoom in button, and the zoom out button back to 1×',
+    ),
+  ),
+];
+
+final $Accessibility = _Story(
+  scenarios: accessibilityScenarios(
+    build: _accessible,
+    states: _contrastStates,
+    gestureAlternatives: _gestureAlternatives,
+  ),
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: accessibilitySetup,
+);
+
+const _chatScenario = 'Chat: tap a photo in a message';
+const _galleryScenario = 'Photo library: open a gallery grid';
+const _shopScenario = 'Shop: one product photo with app actions';
+
+const _chatSender = SampleText(th: 'มะลิ', en: 'Mali');
+const _chatWidth = 280.0;
+const _chatRatio = 4 / 3;
+
+/// A message holding three photos; a tap opens the viewer at the one tapped,
+/// with no hero tag, so the viewer fades in.
+Widget _chatScene(BuildContext context) {
+  final samples = [for (final sample in mediaGallerySamples.take(3)) sample];
+  final media = [
+    for (final sample in samples)
+      StratumChatAttachmentMedia(
+        id: sample.id,
+        image: sample.picture,
+        aspectRatio: _chatRatio,
+        name: '${sample.id}.png',
+      ),
+  ];
+  return ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      Text(_chatSender.of(context)),
+      ContainerLayout(
+        style: const WidgetStyle(width: _chatWidth),
+        child: StratumMediaAttachment(
+          media: media,
+          onMediaPressed: (picture) => unawaited(
+            showMediaViewer(
+              context,
+              items: [
+                for (final sample in samples) sample.toItem(context, null),
+              ],
+              initialIndex: samples.indexWhere(
+                (sample) => sample.id == picture.id,
+              ),
+              useRootNavigator: false,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Six pictures in a grid, one that fails among them; each enlarges from its
+/// thumbnail and shrinks back to the one in view when the viewer closes.
+Widget _galleryScene(BuildContext context) => Padding(
+  padding: EdgeInsets.all(context.theme.space.md),
+  child: _MediaLauncher(
+    samples: [...mediaGallerySamples, mediaSlowSample, mediaFailedSample],
+    open: (context, items, index) => showMediaViewer(
+      context,
+      items: items,
+      initialIndex: index,
+      positionLabelBuilder: (position, count, item) =>
+          '${_photoWord.of(context)} $position/$count',
+      useRootNavigator: false,
+    ),
+  ),
+);
+
+const _photoWord = SampleText(th: 'รูปที่', en: 'Photo');
+
+/// One product photo opened with the app's own share and delete actions,
+/// which report their press under the scene.
+Widget _shopScene(BuildContext context) => Padding(
+  padding: EdgeInsets.all(context.theme.space.md),
+  child: _MediaLauncher(
+    samples: [mediaImageSample],
+    startIndex: 0,
+    open: (context, items, index) => showMediaViewer(
+      context,
+      items: items,
+      initialIndex: index,
+      actions: mediaActions(context),
+      useRootNavigator: false,
+    ),
+  ),
+);
+
+final $Example = _Story(
+  scenarios: [
+    ExampleScenario(name: _chatScenario, scene: _chatScene),
+    ExampleScenario(name: _galleryScenario, scene: _galleryScene),
+    ExampleScenario(name: _shopScenario, scene: _shopScene),
+  ],
+  args: _fixedKnobs(),
+  builder: _frameChild,
+  setup: exampleSetup,
+);

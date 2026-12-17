@@ -721,6 +721,36 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
+  String get mediaViewerLabel => 'ตัวดูรูปและวิดีโอ';
+
+  @override
+  String get zoomInLabel => 'ซูมเข้า';
+
+  @override
+  String get zoomOutLabel => 'ซูมออก';
+
+  @override
+  String get nextLabel => 'ถัดไป';
+
+  @override
+  String get previousLabel => 'ก่อนหน้า';
+
+  @override
+  String mediaPositionPhrase(int position, int count) {
+    return '$position จาก $count';
+  }
+
+  @override
+  String mediaImagePhrase(int position, int count) {
+    return 'รูปที่ $position จาก $count';
+  }
+
+  @override
+  String mediaVideoPhrase(int position, int count) {
+    return 'วิดีโอที่ $position จาก $count';
+  }
+
+  @override
   String get qrCodeLabel => 'คิวอาร์โค้ด';
 
   @override

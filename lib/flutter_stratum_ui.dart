@@ -4,13 +4,6 @@ library;
 export 'package:act_thumbhash/act_thumbhash.dart';
 export 'package:badges/badges.dart';
 export 'package:dotted_border/dotted_border.dart';
-export 'package:extended_image/extended_image.dart'
-    hide
-        BaseRequest,
-        BaseResponse,
-        MultipartFile,
-        SlideType,
-        debugFlushLastFrameImageSizeInfo;
 export 'package:flutter/foundation.dart' hide IterableFilter;
 export 'package:flutter/gestures.dart';
 export 'package:flutter/semantics.dart';

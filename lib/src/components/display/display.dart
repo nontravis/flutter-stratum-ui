@@ -8,6 +8,7 @@ export 'file/file_icon.dart';
 export 'icon_logo/icon_logo.dart';
 export 'illustration/stratum_illustration.dart';
 export 'image/image.dart';
+export 'media_viewer/show_media_viewer.dart';
 export 'qr_code_and_barcode/barcode.dart';
 export 'qr_code_and_barcode/qr_code.dart';
 export 'shortcut/large_shortcut.dart';

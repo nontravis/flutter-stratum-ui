@@ -1205,6 +1205,48 @@ minimums.
 
 **Catalog path:** Display / Avatar group
 
+## Media viewer
+
+**When to use and not:** Open one full-screen viewer for the pictures and clips of a chat or a gallery, with zoom, paging,
+and your own actions; not for a picture inside a screen (use `StratumImage`) or to play a clip, since a video item shows
+its poster.
+
+**Short example:** `showMediaViewer(context, items: [MediaViewerItem.image(AssetImage(path), heroTag: 'a')],
+actions: [MediaViewerAction(icon: icon, label: 'Share', onPressed: share)])` opens the viewer over the app and completes
+when it closes.
+
+**Key props:**
+
+- **`showMediaViewer`** — the call that opens the viewer as a route over the whole window: `items` (at least one),
+  `initialIndex` (0 by default), `actions`, and the label overrides `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
+  `nextLabel`, `previousLabel`, `videoBadgeLabel`, and `positionLabelBuilder`. A null label reads the built-in text in
+  the app's language. It opens on the root navigator; `useRootNavigator: false` keeps it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list
+  stops a debug build and falls to the nearest valid one in a release build.
+- **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
+  optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `semanticLabel`, and
+  `heroTag`. Items take any `ImageProvider`; for a disk cache, pass the cached provider your app already has, such as
+  `CachedNetworkImageProvider` from your own pubspec, since the package adds no caching package.
+- **`heroTag`** — a widget on the opener's screen wrapped in a `Hero` with the same tag makes the viewer enlarge from it
+  and shrink back to the item in view; with no tag, or no such widget, the viewer fades in and out.
+- **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)` draws one icon button after the zoom buttons;
+  `onPressed` receives the item in view. The viewer saves, shares, forwards, and deletes nothing itself.
+
+**Variants:** image or video item; with or without a preview, caption, and hero tag.
+
+**Slots:** —
+
+**Responsive props:** The viewer fills the window, notch and system bars included, and keeps its controls inside the
+safe area.
+
+**Accessibility:** The viewer reads as a modal route, then one image node per item, and each action is also a custom
+action on the item. Every drag or pinch has a button or key, and Esc closes it. Its chrome draws in the dark theme on
+black whatever the app's theme mode, and reduced motion fades the open and jumps paging and zoom.
+
+**Related:** `StratumImage` and `StratumVideo` draw the thumbnails you open it from; `StratumMediaAttachment` is the
+chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile opens nothing on its own.
+
+**Catalog path:** Display / Media viewer
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

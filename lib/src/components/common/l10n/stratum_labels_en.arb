@@ -884,6 +884,50 @@
       "count": {"type": "int"}
     }
   },
+  "mediaViewerLabel": "Media viewer",
+  "@mediaViewerLabel": {
+    "description": "Media viewer label: the name of the media viewer's modal route."
+  },
+  "zoomInLabel": "Zoom in",
+  "@zoomInLabel": {
+    "description": "Zoom in label: the name of the media viewer's zoom in button."
+  },
+  "zoomOutLabel": "Zoom out",
+  "@zoomOutLabel": {
+    "description": "Zoom out label: the name of the media viewer's zoom out button."
+  },
+  "nextLabel": "Next",
+  "@nextLabel": {
+    "description": "Next label: the name of the media viewer's next side button."
+  },
+  "previousLabel": "Previous",
+  "@previousLabel": {
+    "description": "Previous label: the name of the media viewer's previous side button."
+  },
+  "mediaPositionPhrase": "{position} of {count}",
+  "@mediaPositionPhrase": {
+    "description": "Media position phrase: the media viewer's counter, with the one-based item number and the item total.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "mediaImagePhrase": "Image {position} of {count}",
+  "@mediaImagePhrase": {
+    "description": "Media image phrase: the label of a media viewer image with none of its own, with the one-based item number and the item total.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "mediaVideoPhrase": "Video {position} of {count}",
+  "@mediaVideoPhrase": {
+    "description": "Media video phrase: the label of a media viewer video with none of its own, with the one-based item number and the item total.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
   "qrCodeLabel": "QR code",
   "@qrCodeLabel": {
     "description": "QR code label: the name a screen reader reads for a QR code when the app gives none."
