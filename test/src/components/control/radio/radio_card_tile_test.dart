@@ -1248,18 +1248,30 @@ void main() {
       });
 
       testWidgets('mouse cursor: every part of the $name shows the cursor a '
-          'plain tap surface shows, a disabled one the forbidden cursor', (
-        tester,
-      ) async {
+          'plain tap surface shows, a disabled or read-only one the '
+          'forbidden cursor', (tester) async {
         final plain = await plainInkWellCursor(tester, themedHost);
-        Widget build({bool disabled = false}) => widget(
-          icon: _star,
-          helperText: kind == _Kind.card ? _helper : null,
-          disabled: disabled,
-        );
+        Widget build({bool disabled = false, bool readOnly = false}) {
+          final helperText = kind == _Kind.card ? _helper : null;
+          if (!readOnly) {
+            return widget(
+              icon: _star,
+              helperText: helperText,
+              disabled: disabled,
+            );
+          }
+          return StratumRadioGroup<int>(
+            groupValue: _other,
+            onChanged: null,
+            groupLabel: 'Shipping plan',
+            children: [_widget(kind, icon: _star, helperText: helperText)],
+          );
+        }
+
         for (final (subject, cursor) in [
           (build(), plain),
           (build(disabled: true), SystemMouseCursors.forbidden),
+          (build(readOnly: true), SystemMouseCursors.forbidden),
         ]) {
           await tester.pumpWidget(themedHost(withCursorSentinel(subject)));
           for (final part in [
