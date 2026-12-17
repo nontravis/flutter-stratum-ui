@@ -1907,15 +1907,17 @@ void main() {
         expect(calls, ['changed:2', 'changed:null', 'cleared']);
       });
 
-      testWidgets('mouse cursor: the box shows the hand, the clear button its '
-          'own, and a disabled field the forbidden cursor', (tester) async {
+      testWidgets('mouse cursor: the box shows the tap cursor, the clear '
+          'button its own, and a disabled field the forbidden cursor', (
+        tester,
+      ) async {
         final plain = await plainInkWellCursor(tester, _host);
         await tester.pumpWidget(_host(const _ClearableHolder(calls: [])));
         final box = tester.getRect(_box);
 
         expect(
           await cursorAt(tester, box.centerLeft + const Offset(12, 0)),
-          SystemMouseCursors.click,
+          WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),
         );
         expect(
           await cursorAt(tester, tester.getCenter(find.byType(ClearButton))),
