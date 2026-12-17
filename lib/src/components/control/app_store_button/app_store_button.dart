@@ -107,9 +107,7 @@ class StratumAppStoreButton extends StratumStatelessWidget {
         disabled: disabled,
         borderRadius: radius,
         disabledPressAnimation: true,
-        mouseCursor: disabled
-            ? SystemMouseCursors.basic
-            : SystemMouseCursors.click,
+        mouseCursor: SystemMouseCursors.click,
         themeMode: themeMode,
         semantics: SemanticsProperties(
           link: true,
