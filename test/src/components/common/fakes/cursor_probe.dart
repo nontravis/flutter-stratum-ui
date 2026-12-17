@@ -42,3 +42,24 @@ Future<SystemMouseCursor> plainInkWellCursor(
   );
   return cursorAt(tester, tester.getCenter(find.byType(StratumInkWell)));
 }
+
+/// Presses a mouse at [from], drags it by [by] past the touch slop, and
+/// returns the cursor the framework shows while the button is held.
+Future<SystemMouseCursor> cursorWhileMouseDrags(
+  WidgetTester tester,
+  Offset from,
+  Offset by,
+) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: from);
+  await mouse.down(from);
+  await mouse.moveBy(by);
+  await tester.pump();
+  final cursor =
+      RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1)!
+          as SystemMouseCursor;
+  await mouse.up();
+  await mouse.removePointer();
+  await tester.pump();
+  return cursor;
+}
