@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/rendering.dart'
+    show RenderSliverMultiBoxAdaptor, SliverMultiBoxAdaptorParentData;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
@@ -11,6 +13,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import 'reorderable_test_helpers.dart';
+
+/// The scroll offset the list's sliver laid item [id] out at.
+double layoutOffsetOf(WidgetTester tester, int id) {
+  var slot = tester.renderObject(find.byKey(ValueKey(id)));
+  while (slot.parent is! RenderSliverMultiBoxAdaptor) {
+    slot = slot.parent!;
+  }
+  return (slot.parentData! as SliverMultiBoxAdaptorParentData).layoutOffset!;
+}
 
 void main() {
   group('ReorderableListViewLayout focused item gone or scrolled away', () {
@@ -354,10 +365,12 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(focusedLabel(), 'item $target');
       expect(builtInView(tester, target), isTrue);
-      expect(
-        position.pixels,
-        closeTo(last ? 7660 : (reduced ? 4120 : 4156), 0.5),
-      );
+      if (reduced) {
+        // The reach stops with the neighbor's leading edge at the list's.
+        expect(position.pixels, layoutOffsetOf(tester, target));
+        return;
+      }
+      expect(position.pixels, closeTo(last ? 7660 : 4156, 0.5));
     }, variant: removals);
 
     final scrollTurn = ValueVariant<String>({

@@ -467,6 +467,9 @@ void requestFocusInViewports(
 /// With [levels], only the viewports it holds scroll; the walk passes the
 /// others by, as the app's, as for a shown item a reorderable list follows
 /// after a call shifts it, in the viewports that showed it.
+///
+/// A target inside a [RevealsSettled] box shows at the rect that box picks,
+/// as a growing item shows the box it settles in.
 void revealInViewports(
   FocusNode target, {
   ({ScrollPosition position, double pixels})? origin,
@@ -476,6 +479,9 @@ void revealInViewports(
   final object = context?.findRenderObject();
   if (context == null || object == null || !object.attached) return;
   final kept = !target.rect.isFinite;
+  // The settled rect, carried out level by level in the coordinates of
+  // the viewport each level scrolled, at that level's new offset.
+  var settled = kept ? null : _settledRectOf(object);
   // What each level scrolls into view: the target, then the viewport that
   // holds it, as Scrollable.ensureVisible walks the chain.
   RenderObject? shown = object;
@@ -490,15 +496,28 @@ void revealInViewports(
   ) {
     final reveal = _inViewportOf(shown, scrollable) ? shown : revealed;
     final fromOrigin = origin != null && scrollable == origin.position.context;
+    final shownRect = settled?.seenFrom(reveal, target: object);
+    final pixels = scrollable.position.pixels;
     if (levels != null && !levels.contains(scrollable)) {
       // Passed by: this viewport is the app's.
     } else if (fromOrigin ||
         (kept && (reveal == object || _keptAliveIn(reveal, scrollable)))) {
       final from = fromOrigin ? origin.pixels : scrollable.position.pixels;
-      _jumpToLeastScroll(reveal, scrollable, from);
+      if (shownRect != null) {
+        _jumpToLeastScroll(
+          shownRect.holder,
+          scrollable,
+          from,
+          rect: shownRect.rect,
+        );
+      } else {
+        _jumpToLeastScroll(reveal, scrollable, from);
+      }
     } else if (!kept) {
-      final policy = _edgePolicy(target.rect, scrollable);
-      if (policy != null) {
+      final policy = _edgePolicy(shownRect?.global ?? target.rect, scrollable);
+      if (policy != null && shownRect != null) {
+        _ensureRectVisible(scrollable.position, shownRect, policy);
+      } else if (policy != null) {
         scrollable.position.ensureVisible(
           reveal,
           alignmentPolicy: policy,
@@ -506,23 +525,125 @@ void revealInViewports(
         );
       }
     }
+    settled = shownRect?.scrolled(scrollable.position, from: pixels);
     revealed = reveal;
     shown = scrollable.context.findRenderObject();
   }
 }
 
-/// Jumps [scrollable] to the offset nearest [from] that shows [object]
-/// whole, from its viewport's offsets that align the object's leading and
-/// trailing edges (`getOffsetToReveal` at 0 and 1), clamped to the scroll
-/// extent; an object longer than the viewport takes its leading alignment.
+/// A render object whose descendants a reveal shows at a rect it picks, as a
+/// box that grows in shows the box it settles in rather than its box mid
+/// motion ([revealInViewports]).
+mixin RevealsSettled on RenderObject {
+  /// The rect, in this object's coordinates, that a reveal of [rect], a rect
+  /// in the same coordinates, shows.
+  Rect revealedRect(Rect rect);
+}
+
+/// [object]'s paint bounds as the nearest [RevealsSettled] above it inside
+/// its viewport reveals them, in that holder's coordinates; null with none.
+_SettledRect? _settledRectOf(RenderObject object) {
+  for (
+    RenderObject? node = object;
+    node != null && node is! RenderAbstractViewport;
+    node = node.parent
+  ) {
+    if (node is! RevealsSettled) continue;
+    final rect = MatrixUtils.transformRect(
+      object.getTransformTo(node),
+      object.paintBounds,
+    );
+    return _SettledRect(node, node.revealedRect(rect));
+  }
+  return null;
+}
+
+/// A rect a reveal shows, in the coordinates of [holder]: the
+/// [RevealsSettled] box that picked it, an object above it that a level of
+/// the reveal scrolls into view, or the viewport a level just scrolled.
+class _SettledRect {
+  const new(this.holder, this.rect);
+
+  final RenderObject holder;
+  final Rect rect;
+
+  /// This rect on screen.
+  Rect get global =>
+      MatrixUtils.transformRect(holder.getTransformTo(null), rect);
+
+  /// This rect in the coordinates of the viewport around [holder] once
+  /// [position] moved [from] its offset then to its offset now, which the
+  /// viewport's layout does not show yet.
+  _SettledRect scrolled(ScrollPosition position, {required double from}) {
+    final viewport = RenderAbstractViewport.of(holder);
+    final inViewport = MatrixUtils.transformRect(
+      holder.getTransformTo(viewport),
+      rect,
+    );
+    final along = from - position.pixels;
+    final shift = switch (position.axisDirection) {
+      AxisDirection.down => Offset(0, along),
+      AxisDirection.up => Offset(0, -along),
+      AxisDirection.right => Offset(along, 0),
+      AxisDirection.left => Offset(-along, 0),
+    };
+    return _SettledRect(viewport, inViewport.shift(shift));
+  }
+
+  /// This rect as the level revealing [reveal] scrolls it into view: as it
+  /// is where [reveal] is [target], the object this rect stands in for;
+  /// else in [reveal]'s coordinates, clipped to its paint bounds, as
+  /// [ScrollPosition.ensureVisible] clips its target.
+  _SettledRect seenFrom(RenderObject reveal, {required RenderObject target}) {
+    if (reveal == target) return this;
+    final mapped = MatrixUtils.transformRect(
+      holder.getTransformTo(reveal),
+      rect,
+    );
+    return _SettledRect(reveal, reveal.paintBounds.intersect(mapped));
+  }
+}
+
+/// [ScrollPosition.ensureVisible] of [settled]'s rect by [policy], which it
+/// flips for a reversed axis as that method does; [settled]'s holder sits
+/// in [position]'s viewport.
+void _ensureRectVisible(
+  ScrollPosition position,
+  _SettledRect settled,
+  ScrollPositionAlignmentPolicy policy,
+) {
+  final viewport = RenderAbstractViewport.of(settled.holder);
+  final reversed = axisDirectionIsReversed(position.axisDirection);
+  final atEnd =
+      (policy == ScrollPositionAlignmentPolicy.keepVisibleAtEnd) != reversed;
+  final reveal = viewport.getOffsetToReveal(
+    settled.holder,
+    atEnd ? 1 : 0,
+    rect: settled.rect,
+    axis: position.axis,
+  );
+  final target = reveal.offset.clamp(
+    position.minScrollExtent,
+    position.maxScrollExtent,
+  );
+  final stays = atEnd ? target < position.pixels : target > position.pixels;
+  if (stays || target == position.pixels) return;
+  position.jumpTo(target);
+}
+
+/// Jumps [scrollable] to the offset nearest [from] that shows [object], or
+/// [rect] of it, whole, from its viewport's offsets that align the leading
+/// and trailing edges (`getOffsetToReveal` at 0 and 1), clamped to the
+/// scroll extent; one longer than the viewport takes its leading alignment.
 void _jumpToLeastScroll(
   RenderObject object,
   ScrollableState scrollable,
-  double from,
-) {
+  double from, {
+  Rect? rect,
+}) {
   final viewport = RenderAbstractViewport.of(object);
-  final lead = viewport.getOffsetToReveal(object, 0).offset;
-  final trail = viewport.getOffsetToReveal(object, 1).offset;
+  final lead = viewport.getOffsetToReveal(object, 0, rect: rect).offset;
+  final trail = viewport.getOffsetToReveal(object, 1, rect: rect).offset;
   final target = trail > lead ? lead : from.clamp(trail, lead);
   final position = scrollable.position;
   final offset = target.clamp(

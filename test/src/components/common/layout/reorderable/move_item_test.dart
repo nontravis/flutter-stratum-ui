@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -22,6 +23,11 @@ Future<ScrollPosition> _pumpNear(
   offset: _nearOffset,
   textDirection: textDirection,
 );
+
+/// [topOf] for item [id] laid out in the cache past the viewport's edge.
+double _cachedTopOf(WidgetTester tester, int id) =>
+    tester.getTopLeft(find.byKey(ValueKey(id), skipOffstage: false)).dy -
+    tester.getTopLeft(find.byType(Scrollable)).dy;
 
 /// The first [Harness] in the tree, for a tree that holds more than one.
 HarnessState _harnessA(WidgetTester tester) =>
@@ -2799,10 +2805,11 @@ void main() {
       // reverts to item 20's origin of 800, which would scroll item
       // 21 back off screen. The landing reveal that follows the jump
       // commits at the next frame's start and clamps the estimate to the
-      // least scroll from item 21's own origin, 20 px short of it.
+      // least scroll from item 21's own origin that shows the box the
+      // item settles in, 40 px short of it.
       // The list commits its scroll at the next frame's start.
       await tester.pump();
-      expect(position.pixels, 2960.0);
+      expect(position.pixels, 2940.0);
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus, same(other));
       expect(statesOf(tester, 21), contains(otherState));
@@ -3093,9 +3100,13 @@ void main() {
       // frame's reach to correct: a later move re-aims the booked
       // target, so the one frame-start jump already lands the
       // item in view.
-      // The list commits its scroll at the next frame's start.
+      // The list commits its scroll at the next frame's start, showing
+      // the box the item settles in: once it settles it shows whole with
+      // no later scroll.
       await tester.pump();
-      expect(position.pixels, 2960.0);
+      expect(position.pixels, 2940.0);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 2940.0);
       expect(builtInView(tester, 20), isTrue);
     });
 
@@ -3115,9 +3126,13 @@ void main() {
       expect(position.pixels, 800);
       await tester.pump();
 
-      // The list commits its scroll at the next frame's start.
+      // The list commits its scroll at the next frame's start, showing
+      // the box the item settles in: once it settles it shows whole with
+      // no later scroll.
       await tester.pump();
-      expect(position.pixels, 3360.0);
+      expect(position.pixels, 3340.0);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 3340.0);
       expect(builtInView(tester, 20), isTrue);
     });
   });
@@ -3535,12 +3550,13 @@ void main() {
       // builds slot 70, landing at its leading edge, 2800: the
       // build sees it there, not at 800. The landing reveal then commits
       // at the following frame's start, clamping to the least scroll
-      // from 800, the trailing edge, so the offset read after that frame
-      // has moved again, past where the build saw it.
+      // from 800 that shows the box the item settles in, its trailing
+      // edge, so the offset read after that frame has moved again, past
+      // where the build saw it.
       expect(atBuild, 2800.0);
       // The list commits its scroll at the next frame's start.
       await tester.pump();
-      expect(position.pixels, 2560.0);
+      expect(position.pixels, 2540.0);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(builtInView(tester, 20), isTrue);
@@ -3679,8 +3695,14 @@ void main() {
     final earlyMoves = ValueVariant<(int, int, int)>({
       (1, 7, 23),
       (2, 12, 23),
-      (2, 20, 15),
-      (20, 2, 15),
+      (2, 13, 23),
+      (2, 22, 23),
+      (2, 14, 23),
+      (7, 13, 23),
+      (20, 12, 23),
+      (20, 13, 23),
+      (35, 29, 40),
+      (35, 30, 40),
     });
     testWidgets('a moveItem whose closing gap or target '
         'lies before the laid-out range moves no item on screen', (
@@ -3701,6 +3723,9 @@ void main() {
       ((2, 50), (3, 11), 23),
       ((100, 13), (2, 50), 23),
       ((2, 12), (3, 11), 23),
+      ((2, 50), (4, 12), 23),
+      ((2, 50), (5, 13), 23),
+      ((20, 13), (2, 50), 23),
     });
     testWidgets('a turn whose moveItem calls end an unbuilt item just before '
         'the laid-out range moves no item on screen', (tester) async {
@@ -3713,6 +3738,457 @@ void main() {
           ..move(nextFrom, nextTo),
       );
     }, variant: earlyTurns);
+
+    testWidgets('a turn whose second moveItem call moves an item the app keeps '
+        'alive before the laid-out range moves no item on screen', (
+      tester,
+    ) async {
+      final position = await pumpScrolled(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          keepAliveIds: const {5},
+        ),
+        offset: 100,
+      );
+      position.jumpTo(800);
+      await tester.pump();
+      final top = topOf(tester, 23);
+
+      // Item 5, kept alive, sits at index 4 once item 2 moves away.
+      harnessOf(tester)
+        ..move(2, 50)
+        ..move(4, 11);
+      await tester.pump();
+      expect(topOf(tester, 23), top);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(topOf(tester, 23), top);
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 23), top);
+    });
+
+    testWidgets('a turn of three moveItem calls that end before an item on '
+        'screen moves no item on screen', (tester) async {
+      await _expectStillThrough(
+        tester,
+        14,
+        (harness) => harness
+          ..move(4, 3)
+          ..move(3, 4)
+          ..move(1, 3),
+      );
+    });
+
+    final reversed = ValueVariant<bool>({false, true});
+    testWidgets('a reveal of a moved item mid grow-in shows the box it '
+        'settles in, so the item comes to rest at the edge it entered from', (
+      tester,
+    ) async {
+      final reverse = reversed.currentValue!;
+      await pumpScrolled(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          reverse: reverse,
+        ),
+        offset: 800,
+      );
+      harnessOf(tester).move(2, 30);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      tester
+          .renderObject(find.byKey(const ValueKey(2), skipOffstage: false))
+          .showOnScreen();
+      await tester.pumpAndSettle();
+
+      final item = tester.getRect(find.byKey(const ValueKey(2)));
+      final view = tester.getRect(find.byType(Scrollable));
+      expect(
+        reverse ? item.top : item.bottom,
+        reverse ? view.top : view.bottom,
+      );
+    }, variant: reversed);
+
+    testWidgets('on a reversed list a moveItem with an end off screen holds '
+        'each item past both slots still', (tester) async {
+      await pumpScrolled(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          reverse: true,
+        ),
+        offset: 800,
+      );
+      final top = topOf(tester, 23);
+
+      harnessOf(tester).move(2, 13);
+      await tester.pump();
+      expect(topOf(tester, 23), top);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(topOf(tester, 23), top);
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 23), top);
+    });
+
+    testWidgets('a scroll in the middle of a moveItem with an end off screen '
+        'moves the item past both slots by the scroll alone', (tester) async {
+      final position = await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      final top = topOf(tester, 23);
+
+      harnessOf(tester).move(2, 13);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      position.jumpTo(position.pixels + 40);
+      await tester.pump();
+      expect(topOf(tester, 23), top - 40);
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 23), top - 40);
+    });
+
+    testWidgets('a moveItem whose closing gap leaves the laid-out range near '
+        "the list's start, under a caller grow-in that lags it, holds the "
+        'items past both slots still from then on', (tester) async {
+      await pumpScrolled(
+        tester,
+        Harness(
+          count: 40,
+          itemsController: ReorderableItemsController(),
+          itemTransitionBuilder: (context, animation, child) => SizeTransition(
+            sizeFactor: CurvedAnimation(
+              parent: animation,
+              curve: const Interval(0.8, 1),
+            ),
+            child: child,
+          ),
+        ),
+        offset: 280,
+      );
+
+      harnessOf(tester).move(0, 9);
+      await tester.pump();
+      for (var frame = 0; frame < 4; frame++) {
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      final top = topOf(tester, 12);
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 12), top);
+    });
+
+    testWidgets('a moveItem under a caller transition that does not size the '
+        'item never scrolls the list', (tester) async {
+      final position = await pumpScrolled(
+        tester,
+        Harness(
+          count: 40,
+          itemsController: ReorderableItemsController(),
+          itemTransitionBuilder: (context, animation, child) =>
+              FadeTransition(opacity: animation, child: child),
+        ),
+        offset: 0,
+      );
+
+      harnessOf(tester).move(0, 3);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(position.pixels, 0);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 0);
+    });
+
+    // A call of a later turn that lands mid-motion before the laid-out
+    // range, and what it moves the items on screen by: an insert or a
+    // remove there moves them one slot, a move there none.
+    final midMotionCalls = ValueVariant<(String, double)>({
+      ('insertItem', 40),
+      ('removeItem', -40),
+      ('moveItem', 0),
+    });
+    testWidgets('a call of a later turn in the middle of a moveItem with an '
+        'end off screen moves the items past both slots by that call alone', (
+      tester,
+    ) async {
+      final (call, shift) = midMotionCalls.currentValue!;
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      final top = topOf(tester, 23);
+
+      harnessOf(tester).move(2, 20);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(topOf(tester, 23), top);
+      final harness = harnessOf(tester);
+      switch (call) {
+        case 'insertItem':
+          harness.insert(0, 500);
+        case 'removeItem':
+          harness.remove(0);
+        default:
+          harness.move(0, 1);
+      }
+      await tester.pump();
+      expect(topOf(tester, 23), top + shift);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(topOf(tester, 23), top + shift);
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 23), top + shift);
+    }, variant: midMotionCalls);
+
+    testWidgets('a reveal of a moved item mid grow-in inside an outer '
+        'scroll view shows the box it settles in at every level', (
+      tester,
+    ) async {
+      final outer = ScrollController();
+      addTearDown(outer.dispose);
+      await tester.pumpWidget(
+        app(
+          ListView(
+            controller: outer,
+            children: [
+              const SizedBox(height: 100),
+              SizedBox(
+                height: 300,
+                child: Harness(
+                  count: 50,
+                  itemsController: ReorderableItemsController(),
+                ),
+              ),
+              const SizedBox(height: 1000),
+            ],
+          ),
+        ),
+      );
+      outer.jumpTo(145);
+      await tester.pump();
+      final node = itemState(tester, 0).node;
+
+      harnessOf(tester).move(0, 1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 125));
+      revealInViewports(node);
+      await tester.pumpAndSettle();
+
+      final view = tester.getRect(find.byType(Scrollable).first);
+      final item = tester.getRect(find.byKey(const ValueKey(0)));
+      expect(view.intersect(item), item);
+    });
+
+    // The cache extent, and a move up whose closing gap straddles the end
+    // of the laid-out range at offset 800.
+    final straddlingCacheEnd = ValueVariant<(double, int)>({
+      (0, 27),
+      (250, 33),
+    });
+    testWidgets('a moveItem up whose closing gap leaves the laid-out range '
+        'past its end mid-motion still slides the items between its slots '
+        'one extent', (tester) async {
+      final (cache, from) = straddlingCacheEnd.currentValue!;
+      await pumpScrolled(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          scrollCacheExtent: ScrollCacheExtent.pixels(cache),
+        ),
+        offset: 800,
+      );
+      final top = topOf(tester, 21);
+
+      harnessOf(tester).move(from, 2);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(topOf(tester, 21), top + 40);
+    }, variant: straddlingCacheEnd);
+
+    testWidgets('a second moveItem of a key whose first closing gap still '
+        'runs takes that gap along: the items past every slot hold still, '
+        "and the item between the first call's slots finishes its slide", (
+      tester,
+    ) async {
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      final between = topOf(tester, 23);
+      final past = topOf(tester, 26);
+      harnessOf(tester).move(25, 22);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final sliding = topOf(tester, 23);
+
+      harnessOf(tester).move(22, 2);
+      await tester.pump();
+      expect(topOf(tester, 23), closeTo(sliding, _floatNoise));
+      await _expectStillEveryFrame(tester, 26, past, step: 16);
+      expect(topOf(tester, 23), closeTo(between + 40, _floatNoise));
+    });
+
+    testWidgets('a moveItem whose item takes a new extent in the same frame '
+        'grows it in to that extent', (tester) async {
+      final controller = ReorderableItemsController();
+      await tester.pumpWidget(
+        app(Harness(count: 10, itemsController: controller)),
+      );
+
+      harnessOf(tester).move(5, 1);
+      await tester.pumpWidget(
+        app(
+          Harness(
+            count: 10,
+            itemsController: controller,
+            heights: const {5: 60},
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(topOf(tester, 6), 40 + 60 + 4 * 40.0);
+    });
+
+    final keptAlive = ValueVariant<bool>({false, true});
+    testWidgets('a moveItem with both ends off screen moves no item on '
+        'screen, whether its item is kept alive or not', (tester) async {
+      await pumpScrolled(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          keepAliveIds: keptAlive.currentValue! ? const {2} : const {},
+        ),
+        offset: 800,
+      );
+      final top = topOf(tester, 23);
+
+      harnessOf(tester).move(2, 50);
+      await tester.pump();
+      expect(topOf(tester, 23), top);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(topOf(tester, 23), top);
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 23), top);
+    }, variant: keptAlive);
+
+    testWidgets('reduced motion switched on in the middle of a moveItem with '
+        'an end off screen holds the items past both slots still', (
+      tester,
+    ) async {
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      final top = _cachedTopOf(tester, 30);
+
+      harnessOf(tester).move(24, 2);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(reduceMotion: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      expect(_cachedTopOf(tester, 30), top);
+      await tester.pumpAndSettle();
+      expect(_cachedTopOf(tester, 30), top);
+    });
+
+    testWidgets("a reveal of an item below an inner list's viewport inside an "
+        'outer scroll view scrolls the outer level the least', (tester) async {
+      final outer = ScrollController();
+      addTearDown(outer.dispose);
+      await tester.pumpWidget(
+        app(
+          ListView(
+            controller: outer,
+            children: [
+              const SizedBox(height: 100),
+              SizedBox(
+                height: 300,
+                child: Harness(
+                  count: 50,
+                  itemsController: ReorderableItemsController(),
+                ),
+              ),
+              const SizedBox(height: 1000),
+            ],
+          ),
+        ),
+      );
+
+      revealInViewports(itemState(tester, 10).node);
+      await tester.pumpAndSettle();
+
+      expect(outer.offset, 100);
+      final view = tester.getRect(find.byType(Scrollable).first);
+      final item = tester.getRect(find.byKey(const ValueKey(10)));
+      expect(view.intersect(item), item);
+    });
+
+    testWidgets('a moveItem with an end off screen during a drag cancels the '
+        'drag and holds the items past both slots still', (tester) async {
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: 800,
+      );
+      final top = topOf(tester, 23);
+      final gesture = await liftItem(tester, 26, by: 0);
+
+      harnessOf(tester).move(2, 20);
+      await tester.pump();
+      expect(topOf(tester, 23), top);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(topOf(tester, 23), top);
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 23), top);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(topOf(tester, 23), top);
+    });
+
+    // from, to, an item between the two slots, and an item past both.
+    final straddlingMoves = ValueVariant<(int, int, int, int)>({
+      (2, 20, 15, 23),
+      (20, 2, 15, 23),
+      (0, 10, 4, 12),
+    });
+    testWidgets('a moveItem with an end off screen slides each item between '
+        'its slots one extent and holds each item past both still', (
+      tester,
+    ) async {
+      final (from, to, between, past) = straddlingMoves.currentValue!;
+      await pumpScrolled(
+        tester,
+        Harness(count: 200, itemsController: ReorderableItemsController()),
+        offset: (between - 3) * 40.0,
+      );
+      final betweenTop = topOf(tester, between);
+      final pastTop = _cachedTopOf(tester, past);
+
+      harnessOf(tester).move(from, to);
+      await tester.pump();
+      expect(_cachedTopOf(tester, past), pastTop);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_cachedTopOf(tester, past), pastTop);
+      await tester.pumpAndSettle();
+      expect(_cachedTopOf(tester, past), pastTop);
+      expect(topOf(tester, between), betweenTop + (from < to ? -40 : 40));
+    }, variant: straddlingMoves);
 
     testWidgets('a turn that moves the first laid-out item away and back, '
         'then an unbuilt item to the slot before it, moves no item on screen '
@@ -4300,4 +4776,816 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('ReorderableListViewLayout moveItem holds on every frame', () {
+    // Each turn of controller calls: its name, the item on screen that no
+    // call moves, and the calls.
+    final turns = <(String, int, void Function(HarnessState))>[
+      for (final (from, to, still) in const [
+        (1, 7, 23),
+        (2, 12, 23),
+        (2, 13, 23),
+        (2, 22, 23),
+        (2, 14, 23),
+        (7, 13, 23),
+        (20, 12, 23),
+        (20, 13, 23),
+        (35, 29, 40),
+        (35, 30, 40),
+      ])
+        ('moveItem($from, $to)', still, (h) => h.move(from, to)),
+      for (final ((from, to), (nextFrom, nextTo), still) in const [
+        ((2, 50), (60, 12), 23),
+        ((2, 50), (3, 11), 23),
+        ((100, 13), (2, 50), 23),
+        ((2, 12), (3, 11), 23),
+        ((2, 50), (4, 12), 23),
+        ((2, 50), (5, 13), 23),
+        ((20, 13), (2, 50), 23),
+      ])
+        (
+          'moveItem($from, $to) then moveItem($nextFrom, $nextTo)',
+          still,
+          (h) => h
+            ..move(from, to)
+            ..move(nextFrom, nextTo),
+        ),
+      (
+        'moveItem(4, 3), moveItem(3, 4), then moveItem(1, 3)',
+        14,
+        (h) => h
+          ..move(4, 3)
+          ..move(3, 4)
+          ..move(1, 3),
+      ),
+      (
+        'insertItem(13) then moveItem(2, 50)',
+        23,
+        (h) => h
+          ..insert(13, 900)
+          ..move(2, 50),
+      ),
+    ];
+    // The ms between frames, and the ms into the motion an app rebuild
+    // lands at, if any.
+    final paces = <(int, int?)>[
+      (8, null),
+      (16, null),
+      (25, null),
+      (50, null),
+      (16, 100),
+      (25, 100),
+    ];
+    for (final (turnName, still, turn) in turns) {
+      for (final (step, rebuildAt) in paces) {
+        final rebuild = rebuildAt == null ? '' : ', rebuilt at ${rebuildAt}ms';
+        testWidgets('$turnName keeps item $still, which no call moves, still '
+            'on every frame, ${step}ms apart$rebuild', (tester) async {
+          await pumpScrolled(
+            tester,
+            Harness(count: 200, itemsController: ReorderableItemsController()),
+            offset: (still - 3) * 40.0,
+          );
+          final top = topOf(tester, still);
+          turn(harnessOf(tester));
+          await _expectStillEveryFrame(
+            tester,
+            still,
+            top,
+            step: step,
+            rebuildAt: rebuildAt,
+          );
+        });
+      }
+    }
+
+    // Turns under a 250 ms motion.
+    for (final step in const [16, 25]) {
+      testWidgets('a moveItem made after a scroll that lays out its far slot '
+          'keeps item 51, past both slots, still on every frame, '
+          '${step}ms apart', (tester) async {
+        await tester.pumpWidget(
+          app(
+            Harness(count: 200, itemsController: ReorderableItemsController()),
+            theme: normalTheme(const Duration(milliseconds: 250)),
+          ),
+        );
+        tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .jumpTo(1820);
+        await tester.pump();
+        final top = topOf(tester, 51);
+        harnessOf(tester).move(2, 50);
+        await _expectStillEveryFrame(tester, 51, top, step: step);
+      });
+
+      testWidgets('a moveItem(0, 3) beside insertItem(1) at the list start '
+          'moves items 5 and 6 as insertItem(1) alone does, ${step}ms apart', (
+        tester,
+      ) async {
+        Future<List<String>> run({required bool withMove}) async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            app(
+              Harness(
+                key: UniqueKey(),
+                count: 200,
+                itemsController: ReorderableItemsController(),
+              ),
+              theme: normalTheme(const Duration(milliseconds: 250)),
+            ),
+          );
+          final position = tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position;
+          final harness = harnessOf(tester);
+          if (withMove) harness.move(0, 3);
+          harness.insert(1, 900);
+          final reads = <String>[];
+          await tester.pump();
+          for (var frame = 0; frame < 400; frame++) {
+            reads.add(
+              '${position.pixels} ${topOf(tester, 5).toStringAsFixed(2)} '
+              '${topOf(tester, 6).toStringAsFixed(2)}',
+            );
+            if (!tester.binding.hasScheduledFrame) break;
+            await tester.pump(Duration(milliseconds: step));
+          }
+          // An extra settled frame is not a difference.
+          return {...reads}.toList();
+        }
+
+        final alone = await run(withMove: false);
+        final both = await run(withMove: true);
+        expect(both, alone);
+      });
+
+      testWidgets('a moveItem whose far slot scrolls into view mid-motion '
+          'holds item 51, past both slots, still from that frame on, '
+          '${step}ms apart', (tester) async {
+        await tester.pumpWidget(
+          app(
+            Harness(count: 200, itemsController: ReorderableItemsController()),
+            theme: normalTheme(const Duration(milliseconds: 250)),
+          ),
+        );
+        final position =
+            tester.state<ScrollableState>(find.byType(Scrollable)).position
+              ..jumpTo(800);
+        await tester.pump();
+        harnessOf(tester).move(2, 50);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        position.jumpTo(1820);
+        await tester.pump();
+        final top = topOf(tester, 51);
+        await _expectStillEveryFrame(tester, 51, top, step: step);
+      });
+
+      testWidgets('a moveItem with no end laid out, of a key whose earlier '
+          "move still runs, absorbs that move's gap and slides item 20 to 40 "
+          'with no one-frame jump, ${step}ms apart', (tester) async {
+        await tester.pumpWidget(
+          app(
+            Harness(count: 200, itemsController: ReorderableItemsController()),
+            theme: normalTheme(const Duration(milliseconds: 250)),
+          ),
+        );
+        tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .jumpTo(800);
+        await tester.pump();
+        harnessOf(tester).move(25, 50);
+        await tester.pump();
+        for (var t = 0; t < 100; t += step) {
+          await tester.pump(Duration(milliseconds: step));
+        }
+        final before = topOf(tester, 20);
+        harnessOf(tester).move(50, 2);
+        await tester.pump();
+        expect((topOf(tester, 20) - before).abs(), lessThan(_floatNoise));
+        var previous = topOf(tester, 20);
+        for (var frame = 0; frame < 400; frame++) {
+          if (!tester.binding.hasScheduledFrame) break;
+          await tester.pump(Duration(milliseconds: step));
+          final now = topOf(tester, 20);
+          expect(now, greaterThanOrEqualTo(previous - _floatNoise));
+          previous = now;
+        }
+        expect(topOf(tester, 20), closeTo(40, _floatNoise));
+        expect(topOf(tester, 26), closeTo(240, _floatNoise));
+      });
+
+      testWidgets('an app rebuild 100 ms into moveItem(24, 2) keeps item 25, '
+          'past both slots, still on every frame, ${step}ms apart', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          app(
+            Harness(count: 200, itemsController: ReorderableItemsController()),
+            theme: normalTheme(const Duration(milliseconds: 250)),
+          ),
+        );
+        tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .jumpTo(800);
+        await tester.pump();
+        final top = topOf(tester, 25);
+        harnessOf(tester).move(24, 2);
+        await _expectStillEveryFrame(
+          tester,
+          25,
+          top,
+          step: step,
+          rebuildAt: 100,
+        );
+      });
+
+      for (final (first, second, still, wait) in const [
+        ((25, 22), (22, 2), 26, 0),
+        ((20, 23), (23, 2), 25, 100),
+      ]) {
+        testWidgets('moveItem$first then moveItem$second ${wait}ms later, the '
+            'cut move taking its gaps along, holds item $still, past every '
+            'slot, still on every frame, ${step}ms apart', (tester) async {
+          await tester.pumpWidget(
+            app(
+              Harness(
+                count: 200,
+                itemsController: ReorderableItemsController(),
+              ),
+              theme: normalTheme(const Duration(milliseconds: 250)),
+            ),
+          );
+          tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position
+              .jumpTo(800);
+          await tester.pump();
+          final top = topOf(tester, still);
+          harnessOf(tester).move(first.$1, first.$2);
+          await tester.pump();
+          for (var t = 0; t < wait; t += step) {
+            await tester.pump(Duration(milliseconds: step));
+          }
+          expect(topOf(tester, still), top);
+          harnessOf(tester).move(second.$1, second.$2);
+          await _expectStillEveryFrame(tester, still, top, step: step);
+        });
+      }
+
+      for (final wait in const [100, 150, 200, 250]) {
+        testWidgets('moveItem(25, 22) then moveItem(22, 2) ${wait}ms later '
+            "lets item 23, between the first call's slots, finish its slide "
+            'to 160, ${step}ms apart', (tester) async {
+          await pumpScrolled(
+            tester,
+            Harness(count: 200, itemsController: ReorderableItemsController()),
+            offset: 800,
+          );
+          harnessOf(tester).move(25, 22);
+          await tester.pump();
+          for (var t = 0; t < wait; t += step) {
+            await tester.pump(Duration(milliseconds: step));
+          }
+          harnessOf(tester).move(22, 2);
+          await tester.pump();
+          for (var frame = 0; frame < 200; frame++) {
+            if (!tester.binding.hasScheduledFrame) break;
+            await tester.pump(Duration(milliseconds: step));
+          }
+          expect(topOf(tester, 23), closeTo(160, _floatNoise));
+        });
+      }
+    }
+
+    // The same calls at the same times, frames 25 ms apart before the
+    // second call and [step] apart after it: only the frame rate differs.
+    for (final (first, second, watch, wait, expected) in const [
+      ((25, 22), (22, 2), 23, 100, 160.0),
+      ((25, 22), (22, 2), 23, 200, 160.0),
+      ((20, 23), (23, 2), 25, 100, 200.0),
+      ((25, 22), (22, 2), 26, 0, 240.0),
+    ]) {
+      for (final step in const [8, 16, 25, 50]) {
+        testWidgets('moveItem$first, then moveItem$second ${wait}ms later, '
+            'settles item $watch at $expected at any frame rate, '
+            '${step}ms apart', (tester) async {
+          await pumpScrolled(
+            tester,
+            Harness(count: 200, itemsController: ReorderableItemsController()),
+            offset: 800,
+          );
+          harnessOf(tester).move(first.$1, first.$2);
+          await tester.pump();
+          for (var t = 0; t < wait; t += 25) {
+            await tester.pump(const Duration(milliseconds: 25));
+          }
+          harnessOf(tester).move(second.$1, second.$2);
+          await tester.pump();
+          for (var frame = 0; frame < 400; frame++) {
+            if (!tester.binding.hasScheduledFrame) break;
+            await tester.pump(Duration(milliseconds: step));
+          }
+          expect(topOf(tester, watch), closeTo(expected, _floatNoise));
+        });
+      }
+    }
+  });
+
+  group('ReorderableListViewLayout calls chained on one key', () {
+    for (final last in const [(2, 1), (2, 3)]) {
+      testWidgets('moveItem(25, 22), then 100 ms later moveItem(22, 2) and '
+          'moveItem$last in one turn, holds item 26 still on every frame and '
+          'lets item 23 finish its slide to 160', (tester) async {
+        await _pumpChain(tester);
+        final top26 = topOf(tester, 26);
+        harnessOf(tester).move(25, 22);
+        await _pumpFor(tester, 100);
+        harnessOf(tester)
+          ..move(22, 2)
+          ..move(last.$1, last.$2);
+        await _expectStillEveryFrame(tester, 26, top26, step: 25);
+        expect(topOf(tester, 23), closeTo(160, _floatNoise));
+      });
+    }
+
+    testWidgets('moveItem(26, 21), then moveItem(21, 24) 100 ms later, holds '
+        'item 27, past every slot, still on every frame', (tester) async {
+      await _pumpChain(tester);
+      final top27 = topOf(tester, 27);
+      harnessOf(tester).move(26, 21);
+      await _pumpFor(tester, 100);
+      harnessOf(tester).move(21, 24);
+      await _expectStillEveryFrame(tester, 27, top27, step: 25);
+    });
+
+    for (final last in const [(24, 2), (24, 22)]) {
+      testWidgets('moveItem(26, 21), moveItem(21, 24) 75 ms later, then '
+          'moveItem$last 75 ms after that, holds item 27 still on every '
+          'frame', (tester) async {
+        await _pumpChain(tester);
+        final top27 = topOf(tester, 27);
+        harnessOf(tester).move(26, 21);
+        await _pumpFor(tester, 75);
+        harnessOf(tester).move(21, 24);
+        await _pumpFor(tester, 75);
+        harnessOf(tester).move(last.$1, last.$2);
+        await _expectStillEveryFrame(tester, 27, top27, step: 25);
+        if (last == (24, 2)) {
+          expect(topOf(tester, 20), closeTo(40, _floatNoise));
+          expect(topOf(tester, 23), closeTo(160, _floatNoise));
+        }
+      });
+    }
+
+    testWidgets('moveItem(22, 25) of an item still growing in from insertItem '
+        'slides item 26 from where it shows to 280 with no one-frame jump', (
+      tester,
+    ) async {
+      await _pumpChain(tester);
+      harnessOf(tester).insert(22, 900);
+      await _pumpFor(tester, 100);
+      final before = topOf(tester, 26);
+      harnessOf(tester).move(22, 25);
+      await tester.pump();
+      expect((topOf(tester, 26) - before).abs(), lessThan(_floatNoise));
+      var previous = topOf(tester, 26);
+      for (var frame = 0; frame < 400; frame++) {
+        if (!tester.binding.hasScheduledFrame) break;
+        await tester.pump(const Duration(milliseconds: 25));
+        final now = topOf(tester, 26);
+        expect(now, greaterThanOrEqualTo(previous - _floatNoise));
+        previous = now;
+      }
+      expect(topOf(tester, 26), closeTo(280, _floatNoise));
+    });
+
+    testWidgets('a second moveItem of a kept-alive key, made after a scroll '
+        'that left every slot of both moves unlaid, lets items 22 and 25 '
+        'finish their slide to 40 and 160', (tester) async {
+      await _pumpChain(tester, offset: 0, keepAliveIds: {2});
+      harnessOf(tester).move(2, 50);
+      await _pumpFor(tester, 50);
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(800);
+      await _pumpFor(tester, 50);
+      harnessOf(tester).move(50, 60);
+      await _settle(tester);
+      expect(topOf(tester, 22), closeTo(40, _floatNoise));
+      expect(topOf(tester, 25), closeTo(160, _floatNoise));
+    });
+
+    testWidgets('rebuilt chain: moveItem(26, 21), then moveItem(21, 24) 75 ms '
+        'later, with an app rebuild 50 ms after it, holds item 27 still on '
+        'every frame', (tester) async {
+      await _pumpChain(tester);
+      final top27 = topOf(tester, 27);
+      harnessOf(tester).move(26, 21);
+      await _pumpFor(tester, 75);
+      harnessOf(tester).move(21, 24);
+      await _expectStillEveryFrame(tester, 27, top27, step: 25, rebuildAt: 50);
+    });
+
+    testWidgets('reversed chain: in a reversed list, moveItem(25, 22), then '
+        'moveItem(22, 2) 100 ms later, holds item 26 still on every frame', (
+      tester,
+    ) async {
+      await _pumpChain(tester, reverse: true);
+      final top26 = topOf(tester, 26);
+      harnessOf(tester).move(25, 22);
+      await _pumpFor(tester, 100);
+      harnessOf(tester).move(22, 2);
+      await _expectStillEveryFrame(tester, 26, top26, step: 25);
+    });
+
+    testWidgets('caller transition chain: under a caller transition that sizes '
+        'the item by its animation, moveItem(25, 22), then moveItem(22, 2) '
+        '100 ms later, holds item 26 still on every frame', (tester) async {
+      await _pumpChain(
+        tester,
+        itemTransitionBuilder: (context, animation, child) =>
+            SizeTransition(sizeFactor: animation, child: child),
+      );
+      final top26 = topOf(tester, 26);
+      harnessOf(tester).move(25, 22);
+      await _pumpFor(tester, 100);
+      harnessOf(tester).move(22, 2);
+      await _expectStillEveryFrame(tester, 26, top26, step: 25);
+    });
+
+    testWidgets('a moveItem of an item still growing in keeps its fade from '
+        'the opacity it shows, with no flash to 0', (tester) async {
+      await _pumpChain(tester);
+      harnessOf(tester).move(25, 22);
+      await _pumpFor(tester, 100);
+      final before = enteringOpacity(tester, 25);
+      harnessOf(tester).move(22, 20);
+      await tester.pump();
+      expect(
+        enteringOpacity(tester, 25),
+        greaterThanOrEqualTo(before - _floatNoise),
+      );
+    });
+
+    testWidgets('a second moveItem of a key the list never laid out, made '
+        'while its first still runs, keeps item 23 still and settles item 26 '
+        'at 240', (tester) async {
+      await _pumpChain(tester);
+      final top23 = topOf(tester, 23);
+      harnessOf(tester).move(100, 24);
+      await _pumpFor(tester, 100);
+      harnessOf(tester).move(24, 30);
+      await _expectStillEveryFrame(tester, 23, top23, step: 25);
+      expect(topOf(tester, 26), closeTo(240, _floatNoise));
+    });
+
+    testWidgets("a scroll up that lays out a held move's closing gap, "
+        'above the viewport until then, keeps item 24 still on that frame', (
+      tester,
+    ) async {
+      await _pumpChain(tester, offset: 500);
+      harnessOf(tester).move(14, 50);
+      await _pumpFor(tester, 100);
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position
+            ..jumpTo(900);
+      await tester.pump();
+      final before = topOf(tester, 24);
+      position.jumpTo(800);
+      await tester.pump();
+      expect(topOf(tester, 24), closeTo(before + 100, _floatNoise));
+    });
+
+    testWidgets('a moveItem of a key the list never laid out, into view, keeps '
+        'item 23, before its new slot, still and slides item 25 to 240', (
+      tester,
+    ) async {
+      await _pumpChain(tester);
+      final top23 = topOf(tester, 23);
+      harnessOf(tester).move(100, 24);
+      await _expectStillEveryFrame(tester, 23, top23, step: 25);
+      expect(topOf(tester, 25), closeTo(240, _floatNoise));
+    });
+
+    for (final (call, expected, act)
+        in <(String, double, void Function(HarnessState))>[
+          ('insertItem(0)', 240, (harness) => harness.insert(0, 900)),
+          ('insertItem(10)', 240, (harness) => harness.insert(10, 901)),
+          ('removeItem(1)', 160, (harness) => harness.remove(1)),
+        ]) {
+      testWidgets('$call 100 ms into a held moveItem(24, 2), with an app '
+          'rebuild at 150 ms, settles item 25 at $expected', (tester) async {
+        await _pumpChain(tester);
+        harnessOf(tester).move(24, 2);
+        await _pumpFor(tester, 100);
+        act(harnessOf(tester));
+        await _pumpFor(tester, 50);
+        tester.element(find.byType(Harness).first).markNeedsBuild();
+        await _settle(tester);
+        expect(topOf(tester, 25), closeTo(expected, _floatNoise));
+      });
+    }
+
+    testWidgets('remove cutting a move: removeItem(22) 100 ms into '
+        'moveItem(25, 22) moves item 26 with no one-frame jump and its '
+        'leaving copy with no flash, and settles item 26 at 200', (
+      tester,
+    ) async {
+      await _pumpChain(tester);
+      harnessOf(tester).move(25, 22);
+      await _pumpFor(tester, 100);
+      final before = topOf(tester, 26);
+      final fade = opacity(tester, 25);
+      harnessOf(tester).remove(22);
+      await tester.pump();
+      expect((topOf(tester, 26) - before).abs(), lessThan(_floatNoise));
+      expect(opacity(tester, 25), closeTo(fade, _floatNoise));
+      await _settle(tester);
+      expect(topOf(tester, 26), closeTo(200, _floatNoise));
+    });
+
+    testWidgets('insert back after a cut remove: insertItem of key 25 while '
+        'the builder copy of a removeItem that cut its move still leaves '
+        'settles item 25 at 80, whole', (tester) async {
+      await _pumpChain(tester);
+      harnessOf(tester).move(25, 22);
+      await _pumpFor(tester, 100);
+      harnessOf(tester).remove(22, builder: (_) => const SizedBox(height: 40));
+      await _pumpFor(tester, 50);
+      harnessOf(tester).insert(22, 25);
+      await _settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(topOf(tester, 25), closeTo(80, _floatNoise));
+      expect(opacity(tester, 25), 1);
+    });
+
+    testWidgets('remove in the turn of its move: moveItem(25, 22) and '
+        'removeItem(22) in one turn slide item 26 from 240 to 200 with no '
+        'one-frame jump', (tester) async {
+      await _pumpChain(tester);
+      harnessOf(tester)
+        ..move(25, 22)
+        ..remove(22);
+      await _expectSlide(tester, 26, from: 240, to: 200);
+    });
+
+    testWidgets('remove cutting a move at its start: removeItem(22) 10 ms '
+        'into moveItem(25, 22) slides item 26 to 200 with no one-frame '
+        'jump', (tester) async {
+      await _pumpChain(tester);
+      harnessOf(tester).move(25, 22);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+      final before = topOf(tester, 26);
+      harnessOf(tester).remove(22);
+      await _expectSlide(tester, 26, from: before, to: 200);
+    });
+
+    testWidgets('remove of a whole-slot insert: removeItem(5) one frame after '
+        'an insertItem(5) before the laid-out items, scrolled into view, '
+        'slides item 5 from 240 to 200 with no one-frame jump', (tester) async {
+      await _pumpChain(tester);
+      harnessOf(tester).insert(5, 900);
+      await _pumpFor(tester, 25);
+      tester.state<ScrollableState>(find.byType(Scrollable)).position.jumpTo(0);
+      await tester.pump();
+      final before = topOf(tester, 5);
+      harnessOf(tester).remove(5);
+      await _expectSlide(tester, 5, from: before, to: 200);
+    });
+
+    testWidgets('remove of a key the list never laid out: removeItem(24) '
+        '100 ms into moveItem(100, 24) keeps item 23 still and settles items '
+        '24 and 25 at 160 and 200', (tester) async {
+      await _pumpChain(tester);
+      final top23 = topOf(tester, 23);
+      harnessOf(tester).move(100, 24);
+      await _pumpFor(tester, 100);
+      harnessOf(tester).remove(24);
+      await _expectStillEveryFrame(tester, 23, top23, step: 25);
+      expect(topOf(tester, 24), closeTo(160, _floatNoise));
+      expect(topOf(tester, 25), closeTo(200, _floatNoise));
+    });
+
+    testWidgets('remove of a key whose move left a closing gap in its slot: '
+        'removeItem(2) 100 ms into moveItem(25, 2) keeps item 27, past both '
+        'slots, still on every frame', (tester) async {
+      await _pumpChain(tester);
+      harnessOf(tester).move(25, 2);
+      await _pumpFor(tester, 100);
+      final top27 = topOf(tester, 27);
+      harnessOf(tester).remove(2);
+      await _expectStillEveryFrame(tester, 27, top27, step: 25);
+    });
+
+    testWidgets('a second call of a turn on a held key carries the extent the '
+        'first call turned into a gap: moveItem(27, 29) and moveItem(29, 22) '
+        '100 ms into a held moveItem(2, 27) keep item 31 still on every '
+        'frame', (tester) async {
+      await _pumpChain(tester, offset: 1000);
+      harnessOf(tester).move(2, 27);
+      await _pumpFor(tester, 100);
+      final top31 = topOf(tester, 31);
+      harnessOf(tester)
+        ..move(27, 29)
+        ..move(29, 22);
+      await _expectStillEveryFrame(tester, 31, top31, step: 25);
+    });
+
+    testWidgets(
+      'a second call of a turn that moves the key before the laid-out '
+      'items: moveItem(22, 30) and moveItem(30, 5) 100 ms into a held '
+      'moveItem(2, 22) keep item 26 still on every frame',
+      (tester) async {
+        await _pumpChain(tester);
+        harnessOf(tester).move(2, 22);
+        await _pumpFor(tester, 100);
+        final top26 = topOf(tester, 26);
+        harnessOf(tester)
+          ..move(22, 30)
+          ..move(30, 5);
+        await _expectStillEveryFrame(tester, 26, top26, step: 25);
+      },
+    );
+
+    testWidgets('a second call of a turn that removes: moveItem(22, 30) and '
+        'removeItem(30) 100 ms into a held moveItem(2, 22) keep item 26 still '
+        'on every frame', (tester) async {
+      await _pumpChain(tester);
+      harnessOf(tester).move(2, 22);
+      await _pumpFor(tester, 100);
+      final top26 = topOf(tester, 26);
+      harnessOf(tester)
+        ..move(22, 30)
+        ..remove(30);
+      await _expectStillEveryFrame(tester, 26, top26, step: 25);
+    });
+
+    testWidgets('caller transition that never sizes: removeItem(22) 100 ms '
+        'into moveItem(25, 22) keeps item 26 and the leaving copy fade where '
+        'they are on the call frame', (tester) async {
+      await _pumpChain(
+        tester,
+        itemTransitionBuilder: (context, animation, child) =>
+            FadeTransition(opacity: animation, child: child),
+      );
+      harnessOf(tester).move(25, 22);
+      await _pumpFor(tester, 100);
+      final before = topOf(tester, 26);
+      final fade = opacity(tester, 25);
+      harnessOf(tester).remove(22);
+      await tester.pump();
+      expect(topOf(tester, 26), closeTo(before, _floatNoise));
+      expect(opacity(tester, 25), closeTo(fade, _floatNoise));
+    });
+
+    testWidgets('caller transition that never sizes: a second moveItem 100 ms '
+        'in closes the old slot from the 40 px the item shows, so item 26 '
+        'moves down by the new slot alone on the call frame', (tester) async {
+      await _pumpChain(
+        tester,
+        itemTransitionBuilder: (context, animation, child) =>
+            FadeTransition(opacity: animation, child: child),
+      );
+      // The step puts item 26 past the viewport, into the cache band.
+      double top26() =>
+          tester
+              .getTopLeft(find.byKey(const ValueKey(26), skipOffstage: false))
+              .dy -
+          tester.getTopLeft(find.byType(Scrollable)).dy;
+      harnessOf(tester).move(25, 22);
+      await _pumpFor(tester, 100);
+      final before = top26();
+      harnessOf(tester).move(22, 20);
+      await tester.pump();
+      expect(top26() - before, closeTo(40, _floatNoise));
+    });
+  });
+}
+
+/// Pumps the call's frame, then frames 25 ms apart until the list settles,
+/// and expects item [id] to move from [from] to [to] without a step of more
+/// than 25 px between two frames: a jump takes the whole 40 px slot at once.
+Future<void> _expectSlide(
+  WidgetTester tester,
+  int id, {
+  required double from,
+  required double to,
+}) async {
+  await tester.pump();
+  var previous = topOf(tester, id);
+  expect((previous - from).abs(), lessThan(_floatNoise));
+  final steps = <String>[];
+  for (var frame = 0; frame < 400; frame++) {
+    if (!tester.binding.hasScheduledFrame) break;
+    await tester.pump(const Duration(milliseconds: 25));
+    final now = topOf(tester, id);
+    if ((now - previous).abs() > 25) steps.add(now.toStringAsFixed(2));
+    previous = now;
+  }
+  expect(steps, isEmpty, reason: 'item $id jumped to ${steps.join(', ')}');
+  expect(topOf(tester, id), closeTo(to, _floatNoise));
+}
+
+/// The px a held item's place may drift by.
+const _floatNoise = 0.01;
+
+/// Pumps frames [step] ms apart from the next one until the list settles,
+/// marking the harness for rebuild [rebuildAt] ms in when given, and
+/// expects item [id] within [_floatNoise] of [top] on every frame: the hold
+/// adds up each layout's growth, whose float rounding stays far below it.
+Future<void> _expectStillEveryFrame(
+  WidgetTester tester,
+  int id,
+  double top, {
+  required int step,
+  int? rebuildAt,
+}) async {
+  final misses = <String>[];
+  var elapsed = 0;
+  void check() {
+    final found = find.byKey(ValueKey(id));
+    if (found.evaluate().isEmpty) {
+      misses.add('${elapsed}ms gone');
+      return;
+    }
+    final now = topOf(tester, id);
+    if ((now - top).abs() > _floatNoise) {
+      misses.add('${elapsed}ms ${now.toStringAsFixed(2)}');
+    }
+  }
+
+  await tester.pump();
+  check();
+  var rebuilt = rebuildAt == null;
+  for (var frame = 0; frame < 400; frame++) {
+    if (!tester.binding.hasScheduledFrame && rebuilt) break;
+    if (!rebuilt && elapsed >= rebuildAt!) {
+      tester.element(find.byType(Harness).first).markNeedsBuild();
+      rebuilt = true;
+    }
+    await tester.pump(Duration(milliseconds: step));
+    elapsed += step;
+    check();
+  }
+  expect(
+    misses,
+    isEmpty,
+    reason:
+        'item $id expected at $top; misses (${misses.length}): '
+        '${misses.take(3).join(', ')} ... '
+        'last ${misses.isEmpty ? '' : misses.last}',
+  );
+}
+
+/// Pumps a 200-item list under a 250 ms motion, scrolled to [offset], with
+/// an items controller.
+Future<void> _pumpChain(
+  WidgetTester tester, {
+  double offset = 800,
+  bool reverse = false,
+  Set<int>? keepAliveIds,
+  Widget Function(BuildContext, Animation<double>, Widget)?
+  itemTransitionBuilder,
+}) async {
+  await tester.pumpWidget(
+    app(
+      Harness(
+        count: 200,
+        itemsController: ReorderableItemsController(),
+        reverse: reverse,
+        keepAliveIds: keepAliveIds,
+        itemTransitionBuilder: itemTransitionBuilder,
+      ),
+      theme: normalTheme(const Duration(milliseconds: 250)),
+    ),
+  );
+  tester
+      .state<ScrollableState>(find.byType(Scrollable))
+      .position
+      .jumpTo(offset);
+  await tester.pump();
+}
+
+/// Pumps the frame that starts the motion a call began, then [ms] of frames
+/// [step] ms apart.
+Future<void> _pumpFor(WidgetTester tester, int ms, {int step = 25}) async {
+  await tester.pump();
+  for (var elapsed = 0; elapsed < ms; elapsed += step) {
+    await tester.pump(Duration(milliseconds: step));
+  }
+}
+
+/// Pumps frames [step] ms apart until none is scheduled, at most 400.
+Future<void> _settle(WidgetTester tester, {int step = 25}) async {
+  for (var frame = 0; frame < 400; frame++) {
+    if (!tester.binding.hasScheduledFrame) break;
+    await tester.pump(Duration(milliseconds: step));
+  }
 }

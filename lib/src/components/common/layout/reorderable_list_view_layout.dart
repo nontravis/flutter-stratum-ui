@@ -19,15 +19,18 @@ import 'package:flutter/rendering.dart'
         RenderAbstractViewport,
         RenderAnimatedOpacity,
         RenderObjectVisitor,
+        RenderObjectWithChildMixin,
         RenderProxyBox,
         RenderRepaintBoundary,
         RenderShiftedBox,
+        RenderSliver,
         RenderSliverList,
         RenderSliverMultiBoxAdaptor,
         RenderSliverVariedExtentList,
         ScrollCacheExtent,
         ScrollDirection,
         SliverConstraints,
+        SliverGeometry,
         SliverLayoutDimensions,
         SliverMultiBoxAdaptorParentData,
         applyGrowthDirectionToAxisDirection;
@@ -51,6 +54,7 @@ import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
 part 'reorder/reorder_sliver.dart';
+part 'reorder/reorder_key_motion.dart';
 part 'reorder/reorder_slots.dart';
 
 /// A lazy list whose items the user reorders, inside a [WidgetStyle] box.
@@ -430,7 +434,11 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   final _pendingInserts = <_PendingInsert>[];
 
   /// The inserted items still growing in, by item key.
-  final _incoming = <Key, _ItemMotion>{};
+  final _incoming = <Key, _KeyMotion>{};
+
+  /// The records that no longer grow an item in but still close the old slot
+  /// of a key the list never laid out, until their motion ends.
+  final _lingering = <_KeyMotion>{};
 
   /// The removed items still shrinking out, in the list's order.
   final _exits = <_Exit>[];
@@ -863,17 +871,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     // A caller transition may size the item by its animation, so it gets a
     // completed one for an insert that takes its full extent.
     final done = unseen && _layout.itemTransitionBuilder != null;
-    final motion = _newMotion(value: done ? 1 : 0)..fullExtent = unseen;
-    _pendingInserts.add(_PendingInsert(index, motion));
+    final record = _newRecord(value: done ? 1 : 0)..fullExtent = unseen;
+    _pendingInserts.add(_PendingInsert(index, record));
     if (done) {
       // Ended once the build that settles the insert has drawn it.
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _finishInsert(motion),
+        (_) => _finishRecord(record),
       );
     } else {
-      unawaited(
-        motion.controller.forward().then<void>((_) => _finishInsert(motion)),
-      );
+      _restart(record);
     }
     setState(() {});
   }
@@ -916,7 +922,22 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     // An item that is not built is off screen: nothing shows it leave.
     final leaves = look != null && node?.context != null;
     final around = _takeExitsAround(index);
-    _bookCall(_TurnCall(from: index, keepsSlot: leaves));
+    final box = node?.context?.findRenderObject();
+    // The key's running record, which this call freezes and runs the removal
+    // on, else a record of its own for a copy that leaves.
+    final record =
+        _takeRecordAt(index, look?.key) ??
+        (leaves ? _newRecord(value: 1) : null);
+    final exit = record == null
+        ? null
+        : _removeOnRecord(
+            record,
+            index: index,
+            look: leaves ? look : null,
+            builder: builder,
+            box: box is RenderBox && box.hasSize ? box : null,
+          );
+    _bookCall(_TurnCall(from: index, keepsSlot: exit != null));
     _shiftForRemove(index);
     _pending.add((from: index, to: null, reported: false));
     _dataCount -= 1;
@@ -977,11 +998,44 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         }),
       );
     }
-    final exit = leaves ? _startExit(index, look, builder) : null;
-    final box = node?.context?.findRenderObject();
-    if (box is RenderBox && box.hasSize) exit?.size = box.size;
     _joinGap(index, [...around.before, ?exit, ...around.after]);
     setState(() {});
+  }
+
+  /// Freezes [record] at what its item shows and runs the removal of the
+  /// item at [index] on it: the item's slot becomes the leaving copy of
+  /// [look] when one leaves, else a closing gap of what the item showed.
+  /// Answers the exit that takes the slot, null for none.
+  _Exit? _removeOnRecord(
+    _KeyMotion record, {
+    required _DataIndex index,
+    required Widget? look,
+    required WidgetBuilder? builder,
+    required RenderBox? box,
+  }) {
+    final hadUnlaid = record.closesUnlaid;
+    final shown = _freezeEnds(record, box);
+    if (!hadUnlaid && record.closesUnlaid) {
+      record.unlaidBefore = _insertsBeforeLaidOut(index);
+    }
+    record
+      ..dropGrown()
+      ..grows = false
+      ..moves = false;
+    final leaving = look == null
+        ? null
+        : _startExit(index, look, builder, record, shown: shown, box: box);
+    final gap = leaving == null && shown != null && shown > 0
+        ? _startClosingGap(index, UniqueKey(), record, shown)
+        : null;
+    if (record.closing.isEmpty && leaving == null && !record.closesUnlaid) {
+      record.dispose();
+      return null;
+    }
+    if (record.closesUnlaid) _lingering.add(record);
+    record.handOver(gap ?? (shown == null ? record.unlaidEnd : null));
+    _restart(record, removes: true);
+    return leaving ?? gap;
   }
 
   /// [ReorderableItemsController.moveItem]: the app moved the item
@@ -1013,7 +1067,18 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     // A leaving item beside the moved item ends at once.
     if (built != null) _endExitsBeside(built);
     final box = node?.context?.findRenderObject();
-    final size = box is RenderBox && box.hasSize ? box.size : null;
+    // The key's running record, which this call freezes and restarts, else
+    // a record of its own.
+    final taken = _takeRecordAt(from, key);
+    final record = taken ?? _newRecord(value: 1);
+    final hadUnlaid = record.closesUnlaid;
+    final shown = _freezeEnds(
+      record,
+      box is RenderBox && box.hasSize ? box : null,
+    );
+    // An item at rest, or one that only grew in from an insert, fades in from
+    // nothing, as it always has; a re-moved item goes on from what it shows.
+    if (taken == null || !taken.moves) record.fadeFrom = 0;
     // A key an earlier call this turn already booked a jump for sits among
     // [_moveTargets] at [from]: this call moves it again, so its target
     // follows it to [to], instead of `_shiftForRemove`'s ordinary
@@ -1023,10 +1088,12 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         .toList(growable: false);
     // The old slot closes as the item grows in; at once under reduced
     // motion or a fixed extent, where the item only fades in.
-    final gap =
-        key != null && size != null && !_fixedExtent && !context.reducesMotion
-        ? _startClosingGap(from, key, size)
+    final gap = shown != null && shown > 0
+        ? _startClosingGap(from, key ?? UniqueKey(), record, shown)
         : null;
+    // The end this restart turned the grow-in into, which carries the extent
+    // the grow-in showed.
+    record.handOver(gap ?? (shown == null ? record.unlaidEnd : null));
     _bookCall(_TurnCall(from: from, to: to));
     _shiftForRemove(from);
     // A remove while the insert side below reads the data without the
@@ -1043,11 +1110,14 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     }
     _pending.last = (from: from, to: to, reported: false);
     _dataCount += 1;
-    final motion = _newMotion(value: 0);
-    _pendingInserts.add(_PendingInsert(to, motion));
-    unawaited(
-      motion.controller.forward().then<void>((_) => _finishInsert(motion)),
-    );
+    if (!hadUnlaid && record.closesUnlaid) record.unlaidBefore = from < to;
+    record
+      ..moves = true
+      ..movedDown = from < to
+      ..grows = true
+      ..fullExtent = false;
+    _pendingInserts.add(_PendingInsert(to, record));
+    _restart(record);
     if (focused) {
       // The slot the item left, by the index of the item now after it; both
       // this gap and the item's slot live in fields each call in this turn
@@ -1068,9 +1138,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     setState(() {});
   }
 
-  /// A motion at the theme's `normal` level: forward over its duration,
+  /// A record at the theme's `normal` level: forward over its duration,
   /// reverse over its reverse duration, on its curves.
-  _ItemMotion _newMotion({required double value}) {
+  _KeyMotion _newRecord({required double value}) {
     final normal = _motion.normal;
     final duration = normal.duration ?? Duration.zero;
     final controller = AnimationController(
@@ -1083,7 +1153,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       animationBehavior: AnimationBehavior.preserve,
     );
     final curve = normal.curve ?? Curves.easeInOutSine;
-    return _ItemMotion(
+    return _KeyMotion(
       controller,
       CurvedAnimation(
         parent: controller,
@@ -1093,45 +1163,185 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     );
   }
 
-  /// Starts the remove animation of the item that left at [gap], whose last
-  /// look is [look]; the caller places the exit in [_exits].
-  _Exit _startExit(_DataIndex gap, Widget look, WidgetBuilder? builder) {
-    final key = look.key!;
-    // An item still growing in shrinks back from where it stands. Its
-    // motion now runs in reverse, so the reveal that waited for its
-    // completion comes off it.
-    final reused = _incoming.remove(key);
-    reused?.dropGrown();
-    final motion = reused ?? _newMotion(value: 1);
+  /// Starts the leaving copy of the item that left at [gap], whose last look
+  /// is [look], on [record]; the caller places the exit in [_exits]. The copy
+  /// starts from the size [shown] the item showed and the opacity it showed.
+  _Exit _startExit(
+    _DataIndex gap,
+    Widget look,
+    WidgetBuilder? builder,
+    _KeyMotion record, {
+    required double? shown,
+    required RenderBox? box,
+  }) {
+    final full = record.itemExtent;
     final exit = _Exit(
-      subKey: key,
+      subKey: look.key!,
       look: look,
       builder: builder,
-      motion: motion,
+      motion: record,
       gap: gap,
-    );
-    unawaited(motion.leave().then<void>((_) => _finishExit(exit)));
+    )..size = box?.size;
+    // A whole or unknown share closes a whole run; a shown share closes the
+    // progress the motion had made.
+    final whole =
+        shown == null || full == null || full == 0 || record.fullExtent;
+    record
+      ..leaving = exit
+      ..leaveFrom = whole ? 1 : shown / full
+      ..leaveRun = whole ? 1 : record.controller.value
+      ..leaveFadeFrom = record.fadeFrom;
     return exit;
   }
 
-  /// Starts the slot a moved item left at [gap]: an empty box of the
-  /// item's [size] that closes over the `normal` level's forward duration,
-  /// in step with the item growing into its new slot.
-  _Exit _startClosingGap(_DataIndex gap, Key key, Size size) {
-    final motion = _newMotion(value: 0);
+  /// Starts the slot a moved item left at [gap]: an empty box of [extent]
+  /// along the main axis that closes on [record], in step with the item
+  /// growing into its new slot.
+  _Exit _startClosingGap(
+    _DataIndex gap,
+    Key key,
+    _KeyMotion record,
+    double extent,
+  ) {
     final exit =
         _Exit(
             subKey: key,
             look: const SizedBox.shrink(),
             builder: null,
-            motion: motion,
+            motion: record,
             gap: gap,
             closing: true,
           )
           ..keepsState = false
-          ..size = size;
-    unawaited(motion.controller.forward().then<void>((_) => _finishExit(exit)));
+          ..size = _sizeAlong(extent);
+    record.closing.add(exit);
     return exit;
+  }
+
+  /// A size of [extent] along the scroll axis.
+  Size _sizeAlong(double extent) => _layout.scrollDirection == Axis.vertical
+      ? Size(0, extent)
+      : Size(extent, 0);
+
+  /// The extent of [size] along the scroll axis.
+  double _mainOf(Size size) =>
+      _layout.scrollDirection == Axis.vertical ? size.height : size.width;
+
+  /// The record of the key whose item is at [index] of the current data,
+  /// taken out of every map so no shift disposes it: the entry an earlier
+  /// call of this turn booked, else the one running under [key], else the
+  /// one of an unbuilt key at [index]. Null for none.
+  _KeyMotion? _takeRecordAt(_DataIndex index, Key? key) {
+    final booked = _pendingInserts
+        .where((insert) => insert.index == index)
+        .firstOrNull;
+    if (booked != null) {
+      _pendingInserts.remove(booked);
+      return booked.motion;
+    }
+    final byKey = key == null ? null : _incoming.remove(key);
+    if (byKey != null) return byKey;
+    final at = _incoming.entries
+        .where((entry) => entry.value.dataAt == index)
+        .firstOrNull;
+    if (at == null) return null;
+    _incoming.remove(at.key);
+    return at.value;
+  }
+
+  /// Freezes every end of [record] at what it shows now, before a call
+  /// restarts it: each closing exit's size becomes what it shows, and the
+  /// fade starts from the opacity it shows. Answers the extent the item's
+  /// grow-in shows along the main axis, which the call closes as a slot of
+  /// its own (where a caller transition sizes it, its laid-out slot's); null
+  /// when nothing tells. Under a fixed extent or reduced motion
+  /// nothing animates in size: each closing exit ends at once and the
+  /// answer is 0.
+  double? _freezeEnds(_KeyMotion record, RenderBox? box) {
+    final value = record.curved.value;
+    record.fadeFrom += (1 - record.fadeFrom) * value;
+    if (_fixedExtent || context.reducesMotion) {
+      [...record.closing].forEach(_endExit);
+      return 0;
+    }
+    for (final exit in record.closing) {
+      final size = exit.size;
+      if (size != null) exit.size = _sizeAlong(_mainOf(size) * (1 - value));
+    }
+    if (record.closesUnlaid) record.unlaidShare *= 1 - value;
+    final share = record.fullExtent ? 1.0 : value;
+    if (box != null) {
+      final full = _mainOf(box.size);
+      record.itemExtent = full;
+      final laid = record.sizedByList ? null : _laidGrowExtent(record);
+      return laid ?? full * share;
+    }
+    final extent = record.itemExtent;
+    if (value == 0 && !record.fullExtent) return 0;
+    if (extent != null) return extent * share;
+    record
+      ..closesUnlaid = true
+      ..unlaidShare += share;
+    return null;
+  }
+
+  /// The main-axis extent the last layout gave [record]'s grow-in slot, which
+  /// is what a caller transition that sizes the item shows; null when no
+  /// laid-out slot shows the grow-in.
+  double? _laidGrowExtent(_KeyMotion record) {
+    final sliver = _sliver();
+    if (sliver == null) return null;
+    for (
+      var child = sliver.firstChild;
+      child != null;
+      child = sliver.childAfter(child)
+    ) {
+      if (child is _RenderSlotSemantics &&
+          identical(child.growth, record) &&
+          child.hasSize) {
+        return _mainOf(child.size);
+      }
+    }
+    return null;
+  }
+
+  /// Runs [record] from its start over the `normal` level's forward duration
+  /// and curve. A [removes] call runs the reverse duration times the largest
+  /// share any end must close ([_removalShare]) on its reverse curve flipped,
+  /// so every end takes the time a reverse run of its own size takes. A
+  /// restart drops the earlier run, so its end never fires.
+  void _restart(_KeyMotion record, {bool removes = false}) {
+    final normal = _motion.normal;
+    final curve = normal.curve ?? Curves.easeInOutSine;
+    final duration = normal.duration ?? Duration.zero;
+    record.controller.duration = removes
+        ? (normal.reverseDuration ?? duration) * _removalShare(record)
+        : duration;
+    record.curved.curve = removes
+        ? FlippedCurve(normal.reverseCurve ?? curve)
+        : curve;
+    unawaited(
+      record.controller
+          .forward(from: 0)
+          .then<void>((_) => _finishRecord(record)),
+    );
+  }
+
+  /// The largest share of a full run that an end of [record] closes in a
+  /// removal run, in [0, 1]: the leaving copy's is [_KeyMotion.leaveRun], a
+  /// closing gap's is its start extent over the item's, and the unlaid end's
+  /// is its own share.
+  double _removalShare(_KeyMotion record) {
+    final full = record.itemExtent;
+    final shares = [
+      if (record.leaving case final leaving? when !leaving.ended)
+        record.leaveRun,
+      for (final exit in record.closing)
+        if (exit.size case final size?)
+          if (full == null || full <= 0) 1.0 else _mainOf(size) / full,
+      if (record.closesUnlaid) record.unlaidShare,
+    ];
+    return shares.fold(0.0, math.max).clamp(0.0, 1.0);
   }
 
   /// Takes out of [_exits] the removed items next to the item at [index]
@@ -1155,32 +1365,137 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     _exits.addAll(exits);
   }
 
-  void _finishInsert(_ItemMotion motion) {
-    if (!mounted || !_endInsert(motion)) return;
+  /// The grow-in record of the item keyed [key] when a `moveItem` call moved
+  /// it; null otherwise.
+  _KeyMotion? _movedGrowthOf(Key key) {
+    final record = _incoming[key];
+    return record != null && record.moves ? record : null;
+  }
+
+  /// The running `moveItem` calls, for the sliver that holds the items past
+  /// their ends ([_RenderSlotList]): one per key record, with the item
+  /// growing in and every slot the key's calls left closing. A moved item
+  /// that left no slot, unbuilt or under reduced motion, left its old place
+  /// at once: -1 when it moved down, before every slot, else the slot past
+  /// the last.
+  List<_RunningMove> _runningMoves(BuildContext context) {
+    final plan = _plan;
+    final gaps = <_Exit, _MoveEnd>{};
+    for (final (index, entry) in plan.exits.indexed) {
+      final exit = entry.exit;
+      final size = exit.size;
+      if (!exit.closing || exit.ended || size == null) continue;
+      // A gap that takes no room ([_Hang]) holds 0 px.
+      exit.motion.takesRoom = !plan.noRoom;
+      gaps[exit] = _MoveEnd(
+        record: exit.motion,
+        kind: _EndKind.closing,
+        slot: entry.after + index,
+        axis: _layout.scrollDirection,
+        exit: exit,
+      );
+    }
+    final jumps = _fixedExtent || context.reducesMotion;
+    final sizes = _layout.itemTransitionBuilder == null;
+    // The end of [record]'s old slot, which the list never laid out.
+    _MoveEnd unlaidEndOf(_KeyMotion record) {
+      record.takesRoom = !plan.noRoom;
+      return _MoveEnd(
+        record: record,
+        kind: _EndKind.unlaid,
+        slot: record.unlaidBefore ? -1 : plan.childCount,
+        axis: _layout.scrollDirection,
+      );
+    }
+
+    final moves = <_RunningMove>[];
+    for (final MapEntry(:key, value: record) in _incoming.entries) {
+      // A grow-in the last frame did not build, as one before the laid-out
+      // range, has no resolved index; the calls keep its data index.
+      final at = _resolvedAt[key] ?? record.dataAt?.value;
+      if (!record.moves || !record.grows || at == null) continue;
+      final closing = [for (final exit in record.closing) ?gaps.remove(exit)];
+      final leftAt = record.movedDown ? -1 : plan.childCount;
+      record
+        ..sizedByList = sizes
+        ..jumps = jumps;
+      final grow = _MoveEnd(
+        record: record,
+        kind: _EndKind.grow,
+        slot: plan.slotOfData(at),
+        axis: _layout.scrollDirection,
+      );
+      final unlaid = record.closesUnlaid ? unlaidEndOf(record) : null;
+      moves.add(
+        _RunningMove(
+          record: record,
+          slots: [
+            grow.slot,
+            for (final end in [...closing, ?unlaid]) end.slot,
+            if (closing.isEmpty && unlaid == null) leftAt,
+          ],
+          ends: [grow, ...closing, ?unlaid],
+        ),
+      );
+    }
+    final alone = <_KeyMotion, List<_MoveEnd>>{};
+    for (final MapEntry(key: exit, value: end) in gaps.entries) {
+      (alone[exit.motion] ??= []).add(end);
+    }
+    for (final record in _lingering) {
+      alone.putIfAbsent(record, () => []);
+    }
+    for (final MapEntry(key: record, value: ends) in alone.entries) {
+      final unlaid = record.closesUnlaid ? unlaidEndOf(record) : null;
+      final all = [...ends, ?unlaid];
+      if (all.isEmpty) continue;
+      moves.add(
+        _RunningMove(
+          record: record,
+          slots: [for (final end in all) end.slot],
+          ends: all,
+        ),
+      );
+    }
+    return moves;
+  }
+
+  /// The end of [record]'s own motion: ends every slot it still closes and
+  /// takes it out of the maps.
+  void _finishRecord(_KeyMotion record) {
+    if (!mounted) return;
+    [...record.closing].forEach(_endExit);
+    final leaving = record.leaving;
+    if (leaving != null) _endExit(leaving);
+    record.closesUnlaid = false;
+    _lingering.remove(record);
+    _endGrowth(record);
     setState(() {});
   }
 
-  /// The bookkeeping [_finishInsert] ends an insert's motion with: takes
-  /// [motion] out of [_incoming] and [_pendingInserts] and disposes it.
-  /// Answers whether it found and removed one, so a caller that already
-  /// has its own rebuild arranged (a lift, [_liftedTook]) can skip a
-  /// second, unsafe one of its own: a lift ends this motion from inside
-  /// the drag's own gesture callback, where [setState] can land mid an
-  /// unrelated build already in progress.
-  bool _endInsert(_ItemMotion motion) {
-    final held = _incoming.length + _pendingInserts.length;
-    _incoming.removeWhere((_, other) => identical(other, motion));
-    _pendingInserts.removeWhere((insert) => identical(insert.motion, motion));
-    if (_incoming.length + _pendingInserts.length == held) return false;
-    motion.dispose();
-    return true;
+  /// Ends [record]'s grow-in: takes it out of [_incoming] and
+  /// [_pendingInserts] and disposes it unless a slot of its key still
+  /// closes, which finishes it when its motion ends. A lift ends a grow-in
+  /// from inside the drag's own gesture callback, where [setState] can land
+  /// mid an unrelated build, so this never calls it.
+  void _endGrowth(_KeyMotion record) {
+    _incoming.removeWhere((_, other) => identical(other, record));
+    _pendingInserts.removeWhere((insert) => identical(insert.motion, record));
+    _letGo(record);
   }
 
-  /// The end of [exit]'s own animation.
-  void _finishExit(_Exit exit) {
-    if (!mounted || exit.ended || !_exits.contains(exit)) return;
-    _endExit(exit);
-    setState(() {});
+  /// Stops [record] growing an item in; disposes it once no closing slot
+  /// needs it.
+  void _letGo(_KeyMotion record) {
+    record
+      ..grows = false
+      ..dropGrown();
+    if (record.closing.isNotEmpty) return;
+    if (record.closesUnlaid) {
+      _lingering.add(record);
+    } else {
+      record.dispose();
+    }
   }
 
   /// Ends [exit]'s animation at once. Every path that ends an exit comes
@@ -1189,9 +1504,17 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// moving, for the sliver keeps each slot's offset by its number.
   void _endExit(_Exit exit) {
     if (exit.ended) return;
-    exit
-      ..ended = true
-      ..motion.dispose();
+    exit.ended = true;
+    // A record serves every end of its key: it goes with the last one.
+    final record = exit.motion;
+    if (exit.closing) record.closing.remove(exit);
+    final leaving = record.leaving;
+    final idle =
+        !record.grows &&
+        record.closing.isEmpty &&
+        !record.closesUnlaid &&
+        (leaving == null || leaving.ended);
+    if (idle) record.dispose();
   }
 
   /// Drops every ended exit, by its index after [calls], so none outlives
@@ -1298,6 +1621,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     for (final exit in _exits) {
       if (exit.gap > index) exit.gap += 1;
     }
+    for (final motion in _incoming.values) {
+      final at = motion.dataAt;
+      if (at != null && at >= index) motion.dataAt = at + 1;
+    }
     for (final insert in _pendingInserts) {
       if (insert.index >= index) insert.index += 1;
     }
@@ -1326,9 +1653,14 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     for (final exit in _exits) {
       if (exit.gap > index) exit.gap -= 1;
     }
+    for (final motion in _incoming.values) {
+      final at = motion.dataAt;
+      if (at == null || at < index) continue;
+      motion.dataAt = at == index ? null : at - 1;
+    }
     _pendingInserts.removeWhere((insert) {
       if (insert.index != index) return false;
-      insert.motion.dispose();
+      _letGo(insert.motion);
       return true;
     });
     for (final insert in _pendingInserts) {
@@ -1481,7 +1813,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     for (final insert in _pendingInserts) {
       final key = keyAt(insert.index);
       if (key == null) {
-        insert.motion.dispose();
+        _letGo(insert.motion);
         continue;
       }
       // With [_pending] clear, the converter gives the index this build
@@ -1490,8 +1822,11 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       // The follow's slot by the key the move's own insert carries, so a
       // second call in the move's turn cannot strand it on a stale index.
       if (key == _followKey) _followAt = _builtIndexOf(insert.index);
-      _incoming.remove(key)?.dispose();
-      _incoming[key] = insert.motion;
+      final replaced = _incoming.remove(key);
+      if (replaced != null && !identical(replaced, insert.motion)) {
+        _letGo(replaced);
+      }
+      _incoming[key] = insert.motion..dataAt = insert.index;
       returning.add(key);
     }
     _pendingInserts.clear();
@@ -1638,10 +1973,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       final motion = _incoming[key];
       if (motion != null) {
         final was = _dataIndexOf(built[key]!, calls: calls);
-        if (was != null && was.value != i) {
-          motion.controller.value = 1;
-          _endInsert(motion);
-        }
+        if (was != null && was.value != i) _endGrowth(motion);
       }
       _knownAt[key] = i;
       unfound.remove(key);
@@ -2021,10 +2353,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     }
     if (from != to) {
       final motion = _incoming[key];
-      if (motion != null) {
-        motion.controller.value = 1;
-        _endInsert(motion);
-      }
+      if (motion != null) _endGrowth(motion);
     }
     if (!_builtSlot(_enteredSlot(to))) {
       _movedTo[key] = to.value;
@@ -2255,9 +2584,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     for (final insert in _pendingInserts) {
       insert.motion.dispose();
     }
-    for (final motion in _incoming.values) {
-      motion.dispose();
+    for (final record in _incoming.values) {
+      record.dispose();
     }
+    for (final exit in _exits) {
+      exit.motion.dispose();
+    }
+    _lingering
+      ..forEach((record) => record.dispose())
+      ..clear();
     _exits.forEach(_endExit);
     _pendingInserts.clear();
     _incoming.clear();
@@ -2836,14 +3171,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// beside it, as a key move does ([_endExitsBeside]), and the item's own
   /// grow-in, before the drag proxy's raster is taken, so it shows the
   /// item at full size with no leaving item riding it. The grow-in ends
-  /// through [_endInsert], [_finishInsert]'s own bookkeeping, so its entry
-  /// leaves [_incoming] and its motion
-  /// disposes, as every other ended motion does; freezing the value alone
-  /// would strand the entry and its `AnimationController` undisposed,
-  /// since a direct value write cancels the `forward()` that was to call
-  /// [_finishInsert] itself. This runs inside the drag's own gesture
-  /// callback, so it skips [_finishInsert]'s own [setState]: the drag
-  /// that follows rebuilds the list on its own.
+  /// through [_endGrowth], so its entry leaves [_incoming] and its record
+  /// disposes, as every other ended motion does. This runs inside the
+  /// drag's own gesture callback, so it skips [_finishRecord]'s own
+  /// [setState]: the drag that follows rebuilds the list on its own.
   void _liftedTook(Key key) {
     _liftedKey = key;
     // The EndUser's newest input wins: a drag that starts while a reach
@@ -2859,10 +3190,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     final index = _dragIndex;
     if (index != null) _endExitsBeside(index);
     final motion = _incoming[key];
-    if (motion != null) {
-      motion.controller.value = 1;
-      _endInsert(motion);
-    }
+    if (motion != null) _endGrowth(motion);
   }
 
   /// The reorder sliver let the item [key] go: its drag reset, often
@@ -2996,7 +3324,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// Disposing [motion] before it completes drops the listener with it.
   void _revealAfterGrowIn(
     FocusNode node,
-    _ItemMotion motion, {
+    _KeyMotion motion, {
     required bool byKey,
     Set<ScrollableState>? levels,
   }) {
@@ -4044,7 +4372,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       index: index,
       exiting: false,
       animation: motion?.curved ?? kAlwaysCompleteAnimation,
+      opacity: motion?.fade,
       size: motion?.size,
+      held: motion?.heldEdge,
     );
   }
 
@@ -4057,7 +4387,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     required int index,
     required bool exiting,
     required Animation<double> animation,
+    Animation<double>? opacity,
     Animation<double>? size,
+    _HeldEdge? held,
   }) {
     return IgnorePointer(
       ignoring: exiting,
@@ -4074,7 +4406,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
             _SnapshotBoundary(
               child: _wrapItem(look, index: index, exiting: exiting),
             ),
+            opacity: opacity,
             size: size,
+            held: held,
           ),
         ),
       ),
@@ -4129,8 +4463,8 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       look: exit.builder?.call(context) ?? exit.look,
       index: -1,
       exiting: true,
-      animation: exit.motion.curved,
-      size: exit.motion.size,
+      animation: exit.motion.leavingFade,
+      size: exit.motion.leavingSize,
     );
   }
 
@@ -4138,8 +4472,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// removed.
   ///
   /// Built in, the item grows or shrinks along the main axis as [size], else
-  /// [animation], runs and fades as [animation] runs; under reduced motion
-  /// or a fixed extent the size jumps and the fade keeps its full duration.
+  /// [animation], runs and fades as [opacity], else [animation], runs; under
+  /// reduced motion or a fixed extent the size jumps and the fade keeps its
+  /// full duration.
   /// A caller `itemTransitionBuilder` replaces all of it and gets
   /// [animation] unchanged, `kAlwaysCompleteAnimation` for an item at rest.
   ///
@@ -4149,7 +4484,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     BuildContext context,
     Animation<double> animation,
     Widget child, {
+    Animation<double>? opacity,
     Animation<double>? size,
+    _HeldEdge? held,
   }) {
     final builder = _layout.itemTransitionBuilder;
     if (builder != null) return builder(context, animation, child);
@@ -4159,8 +4496,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     return _ItemSize(
       axis: _layout.scrollDirection,
       factor: jumps ? kAlwaysCompleteAnimation : size ?? animation,
+      held: held,
       child: _ItemFade(
-        opacity: animation,
+        opacity: opacity ?? animation,
         alwaysIncludeSemantics: true,
         child: _stretched(child),
       ),
@@ -4560,7 +4898,7 @@ class _LiftedItemState extends State<_LiftedItem> {
 /// outside its box shows. A new factor changes a value, never the
 /// widget shape, so no flag moves the item's subtree to another parent.
 class _ItemSize extends SingleChildRenderObjectWidget {
-  const new({required this.axis, required this.factor, super.child});
+  const new({required this.axis, required this.factor, this.held, super.child});
 
   /// The list's main axis, the one the item grows and shrinks along.
   final Axis axis;
@@ -4568,23 +4906,31 @@ class _ItemSize extends SingleChildRenderObjectWidget {
   /// The share of the item's extent the slot shows.
   final Animation<double> factor;
 
+  /// The edge of the slot that holds still while the item grows, in list
+  /// order; a reveal of the item shows the box it settles in from there.
+  final _HeldEdge? held;
+
   @override
   _RenderItemSize createRenderObject(BuildContext context) => _RenderItemSize(
     axis: axis,
     factor: factor,
     textDirection: Directionality.maybeOf(context),
-  );
+  )..held = held;
 
   @override
   void updateRenderObject(BuildContext context, _RenderItemSize renderObject) {
     renderObject
       ..axis = axis
       ..factor = factor
-      ..textDirection = Directionality.maybeOf(context);
+      ..textDirection = Directionality.maybeOf(context)
+      ..held = held;
   }
 }
 
-class _RenderItemSize extends RenderShiftedBox {
+/// The edge of a growing slot that holds still, in list order.
+enum _HeldEdge { start, end }
+
+class _RenderItemSize extends RenderShiftedBox with RevealsSettled {
   new({
     required Axis axis,
     required Animation<double> factor,
@@ -4624,8 +4970,85 @@ class _RenderItemSize extends RenderShiftedBox {
     markNeedsLayout();
   }
 
+  /// The edge of the slot that holds still while the item grows
+  /// ([_ItemSize.held]).
+  _HeldEdge? held;
+
+  /// The item's main-axis extent at full size, as the last layout laid it
+  /// out; null before one.
+  double? fullExtent;
+
+  double _main(Size size) => _axis == Axis.vertical ? size.height : size.width;
+
   /// The share of the item's extent shown, never below 0.
   double get _shown => math.max(_factor.value, 0);
+
+  /// [rect] moved from the child's box mid growth to the box it settles in,
+  /// full size at [held]: the edge the list holds still while the item
+  /// grows, so a reveal now shows the item where it comes to rest.
+  @override
+  Rect revealedRect(Rect rect) {
+    final child = this.child;
+    final held = this.held;
+    if (child == null || held == null || !hasSize || !child.hasSize) {
+      return rect;
+    }
+    // Read from the last layout, not the motion, which may have run on.
+    final vertical = _axis == Axis.vertical;
+    final extent = vertical ? size.height : size.width;
+    final full = vertical ? child.size.height : child.size.width;
+    if (extent >= full) return rect;
+    final atLocalEnd = (held == _HeldEdge.end) != _reversed();
+    final settled = atLocalEnd ? extent - full : 0.0;
+    final offset = (child.parentData! as BoxParentData).offset;
+    final shift = settled - (vertical ? offset.dy : offset.dx);
+    return rect.shift(vertical ? Offset(0, shift) : Offset(shift, 0));
+  }
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {
+    if (descendant == null || held == null) {
+      super.showOnScreen(
+        descendant: descendant,
+        rect: rect,
+        duration: duration,
+        curve: curve,
+      );
+      return;
+    }
+    final local = MatrixUtils.transformRect(
+      descendant.getTransformTo(this),
+      rect ?? descendant.paintBounds,
+    );
+    super.showOnScreen(
+      descendant: this,
+      rect: revealedRect(local),
+      duration: duration,
+      curve: curve,
+    );
+  }
+
+  /// Whether the list's scroll offsets grow toward this box's start, as
+  /// under `reverse` or a right-to-left horizontal list.
+  bool _reversed() {
+    for (var node = parent; node != null; node = node.parent) {
+      if (node is RenderSliver) {
+        final constraints = node.constraints;
+        return axisDirectionIsReversed(
+          applyGrowthDirectionToAxisDirection(
+            constraints.axisDirection,
+            constraints.growthDirection,
+          ),
+        );
+      }
+    }
+    return false;
+  }
 
   /// Whether the item shows whole: it takes the slot's constraints as they
   /// are and nothing clips it.
@@ -4684,10 +5107,12 @@ class _RenderItemSize extends RenderShiftedBox {
     if (_whole) {
       child.layout(constraints, parentUsesSize: true);
       size = child.size;
+      fullExtent = _main(child.size);
       parentData.offset = Offset.zero;
       return;
     }
     child.layout(constraints.loosen(), parentUsesSize: true);
+    fullExtent = _main(child.size);
     size = _sizeAround(child.size, constraints);
     final alignment = switch (_axis) {
       Axis.vertical => AlignmentDirectional.centerStart,
@@ -4896,66 +5321,13 @@ class _ParkFrameState extends State<_ParkFrame>
   }
 }
 
-/// An insert or remove animation: its controller and the curved view of it
-/// that the transition reads.
-class _ItemMotion {
-  new(this.controller, this.curved);
-
-  final AnimationController controller;
-  final CurvedAnimation curved;
-
-  /// Whether its item takes its full extent at once and only fades in, as
-  /// an insert before the laid-out range does.
-  bool fullExtent = false;
-
-  /// The value [curved] stood at when its full-extent item began to leave;
-  /// null while it comes in.
-  double? _leftAt;
-
-  /// The size its item takes, null when it follows [curved]: a full-extent
-  /// item holds its whole extent coming in, and leaving shrinks from it
-  /// over the rest of the motion while the fade goes on from where it is.
-  Animation<double>? get size {
-    if (!fullExtent) return null;
-    final from = _leftAt;
-    if (from == null) return kAlwaysCompleteAnimation;
-    return curved.drive(Tween(begin: 0, end: 1 / from));
-  }
-
-  /// Runs the motion back to its start for its item's exit.
-  TickerFuture leave() {
-    final future = controller.reverse();
-    final value = curved.value;
-    if (fullExtent && value > 0) _leftAt = value;
-    return future;
-  }
-
-  /// The status listener of the reveal that waits for this motion to
-  /// complete, so every path that ends the motion early can take it off.
-  AnimationStatusListener? grown;
-
-  /// Takes [grown] off this motion's controller, if one is still on.
-  void dropGrown() {
-    final listener = grown;
-    if (listener == null) return;
-    controller.removeStatusListener(listener);
-    grown = null;
-  }
-
-  void dispose() {
-    dropGrown();
-    curved.dispose();
-    controller.dispose();
-  }
-}
-
 /// An insert the next build has not settled: the item's index in the
 /// current data, and its motion.
 class _PendingInsert {
   new(this.index, this.motion);
 
   _DataIndex index;
-  final _ItemMotion motion;
+  final _KeyMotion motion;
 }
 
 /// A removed item that plays its remove animation.
@@ -4981,7 +5353,7 @@ class _Exit {
   /// Whether this is the slot a moved item left: an empty box of [size],
   /// with no look and no State, that closes in step with the item's entry.
   final bool closing;
-  final _ItemMotion motion;
+  final _KeyMotion motion;
 
   /// Where the item left, as an index of the current data: before the item
   /// at [gap]. Each call moves it; the plan lays the exit out from it

@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -350,6 +351,7 @@ final $Accessibility = _BuilderStory(
 const _queueScenario = 'Music streaming: reorder the play queue';
 const _tripScenario = 'Travel: reorder the stops on a trip';
 const _topicsScenario = 'News: reorder followed topics';
+const _farMoveScenario = 'Podcast - send an episode to the end or the top';
 
 const _sceneHeight = 360.0;
 
@@ -510,11 +512,131 @@ Widget _topicsScene(BuildContext context) => _ReorderableScene<SampleText>(
   itemBuilder: (context, topic, _) => Text(topic.of(context)),
 );
 
+const _farMoveTitle = SampleText(
+  th: 'เพลย์ลิสต์ 100 เพลง',
+  en: '100-track playlist',
+);
+
+const _farMoveToEnd = SampleText(
+  th: 'ย้ายรายการแรกบนจอไปท้ายสุด',
+  en: 'Move first on screen to the end',
+);
+
+const _farMoveToTop = SampleText(
+  th: 'ย้ายรายการสุดท้ายขึ้นบนสุด',
+  en: 'Move last to the top',
+);
+
+const _farMoveTrack = SampleText(th: 'เพลงที่', en: 'Track');
+
+const _farMoveRowExtent = 48.0;
+const _farMoveCount = 100;
+
+/// A 100-row list with two buttons that move a row to an off-screen slot
+/// through `moveItem`. The rows have no fixed extent and the buttons stay
+/// enabled, so a press during a motion chains another call.
+class _FarMoveScene extends StatefulWidget {
+  const _FarMoveScene();
+
+  @override
+  State<_FarMoveScene> createState() => _FarMoveSceneState();
+}
+
+class _FarMoveSceneState extends State<_FarMoveScene> {
+  final _order = List<int>.generate(_farMoveCount, (id) => id + 1);
+  final _scroll = ScrollController();
+  final _items = ReorderableItemsController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _move(int from, int to) {
+    setState(() => _order.insert(to, _order.removeAt(from)));
+    _items.moveItem(from, to);
+  }
+
+  void _moveFirstShownToEnd() {
+    final offset = _scroll.hasClients ? _scroll.offset : 0.0;
+    final first = (offset / _farMoveRowExtent).floor().clamp(
+      0,
+      _order.length - 1,
+    );
+    _move(first, _order.length - 1);
+  }
+
+  void _moveLastToTop() => _move(_order.length - 1, 0);
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: _sceneHeight,
+    child: ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: _sceneHeight / 2),
+          child: SingleChildScrollView(
+            primary: false,
+            child: ColumnLayout(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              gap: context.theme.space.sm,
+              children: [
+                Text(_farMoveTitle.of(context), style: _titleStyle),
+                RowLayout(
+                  gap: context.theme.space.sm,
+                  children: [
+                    Flexible(
+                      child: StratumButton(
+                        label: _farMoveToEnd.of(context),
+                        onPressed: _moveFirstShownToEnd,
+                      ),
+                    ),
+                    Flexible(
+                      child: StratumButton(
+                        label: _farMoveToTop.of(context),
+                        onPressed: _moveLastToTop,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: ReorderableListViewLayout.builder(
+            controller: _scroll,
+            itemsController: _items,
+            itemCount: _order.length,
+            itemBuilder: (context, index) => ContainerLayout(
+              key: ValueKey(_order[index]),
+              style: const WidgetStyle(
+                height: _farMoveRowExtent,
+                alignment: Alignment.centerLeft,
+              ),
+              child: Text('${_farMoveTrack.of(context)} ${_order[index]}'),
+            ),
+            onReorderItem: (from, to) =>
+                setState(() => _order.insert(to, _order.removeAt(from))),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _farMoveScene(BuildContext context) => const _FarMoveScene();
+
 final $Example = _BuilderStory(
   scenarios: [
     ExampleScenario(name: _queueScenario, scene: _queueScene),
     ExampleScenario(name: _tripScenario, scene: _tripScene),
     ExampleScenario(name: _topicsScenario, scene: _topicsScene),
+    ExampleScenario(name: _farMoveScenario, scene: _farMoveScene),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,

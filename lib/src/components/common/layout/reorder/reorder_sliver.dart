@@ -698,6 +698,7 @@ class _ReorderSliverState extends SliverReorderableListState {
       child: _SlotSemantics(
         index: exit == null ? index : null,
         exit: exit?.exit,
+        growth: exit == null ? body._movedGrowthOf(key) : null,
         child: _Hang(
           axis: _scrollDirection,
           hang: exit != null && plan.noRoom,
@@ -859,6 +860,7 @@ class _ReorderSliverState extends SliverReorderableListState {
       delegate: delegate,
       slotsBefore: slotsBefore,
       hangs: hangs,
+      moves: _body._runningMoves(context),
     );
   }
 }
