@@ -18,6 +18,11 @@ design-drawn components and theme or app-setup types keep it (`StratumSlot`, `St
 `FocusSpread` (use `StratumFocusBorder`, its color as `customStyle: StratumFocusBorderStyle(color: ...)`) and
 `resolveSize` (use `resolveDefaultSize`) are gone too.
 
+Slot content owns its padding: a component draws only its own frame around a slot (such as a `StratumAccordion`
+`body`) and adds no padding inside it. Pad the widget you pass, such as
+`ContainerLayout(style: WidgetStyle(padding: EdgeInsets.fromLTRB(8, 0, 8, 12)), child: ...)`, or leave it unpadded
+so a list or an image runs edge to edge.
+
 ## Need X, open reference Y
 
 Open only the reference your task needs.
