@@ -28,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../tooltip_test_helpers.dart';
 
@@ -946,6 +947,30 @@ void main() {
   });
 
   group('StratumBackButton accessibility gate', () {
+    for (final layout in _layouts) {
+      testWidgets(
+        'mouse cursor: the basic cursor on a native desktop, the forbidden '
+        'cursor while disabled, in the ${layout.name} layout',
+        (tester) async {
+          _view(tester, layout.window);
+          await _withTargetPlatform(TargetPlatform.macOS, () async {
+            Future<SystemMouseCursor> cursor({bool disabled = false}) async {
+              await tester.pumpWidget(
+                themedHost(
+                  _widget(previousTitle: layout.title, disabled: disabled),
+                ),
+              );
+              await tester.pumpAndSettle();
+              return cursorAt(tester, tester.getCenter(_surface(tester)));
+            }
+
+            expect(await cursor(), SystemMouseCursors.basic);
+            expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
+          });
+        },
+      );
+    }
+
     for (final layout in _layouts) {
       testWidgets(
         'contrast and labels: the title and the labeled target pass in the '
