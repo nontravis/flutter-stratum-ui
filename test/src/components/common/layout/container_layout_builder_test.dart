@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../fakes/cursor_probe.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 // Accessibility checks that do not apply to ContainerLayout.builder:
@@ -266,6 +267,33 @@ void main() {
       );
 
       expect(tester.getRect(find.byKey(_contentKey)).size, const Size(100, 50));
+    });
+  });
+
+  group('ContainerLayout.builder mouse cursor', () {
+    testWidgets('mouse cursor: a mouse over the built tap surface shows the '
+        'interaction cursor, and the plain tap cursor when it sets none', (
+      tester,
+    ) async {
+      Future<SystemMouseCursor> cursorOver(Interaction interaction) async {
+        await tester.pumpWidget(
+          themedHost(
+            withCursorSentinel(_card(_Seen(), interaction: interaction)),
+          ),
+        );
+        return cursorAt(tester, tester.getCenter(find.byType(ContainerLayout)));
+      }
+
+      expect(
+        await cursorOver(
+          const Interaction(onTap: _noop, mouseCursor: SystemMouseCursors.grab),
+        ),
+        SystemMouseCursors.grab,
+      );
+      expect(
+        await cursorOver(const Interaction(onTap: _noop)),
+        await plainInkWellCursor(tester, themedHost),
+      );
     });
   });
 

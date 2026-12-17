@@ -12,6 +12,8 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../fakes/cursor_probe.dart'
+    show cursorAt, sentinelCursor, withCursorSentinel;
 import '../fakes/fake_stratum_theme.dart';
 
 // Build Gate rows of HoverBuilder:
@@ -251,9 +253,10 @@ void main() {
       );
     });
 
-    testWidgets('taps, the cursor, and hover reach the widgets '
-        'it wraps, and the opaque wrapped widget keeps blocking the widget '
-        'behind it (same footprint as no wrapper at all)', (tester) async {
+    testWidgets('mouse cursor: the wrapped widget keeps its own cursor, and '
+        'taps and hover reach it, and the opaque wrapped widget keeps '
+        'blocking the widget behind it (same footprint as no wrapper at '
+        'all)', (tester) async {
       var taps = 0;
       final behind = <bool>[];
       await tester.pumpWidget(
@@ -301,6 +304,33 @@ void main() {
         SystemMouseCursors.click,
       );
       expect(taps, 1);
+    });
+
+    testWidgets('mouse cursor: a wrapped widget with no cursor of its own '
+        'shows the cursor behind the builder, so the builder adds none', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          withCursorSentinel(
+            Center(
+              child: HoverBuilder(
+                builder: (context, hovered, child) => child!,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {},
+                  child: const SizedBox(width: 40, height: 40),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        await cursorAt(tester, tester.getCenter(find.byType(HoverBuilder))),
+        sentinelCursor,
+      );
     });
 
     testWidgets('an ancestor GestureDetector above the '
