@@ -1117,20 +1117,27 @@ void main() {
         'drags, side by side and stacked', (tester) async {
       _view(tester);
       await tester.pumpWidget(_split());
+      var rest = tester.getCenter(_divider);
       expect(
         await cursorWhileMouseDrags(
           tester,
-          tester.getCenter(_divider),
+          rest,
           const Offset(30, 0),
+          whileHeld: (_) async =>
+              expect(tester.getCenter(_divider).dx, closeTo(rest.dx + 30, 1)),
         ),
         SystemMouseCursors.resizeColumn,
       );
+      _view(tester, const Size(400, 1000));
       await tester.pumpWidget(_split(axis: Axis.vertical));
+      rest = tester.getCenter(_divider);
       expect(
         await cursorWhileMouseDrags(
           tester,
-          tester.getCenter(_divider),
+          rest,
           const Offset(0, 30),
+          whileHeld: (_) async =>
+              expect(tester.getCenter(_divider).dy, closeTo(rest.dy + 30, 1)),
         ),
         SystemMouseCursors.resizeRow,
       );
