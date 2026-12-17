@@ -6,7 +6,7 @@ import pytest
 
 from stratum_e2e.android.adb import STYLUS_AVD, TALKBACK_AVD
 from stratum_e2e.round.catalog import Target
-from stratum_e2e.selection import PLATFORMS, runs_e2e, skip_reason
+from stratum_e2e.selection import PLATFORMS, names_marker, probe_selected, runs_e2e, skip_reason
 
 
 def test_skip_reason_none_when_marker_matches() -> None:
@@ -27,6 +27,12 @@ def test_skip_reason_web_ignored_without_platform() -> None:
 
 def test_skip_reason_skips_a_perf_item_even_on_its_platform() -> None:
     assert skip_reason({"perf", "macos"}, "macos") == "perf runs only in a device round"
+
+
+def test_skip_reason_skips_a_probe_item_unless_the_marker_expression_names_it() -> None:
+    markers = {"ios", "level1", "deep_link_probe"}
+    assert skip_reason(markers, "ios") == "deep_link_probe runs only with -m deep_link_probe"
+    assert skip_reason(markers, "ios", deep_link_probe=True) is None
 
 
 @pytest.mark.parametrize("platform", sorted(PLATFORMS))
@@ -131,6 +137,32 @@ def test_runs_e2e_perf_items_run_only_on_mac() -> None:
     assert not runs_e2e(_target("chrome", "web", browser="chrome"), {"web", "perf"})
 
 
+def test_runs_e2e_probe_items_run_only_when_the_marker_expression_names_them() -> None:
+    iphone = _target("iphone_e2e", "ios", integration=False)
+    markers = {"ios", "level1", "deep_link_probe"}
+    assert not runs_e2e(iphone, markers)
+    assert runs_e2e(iphone, markers, deep_link_probe=True)
+
+
+@pytest.mark.parametrize(
+    ("expression", "named"),
+    [
+        ("deep_link_probe", True),
+        ("ios and deep_link_probe", True),
+        ("level1 or deep_link_probe", True),
+        ("ios", False),
+        ("level1", False),
+        ("", False),
+        ("not level2_host and not deep_link_probe", False),
+        ("ios and not deep_link_probe", False),
+        ("not (ios or deep_link_probe)", False),
+        ("deep_link_probe or perf", True),
+    ],
+)
+def test_names_marker_only_for_a_positive_mention(expression: str, named: bool) -> None:
+    assert names_marker(expression, "deep_link_probe") is named
+
+
 def test_runs_e2e_target_without_e2e_runs_nothing() -> None:
     assert not runs_e2e(_target("linux", "linux", e2e=False), {"android", "ios", "macos", "web", "perf"})
     assert not runs_e2e(_target("mac", "macos", e2e=False), {"macos", "perf"})
@@ -169,3 +201,29 @@ def test_runs_e2e_runs_a_level2_host_item_only_with_the_opt_in(target: Target, p
 def test_runs_e2e_opt_in_runs_no_level2_host_item_on_android() -> None:
     assert not runs_e2e(TALKBACK, {"macos", *HOST_MARKERS}, host_voiceover=True)
     assert not runs_e2e(SHARED_ANDROID, {"web", *HOST_MARKERS}, host_voiceover=True)
+
+
+def test_names_marker_refuses_a_malformed_expression_with_a_usage_error() -> None:
+    with pytest.raises(pytest.UsageError, match="Wrong expression passed to '-m'"):
+        names_marker("ios and (", "deep_link_probe")
+
+
+def test_probe_selected_evaluates_the_expression_once_per_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    def count(markexpr: str, marker: str) -> bool:
+        calls.append(markexpr)
+        return True
+
+    class FakeConfig:
+        stash = pytest.Stash()
+
+        @staticmethod
+        def getoption(name: str) -> str:
+            return "deep_link_probe"
+
+    monkeypatch.setattr("stratum_e2e.selection.names_marker", count)
+
+    assert probe_selected(FakeConfig()) is True  # type: ignore[arg-type]
+    assert probe_selected(FakeConfig()) is True  # type: ignore[arg-type]
+    assert calls == ["deep_link_probe"]

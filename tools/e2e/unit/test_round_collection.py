@@ -279,6 +279,28 @@ def test_perf_is_out_of_default_runs(pytester: pytest.Pytester, monkeypatch: pyt
     assert selected == ["test_perf.py::test_perf[mac]"]
 
 
+PROBE_SOURCE = """\
+import pytest
+
+
+@pytest.mark.ios
+@pytest.mark.level1
+@pytest.mark.deep_link_probe
+def test_probe(): pass
+"""
+
+
+def test_the_deep_link_probe_runs_only_with_the_opt_in(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A probe item needs its own build, so only `-m deep_link_probe` selects it."""
+    _make_tree(pytester, monkeypatch)
+    (suite_dir(pytester) / "test_probe.py").write_text(PROBE_SOURCE)
+    default = _ids(_collect(pytester, "--target", "iphone_e2e"))
+    assert "test_probe.py::test_probe[iphone_e2e]" not in default
+    opted_in = _ids(_collect(pytester, "-m", "deep_link_probe", "--target", "iphone_e2e"))
+    assert opted_in == ["test_probe.py::test_probe[iphone_e2e]"]
+    assert "test_probe.py::test_probe[iphone_e2e]" not in _ids(_collect(pytester, "-m", "ios", "--target", "iphone_e2e"))
+
+
 HOST_LEG_SOURCE = """\
 import pytest
 

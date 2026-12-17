@@ -1,9 +1,15 @@
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
+import 'package:flutter_stratum_ui/src/components/common/splash_screen.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_checker.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate_state.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../themes/theme_runtime_fakes.dart';
+import '../../common/deep_link/route_link_test_support.dart';
 
 /// An update check whose every ask waits until the test answers it.
 class _Checker implements UpdateChecker {
@@ -162,6 +168,8 @@ Future<_Checker> _maintenance(WidgetTester tester) async {
 }
 
 void main() {
+  tearDown(RouteLinkKeeper.instance.resetForTest);
+
   group("ask the app's update check", () {
     testWidgets('while the first answer is pending the app '
         'shows', (tester) async {
@@ -568,6 +576,199 @@ void main() {
     testWidgets('no StratumDisabled wraps the gate', (tester) async {
       await _maintenance(tester);
       expect(find.byType(StratumDisabled), findsNothing);
+    });
+  });
+
+  group('keep a pushed route link', () {
+    Widget app(GoRouter router, _Checker? checker) => MaterialApp.router(
+      routerConfig: router,
+      builder: checker == null
+          ? null
+          : (context, child) => StratumUpdateGate(
+              checker: checker,
+              builder: _screens,
+              child: child!,
+            ),
+    );
+
+    Future<_Checker> underMaintenance(
+      WidgetTester tester,
+      GoRouter router,
+    ) async {
+      final checker = _Checker();
+      await tester.pumpWidget(app(router, checker));
+      checker.answer(UpdateStatus.maintenance);
+      await tester.pump(Duration.zero);
+      return checker;
+    }
+
+    testWidgets('a link pushed while the maintenance screen shows stays off '
+        'the routes', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      await underMaintenance(tester, router);
+
+      final handled = await pushLink(tester, '/item/7');
+      await tester.pump();
+
+      expect(handled, isTrue);
+      expect(find.text('Maintenance'), findsOneWidget);
+      expect(find.text('item 7'), findsNothing);
+    });
+
+    testWidgets('the gate hands a kept link to the routes when it returns to '
+        'the app', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final checker = await underMaintenance(tester, router);
+      await pushLink(tester, '/item/7');
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      checker.answer(UpdateStatus.upToDate);
+      await tester.pump(Duration.zero);
+      await settleHandover(tester);
+
+      expect(find.text('item 7'), findsOneWidget);
+    });
+
+    testWidgets('a gate removed while its maintenance screen shows hands the '
+        'kept link to the routes', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      await underMaintenance(tester, router);
+      await pushLink(tester, '/item/7');
+
+      await tester.pumpWidget(app(router, null));
+      await settleHandover(tester);
+
+      expect(find.text('item 7'), findsOneWidget);
+    });
+
+    testWidgets('a link kept by the maintenance screen opens before the '
+        'one-time update dialog shows over it', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final checker = await underMaintenance(tester, router);
+      await pushLink(tester, '/item/7');
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      checker.answer(UpdateStatus.available);
+      await tester.pump(Duration.zero);
+      await settleHandover(tester);
+
+      final item = find.text('item 7', skipOffstage: false);
+      final dialog = find.text('Available');
+      expect(item, findsOneWidget);
+      expect(dialog, findsOneWidget);
+      final itemRoute = ModalRoute.of(tester.element(item))!;
+      final dialogRoute = ModalRoute.of(tester.element(dialog))!;
+      expect(dialogRoute, isA<RawDialogRoute<void>>());
+      expect(dialogRoute.navigator, same(itemRoute.navigator));
+      expect(itemRoute.isActive, isTrue);
+      expect(itemRoute.isCurrent, isFalse);
+      expect(dialogRoute.isCurrent, isTrue);
+
+      await tester.tap(find.text('Later'));
+      await tester.pump();
+      await _returnToForeground(tester);
+      checker.answer(UpdateStatus.available);
+      await tester.pump(Duration.zero);
+      await settleHandover(tester);
+      expect(find.text('Available'), findsNothing);
+      expect(find.text('item 7', skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('an available answer that follows a handover at once opens '
+        'the dialog over the linked page', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final hold = RouteLinkKeeper.instance.hold();
+      final checker = _Checker();
+      await tester.pumpWidget(app(router, checker));
+      await pushLink(tester, '/item/7');
+
+      unawaited(hold.release(handOver: true));
+      checker.answer(UpdateStatus.available);
+      await tester.pump(Duration.zero);
+      await settleHandover(tester);
+
+      final item = find.text('item 7', skipOffstage: false);
+      final dialog = find.text('Available');
+      expect(item, findsOneWidget);
+      expect(dialog, findsOneWidget);
+      final dialogRoute = ModalRoute.of(tester.element(dialog))!;
+      expect(dialogRoute.isCurrent, isTrue);
+      expect(ModalRoute.of(tester.element(item))!.isActive, isTrue);
+    });
+
+    testWidgets('a second full-screen answer reuses the hold, so the last '
+        'release frees the keeper', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final checker = await underMaintenance(tester, router);
+      await pushLink(tester, '/item/7');
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      checker.answer(UpdateStatus.maintenance);
+      await tester.pump(Duration.zero);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      checker.answer(UpdateStatus.upToDate);
+      await tester.pump(Duration.zero);
+      await settleHandover(tester);
+
+      expect(find.text('item 7'), findsOneWidget);
+      expect(RouteLinkKeeper.instance.isKeeping, isFalse);
+      await pushLink(tester, '/item/8');
+      await tester.pumpAndSettle();
+      expect(find.text('item 8'), findsOneWidget);
+    });
+
+    testWidgets('a link handed over at the splash done frame is not kept '
+        'again by a later required answer', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final work = Completer<String>();
+      final checker = _Checker();
+      await tester.pumpWidget(
+        DefaultAssetBundle(
+          bundle: FakeThemeBundle(),
+          child: StratumSplashScreen<String>(
+            postload: (context, controller) => work.future,
+            builder: (context, state) => switch (state) {
+              StratumSplashDone() => app(router, checker),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pushLink(tester, '/item/7');
+
+      work.complete('ready');
+      await tester.pumpAndSettle();
+      await settleHandover(tester);
+
+      expect(find.text('item 7'), findsOneWidget);
+      expect(RouteLinkKeeper.instance.isKeeping, isFalse);
+      // go_router keeps the linked location across the gate's remount, so
+      // move home first; a re-kept link would then replay and show item 7.
+      router.go('/');
+      await tester.pumpAndSettle();
+
+      checker.answer(UpdateStatus.required);
+      await tester.pump(Duration.zero);
+      expect(find.text('Required'), findsOneWidget);
+      await _returnToForeground(tester);
+      checker.answer(UpdateStatus.upToDate);
+      await tester.pump(Duration.zero);
+      await settleHandover(tester);
+
+      expect(find.text('home'), findsOneWidget);
+      expect(find.text('item 7', skipOffstage: false), findsNothing);
     });
   });
 

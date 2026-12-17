@@ -51,7 +51,7 @@ from stratum_e2e.round.errors import RoundEnvError
 from stratum_e2e.round.results import _segment
 from stratum_e2e.round.runner import Runner
 from stratum_e2e.round.state import ROUND_KEY, RoundTarget
-from stratum_e2e.selection import skip_reason
+from stratum_e2e.selection import probe_selected, skip_reason
 from stratum_e2e.web.browsers import launch_browser, launch_error, toolchain_playwright
 from stratum_e2e.web.server import StaticServer
 
@@ -354,11 +354,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         return
     platform = config.getoption("--platform")
     host_voiceover = bool(config.getoption("host_voiceover"))
+    deep_link_probe = probe_selected(config)
     for item in items:
         if not in_round_scope(Path(str(item.path))):
             continue
         markers = {marker.name for marker in item.iter_markers()}
-        reason = skip_reason(markers, platform, host_voiceover=host_voiceover)
+        reason = skip_reason(markers, platform, host_voiceover=host_voiceover, deep_link_probe=deep_link_probe)
         if reason is not None:
             item.add_marker(pytest.mark.skip(reason=reason))
 

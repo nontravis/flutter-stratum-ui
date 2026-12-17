@@ -1,4 +1,5 @@
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_checker.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate_state.dart';
 
@@ -11,6 +12,10 @@ import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_ga
 /// [builder] returns the app's screen or dialog for each
 /// [UpdateGateState]. It shows [child] while the first answer is pending,
 /// when the app is up to date, and after a failed check.
+///
+/// A route link the platform pushes while a full screen shows is kept, and
+/// opens once the full screen closes; an `available` answer then shows the
+/// dialog over that page.
 class StratumUpdateGate extends StatefulWidget {
   const new({
     super.key,
@@ -63,6 +68,10 @@ class _StratumUpdateGateState extends State<StratumUpdateGate>
   /// `resumed` never set it, so neither re-asks.
   bool _backgrounded = false;
 
+  /// Keeps a pushed route link while the full screen hides the app's routes;
+  /// null while they show.
+  RouteLinkHold? _linkHold;
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +90,7 @@ class _StratumUpdateGateState extends State<StratumUpdateGate>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _releaseLinkHold();
     _dialogChecking.dispose();
     super.dispose();
   }
@@ -117,14 +127,50 @@ class _StratumUpdateGateState extends State<StratumUpdateGate>
     if (!mounted) return;
     _dialogChecking.value = false;
     if (answer != UpdateStatus.available) _dismiss();
+    _syncLinkHold(answer);
     if (answer == UpdateStatus.available && !_dialogShown) {
       _dialogShown = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openDialog());
+      _scheduleDialog();
     }
     setState(() {
       _checking = false;
       _answer = answer;
     });
+  }
+
+  /// Holds pushed route links while [answer] puts a full screen in place of
+  /// the app, and releases the hold when it does not.
+  void _syncLinkHold(UpdateStatus? answer) {
+    if (answer == UpdateStatus.required || answer == UpdateStatus.maintenance) {
+      _linkHold ??= RouteLinkKeeper.instance.hold();
+      return;
+    }
+    _releaseLinkHold();
+  }
+
+  /// Ends the hold, handing the kept link to the routes that show again.
+  void _releaseLinkHold() {
+    final hold = _linkHold;
+    if (hold == null) return;
+    _linkHold = null;
+    unawaited(hold.release(handOver: true));
+  }
+
+  /// Opens the dialog after the frame that shows [StratumUpdateGate.child];
+  /// after the page of a link another layer or this gate hands over too, so a
+  /// router that replaces its pages for that link cannot drop the dialog. A
+  /// router whose redirect outlasts the handover's frames still can.
+  void _scheduleDialog() {
+    final handover = RouteLinkKeeper.instance.pendingHandover;
+    if (handover == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openDialog());
+      return;
+    }
+    unawaited(
+      handover
+          .then((_) => WidgetsBinding.instance.endOfFrame)
+          .then((_) => _openDialog()),
+    );
   }
 
   /// Pushes the dialog's route on the navigator below the gate, after the

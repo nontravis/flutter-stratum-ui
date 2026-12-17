@@ -15,6 +15,7 @@
 // widgets the app's builder returns take their own customStyle.
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
+import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
 import 'package:flutter_stratum_ui/src/components/common/splash_screen.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_scope.dart';
@@ -25,10 +26,12 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../leak_tracking.dart';
 import '../../themes/config/theme_fixtures.dart' show layerV24;
 import '../../themes/theme_runtime_fakes.dart';
+import 'deep_link/route_link_test_support.dart';
 import 'fakes/assertion_matchers.dart';
 import 'widget_settings/support/counting_setting_store.dart';
 
@@ -170,6 +173,7 @@ class _FixedRouterDelegate extends RouterDelegate<Object>
 void main() {
   trackLeaksInThisFile();
   setUp(ThemeFontLoader.reset);
+  tearDown(RouteLinkKeeper.instance.resetForTest);
 
   group('StratumSplashScreen preload and postload', () {
     testWidgets('the builder gets loading app, then '
@@ -1501,6 +1505,138 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(identical(found, above), isTrue);
+    });
+  });
+
+  group('StratumSplashScreen keeps a pushed route link', () {
+    Widget app(
+      GoRouter router,
+      Completer<String> work, {
+      ScreenTransitionType exit = ScreenTransitionType.fadeThrough,
+    }) => DefaultAssetBundle(
+      bundle: FakeThemeBundle(),
+      child: StratumSplashScreen<String>(
+        exitTransition: exit,
+        postload: (context, controller) => work.future,
+        builder: (context, state) => switch (state) {
+          StratumSplashDone() => WidgetsApp.router(
+            routerConfig: router,
+            color: const Color(0xFF000000),
+          ),
+          _ => const SizedBox.shrink(),
+        },
+      ),
+    );
+
+    testWidgets('a link pushed while the splash loads stays off the routes', (
+      tester,
+    ) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(app(router, Completer<String>()));
+      await tester.pumpAndSettle();
+
+      final handled = await pushLink(tester, '/item/7');
+
+      expect(handled, isTrue);
+      expect(RouteLinkKeeper.instance.kept?.uri.toString(), '/item/7');
+    });
+
+    testWidgets('the splash hands a kept link to the routes when it reaches '
+        'done', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final work = Completer<String>();
+      await tester.pumpWidget(app(router, work));
+      await tester.pumpAndSettle();
+      await pushLink(tester, '/item/7');
+
+      work.complete('ready');
+      await tester.pumpAndSettle();
+      await settleHandover(tester);
+
+      expect(find.text('item 7'), findsOneWidget);
+    });
+
+    testWidgets('the splash lets go of its hold at done when its exit is '
+        'none', (tester) async {
+      final work = Completer<String>();
+      await tester.pumpWidget(
+        DefaultAssetBundle(
+          bundle: FakeThemeBundle(),
+          child: StratumSplashScreen<String>(
+            exitTransition: ScreenTransitionType.none,
+            exitDuration: Duration.zero,
+            postload: (context, controller) => work.future,
+            builder: (context, state) => const SizedBox.shrink(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pushLink(tester, '/item/7');
+      expect(RouteLinkKeeper.instance.isKeeping, isTrue);
+
+      work.complete('ready');
+      await tester.pump();
+      await tester.pump();
+
+      expect(RouteLinkKeeper.instance.isKeeping, isFalse);
+    });
+
+    testWidgets('a link kept before a failed start reaches the routes after '
+        'the retry succeeds', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      StratumSplashFailed<String>? failed;
+      var calls = 0;
+      await tester.pumpWidget(
+        DefaultAssetBundle(
+          bundle: FakeThemeBundle(),
+          child: StratumSplashScreen<String>(
+            postload: (context, controller) async {
+              calls += 1;
+              if (calls == 1) throw StateError('offline');
+              return 'ready';
+            },
+            builder: (context, state) => switch (state) {
+              StratumSplashDone() => WidgetsApp.router(
+                routerConfig: router,
+                color: const Color(0xFF000000),
+              ),
+              StratumSplashFailed() => () {
+                failed = state;
+                return const SizedBox.shrink();
+              }(),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pushLink(tester, '/item/7');
+
+      failed!.retry();
+      await tester.pumpAndSettle();
+      await settleHandover(tester);
+
+      expect(find.text('item 7'), findsOneWidget);
+    });
+
+    testWidgets('a link kept by a splash that leaves the tree before done is '
+        'dropped', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(app(router, Completer<String>()));
+      await tester.pumpAndSettle();
+      await pushLink(tester, '/item/7');
+
+      await tester.pumpWidget(
+        WidgetsApp.router(routerConfig: router, color: const Color(0xFF000000)),
+      );
+      await settleHandover(tester);
+
+      expect(find.text('home'), findsOneWidget);
+      expect(RouteLinkKeeper.instance.kept, isNull);
     });
   });
 

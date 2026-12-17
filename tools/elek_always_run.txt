@@ -14,6 +14,7 @@ widgetbook/test/display/illustration_stories_test.dart
 # Dart sources scanned as text, or analyzed in a child process, without being imported.
 test/src/material_source_scan_test.dart
 test/src/components/common/deprecated_aliases_test.dart
+test/src/components/common/deep_link/no_router_dependency_test.dart
 test/src/components/display/avatar_group/avatar_group_exports_test.dart
 test/src/components/common/base/base_props_source_test.dart
 test/src/components/common/base/custom_size_policy_test.dart

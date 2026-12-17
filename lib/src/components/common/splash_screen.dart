@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart';
+import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/splash_signal/splash_signal_none.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/common/splash_signal/splash_signal_web.dart';
@@ -251,10 +252,14 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
   /// set in [didChangeDependencies], awaited in [_loadTheme].
   Future<void>? _settingsLoad;
 
+  /// Keeps a pushed route link while the splash hides the app's routes.
+  late final RouteLinkHold _linkHold;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.deferFirstFrame();
+    _linkHold = RouteLinkKeeper.instance.hold();
   }
 
   @override
@@ -396,6 +401,11 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
     final result = _result;
     if (result == null || !_minimumPassed || !mounted) return;
     setState(() => _state = StratumSplashDone<T>(_controller!, result.data));
+    // The routes show from the frame this `setState` builds, so the kept link
+    // goes to them after it is drawn.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_linkHold.release(handOver: true)),
+    );
   }
 
   @override
@@ -403,6 +413,7 @@ class _StratumSplashScreenState<T> extends State<StratumSplashScreen<T>> {
     // A splash that leaves the tree mid-preload must not keep the app's
     // frames held.
     if (_holding) WidgetsBinding.instance.allowFirstFrame();
+    unawaited(_linkHold.release(handOver: false));
     _minimumTimer?.cancel();
     _controller?.dispose();
     if (_ownsSettings) _settingsController?.dispose();

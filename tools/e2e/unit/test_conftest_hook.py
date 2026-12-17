@@ -239,3 +239,53 @@ def test_baseline_folder_name_matches_round_segment(
     baseline = list(rounds.rglob(BASELINE_NAME))
     assert len(baseline) == 1
     assert baseline[0].parent.name == _segment(long_target)
+
+
+PROBE_SOURCE = """\
+import pytest
+
+
+@pytest.mark.ios
+@pytest.mark.level1
+@pytest.mark.deep_link_probe
+def test_probe(): pass
+"""
+
+
+def _make_probe_tree(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
+    _make_tree(pytester, monkeypatch)
+    (suite_dir(pytester) / "test_probe.py").write_text(PROBE_SOURCE)
+
+
+def test_the_probe_runs_when_the_marker_expression_names_it(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _make_probe_tree(pytester, monkeypatch)
+    result = run_sandbox(pytester, "test_e2e/test_probe.py", "-m", "deep_link_probe", "--platform", "ios")
+    result.assert_outcomes(passed=1)
+
+
+def test_the_default_marker_expression_deselects_the_probe(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _make_probe_tree(pytester, monkeypatch)
+    result = run_sandbox(pytester, "test_e2e/test_probe.py", "--platform", "ios")
+    result.assert_outcomes(deselected=1)
+
+
+def test_the_probe_skips_under_a_platform_marker_expression(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _make_probe_tree(pytester, monkeypatch)
+    result = run_sandbox(pytester, "test_e2e/test_probe.py", "-m", "ios", "--platform", "ios", "-rs")
+    result.assert_outcomes(skipped=1)
+    result.stdout.fnmatch_lines(["*deep_link_probe runs only with -m deep_link_probe*"])
+
+
+def test_a_malformed_marker_expression_is_a_usage_error(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _make_probe_tree(pytester, monkeypatch)
+    result = run_sandbox(pytester, "test_e2e/test_probe.py", "-m", "ios and (", "--platform", "ios")
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*Wrong expression passed to '-m'*"])

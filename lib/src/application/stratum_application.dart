@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/app_config.dart';
+import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
@@ -225,6 +226,10 @@ class _StratumApplicationState extends State<StratumApplication> {
   /// app frame on it and never hangs on a load that path never starts.
   bool _settingsReady = false;
 
+  /// Keeps a pushed route link while a loading or error frame hides the
+  /// app's routes; null while the routes show.
+  RouteLinkHold? _linkHold;
+
   @override
   void initState() {
     super.initState();
@@ -239,6 +244,7 @@ class _StratumApplicationState extends State<StratumApplication> {
     if (_settingsStarted) return;
     _settingsStarted = true;
     if (widget.controller == null) {
+      _hideRoutes();
       final (controller, owned) = resolveWidgetSettings(
         context,
         widget.widgetSettings,
@@ -269,7 +275,18 @@ class _StratumApplicationState extends State<StratumApplication> {
   }
 
   @override
+  void didUpdateWidget(StratumApplication oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Dropping the controller makes the preloader load the theme again.
+    if (oldWidget.controller != null && widget.controller == null) {
+      _hideRoutes();
+    }
+  }
+
+  @override
   void dispose() {
+    final hold = _linkHold;
+    if (hold != null) unawaited(hold.release(handOver: false));
     if (_ownsSettings) _settingsController?.dispose();
     super.dispose();
   }
@@ -289,9 +306,25 @@ class _StratumApplicationState extends State<StratumApplication> {
       remoteThemes: widget.remoteThemes,
       onRemoteThemeError: widget.onRemoteThemeError,
       error: widget.error ?? widget._failedStart,
-      loading: widget.loadingBuilder ?? widget._background,
+      loading: _loadingFrame,
       builder: _assembleIfSettingsReady,
     );
+  }
+
+  /// Places this app's hold on pushed route links when none stands: a
+  /// preloader that shows a loading frame, then maybe an error frame, hides the
+  /// routes until [_assemble] builds them.
+  void _hideRoutes() => _linkHold ??= RouteLinkKeeper.instance.hold();
+
+  /// Hands the kept link to the routes once the frame that shows them is
+  /// drawn.
+  void _showingRoutes() {
+    if (_linkHold == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final hold = _linkHold;
+      _linkHold = null;
+      if (hold != null) unawaited(hold.release(handOver: true));
+    });
   }
 
   /// [_assemble] once [_settingsReady] is true, else [_loadingFrame]: the
@@ -313,6 +346,7 @@ class _StratumApplicationState extends State<StratumApplication> {
   /// [StratumWidgetSettings] scope only for a controller this app placed
   /// itself.
   Widget _assemble(BuildContext context, StratumThemeController controller) {
+    _showingRoutes();
     final windowSized = WindowSizeScope(
       child: _PlatformLocaleBuilder(
         builder: (context, locale) => ListenableBuilder(

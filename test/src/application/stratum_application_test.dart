@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/app_config.dart';
 import 'package:flutter_stratum_ui/src/application/stratum_application.dart';
+import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -34,6 +35,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../components/common/deep_link/route_link_test_support.dart';
 import '../components/common/fakes/fake_stratum_theme.dart';
 import '../components/common/widget_settings/support/counting_setting_store.dart';
 import '../themes/theme_runtime_fakes.dart';
@@ -143,6 +145,7 @@ class _StackRouterDelegate extends RouterDelegate<Object>
 
 void main() {
   setUp(ThemeFontLoader.reset);
+  tearDown(RouteLinkKeeper.instance.resetForTest);
 
   test('the no-splash backgrounds equal the default theme page background '
       'in each set', () {
@@ -1402,6 +1405,136 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.state(find.byType(Router<Object>)), same(before));
     expect(find.text('pushed'), findsOneWidget);
+  });
+
+  group('StratumApplication keeps a pushed route link', () {
+    Widget app(
+      GoRouter router,
+      FakeThemeBundle bundle, {
+      StratumThemeController? controller,
+    }) => DefaultAssetBundle(
+      bundle: bundle,
+      child: StratumApplication(
+        controller: controller,
+        appBuilder: (context, config) =>
+            MaterialApp.router(routerConfig: router, builder: config.builder),
+      ),
+    );
+
+    testWidgets('a link pushed while the wrapper preloads stays off the '
+        'routes', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final bundle = FakeThemeBundle();
+      bundle.hold[packageDefaultKey] = Completer<void>();
+      await tester.pumpWidget(app(router, bundle));
+      await tester.pump();
+
+      final handled = await pushLink(tester, '/item/7');
+
+      expect(handled, isTrue);
+      expect(RouteLinkKeeper.instance.kept?.uri.toString(), '/item/7');
+    });
+
+    testWidgets('the wrapper hands a kept link to the routes once the start '
+        'theme is active', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final bundle = FakeThemeBundle();
+      final preload = bundle.hold[packageDefaultKey] = Completer<void>();
+      await tester.pumpWidget(app(router, bundle));
+      await tester.pump();
+      await pushLink(tester, '/item/7');
+
+      preload.complete();
+      await tester.pumpAndSettle();
+      await settleHandover(tester);
+
+      expect(find.text('item 7'), findsOneWidget);
+    });
+
+    testWidgets('a link pushed while the wrapper shows its error frame stays '
+        'off the routes', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        DefaultAssetBundle(
+          bundle: FakeThemeBundle(themes: {'x': brokenTheme()}),
+          child: StratumApplication(
+            initialThemeId: 'x',
+            error: (context, error) => const SizedBox.shrink(),
+            appBuilder: (context, config) => MaterialApp.router(
+              routerConfig: router,
+              builder: config.builder,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final handled = await pushLink(tester, '/item/7');
+      await tester.pumpAndSettle();
+
+      expect(handled, isTrue);
+      expect(find.text('item 7'), findsNothing);
+    });
+
+    testWidgets('a link pushed while the wrapper preloads again after its '
+        'controller is dropped stays off the routes', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final bundle = FakeThemeBundle();
+      final controller = await _controller();
+      await tester.pumpWidget(app(router, bundle, controller: controller));
+      await tester.pumpAndSettle();
+      bundle.hold[packageDefaultKey] = Completer<void>();
+      await tester.pumpWidget(app(router, bundle));
+      await tester.pump();
+
+      final handled = await pushLink(tester, '/item/7');
+
+      expect(handled, isTrue);
+      expect(RouteLinkKeeper.instance.kept?.uri.toString(), '/item/7');
+    });
+
+    testWidgets('the wrapper hands a kept link to the remounted app after its '
+        'controller is dropped', (tester) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final bundle = FakeThemeBundle();
+      final controller = await _controller();
+      await tester.pumpWidget(app(router, bundle, controller: controller));
+      await tester.pumpAndSettle();
+      final preload = bundle.hold[packageDefaultKey] = Completer<void>();
+      await tester.pumpWidget(app(router, bundle));
+      await tester.pump();
+      await pushLink(tester, '/item/7');
+
+      preload.complete();
+      await tester.pumpAndSettle();
+      await settleHandover(tester);
+
+      expect(find.text('item 7'), findsOneWidget);
+    });
+
+    testWidgets('a wrapper removed while it preloads drops the kept link', (
+      tester,
+    ) async {
+      final router = linkRouter();
+      addTearDown(router.dispose);
+      final bundle = FakeThemeBundle();
+      bundle.hold[packageDefaultKey] = Completer<void>();
+      await tester.pumpWidget(app(router, bundle));
+      await tester.pump();
+      await pushLink(tester, '/item/7');
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      await settleHandover(tester);
+
+      expect(find.text('home'), findsOneWidget);
+      expect(RouteLinkKeeper.instance.kept, isNull);
+    });
   });
 
   group('StratumApplication widget settings', () {

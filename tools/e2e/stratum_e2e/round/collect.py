@@ -14,7 +14,7 @@ from stratum_e2e.round.entry import RunPlan, plan_runs, platform_files
 from stratum_e2e.round.errors import CatalogError
 from stratum_e2e.round.integration_run import check_runnable
 from stratum_e2e.round.state import CATALOG_KEY, INTEGRATION_FOLDER, LOW_LEVEL, e2e_app_dir
-from stratum_e2e.selection import PLATFORMS, runs_e2e
+from stratum_e2e.selection import PLATFORMS, probe_selected, runs_e2e
 
 
 def item_target(item: pytest.Item) -> Target | None:
@@ -86,7 +86,12 @@ def runs_item(target: Target, item: pytest.Item, files_by_platform: dict[str, se
     if file is not None:
         return target.integration and file in files_by_platform[target.platform]
     markers = {marker.name for marker in item.iter_markers()}
-    return runs_e2e(target, markers, host_voiceover=bool(item.config.getoption("host_voiceover")))
+    return runs_e2e(
+        target,
+        markers,
+        host_voiceover=bool(item.config.getoption("host_voiceover")),
+        deep_link_probe=probe_selected(item.config),
+    )
 
 
 def order_key(item: pytest.Item, order: dict[str, int]) -> tuple[int, int]:
