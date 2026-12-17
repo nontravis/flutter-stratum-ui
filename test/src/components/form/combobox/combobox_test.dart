@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
@@ -24,6 +27,8 @@ import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
+    show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -231,6 +236,33 @@ Finder get _arrow => find.ancestor(
   of: find.descendant(of: _subject, matching: find.byType(StratumCaret)),
   matching: find.byType(StratumInkWell),
 );
+
+/// A point 1 px inside [area] on a side that reaches past [drawn], or null.
+Offset? _outerPoint(Rect area, Rect drawn) {
+  for (final point in [
+    area.centerLeft + const Offset(1, 0),
+    area.centerRight - const Offset(1, 0),
+    area.topCenter + const Offset(0, 1),
+    area.bottomCenter - const Offset(0, 1),
+  ]) {
+    if (!drawn.contains(point)) return point;
+  }
+  return null;
+}
+
+/// Whether a pointer at [point] hits [control] or a part of it.
+bool _reaches(WidgetTester tester, Finder control, Offset point) {
+  final target = tester.renderObject(control);
+  return tester.hitTestOnBinding(point).path.any((entry) {
+    final hit = entry.target;
+    if (hit is! RenderObject) return false;
+    for (RenderObject? node = hit; node != null; node = node.parent) {
+      if (identical(node, target)) return true;
+    }
+    return false;
+  });
+}
+
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 Finder _row(String text) =>
     find.descendant(of: _list, matching: find.text(text));
@@ -403,6 +435,45 @@ Widget _localized(Widget child) => Localizations(
 );
 
 void main() {
+  test('custom height: a height under 24 px does not build', () {
+    expect(() => _combobox(customHeight: 20), throwsAssertionError);
+  });
+
+  testWidgets('custom height: 24 px builds and draws a 24 px box', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(_combobox(customHeight: 24)));
+    expect(tester.getSize(_box).height, 24);
+  });
+
+  testWidgets(
+    'custom height: at 24 px on Android a spinner, the clear button, and the '
+    'arrow fit with tap areas no taller than the box',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            value: 'Bern',
+            customHeight: 24,
+            onCleared: () {},
+            optionsBuilder: (_) => Completer<Iterable<String>>().future,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_box).height, 24);
+      final host = tester.renderObject<RenderBox>(find.byType(FieldTargetHost));
+      final heights = tester
+          .renderObjectList<RenderFieldTarget>(find.byType(FieldTarget))
+          .map((target) => target.hitRectIn(host).height);
+      expect(heights, isNotEmpty);
+      expect(heights, everyElement(lessThanOrEqualTo(24)));
+    },
+  );
+
   group('StratumCombobox', () {
     testWidgets('list: typing shows the matching rows and tapping one picks '
         'exactly that one, once', (tester) async {
@@ -847,6 +918,76 @@ void main() {
       expect(_rows(tester), [
         lookupStratumLabels(const Locale('th')).noResultsLabel,
       ]);
+    });
+
+    testWidgets('loading: the spinner takes the arrow slot, the box keeps its '
+        'width, and a tap there opens no list', (tester) async {
+      final completer = Completer<Iterable<String>>();
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (query) =>
+                query.isEmpty ? const ['Bern'] : completer.future,
+          ),
+        ),
+      );
+      final idleSlot = tester.getRect(_arrow);
+
+      await tester.tap(_editable);
+      await tester.pump();
+      await _type(tester, 'b');
+      final slot = find.ancestor(
+        of: _spinner,
+        matching: find.byType(StratumInkWell),
+      );
+      expect(_arrow, findsNothing);
+      expect(tester.getSize(slot).width, idleSlot.width);
+      await tester.tapAt(tester.getCenter(slot));
+      await _frames(tester);
+      expect(_list, findsNothing);
+
+      completer.complete(['Bern']);
+      await _frames(tester);
+      expect(_spinner, findsNothing);
+      expect(_arrow, findsOneWidget);
+      final shownBefore = _list.evaluate().isNotEmpty;
+      await tester.tap(_arrow);
+      await _frames(tester);
+      expect(_list.evaluate().isNotEmpty, !shownBefore);
+    });
+
+    testWidgets('loading: a field with no custom width keeps the same box '
+        'width loading and not loading', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _controlled(
+            initial: 'Bern',
+            optionsBuilder: (_) => Completer<Iterable<String>>().future,
+          ),
+        ),
+      );
+      final idle = tester.getSize(_box).width;
+      await tester.enterText(_editable, 'Berne');
+      await tester.enterText(_editable, 'Bern');
+      await tester.pump();
+      expect(_spinner, findsOneWidget);
+      expect(tester.getSize(_box).width, idle);
+    });
+
+    testWidgets('loading: right to left, the spinner sits in the arrow slot '
+        'at the start side', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (_) => Completer<Iterable<String>>().future,
+          ),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      final editableX = tester.getCenter(_editable).dx;
+      await _type(tester, 'b');
+      expect(_spinner, findsOneWidget);
+      expect(tester.getCenter(_spinner).dx, lessThan(editableX));
     });
 
     testWidgets('loading: a pending future shows the spinner and announces '
@@ -1375,7 +1516,67 @@ void main() {
       testWidgets('size: ${size.name} draws a $box px box', (tester) async {
         await tester.pumpWidget(_host(_combobox(size: size)));
         expect(tester.getSize(_box).height, box);
-        expect(tester.getSize(_subject).width, 280);
+      });
+    }
+
+    for (final (size, start, end, button) in [
+      (WidgetSize.large, 12.0, 12.0, 44.0),
+      (WidgetSize.medium, 12.0, 10.0, 36.0),
+      (WidgetSize.small, 12.0, 8.0, 28.0),
+    ]) {
+      testWidgets('width: with no custom width a ${size.name} field hugs its '
+          'text, its gaps, and its arrow button', (tester) async {
+        await tester.pumpWidget(
+          _host(_controlled(size: size, initial: 'Bern')),
+        );
+        final text = tester.getRect(_editable);
+        expect(tester.getSize(_box).width, tester.getSize(_subject).width);
+        expect(
+          tester.getSize(_subject).width,
+          start + text.width + end + 1 + button,
+        );
+      });
+
+      testWidgets('gap: a ${size.name} field leaves $end px after its text', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(_controlled(size: size, initial: 'Bern')),
+        );
+        expect(
+          tester.getRect(_arrow).left - 1 - tester.getRect(_editable).right,
+          end,
+        );
+      });
+    }
+
+    testWidgets('width: a longer value widens a field with no custom width', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_controlled(initial: 'Bern')));
+      final short = tester.getSize(_subject).width;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_host(_controlled(initial: 'Bern, Switzerland')));
+      expect(tester.getSize(_subject).width, greaterThan(short));
+    });
+
+    for (final (size, inset) in [
+      (WidgetSize.large, 4.0),
+      (WidgetSize.medium, 4.0),
+      (WidgetSize.small, 4.0),
+    ]) {
+      testWidgets('clear: a ${size.name} clear button sits $inset px before '
+          'the arrow button', (tester) async {
+        await tester.pumpWidget(
+          _host(_controlled(size: size, onCleared: () {}, initial: 'Bern')),
+        );
+        final frame = find
+            .ancestor(of: _clear, matching: find.byType(ContainerLayout))
+            .first;
+        expect(
+          tester.getRect(_arrow).left - 1 - tester.getRect(frame).right,
+          inset,
+        );
       });
     }
 
@@ -1393,11 +1594,184 @@ void main() {
       expect(tester.getSize(_box).height, 40);
     });
 
-    testWidgets('list: the popup is as wide as the field', (tester) async {
-      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => _cities)));
+    testWidgets('list: a field wider than 200 px opens a popup as wide as the '
+        'field', (tester) async {
+      await tester.pumpWidget(
+        _host(_combobox(customWidth: 360, optionsBuilder: (_) => _cities)),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+      expect(tester.getSize(_list).width, 360);
+    });
+
+    testWidgets('list: a short value opens a popup at least 200 px wide', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_combobox(optionsBuilder: (_) => const ['Bern'])),
+      );
+      await _type(tester, 'b');
+      expect(tester.getSize(_box).width, lessThan(200));
+      expect(tester.getSize(_list).width, 200);
+    });
+
+    testWidgets('list: a long row widens the popup past the field', (
+      tester,
+    ) async {
+      const long = 'A very long city name that runs on and on and on';
+      await tester.pumpWidget(
+        _host(_combobox(optionsBuilder: (_) => const [long])),
+      );
+      await _type(tester, 'a');
+      expect(tester.getSize(_list).width, greaterThan(200));
+      expect(
+        tester.getSize(_list).width,
+        greaterThan(tester.getSize(_box).width),
+      );
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets("list: a popup wider than the field starts at the field's "
+          'start edge in ${direction.name}', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _combobox(optionsBuilder: (_) => const ['Bern']),
+            textDirection: direction,
+          ),
+        );
+        await _type(tester, 'b');
+        final field = tester.getRect(_box);
+        final list = tester.getRect(_list);
+        expect(list.width, greaterThan(field.width));
+        if (direction == TextDirection.ltr) {
+          expect(list.left, field.left);
+        } else {
+          expect(list.right, field.right);
+        }
+      });
+    }
+
+    testWidgets('list: the popup measures the rows in view, so a long row far '
+        'down a 10 000 row answer does not widen it', (tester) async {
+      final long = 'A very long city name ${'that runs on ' * 4}';
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            optionsBuilder: (_) => [
+              for (var i = 0; i < 10000; i++)
+                if (i == 5000) long else '$i',
+            ],
+          ),
+        ),
+      );
       await tester.tap(_arrow);
       await _frames(tester);
       expect(tester.getSize(_list).width, tester.getSize(_box).width);
+    });
+
+    testWidgets('list: the popup never passes the window edge', (tester) async {
+      final long = 'A very long city name ${'that runs on ' * 40}';
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(800, 600)),
+          child: themedHost(
+            Overlay.wrap(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: _combobox(optionsBuilder: (_) => [long]),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _type(tester, 'a');
+      final rect = tester.getRect(_list);
+      expect(rect.right, lessThanOrEqualTo(800));
+      expect(rect.left, greaterThanOrEqualTo(0));
+    });
+
+    testWidgets('width: a long helper text leaves the box at its content '
+        'width', (tester) async {
+      await tester.pumpWidget(_host(_controlled(initial: 'Bern')));
+      final plain = tester.getSize(_box).width;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _host(_combobox(value: 'Bern', helper: 'A helper text ' * 12)),
+      );
+      expect(tester.getSize(_box).width, plain);
+    });
+
+    testWidgets('width: a field with no custom width answers an ancestor that '
+        'asks for intrinsic sizes', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          IntrinsicHeight(
+            child: IntrinsicWidth(child: _combobox(value: 'Bern')),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_box).width, lessThan(280));
+    });
+
+    testWidgets('width: a parent that turns from forcing a width to allowing '
+        'one up to it makes the box hug, and back makes it fill', (
+      tester,
+    ) async {
+      Widget under(BoxConstraints constraints) => _host(
+        ConstrainedBox(
+          constraints: constraints,
+          child: _combobox(value: 'Bern'),
+        ),
+      );
+      await tester.pumpWidget(under(const BoxConstraints.tightFor(width: 400)));
+      expect(tester.getSize(_box).width, 400);
+      await tester.pumpWidget(under(const BoxConstraints(maxWidth: 400)));
+      expect(tester.getSize(_box).width, lessThan(400));
+      await tester.pumpWidget(under(const BoxConstraints.tightFor(width: 400)));
+      expect(tester.getSize(_box).width, 400);
+    });
+
+    testWidgets('width: a dry layout answers by the constraints it is given', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_combobox(value: 'Bern')));
+      final field = tester.renderObject<RenderBox>(_subject);
+      expect(
+        field.getDryLayout(const BoxConstraints(maxWidth: 400)).width,
+        lessThan(400),
+      );
+      expect(
+        field.getDryLayout(const BoxConstraints.tightFor(width: 400)).width,
+        400,
+      );
+    });
+
+    testWidgets('width: typing widens a field with no custom width', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_controlled()));
+      await _type(tester, 'be');
+      final short = tester.getSize(_box).width;
+      await _type(tester, 'berlin berlin');
+      expect(tester.getSize(_box).width, greaterThan(short));
+    });
+
+    testWidgets('divider: the outline style draws a line before the arrow '
+        'button and the shaded style draws none', (tester) async {
+      Finder divider() => find.descendant(
+        of: _subject,
+        matching: find.byWidgetPredicate(
+          (w) => w is ContainerLayout && w.style?.width == 1,
+        ),
+      );
+      await tester.pumpWidget(_host(_combobox()));
+      expect(divider(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _host(_combobox(style: StratumFieldStyle.shaded)),
+      );
+      expect(divider(), findsNothing);
     });
   });
 
@@ -1430,7 +1804,10 @@ void main() {
         tester.getRect(popover()).top,
         greaterThanOrEqualTo(tester.getRect(_box).bottom),
       );
-      expect(tester.getRect(popover()).width, tester.getSize(_box).width);
+      expect(
+        tester.getRect(popover()).width,
+        math.max(200, tester.getSize(_box).width),
+      );
     });
 
     testWidgets('list: the popup stays below while it fits there even when '
@@ -1817,6 +2194,35 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final (axis, width, height) in [
+      ('custom width', 220.0, null),
+      ('custom height', null, 40.0),
+    ]) {
+      testWidgets('text scale: twice the text size with a $axis shows no '
+          'overflow and keeps the box size', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: _host(
+              _combobox(
+                value: 'Bern',
+                customWidth: width,
+                customHeight: height,
+                optionsBuilder: (_) => _cities,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        if (width != null) expect(tester.getSize(_box).width, width);
+        if (height != null) {
+          expect(tester.getSize(_box).height, greaterThanOrEqualTo(height));
+        }
+      });
+    }
+
     testWidgets('text scale: a long option stays inside the list at twice '
         'the text size', (tester) async {
       await tester.pumpWidget(
@@ -1855,36 +2261,172 @@ void main() {
       );
     });
 
-    testWidgets('target size: the small clear button hit box is 24 px while '
-        'its painted size is unchanged', (tester) async {
-      final handle = tester.ensureSemantics();
+    for (final platform in [
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    ]) {
+      for (final step in [
+        WidgetSize.large,
+        WidgetSize.medium,
+        WidgetSize.small,
+      ]) {
+        testWidgets('target size: at ${step.name} on ${platform.name} the '
+            'clear and arrow buttons take the field tap extent inside the '
+            'box', (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            _host(_controlled(size: step, onCleared: () {}, initial: 'Bern')),
+          );
+          final box = tester.getRect(_box);
+          final host = tester.renderObject<RenderBox>(
+            find.byType(FieldTargetHost),
+          );
+          final origin = tester.getTopLeft(find.byType(FieldTargetHost));
+          final extent = fieldTargetExtent(
+            step: step,
+            platform: platform,
+            boxHeight: box.height,
+          );
+          final targets = [
+            find.ancestor(of: _clear, matching: find.byType(FieldTarget)),
+            find.ancestor(
+              of: find.descendant(
+                of: _subject,
+                matching: find.byType(StratumCaret),
+              ),
+              matching: find.byType(FieldTarget),
+            ),
+          ];
+          final drawnRects = [
+            for (final target in targets) tester.getRect(target),
+          ];
+          final areas = [
+            for (final target in targets)
+              tester
+                  .renderObject<RenderFieldTarget>(target)
+                  .hitRectIn(host)
+                  .shift(origin),
+          ];
+          for (final (index, target) in targets.indexed) {
+            final drawn = drawnRects[index];
+            final area = areas[index];
+            expect(
+              area.width,
+              moreOrLessEquals(math.max(extent, drawn.width)),
+              reason: 'target $index',
+            );
+            expect(
+              area.height,
+              moreOrLessEquals(math.max(extent, drawn.height)),
+              reason: 'target $index',
+            );
+            expect(box.inflate(0.01).expandToInclude(area), box.inflate(0.01));
+            for (final point in [
+              area.topLeft + const Offset(1, 1),
+              area.topRight + const Offset(-1, 1),
+              area.bottomLeft + const Offset(1, -1),
+              area.bottomRight + const Offset(-1, -1),
+            ]) {
+              // A point on a neighbor's drawn rect, or nearer a neighbor's
+              // center inside both areas, is the neighbor's.
+              final isNeighbors = [
+                for (var other = 0; other < targets.length; other++)
+                  if (other != index)
+                    drawnRects[other].contains(point) ||
+                        (areas[other].contains(point) &&
+                            (drawnRects[other].center - point).distance <
+                                (drawn.center - point).distance),
+              ].any((taken) => taken);
+              if (isNeighbors) continue;
+              expect(
+                _reaches(tester, target, point),
+                isTrue,
+                reason: 'target $index $point',
+              );
+            }
+          }
+          await expectLater(
+            tester,
+            meetsGuideline(
+              const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+            ),
+          );
+          handle.dispose();
+        });
+      }
+    }
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets('target size: on ${platform.name} a tap inside the '
+          'extended area clears a large field and a tap 1 px above the box '
+          'misses', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        var cleared = 0;
+        await tester.pumpWidget(
+          _host(
+            _controlled(
+              size: WidgetSize.large,
+              onCleared: () => cleared++,
+              initial: 'Bern',
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final target = find.ancestor(
+          of: _clear,
+          matching: find.byType(FieldTarget),
+        );
+        final area = tester
+            .renderObject<RenderFieldTarget>(target)
+            .hitRectIn(
+              tester.renderObject<RenderBox>(find.byType(FieldTargetHost)),
+            )
+            .shift(tester.getTopLeft(find.byType(FieldTargetHost)));
+        await tester.tapAt(Offset(area.center.dx, box.top - 1));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(cleared, 0);
+        final point = _outerPoint(area, tester.getRect(target));
+        expect(point, isNotNull);
+        await tester.tapAt(point!);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(cleared, 1);
+      });
+    }
+
+    testWidgets('target size: right to left, a tap in the extended area of the '
+        'clear button clears the field', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      var cleared = 0;
       await tester.pumpWidget(
         _host(
           _controlled(
-            size: WidgetSize.small,
-            onCleared: () {},
+            size: WidgetSize.large,
+            onCleared: () => cleared++,
             initial: 'Bern',
           ),
+          textDirection: TextDirection.rtl,
         ),
       );
-      final button = find.ancestor(
+      final target = find.ancestor(
         of: _clear,
-        matching: find.byType(StratumInkWell),
+        matching: find.byType(FieldTarget),
       );
-      final hit = tester.getSize(button);
-      expect(hit.width, greaterThanOrEqualTo(24));
-      expect(hit.height, greaterThanOrEqualTo(24));
-      final painted = tester.getSize(
-        find.ancestor(of: _clear, matching: find.byType(ContainerLayout)).first,
-      );
-      expect(painted, const Size(24, 24));
-      await expectLater(
-        tester,
-        meetsGuideline(
-          const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
-        ),
-      );
-      handle.dispose();
+      final area = tester
+          .renderObject<RenderFieldTarget>(target)
+          .hitRectIn(
+            tester.renderObject<RenderBox>(find.byType(FieldTargetHost)),
+          )
+          .shift(tester.getTopLeft(find.byType(FieldTargetHost)));
+      final point = _outerPoint(area, tester.getRect(target));
+      expect(point, isNotNull);
+      await tester.tapAt(point!);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(cleared, 1);
     });
 
     testWidgets('target size: popup rows keep at least 24 px', (tester) async {
@@ -2057,19 +2599,60 @@ void main() {
         final typed = tester.widget<EditableText>(_editable).style.color!;
         final page = theme.color.background.defaults.normal;
         final ratio = _contrast(typed, page);
-        if (ratio < 4.5) low.add('$name: typed ${ratio.toStringAsFixed(2)}:1');
+        if (ratio < MinimumTextContrastGuideline.kMinimumRatioNormalText) {
+          low.add('$name: typed ${ratio.toStringAsFixed(2)}:1');
+        }
         final surface = Color.alphaBlend(
           theme.color.background.control.popover,
           page,
         );
         final row = tester.widget<Text>(_row('Berlin')).style!.color!;
         final rowRatio = _contrast(row, surface);
-        if (rowRatio < 4.5) {
+        if (rowRatio < MinimumTextContrastGuideline.kMinimumRatioNormalText) {
           low.add('$name: row ${rowRatio.toStringAsFixed(2)}:1');
         }
         await tester.pumpWidget(const SizedBox());
       }
       expect(low, isEmpty);
+    });
+
+    testWidgets('contrast in every theme: the placeholder, which adds no '
+        'semantics node, is read off its painted color', (tester) async {
+      final themes = [
+        ('light', defaultThemeSet.light),
+        ('dark', defaultThemeSet.dark!),
+        ('highContrastLight', defaultThemeSet.highContrastLight!),
+        ('highContrastDark', defaultThemeSet.highContrastDark!),
+      ];
+      final low = <String>[];
+      for (final (name, theme) in themes) {
+        await tester.pumpWidget(
+          _pageHost(
+            _combobox(
+              placeholder: _placeholder,
+              optionsBuilder: (_) => _cities,
+            ),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final under = Color.alphaBlend(
+          _fill(tester),
+          theme.color.background.defaults.normal,
+        );
+        final ink = tester
+            .renderObject<RenderParagraph>(find.text(_placeholder))
+            .text
+            .style!
+            .color!;
+        final ratio = _contrast(ink, under);
+        if (ratio < MinimumTextContrastGuideline.kMinimumRatioNormalText) {
+          low.add('$name ${ratio.toStringAsFixed(2)}:1');
+        }
+      }
+      // The placeholder takes Figma's `text.default.secondary` as drawn, which
+      // the light theme keeps at half. Nothing else may fall short.
+      expect(low, ['light 3.98:1']);
     });
 
     testWidgets('color-only meaning: each status shows a glyph and its text, '
@@ -2256,8 +2839,8 @@ void main() {
       for (final padding in [
         box.topLeft + const Offset(3, 3),
         Offset(box.left + 3, box.center.dy),
-        Offset(box.center.dx - 20, box.top + 3),
-        Offset(box.center.dx - 20, box.bottom - 3),
+        Offset(tester.getCenter(_editable).dx, box.top + 3),
+        Offset(tester.getCenter(_editable).dx, box.bottom - 3),
         tester.getCenter(_editable),
       ]) {
         expect(await cursorAt(tester, padding), SystemMouseCursors.text);

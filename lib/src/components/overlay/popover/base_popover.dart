@@ -75,10 +75,7 @@ class StratumBasePopover extends StratumStatelessWidget {
       tailHeight: popoverTailHeight,
       tailSide: tailSide,
       tailOffset: tailOffset,
-      side: BorderSide(
-        color: theme.color.border.defaults.normal.withValues(alpha: 0.1),
-        width: 0.5,
-      ),
+      side: BorderSide(color: theme.color.border.defaults.normal, width: 0.5),
     );
     return DecoratedBox(
       decoration: ShapeDecoration(

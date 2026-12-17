@@ -7,7 +7,8 @@ import 'package:stratum_ui_test_app/fixtures/form/text_input.dart';
 
 Finder get _email => find.byType(EditableText).first;
 
-Finder get _password => find.byType(EditableText).last;
+Finder get _password => find.byType(EditableText).at(1);
+Finder get _notes => find.byType(EditableText).at(2);
 
 void main() {
   testWidgets('submitting the value, pressing an item, and clearing the field '
@@ -66,5 +67,28 @@ void main() {
 
     expect(tester.widget<EditableText>(_email).obscureText, isFalse);
     expect(tester.widget<EditableText>(_password).obscureText, isTrue);
+  });
+
+  testWidgets('Enter in the notes field wraps nothing and sends the value to '
+      'its line', (tester) async {
+    final controller = await tester.runAsync(
+      () => StratumThemeController.preload(googleFontsTimeout: Duration.zero),
+    );
+    addTearDown(controller!.dispose);
+    await tester.pumpWidget(
+      FixtureApp(fixtureId: 'form/text_input', themeController: controller),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('$textInputFixtureNotesSentPrefix -'), findsOneWidget);
+
+    await tester.enterText(_notes, 'a note');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('$textInputFixtureNotesSentPrefix a note'),
+      findsOneWidget,
+    );
+    expect(tester.widget<EditableText>(_notes).controller.text, 'a note');
   });
 }

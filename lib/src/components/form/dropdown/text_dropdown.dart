@@ -244,6 +244,7 @@ class _StratumTextDropdownState<T extends Object>
         disabled: widget.disabled,
         focusNode: widget.focusNode,
         disabledPressAnimation: true,
+        tapTargetSize: TextDropdownSizeScope.tapTargetSizeOf(context),
         onHover: _trackHover,
       ),
       child: Semantics(
@@ -251,7 +252,7 @@ class _StratumTextDropdownState<T extends Object>
         child: ExcludeSemantics(
           child: RowLayout(
             mainAxisSize: MainAxisSize.min,
-            gap: tokens.space.xs3,
+            gap: look.gap,
             children: [
               if (widget.icon != null)
                 Icon(
@@ -273,9 +274,17 @@ class _StratumTextDropdownState<T extends Object>
                   style: StratumShortcutStyle.subtle,
                   size: WidgetSize.small,
                 ),
-              StratumCaret(
-                customSize: look.iconSize,
-                customColor: tokens.color.icon.defaults.secondary,
+              SizedBox(
+                width: look.caretWidth,
+                height: look.caretSize,
+                child: OverflowBox(
+                  minWidth: look.caretSize,
+                  maxWidth: look.caretSize,
+                  child: StratumCaret(
+                    customSize: look.caretSize,
+                    customColor: tokens.color.icon.defaults.secondary,
+                  ),
+                ),
               ),
             ],
           ),

@@ -126,7 +126,7 @@ void main() {
       (WidgetSize.small, false, true, 16.0),
     ]) {
       testWidgets('size: ${size.name} resolves its padding, radius, text, '
-          'and icon', (tester) async {
+          'icon, gap, and caret', (tester) async {
         final look = await _resolve(tester, size: size);
         final side = isLarge ? _tokens.space.md : _tokens.space.xs;
         final radius = isSmall ? _tokens.radius.sm : _tokens.radius.md;
@@ -139,6 +139,9 @@ void main() {
         expect(look.radius, BorderRadius.circular(radius));
         expect(look.textStyle.color, _tokens.color.text.defaults.primary);
         expect(look.iconSize, icon);
+        expect(look.gap, isLarge ? _tokens.space.xs2 : _tokens.space.xs3);
+        expect(look.caretSize, 16);
+        expect(look.caretWidth, 12);
       });
     }
 

@@ -99,7 +99,8 @@ final class DropdownLook {
   final BorderSide border;
 
   /// The space between the box edge and its content: the sides, and above
-  /// and below one unscaled line, so the box grows with scaled text.
+  /// and below one unscaled line, so the box grows with scaled text. The end
+  /// is the space after the caret.
   final EdgeInsetsDirectional inputPadding;
 
   /// The corner radius of the box.
@@ -179,9 +180,9 @@ final class DropdownLook {
     final colors = tokens.color.text.defaults;
     if (state == DropdownLookState.disabled &&
         !StratumDisabled.fadesOf(context)) {
-      return colors.tertiary.withValues(alpha: 0.25);
+      return colors.tertiary;
     }
-    return isFilled ? colors.primary.withValues(alpha: 0.8) : colors.secondary;
+    return isFilled ? colors.primary : colors.secondary;
   }
 
   static EdgeInsetsDirectional _padding(
@@ -194,9 +195,11 @@ final class DropdownLook {
         .build(context);
     final room =
         (min(boxHeight, metrics.height) - line.fontSize! * line.height!) / 2;
-    return EdgeInsetsDirectional.symmetric(
-      horizontal: metrics.horizontalPadding,
-      vertical: max(0, room),
+    return EdgeInsetsDirectional.only(
+      start: metrics.horizontalPadding,
+      end: metrics.endPadding,
+      top: max(0, room),
+      bottom: max(0, room),
     );
   }
 }

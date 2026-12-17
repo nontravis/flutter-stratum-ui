@@ -1,5 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show DefaultCupertinoLocalizations;
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
     show RenderObject, RenderParagraph, RenderProxyBox;
@@ -18,6 +20,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
+    show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
@@ -43,6 +47,8 @@ const _tallHeight = 56.0;
 const _placeholder = 'name@example.com';
 const _label = 'Email address';
 const _requiredMark = '\u2731';
+const _lineHeight = 24.0;
+const _twoLineValue = 'wrap this value twice';
 const _longValue =
     'a value that is a good deal longer than the two hundred pixel box';
 
@@ -435,7 +441,15 @@ final StratumColorBorderDefaultsTokens _borders =
     fakeTheme.color.border.defaults;
 
 void main() {
+  test('custom height: a height under 24 px does not build', () {
+    expect(() => StratumTextInput(customHeight: 20), throwsAssertionError);
+  });
+
   group('StratumTextInput', () {
+    test('a field with maxLines below 1 does not build', () {
+      expect(() => StratumTextInput(maxLines: 0), throwsAssertionError);
+    });
+
     for (final style in StratumFieldStyle.values) {
       for (final (size, height) in [
         (WidgetSize.large, 48.0),
@@ -539,6 +553,307 @@ void main() {
       expect(_scrollExtent(tester), greaterThan(0));
       expect(tester.widget<EditableText>(_editable).maxLines, 1);
     });
+
+    testWidgets('maxLines: takes one line by default and a long value keeps '
+        'the step height while it scrolls sideways', (tester) async {
+      expect(const StratumTextInput().maxLines, 1);
+      await tester.pumpWidget(_host(const StratumTextInput(customWidth: 200)));
+      await tester.enterText(_editable, _longValue);
+      await tester.pump();
+      expect(tester.getSize(_box).height, _shortHeight);
+      expect(tester.widget<EditableText>(_editable).maxLines, 1);
+      expect(_scrollExtent(tester), greaterThan(0));
+    });
+
+    testWidgets('maxLines wrap: a value of two wrapped lines grows the box by '
+        'one line, and a value past maxLines keeps three lines and scrolls '
+        'vertically', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumTextInput(customWidth: 200, maxLines: 3)),
+      );
+      final oneLine = tester.getSize(_box).height;
+      expect(oneLine, _shortHeight);
+      await tester.enterText(_editable, _twoLineValue);
+      await tester.pump();
+      expect(tester.getSize(_box).height, oneLine + _lineHeight);
+      expect(_scrollExtent(tester), 0);
+
+      await tester.enterText(_editable, '$_longValue $_longValue');
+      await tester.pump();
+      expect(tester.getSize(_box).height, oneLine + 2 * _lineHeight);
+      expect(_scrollExtent(tester), greaterThan(0));
+    });
+
+    testWidgets('maxLines right to left: the box grows per wrapped line and an '
+        'empty field ends a long placeholder with an ellipsis', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const Directionality(
+            textDirection: TextDirection.rtl,
+            child: StratumTextInput(
+              customWidth: 200,
+              maxLines: 2,
+              placeholder: '$_longValue $_longValue',
+            ),
+          ),
+        ),
+      );
+      final placeholder = find.descendant(
+        of: _subject,
+        matching: find.text('$_longValue $_longValue'),
+      );
+      expect(
+        tester.renderObject<RenderParagraph>(placeholder).didExceedMaxLines,
+        isTrue,
+      );
+      expect(tester.getSize(_box).height, _shortHeight + _lineHeight);
+      await tester.enterText(_editable, _twoLineValue);
+      await tester.pump();
+      expect(tester.getSize(_box).height, _shortHeight + _lineHeight);
+      expect(
+        tester.getRect(_editable).right,
+        lessThanOrEqualTo(tester.getRect(_box).right),
+      );
+    });
+
+    testWidgets('maxLines obscured: a hidden long value keeps one line at '
+        'maxLines 3, also when obscureText toggles on', (tester) async {
+      Widget field({required bool obscure}) => _host(
+        StratumTextInput(customWidth: 200, maxLines: 3, obscureText: obscure),
+      );
+      await tester.pumpWidget(field(obscure: false));
+      await tester.enterText(_editable, _longValue);
+      await tester.pump();
+      expect(tester.getSize(_box).height, greaterThan(_shortHeight));
+
+      await tester.pumpWidget(field(obscure: true));
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_box).height, _shortHeight);
+      expect(tester.widget<EditableText>(_editable).maxLines, 1);
+    });
+
+    testWidgets('maxLines focus: an unfocused multi-line field leaves a '
+        'vertical drag to the page, a focused one scrolls its own lines, and '
+        'a blurred one hands the drag back', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      final controller = TextEditingController(text: '$_longValue $_longValue');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(
+          ListView(
+            children: [
+              const SizedBox(height: 300),
+              StratumTextInput(
+                controller: controller,
+                focusNode: focusNode,
+                customWidth: 200,
+                maxLines: 3,
+              ),
+              const SizedBox(height: 1500),
+            ],
+          ),
+        ),
+      );
+      double pageOffset() => tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
+      double fieldOffset() => tester
+          .state<ScrollableState>(
+            find.descendant(of: _editable, matching: find.byType(Scrollable)),
+          )
+          .position
+          .pixels;
+
+      await tester.drag(_editable, const Offset(0, -40));
+      await tester.pump();
+      expect(pageOffset(), greaterThan(0));
+      expect(fieldOffset(), 0);
+
+      focusNode.requestFocus();
+      await tester.pump();
+      final focusedPage = pageOffset();
+      await tester.drag(_editable, const Offset(0, -60));
+      await tester.pump();
+      expect(fieldOffset(), greaterThan(0));
+      expect(pageOffset(), focusedPage);
+
+      focusNode.unfocus();
+      await tester.pump();
+      final blurredField = fieldOffset();
+      await tester.drag(_editable, const Offset(0, -40));
+      await tester.pump();
+      expect(pageOffset(), greaterThan(focusedPage));
+      expect(fieldOffset(), blurredField);
+    });
+
+    testWidgets('maxLines placeholder: an empty field wraps a long '
+        'placeholder up to maxLines and ends it with an ellipsis', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const StratumTextInput(
+            customWidth: 200,
+            maxLines: 2,
+            placeholder: '$_longValue $_longValue',
+          ),
+        ),
+      );
+      final placeholder = find.descendant(
+        of: _subject,
+        matching: find.text('$_longValue $_longValue'),
+      );
+      final text = tester.widget<Text>(placeholder);
+      expect(text.maxLines, 2);
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(
+        tester.renderObject<RenderParagraph>(placeholder).didExceedMaxLines,
+        isTrue,
+      );
+      expect(tester.getSize(_box).height, _shortHeight + _lineHeight);
+    });
+
+    testWidgets('maxLines text scale: at 200 % text a box holds three scaled '
+        'lines, scrolls past them, and clips none', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumTextInput(customWidth: 200, maxLines: 3), scale: 2),
+      );
+      await tester.pump();
+      final scaledLine = tester.getRect(_editable).height;
+      expect(scaledLine, greaterThan(_lineHeight));
+      await tester.enterText(_editable, '$_longValue $_longValue');
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final box = tester.getRect(_box);
+      final editable = tester.getRect(_editable);
+      expect(editable.height, closeTo(3 * scaledLine, 0.5));
+      expect(
+        box.height,
+        closeTo(editable.height + 2 * _mediumVerticalPadding, 0.5),
+      );
+      expect(_scrollExtent(tester), greaterThan(0));
+      expect(editable.top, greaterThanOrEqualTo(box.top));
+      expect(editable.bottom, lessThanOrEqualTo(box.bottom));
+    });
+
+    testWidgets('maxLines line breaks: a hardware Enter key adds no break at '
+        'maxLines 3', (tester) async {
+      final controller = TextEditingController(text: 'ann');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(
+          StratumTextInput(
+            controller: controller,
+            maxLines: 3,
+            autofocus: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pump();
+      expect(controller.text, 'ann');
+    });
+
+    testWidgets('maxLines line breaks: pasted carriage returns and Unicode '
+        'line separators join into one line', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(StratumTextInput(controller: controller, maxLines: 3)),
+      );
+      await tester.enterText(_editable, 'a\rb');
+      expect(controller.text, 'ab');
+      await tester.enterText(_editable, 'a b c\u0085d');
+      expect(controller.text, 'abcd');
+    });
+
+    testWidgets('keyboardType: autofill hints pick the keyboard of a one-line '
+        'field', (tester) async {
+      Future<TextInputType> keyboardWith(Iterable<String>? hints) async {
+        await tester.pumpWidget(_host(StratumTextInput(autofillHints: hints)));
+        return tester.widget<EditableText>(_editable).keyboardType;
+      }
+
+      expect(await keyboardWith(null), TextInputType.text);
+      expect(
+        await keyboardWith(const [AutofillHints.email]),
+        TextInputType.emailAddress,
+      );
+      expect(
+        await keyboardWith(const [AutofillHints.telephoneNumber]),
+        TextInputType.phone,
+      );
+    });
+
+    testWidgets('keyboardType: a multi-line field with a hint or none keeps a '
+        'text keyboard that offers no break', (tester) async {
+      for (final hints in <Iterable<String>?>[
+        null,
+        const [AutofillHints.email],
+      ]) {
+        await tester.pumpWidget(
+          _host(StratumTextInput(maxLines: 3, autofillHints: hints)),
+        );
+        expect(
+          tester.widget<EditableText>(_editable).keyboardType,
+          TextInputType.text,
+        );
+      }
+    });
+
+    testWidgets('maxLines intrinsic height: asked at an infinite width it '
+        'measures the value on one line', (tester) async {
+      double intrinsic() {
+        final finder = find.descendant(
+          of: _box,
+          matching: find.byType(IntrinsicHeight),
+        );
+        return tester
+            .renderObject<RenderBox>(finder.first)
+            .getMaxIntrinsicHeight(double.infinity);
+      }
+
+      await tester.pumpWidget(
+        _host(const StratumTextInput(customWidth: 200, maxLines: 3)),
+      );
+      final empty = intrinsic();
+      await tester.enterText(_editable, '$_longValue $_longValue');
+      await tester.pump();
+      expect(intrinsic(), empty);
+    });
+
+    for (final lines in [1, 3]) {
+      testWidgets('maxLines line breaks: Enter sends the value and typed or '
+          'pasted breaks never enter it at maxLines $lines', (tester) async {
+        final submitted = <String>[];
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              controller: controller,
+              maxLines: lines,
+              onSubmitted: submitted.add,
+            ),
+          ),
+        );
+        await tester.enterText(_editable, 'ann');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+        expect(submitted, ['ann']);
+        expect(controller.text, 'ann');
+
+        await tester.enterText(_editable, 'a\nb');
+        expect(controller.text, 'ab');
+        await tester.enterText(_editable, 'a\r\nb');
+        expect(controller.text, 'ab');
+      });
+    }
 
     testWidgets('overflow: a long value at rest paints past the end padding '
         'up to the inner border', (tester) async {
@@ -781,6 +1096,73 @@ void main() {
       expect(tester.getSize(_box).height, 24);
     });
 
+    testWidgets('size: at a 24 px box on Android the clear button fits with a '
+        'tap area no taller than the box', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final controller = TextEditingController(text: 'ann');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(
+          StratumTextInput(
+            customHeight: 24,
+            controller: controller,
+            isClearable: true,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_box).height, 24);
+      final heights = tester
+          .renderObjectList<RenderFieldTarget>(find.byType(FieldTarget))
+          .map(
+            (target) => target
+                .hitRectIn(
+                  tester.renderObject<RenderBox>(find.byType(FieldTargetHost)),
+                )
+                .height,
+          );
+      expect(heights, isNotEmpty);
+      expect(heights, everyElement(lessThanOrEqualTo(24)));
+    });
+
+    testWidgets('size: at a 24 px box a left icon item and a right button '
+        'item fit inside it, tap areas included', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        _host(
+          StratumTextInput(
+            customHeight: 24,
+            leftItem: StratumTextInputLeftItem.icon(
+              icon: const IconData(0xe001),
+              semanticLabel: 'Search',
+              onPressed: () {},
+            ),
+            rightItem: StratumTextInputRightItem.button(
+              label: 'Go',
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final box = tester.getRect(_box);
+      expect(box.height, 24);
+      final host = tester.renderObject<RenderBox>(find.byType(FieldTargetHost));
+      final targets = tester
+          .renderObjectList<RenderFieldTarget>(find.byType(FieldTarget))
+          .toList();
+      expect(targets, hasLength(2));
+      for (final target in targets) {
+        expect(target.hitRectIn(host).height, lessThanOrEqualTo(24));
+        final drawn = target.localToGlobal(Offset.zero) & target.size;
+        expect(drawn.top, greaterThanOrEqualTo(box.top));
+        expect(drawn.bottom, lessThanOrEqualTo(box.bottom));
+      }
+    });
+
     testWidgets('scale: at 200% text a value longer than the box holds one '
         'line and scrolls', (tester) async {
       await tester.pumpWidget(
@@ -863,6 +1245,43 @@ void main() {
       );
       handle.dispose();
     });
+
+    for (final lines in [1, 3]) {
+      testWidgets('screen reader: at maxLines $lines the field node is one '
+          'text field line, since Enter sends and no break enters the value', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(StratumTextInput(label: _label, maxLines: lines)),
+        );
+        expect(
+          _fieldNode(tester),
+          isSemantics(label: _label, isTextField: true, isMultiline: false),
+        );
+        handle.dispose();
+      });
+    }
+
+    for (final disabled in [false, true]) {
+      testWidgets('screen reader: the field node states its enabled state '
+          'when disabled is $disabled', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(StratumTextInput(label: _label, disabled: disabled)),
+        );
+        expect(
+          _fieldNode(tester),
+          isSemantics(
+            label: _label,
+            isTextField: true,
+            hasEnabledState: true,
+            isEnabled: !disabled,
+          ),
+        );
+        handle.dispose();
+      });
+    }
 
     testWidgets('screen reader: a status message is the hint in place of the '
         'helper text', (tester) async {
@@ -1141,13 +1560,13 @@ void main() {
     });
 
     testWidgets('disabled: the value and the placeholder take the tertiary '
-        'text color at a quarter', (tester) async {
+        'text color', (tester) async {
       await tester.pumpWidget(
         _host(
           const StratumTextInput(placeholder: _placeholder, disabled: true),
         ),
       );
-      final dim = _text.tertiary.withValues(alpha: 0.25);
+      final dim = _text.tertiary;
       expect(_placeholderColor(tester), isSameColorAs(dim));
       final controller = TextEditingController(text: 'ann');
       addTearDown(controller.dispose);
@@ -1157,28 +1576,23 @@ void main() {
       expect(_valueColor(tester), isSameColorAs(dim));
     });
 
-    testWidgets('enabled: a filled value takes the primary text color at '
-        'four fifths', (tester) async {
+    testWidgets('enabled: a filled value takes the primary text color', (
+      tester,
+    ) async {
       await tester.pumpWidget(_host(const StratumTextInput()));
       await tester.enterText(_editable, 'ann');
       await tester.pump();
-      expect(
-        _valueColor(tester),
-        isSameColorAs(_text.primary.withValues(alpha: 0.8)),
-      );
+      expect(_valueColor(tester), isSameColorAs(_text.primary));
     });
 
     testWidgets('required: the mark takes the secondary text color '
-        'enabled and the tertiary at a quarter disabled', (tester) async {
+        'enabled and the tertiary disabled', (tester) async {
       await tester.pumpWidget(_host(const StratumTextInput(isRequired: true)));
       expect(_markColor(tester), isSameColorAs(_text.secondary));
       await tester.pumpWidget(
         _host(const StratumTextInput(isRequired: true, disabled: true)),
       );
-      expect(
-        _markColor(tester),
-        isSameColorAs(_text.tertiary.withValues(alpha: 0.25)),
-      );
+      expect(_markColor(tester), isSameColorAs(_text.tertiary));
     });
 
     testWidgets('required: a tap on the mark focuses the field', (
@@ -1558,7 +1972,7 @@ void main() {
       testWidgets('disabled: ${ancestorFades ? 'under' : 'with no'} fading '
           'ancestor the value, the placeholder, and the mark paint '
           '${ancestorFades ? 'their enabled alpha under that one fade' : 'the '
-                    'tertiary text color at a quarter'}', (tester) async {
+                    'tertiary text color'}', (tester) async {
         Widget field(StratumTextInput input) => _host(
           ancestorFades
               ? StratumDisabled(disabled: true, opacity: 0.5, child: input)
@@ -1567,12 +1981,8 @@ void main() {
         double painted(Color color, Finder part) =>
             color.a * _opacityAbove(tester, part);
         final fade = ancestorFades ? 0.5 : 1.0;
-        final empty = ancestorFades
-            ? _text.secondary
-            : _text.tertiary.withValues(alpha: 0.25);
-        final filled = ancestorFades
-            ? _text.primary.withValues(alpha: 0.8)
-            : _text.tertiary.withValues(alpha: 0.25);
+        final empty = ancestorFades ? _text.secondary : _text.tertiary;
+        final filled = ancestorFades ? _text.primary : _text.tertiary;
         await tester.pumpWidget(
           field(
             StratumTextInput(
@@ -1830,18 +2240,35 @@ void main() {
       });
     });
 
+    group('item gap', () {
+      for (final (name, size, gap) in [
+        ('large', WidgetSize.large, 12.0),
+        ('medium', WidgetSize.medium, 10.0),
+        ('small', WidgetSize.small, 8.0),
+      ]) {
+        testWidgets('at $name the value ends $gap before the part after it', (
+          tester,
+        ) async {
+          await tester.pumpWidget(_host(StratumTextInput(size: size)));
+          expect(
+            _valueSlot(tester).right - tester.getRect(_editable).right,
+            moreOrLessEquals(gap),
+          );
+        });
+      }
+    });
+
     group('clear button', () {
       Finder clearButton() => find.byType(ClearButton);
 
-      for (final (name, size, customHeight) in [
-        ('large', WidgetSize.large, null),
-        ('medium', WidgetSize.medium, null),
-        ('small', WidgetSize.small, null),
-        ('a short custom height', WidgetSize.small, 24.0),
+      for (final (name, size) in [
+        ('large', WidgetSize.large),
+        ('medium', WidgetSize.medium),
+        ('small', WidgetSize.small),
       ]) {
-        testWidgets('target size: at $name the clear button meets the minimum '
-            'target size', (tester) async {
-          final handle = tester.ensureSemantics();
+        testWidgets('inset: at $name the button sits 4 from the box end', (
+          tester,
+        ) async {
           final controller = TextEditingController(text: 'ann');
           addTearDown(controller.dispose);
           await tester.pumpWidget(
@@ -1849,21 +2276,192 @@ void main() {
               StratumTextInput(
                 controller: controller,
                 size: size,
-                customHeight: customHeight,
                 isClearable: true,
               ),
             ),
           );
-          expect(clearButton(), findsOneWidget);
-          await expectLater(
-            tester,
-            meetsGuideline(
-              const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
-            ),
+          expect(
+            tester.getRect(_box).right - tester.getRect(clearButton()).right,
+            moreOrLessEquals(4),
           );
-          handle.dispose();
         });
       }
+
+      for (final platform in [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      ]) {
+        for (final (name, size, customHeight) in [
+          ('large', WidgetSize.large, null),
+          ('medium', WidgetSize.medium, null),
+          ('small', WidgetSize.small, null),
+          ('a short custom height', WidgetSize.small, 24.0),
+        ]) {
+          testWidgets('target size: at $name on ${platform.name} the clear '
+              'button takes the field tap extent inside the box', (
+            tester,
+          ) async {
+            debugDefaultTargetPlatformOverride = platform;
+            addTearDown(() => debugDefaultTargetPlatformOverride = null);
+            final handle = tester.ensureSemantics();
+            var cleared = 0;
+            final controller = TextEditingController();
+            addTearDown(controller.dispose);
+            await tester.pumpWidget(
+              _host(
+                StratumTextInput(
+                  controller: controller,
+                  size: size,
+                  customHeight: customHeight,
+                  isClearable: true,
+                  onCleared: () => cleared++,
+                ),
+              ),
+            );
+            Future<void> tapAndRefill(Offset point) async {
+              controller.text = 'ann';
+              await tester.pump();
+              await tester.tapAt(point);
+              await tester.pump(const Duration(milliseconds: 500));
+            }
+
+            controller.text = 'ann';
+            await tester.pump();
+            final box = tester.getRect(_box);
+            final drawn = tester.getRect(clearButton());
+            final extent = fieldTargetExtent(
+              step: size,
+              platform: platform,
+              boxHeight: box.height,
+            );
+            final host = tester.renderObject<RenderBox>(
+              find.byType(FieldTargetHost),
+            );
+            final area = tester
+                .renderObject<RenderFieldTarget>(find.byType(FieldTarget))
+                .hitRectIn(host)
+                .shift(box.topLeft);
+            expect(
+              area.size,
+              Size.square(extent > drawn.width ? extent : drawn.width),
+            );
+            expect(area.center.dy, moreOrLessEquals(drawn.center.dy));
+            expect(box.contains(area.topLeft), isTrue);
+            expect(
+              box.contains(area.bottomRight - const Offset(.1, .1)),
+              isTrue,
+            );
+            for (final point in [
+              area.topLeft + const Offset(1, 1),
+              area.topRight + const Offset(-1, 1),
+              area.bottomLeft + const Offset(1, -1),
+              area.bottomRight + const Offset(-1, -1),
+            ]) {
+              cleared = 0;
+              await tapAndRefill(point);
+              expect(cleared, 1, reason: '$point');
+            }
+            final above = Offset(area.center.dx, area.top - 1);
+            if (above.dy > box.top) {
+              cleared = 0;
+              await tapAndRefill(above);
+              expect(cleared, 0);
+            }
+            await expectLater(
+              tester,
+              meetsGuideline(
+                const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+              ),
+            );
+            handle.dispose();
+          });
+        }
+      }
+
+      for (final direction in TextDirection.values) {
+        testWidgets('target size: under ${direction.name} text a tap inside '
+            'the extended area clears a large field and a tap 1 px above the '
+            'box misses', (tester) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.android;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          var cleared = 0;
+          final controller = TextEditingController(text: 'ann');
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            _host(
+              Directionality(
+                textDirection: direction,
+                child: StratumTextInput(
+                  controller: controller,
+                  size: WidgetSize.large,
+                  isClearable: true,
+                  onCleared: () => cleared++,
+                ),
+              ),
+            ),
+          );
+          final box = tester.getRect(_box);
+          final drawn = tester.getRect(clearButton());
+          final area = tester
+              .renderObject<RenderFieldTarget>(find.byType(FieldTarget))
+              .hitRectIn(
+                tester.renderObject<RenderBox>(find.byType(FieldTargetHost)),
+              )
+              .shift(box.topLeft);
+          await tester.tapAt(Offset(area.center.dx, box.top - 1));
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(cleared, 0);
+          final point = [
+            area.centerLeft + const Offset(1, 0),
+            area.centerRight - const Offset(1, 0),
+          ].firstWhere((point) => !drawn.contains(point));
+          await tester.tapAt(point);
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(cleared, 1, reason: '$point');
+        });
+      }
+
+      testWidgets('target size: once the value is cleared a tap where the '
+          'clear button was no longer clears and reaches the text', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        var cleared = 0;
+        final controller = TextEditingController(text: 'ann');
+        final focusNode = FocusNode();
+        addTearDown(controller.dispose);
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              controller: controller,
+              focusNode: focusNode,
+              size: WidgetSize.large,
+              isClearable: true,
+              onCleared: () => cleared++,
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final area = tester
+            .renderObject<RenderFieldTarget>(find.byType(FieldTarget))
+            .hitRectIn(
+              tester.renderObject<RenderBox>(find.byType(FieldTargetHost)),
+            )
+            .shift(box.topLeft);
+        await tester.tapAt(area.center);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(cleared, 1);
+        expect(clearButton(), findsNothing);
+        focusNode.unfocus();
+        await tester.pump();
+        await tester.tapAt(area.center);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(cleared, 1);
+        expect(focusNode.hasFocus, isTrue);
+      });
 
       testWidgets('clear: one press empties the value, keeps focus, and '
           'reports the empty value then the clear', (tester) async {
@@ -2683,13 +3281,23 @@ void main() {
       ];
       final low = <String>[];
       for (final (name, theme) in themes) {
-        // With no label the field node reads the value, so the guideline
-        // measures the typed text.
+        // The text contrast guideline measures no text field's typed value,
+        // so its ratio is read off the color the editor paints it in.
         await tester.pumpWidget(
           _pageHost(StratumTextInput(controller: controller), theme: theme),
         );
         await tester.pumpAndSettle();
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        final valueUnder = Color.alphaBlend(
+          _fill(tester),
+          theme.color.background.defaults.normal,
+        );
+        expect(
+          _contrast(_valueColor(tester), valueUnder),
+          greaterThanOrEqualTo(
+            MinimumTextContrastGuideline.kMinimumRatioNormalText,
+          ),
+          reason: '$name typed value',
+        );
         // The placeholder adds no node, so its ratio is read off its color. A
         // new field, since one that drops its controller keeps the value.
         await tester.pumpWidget(

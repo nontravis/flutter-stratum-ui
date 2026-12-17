@@ -74,6 +74,11 @@ class DropdownKnobs {
 /// field width.
 final dropdownCustomWidthPresets = customSizePresets(const [200.0, 360.0]);
 
-/// The `customHeight` presets of the dropdown: `None`, then 32, 40, and 56 px
-/// of box height.
-final dropdownCustomHeightPresets = customSizePresets(const [32.0, 40.0, 56.0]);
+/// The `customHeight` presets of the dropdown: `None`, then 24, 32, 40, and 56
+/// px of box height.
+final dropdownCustomHeightPresets = customSizePresets(const [
+  24.0,
+  32.0,
+  40.0,
+  56.0,
+]);

@@ -304,7 +304,7 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
       container: true,
       label: widget.label,
       hint: widget.statusText ?? widget.helperText,
-      enabled: disabled ? false : null,
+      enabled: !disabled,
       child: ColumnLayout(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

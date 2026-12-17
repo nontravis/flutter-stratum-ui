@@ -27,6 +27,7 @@ Widget _button({
     size: size,
     side: side,
     glyphSize: glyphSize,
+    boxHeight: 48,
   ),
 );
 
@@ -162,6 +163,7 @@ void main() {
                     size: WidgetSize.large,
                     side: 36,
                     glyphSize: 24,
+                    boxHeight: 48,
                   ),
                   Focus(
                     focusNode: nextFocus,

@@ -162,10 +162,7 @@ void main() {
 
     for (final (state, ink) in [
       (TagDropdownLookState.normal, color.text.defaults.secondary),
-      (
-        TagDropdownLookState.disabled,
-        color.text.defaults.tertiary.withValues(alpha: 0.25),
-      ),
+      (TagDropdownLookState.disabled, color.text.defaults.tertiary),
     ]) {
       testWidgets('text: the placeholder of a ${state.name} field reads in '
           'its own ink', (tester) async {
@@ -175,25 +172,39 @@ void main() {
       });
     }
 
-    for (final (size, padding, gap, text, spinnerEnd, requiredEnd) in [
-      (
-        WidgetSize.large,
-        12.0,
-        8.0,
-        StratumTextStyle.body.s16.regular,
-        8.0,
-        8.0,
-      ),
-      (
-        WidgetSize.medium,
-        8.0,
-        6.0,
-        StratumTextStyle.body.s14.regular,
-        4.0,
-        8.0,
-      ),
-      (WidgetSize.small, 8.0, 6.0, StratumTextStyle.body.s12.regular, 2.0, 8.0),
-    ]) {
+    for (final (size, padding, gap, text, spinnerEnd, requiredEnd, end, itemGap)
+        in [
+          (
+            WidgetSize.large,
+            12.0,
+            8.0,
+            StratumTextStyle.body.s16.regular,
+            8.0,
+            8.0,
+            8.0,
+            12.0,
+          ),
+          (
+            WidgetSize.medium,
+            8.0,
+            6.0,
+            StratumTextStyle.body.s14.regular,
+            4.0,
+            8.0,
+            6.0,
+            10.0,
+          ),
+          (
+            WidgetSize.small,
+            8.0,
+            6.0,
+            StratumTextStyle.body.s12.regular,
+            2.0,
+            8.0,
+            2.0,
+            8.0,
+          ),
+        ]) {
       testWidgets('size: ${size.name} resolves its content padding, tag gap, '
           'radius, placeholder, parts, and end spaces', (tester) async {
         final look = await _resolve(tester, size: size);
@@ -212,6 +223,8 @@ void main() {
         expect(look.itemSize, size);
         expect(look.spinnerEndPadding, spinnerEnd);
         expect(look.requiredMarkEndPadding, requiredEnd);
+        expect(look.endPadding, end);
+        expect(StratumDropdownMetrics.of(size).itemGap, itemGap);
       });
     }
 
@@ -239,6 +252,7 @@ void main() {
       List<StratumKey>? shortcut,
       bool isRequired = true,
       String? helper,
+      int maxLines = 3,
     }) => themedHost(
       Center(
         child: SizedBox(
@@ -256,6 +270,7 @@ void main() {
             shortcut: shortcut,
             isRequired: isRequired,
             helperText: helper,
+            maxLines: maxLines,
           ),
         ),
       ),
@@ -369,7 +384,7 @@ void main() {
     testWidgets('tags: the tags of a large field sit 8 px apart', (
       tester,
     ) async {
-      await tester.pumpWidget(field(value: const {0, 1}));
+      await tester.pumpWidget(field(value: const {0, 1}, maxLines: 1));
       final tags = find.byType(StratumTag);
 
       expect(
@@ -409,7 +424,7 @@ void main() {
 
       expect(
         tester.widget<Text>(find.text('✱')).style!.color,
-        fakeTheme.color.text.defaults.tertiary.withValues(alpha: 0.25),
+        fakeTheme.color.text.defaults.tertiary,
       );
     });
 

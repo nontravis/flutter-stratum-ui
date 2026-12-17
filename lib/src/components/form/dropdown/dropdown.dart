@@ -22,6 +22,8 @@ import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
+    show FieldTargetHost, fieldBoxHeight, minFieldHeight;
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_list.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_look.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_trigger_semantics.dart';
@@ -35,9 +37,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// The field fills the width of its parent unless `customWidth` sets one, and
 /// `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
-/// box height and picks the largest step that fits it. The box sits in a
-/// [StratumFieldFrame], which draws the [label], the focus ring, and one
-/// status message or the [helperText]. A tap, Enter, Space, or Down Arrow
+/// box height, at least 24 px, and picks the largest step that fits it. The box
+/// sits in a [StratumFieldFrame], which draws the [label], the focus ring, and
+/// one status message or the [helperText]. A tap, Enter, Space, or Down Arrow
 /// opens the options as a list of radio rows, and the field keeps its focused
 /// look while the list is open.
 ///
@@ -91,6 +93,10 @@ class StratumDropdown<T extends Object> extends StratumStatefulWidget {
          (label != null && label != '') ||
              (semanticLabel != null && semanticLabel != ''),
          'A StratumDropdown needs a label or a semanticLabel.',
+       ),
+       assert(
+         customHeight == null || customHeight >= minFieldHeight,
+         'customHeight must be at least $minFieldHeight.',
        );
 
   /// The options the list offers, top to bottom.
@@ -241,7 +247,7 @@ class _StratumDropdownState<T extends Object>
             state,
             fit.step,
             metrics,
-            fit.height ?? metrics.height,
+            fieldBoxHeight(fit.height, metrics.height),
           ),
         ),
       ),
@@ -302,13 +308,16 @@ class _StratumDropdownState<T extends Object>
     if (!widget.isClearable) return popup;
     // The clear button sits beside the popup, never inside it, so a press on
     // it never opens the list.
-    return StackLayout(
-      fit: StackFit.passthrough,
-      clipBehavior: Clip.none,
-      children: [
-        popup,
-        if (_showsClear(context)) _buildClearButton(context, step, metrics),
-      ],
+    return FieldTargetHost(
+      child: StackLayout(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          popup,
+          if (_showsClear(context))
+            _buildClearButton(context, step, metrics, height),
+        ],
+      ),
     );
   }
 
@@ -326,6 +335,7 @@ class _StratumDropdownState<T extends Object>
     BuildContext context,
     WidgetSize step,
     StratumDropdownMetrics metrics,
+    double height,
   ) {
     final name = _name;
     final clearLabel =
@@ -335,7 +345,7 @@ class _StratumDropdownState<T extends Object>
         alignment: AlignmentDirectional.centerEnd,
         child: Padding(
           padding: EdgeInsetsDirectional.only(
-            end: metrics.horizontalPadding + metrics.iconSize,
+            end: metrics.endPadding + metrics.iconSize + metrics.clearInset,
           ),
           // The button shares the press with the popup below, and claims it.
           child: HitThrough(
@@ -344,6 +354,7 @@ class _StratumDropdownState<T extends Object>
               size: step,
               side: metrics.clearSide,
               glyphSize: metrics.clearGlyphSize,
+              boxHeight: height,
               onPressed: _clear,
             ),
           ),
@@ -392,19 +403,22 @@ class _StratumDropdownState<T extends Object>
       child: RowLayout(
         children: [
           if (widget.icon != null) _buildIcon(context, look, metrics),
-          Expanded(child: _buildText(look, picked)),
+          Expanded(child: _buildText(look, metrics, picked)),
           if (widget.loading)
             _buildSpinner(context, look, metrics)
           else if (widget.isRequired && picked == null)
             _buildRequiredMark(context, look, metrics),
           if (_showsShortcut(picked)) _buildShortcut(context, look, metrics),
-          if (_showsClear(context)) SizedBox(width: metrics.clearSide),
+          if (_showsClear(context))
+            SizedBox(width: metrics.clearSide + metrics.clearInset),
           _fadeWhenDisabled(
             context,
             look,
             StratumCaret(
               customSize: look.iconSize,
-              customColor: theme.color.icon.defaults.secondary,
+              customColor: _isDisabled(context)
+                  ? theme.color.icon.defaults.tertiary
+                  : theme.color.icon.defaults.secondary,
             ),
           ),
         ],
@@ -439,15 +453,22 @@ class _StratumDropdownState<T extends Object>
     return fades ? Opacity(opacity: look.partOpacity, child: child) : child;
   }
 
-  Widget _buildText(DropdownLook look, StratumDropdownOption<T>? picked) {
+  Widget _buildText(
+    DropdownLook look,
+    StratumDropdownMetrics metrics,
+    StratumDropdownOption<T>? picked,
+  ) {
     final text = picked?.label ?? widget.placeholder;
     if (text == null) return const SizedBox.shrink();
     return ExcludeSemantics(
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: look.valueStyle,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(end: metrics.itemGap),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: look.valueStyle,
+        ),
       ),
     );
   }

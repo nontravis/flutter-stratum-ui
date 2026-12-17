@@ -3,14 +3,19 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/rendering.dart'
-    show BoxConstraints, PaintingContext, RenderProxyBox;
+    show
+        BoxConstraints,
+        BoxHitTestResult,
+        PaintingContext,
+        RenderBox,
+        RenderObjectVisitor,
+        RenderOffstage,
+        RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
-    show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -37,6 +42,8 @@ import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
+    show FieldTargetHost, fieldBoxHeight, minFieldHeight;
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_list.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_trigger_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/tag_dropdown_look.dart';
@@ -46,17 +53,22 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// The width of a tag's remove button's tap area, which runs as tall as the
+/// tag.
+const _minimumRemoveWidth = 24.0;
+
 /// A form field for picking several values from a fixed list, each shown as a
 /// removable tag in the field, with a label, helper text, and a status
 /// message.
 ///
 /// The field fills the width of its parent unless `customWidth` sets one, and
 /// `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
-/// box height and picks the largest step that fits it. The box sits in a
-/// [StratumFieldFrame], which draws the [label], the focus ring, and one
-/// status message or the [helperText]. A tap, Enter, Space, or Down Arrow
+/// box height, at least 24 px, and picks the largest step that fits it. The box
+/// sits in a [StratumFieldFrame], which draws the [label], the focus ring, and
+/// one status message or the [helperText]. A tap, Enter, Space, or Down Arrow
 /// opens the options as a list of checkbox rows that stays open while the user
-/// ticks them. The tags follow the order of [value].
+/// ticks them. The tags follow the order of [value] and wrap onto up to
+/// [maxLines] rows.
 ///
 /// ## Use when
 ///
@@ -101,6 +113,7 @@ class StratumTagDropdown<T extends Object> extends StratumStatefulWidget {
     this.loadingLabel,
     this.pickedCountLabel,
     this.removeLabel,
+    this.maxLines = 3,
     this.style = StratumFieldStyle.outline,
     super.size,
     super.customWidth,
@@ -112,6 +125,11 @@ class StratumTagDropdown<T extends Object> extends StratumStatefulWidget {
          (label != null && label != '') ||
              (semanticLabel != null && semanticLabel != ''),
          'A StratumTagDropdown needs a label or a semanticLabel.',
+       ),
+       assert(maxLines >= 1, 'maxLines must be at least 1.'),
+       assert(
+         customHeight == null || customHeight >= minFieldHeight,
+         'customHeight must be at least $minFieldHeight.',
        );
 
   /// The options the list offers, top to bottom.
@@ -193,6 +211,11 @@ class StratumTagDropdown<T extends Object> extends StratumStatefulWidget {
   /// The word a screen reader reads before a tag's label to name its remove
   /// button, such as "Delete"; null takes the built-in "Remove".
   final String? removeLabel;
+
+  /// The most rows the tags wrap onto before the ones that do not fit
+  /// collapse into a "+N" count ending the last row; at least 1. At 1 the tags
+  /// keep one line, each as tall as the box.
+  final int maxLines;
 
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
@@ -328,7 +351,7 @@ class _StratumTagDropdownState<T extends Object>
             state,
             fit.step,
             metrics,
-            fit.height ?? metrics.height,
+            fieldBoxHeight(fit.height, metrics.height),
           ),
         ),
       ),
@@ -407,15 +430,17 @@ class _StratumTagDropdownState<T extends Object>
     // whatever the order of their rectangles.
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
-      child: StackLayout(
-        fit: StackFit.passthrough,
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: FocusTraversalOrder(order: _fieldOrder, child: popup),
-          ),
-          _buildContent(context, look, step, metrics, height),
-        ],
+      child: FieldTargetHost(
+        child: StackLayout(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: FocusTraversalOrder(order: _fieldOrder, child: popup),
+            ),
+            _buildContent(context, look, step, metrics, height),
+          ],
+        ),
       ),
     );
   }
@@ -497,6 +522,7 @@ class _StratumTagDropdownState<T extends Object>
               left,
               step: look.itemSize,
               metrics: itemMetrics,
+              boxHeight: height,
             ),
           ),
         Expanded(
@@ -517,6 +543,7 @@ class _StratumTagDropdownState<T extends Object>
               right,
               step: look.itemSize,
               metrics: itemMetrics,
+              boxHeight: height,
             ),
           ),
       ],
@@ -547,15 +574,18 @@ class _StratumTagDropdownState<T extends Object>
     return Padding(
       padding: EdgeInsetsDirectional.only(
         start: hasLeftItem ? 0 : metrics.horizontalPadding,
-        end: metrics.horizontalPadding,
+        end: look.endPadding,
       ),
       child: RowLayout(
         crossAxisAlignment: align,
         children: [
           Expanded(
-            child: picked.isEmpty
-                ? _buildPlaceholder(context, look, metrics, height)
-                : _buildTags(context, look, picked, metrics, height),
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(end: metrics.itemGap),
+              child: picked.isEmpty
+                  ? _buildPlaceholder(context, look, metrics, height)
+                  : _buildTags(context, look, picked, metrics, height),
+            ),
           ),
           if (widget.loading)
             _centered(_buildSpinner(context, look, metrics))
@@ -623,9 +653,9 @@ class _StratumTagDropdownState<T extends Object>
     return _fadeWhenDisabled(context, look, arc);
   }
 
-  /// The tags on one line, each as tall as the box so its remove button's tap
-  /// area reaches the box's top and bottom edges, and taller with the tag when
-  /// scaled text grows it.
+  /// The tags wrapped onto up to [StratumTagDropdown.maxLines] rows. On one
+  /// row each cell is as tall as the box; on more, each row is as tall as a
+  /// tag. A remove button's tap area is as tall as its tag and stays inside it.
   Widget _buildTags(
     BuildContext context,
     TagDropdownLook look,
@@ -637,76 +667,80 @@ class _StratumTagDropdownState<T extends Object>
         min(height, metrics.height) - StratumTagMetrics.of(look.tagSize).height;
     final inset = min(look.contentPadding.top, max(0.0, room / 2));
     final labels = builtInLabelsOf(context);
-    final target = TapTargetSize.currentMinimum.width;
     final gap = look.tagGap;
     final removeWord = widget.removeLabel;
+    final isOneLine = widget.maxLines == 1;
+    Widget countTag(int hidden) => Semantics(
+      label: labels.moreItemsPhrase(hidden),
+      excludeSemantics: true,
+      child: StratumTag(label: '+$hidden', size: look.tagSize, maxLines: 1),
+    );
+    Widget cell(Widget tag, {Key? key}) => isOneLine
+        ? _asTall(height, inset, tag, key: key)
+        : _insideTag(tag, key: key);
     final tags = WrapLayout(
-      maxRuns: 1,
+      maxRuns: widget.maxLines,
       gap: gap,
+      runGap: look.wrapGap,
       crossAxisAlignment: WrapCrossAlignment.center,
-      overflowBuilder: (context, hiddenCount) => _asTall(
-        height,
-        inset,
-        gap,
-        Semantics(
-          label: labels.moreItemsPhrase(hiddenCount),
-          excludeSemantics: true,
-          child: StratumTag(
-            label: '+$hiddenCount',
-            size: look.tagSize,
-            maxLines: 1,
-          ),
-        ),
-      ),
+      overflowBuilder: (context, hiddenCount) => cell(countTag(hiddenCount)),
       children: [
-        for (final option in picked)
-          _asTall(
-            height,
-            inset,
-            gap,
-            ExcludeFocus(
-              child: StratumTag(
-                label: option.label,
-                size: look.tagSize,
-                maxLines: 1,
-                removeLabel: removeWord == null
-                    ? null
-                    : '$removeWord ${option.label}',
-                closeMinimumTarget: target,
-                onRemove: () => _setTicked(option.value, isTicked: false),
+        for (final (index, option) in picked.indexed)
+          cell(
+            _ReserveEnd(
+              gap: gap,
+              probeCount: picked.length - 1,
+              probe: isOneLine && index == 0 && picked.length > 1
+                  ? Offstage(
+                      child: ExcludeFocus(child: countTag(picked.length - 1)),
+                    )
+                  : null,
+              child: ExcludeFocus(
+                child: StratumTag(
+                  label: option.label,
+                  size: look.tagSize,
+                  maxLines: 1,
+                  removeLabel: removeWord == null
+                      ? null
+                      : '$removeWord ${option.label}',
+                  closeTrimmedTargetWidth: _minimumRemoveWidth,
+                  onRemove: () => _setTicked(option.value, isTicked: false),
+                ),
               ),
             ),
             key: ValueKey(option.value),
           ),
       ],
     );
-    final shown = Listener(onPointerDown: _focusOnPress, child: tags);
+    final rows = isOneLine
+        ? tags
+        : Padding(
+            padding: EdgeInsets.symmetric(vertical: inset),
+            child: tags,
+          );
+    final shown = Listener(onPointerDown: _focusOnPress, child: rows);
     return _fadeWhenDisabled(context, look, shown);
   }
 
+  /// [tag] with its remove button's tap area cut to the tag's own box, so it
+  /// never reaches the next tag or the row below.
+  Widget _insideTag(Widget tag, {Key? key}) =>
+      CloseReachBox(key: key, maxReach: 0, child: tag);
+
   /// [child] centered in a box at least [height] high, with [inset] above
-  /// and below it, whose button's tap area may reach [gap] past its end into
-  /// the space between tags.
-  Widget _asTall(
-    double height,
-    double inset,
-    double gap,
-    Widget child, {
-    Key? key,
-  }) => CloseReachBox(
-    key: key,
-    maxReach: gap,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(minHeight: height),
-      child: Center(
-        widthFactor: 1,
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: inset),
-          child: child,
+  /// and below it; the remove button's tap area stays inside [child].
+  Widget _asTall(double height, double inset, Widget child, {Key? key}) =>
+      ConstrainedBox(
+        key: key,
+        constraints: BoxConstraints(minHeight: height),
+        child: Center(
+          widthFactor: 1,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: inset),
+            child: _insideTag(child),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   Widget _buildPlaceholder(
     BuildContext context,
@@ -762,6 +796,138 @@ class _StratumTagDropdownState<T extends Object>
       ),
     );
   }
+}
+
+enum _ReserveSlot { child, probe }
+
+/// Lays [child] out narrower than the width it is given by [gap] plus the
+/// width of [probe], the widest "+N" count the field can show, so the count
+/// still fits beside it; the probe is the same widget the field builds for the
+/// count, held offstage so it is measured by a dry layout and never painted,
+/// hit, read, or found by a finder. Reports no
+/// narrowest width, since a tag's label ends in an ellipsis instead of
+/// widening the field. With no [probe] it lays [child] out unchanged.
+class _ReserveEnd
+    extends SlottedMultiChildRenderObjectWidget<_ReserveSlot, RenderBox> {
+  const new({
+    required this.gap,
+    required this.probeCount,
+    required this.child,
+    this.probe,
+  });
+
+  final double gap;
+
+  /// The count [probe] shows. The offstage probe lays out on its own, so a
+  /// change here is what tells the field to measure it again.
+  final int probeCount;
+  final Widget child;
+  final Widget? probe;
+
+  @override
+  Iterable<_ReserveSlot> get slots => _ReserveSlot.values;
+
+  @override
+  Widget? childForSlot(_ReserveSlot slot) => switch (slot) {
+    _ReserveSlot.child => child,
+    _ReserveSlot.probe => probe,
+  };
+
+  @override
+  _RenderReserveEnd createRenderObject(BuildContext context) =>
+      _RenderReserveEnd(gap, probeCount);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderReserveEnd renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..probeCount = probeCount;
+  }
+}
+
+class _RenderReserveEnd extends RenderBox
+    with SlottedContainerRenderObjectMixin<_ReserveSlot, RenderBox> {
+  new(this._gap, this._probeCount);
+
+  double _gap;
+  int _probeCount;
+
+  set probeCount(int value) {
+    if (_probeCount == value) return;
+    _probeCount = value;
+    markNeedsLayout();
+  }
+
+  set gap(double value) {
+    if (_gap == value) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _child => childForSlot(_ReserveSlot.child)!;
+
+  /// The offstage box that holds the probe, whose child is the measured one.
+  RenderOffstage? get _probe =>
+      childForSlot(_ReserveSlot.probe) as RenderOffstage?;
+
+  BoxConstraints _childConstraints(BoxConstraints constraints, Size? probe) {
+    if (!constraints.hasBoundedWidth || probe == null) return constraints;
+    final width = max(
+      constraints.minWidth,
+      constraints.maxWidth - _gap - probe.width,
+    );
+    return constraints.copyWith(maxWidth: width);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _child.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _child.getMinIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _child.getMaxIntrinsicHeight(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final probe = _probe?.child!.getDryLayout(constraints.loosen());
+    return constraints.constrain(
+      _child.getDryLayout(_childConstraints(constraints, probe)),
+    );
+  }
+
+  @override
+  void performLayout() {
+    _child.layout(
+      _childConstraints(
+        constraints,
+        _probe?.child!.getDryLayout(constraints.loosen()),
+      ),
+      parentUsesSize: true,
+    );
+    size = constraints.constrain(_child.size);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      context.paintChild(_child, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      _child.hitTest(result, position: position);
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) =>
+      visitor(_child);
 }
 
 /// Lays [child] out at least as wide as its narrowest width and clips it to

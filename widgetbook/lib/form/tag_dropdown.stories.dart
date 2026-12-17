@@ -303,6 +303,7 @@ TagDropdownKnobsArgs<String> _knobs() => TagDropdownKnobsArgs<String>(
   loadingLabel: presetKnob('loadingLabel', _loadingLabels),
   pickedCountLabel: presetKnob('pickedCountLabel', _countLabels),
   removeLabel: presetKnob('removeLabel', _removeLabels),
+  maxLines: requiredPresetKnob('maxLines', tagDropdownMaxLinesPresets),
   customWidth: presetKnob('customWidth', tagDropdownCustomWidthPresets),
   customHeight: presetKnob('customHeight', tagDropdownCustomHeightPresets),
 );
@@ -326,6 +327,7 @@ TagDropdownKnobsArgs<String> _fixedKnobs() =>
       loadingLabel: _loadingLabels.first,
       pickedCountLabel: _countLabels.first,
       removeLabel: _removeLabels.first,
+      maxLines: tagDropdownMaxLinesPresets.first,
       customWidth: tagDropdownCustomWidthPresets.first,
       customHeight: tagDropdownCustomHeightPresets.first,
     );
@@ -535,6 +537,7 @@ StratumTagDropdown<String> _playgroundField(
   loadingLabel: args.loadingLabel.build(context),
   pickedCountLabel: args.pickedCountLabel.build(context),
   removeLabel: args.removeLabel.build(context),
+  maxLines: args.maxLines.valueOf(context),
   style: args.style,
   size: args.size,
   customWidth: args.customWidth.build(context),

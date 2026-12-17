@@ -137,8 +137,8 @@ void main() {
       (WidgetSize.medium, 20.0),
       (WidgetSize.small, 16.0),
     ]) {
-      testWidgets('size: ${size.name} resolves its padding, gap, radius, and '
-          'icon', (tester) async {
+      testWidgets('size: ${size.name} resolves its padding, gap, radius, icon, '
+          'and caret', (tester) async {
         final look = await _resolve(tester, size: size);
         final space = _tokens.space;
         final expectedPadding = switch (size) {
@@ -151,7 +151,8 @@ void main() {
         };
 
         expect(look.padding, expectedPadding);
-        expect(look.gap, size == WidgetSize.small ? space.xs4 : space.xs3);
+        expect(look.gap, size == WidgetSize.large ? space.xs2 : space.xs3);
+        expect(look.caretSize, 16);
         expect(
           look.radius,
           BorderRadius.circular(

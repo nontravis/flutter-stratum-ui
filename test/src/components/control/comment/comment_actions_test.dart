@@ -669,6 +669,8 @@ void main() {
             isMultiline: true,
             isFocused: true,
             isFocusable: true,
+            hasEnabledState: true,
+            isEnabled: true,
             hasSetSelectionAction: true,
             hasSetTextAction: true,
             hasMoveCursorBackwardByCharacterAction: true,

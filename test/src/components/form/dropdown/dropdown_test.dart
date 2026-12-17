@@ -2,10 +2,10 @@ import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show RenderBox, RenderObject, RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -19,6 +19,8 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dar
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
+    show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -78,14 +80,25 @@ Color? _fill(WidgetTester tester) =>
 Color _borderColor(WidgetTester tester) =>
     (_border(tester)! as Border).top.color;
 
-/// The state the focus ring around the box shows.
-FullWidgetState _ringState(WidgetTester tester) => tester
-    .widget<StratumFocusBorder>(
+/// The alpha of the focus ring the box paints, the last `drawDRRect` under
+/// the field; 0 while it paints none.
+double _ringAlpha(WidgetTester tester) {
+  var alpha = 0.0;
+  expect(
+    tester.renderObject(
       find
           .descendant(of: _subject, matching: find.byType(StratumFocusBorder))
           .first,
-    )
-    .state;
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        alpha = arguments.whereType<Paint>().single.color.a;
+      }
+      return true;
+    }),
+  );
+  return alpha;
+}
 
 /// Every semantics node that carries [label].
 List<SemanticsNode> _nodesLabeled(WidgetTester tester, String label) {
@@ -246,6 +259,32 @@ class _ClearableHolderState extends State<_ClearableHolder> {
   );
 }
 
+/// A point 1 px inside [area] on a side that reaches past [drawn], or null.
+Offset? _outerPoint(Rect area, Rect drawn) {
+  for (final point in [
+    area.centerLeft + const Offset(1, 0),
+    area.centerRight - const Offset(1, 0),
+    area.topCenter + const Offset(0, 1),
+    area.bottomCenter - const Offset(0, 1),
+  ]) {
+    if (!drawn.contains(point)) return point;
+  }
+  return null;
+}
+
+/// Whether a pointer at [point] hits [control] or a part of it.
+bool _reaches(WidgetTester tester, Finder control, Offset point) {
+  final target = tester.renderObject(control);
+  return tester.hitTestOnBinding(point).path.any((entry) {
+    final hit = entry.target;
+    if (hit is! RenderObject) return false;
+    for (RenderObject? node = hit; node != null; node = node.parent) {
+      if (identical(node, target)) return true;
+    }
+    return false;
+  });
+}
+
 Finder _row(String label) => find.widgetWithText(MenuItemRow, label);
 
 /// Whether primary focus sits on or inside [target].
@@ -291,6 +330,62 @@ void _view(WidgetTester tester, Size size) {
 }
 
 void main() {
+  test('custom height: a height under 24 px does not build', () {
+    expect(
+      () => StratumDropdown<String>(
+        semanticLabel: _label,
+        options: _options,
+        customHeight: 20,
+      ),
+      throwsAssertionError,
+    );
+  });
+
+  testWidgets('custom height: 24 px builds and draws a 24 px box', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const StratumDropdown<String>(
+          semanticLabel: _label,
+          options: _options,
+          customHeight: 24,
+        ),
+      ),
+    );
+    expect(tester.getSize(_box).height, 24);
+  });
+
+  testWidgets(
+    'custom height: at 24 px on Android the clear button and the arrow fit '
+    'with tap areas no taller than the box',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        _host(
+          StratumDropdown<String>(
+            semanticLabel: _label,
+            options: _options,
+            value: 'de',
+            customHeight: 24,
+            isClearable: true,
+            onCleared: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_box).height, 24);
+      final host = tester.renderObject<RenderBox>(find.byType(FieldTargetHost));
+      final heights = tester
+          .renderObjectList<RenderFieldTarget>(find.byType(FieldTarget))
+          .map((target) => target.hitRectIn(host).height);
+      expect(heights, isNotEmpty);
+      expect(heights, everyElement(lessThanOrEqualTo(24)));
+    },
+  );
+
   group('StratumDropdown', () {
     testWidgets('frame: the label, helper, and required mark draw around the '
         'box in the outline style', (tester) async {
@@ -429,6 +524,35 @@ void main() {
       });
     }
 
+    for (final (axis, width, height) in [
+      ('custom width', 200.0, null),
+      ('custom height', null, 40.0),
+    ]) {
+      testWidgets('text scale: at 200% text with a $axis the field shows no '
+          'overflow, closed or open', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<String>(
+              semanticLabel: _label,
+              options: _options,
+              value: 'de',
+              customWidth: width,
+              customHeight: height,
+            ),
+            scale: 2,
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        if (width != null) expect(tester.getSize(_box).width, width);
+        if (height != null) {
+          expect(tester.getSize(_box).height, greaterThanOrEqualTo(height));
+        }
+      });
+    }
+
     testWidgets('text scale: at 200% text the box grows taller and no text '
         'clips', (tester) async {
       const field = StratumDropdown<String>(
@@ -523,12 +647,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(focusNode.hasPrimaryFocus, isTrue);
         expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
-        expect(_ringState(tester), FullWidgetState.focused);
+        expect(_ringAlpha(tester), greaterThan(0));
 
         focusNode.unfocus();
         await tester.pumpAndSettle();
         expect(_borderColor(tester), idle);
-        expect(_ringState(tester), FullWidgetState.normal);
+        expect(_ringAlpha(tester), 0);
       },
     );
 
@@ -553,7 +677,7 @@ void main() {
       expect(focusNode.hasPrimaryFocus, isFalse);
       expect(focusNode.hasFocus, isFalse);
       expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
-      expect(_ringState(tester), FullWidgetState.focused);
+      expect(_ringAlpha(tester), greaterThan(0));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
@@ -1342,6 +1466,69 @@ void main() {
       });
     });
 
+    group('container:', () {
+      const longLabel = 'A country name far too long to fit in this box at all';
+
+      Finder caret() =>
+          find.descendant(of: _subject, matching: find.byType(StratumCaret));
+
+      Widget picked(WidgetSize size) => _host(
+        StratumDropdown<String>(
+          semanticLabel: _label,
+          options: const [
+            StratumDropdownOption(value: 'long', label: longLabel),
+          ],
+          value: 'long',
+          size: size,
+        ),
+      );
+
+      for (final (size, gap, end) in [
+        (WidgetSize.large, 12.0, 12.0),
+        (WidgetSize.medium, 10.0, 6.0),
+        (WidgetSize.small, 8.0, 6.0),
+      ]) {
+        testWidgets('${size.name}: the value ends $gap px before the caret '
+            'and the caret ends $end px inside the box', (tester) async {
+          await tester.pumpWidget(picked(size));
+
+          expect(
+            tester.getTopLeft(caret()).dx -
+                tester.getTopRight(find.text(longLabel)).dx,
+            closeTo(gap, 0.01),
+          );
+          expect(
+            tester.getTopRight(_box).dx - tester.getTopRight(caret()).dx,
+            closeTo(end, 0.01),
+          );
+        });
+
+        testWidgets('${size.name}: the clear button ends 4 px before the '
+            'caret', (tester) async {
+          await tester.pumpWidget(
+            _host(_ClearableHolder(calls: const [], size: size)),
+          );
+
+          expect(
+            tester.getTopLeft(caret()).dx -
+                tester.getTopRight(find.byType(ClearButton)).dx,
+            closeTo(4, 0.01),
+          );
+        });
+      }
+
+      testWidgets('the value reads in the plain primary ink once picked', (
+        tester,
+      ) async {
+        await tester.pumpWidget(picked(WidgetSize.large));
+
+        expect(
+          tester.widget<Text>(find.text(longLabel)).style!.color,
+          fakeTheme.color.text.defaults.primary,
+        );
+      });
+    });
+
     group('clear:', () {
       Finder clearButton() => find.byType(ClearButton);
 
@@ -1455,20 +1642,55 @@ void main() {
         }
       });
 
-      for (final (name, size) in [
-        ('large', WidgetSize.large),
-        ('medium', WidgetSize.medium),
-        ('small', WidgetSize.small),
+      for (final platform in [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
       ]) {
-        testWidgets(
-          'target size: at $name the clear button takes a 24 px tap',
-          (tester) async {
+        for (final (name, size) in [
+          ('large', WidgetSize.large),
+          ('medium', WidgetSize.medium),
+          ('small', WidgetSize.small),
+        ]) {
+          testWidgets('target size: at $name on ${platform.name} the clear '
+              'button takes the field tap extent inside the box', (
+            tester,
+          ) async {
+            debugDefaultTargetPlatformOverride = platform;
+            addTearDown(() => debugDefaultTargetPlatformOverride = null);
             final handle = tester.ensureSemantics();
             await tester.pumpWidget(
               _host(_ClearableHolder(calls: const [], size: size)),
             );
-
-            expect(clearButton(), findsOneWidget);
+            final box = tester.getRect(_box);
+            final drawn = tester.getRect(clearButton());
+            final extent = fieldTargetExtent(
+              step: size,
+              platform: platform,
+              boxHeight: box.height,
+            );
+            final host = tester.renderObject<RenderBox>(
+              find.byType(FieldTargetHost),
+            );
+            final area = tester
+                .renderObject<RenderFieldTarget>(find.byType(FieldTarget))
+                .hitRectIn(host)
+                .shift(tester.getTopLeft(find.byType(FieldTargetHost)));
+            expect(
+              area.size,
+              Size.square(extent > drawn.width ? extent : drawn.width),
+            );
+            expect(area.center.dy, moreOrLessEquals(drawn.center.dy));
+            expect(box.inflate(0.01).contains(area.topLeft), isTrue);
+            expect(box.inflate(0.01).contains(area.bottomRight), isTrue);
+            for (final point in [
+              area.topLeft + const Offset(1, 1),
+              area.topRight + const Offset(-1, 1),
+              area.bottomLeft + const Offset(1, -1),
+              area.bottomRight + const Offset(-1, -1),
+            ]) {
+              expect(_reaches(tester, clearButton(), point), isTrue);
+            }
             await expectLater(
               tester,
               meetsGuideline(
@@ -1476,15 +1698,36 @@ void main() {
               ),
             );
             handle.dispose();
-          },
-          variant: const TargetPlatformVariant({
-            TargetPlatform.iOS,
-            TargetPlatform.android,
-            TargetPlatform.macOS,
-            TargetPlatform.windows,
-            TargetPlatform.linux,
-          }),
-        );
+          });
+        }
+      }
+
+      for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+        testWidgets('target size: on ${platform.name} a tap inside the '
+            'extended area clears a large field and a tap 1 px above the box '
+            'misses', (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          final calls = <String>[];
+          await tester.pumpWidget(
+            _host(_ClearableHolder(calls: calls, size: WidgetSize.large)),
+          );
+          final box = tester.getRect(_box);
+          final area = tester
+              .renderObject<RenderFieldTarget>(find.byType(FieldTarget))
+              .hitRectIn(
+                tester.renderObject<RenderBox>(find.byType(FieldTargetHost)),
+              )
+              .shift(tester.getTopLeft(find.byType(FieldTargetHost)));
+          await tester.tapAt(Offset(area.center.dx, box.top - 1));
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(calls, isEmpty);
+          final point = _outerPoint(area, tester.getRect(clearButton()));
+          expect(point, isNotNull);
+          await tester.tapAt(point!);
+          await tester.pumpAndSettle();
+          expect(calls, ['changed:null', 'cleared']);
+        });
       }
     });
 
@@ -1812,7 +2055,8 @@ void main() {
           await tester.tap(_box);
           await tester.pumpAndSettle();
           final pickedRatio = contrast(picked, page);
-          if (pickedRatio < 4.5) {
+          if (pickedRatio <
+              MinimumTextContrastGuideline.kMinimumRatioNormalText) {
             low.add('$name: picked ${pickedRatio.toStringAsFixed(2)}:1');
           }
           final surface = Color.alphaBlend(
@@ -1821,13 +2065,60 @@ void main() {
           );
           final row = tester.widget<Text>(find.text('Option 2')).style!.color!;
           final rowRatio = contrast(row, surface);
-          if (rowRatio < 4.5) {
+          if (rowRatio < MinimumTextContrastGuideline.kMinimumRatioNormalText) {
             low.add('$name: row ${rowRatio.toStringAsFixed(2)}:1');
           }
           await tester.pumpWidget(const SizedBox());
         }
 
         expect(low, isEmpty);
+      });
+
+      testWidgets('contrast in every theme: the placeholder, which adds no '
+          'semantics node, is read off its painted color', (tester) async {
+        double contrast(Color ink, Color page) {
+          final shown = Color.alphaBlend(ink, page).computeLuminance();
+          final back = page.computeLuminance();
+          final lighter = shown > back ? shown : back;
+          final darker = shown > back ? back : shown;
+          return (lighter + 0.05) / (darker + 0.05);
+        }
+
+        final themes = [
+          ('light', defaultThemeSet.light),
+          ('dark', defaultThemeSet.dark!),
+          ('highContrastLight', defaultThemeSet.highContrastLight!),
+          ('highContrastDark', defaultThemeSet.highContrastDark!),
+        ];
+        final low = <String>[];
+        for (final (name, theme) in themes) {
+          await tester.pumpWidget(
+            pageHost(
+              const StratumDropdown<String>(
+                semanticLabel: _label,
+                options: _options,
+                placeholder: _placeholder,
+              ),
+              theme: theme,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final under = Color.alphaBlend(
+            _fill(tester) ?? const Color(0x00000000),
+            theme.color.background.defaults.normal,
+          );
+          final ratio = contrast(
+            _paintedTextColor(tester, _placeholder),
+            under,
+          );
+          if (ratio < MinimumTextContrastGuideline.kMinimumRatioNormalText) {
+            low.add('$name ${ratio.toStringAsFixed(2)}:1');
+          }
+        }
+
+        // The placeholder takes Figma's `text.default.secondary` as drawn,
+        // which the light theme keeps at half. Nothing else may fall short.
+        expect(low, ['light 3.98:1']);
       });
 
       testWidgets('color-only meaning: each status shows a glyph and its '

@@ -180,21 +180,9 @@ void main() {
 
     for (final (state, isFilled, ink) in [
       (DropdownLookState.normal, false, color.text.defaults.secondary),
-      (
-        DropdownLookState.normal,
-        true,
-        color.text.defaults.primary.withValues(alpha: 0.8),
-      ),
-      (
-        DropdownLookState.disabled,
-        true,
-        color.text.defaults.tertiary.withValues(alpha: 0.25),
-      ),
-      (
-        DropdownLookState.disabled,
-        false,
-        color.text.defaults.tertiary.withValues(alpha: 0.25),
-      ),
+      (DropdownLookState.normal, true, color.text.defaults.primary),
+      (DropdownLookState.disabled, true, color.text.defaults.tertiary),
+      (DropdownLookState.disabled, false, color.text.defaults.tertiary),
     ]) {
       testWidgets('text: ${isFilled ? 'a picked' : 'an empty'} ${state.name} '
           'field reads in its own ink', (tester) async {
@@ -204,35 +192,52 @@ void main() {
       });
     }
 
-    for (final (size, height, text, icon, spinner, clear, shortcutEnd) in [
-      (
-        WidgetSize.large,
-        48.0,
-        StratumTextStyle.body.s16.regular,
-        24.0,
-        28.0,
-        36.0,
-        8.0,
-      ),
-      (
-        WidgetSize.medium,
-        40.0,
-        StratumTextStyle.body.s14.regular,
-        20.0,
-        26.0,
-        32.0,
-        6.0,
-      ),
-      (
-        WidgetSize.small,
-        32.0,
-        StratumTextStyle.body.s12.regular,
-        16.0,
-        18.0,
-        24.0,
-        4.0,
-      ),
-    ]) {
+    for (final (
+          size,
+          height,
+          text,
+          icon,
+          spinner,
+          clear,
+          shortcutEnd,
+          itemGap,
+          endPadding,
+        )
+        in [
+          (
+            WidgetSize.large,
+            48.0,
+            StratumTextStyle.body.s16.regular,
+            24.0,
+            28.0,
+            36.0,
+            8.0,
+            12.0,
+            12.0,
+          ),
+          (
+            WidgetSize.medium,
+            40.0,
+            StratumTextStyle.body.s14.regular,
+            20.0,
+            26.0,
+            32.0,
+            6.0,
+            10.0,
+            6.0,
+          ),
+          (
+            WidgetSize.small,
+            32.0,
+            StratumTextStyle.body.s12.regular,
+            16.0,
+            18.0,
+            24.0,
+            4.0,
+            8.0,
+            6.0,
+          ),
+        ]) {
       testWidgets('size: ${size.name} resolves its box, text, icon, spinner, '
           'clear button, and shortcut', (tester) async {
         final look = await _resolve(tester, size: size);
@@ -245,6 +250,9 @@ void main() {
         expect(metrics.spinnerSize + metrics.spinnerEndPadding, spinner);
         expect(metrics.clearSide, clear);
         expect(metrics.shortcutEndPadding, shortcutEnd);
+        expect(metrics.itemGap, itemGap);
+        expect(metrics.clearInset, 4);
+        expect(metrics.endPadding, endPadding);
         expect(
           look.radius,
           BorderRadius.circular(
@@ -252,7 +260,7 @@ void main() {
           ),
         );
         expect(look.inputPadding.start, metrics.horizontalPadding);
-        expect(look.inputPadding.end, metrics.horizontalPadding);
+        expect(look.inputPadding.end, endPadding);
         expect(
           look.inputPadding.vertical + line.fontSize! * line.height!,
           closeTo(height, 0.001),
@@ -362,7 +370,7 @@ void main() {
       });
     }
 
-    testWidgets('caret: it keeps the secondary ink and fades at the disabled '
+    testWidgets('caret: it takes the tertiary ink and fades at the disabled '
         'level while disabled', (tester) async {
       await tester.pumpWidget(field(disabled: true));
       final caret = find.descendant(
@@ -372,7 +380,7 @@ void main() {
 
       expect(
         tester.widget<StratumCaret>(caret).customColor,
-        fakeTheme.color.icon.defaults.secondary,
+        fakeTheme.color.icon.defaults.tertiary,
       );
       expect(_fadeAbove(tester, caret), fakeTheme.opacity.disabled);
     });

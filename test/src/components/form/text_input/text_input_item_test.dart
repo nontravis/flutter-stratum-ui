@@ -1,8 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/rendering.dart'
-    show RenderBox, RenderParagraph, RenderProxyBox;
+    show RenderBox, RenderObject, RenderParagraph, RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -17,6 +19,8 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
+    show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -26,6 +30,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _parentWidth = 360.0;
+
+/// The field width at which 200% text leaves the value no room beside a prefix
+/// and a suffix.
+const _fieldWidth = 340.0;
 const _label = 'API key';
 const _searchIcon = IconData(0xe001);
 const _copyIcon = IconData(0xe002);
@@ -75,6 +83,35 @@ Finder get _editable =>
 Finder get _box =>
     find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
 Finder get _button => find.byType(StratumButton);
+
+/// A point 1 px inside [area] on a side that reaches past [drawn], or null.
+Offset? _outerPoint(Rect area, Rect drawn) {
+  for (final point in [
+    area.centerLeft + const Offset(1, 0),
+    area.centerRight - const Offset(1, 0),
+    area.topCenter + const Offset(0, 1),
+    area.bottomCenter - const Offset(0, 1),
+  ]) {
+    if (!drawn.contains(point)) return point;
+  }
+  return null;
+}
+
+/// Whether a pointer at [point] hits [control] or a part of it.
+bool _reaches(WidgetTester tester, Finder control, Offset point) {
+  final target = tester.renderObject(control);
+  return tester.hitTestOnBinding(point).path.any((entry) {
+    final hit = entry.target;
+    return hit is RenderObject && _isWithin(hit, target);
+  });
+}
+
+bool _isWithin(RenderObject object, RenderObject ancestor) {
+  for (RenderObject? node = object; node != null; node = node.parent) {
+    if (identical(node, ancestor)) return true;
+  }
+  return false;
+}
 
 /// The surface a prefix or suffix [text] draws on.
 ContainerLayout _surface(WidgetTester tester, String text) => tester.widget(
@@ -199,7 +236,7 @@ void main() {
         expect(box.right - glyph.right, metrics.rightIconPadding.end);
         expect(
           glyph.left - tester.getRect(_editable).right,
-          metrics.horizontalPadding + metrics.rightIconPadding.start,
+          metrics.itemGap + metrics.rightIconPadding.start,
         );
         expect(box.height, metrics.height);
       });
@@ -426,6 +463,168 @@ void main() {
           );
         }
         handle.dispose();
+      });
+    }
+
+    for (final platform in [
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    ]) {
+      for (final step in _steps) {
+        testWidgets('target size: at ${step.name} on ${platform.name} every '
+            'acting item takes the field tap extent inside the box', (
+          tester,
+        ) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          const dropdown = StratumTextDropdown<int>(
+            options: [StratumDropdownOption(value: 0, label: 'Newest')],
+            value: 0,
+            semanticLabel: 'Sort by',
+          );
+          final cases = <(String, StratumTextInput, Finder)>[
+            (
+              'left icon',
+              StratumTextInput(
+                size: step,
+                leftItem: StratumTextInputLeftItem.icon(
+                  icon: _searchIcon,
+                  semanticLabel: 'Search',
+                  onPressed: () {},
+                ),
+              ),
+              find.byType(StratumIconButton),
+            ),
+            (
+              'right icon',
+              StratumTextInput(
+                size: step,
+                rightItem: StratumTextInputRightItem.icon(
+                  icon: _copyIcon,
+                  semanticLabel: 'Copy key',
+                  onPressed: () {},
+                ),
+              ),
+              find.byType(StratumIconButton),
+            ),
+            (
+              'right button',
+              StratumTextInput(
+                size: step,
+                rightItem: StratumTextInputRightItem.button(
+                  label: _buttonLabel,
+                  onPressed: () {},
+                ),
+              ),
+              _button,
+            ),
+            (
+              'left dropdown',
+              StratumTextInput(
+                size: step,
+                leftItem: const StratumTextInputLeftItem.dropdown(dropdown),
+              ),
+              find.byType(StratumTextDropdown<int>),
+            ),
+            (
+              'right dropdown',
+              StratumTextInput(
+                size: step,
+                rightItem: const StratumTextInputRightItem.dropdown(dropdown),
+              ),
+              find.byType(StratumTextDropdown<int>),
+            ),
+          ];
+          for (final (name, field, control) in cases) {
+            await tester.pumpWidget(_host(field));
+            final box = tester.getRect(_box);
+            final drawn = tester.getRect(control);
+            final extent = fieldTargetExtent(
+              step: step,
+              platform: platform,
+              boxHeight: box.height,
+            );
+            var area = Rect.fromCenter(
+              center: drawn.center,
+              width: max(drawn.width, extent),
+              height: max(drawn.height, extent),
+            );
+            area = area
+                .shift(
+                  Offset(
+                    max(0, box.left - area.left) +
+                        min(0, box.right - area.right),
+                    max(0, box.top - area.top) +
+                        min(0, box.bottom - area.bottom),
+                  ),
+                )
+                .intersect(box);
+            for (final point in [
+              area.topLeft + const Offset(1, 1),
+              area.topRight + const Offset(-1, 1),
+              area.bottomLeft + const Offset(1, -1),
+              area.bottomRight + const Offset(-1, -1),
+            ]) {
+              expect(
+                _reaches(tester, control, point),
+                isTrue,
+                reason: '$name $point',
+              );
+            }
+          }
+        });
+      }
+    }
+
+    for (final (platform, side) in [
+      (TargetPlatform.iOS, 'right'),
+      (TargetPlatform.android, 'left'),
+      (TargetPlatform.android, 'right'),
+    ]) {
+      testWidgets('target size: on ${platform.name} a tap inside the extended '
+          'area runs a large $side item and a tap 1 px above the box misses', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        var presses = 0;
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              size: WidgetSize.large,
+              leftItem: side == 'left'
+                  ? StratumTextInputLeftItem.icon(
+                      icon: _searchIcon,
+                      semanticLabel: 'Search',
+                      onPressed: () => presses++,
+                    )
+                  : null,
+              rightItem: side == 'right'
+                  ? StratumTextInputRightItem.button(
+                      label: _buttonLabel,
+                      onPressed: () => presses++,
+                    )
+                  : null,
+            ),
+          ),
+        );
+        final box = tester.getRect(_box);
+        final target = find.byType(FieldTarget);
+        final area = tester
+            .renderObject<RenderFieldTarget>(target)
+            .hitRectIn(
+              tester.renderObject<RenderBox>(find.byType(FieldTargetHost)),
+            )
+            .shift(box.topLeft);
+        await tester.tapAt(Offset(area.center.dx, box.top - 1));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(presses, 0);
+        final point = _outerPoint(area, tester.getRect(target));
+        expect(point, isNotNull);
+        await tester.tapAt(point!);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(presses, 1);
       });
     }
 
@@ -763,13 +962,14 @@ void main() {
       });
 
       for (final direction in TextDirection.values) {
-        testWidgets('at 200% text in $_parentWidth px under ${direction.name} '
+        testWidgets('at 200% text in $_fieldWidth px under ${direction.name} '
             'the value runs out first, then the prefix shrinks with an '
             'ellipsis while the suffix keeps its width', (tester) async {
           Widget field({bool prefix = true, bool suffix = true}) => _host(
             scale: 2,
             textDirection: direction,
             StratumTextInput(
+              customWidth: _fieldWidth,
               leftItem: prefix
                   ? const StratumTextInputLeftItem.prefix(_prefix)
                   : null,
@@ -841,11 +1041,7 @@ void main() {
         expect(
           _surface(tester, _prefix).style!.border,
           Border(
-            left: BorderSide(
-              color: fakeTheme.color.border.defaults.normal.withValues(
-                alpha: 0.1,
-              ),
-            ),
+            left: BorderSide(color: fakeTheme.color.border.defaults.normal),
           ),
         );
         expect(
@@ -868,11 +1064,7 @@ void main() {
         expect(style.backgroundColor, colors.background.defaults.surfaceLight);
         expect(
           style.border,
-          Border(
-            right: BorderSide(
-              color: colors.border.defaults.normal.withValues(alpha: 0.1),
-            ),
-          ),
+          Border(right: BorderSide(color: colors.border.defaults.normal)),
         );
         expect(
           tester.widget<Text>(find.text(_prefix)).style!.color,
@@ -894,11 +1086,7 @@ void main() {
         expect(style.backgroundColor, colors.background.defaults.surfaceLight);
         expect(
           style.border,
-          Border(
-            left: BorderSide(
-              color: colors.border.defaults.normal.withValues(alpha: 0.1),
-            ),
-          ),
+          Border(left: BorderSide(color: colors.border.defaults.normal)),
         );
         expect(
           tester.widget<Text>(find.text(_suffix)).style!.color,
@@ -906,9 +1094,7 @@ void main() {
         );
       });
 
-      testWidgets('an icon draws in the secondary icon color at half', (
-        tester,
-      ) async {
+      testWidgets('an icon draws in the secondary icon color', (tester) async {
         await tester.pumpWidget(
           _host(
             const StratumTextInput(
@@ -918,7 +1104,7 @@ void main() {
         );
         expect(
           tester.widget<Icon>(find.byIcon(_searchIcon)).color,
-          fakeTheme.color.icon.defaults.secondary.withValues(alpha: 0.5),
+          fakeTheme.color.icon.defaults.secondary,
         );
       });
     });
@@ -1021,6 +1207,89 @@ void main() {
         focusNode: focusNode,
         size: size,
       );
+
+      testWidgets('custom height: at 24 px a dropdown item fits the box and '
+          'its tap area stays inside it', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _host(
+            StratumTextInput(
+              customHeight: 24,
+              leftItem: StratumTextInputLeftItem.dropdown(dropdown()),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        final box = tester.getRect(_box);
+        expect(box.height, 24);
+        final trigger = tester.getRect(find.byType(StratumTextDropdown<int>));
+        expect(trigger.top, greaterThanOrEqualTo(box.top));
+        expect(trigger.bottom, lessThanOrEqualTo(box.bottom));
+        final host = tester.renderObject<RenderBox>(
+          find.byType(FieldTargetHost),
+        );
+        final area = tester
+            .renderObject<RenderFieldTarget>(find.byType(FieldTarget))
+            .hitRectIn(host);
+        expect(area.height, lessThanOrEqualTo(24));
+      });
+
+      for (final (platform, step) in [
+        (TargetPlatform.android, WidgetSize.large),
+        (TargetPlatform.android, WidgetSize.medium),
+        (TargetPlatform.iOS, WidgetSize.medium),
+      ]) {
+        testWidgets('target size: a ${step.name} dropdown item on '
+            '${platform.name} takes the field tap extent around its drawn '
+            'trigger, not the platform minimum', (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          await tester.pumpWidget(
+            _host(
+              StratumTextInput(
+                size: step,
+                rightItem: const StratumTextInputRightItem.dropdown(
+                  StratumTextDropdown<int>(
+                    options: options,
+                    semanticLabel: 'Sort by',
+                  ),
+                ),
+              ),
+            ),
+          );
+          final trigger = find.byType(StratumTextDropdown<int>);
+          final surface = find
+              .descendant(of: trigger, matching: find.byType(ContainerLayout))
+              .first;
+          final drawn = drawnRectOf(tester.renderObject<RenderBox>(surface))
+              .shift(tester.getTopLeft(surface));
+          final extent = step == WidgetSize.large
+              ? (platform == TargetPlatform.android ? 48.0 : 44.0)
+              : 24.0;
+          final reach = max(0.0, (extent - drawn.width) / 2);
+          final reachY = max(
+            0.0,
+            (min(extent, tester.getSize(_box).height) - drawn.height) / 2,
+          );
+          final probes = <(Offset, bool)>[
+            (Offset(drawn.left - reach + 1, drawn.center.dy), true),
+            (Offset(drawn.left - reach - 1, drawn.center.dy), false),
+            (Offset(drawn.center.dx, drawn.top - reachY + 1), true),
+            (Offset(drawn.center.dx, drawn.top - reachY - 1), false),
+            (Offset(drawn.center.dx, drawn.bottom + reachY - 1), true),
+            (Offset(drawn.center.dx, drawn.bottom + reachY + 1), false),
+          ];
+          for (final (point, isReached) in probes) {
+            expect(
+              _reaches(tester, trigger, point),
+              isReached,
+              reason: '$point',
+            );
+          }
+        });
+      }
 
       for (final step in _steps) {
         testWidgets('size: a ${step.name} field draws a dropdown item on each '
@@ -1161,75 +1430,6 @@ void main() {
           expect(trigger.left, greaterThanOrEqualTo(box.left));
           expect(trigger.right, lessThanOrEqualTo(box.right));
         });
-      }
-
-      for (final step in _steps) {
-        testWidgets('target size: at ${step.name} a dropdown item takes a '
-            'tap area of at least 24 x 24 px on every platform', (
-          tester,
-        ) async {
-          for (final platform in TargetPlatform.values) {
-            debugDefaultTargetPlatformOverride = platform;
-            try {
-              await tester.pumpWidget(
-                _host(
-                  StratumTextInput(
-                    size: step,
-                    rightItem: StratumTextInputRightItem.dropdown(dropdown()),
-                  ),
-                ),
-              );
-              final area = tester.getSize(
-                find
-                    .descendant(
-                      of: find.byType(StratumTextDropdown<int>),
-                      matching: find.byType(TapTargetPadding),
-                    )
-                    .first,
-              );
-              expect(area.width, greaterThanOrEqualTo(24), reason: '$platform');
-              expect(
-                area.height,
-                greaterThanOrEqualTo(24),
-                reason: '$platform',
-              );
-            } finally {
-              debugDefaultTargetPlatformOverride = null;
-            }
-          }
-        });
-      }
-
-      for (final step in [WidgetSize.medium, WidgetSize.small]) {
-        testWidgets(
-          'target size: at ${step.name} a dropdown item takes the platform '
-          'tap minimum',
-          (tester) async {
-            debugDefaultTargetPlatformOverride = TargetPlatform.android;
-            try {
-              await tester.pumpWidget(
-                _host(
-                  StratumTextInput(
-                    size: step,
-                    rightItem: StratumTextInputRightItem.dropdown(dropdown()),
-                  ),
-                ),
-              );
-              final area = tester.getSize(
-                find
-                    .descendant(
-                      of: find.byType(StratumTextDropdown<int>),
-                      matching: find.byType(TapTargetPadding),
-                    )
-                    .first,
-              );
-              expect(area.height, greaterThanOrEqualTo(48));
-            } finally {
-              debugDefaultTargetPlatformOverride = null;
-            }
-          },
-          skip: true, // awaits the owner's target-size ruling
-        );
       }
 
       testWidgets('press: a tap on a disabled dropdown item focuses the '

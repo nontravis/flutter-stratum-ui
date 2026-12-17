@@ -33,10 +33,14 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusBorderOutsideReach;
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart'
+    show menuMinWidth;
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
+import 'package:flutter_stratum_ui/src/components/form/combobox/combobox_hug.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -132,7 +136,10 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
     this.onSelected,
     this.onChanged,
     this.onCleared,
-  });
+  }) : assert(
+         customHeight == null || customHeight >= minFieldHeight,
+         'customHeight must be at least $minFieldHeight.',
+       );
 
   /// The options that match the typed text, now or later; the empty text
   /// comes too, so return nothing for it to keep the list closed until the
@@ -295,6 +302,9 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     WidgetSize.medium,
     WidgetSize.large,
   ];
+
+  /// The box the field is as wide as when no width is forced on it.
+  final ComboboxBoxRef _boxRef = ComboboxBoxRef();
 
   late final _ComboboxController _controller = _ComboboxController(
     text: _textOf(widget.value),
@@ -940,22 +950,27 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       steps: _steps,
     );
     final metrics = StratumComboboxMetrics.of(fit.step);
+    // A parent that forces the width keeps the box as wide as the parent
+    // gives; otherwise the box takes the width of its content.
     return SizedBox(
-      width: fit.width ?? metrics.width,
-      child: StratumFieldFrame(
-        label: widget.label,
-        helperText: widget.helperText,
-        errorText: widget.errorText,
-        warningText: widget.warningText,
-        successText: widget.successText,
-        style: widget.style,
-        size: fit.step,
-        builder: (context, state) => _buildAutocomplete(
-          context,
-          state,
-          metrics,
-          fit.height ?? metrics.height,
-          fit.step,
+      width: fit.width,
+      child: ComboboxHug(
+        ref: _boxRef,
+        child: StratumFieldFrame(
+          label: widget.label,
+          helperText: widget.helperText,
+          errorText: widget.errorText,
+          warningText: widget.warningText,
+          successText: widget.successText,
+          style: widget.style,
+          size: fit.step,
+          builder: (context, state) => _buildAutocomplete(
+            context,
+            state,
+            metrics,
+            fieldBoxHeight(fit.height, metrics.height),
+            fit.step,
+          ),
         ),
       ),
     );
@@ -1024,22 +1039,27 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                     _buildPopup(context, info, safeArea, metrics, step),
               ),
             ),
-            child: SizedBox(
-              height: height,
-              child: FieldCursorRegion(
-                child: StackLayout(
-                  fit: StackFit.expand,
-                  children: [
-                    ContainerLayout(style: state.boxStyle),
-                    _buildContent(
-                      context,
-                      state,
-                      metrics,
-                      height,
-                      step,
-                      onSubmitted,
+            child: ComboboxBoxMark(
+              ref: _boxRef,
+              child: SizedBox(
+                height: height,
+                child: FieldCursorRegion(
+                  child: FieldTargetHost(
+                    child: StackLayout(
+                      fit: StackFit.expand,
+                      children: [
+                        ContainerLayout(style: state.boxStyle),
+                        _buildContent(
+                          context,
+                          state,
+                          metrics,
+                          height,
+                          step,
+                          onSubmitted,
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -1166,8 +1186,9 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
               child: SizedBox(
                 height: double.infinity,
                 child: Padding(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: metrics.horizontalPadding,
+                  padding: EdgeInsetsDirectional.only(
+                    start: metrics.horizontalPadding,
+                    end: metrics.gap,
                   ),
                   child: RowLayout(
                     gap: metrics.iconGap,
@@ -1183,41 +1204,43 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             ),
           ),
         ),
-        if (_isLoading)
-          Padding(
-            padding: EdgeInsetsDirectional.only(end: metrics.gap),
-            child: StratumSpinnerIndeterminate(customSize: metrics.spinnerSize),
-          ),
         if (widget.onCleared != null)
           ListenableBuilder(
             listenable: _controller,
             builder: (context, _) => _controller.text.isEmpty
                 ? const SizedBox.shrink()
-                : ClearButton(
-                    label: labels.clearLabel,
-                    onPressed: _clear,
-                    size: step,
-                    side: metrics.clearSide,
-                    glyphSize: metrics.clearGlyphSize,
+                : Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      end: metrics.clearInset,
+                    ),
+                    child: ClearButton(
+                      label: labels.clearLabel,
+                      onPressed: _clear,
+                      size: step,
+                      side: metrics.clearSide,
+                      glyphSize: metrics.clearGlyphSize,
+                      boxHeight: height,
+                    ),
                   ),
           ),
-        ContainerLayout(
-          style: WidgetStyle(
-            width: metrics.dividerThickness,
-            height: height,
-            backgroundColor: outline
-                ? state.borderColor
-                : theme.color.border.defaults.normal,
+        if (outline)
+          ContainerLayout(
+            style: WidgetStyle(
+              width: metrics.dividerThickness,
+              height: height,
+              backgroundColor: state.borderColor,
+            ),
           ),
-        ),
         _DropdownButton(
           label: label == null || label.isEmpty
               ? labels.showMenuLabel
               : labels.showOptionsLabel(label),
           isOpen: _isOpen,
+          isLoading: _isLoading,
           onPressed: _toggleList,
           metrics: metrics,
           height: height,
+          step: step,
           looks: outline
               ? _ButtonLooks(
                   idle: null,
@@ -1353,14 +1376,17 @@ class _ButtonLooks {
 
 /// The arrow at the end of the box: a pointer shortcut for the Down key that
 /// takes no Tab stop, keeps its own screen-reader node, and says whether the
-/// list is open.
+/// list is open. While an answer loads, the spinner takes the arrow's place in
+/// the same slot and a tap there opens nothing.
 class _DropdownButton extends StatefulWidget {
   const new({
     required this.label,
     required this.isOpen,
+    required this.isLoading,
     required this.onPressed,
     required this.metrics,
     required this.height,
+    required this.step,
     required this.looks,
     required this.borderRadius,
   });
@@ -1368,9 +1394,11 @@ class _DropdownButton extends StatefulWidget {
   /// The screen-reader name: what the list changes.
   final String label;
   final ValueListenable<bool> isOpen;
+  final bool isLoading;
   final VoidCallback onPressed;
   final StratumComboboxMetrics metrics;
   final double height;
+  final WidgetSize step;
   final _ButtonLooks looks;
   final BorderRadiusGeometry borderRadius;
 
@@ -1387,16 +1415,21 @@ class _DropdownButtonState extends State<_DropdownButton> {
     final looks = widget.looks;
     return ValueListenableBuilder<bool>(
       valueListenable: widget.isOpen,
-      builder: (context, isOpen, child) => StratumInkWell(
-        onTap: widget.onPressed,
-        onHover: (hovered) => setState(() => _isHovered = hovered),
-        onHighlightChanged: (pressed) => setState(() => _isPressed = pressed),
-        disabledPressAnimation: true,
-        canRequestFocus: false,
-        tapTargetSize: TapTargetSize.shrinkWrap,
-        borderRadius: widget.borderRadius,
-        semantics: SemanticsProperties(label: widget.label, expanded: isOpen),
-        child: child!,
+      builder: (context, isOpen, child) => FieldTarget(
+        step: widget.step,
+        boxHeight: widget.height,
+        reaches: !widget.isLoading,
+        child: StratumInkWell(
+          onTap: widget.isLoading ? null : widget.onPressed,
+          onHover: (hovered) => setState(() => _isHovered = hovered),
+          onHighlightChanged: (pressed) => setState(() => _isPressed = pressed),
+          disabledPressAnimation: true,
+          canRequestFocus: false,
+          tapTargetSize: TapTargetSize.shrinkWrap,
+          borderRadius: widget.borderRadius,
+          semantics: SemanticsProperties(label: widget.label, expanded: isOpen),
+          child: child!,
+        ),
       ),
       child: ContainerLayout(
         style: WidgetStyle(
@@ -1410,7 +1443,11 @@ class _DropdownButtonState extends State<_DropdownButton> {
               : looks.idle,
           borderRadius: widget.borderRadius,
         ),
-        child: StratumCaret(customSize: widget.metrics.iconSize),
+        child: widget.isLoading
+            ? StratumSpinnerIndeterminate(
+                customSize: widget.metrics.spinnerSize,
+              )
+            : StratumCaret(customSize: widget.metrics.iconSize),
       ),
     );
   }
@@ -1492,8 +1529,10 @@ class _OptionsViewState<T extends Object> extends State<_OptionsView<T>> {
   }
 }
 
-/// Places the popup as wide as the field below it, or above it where below
-/// lacks room, inside the safe area.
+/// Places the popup below the field, or above it where below lacks room,
+/// inside the safe area, its start edge on the field's start edge. It hugs its
+/// rows between the field's width, at least [menuMinWidth], and the window
+/// edge.
 class _PopupLayout extends SingleChildLayoutDelegate {
   const new({
     required this.trigger,
@@ -1515,6 +1554,7 @@ class _PopupLayout extends SingleChildLayoutDelegate {
         preferred: preferred,
         direction: direction,
         gap: gap,
+        alignStart: true,
       );
 
   @override
@@ -1523,11 +1563,13 @@ class _PopupLayout extends SingleChildLayoutDelegate {
       _place(Size.zero, StratumOverlaySide.bottom).constraints.maxHeight,
       _place(Size.zero, StratumOverlaySide.top).constraints.maxHeight,
     );
-    final width = math.min(
-      trigger.width,
-      math.max(0.0, safeArea.width - 2 * overlayScreenMargin),
+    final widest = math.max(0.0, safeArea.width - 2 * overlayScreenMargin);
+    final narrowest = math.min(math.max(trigger.width, menuMinWidth), widest);
+    return BoxConstraints(
+      minWidth: narrowest,
+      maxWidth: widest,
+      maxHeight: room,
     );
-    return BoxConstraints(minWidth: width, maxWidth: width, maxHeight: room);
   }
 
   @override
@@ -1706,7 +1748,7 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
       rowStep,
     );
     final optionExtent = _optionExtent;
-    return ListViewLayout.builder(
+    final list = ListViewLayout.builder(
       controller: _scroll,
       style: widget.isBare
           ? WidgetStyle(padding: widget.listPadding)
@@ -1725,6 +1767,66 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
       itemBuilder: (context, index) =>
           _buildRow(context, widget.rows[index], rowStep, index),
     );
+    // The popup's constraints clamp this width between the field's width, at
+    // least the Menu's minimum, and the window edge.
+    return widget.isBare
+        ? list
+        : SizedBox(width: _fitWidthOf(context, theme, rowStep), child: list);
+  }
+
+  /// How many rows past the visible ones the width fit still measures.
+  static const _fitRowsBeyondView = 1;
+  static const _fitRowsWithoutExtent = 12;
+
+  List<String>? _fitLabels;
+  TextScaler? _fitScaler;
+  WidgetSize? _fitStep;
+  double _fitWidth = 0;
+
+  /// The width of the surface that fits its widest row in view: that row's
+  /// width and the surface's padding and border; 0 while a row is not
+  /// measured. Only the rows the list can show at once are measured, so a long
+  /// answer costs the same as a short one, and a row that scrolls in later
+  /// ellipsizes inside the width. A row is measured by its text, and only when
+  /// the labels, the step, or the text scale differ from the last measure.
+  double _fitWidthOf(
+    BuildContext context,
+    StratumTheme theme,
+    WidgetSize rowStep,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final noResults = builtInLabelsOf(context).noResultsLabel;
+    final extent = _optionExtent;
+    final inView = extent == null || extent <= 0
+        ? _fitRowsWithoutExtent
+        : (widget.metrics.popupMaxHeight / extent).ceil() + _fitRowsBeyondView;
+    final labels = <String>[];
+    for (final row in widget.rows.take(inView)) {
+      labels.add(row.option == null ? noResults : widget.displayOf(row));
+    }
+    if (_fitStep == rowStep &&
+        _fitScaler == scaler &&
+        listEquals(_fitLabels, labels)) {
+      return _fitWidth;
+    }
+    _fitLabels = labels;
+    _fitStep = rowStep;
+    _fitScaler = scaler;
+    var widest = 0.0;
+    for (final label in labels) {
+      final width = MenuItemRow(
+        item: StratumMenuItem.radio(
+          label: label,
+          value: false,
+          onChanged: (_) {},
+        ),
+        size: rowStep,
+      ).measureWidth(context);
+      if (width == null) return _fitWidth = 0;
+      widest = math.max(widest, width);
+    }
+    final inset = 2 * (menuSurfacePadding(theme, rowStep) + theme.border.sm);
+    return _fitWidth = widest + inset;
   }
 
   Widget _buildRow(

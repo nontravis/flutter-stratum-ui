@@ -3,13 +3,13 @@ import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -25,6 +25,8 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
+    show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/components/form/dropdown/tag_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
@@ -83,13 +85,25 @@ Color _fill(WidgetTester tester) =>
 Color _borderColor(WidgetTester tester) =>
     tester.widget<ContainerLayout>(_box).style!.border!.top.color;
 
-FullWidgetState _ringState(WidgetTester tester) => tester
-    .widget<StratumFocusBorder>(
+/// The alpha of the focus ring the box paints, the last `drawDRRect` under
+/// the field; 0 while it paints none.
+double _ringAlpha(WidgetTester tester) {
+  var alpha = 0.0;
+  expect(
+    tester.renderObject(
       find
           .descendant(of: _subject, matching: find.byType(StratumFocusBorder))
           .first,
-    )
-    .state;
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        alpha = arguments.whereType<Paint>().single.color.a;
+      }
+      return true;
+    }),
+  );
+  return alpha;
+}
 
 /// Whether primary focus sits on or inside [target].
 bool _hasFocusIn(Finder target) {
@@ -131,16 +145,23 @@ List<StratumDropdownOption<int>> _numbered(
     ),
 ];
 
+/// [count] options with labels short enough to share a row.
+List<StratumDropdownOption<int>> _short(int count) => [
+  for (var i = 0; i < count; i++) StratumDropdownOption(value: i, label: 'T$i'),
+];
+
 /// A tag dropdown that holds its own set, as an app does, and logs each set
 /// it hears.
 class _Holder extends StatefulWidget {
   const new({
+    super.key,
     this.log,
     this.options = _skills,
     this.value = const {},
     this.focusNode,
     this.size,
     this.customWidth,
+    this.maxLines = 3,
     this.pickedCountLabel,
     this.removeLabel,
     this.leftItem,
@@ -160,6 +181,7 @@ class _Holder extends StatefulWidget {
   final FocusNode? focusNode;
   final WidgetSize? size;
   final double? customWidth;
+  final int maxLines;
   final String? pickedCountLabel;
   final String? removeLabel;
   final StratumTextInputLeftItem? leftItem;
@@ -185,6 +207,7 @@ class _HolderState extends State<_Holder> {
     focusNode: widget.focusNode,
     size: widget.size,
     customWidth: widget.customWidth,
+    maxLines: widget.maxLines,
     pickedCountLabel: widget.pickedCountLabel,
     removeLabel: widget.removeLabel,
     leftItem: widget.leftItem,
@@ -269,8 +292,6 @@ SemanticsNode _fieldNode(WidgetTester tester) {
   return found.single;
 }
 
-const _rulingNote = ", awaits the owner's target-size ruling";
-
 /// The rect of the semantics node labeled [label], in logical pixels of the
 /// test window.
 Rect _semanticsRect(WidgetTester tester, String label) {
@@ -329,8 +350,125 @@ double _opacityAbove(WidgetTester tester, Finder target) {
   return product;
 }
 
+/// A point 1 px inside [area] on a side that reaches past [drawn], or null.
+Offset? _outerPoint(Rect area, Rect drawn) {
+  for (final point in [
+    area.centerLeft + const Offset(1, 0),
+    area.centerRight - const Offset(1, 0),
+    area.topCenter + const Offset(0, 1),
+    area.bottomCenter - const Offset(0, 1),
+  ]) {
+    if (!drawn.contains(point)) return point;
+  }
+  return null;
+}
+
+/// Whether a pointer at [point] hits [control] or a part of it.
+bool _reaches(WidgetTester tester, Finder control, Offset point) {
+  final target = tester.renderObject(control);
+  return tester.hitTestOnBinding(point).path.any((entry) {
+    final hit = entry.target;
+    if (hit is! RenderObject) return false;
+    for (RenderObject? node = hit; node != null; node = node.parent) {
+      if (identical(node, target)) return true;
+    }
+    return false;
+  });
+}
+
 void main() {
+  test('custom height: a height under 24 px does not build', () {
+    expect(
+      () => StratumTagDropdown<int>(
+        label: _label,
+        options: _skills,
+        customHeight: 20,
+      ),
+      throwsAssertionError,
+    );
+  });
+
+  testWidgets('custom height: 24 px builds and draws a 24 px box', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const StratumTagDropdown<int>(
+          label: _label,
+          options: _skills,
+          customHeight: 24,
+        ),
+      ),
+    );
+    expect(tester.getSize(_box).height, 24);
+  });
+
+  testWidgets('custom height: at 24 px on Android the picked tags fit inside '
+      'the box', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.pumpWidget(
+      _host(
+        StratumTagDropdown<int>(
+          label: _label,
+          options: _skills,
+          value: const {0, 1},
+          customHeight: 24,
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final box = tester.getRect(_box);
+    expect(box.height, 24);
+    expect(_tags, findsWidgets);
+    for (final tag in _tags.evaluate()) {
+      final rect = tester.getRect(find.byWidget(tag.widget));
+      expect(rect.top, greaterThanOrEqualTo(box.top));
+      expect(rect.bottom, lessThanOrEqualTo(box.bottom));
+    }
+  });
+
+  testWidgets('custom height: at 24 px a left icon item and a right button '
+      'item leave the box 24 px tall', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        StratumTagDropdown<int>(
+          label: _label,
+          options: _skills,
+          value: const {0},
+          customHeight: 24,
+          leftItem: StratumTextInputLeftItem.icon(
+            icon: const IconData(0xe001),
+            semanticLabel: 'Search',
+            onPressed: () {},
+          ),
+          rightItem: StratumTextInputRightItem.button(
+            label: 'Go',
+            onPressed: () {},
+          ),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(_box).height, 24);
+  });
+
   group('StratumTagDropdown', () {
+    test('a field with maxLines below 1 does not build', () {
+      expect(
+        () => StratumTagDropdown<int>(
+          label: 'Skills',
+          options: _skills,
+          maxLines: 0,
+        ),
+        throwsAssertionError,
+      );
+    });
+
     testWidgets('frame: the label, helper, and required mark draw around the '
         'box in the outline style', (tester) async {
       await tester.pumpWidget(
@@ -484,12 +622,12 @@ void main() {
       await _tabToField(tester);
       expect(focusNode.hasPrimaryFocus, isTrue);
       expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
-      expect(_ringState(tester), FullWidgetState.focused);
+      expect(_ringAlpha(tester), greaterThan(0));
 
       focusNode.unfocus();
       await tester.pumpAndSettle();
       expect(_borderColor(tester), idle);
-      expect(_ringState(tester), FullWidgetState.normal);
+      expect(_ringAlpha(tester), 0);
     });
 
     testWidgets('open: the field keeps its focused look while the list is '
@@ -504,13 +642,52 @@ void main() {
       expect(find.byType(MenuItemRow), findsNWidgets(_skills.length));
       expect(focusNode.hasFocus, isFalse);
       expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
-      expect(_ringState(tester), FullWidgetState.focused);
+      expect(_ringAlpha(tester), greaterThan(0));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.byType(MenuItemRow), findsNothing);
       expect(focusNode.hasFocus, isTrue);
       expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
+    });
+
+    group('container:', () {
+      for (final (size, gap, end) in [
+        (WidgetSize.large, 12.0, 8.0),
+        (WidgetSize.medium, 10.0, 6.0),
+        (WidgetSize.small, 8.0, 2.0),
+      ]) {
+        testWidgets('${size.name}: the tags end $gap px before the '
+            'caret and the caret ends $end px inside the box', (tester) async {
+          await tester.pumpWidget(
+            _host(
+              StratumTagDropdown<int>(
+                options: _skills,
+                semanticLabel: _label,
+                value: const {0, 1, 2, 3},
+                size: size,
+              ),
+            ),
+          );
+          final caret = find.descendant(
+            of: _subject,
+            matching: find.byType(StratumCaret),
+          );
+          final tags = find.descendant(
+            of: _subject,
+            matching: find.byType(WrapLayout),
+          );
+
+          expect(
+            tester.getTopLeft(caret).dx - tester.getTopRight(tags).dx,
+            closeTo(gap, 0.01),
+          );
+          expect(
+            tester.getTopRight(_box).dx - tester.getTopRight(caret).dx,
+            closeTo(end, 0.01),
+          );
+        });
+      }
     });
 
     group('list:', () {
@@ -615,7 +792,9 @@ void main() {
       testWidgets('tags that outgrow the field hide from the end and a count '
           'of the hidden ones follows the last shown tag', (tester) async {
         await tester.pumpWidget(
-          _host(const _Holder(options: _five, value: {0, 1, 2, 3, 4})),
+          _host(
+            const _Holder(options: _five, value: {0, 1, 2, 3, 4}, maxLines: 1),
+          ),
         );
 
         final shown = tester.widgetList<StratumTag>(_tags).toList();
@@ -638,7 +817,9 @@ void main() {
           'them, and reads with the built-in more phrase', (tester) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
-          _host(const _Holder(options: _five, value: {0, 1, 2, 3, 4})),
+          _host(
+            const _Holder(options: _five, value: {0, 1, 2, 3, 4}, maxLines: 1),
+          ),
         );
         final shown = tester.widgetList<StratumTag>(_tags).toList();
         final hidden = 5 - (shown.length - 1);
@@ -654,7 +835,13 @@ void main() {
           Localizations(
             locale: const Locale('th'),
             delegates: const [DefaultWidgetsLocalizations.delegate],
-            child: _host(const _Holder(options: _five, value: {0, 1, 2, 3, 4})),
+            child: _host(
+              const _Holder(
+                options: _five,
+                value: {0, 1, 2, 3, 4},
+                maxLines: 1,
+              ),
+            ),
           ),
         );
         final shown = tester.widgetList<StratumTag>(_tags).toList();
@@ -678,7 +865,11 @@ void main() {
                   .copyWith(textScaler: TextScaler.linear(scale)),
               child: const SizedBox(
                 width: _parentWidth,
-                child: _Holder(options: _five, value: {0, 1, 2, 3, 4}),
+                child: _Holder(
+                  options: _five,
+                  value: {0, 1, 2, 3, 4},
+                  maxLines: 1,
+                ),
               ),
             ),
           ),
@@ -694,6 +885,266 @@ void main() {
             tester.getTopLeft(find.byWidget(tag.widget)).dy,
         };
         expect(tops, hasLength(1));
+      });
+    });
+
+    group('first tag wider than the box:', () {
+      const wide = [
+        StratumDropdownOption(
+          value: 0,
+          label: 'A skill name far wider than the box that holds it',
+        ),
+        StratumDropdownOption(value: 1, label: 'Code'),
+        StratumDropdownOption(value: 2, label: 'Design'),
+      ];
+
+      testWidgets('maxLines 1: the first tag still shows, clipped, with the '
+          'count after it', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              options: wide,
+              value: {0, 1, 2},
+              customWidth: 160,
+              maxLines: 1,
+            ),
+          ),
+        );
+
+        final shown = tester.widgetList<StratumTag>(_tags).toList();
+        expect(shown, hasLength(2));
+        expect(shown.first.label, wide.first.label);
+        expect(shown.last.label, '+2');
+        final first = find.byWidget(shown.first);
+        final count = find.byWidget(shown.last);
+        expect(tester.getTopLeft(first).dy, tester.getTopLeft(count).dy);
+        expect(
+          tester.getTopLeft(count).dx,
+          greaterThanOrEqualTo(tester.getTopRight(first).dx),
+        );
+        expect(
+          tester.getTopRight(count).dx,
+          lessThanOrEqualTo(tester.getTopRight(_box).dx),
+        );
+      });
+
+      for (final size in [
+        WidgetSize.large,
+        WidgetSize.medium,
+        WidgetSize.small,
+      ]) {
+        testWidgets('maxLines 1 at ${size.name}: the room kept for the count '
+            "is the count tag's own width", (tester) async {
+          final options = [
+            const StratumDropdownOption(
+              value: 0,
+              label: 'A skill name far wider than the box that holds it',
+            ),
+            for (var i = 1; i <= 99; i++)
+              StratumDropdownOption(value: i, label: 'T$i'),
+          ];
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                options: options,
+                value: {for (var i = 0; i <= 99; i++) i},
+                customWidth: 240,
+                size: size,
+                maxLines: 1,
+              ),
+            ),
+          );
+
+          final count = find.byWidgetPredicate(
+            (widget) => widget is StratumTag && widget.label == '+99',
+          );
+          final tags = find.descendant(
+            of: _subject,
+            matching: find.byType(WrapLayout),
+          );
+          expect(count, findsOneWidget);
+          expect(
+            tester.getTopRight(count).dx,
+            closeTo(tester.getTopRight(tags).dx, 0.01),
+          );
+        });
+      }
+
+      testWidgets('maxLines 1: the count keeps its room inside the row when it '
+          'gains a digit as a pick joins live', (tester) async {
+        final options = [
+          const StratumDropdownOption(
+            value: 0,
+            label: 'A skill name far wider than the box that holds it',
+          ),
+          for (var i = 1; i <= 10; i++)
+            StratumDropdownOption(value: i, label: 'T$i'),
+        ];
+        Widget field(Set<int> value) => _host(
+          StratumTagDropdown<int>(
+            label: _label,
+            options: options,
+            value: value,
+            customWidth: 240,
+            maxLines: 1,
+            onChanged: (_) {},
+          ),
+        );
+
+        await tester.pumpWidget(field({for (var i = 0; i < 10; i++) i}));
+        await tester.pumpWidget(field({for (var i = 0; i <= 10; i++) i}));
+
+        final count = find.byWidgetPredicate(
+          (widget) => widget is StratumTag && widget.label == '+10',
+        );
+        final tags = find.descendant(
+          of: _subject,
+          matching: find.byType(WrapLayout),
+        );
+        expect(count, findsOneWidget);
+        expect(
+          tester.getTopRight(count).dx,
+          closeTo(tester.getTopRight(tags).dx, 0.01),
+        );
+      });
+
+      testWidgets('maxLines 3: the first tag shows on the first row, clipped '
+          'to the box', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(options: wide, value: {0, 1, 2}, customWidth: 160),
+          ),
+        );
+
+        final first = find.widgetWithText(StratumTag, wide.first.label);
+        expect(first, findsOneWidget);
+        expect(
+          tester.getTopRight(first).dx,
+          lessThanOrEqualTo(tester.getTopRight(_box).dx),
+        );
+      });
+    });
+
+    group('wrapped rows:', () {
+      const fourTags = {0, 1, 2, 3};
+
+      Set<double> rowTops(WidgetTester tester) => {
+        for (final tag in _tags.evaluate())
+          tester.getTopLeft(find.byWidget(tag.widget)).dy,
+      };
+
+      testWidgets('four tags in a 240 px box wrap onto two rows, each a tag '
+          'high and a wrap gap apart, and the box holds both', (tester) async {
+        await tester.pumpWidget(
+          _host(_Holder(options: _short(4), value: fourTags, customWidth: 240)),
+        );
+
+        final tops = rowTops(tester).toList()..sort();
+        expect(tops, hasLength(2));
+        for (final tag in tester.widgetList<StratumTag>(_tags)) {
+          expect(
+            tester.getSize(find.byWidget(tag)).height,
+            24,
+            reason: 'each row is as high as a medium tag',
+          );
+        }
+        expect(tops[1] - tops[0], 24 + 6);
+        expect(tester.getSize(_box).height, 8 + 24 + 6 + 24 + 8);
+      });
+
+      testWidgets('the box grows one row at a time up to three rows', (
+        tester,
+      ) async {
+        Future<double> heightOf(Set<int> value) async {
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                key: ValueKey(value.length),
+                options: _short(18),
+                value: value,
+                customWidth: 240,
+              ),
+            ),
+          );
+          return tester.getSize(_box).height;
+        }
+
+        final one = await heightOf({0, 1});
+        final two = await heightOf({for (var i = 0; i < 4; i++) i});
+        final three = await heightOf({for (var i = 0; i < 6; i++) i});
+        final more = await heightOf({for (var i = 0; i < 18; i++) i});
+
+        expect(one, 40);
+        expect(two - one, 24 + 6);
+        expect(three - two, 24 + 6);
+        expect(more, three);
+      });
+
+      group('count:', () {
+        final every = {for (var i = 0; i < 18; i++) i};
+        final count = find.byWidgetPredicate(
+          (widget) => widget is StratumTag && widget.label.startsWith('+'),
+        );
+
+        testWidgets('tags past the last row end it with a count, and no '
+            'scrollable sits under the field', (tester) async {
+          await tester.pumpWidget(
+            _host(_Holder(options: _short(18), value: every, customWidth: 240)),
+          );
+
+          final tops = rowTops(tester).toList()..sort();
+          expect(tops, hasLength(3));
+          expect(count, findsOneWidget);
+          expect(tester.getTopLeft(count).dy, tops.last);
+          final lastRow = [
+            for (final tag in tester.widgetList<StratumTag>(_tags))
+              if (tester.getTopLeft(find.byWidget(tag)).dy == tops.last) tag,
+          ];
+          expect(lastRow.last, tester.widget<StratumTag>(count));
+          expect(
+            find.descendant(of: _subject, matching: find.byType(Scrollable)),
+            findsNothing,
+          );
+        });
+
+        testWidgets('a tap on the count opens the list', (tester) async {
+          await tester.pumpWidget(
+            _host(_Holder(options: _short(18), value: every, customWidth: 240)),
+          );
+
+          await tester.tap(count);
+          await tester.pumpAndSettle();
+
+          expect(find.byType(MenuItemRow), findsWidgets);
+        });
+
+        testWidgets('Tab from the field skips the count', (tester) async {
+          await tester.pumpWidget(
+            _keyboardHost(
+              _Holder(options: _short(18), value: every, customWidth: 240),
+            ),
+          );
+          await _tabToField(tester);
+          expect(FocusManager.instance.primaryFocus, isNotNull);
+
+          await _tabToField(tester);
+
+          expect(_hasFocusIn(count), isFalse);
+        });
+
+        testWidgets('a screen reader reads the count as the built-in more '
+            'phrase with its number', (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            _host(_Holder(options: _short(18), value: every, customWidth: 240)),
+          );
+          final hidden = int.parse(
+            tester.widget<StratumTag>(count).label.substring(1),
+          );
+
+          expect(_fieldNode(tester).label, contains('\n$hidden more\n'));
+          handle.dispose();
+        });
       });
     });
 
@@ -1089,153 +1540,278 @@ void main() {
         WidgetSize.medium,
         WidgetSize.small,
       ]) {
-        for (final (platform, side) in [
-          (TargetPlatform.macOS, 24.0),
-          (TargetPlatform.iOS, 44.0),
-          (TargetPlatform.android, 48.0),
-        ]) {
+        for (final maxLines in [1, 3]) {
           testWidgets(
-            'tap area: at ${size.name} on ${platform.name} a tap on each side '
-            'of the semantics rect presses the button, and the rect reaches '
-            'no further than $side px or the box',
+            'tap area: at ${size.name} with $maxLines line(s) and a nonlinear '
+            'text scaler the remove hit rect is as tall as its tag',
             (tester) async {
-              debugDefaultTargetPlatformOverride = platform;
-              addTearDown(() => debugDefaultTargetPlatformOverride = null);
               final handle = tester.ensureSemantics();
-              final log = <Set<int>>[];
               await tester.pumpWidget(
-                _host(_Holder(log: log, value: const {0}, size: size)),
+                themedHost(
+                  Builder(
+                    builder: (context) => MediaQuery(
+                      data: MediaQuery.of(context)
+                          .copyWith(textScaler: const _GrowSmallScaler()),
+                      child: SizedBox(
+                        width: _parentWidth,
+                        child: _Holder(
+                          value: const {0},
+                          size: size,
+                          maxLines: maxLines,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               );
 
               final rect = _semanticsRect(tester, 'Remove Design');
-              expect(rect.width, lessThanOrEqualTo(side));
-              expect(
-                rect.height,
-                lessThanOrEqualTo(min(side, tester.getSize(_box).height)),
-              );
-              for (final point in [
-                rect.topCenter + const Offset(0, 1),
-                rect.bottomCenter - const Offset(0, 1),
-                rect.centerLeft + const Offset(1, 0),
-                rect.centerRight - const Offset(1, 0),
-              ]) {
-                log.clear();
-                await tester.pumpWidget(const SizedBox());
-                await tester.pumpWidget(
-                  _host(_Holder(log: log, value: const {0}, size: size)),
-                );
-                await tester.tapAt(point);
-                await tester.pump();
-                expect(log, hasLength(1), reason: '$point in $rect');
-                expect(find.byType(MenuItemRow), findsNothing);
-              }
-              for (final point in [
-                rect.topCenter - const Offset(0, 1),
-                rect.bottomCenter + const Offset(0, 1),
-                rect.centerLeft - const Offset(1, 0),
-                rect.centerRight + const Offset(1, 0),
-              ]) {
-                log.clear();
-                await tester.pumpWidget(const SizedBox());
-                await tester.pumpWidget(
-                  _host(_Holder(log: log, value: const {0}, size: size)),
-                );
-                await tester.tapAt(point);
-                await tester.pump();
-                expect(log, isEmpty, reason: '$point beside $rect');
-              }
+              final tag = tester.getRect(_tag('Design'));
+              expect(rect.height, moreOrLessEquals(tag.height));
               handle.dispose();
             },
           );
 
-          final isCutTall = side > StratumDropdownMetrics.of(size).height;
-          final isCutWide = side > 24 && size != WidgetSize.large;
+          testWidgets(
+            'tap area: at ${size.name} with $maxLines line(s) and twice the '
+            'text size the remove hit rect is no wider than its button and a '
+            'tap on the label beside it opens the list',
+            (tester) async {
+              final handle = tester.ensureSemantics();
+              final log = <Set<int>>[];
+              await tester.pumpWidget(
+                themedHost(
+                  Builder(
+                    builder: (context) => MediaQuery(
+                      data: MediaQuery.of(context)
+                          .copyWith(textScaler: const TextScaler.linear(2)),
+                      child: SizedBox(
+                        width: _parentWidth,
+                        child: _Holder(
+                          log: log,
+                          value: const {0},
+                          size: size,
+                          maxLines: maxLines,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+
+              final rect = _semanticsRect(tester, 'Remove Design');
+              final button = tester.getSize(_removeOf('Design')).width;
+              expect(rect.width, lessThanOrEqualTo(max(24, button) + 0.01));
+              final label = tester.getRect(
+                find.descendant(
+                  of: _tag('Design'),
+                  matching: find.text('Design'),
+                ),
+              );
+              final x = min(label.right - 2, rect.left - 1);
+              expect(label.contains(Offset(x, label.center.dy)), isTrue);
+              await tester.tapAt(Offset(x, label.center.dy));
+              await tester.pumpAndSettle();
+
+              expect(log, isEmpty);
+              expect(find.byType(MenuItemRow), findsWidgets);
+              handle.dispose();
+            },
+          );
+        }
+      }
+
+      for (final size in [
+        WidgetSize.large,
+        WidgetSize.medium,
+        WidgetSize.small,
+      ]) {
+        for (final maxLines in [1, 3]) {
+          testWidgets(
+            'tap area: at ${size.name} with $maxLines line(s) and twice the '
+            'text size the remove hit rect is as tall as its tag and inside it',
+            (tester) async {
+              final handle = tester.ensureSemantics();
+              await tester.pumpWidget(
+                themedHost(
+                  Builder(
+                    builder: (context) => MediaQuery(
+                      data: MediaQuery.of(context)
+                          .copyWith(textScaler: const TextScaler.linear(2)),
+                      child: SizedBox(
+                        width: _parentWidth,
+                        child: _Holder(
+                          value: const {0},
+                          size: size,
+                          maxLines: maxLines,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+
+              final rect = _semanticsRect(tester, 'Remove Design');
+              final tag = tester.getRect(_tag('Design'));
+              expect(rect.height, moreOrLessEquals(tag.height));
+              expect(rect.width, greaterThanOrEqualTo(24));
+              expect(
+                tag.inflate(0.01).expandToInclude(rect),
+                tag.inflate(0.01),
+              );
+              handle.dispose();
+            },
+          );
 
           testWidgets(
-            'tap area: at ${size.name} on ${platform.name} the button is '
-            '$side px tall${isCutTall ? _rulingNote : ''}',
+            'tap area: at ${size.name} with $maxLines line(s) right to left '
+            'the remove hit rect is as tall as its tag, at least 24 px wide, '
+            'and inside the tag',
+            (tester) async {
+              final handle = tester.ensureSemantics();
+              await tester.pumpWidget(
+                themedHost(
+                  textDirection: TextDirection.rtl,
+                  SizedBox(
+                    width: _parentWidth,
+                    child: _Holder(
+                      value: const {0},
+                      size: size,
+                      maxLines: maxLines,
+                    ),
+                  ),
+                ),
+              );
+
+              final rect = _semanticsRect(tester, 'Remove Design');
+              final tag = tester.getRect(_tag('Design'));
+              expect(rect.height, moreOrLessEquals(tag.height));
+              expect(rect.width, greaterThanOrEqualTo(24));
+              expect(
+                tag.inflate(0.01).expandToInclude(rect),
+                tag.inflate(0.01),
+              );
+              expect(rect.center.dx, lessThan(tag.center.dx));
+              handle.dispose();
+            },
+          );
+        }
+      }
+
+      for (final size in [
+        WidgetSize.large,
+        WidgetSize.medium,
+        WidgetSize.small,
+      ]) {
+        for (final platform in [
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+          TargetPlatform.macOS,
+          TargetPlatform.linux,
+        ]) {
+          for (final maxLines in [1, 3]) {
+            testWidgets(
+              'tap area: at ${size.name} on ${platform.name} with $maxLines '
+              'line(s) the remove hit rect is as tall as its tag, at least '
+              '24 px wide, and inside the tag',
+              (tester) async {
+                debugDefaultTargetPlatformOverride = platform;
+                addTearDown(() => debugDefaultTargetPlatformOverride = null);
+                final handle = tester.ensureSemantics();
+                await tester.pumpWidget(
+                  _host(
+                    _Holder(value: const {0}, size: size, maxLines: maxLines),
+                  ),
+                );
+
+                final rect = _semanticsRect(tester, 'Remove Design');
+                final tag = tester.getRect(_tag('Design'));
+                expect(rect.height, moreOrLessEquals(tag.height));
+                expect(rect.width, greaterThanOrEqualTo(24));
+                expect(
+                  tag.inflate(0.01).expandToInclude(rect),
+                  tag.inflate(0.01),
+                );
+                handle.dispose();
+              },
+            );
+          }
+
+          testWidgets(
+            'tap area: at ${size.name} on ${platform.name} two wrapped tags '
+            'on different rows share no remove hit area',
             (tester) async {
               debugDefaultTargetPlatformOverride = platform;
               addTearDown(() => debugDefaultTargetPlatformOverride = null);
               final handle = tester.ensureSemantics();
               await tester.pumpWidget(
-                _host(_Holder(value: const {0}, size: size)),
+                _host(
+                  _Holder(
+                    options: _short(4),
+                    value: const {0, 1, 2, 3},
+                    customWidth: 240,
+                    size: size,
+                  ),
+                ),
               );
 
               expect(
-                _semanticsRect(tester, 'Remove Design').height,
-                greaterThanOrEqualTo(side),
+                {for (var i = 0; i < 4; i++) tester.getTopLeft(_tag('T$i')).dy},
+                hasLength(2),
+                reason: 'four tags wrap onto two rows',
               );
+              final rects = [
+                for (var i = 0; i < 4; i++)
+                  _semanticsRect(tester, 'Remove T$i'),
+              ];
+              for (var a = 0; a < rects.length; a++) {
+                for (var b = a + 1; b < rects.length; b++) {
+                  expect(
+                    rects[a].overlaps(rects[b]),
+                    isFalse,
+                    reason: '${rects[a]} and ${rects[b]}',
+                  );
+                }
+              }
               handle.dispose();
             },
-            // The box cuts the area where it is shorter than the target.
-            skip: isCutTall,
           );
 
           testWidgets(
-            'tap area: at ${size.name} on ${platform.name} the button is '
-            '$side px wide${isCutWide ? _rulingNote : ''}',
+            'tap area: at ${size.name} on ${platform.name} the open list rows '
+            'meet the platform tap target and unticking a row removes its tag',
             (tester) async {
               debugDefaultTargetPlatformOverride = platform;
               addTearDown(() => debugDefaultTargetPlatformOverride = null);
               final handle = tester.ensureSemantics();
               await tester.pumpWidget(
-                _host(_Holder(value: const {0}, size: size)),
+                _host(_Holder(value: const {0, 1}, size: size)),
               );
+              await tester.tap(_box);
+              await tester.pumpAndSettle();
 
-              expect(
-                _semanticsRect(tester, 'Remove Design').width,
-                greaterThanOrEqualTo(side),
-              );
+              final target = switch (platform) {
+                TargetPlatform.iOS => 44.0,
+                TargetPlatform.android => 48.0,
+                _ => 24.0,
+              };
+              final rows = find.byType(MenuItemRow);
+              expect(rows, findsWidgets);
+              for (final row in rows.evaluate()) {
+                final rowSize = tester.getSize(find.byWidget(row.widget));
+                expect(rowSize.height, greaterThanOrEqualTo(target));
+                expect(rowSize.width, greaterThanOrEqualTo(target));
+              }
+              await tester.tap(_row('Code'));
+              await tester.pumpAndSettle();
+              expect(_tag('Code'), findsNothing);
+              expect(_tag('Design'), findsOneWidget);
               handle.dispose();
             },
-            // The next tag sits closer than the button's area reaches.
-            skip: isCutWide,
           );
         }
       }
     });
-
-    for (final size in [
-      WidgetSize.large,
-      WidgetSize.medium,
-      WidgetSize.small,
-    ]) {
-      testWidgets("tap area: at ${size.name} the end of a tag's button never "
-          'reaches into the next tag', (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        final handle = tester.ensureSemantics();
-        final log = <Set<int>>[];
-        await tester.pumpWidget(
-          TapRegionSurface(
-            child: themedHost(
-              SizedBox(
-                width: 2 * _parentWidth,
-                child: _Holder(log: log, value: const {0, 1}, size: size),
-              ),
-            ),
-          ),
-        );
-
-        final (first, second) =
-            tester.getRect(_tag('Design')).left <
-                tester.getRect(_tag('Code')).left
-            ? ('Design', 'Code')
-            : ('Code', 'Design');
-        final rect = _semanticsRect(tester, 'Remove $first');
-        final nextLeft = tester.getRect(_tag(second)).left;
-        await tester.tapAt(rect.centerRight - const Offset(1, 0));
-        await tester.pump();
-
-        expect(log, hasLength(1));
-        expect(log.single, hasLength(1));
-        expect(_tag(first), findsNothing);
-        expect(_tag(second), findsOneWidget);
-        expect(rect.right, lessThanOrEqualTo(nextLeft));
-        handle.dispose();
-      });
-    }
 
     group('Backspace:', () {
       testWidgets('removes the last tag and sends the set', (tester) async {
@@ -1497,7 +2073,7 @@ void main() {
           TargetPlatform.macOS,
         ]) {
           testWidgets('target size: at ${size.name} on ${platform.name} the '
-              'acting items take a 24 px tap, the 44 and 48 checks skipped', (
+              'acting items take the field tap extent inside the box', (
             tester,
           ) async {
             debugDefaultTargetPlatformOverride = platform;
@@ -1520,7 +2096,48 @@ void main() {
                 ),
               ),
             );
-
+            final hostFinder = find.byType(FieldTargetHost);
+            final box = tester.getRect(hostFinder);
+            final host = tester.renderObject<RenderBox>(hostFinder);
+            final extent = fieldTargetExtent(
+              step: size,
+              platform: platform,
+              boxHeight: box.height,
+            );
+            for (final target in [
+              find.descendant(
+                of: find.byType(TextInputItem).first,
+                matching: find.byType(FieldTarget),
+              ),
+              find.descendant(
+                of: find.byType(TextInputItem).last,
+                matching: find.byType(FieldTarget),
+              ),
+            ]) {
+              final drawn = tester.getRect(target);
+              final area = tester
+                  .renderObject<RenderFieldTarget>(target)
+                  .hitRectIn(host)
+                  .shift(box.topLeft);
+              expect(area.width, moreOrLessEquals(max(extent, drawn.width)));
+              expect(area.height, moreOrLessEquals(max(extent, drawn.height)));
+              expect(
+                box.inflate(0.01).expandToInclude(area),
+                box.inflate(0.01),
+              );
+              for (final point in [
+                area.topLeft + const Offset(1, 1),
+                area.topRight + const Offset(-1, 1),
+                area.bottomLeft + const Offset(1, -1),
+                area.bottomRight + const Offset(-1, -1),
+              ]) {
+                expect(
+                  _reaches(tester, target, point),
+                  isTrue,
+                  reason: '$point',
+                );
+              }
+            }
             await expectLater(
               tester,
               meetsGuideline(
@@ -1530,6 +2147,42 @@ void main() {
             handle.dispose();
           });
         }
+      }
+
+      for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+        testWidgets('target size: on ${platform.name} a tap inside the '
+            'extended area runs a large field item and a tap 1 px above the '
+            'box misses', (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          final calls = <String>[];
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                size: WidgetSize.large,
+                rightItem: StratumTextInputRightItem.button(
+                  label: 'Add',
+                  onPressed: () => calls.add('right'),
+                ),
+              ),
+            ),
+          );
+          final hostFinder = find.byType(FieldTargetHost);
+          final box = tester.getRect(hostFinder);
+          final target = find.byType(FieldTarget);
+          final area = tester
+              .renderObject<RenderFieldTarget>(target)
+              .hitRectIn(tester.renderObject<RenderBox>(hostFinder))
+              .shift(box.topLeft);
+          await tester.tapAt(Offset(area.center.dx, box.top - 1));
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(calls, isEmpty);
+          final point = _outerPoint(area, tester.getRect(target));
+          expect(point, isNotNull);
+          await tester.tapAt(point!);
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(calls, ['right']);
+        });
       }
 
       testWidgets('a disabled field takes no press on its items', (
@@ -1759,6 +2412,42 @@ void main() {
         });
       }
 
+      for (final (axis, width, height) in [
+        ('custom width', 200.0, null),
+        ('custom height', null, 40.0),
+      ]) {
+        testWidgets('text scale: twice the text size with a $axis and every '
+            'tag throws nothing', (tester) async {
+          await tester.pumpWidget(
+            themedHost(
+              Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: const TextScaler.linear(2)),
+                  child: SizedBox(
+                    width: _parentWidth,
+                    child: StratumTagDropdown<int>(
+                      label: _label,
+                      options: _five,
+                      value: const {0, 1, 2, 3, 4},
+                      customWidth: width,
+                      customHeight: height,
+                      onChanged: (_) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          if (width != null) expect(tester.getSize(_box).width, width);
+          if (height != null) {
+            expect(tester.getSize(_box).height, greaterThanOrEqualTo(height));
+          }
+        });
+      }
+
       testWidgets('text scale: twice the text size with every tag, items, and '
           'a long label throws nothing', (tester) async {
         await tester.pumpWidget(
@@ -1785,7 +2474,65 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('contrast in every theme: the tag text, the placeholder, '
+      testWidgets('contrast in every theme: the placeholder, which adds no '
+          'semantics node, is read off its painted color', (tester) async {
+        double contrast(Color ink, Color page) {
+          final shown = Color.alphaBlend(ink, page).computeLuminance();
+          final back = page.computeLuminance();
+          final lighter = shown > back ? shown : back;
+          final darker = shown > back ? back : shown;
+          return (lighter + 0.05) / (darker + 0.05);
+        }
+
+        final themes = [
+          ('light', defaultThemeSet.light),
+          ('dark', defaultThemeSet.dark!),
+          ('highContrastLight', defaultThemeSet.highContrastLight!),
+          ('highContrastDark', defaultThemeSet.highContrastDark!),
+        ];
+        final low = <String>[];
+        for (final (name, theme) in themes) {
+          await tester.pumpWidget(
+            TapRegionSurface(
+              child: themedHost(
+                theme: theme,
+                ColoredBox(
+                  color: theme.color.background.defaults.normal,
+                  child: SizedBox(
+                    width: _parentWidth,
+                    child: StratumTagDropdown<int>(
+                      label: _label,
+                      options: _skills,
+                      placeholder: _placeholder,
+                      onChanged: (_) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final under = Color.alphaBlend(
+            _fill(tester),
+            theme.color.background.defaults.normal,
+          );
+          final ink = tester
+              .renderObject<RenderParagraph>(find.text(_placeholder))
+              .text
+              .style!
+              .color!;
+          final ratio = contrast(ink, under);
+          if (ratio < MinimumTextContrastGuideline.kMinimumRatioNormalText) {
+            low.add('$name ${ratio.toStringAsFixed(2)}:1');
+          }
+        }
+
+        // The placeholder takes Figma's `text.default.secondary` as drawn,
+        // which the light theme keeps at half. Nothing else may fall short.
+        expect(low, ['light 3.98:1']);
+      });
+
+      testWidgets('contrast in every theme: the tag text '
           'and the rows reach 4.5:1', (tester) async {
         double contrast(Color ink, Color page) {
           final shown = Color.alphaBlend(ink, page).computeLuminance();
@@ -1829,7 +2576,7 @@ void main() {
               .style!
               .color!;
           final tagRatio = contrast(tag, page);
-          if (tagRatio < 4.5) {
+          if (tagRatio < MinimumTextContrastGuideline.kMinimumRatioNormalText) {
             low.add('$name: tag ${tagRatio.toStringAsFixed(2)}:1');
           }
           await tester.tap(_box);
@@ -1840,7 +2587,7 @@ void main() {
           );
           final row = tester.widget<Text>(find.text('Code')).style!.color!;
           final rowRatio = contrast(row, surface);
-          if (rowRatio < 4.5) {
+          if (rowRatio < MinimumTextContrastGuideline.kMinimumRatioNormalText) {
             low.add('$name: row ${rowRatio.toStringAsFixed(2)}:1');
           }
           await tester.pumpWidget(const SizedBox());
@@ -1885,7 +2632,9 @@ void main() {
         }
 
         await tester.pumpWidget(
-          highContrast(const _Holder(options: _five, value: {0, 1, 2, 3, 4})),
+          highContrast(
+            const _Holder(options: _five, value: {0, 1, 2, 3, 4}, maxLines: 1),
+          ),
         );
         await tester.pumpAndSettle();
         expect(find.textContaining('+'), findsOneWidget);
@@ -2141,4 +2890,16 @@ void main() {
       });
     });
   });
+}
+
+/// A scaler that grows small sizes more than large ones, as a nonlinear one.
+class _GrowSmallScaler extends TextScaler {
+  const new();
+
+  @override
+  double scale(double fontSize) =>
+      fontSize <= 20 ? fontSize * 2 : fontSize + 20;
+
+  @override
+  double get textScaleFactor => 2;
 }

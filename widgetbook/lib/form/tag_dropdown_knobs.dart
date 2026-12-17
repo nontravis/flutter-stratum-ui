@@ -38,6 +38,7 @@ class TagDropdownKnobs {
     required this.loadingLabel,
     required this.pickedCountLabel,
     required this.removeLabel,
+    required this.maxLines,
     this.style = StratumFieldStyle.outline,
     this.size,
     required this.customWidth,
@@ -65,6 +66,7 @@ class TagDropdownKnobs {
   final Preset<String> loadingLabel;
   final Preset<String> pickedCountLabel;
   final Preset<String> removeLabel;
+  final RequiredPreset<int> maxLines;
   final StratumFieldStyle style;
   final WidgetSize? size;
   final Preset<double> customWidth;
@@ -77,10 +79,20 @@ class TagDropdownKnobs {
 /// of field width.
 final tagDropdownCustomWidthPresets = customSizePresets(const [240.0, 400.0]);
 
-/// The `customHeight` presets of the tag dropdown: `None`, then 40, 56, and
-/// 72 px of box height.
+/// The `customHeight` presets of the tag dropdown: `None`, then 24, 40, 56,
+/// and 72 px of box height.
 final tagDropdownCustomHeightPresets = customSizePresets(const [
+  24.0,
   40.0,
   56.0,
   72.0,
 ]);
+
+/// The `maxLines` presets of the tag dropdown: 3, 1, 2, and 5 lines, so the
+/// knob never offers a count below 1.
+final tagDropdownMaxLinesPresets = <RequiredPreset<int>>[
+  RequiredPreset('3', (context) => 3),
+  RequiredPreset('1', (context) => 1),
+  RequiredPreset('2', (context) => 2),
+  RequiredPreset('5', (context) => 5),
+];

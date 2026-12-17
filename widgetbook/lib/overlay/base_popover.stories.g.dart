@@ -29,7 +29,7 @@ Also called: Popover Surface, Bubble.
 
 The shell takes the popover background, a 0.5 px hairline border at a
 tenth of the default border color, the theme's `radius.3xl` corners, and
-the largest shadow level. The bubble and the tail are one shape, so the
+the level 3 shadow. The bubble and the tail are one shape, so the
 fill, the stroke, and the shadow follow the tail with no seam. It hugs its
 [child], which brings its own padding, text, and colors, and sets no
 height. A [customWidth] fixes the shell's width.

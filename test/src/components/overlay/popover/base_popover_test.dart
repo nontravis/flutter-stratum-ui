@@ -9,6 +9,8 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart'
+    show StratumColorTokens;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -149,9 +151,7 @@ void main() {
         );
         expect(
           border.side.color,
-          isSameColorAs(
-            theme.color.border.defaults.normal.withValues(alpha: 0.1),
-          ),
+          isSameColorAs(theme.color.border.defaults.normal),
         );
         expect(border.side.width, 0.5);
         expect(border.radius, BorderRadius.circular(theme.radius.xl3));
@@ -461,6 +461,37 @@ void main() {
         handle.dispose();
       },
     );
+
+    for (final (base, tokens) in [
+      (defaultThemeSet.light, defaultThemeConfig.color.light),
+      (defaultThemeSet.dark!, defaultThemeConfig.color.dark),
+    ]) {
+      testWidgets('color-only meaning: the bubble outline is drawn in the '
+          'theme stroke color whatever its alpha', (tester) async {
+        const stroke = Color(0xCC336699);
+        final theme = base.copyWith(
+          color: StratumColorTokens.fromMap({
+            ...tokens,
+            'border.default.normal': stroke,
+          }),
+        );
+        await tester.pumpWidget(
+          themedHost(
+            _widget(tailSide: StratumOverlaySide.bottom),
+            theme: theme,
+          ),
+        );
+        expect(_border(tester).side.color, isSameColorAs(stroke));
+        expect(
+          tester.renderObject(_shape),
+          _paintsPath(
+            (paint) =>
+                paint.style == PaintingStyle.stroke &&
+                paint.color.toARGB32() == stroke.toARGB32(),
+          ),
+        );
+      });
+    }
 
     testWidgets(
       'color-only meaning: the bubble outline shows as a drawn stroke under '

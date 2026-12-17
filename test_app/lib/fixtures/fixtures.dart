@@ -34,6 +34,7 @@ import 'form/field_frame.dart';
 import 'form/inline_editable_text.dart';
 import 'form/number_input.dart';
 import 'form/stepper.dart';
+import 'form/tag_dropdown.dart';
 import 'form/text_area.dart';
 import 'form/text_input.dart';
 import 'navigation/tabs.dart';
@@ -186,6 +187,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const NumberInputFixture(),
   ),
   'form/stepper': FixtureEntry(builder: (context) => const StepperFixture()),
+  'form/tag_dropdown': FixtureEntry(
+    builder: (context) => const TagDropdownFixture(),
+  ),
   'form/text_area': FixtureEntry(builder: (context) => const TextAreaFixture()),
   'form/text_input': FixtureEntry(
     builder: (context) => const TextInputFixture(),

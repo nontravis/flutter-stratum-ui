@@ -73,9 +73,10 @@ final numberInputStepPresets = <RequiredPreset<num>>[
 /// of field width.
 final numberInputCustomWidthPresets = customSizePresets(const [200.0, 360.0]);
 
-/// The `customHeight` presets of the number input: `None`, then 32, 40, and
-/// 56 px of box height; the step chips keep their drawn size.
+/// The `customHeight` presets of the number input: `None`, then 24, 32, 40,
+/// and 56 px of box height; the step chips keep their drawn size.
 final numberInputCustomHeightPresets = customSizePresets(const [
+  24.0,
   32.0,
   40.0,
   56.0,

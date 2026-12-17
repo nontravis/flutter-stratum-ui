@@ -16,6 +16,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/number_input/stra
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
+    show fieldBoxHeight, minFieldHeight;
 import 'package:flutter_stratum_ui/src/components/form/common/number_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
@@ -57,8 +59,10 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 /// - Tab reaches the field as one stop; the step chips take none. Up and Down
 ///   step by one [step], Home and End jump to [min] and [max], and Page Up and
 ///   Page Down step ten times
-/// - The step chips keep their drawn size, under 24 px; the typed field and
-///   the keys reach the same action. At a bound the matching chip dims, stays
+/// - The step chips keep their drawn size, under 24 px, and shrink only to
+///   share a custom box shorter than two of them; each press area is its
+///   chip's height by the chip column's width; the typed field and the
+///   keys reach the same action. At a bound the matching chip dims, stays
 ///   in the tree, and reads unavailable
 /// - The mouse wheel never changes the value
 /// - Ring, fill, and status color changes jump when motion is reduced
@@ -85,7 +89,11 @@ class StratumNumberInput extends StratumStatefulWidget {
          min == null || max == null || min <= max,
          'min must not be above max.',
        ),
-       assert(step > 0, 'step must be above 0.');
+       assert(step > 0, 'step must be above 0.'),
+       assert(
+         customHeight == null || customHeight >= minFieldHeight,
+         'customHeight must be at least $minFieldHeight.',
+       );
 
   /// The number the field shows; a number outside [min]..[max] shows the
   /// nearest bound.
@@ -191,7 +199,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
           context,
           state,
           metrics,
-          fit.height ?? metrics.height,
+          fieldBoxHeight(fit.height, metrics.height),
           fit.step,
         ),
       ),
@@ -235,8 +243,11 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
             SizedBox(
               width: height - 8,
               child: Center(
-                child: StratumSpinnerIndeterminate(
-                  customSize: metrics.spinnerSize,
+                child: Semantics(
+                  label: builtInLabelsOf(context).loadingLabel,
+                  child: StratumSpinnerIndeterminate(
+                    customSize: metrics.spinnerSize,
+                  ),
                 ),
               ),
             ),
@@ -248,7 +259,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
                 backgroundColor: state.borderColor,
               ),
             ),
-          _buildButtons(context, state, metrics, step),
+          _buildButtons(context, state, metrics, step, height),
         ],
       ),
     );
@@ -283,8 +294,9 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
           ? null
           : builtInLabelsOf(context).numberValueLabel,
       builder: (context, editable) => Padding(
-        padding: EdgeInsetsDirectional.symmetric(
-          horizontal: metrics.horizontalPadding,
+        padding: EdgeInsetsDirectional.only(
+          start: metrics.startPadding,
+          end: metrics.endPadding,
         ),
         child: Align(
           alignment: AlignmentDirectional.centerStart,
@@ -299,6 +311,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
     StratumFieldFrameState state,
     StratumNumberInputMetrics metrics,
     WidgetSize step,
+    double height,
   ) {
     final theme = StratumTheme.of(context);
     final labels = builtInLabelsOf(context);
@@ -309,12 +322,22 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
         : BorderRadius.circular(
             step == WidgetSize.small ? theme.radius.xs : theme.radius.sm,
           );
+    final chipWidth = outline
+        ? metrics.chipWidth
+        : metrics.chipWidth - metrics.shadedInset;
+    final chipHeight = min(
+      outline ? metrics.chipHeight : metrics.shadedChipHeight,
+      (height -
+              (outline
+                  ? metrics.dividerThickness
+                  : 2 * metrics.shadedInset + metrics.shadedGap)) /
+          2,
+    );
     Widget chip(IconData glyph, String label, VoidCallback? onPressed) =>
         _NumberButton(
           glyph: glyph,
           label: label,
           onPressed: onPressed,
-          metrics: metrics,
           looks: outline
               ? _ChipLooks(
                   idle: null,
@@ -326,11 +349,15 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
                   hovered: theme.color.button.shaded.hover,
                   pressed: theme.color.button.shaded.active,
                 ),
+          width: chipWidth,
+          areaWidth: metrics.chipWidth,
+          glyphSize: min(metrics.glyphSize, chipHeight),
+          height: chipHeight,
           borderRadius: radius,
           glyphColor: theme.color.icon.defaults.primary,
           dimmedOpacity: theme.data.opacity.disabled,
         );
-    return ColumnLayout(
+    final column = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       children: [
         chip(
@@ -341,7 +368,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
         ContainerLayout(
           style: WidgetStyle(
             width: metrics.chipWidth,
-            height: metrics.dividerThickness,
+            height: outline ? metrics.dividerThickness : metrics.shadedGap,
             backgroundColor: outline ? state.borderColor : null,
           ),
         ),
@@ -351,6 +378,14 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
           _canDecrease ? () => _step(-1) : null,
         ),
       ],
+    );
+    if (outline) return column;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        top: metrics.shadedInset,
+        bottom: metrics.shadedInset,
+      ),
+      child: column,
     );
   }
 
@@ -390,7 +425,10 @@ class _NumberButton extends StatefulWidget {
     required this.glyph,
     required this.label,
     required this.onPressed,
-    required this.metrics,
+    required this.width,
+    required this.areaWidth,
+    required this.height,
+    required this.glyphSize,
     required this.looks,
     required this.borderRadius,
     required this.glyphColor,
@@ -406,7 +444,16 @@ class _NumberButton extends StatefulWidget {
   /// is at the bound this chip steps toward.
   final VoidCallback? onPressed;
 
-  final StratumNumberInputMetrics metrics;
+  /// The drawn size of the chip.
+  final double width;
+  final double height;
+
+  /// The width of the tap area: the whole chip column, so the inset beside a
+  /// shaded chip takes the press too. Its height is the drawn chip's.
+  final double areaWidth;
+
+  /// The side of the caret glyph.
+  final double glyphSize;
 
   /// The chip's fill at rest, under the pointer, and pressed.
   final _ChipLooks looks;
@@ -500,7 +547,6 @@ class _NumberButtonState extends State<_NumberButton> {
 
   @override
   Widget build(BuildContext context) {
-    final metrics = widget.metrics;
     final isEnabled = widget.onPressed != null;
     return Listener(
       onPointerDown: _handleDown,
@@ -509,16 +555,9 @@ class _NumberButtonState extends State<_NumberButton> {
       onPointerCancel: _handleEnd,
       child: ContainerLayout(
         style: WidgetStyle(
-          width: metrics.chipWidth,
-          height: metrics.chipHeight,
-          alignment: Alignment.center,
-          backgroundColor: isEnabled && _isPressed
-              ? widget.looks.pressed
-              : isEnabled && _isHovered
-              ? widget.looks.hovered
-              : widget.looks.idle,
-          borderRadius: widget.borderRadius,
-          opacity: widget.onPressed == null ? widget.dimmedOpacity : null,
+          width: widget.areaWidth,
+          height: widget.height,
+          alignment: AlignmentDirectional.centerStart,
         ),
         interaction: Interaction(
           onTap: _handleTap,
@@ -529,10 +568,24 @@ class _NumberButtonState extends State<_NumberButton> {
           tapTargetSize: TapTargetSize.shrinkWrap,
         ),
         semantics: SemanticsProperties(label: widget.label),
-        child: Icon(
-          widget.glyph,
-          size: metrics.glyphSize,
-          color: widget.glyphColor,
+        child: ContainerLayout(
+          style: WidgetStyle(
+            width: widget.width,
+            height: widget.height,
+            alignment: Alignment.center,
+            backgroundColor: isEnabled && _isPressed
+                ? widget.looks.pressed
+                : isEnabled && _isHovered
+                ? widget.looks.hovered
+                : widget.looks.idle,
+            borderRadius: widget.borderRadius,
+            opacity: widget.onPressed == null ? widget.dimmedOpacity : null,
+          ),
+          child: Icon(
+            widget.glyph,
+            size: widget.glyphSize,
+            color: widget.glyphColor,
+          ),
         ),
       ),
     );

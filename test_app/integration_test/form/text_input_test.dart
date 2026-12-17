@@ -1,8 +1,9 @@
 // Proves, on every engine, that focusing a text input hands the engine a
 // single-line text input client whose action key is done, and that a field
-// that hides its text hands it one marked obscured, with no error. A soft
-// keyboard then offers Done, not a line break, and a password keyboard
-// opens for the hidden field. What a person's key press then types is out of
+// that hides its text hands it one marked obscured, with no error, and so
+// does a field that wraps its value over three lines. A soft keyboard then
+// offers Done, not a line break, and a password keyboard opens for the hidden
+// field. What a person's key press then types is out of
 // reach of Dart, so the e2e leg owns that.
 //
 //   flutter test integration_test/form/text_input_test.dart -d <device>
@@ -70,6 +71,9 @@ Future<Map<Object?, Object?>> _focusedClient(
 /// The fixture's first field, the one that shows its text.
 Finder get _shownField => find.byType(EditableText).first;
 
+/// The fixture's field that wraps its value over three lines.
+Finder get _wrappingField => find.byType(EditableText).at(2);
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -93,9 +97,20 @@ void main() {
     expect(config['obscureText'], isFalse);
   });
 
+  testWidgets('focusing a text input that wraps its value opens a single-line '
+      'text input with a done action', (tester) async {
+    final config = await _focusedClient(tester, _wrappingField);
+    final inputType = config['inputType']! as Map<Object?, Object?>;
+    expect(inputType['name'], 'TextInputType.text');
+    expect(config['inputAction'], 'TextInputAction.done');
+  });
+
   testWidgets('focusing a text input that hides its text opens the text '
       'input obscured', (tester) async {
-    final config = await _focusedClient(tester, find.byType(EditableText).last);
+    final config = await _focusedClient(
+      tester,
+      find.byType(EditableText).at(1),
+    );
     expect(config['obscureText'], isTrue);
   });
 }

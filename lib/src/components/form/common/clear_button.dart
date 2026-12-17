@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -13,6 +14,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// the glyph [glyphSize] centered in it. It takes no keyboard focus, like the
 /// field's other trailing buttons. It shows [label] as its tooltip.
 ///
+/// Its tap area is the field's target extent at [size], kept inside a box
+/// [boxHeight] high; a [FieldTargetHost] above the box sends the tap to it.
+///
 /// Internal: no barrel exports this file.
 class ClearButton extends StatelessWidget {
   const new({
@@ -20,6 +24,7 @@ class ClearButton extends StatelessWidget {
     required this.label,
     required this.side,
     required this.glyphSize,
+    required this.boxHeight,
     required this.size,
     required this.onPressed,
   });
@@ -29,6 +34,7 @@ class ClearButton extends StatelessWidget {
   final WidgetSize size;
   final double side;
   final double glyphSize;
+  final double boxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -36,20 +42,24 @@ class ClearButton extends StatelessWidget {
     // The tight box keeps the layout footprint at the drawn frame: the icon
     // button pads itself to the platform tap minimum, which would widen a
     // dense field row on touch platforms.
-    return SizedBox.square(
-      dimension: side,
-      child: StratumIconButton(
-        icon: PhosphorIconsFill.xCircle,
-        semanticLabel: label,
-        style: StratumButtonStyle.ghost,
-        size: size,
-        canRequestFocus: false,
-        onPressed: onPressed,
-        customStyle: StratumIconButtonCustomStyle(
-          side: side,
-          glyphSide: glyphSize,
-          padding: EdgeInsets.zero,
-          foreground: icon.tertiary,
+    return FieldTarget(
+      step: size,
+      boxHeight: boxHeight,
+      child: SizedBox.square(
+        dimension: side,
+        child: StratumIconButton(
+          icon: PhosphorIconsFill.xCircle,
+          semanticLabel: label,
+          style: StratumButtonStyle.ghost,
+          size: size,
+          canRequestFocus: false,
+          onPressed: onPressed,
+          customStyle: StratumIconButtonCustomStyle(
+            side: side,
+            glyphSide: glyphSize,
+            padding: EdgeInsets.zero,
+            foreground: icon.tertiary,
+          ),
         ),
       ),
     );

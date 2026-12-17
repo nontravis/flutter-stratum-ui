@@ -26,9 +26,9 @@ text, and a status message.
 
 The field fills the width of its parent unless `customWidth` sets one, and
 `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
-box height and picks the largest step that fits it. The box sits in a
-[StratumFieldFrame], which draws the [label], the focus ring, and one
-status message or the [helperText]. A tap, Enter, Space, or Down Arrow
+box height, at least 24 px, and picks the largest step that fits it. The box
+sits in a [StratumFieldFrame], which draws the [label], the focus ring, and
+one status message or the [helperText]. A tap, Enter, Space, or Down Arrow
 opens the options as a list of radio rows, and the field keeps its focused
 look while the list is open.
 

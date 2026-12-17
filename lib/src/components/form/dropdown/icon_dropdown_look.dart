@@ -17,6 +17,7 @@ final class IconDropdownLook {
     required this.radius,
     required this.gap,
     required this.iconSize,
+    required this.caretSize,
     required this.iconOpacity,
   });
 
@@ -50,8 +51,9 @@ final class IconDropdownLook {
       radius: BorderRadius.circular(
         size == WidgetSize.small ? tokens.radius.sm : tokens.radius.md,
       ),
-      gap: size == WidgetSize.small ? tokens.space.xs4 : tokens.space.xs3,
+      gap: size == WidgetSize.large ? tokens.space.xs2 : tokens.space.xs3,
       iconSize: StratumDropdownMetrics.of(size).iconSize,
+      caretSize: _caretSize,
       iconOpacity: isDisabled
           ? StratumThemeApplication.of(context).opacity.disabled
           : 1,
@@ -77,8 +79,13 @@ final class IconDropdownLook {
   /// The space between the icon, the badge, and the shortcut keys.
   final double gap;
 
-  /// The side of the icon and of the caret.
+  /// The side of the icon.
   final double iconSize;
+
+  /// The side of the caret, the same at every size.
+  final double caretSize;
+
+  static const _caretSize = 16.0;
 
   /// The opacity of the icon and the badge.
   final double iconOpacity;

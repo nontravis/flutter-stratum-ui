@@ -58,7 +58,7 @@ class StratumTag extends StratumStatelessWidget {
     this.avatar,
     this.maxLines,
     this.removeLabel,
-    @internal this.closeMinimumTarget,
+    @internal this.closeTrimmedTargetWidth,
     this.variant = StratumTagVariant.shaded,
     super.size,
     super.customWidth,
@@ -105,11 +105,11 @@ class StratumTag extends StratumStatelessWidget {
   /// larger, and a field that lays tags out may grow it.
   final StratumBadgeCloseButtonMetrics? closeButtonMetrics;
 
-  /// The side of the close button's least tap area, in place of 24 px; the
-  /// drawn button stays. A field that lays tags out grows it to its
-  /// platform's target.
+  /// The width of the close button's tap area, in place of a 24 px square; it
+  /// then runs as tall as the tag when a box above trims it. The drawn button
+  /// stays.
   @internal
-  final double? closeMinimumTarget;
+  final double? closeTrimmedTargetWidth;
 
   /// The tag's own style over the theme's, field by field.
   final StratumChipStyle? customStyle;
@@ -149,7 +149,7 @@ class StratumTag extends StratumStatelessWidget {
       onRemove: onRemove == null ? null : () => _remove(context),
       removeLabel: removeLabel,
       closeButtonMetrics: closeButtonMetrics,
-      closeMinimumTarget: closeMinimumTarget,
+      closeTrimmedTargetWidth: closeTrimmedTargetWidth,
       labelPaddingStart: _labelStartOf(theme, step, size),
       labelPaddingEnd: _labelEndOf(step),
       closeBox: step.closeBox,

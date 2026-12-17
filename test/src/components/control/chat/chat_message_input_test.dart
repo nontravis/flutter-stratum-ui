@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
@@ -346,6 +347,18 @@ class _StatefulUploadsState extends State<_StatefulUploads> {
 
 void main() {
   group('StratumChatMessageInput states', () {
+    testWidgets('screen reader: the message field node states it is '
+        'enabled', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_input()));
+      final field = find.byWidgetPredicate((widget) => widget is EditableText);
+      expect(
+        tester.getSemantics(field).flagsCollection.isEnabled,
+        Tristate.isTrue,
+      );
+      handle.dispose();
+    });
+
     testWidgets('an empty field shows the placeholder and a disabled send', (
       tester,
     ) async {
@@ -1446,6 +1459,8 @@ void main() {
           isTextField: true,
           isMultiline: true,
           isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
         ),
       );
       handle.dispose();

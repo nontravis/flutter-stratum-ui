@@ -276,7 +276,7 @@ class _StratumIconDropdownState<T extends Object>
                   size: WidgetSize.small,
                 ),
               StratumCaret(
-                customSize: look.iconSize,
+                customSize: look.caretSize,
                 customColor: isDisabled
                     ? tokens.color.icon.defaults.tertiary
                     : tokens.color.icon.defaults.secondary,

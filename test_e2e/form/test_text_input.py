@@ -2,7 +2,9 @@
 
 Drives the `form/text_input` fixture: the field `Email address` with a clear button, an acting icon
 item `Mail options` before its value and an acting button item `Send` after it, a line
-`Submitted: <value>` that shows what Enter sent, and a second field `Password` that hides its text.
+`Submitted: <value>` that shows what Enter sent, a second field `Password` that hides its text, and a
+third field `Notes` that wraps its value over three lines (`maxLines` 3) and sends it on Enter into a
+line `Notes sent: <value>`.
 
 Flutter web puts a single-line field on an `<input>`, and a field that hides its text on an
 `<input type="password">`, so the element's tag and type are the role the browser hands the platform
@@ -26,6 +28,9 @@ from stratum_e2e.web.session import accessibility_snapshot, field_text, focused_
 FIXTURE_ID = "form/text_input"
 FIELD_LABEL = "Email address"
 MASKED_LABEL = "Password"
+NOTES_LABEL = "Notes"
+NOTES_SENT_PREFIX = "Notes sent:"
+NOTES_VALUE = "a note"
 LEFT_ITEM_LABEL = "Mail options"
 RIGHT_ITEM_LABEL = "Send"
 CLEAR_LABEL = f"Clear {FIELD_LABEL}"
@@ -34,13 +39,14 @@ PROBE = "x"
 VALUE = "ann@example.com"
 _INPUT_SELECTOR = f'input[aria-label="{FIELD_LABEL}"]'
 _MASKED_SELECTOR = f'input[aria-label="{MASKED_LABEL}"]'
+_NOTES_SELECTOR = f'input[aria-label="{NOTES_LABEL}"]'
 
 
 def _submitted(page: Any) -> str | None:
     """Return the text after `Submitted:` on the fixture's line, or `None` when it is not on the page."""
     for text in web_snapshot.texts(accessibility_snapshot(page)):
         if text.startswith(SUBMITTED_PREFIX):
-            return text[len(SUBMITTED_PREFIX):].strip()
+            return text[len(SUBMITTED_PREFIX):].split(" Pressed:")[0].strip()
     return None
 
 
@@ -89,7 +95,7 @@ def _tab_to_the_right_item(page: Any, platform: str, app_id: str) -> None:
     _focus_field(page, platform, app_id)
     _type_value(page)
     wait_until(
-        lambda: page.get_by_label(CLEAR_LABEL, exact=True).count() == 1,
+        lambda: page.get_by_role("button", name=CLEAR_LABEL, exact=True).count() == 1,
         "the clear button is on the page while the field holds a value",
         catch=NODE_NOT_FOUND,
     )
@@ -112,7 +118,7 @@ def _press_clear(page: Any, platform: str, app_id: str) -> None:
     """Type the value, press the clear button, and wait for the field to empty."""
     _focus_field(page, platform, app_id)
     _type_value(page)
-    page.get_by_label(CLEAR_LABEL, exact=True).click(timeout=1_000)
+    page.get_by_role("button", name=CLEAR_LABEL, exact=True).click(timeout=1_000)
     wait_until(
         lambda: field_text(page, FIELD_LABEL) == "",
         "the clear button empties the field",
@@ -237,3 +243,43 @@ def test_browser_reads_a_field_that_hides_its_text_as_a_password_input(
     assert page.locator(_INPUT_SELECTOR).get_attribute("type") != "password", (
         "the browser reads the field that shows its text as a password field"
     )
+
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_browser_reads_a_field_that_wraps_its_value_as_a_single_line_input(
+    driver: Any, platform: str, app_id: str
+) -> None:
+    page = driver
+    open_fixture(page, platform, app_id, FIXTURE_ID)
+
+    assert page.locator(_NOTES_SELECTOR).count() == 1, (
+        f"the field `{NOTES_LABEL}` is no `<input>`, so the browser reads it as a multi-line text area"
+    )
+
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_enter_in_a_field_that_wraps_its_value_sends_it_and_adds_no_line(
+    driver: Any, platform: str, app_id: str
+) -> None:
+    page = driver
+    open_fixture(page, platform, app_id, FIXTURE_ID)
+    page.get_by_label(NOTES_LABEL, exact=True).click(timeout=1_000)
+    settle_frames(page)
+    page.keyboard.type(NOTES_VALUE)
+    wait_until(
+        lambda: field_text(page, NOTES_LABEL) == NOTES_VALUE,
+        f"the field holds {NOTES_VALUE!r}",
+        catch=NODE_NOT_FOUND,
+    )
+    page.keyboard.press("Enter")
+    wait_until(
+        lambda: any(
+            text.startswith(NOTES_SENT_PREFIX) and text[len(NOTES_SENT_PREFIX):].strip() == NOTES_VALUE
+            for text in web_snapshot.texts(accessibility_snapshot(page))
+        ),
+        f"Enter sends {NOTES_VALUE!r} to the notes line",
+        catch=NODE_NOT_FOUND,
+    )
+    assert field_text(page, NOTES_LABEL) == NOTES_VALUE, "Enter added a line to the value"

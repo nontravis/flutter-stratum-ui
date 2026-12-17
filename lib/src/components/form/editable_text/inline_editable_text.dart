@@ -406,7 +406,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
       ),
     );
     // No surface node (excludeFromSemantics): the caller's properties are the
-    // field's one node, so the frame's status hint joins it.
+    // field's one node, so the frame's status hint and enabled state join it.
     return StratumInkWell(
       onTap: _isReadOnly || isDisabled ? null : _startEditing,
       autofocus: _refocusView,
@@ -419,7 +419,6 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
       excludeFromSemantics: true,
       semantics: SemanticsProperties(
         textField: true,
-        enabled: !StratumDisabledScope.of(context),
         readOnly: _isReadOnly,
         focused: _isReadOnly ? null : _viewNode.hasFocus,
         label: widget.semanticLabel,

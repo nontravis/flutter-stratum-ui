@@ -130,13 +130,13 @@ class _RenderBoxRow extends RenderBox
   double computeMaxIntrinsicWidth(double height) =>
       _sum((child) => child.getMaxIntrinsicWidth(height));
 
+  /// The tallest part at the width the row gives it, so a value that wraps at
+  /// this width asks for its wrapped height.
   @override
-  double computeMinIntrinsicHeight(double width) =>
-      _max((child) => child.getMinIntrinsicHeight(double.infinity));
+  double computeMinIntrinsicHeight(double width) => _tallestAt(width);
 
   @override
-  double computeMaxIntrinsicHeight(double width) =>
-      _max((child) => child.getMaxIntrinsicHeight(double.infinity));
+  double computeMaxIntrinsicHeight(double width) => _tallestAt(width);
 
   // MARK: - Layout
 
@@ -265,13 +265,18 @@ class _RenderBoxRow extends RenderBox
   /// layout and the layout agree.
   double _rowHeight(BoxConstraints constraints, List<double> widths) {
     if (constraints.hasTightHeight) return constraints.maxHeight;
+    return constraints.constrainHeight(_tallest(widths));
+  }
+
+  /// The tallest part, each measured at its width in [widths].
+  double _tallest(List<double> widths) {
     var tallest = 0.0;
     var index = 0;
     for (var child = firstChild; child != null; child = childAfter(child)) {
       tallest = max(tallest, child.getMaxIntrinsicHeight(widths[index]));
       index++;
     }
-    return constraints.constrainHeight(tallest);
+    return tallest;
   }
 
   double _sum(double Function(RenderBox child) measure) {
@@ -282,13 +287,11 @@ class _RenderBoxRow extends RenderBox
     return total;
   }
 
-  double _max(double Function(RenderBox child) measure) {
-    var tallest = 0.0;
-    for (var child = firstChild; child != null; child = childAfter(child)) {
-      tallest = max(tallest, measure(child));
-    }
-    return tallest;
-  }
+  /// The tallest part at [width]; at an unbounded width every part sits on
+  /// one line.
+  double _tallestAt(double width) => _tallest(
+    width.isFinite ? _widths(width) : List.filled(childCount, double.infinity),
+  );
 
   _RowPart _partOf(RenderBox child) =>
       (child.parentData! as _BoxRowParentData).part;

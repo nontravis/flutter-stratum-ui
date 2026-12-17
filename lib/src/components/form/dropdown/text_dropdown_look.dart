@@ -14,7 +14,10 @@ final class TextDropdownLook {
     required this.padding,
     required this.radius,
     required this.textStyle,
+    required this.gap,
     required this.iconSize,
+    required this.caretSize,
+    required this.caretWidth,
   });
 
   /// Reads each value from the theme's tokens: no fill while disabled, else
@@ -51,7 +54,10 @@ final class TextDropdownLook {
       textStyle: metrics.textStyle
           .build(context)
           .copyWith(color: tokens.color.text.defaults.primary),
+      gap: size == WidgetSize.large ? tokens.space.xs2 : tokens.space.xs3,
       iconSize: metrics.iconSize,
+      caretSize: _caretSize,
+      caretWidth: _caretWidth,
     );
   }
 
@@ -70,8 +76,22 @@ final class TextDropdownLook {
   /// The text style of the label, color included.
   final TextStyle textStyle;
 
-  /// The side of the leading icon and of the caret.
+  /// The space between the icon, the label, the badge, the shortcut keys,
+  /// and the caret.
+  final double gap;
+
+  /// The side of the leading icon.
   final double iconSize;
+
+  /// The side the caret glyph is drawn at, the same at every size.
+  final double caretSize;
+
+  /// The width of the layout box the caret sits in, narrower than the glyph's
+  /// own square so the caret takes less room beside the label.
+  final double caretWidth;
+
+  static const _caretSize = 16.0;
+  static const _caretWidth = 12.0;
 
   static Color? _fill(
     StratumTheme tokens, {

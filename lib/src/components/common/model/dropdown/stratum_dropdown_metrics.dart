@@ -19,8 +19,17 @@ abstract class StratumDropdownMetrics with _$StratumDropdownMetrics {
     /// The picked label's and the placeholder's text style, before its color.
     required StratumTextStyle textStyle,
 
-    /// The space between the box edge and its content, at the start and end.
+    /// The space between the box edge and its content, at the start.
     required double horizontalPadding,
+
+    /// The space between the end of the value and the part after it.
+    required double itemGap,
+
+    /// The space between the caret and the box's end edge.
+    required double endPadding,
+
+    /// The space between the clear button and the caret.
+    required double clearInset,
 
     /// The side of the leading icon and of the caret.
     required double iconSize,
@@ -63,6 +72,9 @@ abstract class StratumDropdownMetrics with _$StratumDropdownMetrics {
     height: 32,
     textStyle: StratumTextStyle.body.s12.regular,
     horizontalPadding: 8,
+    itemGap: 8,
+    endPadding: 6,
+    clearInset: 4,
     iconSize: 16,
     iconEndPadding: 4,
     requiredMarkStyle: StratumTextStyle.body.s12.regular,
@@ -78,6 +90,9 @@ abstract class StratumDropdownMetrics with _$StratumDropdownMetrics {
     height: 40,
     textStyle: StratumTextStyle.body.s14.regular,
     horizontalPadding: 12,
+    itemGap: 10,
+    endPadding: 6,
+    clearInset: 4,
     iconSize: 20,
     iconEndPadding: 6,
     requiredMarkStyle: StratumTextStyle.body.s14.regular,
@@ -93,6 +108,9 @@ abstract class StratumDropdownMetrics with _$StratumDropdownMetrics {
     height: 48,
     textStyle: StratumTextStyle.body.s16.regular,
     horizontalPadding: 16,
+    itemGap: 12,
+    endPadding: 12,
+    clearInset: 4,
     iconSize: 24,
     iconEndPadding: 8,
     requiredMarkStyle: StratumTextStyle.body.s14.regular,

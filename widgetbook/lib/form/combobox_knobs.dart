@@ -62,6 +62,11 @@ class ComboboxKnobs {
 /// field width.
 final comboboxCustomWidthPresets = customSizePresets(const [200.0, 360.0]);
 
-/// The `customHeight` presets of the combobox: `None`, then 32, 40, and 56 px
-/// of box height.
-final comboboxCustomHeightPresets = customSizePresets(const [32.0, 40.0, 56.0]);
+/// The `customHeight` presets of the combobox: `None`, then 24, 32, 40, and 56
+/// px of box height.
+final comboboxCustomHeightPresets = customSizePresets(const [
+  24.0,
+  32.0,
+  40.0,
+  56.0,
+]);

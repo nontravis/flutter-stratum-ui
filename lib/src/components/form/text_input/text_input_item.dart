@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
@@ -14,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/common/text_dropdown_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -31,6 +34,7 @@ class TextInputItem extends StatelessWidget {
     StratumTextInputLeftItem this._left, {
     super.key,
     required this.step,
+    required this.boxHeight,
     required this.metrics,
   }) : _right = null;
 
@@ -39,6 +43,7 @@ class TextInputItem extends StatelessWidget {
     StratumTextInputRightItem this._right, {
     super.key,
     required this.step,
+    required this.boxHeight,
     required this.metrics,
   }) : _left = null;
 
@@ -46,6 +51,10 @@ class TextInputItem extends StatelessWidget {
   final StratumTextInputRightItem? _right;
   final WidgetSize step;
   final StratumTextInputMetrics metrics;
+
+  /// The height of the field box, which keeps an acting item's tap area
+  /// inside it.
+  final double boxHeight;
 
   // MARK: - Build
 
@@ -114,14 +123,14 @@ class TextInputItem extends StatelessWidget {
     VoidCallback? onPressed,
     EdgeInsetsDirectional padding,
   ) {
-    final color = StratumTheme.of(context).color.icon.defaults.secondary
-        .withValues(alpha: 0.5);
+    final color = StratumTheme.of(context).color.icon.defaults.secondary;
     final side = metrics.iconSize;
+    final fitted = _paddedWithin(padding, side);
     if (onPressed == null) {
       return Center(
         widthFactor: 1,
         child: Padding(
-          padding: padding,
+          padding: fitted,
           child: ExcludeSemantics(
             child: Icon(icon, size: side, color: color),
           ),
@@ -133,23 +142,42 @@ class TextInputItem extends StatelessWidget {
     // growing the field.
     return Center(
       widthFactor: 1,
-      child: SizedBox(
-        width: side + padding.horizontal,
-        height: side + padding.vertical,
-        child: StratumIconButton(
-          icon: icon,
-          semanticLabel: semanticLabel!,
-          style: StratumButtonStyle.ghost,
-          size: step,
-          onPressed: onPressed,
-          customStyle: StratumIconButtonCustomStyle(
-            side: side + padding.vertical,
-            glyphSide: side,
-            padding: padding,
-            foreground: color,
+      child: FieldTarget(
+        step: step,
+        boxHeight: boxHeight,
+        child: SizedBox(
+          width: side + fitted.horizontal,
+          height: side + fitted.vertical,
+          child: StratumIconButton(
+            icon: icon,
+            semanticLabel: semanticLabel!,
+            style: StratumButtonStyle.ghost,
+            size: step,
+            onPressed: onPressed,
+            customStyle: StratumIconButtonCustomStyle(
+              side: side + fitted.vertical,
+              glyphSide: side,
+              padding: fitted,
+              foreground: color,
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  /// [padding] with its top and bottom cut to what leaves [content] inside
+  /// the field box, so a box under the step's height is not grown by the item.
+  EdgeInsetsDirectional _paddedWithin(
+    EdgeInsetsDirectional padding,
+    double content,
+  ) {
+    final room = max(0.0, (boxHeight - content) / 2);
+    return EdgeInsetsDirectional.fromSTEB(
+      padding.start,
+      min(padding.top, room),
+      padding.end,
+      min(padding.bottom, room),
     );
   }
 
@@ -164,18 +192,27 @@ class TextInputItem extends StatelessWidget {
       (dropdown as StratumTextDropdown).size == null,
       'A StratumTextDropdown in an item takes the field step and sets no size.',
     );
-    // The tight height keeps the platform tap minimum from growing the field;
-    // the trigger still grows with its scaled text line.
+    // The cap keeps the trigger inside the box while it still grows with its
+    // scaled text line.
     final dropdownMetrics = StratumDropdownMetrics.of(step);
     return Center(
       widthFactor: 1,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight:
-              dropdownMetrics.height +
+              min(dropdownMetrics.height, boxHeight) +
               _dropdownGrowth(context, dropdownMetrics),
         ),
-        child: TextDropdownSizeScope(size: step, child: dropdown),
+        child: FieldTarget(
+          step: step,
+          boxHeight: boxHeight,
+          reaches: !(dropdown as StratumTextDropdown).disabled,
+          child: TextDropdownSizeScope(
+            size: step,
+            tapTargetSize: TapTargetSize.shrinkWrap,
+            child: dropdown,
+          ),
+        ),
       ),
     );
   }
@@ -207,7 +244,7 @@ class TextInputItem extends StatelessWidget {
     final theme = StratumTheme.of(context);
     final colors = theme.color;
     final divider = BorderSide(
-      color: colors.border.defaults.normal.withValues(alpha: 0.1),
+      color: colors.border.defaults.normal,
       width: metrics.dividerWidth,
     );
     final corner = Radius.circular(
@@ -262,24 +299,34 @@ class TextInputItem extends StatelessWidget {
     VoidCallback? onPressed,
   ) {
     final radius = StratumTheme.of(context).radius;
+    final inset = min(
+      metrics.buttonPadding,
+      max(0.0, (boxHeight - minFieldHeight) / 2),
+    );
+    final buttonHeight = min(metrics.buttonHeight, boxHeight - 2 * inset);
     return Center(
       widthFactor: 1,
       child: Padding(
-        padding: EdgeInsets.all(metrics.buttonPadding),
+        padding: EdgeInsets.all(inset),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: metrics.buttonHeight + _labelGrowth(context),
+            maxHeight: buttonHeight + _labelGrowth(context),
           ),
-          child: StratumButton(
-            label: label,
-            style: StratumButtonStyle.shaded,
-            size: metrics.buttonSize,
-            onPressed: onPressed,
-            customStyle: StratumButtonCustomStyle(
-              height: metrics.buttonHeight,
-              padding: metrics.buttonContentPadding,
-              borderRadius: BorderRadius.circular(
-                step == WidgetSize.large ? radius.sm : radius.xs,
+          child: FieldTarget(
+            step: step,
+            boxHeight: boxHeight,
+            reaches: onPressed != null,
+            child: StratumButton(
+              label: label,
+              style: StratumButtonStyle.shaded,
+              size: metrics.buttonSize,
+              onPressed: onPressed,
+              customStyle: StratumButtonCustomStyle(
+                height: buttonHeight,
+                padding: metrics.buttonContentPadding,
+                borderRadius: BorderRadius.circular(
+                  step == WidgetSize.large ? radius.sm : radius.xs,
+                ),
               ),
             ),
           ),

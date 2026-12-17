@@ -26,7 +26,8 @@ URL, or a search query.
 
 The field fills the width of its parent unless `customWidth` sets one, and
 `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
-box height and picks the largest step that fits it for the parts inside.
+box height, at least 24 px, and picks the largest step that fits it for the
+parts inside.
 The box sits in a [StratumFieldFrame], which draws the [label], the focus
 ring, and one status message or the [helperText]. Enter sends the value to
 [onSubmitted] and never adds a line.
@@ -87,6 +88,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
     required Arg<Preset<TextInputType>> keyboardType,
     required Arg<Preset<TextInputAction>> textInputAction,
     Arg<bool>? obscureText,
+    required Arg<RequiredPreset<int>> maxLines,
     required Arg<Preset<Iterable<String>>> autofillHints,
     required Arg<Preset<List<TextInputFormatter>>> inputFormatters,
     Arg<bool>? autofocus,
@@ -125,6 +127,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
          obscureText,
          BoolArg(false),
        )!,
+       this.maxLinesArg = $initArg('maxLines', maxLines, null)!,
        this.autofillHintsArg = $initArg('autofillHints', autofillHints, null)!,
        this.inputFormattersArg = $initArg(
          'inputFormatters',
@@ -172,6 +175,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
     required Preset<TextInputType> keyboardType,
     required Preset<TextInputAction> textInputAction,
     bool obscureText = false,
+    required RequiredPreset<int> maxLines,
     required Preset<Iterable<String>> autofillHints,
     required Preset<List<TextInputFormatter>> inputFormatters,
     bool autofocus = false,
@@ -234,6 +238,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
          Arg.fixed(obscureText),
          null,
        )!,
+       this.maxLinesArg = $initArg('maxLines', Arg.fixed(maxLines), null)!,
        this.autofillHintsArg = $initArg(
          'autofillHints',
          Arg.fixed(autofillHints),
@@ -303,6 +308,8 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
 
   final Arg<bool> obscureTextArg;
 
+  final Arg<RequiredPreset<int>> maxLinesArg;
+
   final Arg<Preset<Iterable<String>>> autofillHintsArg;
 
   final Arg<Preset<List<TextInputFormatter>>> inputFormattersArg;
@@ -355,6 +362,8 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
 
   bool get obscureText => obscureTextArg.value;
 
+  RequiredPreset<int> get maxLines => maxLinesArg.value;
+
   Preset<Iterable<String>> get autofillHints => autofillHintsArg.value;
 
   Preset<List<TextInputFormatter>> get inputFormatters =>
@@ -396,6 +405,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
     keyboardTypeArg,
     textInputActionArg,
     obscureTextArg,
+    maxLinesArg,
     autofillHintsArg,
     inputFormattersArg,
     autofocusArg,

@@ -8,6 +8,8 @@ void main() {
   group('StratumTextInputMetrics', () {
     final small = StratumTextInputMetrics(
       height: 32,
+      itemGap: 8,
+      clearInset: 4,
       textStyle: StratumTextStyle.body.s12.regular,
       horizontalPadding: 8,
       clearSide: 24,
@@ -34,6 +36,8 @@ void main() {
     );
     final medium = StratumTextInputMetrics(
       height: 40,
+      itemGap: 10,
+      clearInset: 4,
       textStyle: StratumTextStyle.body.s14.regular,
       horizontalPadding: 12,
       clearSide: 32,
@@ -56,6 +60,8 @@ void main() {
     );
     final large = StratumTextInputMetrics(
       height: 48,
+      itemGap: 12,
+      clearInset: 4,
       textStyle: StratumTextStyle.body.s16.regular,
       horizontalPadding: 16,
       clearSide: 36,

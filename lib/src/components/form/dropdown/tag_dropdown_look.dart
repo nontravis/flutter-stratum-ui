@@ -45,6 +45,7 @@ final class TagDropdownLook {
     required this.border,
     required this.contentPadding,
     required this.tagGap,
+    required this.wrapGap,
     required this.radius,
     required this.placeholderStyle,
     required this.tagSize,
@@ -53,6 +54,7 @@ final class TagDropdownLook {
     required this.spinnerSize,
     required this.spinnerEndPadding,
     required this.requiredMarkEndPadding,
+    required this.endPadding,
   });
 
   /// Reads each value from the theme's tokens: the fill and border of the
@@ -77,6 +79,7 @@ final class TagDropdownLook {
         vertical: isLarge ? tokens.space.sm : tokens.space.xs2,
       ),
       tagGap: isLarge ? tokens.space.xs2 : tokens.space.xs3,
+      wrapGap: size <= WidgetSize.small ? tokens.space.xs4 : tokens.space.xs3,
       radius: BorderRadius.circular(
         size <= WidgetSize.small ? tokens.radius.sm : tokens.radius.md,
       ),
@@ -95,6 +98,11 @@ final class TagDropdownLook {
         _ => tokens.space.xs5,
       },
       requiredMarkEndPadding: tokens.space.xs2,
+      endPadding: switch (size) {
+        WidgetSize.large => tokens.space.xs2,
+        WidgetSize.medium => tokens.space.xs3,
+        _ => tokens.space.xs5,
+      },
     );
   }
 
@@ -109,6 +117,9 @@ final class TagDropdownLook {
 
   /// The space between two tags.
   final double tagGap;
+
+  /// The space between two rows of wrapped tags.
+  final double wrapGap;
 
   /// The corner radius of the box.
   final BorderRadius radius;
@@ -136,6 +147,9 @@ final class TagDropdownLook {
 
   /// The space between the required mark and what follows it.
   final double requiredMarkEndPadding;
+
+  /// The space between the caret and the box's end edge.
+  final double endPadding;
 
   static Color _fill(
     StratumTheme tokens, {
@@ -181,7 +195,7 @@ final class TagDropdownLook {
     final colors = tokens.color.text.defaults;
     if (state == TagDropdownLookState.disabled &&
         !StratumDisabled.fadesOf(context)) {
-      return colors.tertiary.withValues(alpha: 0.25);
+      return colors.tertiary;
     }
     return colors.secondary;
   }

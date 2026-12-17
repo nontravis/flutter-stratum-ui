@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
@@ -358,6 +359,41 @@ Widget _localized(Widget child) => Localizations(
 );
 
 void main() {
+  test('custom height: a height under 24 px does not build', () {
+    expect(() => _input(customHeight: 20), throwsAssertionError);
+  });
+
+  testWidgets('custom height: 24 px builds and draws a 24 px box', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(_input(customHeight: 24)));
+    expect(tester.getSize(_box).height, 24);
+  });
+
+  for (final style in StratumFieldStyle.values) {
+    for (final height in [24.0, 30.0]) {
+      testWidgets('custom height: a ${height.toInt()} px ${style.name} box '
+          'holds both chips and their press areas apart', (tester) async {
+        await tester.pumpWidget(
+          _host(_input(customHeight: height, style: style)),
+        );
+        final box = tester.getRect(_box);
+        expect(box.height, height);
+        Rect area(Finder glyph) => tester.getRect(
+          find.ancestor(of: glyph, matching: find.byType(Listener)).first,
+        );
+        final up = tester.getRect(_chip(_up));
+        final down = tester.getRect(_chip(_down));
+        expect(up.top, greaterThanOrEqualTo(box.top));
+        expect(down.bottom, lessThanOrEqualTo(box.bottom));
+        expect(up.bottom, lessThanOrEqualTo(down.top));
+        expect(area(_up).height, up.height);
+        expect(area(_down).height, down.height);
+        expect(area(_up).bottom, lessThanOrEqualTo(area(_down).top));
+      });
+    }
+  }
+
   group('StratumNumberInput', () {
     testWidgets('steps: a press of the increase chip adds one step, and the '
         'step defaults to 1', (tester) async {
@@ -976,6 +1012,27 @@ void main() {
       expect(log, [12, 13]);
     });
 
+    for (final (label, expected) in [
+      (_label, '$_label\nLoading'),
+      (null, 'Number\nLoading'),
+    ]) {
+      testWidgets('UX states: a loading field with label $label reads its '
+          'name, then the loading words, and the spinner adds no node', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(_input(label: label, isLoading: true)));
+        final loading = tester.getSemantics(_editable).label;
+        await tester.pumpWidget(_host(_input(label: label)));
+        expect(loading, expected);
+        expect(
+          tester.getSemantics(_editable).label,
+          isNot(contains('Loading')),
+        );
+        handle.dispose();
+      });
+    }
+
     testWidgets('loading: no spinner shows when the field is not loading', (
       tester,
     ) async {
@@ -1001,6 +1058,47 @@ void main() {
         for (final glyph in [_up, _down]) {
           expect(tester.getSize(_chip(glyph)), Size(width, height));
         }
+      });
+    }
+
+    for (final style in StratumFieldStyle.values) {
+      for (final (size, start, end, chips) in [
+        (WidgetSize.large, 16.0, 12.0, 32.0),
+        (WidgetSize.medium, 12.0, 10.0, 28.0),
+        (WidgetSize.small, 8.0, 8.0, 20.0),
+      ]) {
+        testWidgets('padding: ${style.name} ${size.name} insets the number '
+            'from the box start and from the chips', (tester) async {
+          await tester.pumpWidget(_host(_input(size: size, style: style)));
+          final box = tester.getRect(_box);
+          final line = tester.getRect(
+            find.ancestor(of: _editable, matching: find.byType(Align)).first,
+          );
+          expect(line.left - box.left, start);
+          final divider = style == StratumFieldStyle.outline ? 1.0 : 0.0;
+          expect(box.right - chips - divider - line.right, end);
+        });
+      }
+    }
+
+    for (final (size, width, height) in [
+      (WidgetSize.large, 30.0, 21.0),
+      (WidgetSize.medium, 26.0, 17.0),
+      (WidgetSize.small, 18.0, 13.0),
+    ]) {
+      testWidgets('shaded chips: ${size.name} draws the drawn chip size '
+          'inset by 2 px with a 2 px gap and no divider', (tester) async {
+        await tester.pumpWidget(
+          _host(_input(size: size, style: StratumFieldStyle.shaded)),
+        );
+        final box = tester.getRect(_box);
+        final up = tester.getRect(_chip(_up));
+        final down = tester.getRect(_chip(_down));
+        expect(up.size, Size(width, height));
+        expect(down.size, Size(width, height));
+        expect(up.top - box.top, 2);
+        expect(down.top - up.bottom, 2);
+        expect(box.right - up.right, 2);
       });
     }
 
@@ -1157,6 +1255,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final (axis, width, height) in [
+      ('custom width', 220.0, null),
+      ('custom height', null, 40.0),
+    ]) {
+      testWidgets('text scale: twice the text size with a $axis shows no '
+          'overflow and keeps the box size', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: _host(
+              _input(value: 1234, customWidth: width, customHeight: height),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        if (width != null) expect(tester.getSize(_box).width, width);
+        if (height != null) expect(tester.getSize(_box).height, height);
+        expect(
+          tester.getSize(_editable).height,
+          lessThanOrEqualTo(tester.getSize(_box).height),
+        );
+      });
+    }
+
     testWidgets('text scale: the number stays inside the box at the smallest '
         'size', (tester) async {
       await tester.pumpWidget(
@@ -1187,23 +1310,96 @@ void main() {
       );
     });
 
-    testWidgets('target size: the chips keep their drawn size under 24 px '
-        'and the typed field is the equivalent control', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_host(_input(size: WidgetSize.medium)));
-      for (final glyph in [_up, _down]) {
-        expect(tester.getSize(_chip(glyph)).height, lessThan(24));
+    for (final style in StratumFieldStyle.values) {
+      for (final (size, column, extent) in [
+        (WidgetSize.large, 32.0, (ios: 44.0, android: 48.0, other: 24.0)),
+        (WidgetSize.medium, 28.0, (ios: 24.0, android: 24.0, other: 24.0)),
+        (WidgetSize.small, 20.0, (ios: 24.0, android: 24.0, other: 24.0)),
+      ]) {
+        testWidgets(
+          'target size: ${style.name} ${size.name} chips take their drawn '
+          'height by the chip column width inside their own half, and the '
+          'typed field meets the platform target',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            final log = <num>[];
+            await tester.pumpWidget(
+              _host(_controlled(log, size: size, style: style)),
+            );
+            final box = tester.getRect(_box);
+            Rect hit(Finder glyph) => tester.getRect(
+              find.ancestor(of: glyph, matching: find.byType(Listener)).first,
+            );
+            final up = hit(_up);
+            final down = hit(_down);
+            for (final (area, glyph) in [(up, _up), (down, _down)]) {
+              final drawn = tester.getRect(_chip(glyph));
+              expect(area.height, drawn.height);
+              expect(drawn.height, lessThan(24));
+              expect(area.width, column);
+              expect(area.right, box.right);
+            }
+            expect(up.bottom, lessThanOrEqualTo(box.center.dy));
+            expect(down.top, greaterThanOrEqualTo(box.center.dy));
+            expect(up.bottom, lessThanOrEqualTo(down.top));
+            await tester.tapAt(Offset(up.right - 0.5, up.center.dy));
+            await tester.tapAt(Offset(down.right - 0.5, down.center.dy));
+            expect(log, [6, 5]);
+            final target = switch (defaultTargetPlatform) {
+              TargetPlatform.iOS => extent.ios,
+              TargetPlatform.android => extent.android,
+              _ => extent.other,
+            };
+            expect(box.height, greaterThanOrEqualTo(target));
+            expect(box.width - column, greaterThanOrEqualTo(target));
+            expect(
+              tester
+                  .getSemantics(_editable)
+                  .getSemanticsData()
+                  .hasAction(SemanticsAction.increase),
+              isTrue,
+            );
+            handle.dispose();
+          },
+          variant: const TargetPlatformVariant({
+            TargetPlatform.android,
+            TargetPlatform.iOS,
+            TargetPlatform.macOS,
+          }),
+        );
       }
-      expect(tester.getSize(_box).height, greaterThanOrEqualTo(32));
-      expect(
-        tester
-            .getSemantics(_editable)
-            .getSemanticsData()
-            .hasAction(SemanticsAction.increase),
-        isTrue,
+    }
+
+    for (final (style, inset) in [
+      (StratumFieldStyle.outline, 0.0),
+      (StratumFieldStyle.shaded, 2.0),
+    ]) {
+      testWidgets(
+        'target size: right to left ${style.name} chips take the column at '
+        'the box start edge and the inset takes the press',
+        (tester) async {
+          final log = <num>[];
+          await tester.pumpWidget(
+            _host(
+              _controlled(log, style: style),
+              textDirection: TextDirection.rtl,
+            ),
+          );
+          final box = tester.getRect(_box);
+          for (final glyph in [_up, _down]) {
+            final area = tester.getRect(
+              find.ancestor(of: glyph, matching: find.byType(Listener)).first,
+            );
+            final drawn = tester.getRect(_chip(glyph));
+            expect(area.left, box.left);
+            expect(area.width, 28);
+            expect(drawn.left - box.left, inset);
+            await tester.tapAt(Offset(area.left + 0.5, area.center.dy));
+          }
+          expect(log, [6, 5]);
+        },
       );
-      handle.dispose();
-    });
+    }
 
     testWidgets('screen reader: an adjustable value with its label, value, '
         'the value an increase gives, and both actions', (tester) async {
@@ -1343,6 +1539,64 @@ void main() {
         if (ratio < 4.5) low.add('$name: typed ${ratio.toStringAsFixed(2)}:1');
       }
       expect(low, isEmpty);
+    });
+
+    testWidgets('contrast in every theme: the dimmed chip glyph at a bound '
+        'and the disabled number are read off their painted colors', (
+      tester,
+    ) async {
+      final themes = [
+        ('light', defaultThemeSet.light),
+        ('dark', defaultThemeSet.dark!),
+        ('highContrastLight', defaultThemeSet.highContrastLight!),
+        ('highContrastDark', defaultThemeSet.highContrastDark!),
+      ];
+      final seen = <String>[];
+      for (final (name, theme) in themes) {
+        final page = theme.color.background.defaults.normal;
+        await tester.pumpWidget(
+          _pageHost(
+            _input(value: 9, max: 9, style: StratumFieldStyle.shaded),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final ink = tester
+            .renderObject<RenderParagraph>(
+              find.descendant(of: _up, matching: find.byType(RichText)),
+            )
+            .text
+            .style!
+            .color!;
+        final dim = tester
+            .widget<Opacity>(
+              find.ancestor(of: _up, matching: find.byType(Opacity)).first,
+            )
+            .opacity;
+        final under = Color.alphaBlend(_fill(tester), page);
+        final dimmed = ink.withValues(alpha: ink.a * dim);
+        final chip = _contrast(dimmed, under);
+        if (chip >= _contrast(ink, under)) seen.add('$name chip $chip');
+        await tester.pumpWidget(
+          _pageHost(_input(disabled: true), theme: theme),
+        );
+        await tester.pumpAndSettle();
+        final typed = tester
+            .state<EditableTextState>(_editable)
+            .renderEditable
+            .text!
+            .style!
+            .color!;
+        final off = theme.opacity.disabled;
+        final faded = typed.withValues(alpha: typed.a * off);
+        final underOff = Color.alphaBlend(_fill(tester), page);
+        final off2 = _contrast(faded, underOff);
+        if (off2 >= _contrast(typed, underOff)) seen.add('$name off $off2');
+      }
+      // An inactive control is exempt from the text contrast floor, so the
+      // rule is only that it reads as inactive: its ratio falls below the
+      // active one. A failure lists each theme and the ratio it drew.
+      expect(seen, isEmpty, reason: 'inactive look no weaker than active');
     });
 
     testWidgets('color-only meaning: each status shows a glyph and its text '

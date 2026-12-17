@@ -56,8 +56,10 @@ spinner and leaves the field typeable and steppable.
 - Tab reaches the field as one stop; the step chips take none. Up and Down
   step by one [step], Home and End jump to [min] and [max], and Page Up and
   Page Down step ten times
-- The step chips keep their drawn size, under 24 px; the typed field and
-  the keys reach the same action. At a bound the matching chip dims, stays
+- The step chips keep their drawn size, under 24 px, and shrink only to
+  share a custom box shorter than two of them; each press area is its
+  chip's height by the chip column's width; the typed field and the
+  keys reach the same action. At a bound the matching chip dims, stays
   in the tree, and reads unavailable
 - The mouse wheel never changes the value
 - Ring, fill, and status color changes jump when motion is reduced''',

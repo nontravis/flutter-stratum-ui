@@ -18,6 +18,12 @@ const textInputFixtureRightLabel = 'Send';
 /// The name the second field carries; it hides its text.
 const textInputFixtureMaskedLabel = 'Password';
 
+/// The name the third field carries; it wraps its value over three lines.
+const textInputFixtureNotesLabel = 'Notes';
+
+/// The words before the value the notes submit line shows.
+const textInputFixtureNotesSentPrefix = 'Notes sent:';
+
 /// The words before the value the first submit line shows.
 const textInputFixtureSubmittedPrefix = 'Submitted:';
 
@@ -26,10 +32,12 @@ const textInputFixturePressedPrefix = 'Pressed:';
 
 /// Fixture for the text input: a field named `Email address` with a clear
 /// button, an acting icon item before its value and an acting button item
-/// after it, and a second field named `Password` that hides its text.
+/// after it, a second field named `Password` that hides its text, and a third
+/// field named `Notes` that wraps its value over three lines.
 ///
 /// Enter in the first field updates the line `Submitted: <value>`; pressing
-/// either item updates the line `Pressed: <item>`.
+/// either item updates the line `Pressed: <item>`; Enter in the third field
+/// updates the line `Notes sent: <value>` and adds no line to the value.
 class TextInputFixture extends StatefulWidget {
   const TextInputFixture({super.key});
 
@@ -40,6 +48,7 @@ class TextInputFixture extends StatefulWidget {
 class _TextInputFixtureState extends State<TextInputFixture> {
   String _submitted = '-';
   String _pressed = '-';
+  String _notesSent = '-';
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +86,15 @@ class _TextInputFixtureState extends State<TextInputFixture> {
               obscureText: true,
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: StratumTextInput(
+              label: textInputFixtureNotesLabel,
+              maxLines: 3,
+              onSubmitted: (value) => setState(() => _notesSent = value),
+            ),
+          ),
+          Text('$textInputFixtureNotesSentPrefix $_notesSent'),
         ],
       ),
     );

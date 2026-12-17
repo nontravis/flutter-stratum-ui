@@ -25,7 +25,7 @@ final StratumLinkTextComponent =
 standalone link in the reading flow.
 
 Draws the Figma LinkText: the words in the link color with an underline
-that deepens on hover and press, and, when [isExternal], the outside-link
+that deepens on hover and press, and, when it is external, the outside-link
 icon after them. A tap, click, or Enter runs [onPressed]; the package
 never opens an address, so the app does. Space does not press it: it
 passes to the page, which scrolls where the platform's shortcuts bind
@@ -41,7 +41,7 @@ box is never smaller than that minimum.
 - A sentence or paragraph points to another page or an outside resource,
   such as "terms & conditions" in a consent line
 - The link leaves the product; set [isExternal] so the icon and the
-  screen reader say so
+  screen reader say so, unless it sits in a feedback surface that marks it
 
 ## Don't use when
 

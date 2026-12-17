@@ -1,11 +1,13 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+    show
+        TargetPlatform,
+        debugDefaultTargetPlatformOverride,
+        defaultTargetPlatform;
 import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -15,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
+import 'package:flutter_stratum_ui/src/components/common/text_dropdown_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
@@ -173,14 +176,25 @@ StratumCaretDirection _caretDirection(WidgetTester tester) => tester
     )
     .direction;
 
-/// The state the focus ring around the box shows.
-FullWidgetState _ringState(WidgetTester tester) => tester
-    .widget<StratumFocusBorder>(
+/// The alpha of the focus ring the box paints, the last `drawDRRect` under
+/// the field; 0 while it paints none.
+double _ringAlpha(WidgetTester tester) {
+  var alpha = 0.0;
+  expect(
+    tester.renderObject(
       find
           .descendant(of: _subject, matching: find.byType(StratumFocusBorder))
           .first,
-    )
-    .state;
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        alpha = arguments.whereType<Paint>().single.color.a;
+      }
+      return true;
+    }),
+  );
+  return alpha;
+}
 
 /// Every semantics node with [role].
 List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
@@ -523,6 +537,27 @@ void main() {
         }),
       );
     });
+
+    testWidgets(
+      'target size: a trigger under a scope that supplies the tap area draws '
+      'no platform padding of its own',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _host(
+            const TextDropdownSizeScope(
+              size: WidgetSize.small,
+              tapTargetSize: TapTargetSize.shrinkWrap,
+              child: _Holder(log: [], value: 0),
+            ),
+          ),
+        );
+
+        expect(find.byType(TapTargetPadding), findsNothing);
+        expect(_drawn(tester).height, 32);
+      },
+    );
 
     group('list:', () {
       testWidgets('width: the list is at least 200 px wide and grows to its '
@@ -1000,12 +1035,36 @@ void main() {
         await tester.pumpWidget(
           _keyboardHost(const _Holder(log: [], value: 0)),
         );
-        expect(_ringState(tester), FullWidgetState.normal);
+        expect(_ringAlpha(tester), 0);
 
         await _tabToTrigger(tester);
 
-        expect(_ringState(tester), FullWidgetState.focused);
+        expect(_ringAlpha(tester), greaterThan(0));
       });
+
+      for (final (axis, width, height) in [
+        ('custom width', 200.0, null),
+        ('custom height', null, 40.0),
+      ]) {
+        testWidgets('text scale: twice the text size with a $axis shows no '
+            'overflow, closed or open', (tester) async {
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                log: const [],
+                value: 0,
+                customWidth: width,
+                customHeight: height,
+              ),
+              scale: 2,
+            ),
+          );
+          await tester.tap(_box);
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+        });
+      }
 
       testWidgets('text scale: twice the text size shows no overflow, '
           'closed or open', (tester) async {
@@ -1200,6 +1259,51 @@ void main() {
 
         expect(_fill(tester), isNot(isSameColorAs(light)));
       });
+    });
+
+    group('caret and gap:', () {
+      testWidgets('the caret glyph is drawn at 16 px inside a layout box 12 px '
+          'wide', (tester) async {
+        await tester.pumpWidget(_host(const _Holder(log: [], value: 0)));
+
+        final caret = find.descendant(
+          of: _subject,
+          matching: find.byType(StratumCaret),
+        );
+        final layoutBox = find.ancestor(
+          of: caret,
+          matching: find.byType(SizedBox),
+        );
+
+        expect(tester.widget<StratumCaret>(caret).customSize, 16);
+        expect(tester.getSize(caret), const Size(16, 16));
+        expect(tester.getSize(layoutBox.first).width, 12);
+      });
+
+      for (final (size, gap) in [
+        (WidgetSize.large, 8.0),
+        (WidgetSize.medium, 6.0),
+        (WidgetSize.small, 6.0),
+      ]) {
+        testWidgets('${size.name} gap: the label and the caret stand '
+            '$gap px apart', (tester) async {
+          await tester.pumpWidget(
+            _host(_Holder(log: const [], value: 0, size: size)),
+          );
+
+          final label = tester.getTopRight(find.text('Newest first')).dx;
+          final caret = tester.getTopLeft(
+            find
+                .ancestor(
+                  of: find.byType(StratumCaret),
+                  matching: find.byType(SizedBox),
+                )
+                .first,
+          );
+
+          expect(caret.dx - label, gap);
+        });
+      }
     });
 
     group('right to left:', () {

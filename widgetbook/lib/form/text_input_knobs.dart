@@ -36,6 +36,7 @@ class TextInputKnobs {
     required this.keyboardType,
     required this.textInputAction,
     this.obscureText = false,
+    required this.maxLines,
     required this.autofillHints,
     required this.inputFormatters,
     this.autofocus = false,
@@ -64,6 +65,7 @@ class TextInputKnobs {
   final Preset<TextInputType> keyboardType;
   final Preset<TextInputAction> textInputAction;
   final bool obscureText;
+  final RequiredPreset<int> maxLines;
   final Preset<Iterable<String>> autofillHints;
   final Preset<List<TextInputFormatter>> inputFormatters;
   final bool autofocus;
@@ -198,10 +200,20 @@ class _UpperCaseFormatter extends TextInputFormatter {
 /// field width.
 final textInputCustomWidthPresets = customSizePresets(const [200.0, 360.0]);
 
-/// The `customHeight` presets of the text input: `None`, then 32, 40, and 56
-/// px of box height.
+/// The `customHeight` presets of the text input: `None`, then 24, 32, 40, and
+/// 56 px of box height.
 final textInputCustomHeightPresets = customSizePresets(const [
+  24.0,
   32.0,
   40.0,
   56.0,
 ]);
+
+/// The `maxLines` presets of the text input: 1, 2, 3, and 5 lines, so the knob
+/// never offers a count below 1.
+final textInputMaxLinesPresets = <RequiredPreset<int>>[
+  RequiredPreset('1', (context) => 1),
+  RequiredPreset('2', (context) => 2),
+  RequiredPreset('3', (context) => 3),
+  RequiredPreset('5', (context) => 5),
+];

@@ -9,7 +9,11 @@ import 'package:flutter/rendering.dart'
         ContainerRenderObjectMixin,
         DebugOverflowIndicatorMixin,
         LayerHandle,
-        RenderBoxContainerDefaultsMixin;
+        RenderBoxContainerDefaultsMixin,
+        RenderProxyBox,
+        SemanticsConfiguration;
+import 'package:flutter/semantics.dart'
+    show ChildSemanticsConfigurationsResultBuilder;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
@@ -30,6 +34,7 @@ import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
@@ -45,7 +50,8 @@ part 'text_input_row.dart';
 ///
 /// The field fills the width of its parent unless `customWidth` sets one, and
 /// `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
-/// box height and picks the largest step that fits it for the parts inside.
+/// box height, at least 24 px, and picks the largest step that fits it for the
+/// parts inside.
 /// The box sits in a [StratumFieldFrame], which draws the [label], the focus
 /// ring, and one status message or the [helperText]. Enter sends the value to
 /// [onSubmitted] and never adds a line.
@@ -83,6 +89,7 @@ class StratumTextInput extends StratumStatefulWidget {
     this.keyboardType,
     this.textInputAction,
     this.obscureText = false,
+    this.maxLines = 1,
     this.autofillHints,
     this.inputFormatters,
     this.autofocus = false,
@@ -98,7 +105,11 @@ class StratumTextInput extends StratumStatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.onCleared,
-  });
+  }) : assert(maxLines >= 1, 'maxLines must be at least 1.'),
+       assert(
+         customHeight == null || customHeight >= minFieldHeight,
+         'customHeight must be at least $minFieldHeight.',
+       );
 
   /// The text the field holds; null makes the field keep its own.
   final TextEditingController? controller;
@@ -153,6 +164,10 @@ class StratumTextInput extends StratumStatefulWidget {
   /// Whether the value shows as dots, as a password does.
   final bool obscureText;
 
+  /// How many lines the value shows; at 1 it scrolls sideways on its one
+  /// line. Must be at least 1.
+  final int maxLines;
+
   /// What the platform's autofill may offer, such as `AutofillHints.email`.
   final Iterable<String>? autofillHints;
 
@@ -198,8 +213,15 @@ class _StratumTextInputState extends State<StratumTextInput>
   static const _requiredMark = '\u2731';
   static const _disabledOpacity = 0.5;
 
-  /// How many box heights of width a dropdown item leaves the value, so a long
-  /// picked label ellipsizes before the value runs out of room to type.
+  /// Runs before any formatter of the Developer, so typing and paste alike
+  /// reach them with no line break.
+  static final _lineBreaks = FilteringTextInputFormatter.deny(
+    RegExp(r'[\r\n\u0085\u2028\u2029]'),
+  );
+
+  /// How many box heights of width, past the item gap, a dropdown item leaves
+  /// the value, so a long picked label ellipsizes before the value runs out of
+  /// room to type.
   static const _valueReserveHeights = 1;
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
@@ -283,13 +305,17 @@ class _StratumTextInputState extends State<StratumTextInput>
     _listenedFocusNode?.removeListener(_onValueOrFocus);
   }
 
+  /// Whether the editable can show more than one line.
+  bool get _isMultiLine => widget.maxLines > 1 && !widget.obscureText;
+
   /// Rebuilds the box only when the value empties or fills, or the focus
-  /// moves while shortcut keys hang on it: a keystroke or a caret move
+  /// moves while shortcut keys or the editor's scrolling hang on it: a
+  /// keystroke or a caret move
   /// changes nothing the box draws outside the editor.
   void _onValueOrFocus() {
     final isEmpty = _controller.text.isEmpty;
     final hasFocus = _focusNode.hasFocus;
-    final focusShows = widget.shortcut?.isNotEmpty ?? false;
+    final focusShows = (widget.shortcut?.isNotEmpty ?? false) || _isMultiLine;
     final changed =
         isEmpty != _isEmpty || (focusShows && hasFocus != _hasFocus);
     if (!changed) {
@@ -333,7 +359,7 @@ class _StratumTextInputState extends State<StratumTextInput>
             state,
             step,
             metrics,
-            fit.height ?? metrics.height,
+            fieldBoxHeight(fit.height, metrics.height),
           ),
         ),
       ),
@@ -361,72 +387,85 @@ class _StratumTextInputState extends State<StratumTextInput>
     final rightItem = widget.rightItem;
     final endParts = _endParts(context);
     return FieldCursorRegion(
-      child: ContainerLayout(
-        style: state.boxStyle.copyWith(
-          minHeight: height,
-          animationStyle: fast.copyWith(curve: Curves.easeInOutSine),
-        ),
-        // The row stretches each part to the box height, so a prefix or suffix
-        // surface fills a custom or text-grown box; the intrinsic height bounds
-        // the stretch.
-        child: IntrinsicHeight(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: height),
-            child: _BoxRow(
-              borderInset: state.borderColor == null ? 0 : state.borderWidth,
-              valueReserve: _valueReserveHeights * metrics.height,
-              children: [
-                if (leftItem != null)
-                  _RowSlot(
-                    part: switch (leftItem) {
-                      StratumTextInputLeftPrefix() => _RowPart.shrinkable,
-                      StratumTextInputLeftDropdown() => _RowPart.bounded,
-                      _ => _RowPart.fixed,
-                    },
-                    child: _selectableUnlessActs(
-                      leftItem,
-                      TextInputItem.left(
+      child: FieldTargetHost(
+        child: ContainerLayout(
+          style: state.boxStyle.copyWith(
+            minHeight: height,
+            animationStyle: fast.copyWith(curve: Curves.easeInOutSine),
+          ),
+          // The row stretches each part to the box height, so a prefix or
+          // suffix surface fills a custom or text-grown box; the intrinsic
+          // height bounds the stretch.
+          child: IntrinsicHeight(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: height),
+              child: _BoxRow(
+                borderInset: state.borderColor == null ? 0 : state.borderWidth,
+                valueReserve:
+                    _valueReserveHeights * metrics.height + metrics.itemGap,
+                children: [
+                  if (leftItem != null)
+                    _RowSlot(
+                      part: switch (leftItem) {
+                        StratumTextInputLeftPrefix() => _RowPart.shrinkable,
+                        StratumTextInputLeftDropdown() => _RowPart.bounded,
+                        _ => _RowPart.fixed,
+                      },
+                      child: _selectableUnlessActs(
                         leftItem,
-                        step: step,
-                        metrics: metrics,
+                        TextInputItem.left(
+                          leftItem,
+                          step: step,
+                          metrics: metrics,
+                          boxHeight: height,
+                        ),
                       ),
                     ),
-                  ),
-                _RowSlot(
-                  part: _RowPart.value,
-                  child: _selectable(
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        start: leftItem == null ? metrics.horizontalPadding : 0,
-                        end: 0,
-                        top: padding,
-                        bottom: padding,
-                      ),
-                      child: _buildEditor(context, metrics),
-                    ),
-                  ),
-                ),
-                _RowSlot(
-                  part: endParts.isSpace ? _RowPart.space : _RowPart.fixed,
-                  child: _buildTrailing(context, endParts, step, metrics),
-                ),
-                if (rightItem != null)
                   _RowSlot(
-                    part: switch (rightItem) {
-                      StratumTextInputRightSuffix() => _RowPart.shrinkable,
-                      StratumTextInputRightDropdown() => _RowPart.bounded,
-                      _ => _RowPart.fixed,
-                    },
-                    child: _selectableUnlessActs(
-                      rightItem,
-                      TextInputItem.right(
-                        rightItem,
-                        step: step,
-                        metrics: metrics,
+                    part: _RowPart.value,
+                    child: _selectable(
+                      Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          start: leftItem == null
+                              ? metrics.horizontalPadding
+                              : 0,
+                          end: metrics.itemGap,
+                          top: padding,
+                          bottom: padding,
+                        ),
+                        child: _buildEditor(context, metrics),
                       ),
                     ),
                   ),
-              ],
+                  _RowSlot(
+                    part: endParts.isSpace ? _RowPart.space : _RowPart.fixed,
+                    child: _buildTrailing(
+                      context,
+                      endParts,
+                      step,
+                      metrics,
+                      height,
+                    ),
+                  ),
+                  if (rightItem != null)
+                    _RowSlot(
+                      part: switch (rightItem) {
+                        StratumTextInputRightSuffix() => _RowPart.shrinkable,
+                        StratumTextInputRightDropdown() => _RowPart.bounded,
+                        _ => _RowPart.fixed,
+                      },
+                      child: _selectableUnlessActs(
+                        rightItem,
+                        TextInputItem.right(
+                          rightItem,
+                          step: step,
+                          metrics: metrics,
+                          boxHeight: height,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -507,7 +546,9 @@ class _StratumTextInputState extends State<StratumTextInput>
         Semantics(
           isRequired: widget.isRequired ? true : null,
           hint: _shortcutHint(context),
-          child: _buildEditableText(context, metrics),
+          child: _SingleLineSemantics(
+            child: _buildEditableText(context, metrics),
+          ),
         ),
       ],
     );
@@ -529,9 +570,9 @@ class _StratumTextInputState extends State<StratumTextInput>
   Color _foreground(BuildContext context, {required bool filled}) {
     final colors = StratumTheme.of(context).color.text.defaults;
     if (StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context)) {
-      return colors.tertiary.withValues(alpha: 0.25);
+      return colors.tertiary;
     }
-    return filled ? colors.primary.withValues(alpha: 0.8) : colors.secondary;
+    return filled ? colors.primary : colors.secondary;
   }
 
   /// The end of the row, which follows the value, as [parts] says: the
@@ -542,9 +583,12 @@ class _StratumTextInputState extends State<StratumTextInput>
     _EndParts parts,
     WidgetSize step,
     StratumTextInputMetrics metrics,
+    double height,
   ) {
-    if (parts.showsClearButton) return _buildClearEnd(context, step, metrics);
-    final space = SizedBox(width: metrics.horizontalPadding);
+    if (parts.showsClearButton) {
+      return _buildClearEnd(context, step, metrics, height);
+    }
+    const space = SizedBox.shrink();
     if (!parts.hasShortcut) {
       return _selectable(
         _centered(
@@ -583,11 +627,12 @@ class _StratumTextInputState extends State<StratumTextInput>
     BuildContext context,
     WidgetSize step,
     StratumTextInputMetrics metrics,
+    double height,
   ) {
     return StackLayout(
       children: [
         Positioned.fill(child: _selectable(const SizedBox.expand())),
-        _centered(_buildClearButton(context, step, metrics)),
+        _centered(_buildClearButton(context, step, metrics, height)),
       ],
     );
   }
@@ -623,15 +668,13 @@ class _StratumTextInputState extends State<StratumTextInput>
     BuildContext context,
     WidgetSize step,
     StratumTextInputMetrics metrics,
+    double height,
   ) {
     final label = widget.label;
     final clearLabel =
         widget.clearButtonLabel ?? builtInLabelsOf(context).clearLabel;
-    final space = StratumTheme.of(context).space;
     return Padding(
-      padding: EdgeInsetsDirectional.only(
-        end: step == WidgetSize.small ? space.xs4 : space.xs3,
-      ),
+      padding: EdgeInsetsDirectional.only(end: metrics.clearInset),
       child: ClearButton(
         label: label == null || label.isEmpty
             ? clearLabel
@@ -639,6 +682,7 @@ class _StratumTextInputState extends State<StratumTextInput>
         size: step,
         side: metrics.clearSide,
         glyphSize: metrics.clearGlyphSize,
+        boxHeight: height,
         onPressed: _clear,
       ),
     );
@@ -701,12 +745,18 @@ class _StratumTextInputState extends State<StratumTextInput>
     return ExcludeSemantics(
       child: Text(
         widget.placeholder!,
-        maxLines: 1,
+        maxLines: _isMultiLine ? widget.maxLines : 1,
         overflow: TextOverflow.ellipsis,
         style: metrics.textStyle.build(context).copyWith(color: color),
       ),
     );
   }
+
+  /// The keyboard when the Developer sets none. One line lets the editable
+  /// text infer it from the autofill hints; more lines would infer a
+  /// multi-line keyboard that offers a break, so they get plain text.
+  TextInputType? get _fallbackKeyboardType =>
+      widget.obscureText || widget.maxLines == 1 ? null : TextInputType.text;
 
   Widget _buildEditableText(
     BuildContext context,
@@ -731,11 +781,17 @@ class _StratumTextInputState extends State<StratumTextInput>
           AdaptiveTextSelectionToolbar.editableText(
             editableTextState: editableTextState,
           ),
-      keyboardType: widget.keyboardType,
+      maxLines: widget.obscureText ? 1 : widget.maxLines,
+      // An unfocused multi-line value leaves a vertical drag to the page.
+      scrollPhysics: _isMultiLine && !_hasFocus
+          ? const NeverScrollableScrollPhysics()
+          : null,
+      minLines: 1,
+      keyboardType: widget.keyboardType ?? _fallbackKeyboardType,
       textInputAction: widget.textInputAction ?? TextInputAction.done,
       obscureText: widget.obscureText,
       autofillHints: widget.autofillHints,
-      inputFormatters: widget.inputFormatters,
+      inputFormatters: [_lineBreaks, ...?widget.inputFormatters],
       autofocus: widget.autofocus,
       readOnly: widget.readOnly,
       // The box row clips the value at the border or the part beside it.
@@ -771,4 +827,30 @@ class _EndParts {
   /// Whether the slot shows no part, only the space before the box edge.
   bool get isSpace =>
       !showsSpinner && !showsKeys && !showsMark && !showsClearButton;
+}
+
+/// Keeps the text field node of its [child] single-line however many lines the
+/// value wraps over: Enter sends the value and no break enters it, so the
+/// node must not ask assistive technology for a multi-line field.
+class _SingleLineSemantics extends SingleChildRenderObjectWidget {
+  const new({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSingleLineSemantics();
+}
+
+class _RenderSingleLineSemantics extends RenderProxyBox {
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.childConfigurationsDelegate = (configs) {
+      final result = ChildSemanticsConfigurationsResultBuilder();
+      for (final child in configs) {
+        child.isMultiline = false;
+        result.markAsMergeUp(child);
+      }
+      return result.build();
+    };
+  }
 }

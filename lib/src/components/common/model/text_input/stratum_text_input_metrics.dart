@@ -23,6 +23,12 @@ abstract class StratumTextInputMetrics with _$StratumTextInputMetrics {
     /// The space between the box edge and the text, at the start and end.
     required double horizontalPadding,
 
+    /// The space between the end of the value and the part after it.
+    required double itemGap,
+
+    /// The space between the clear button and the box's end edge.
+    required double clearInset,
+
     /// The side of the clear button's drawn square.
     required double clearSide,
 
@@ -91,6 +97,8 @@ abstract class StratumTextInputMetrics with _$StratumTextInputMetrics {
 
   static final _small = StratumTextInputMetrics(
     height: 32,
+    itemGap: 8,
+    clearInset: 4,
     textStyle: StratumTextStyle.body.s12.regular,
     horizontalPadding: 8,
     clearSide: 24,
@@ -118,6 +126,8 @@ abstract class StratumTextInputMetrics with _$StratumTextInputMetrics {
 
   static final _medium = StratumTextInputMetrics(
     height: 40,
+    itemGap: 10,
+    clearInset: 4,
     textStyle: StratumTextStyle.body.s14.regular,
     horizontalPadding: 12,
     clearSide: 32,
@@ -141,6 +151,8 @@ abstract class StratumTextInputMetrics with _$StratumTextInputMetrics {
 
   static final _large = StratumTextInputMetrics(
     height: 48,
+    itemGap: 12,
+    clearInset: 4,
     textStyle: StratumTextStyle.body.s16.regular,
     horizontalPadding: 16,
     clearSide: 36,

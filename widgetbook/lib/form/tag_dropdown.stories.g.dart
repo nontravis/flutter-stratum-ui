@@ -28,11 +28,12 @@ message.
 
 The field fills the width of its parent unless `customWidth` sets one, and
 `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
-box height and picks the largest step that fits it. The box sits in a
-[StratumFieldFrame], which draws the [label], the focus ring, and one
-status message or the [helperText]. A tap, Enter, Space, or Down Arrow
+box height, at least 24 px, and picks the largest step that fits it. The box
+sits in a [StratumFieldFrame], which draws the [label], the focus ring, and
+one status message or the [helperText]. A tap, Enter, Space, or Down Arrow
 opens the options as a list of checkbox rows that stays open while the user
-ticks them. The tags follow the order of [value].
+ticks them. The tags follow the order of [value] and wrap onto up to
+[maxLines] rows.
 
 ## Use when
 
@@ -102,6 +103,7 @@ class TagDropdownKnobsArgs<T extends Object>
     required Arg<Preset<String>> loadingLabel,
     required Arg<Preset<String>> pickedCountLabel,
     required Arg<Preset<String>> removeLabel,
+    required Arg<RequiredPreset<int>> maxLines,
     Arg<StratumFieldStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -138,6 +140,7 @@ class TagDropdownKnobsArgs<T extends Object>
          null,
        )!,
        this.removeLabelArg = $initArg('removeLabel', removeLabel, null)!,
+       this.maxLinesArg = $initArg('maxLines', maxLines, null)!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -176,6 +179,7 @@ class TagDropdownKnobsArgs<T extends Object>
     required Preset<String> loadingLabel,
     required Preset<String> pickedCountLabel,
     required Preset<String> removeLabel,
+    required RequiredPreset<int> maxLines,
     StratumFieldStyle style = StratumFieldStyle.outline,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -245,6 +249,7 @@ class TagDropdownKnobsArgs<T extends Object>
          Arg.fixed(removeLabel),
          null,
        )!,
+       this.maxLinesArg = $initArg('maxLines', Arg.fixed(maxLines), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -302,6 +307,8 @@ class TagDropdownKnobsArgs<T extends Object>
 
   final Arg<Preset<String>> removeLabelArg;
 
+  final Arg<RequiredPreset<int>> maxLinesArg;
+
   final Arg<StratumFieldStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -353,6 +360,8 @@ class TagDropdownKnobsArgs<T extends Object>
 
   Preset<String> get removeLabel => removeLabelArg.value;
 
+  RequiredPreset<int> get maxLines => maxLinesArg.value;
+
   StratumFieldStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -386,6 +395,7 @@ class TagDropdownKnobsArgs<T extends Object>
     loadingLabelArg,
     pickedCountLabelArg,
     removeLabelArg,
+    maxLinesArg,
     styleArg,
     sizeArg,
     customWidthArg,

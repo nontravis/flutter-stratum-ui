@@ -25,6 +25,12 @@ const _strokeWidth = 1.5;
 /// would cover the next chip.
 const _minimumTarget = 24.0;
 
+/// The height of a tap area that runs the chip's whole height. It is taller
+/// than any chip on purpose: the `CloseReachBox` around the chip trims it to
+/// the chip's laid-out height, so the area never depends on a guess of that
+/// height.
+const _chipTallTarget = 4096.0;
+
 /// Clears a badge or tag that has an `onRemove` callback in one press.
 ///
 /// Internal part of the badge and tag chips; never placed alone and not
@@ -59,7 +65,7 @@ class StratumBadgeCloseButton extends StratumStatefulWidget {
     this.glyphShadows = const [],
     this.box,
     this.glyphInset,
-    this.minimumTarget,
+    this.trimmedTargetWidth,
     required WidgetSize super.size,
     super.state,
     this.onPressed,
@@ -95,9 +101,10 @@ class StratumBadgeCloseButton extends StratumStatefulWidget {
   /// glyph in the box.
   final EdgeInsetsGeometry? glyphInset;
 
-  /// The side of the least tap area, in place of 24 px; the drawn glyph and
-  /// box stay. Null keeps 24 px.
-  final double? minimumTarget;
+  /// The width of a tap area whose height the enclosing `CloseReachBox` trims
+  /// to the chip, in place of a 24 px square; the drawn glyph and box stay.
+  /// Null keeps the 24 px square.
+  final double? trimmedTargetWidth;
 
   /// The glyph box's style over the theme's.
   final WidgetStyle? customStyle;
@@ -150,9 +157,12 @@ class _StratumBadgeCloseButtonState extends State<StratumBadgeCloseButton> {
         style.padding?.resolve(Directionality.of(context)) ?? EdgeInsets.zero;
     return CloseTargetBox(
       footprint: Size.square(footprint),
-      target: Size.square(
-        math.max(footprint, widget.minimumTarget ?? _minimumTarget),
-      ),
+      target: widget.trimmedTargetWidth == null
+          ? Size.square(math.max(footprint, _minimumTarget))
+          : Size(
+              math.max(footprint, widget.trimmedTargetWidth!),
+              _chipTallTarget,
+            ),
       glyphOffset: Offset(
         (padding.left - padding.right) / 2,
         (padding.top - padding.bottom) / 2,

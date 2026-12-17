@@ -13,9 +13,6 @@ part 'generated/stratum_combobox_metrics.freezed.dart';
 @valueModel
 abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
   const factory({
-    /// The width of the whole field when the app sets none.
-    @Default(280.0) double width,
-
     /// The height of the input box.
     required double height,
 
@@ -37,11 +34,15 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     /// The thickness of the line before the arrow button.
     @Default(1.0) double dividerThickness,
 
-    /// The space between the box edge and the text, at the start and end.
+    /// The space between the box edge and the text, at the start.
     @Default(12.0) double horizontalPadding,
 
-    /// The space between the parts of the box.
-    @Default(4.0) double gap,
+    /// The space after the text, and after the spinner, before the next part.
+    required double gap,
+
+    /// The space between the clear button and the line before the arrow
+    /// button.
+    @Default(4.0) double clearInset,
 
     /// The space between the leading icon and the text.
     required double iconGap,
@@ -70,6 +71,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     spinnerSize: 16,
     clearSide: 24,
     clearGlyphSize: 16,
+    gap: 8,
   );
 
   static const _medium = StratumComboboxMetrics(
@@ -80,6 +82,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     spinnerSize: 20,
     clearSide: 32,
     clearGlyphSize: 20,
+    gap: 10,
   );
 
   static const _large = StratumComboboxMetrics(
@@ -90,5 +93,6 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     spinnerSize: 20,
     clearSide: 36,
     clearGlyphSize: 24,
+    gap: 12,
   );
 }

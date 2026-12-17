@@ -62,7 +62,7 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   gets the empty text, so return nothing for it to keep the list closed until the user types, or every option to show
   them on focus and on the arrow. The list shows one radio Menu row per option on the Menu surface, from `displayStringForOption` (the
   option's `toString()` by default), and one "no results" row, read in the app's language, when nothing matches typed
-  text. While a `Future` is pending the field shows a spinner. `optionsBuilder` runs once per change of the text, so a caret move asks nothing again. A slower answer to an older text never replaces the answer
+  text. While a `Future` is pending the spinner takes the place of the arrow in its slot, so the box keeps its width, and a tap on that slot opens no list; the arrow returns when the answer lands. `optionsBuilder` runs once per change of the text, so a caret move asks nothing again. A slower answer to an older text never replaces the answer
   to a newer one. A builder that throws, or a failing `Future`, is reported through `FlutterError.reportError` and leaves the list closed; tell the user through `errorText`.
 - **Picking** — tapping a row, or Enter on the highlighted one, fills the field with its text, closes the list, and
   calls `onSelected` once. You hold the pick, as with a slider: the field shows `value` whenever it changes and puts it
@@ -77,11 +77,15 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
 - **Icon and placeholder** — `icon` draws a decorative glyph at the start of the box. `placeholder` shows while the text
   is empty, as the expected input such as "Search cities", never the label.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px tall), and the theme's default applies
-  when null. `customWidth` (logical px, finite and above 0) sets the width of the whole field, 280 by default, and the
-  list is as wide as the field; `customHeight` sets the height of the box and picks the step that fits it.
-- **`StratumComboboxMetrics`** — `StratumComboboxMetrics.of(size)` holds the sizes the field draws: `width`, `height`,
-  `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`,
-  `dividerThickness`, `horizontalPadding`, `gap`, `iconGap`, `popupOffset`, and `popupMaxHeight`.
+  when null. `customWidth` (logical px, finite and above 0) pins the width of the whole field; with it null the box
+  hugs its content (the text, the clear button, and the arrow button), and a parent that forces a width keeps the box
+  that wide. The list hugs its rows from the field's width or 200 px, whichever is wider, up to the window edge;
+  `customHeight` sets the height of the box, at least 24 px (a smaller value asserts in debug and draws 24 px), and
+  picks the step that fits it.
+- **`StratumComboboxMetrics`** — `StratumComboboxMetrics.of(size)` holds the sizes the field draws: `height`,
+  `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`, `clearInset`,
+  `dividerThickness`, `horizontalPadding`, `gap` (the space after the text), `iconGap`,
+  `popupOffset`, and `popupMaxHeight`.
 - **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the arrow
   and clear buttons included; the mouse shows the forbidden cursor over the box.
 - **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead of
@@ -159,14 +163,15 @@ a status message. A list the user filters by typing takes Combobox, and a list o
   and helper text faded by the Figma opacities; the field takes no focus and no tap, does not open, and reads as
   disabled to a screen reader.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high), and the theme's default
-  applies when null; the box grows taller with large text. `customHeight` sets the box height and picks the largest
-  step that fits it. The field fills the width of its parent; `customWidth` (logical px, finite and above 0) sets it
+  applies when null; the box grows taller with large text. `customHeight` sets the box height, at least 24 px (a smaller value asserts in debug and draws 24 px), and picks the
+  largest step that fits it. The field fills the width of its parent; `customWidth` (logical px, finite and above 0) sets it
   instead, and a narrower parent wins.
 - **`StratumDropdownOption<T>`** — the value model of one option; two options with the same fields are equal. `label`
   must not be empty (an assert fails). When options share a value, the first one is the picked option.
 - **`StratumDropdownMetrics`** — `StratumDropdownMetrics.of(size)` holds the sizes the field draws: `height`,
-  `textStyle`, `horizontalPadding`, `iconSize`, `iconEndPadding`, `requiredMarkStyle`, `requiredMarkEndPadding`, `spinnerSize`,
-  `spinnerEndPadding`, `clearSide`, `clearGlyphSize`, and `shortcutEndPadding`.
+  `textStyle`, `horizontalPadding`, `itemGap`, `endPadding`, `clearInset`, `iconSize`, `iconEndPadding`,
+  `requiredMarkStyle`, `requiredMarkEndPadding`, `spinnerSize`, `spinnerEndPadding`, `clearSide`, `clearGlyphSize`, and
+  `shortcutEndPadding`.
 - **Screen reader** — the field reads as one menu button: its name, the picked option's label as the value, and whether
   the list is open; the helper text or status message reads as its hint. The name is `label`, else `semanticLabel`, and
   the field needs one of them, else it does not build. The open list reads as a menu whose rows are menu item radios,
@@ -223,7 +228,8 @@ takes a list of actions rather than a value.
   open.
 - **Look** — `style` is `StratumTextDropdownStyle.ghost` (no fill until hovered or open) or `shaded` (a shaded fill and a
   faint border). The trigger hugs its text and caret and stands 48, 40, or 32 px high by `size`; `icon`, `badgeCount`,
-  and `shortcut` (display only, bound to no key) add a leading glyph, a small count, and a key hint. The theme's
+  and `shortcut` (display only, bound to no key) add a leading glyph, a small count, and a key hint. The caret glyph
+  is 16 px in a box 12 px wide at every size, and the gap between parts is 8 px at the large step and 6 px below it. The theme's
   default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
 - **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide and growing to
   its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
@@ -273,7 +279,8 @@ table row, where the icon is clear in context. When the icon alone may not tell 
 - **Look** — `style` is `StratumIconDropdownStyle.outline` (a page fill and a border), `shaded` (a shaded fill and a
   faint border), or `simple` (no fill and no border until hovered or open). The trigger hugs its icon and caret and
   stands 48, 40, or 32 px high by `size`; `badgeCount` and `shortcut` (display only, bound to no key) add a small count
-  and a key hint. The theme's default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
+  and a key hint. The caret is 16 px at every size, and the gap between parts is 8 px at the large step and 6 px
+  below it. The theme's default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
 - **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide and growing to
   its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
   only the rows near its viewport, so hundreds of options open at once. While it
@@ -321,13 +328,16 @@ removable tag in the field. One value takes `StratumDropdown`; a list the user f
   wide as the field. Ticking or unticking a row keeps the list open and calls `onChanged` with the whole new set, always
   a new `Set` and never the one you passed. You hold the set: the field shows `value`, as one tag per value in the order
   of the set. A value no option holds draws no tag and stays in the set you receive.
-- **Tags** — each tag's remove button unticks its row and calls `onChanged`; it takes no Tab stop and a tap area of 24,
-  44, or 48 px by platform, cut at the box's top and bottom edges and reaching past the tag's end only as far as the
-  gap to the next tag (the theme's `space.xs2` at large and `space.xs3` at medium and small), which gives large the
-  tag end it needs for 44 and 48 px and leaves less at medium and small. A press on a remove button never opens the list and leaves an open one open. Backspace in
+- **Tags** — each tag's remove button unticks its row and calls `onChanged`; it takes no Tab stop and a tap area as tall as its tag
+  and at least 24 px wide, kept inside the tag on every platform, so wrapped tags never share a tap area; at small the
+  tag is 16 px tall, so the area is under 24 px there and the open list's rows are the path that meets the platform
+  target. A press on a remove button never opens the list and leaves an open one open. Backspace in
   the focused field removes the last tag; typed characters change nothing.
-- **One line** — the tags stay on one line however many you pick. Those that do not fit collapse into a "+N" tag that
-  counts the hidden ones, and the box keeps its height; large text grows the box, never a second line.
+- **Rows** — `maxLines` (default 3, at least 1; a debug build asserts below 1) is the most rows the tags wrap onto.
+  Each row is one tag high and the box grows one row at a time. Tags past the last row collapse into a "+N" tag that counts the hidden ones and ends the
+  last row; at least the first row always shows, the box never scrolls inside, and a tap on the count opens the list like
+  a tap anywhere on the field. `maxLines: 1` keeps the tags on one line, each as tall as the box, with the same "+N" tag;
+  large text grows the box, never a second line.
 - **Open focus** — the list opens with focus on the first ticked row in list order, else on the first row that is not
   disabled.
 - **Screen reader** — the field reads as one menu button, open or closed, with its label (else `semanticLabel`, and the
@@ -350,7 +360,7 @@ removable tag in the field. One value takes `StratumDropdown`; a list the user f
 - **Disabled** — `disabled: true` fades the box and its tags, takes no focus and no tap, does not open, and reads as
   disabled to a screen reader.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high) and the tags take the same step;
-  `customHeight` and `customWidth` work as on `StratumDropdown`.
+  `customHeight` and `customWidth` work as on `StratumDropdown`, `customHeight` at least 24 px.
 - **Required** — `isRequired: true` draws a ✱ while no tag shows; a screen reader reads the field as required either way.
 - **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
 - **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
@@ -464,14 +474,16 @@ input, and a value that only steps within a narrow fixed range and is never type
 - **Step chips** — the up and down chips and the Up and Down keys each add or subtract one `step`; a held chip repeats
   its step every 100 ms after 400 ms. Home and End jump to `min` and `max`, and Page Up and Page Down step ten times,
   stopping at the bounds. At a bound the matching chip dims, stays visible, and reads unavailable. The chips keep the
-  size Figma draws, under 24 px, and take no Tab stop; the typed field and the keys reach the same action. The mouse
-  wheel never changes the value.
+  size Figma draws, under 24 px, each press area is its chip's height by the chip column's width, and they take no Tab
+  stop; the typed field and the keys reach the same action. The mouse wheel never changes the value.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px tall), and the theme's default applies
   when null. `customWidth` (logical px, finite and above 0) sets the width of the whole field, 280 by default;
-  `customHeight` sets the height of the box and picks the step that fits it, while the chips keep their drawn size.
-- **`isLoading`** — shows a spinner beside the chips; the field stays typeable and steppable.
+  `customHeight` sets the height of the box, at least 24 px (a smaller value asserts in debug and draws 24 px), and
+  picks the step that fits it; the chips keep their drawn size and shrink only to share a box shorter than two of them.
+- **`isLoading`** — shows a spinner beside the chips; the field stays typeable and steppable. A screen reader reads the field's name, then the built-in "Loading", as one node; the spinner adds none.
 - **`StratumNumberInputMetrics`** — `StratumNumberInputMetrics.of(size)` holds the sizes the field draws: `width`,
-  `height`, `chipWidth`, `chipHeight`, `glyphSize`, `dividerThickness`, `spinnerSize`, and `horizontalPadding`.
+  `height`, `chipWidth`, `chipHeight`, `shadedChipHeight`, `shadedInset`, `shadedGap`, `glyphSize`, `dividerThickness`, `spinnerSize`,
+  `startPadding`, and `endPadding`.
 - **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the chips
   included; the mouse shows the forbidden cursor over the box.
 - **Needs an `Overlay`** — a text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
@@ -648,18 +660,23 @@ Number input.
 - **Value** — `onChanged` hears the whole value after each edit. Enter, or the keyboard's action key, sends the value
   to `onSubmitted` and never adds a line; `textInputAction` defaults to done. `keyboardType`, `obscureText`,
   `autofillHints`, `inputFormatters`, `autofocus`, and `readOnly` pass to the editable text as Flutter's own field
-  takes them. A value longer than the box scrolls on its one line and runs under the box's padding to the border, or
-  to the edge of the part beside it; the caret at the end keeps its gap.
+  takes them; the text field node stays one line at every `maxLines`, since Enter sends and no break enters the value; with no `keyboardType`, a one-line field infers it from `autofillHints` and a multi-line field gets the plain text keyboard. A value longer than the box scrolls on its one line and runs under the box's padding to the border, or
+  to the edge of the part beside it; the caret at the end keeps its gap. `maxLines` (default 1, at least 1; a debug build asserts below 1) is
+  how many lines the value shows. At 1 the value scrolls sideways on its one line. Above 1 the value wraps and the box
+  grows one line per wrapped line up to `maxLines`, then keeps its height and the value scrolls vertically, but only
+  while the field has focus; unfocused, a vertical drag moves the page. The placeholder wraps up to `maxLines` and
+  ends with an ellipsis. An obscured field keeps one line whatever `maxLines` says. Typed and pasted line breaks never
+  enter the value, at any `maxLines`; Enter sends the value.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high), and the theme's default
-  applies when null; the box never draws shorter than its step. `customHeight` sets the box height and picks the
-  largest step that fits it for the text and the parts inside, so 36 px takes the 32 px step. The field fills the
+  applies when null; the box never draws shorter than its step. `customHeight` sets the box height, at least 24 px (a smaller value asserts in debug and draws 24 px), and picks
+  the largest step that fits it for the text and the parts inside, so 36 px takes the 32 px step. The field fills the
   width of its parent; `customWidth` (logical px, finite and above 0) sets it instead, and a narrower parent wins.
   Give it a bounded width: inside a `RowLayout`, wrap it in `Expanded` or set `customWidth`.
 - **`StratumTextInputMetrics`** — `StratumTextInputMetrics.of(size)` holds the sizes the field draws: `height`,
-  `textStyle`, `horizontalPadding`, `clearSide`, `clearGlyphSize`, `spinnerSize`, `spinnerEndPadding`, `iconSize`,
-  `requiredMarkStyle`, `requiredMarkEndPadding`, `shortcutEndPadding`, and the item values `leftIconPadding`,
-  `rightIconPadding`, `prefixTextStyle`, `suffixTextStyle`, `affixPadding`, `dividerWidth`, `buttonPadding`,
-  `buttonSize`, `buttonHeight`, and `buttonContentPadding`.
+  `textStyle`, `horizontalPadding`, `itemGap`, `clearInset`, `clearSide`, `clearGlyphSize`, `spinnerSize`,
+  `spinnerEndPadding`, `iconSize`, `requiredMarkStyle`, `requiredMarkEndPadding`, `shortcutEndPadding`, and the item
+  values `leftIconPadding`, `rightIconPadding`, `prefixTextStyle`, `suffixTextStyle`, `affixPadding`, `dividerWidth`,
+  `buttonPadding`, `buttonSize`, `buttonHeight`, and `buttonContentPadding`.
 - **Items** — `leftItem` takes a `StratumTextInputLeftItem` (`.icon(icon:, semanticLabel:, onPressed:)` or
   `.prefix('https://')`, or `.dropdown(StratumTextDropdown(...))`) and `rightItem` a `StratumTextInputRightItem`
   (`.icon(...)`, `.suffix('kg')`, `.button(label: 'Copy', onPressed: copy)`, or `.dropdown(...)`); null draws none. Each side takes only its own kinds, so a suffix on the
