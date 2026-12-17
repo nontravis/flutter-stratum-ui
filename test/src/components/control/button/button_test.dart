@@ -453,6 +453,14 @@ void main() {
 
           expect(await cursor(), SystemMouseCursors.basic);
           expect(await cursor(loading: true), SystemMouseCursors.basic);
+          expect(
+            tester
+                .widget<InkWell>(
+                  find.descendant(of: _subject, matching: find.byType(InkWell)),
+                )
+                .mouseCursor,
+            SystemMouseCursors.basic,
+          );
           expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
         });
       },
