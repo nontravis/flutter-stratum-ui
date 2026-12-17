@@ -385,7 +385,9 @@ class _StratumTagDropdownState<T extends Object>
             child: MouseRegion(
               cursor: StratumDisabledScope.of(context)
                   ? SystemMouseCursors.forbidden
-                  : SystemMouseCursors.click,
+                  : WidgetStateMouseCursor.adaptiveClickable.resolve(
+                      const <WidgetState>{},
+                    ),
               child: ContainerLayout(
                 style: WidgetStyle(
                   backgroundColor: look.fill,
