@@ -722,11 +722,17 @@ void main() {
           'tap surface shows while a mouse drags it', (tester) async {
         final plain = await plainInkWellCursor(tester, themedHost);
         await tester.pumpWidget(themedHost(withCursorSentinel(widget())));
+        final rest = tester.getRect(_knob);
         expect(
           await cursorWhileMouseDrags(
             tester,
             tester.getCenter(_track),
             const Offset(20, 0),
+            whileHeld: (mouse) async {
+              await mouse.moveBy(const Offset(10, 0));
+              await tester.pump();
+              expect(tester.getRect(_knob).left, greaterThan(rest.left));
+            },
           ),
           plain,
         );
