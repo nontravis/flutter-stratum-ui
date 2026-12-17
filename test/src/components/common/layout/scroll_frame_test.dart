@@ -96,6 +96,7 @@ class _CursorRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      controller: ScrollFocus.controllerOf(context),
       children: [
         MouseRegion(
           cursor: SystemMouseCursors.click,
@@ -468,8 +469,15 @@ void main() {
                   child: SizedBox(
                     width: 200,
                     height: 300,
-                    child: ScrollFrame(
-                      child: _CursorRows(rowKey: rowKey, spacerKey: spacerKey),
+                    child: ScrollFocus(
+                      focusable: true,
+                      axis: Axis.vertical,
+                      child: ScrollFrame(
+                        child: _CursorRows(
+                          rowKey: rowKey,
+                          spacerKey: spacerKey,
+                        ),
+                      ),
                     ),
                   ),
                 ),
