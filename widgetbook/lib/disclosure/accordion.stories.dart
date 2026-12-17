@@ -1,10 +1,12 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_caret_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox_group.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/left_checkbox.dart';
@@ -578,6 +580,18 @@ const _orderPlaced = SampleText(
 /// The light check icon every Figma example draws.
 const _checkIcon = Icon(PhosphorIconsLight.checkCircle);
 
+/// The radio group example's body inset: none on top, the small step on the other sides.
+EdgeInsets _radioBodyPadding(BuildContext context) {
+  final sm = context.theme.space.sm;
+  return EdgeInsets.fromLTRB(sm, 0, sm, sm);
+}
+
+/// The checkbox group example's body inset: the 2xs step above and below, the small step at the sides.
+EdgeInsets _checkboxBodyPadding(BuildContext context) {
+  final space = context.theme.space;
+  return EdgeInsets.symmetric(vertical: space.xs2, horizontal: space.sm);
+}
+
 /// One Figma example at the stage width.
 Widget _figmaAccordion(Widget accordion) =>
     SizedBox(width: _stageWidth, child: accordion);
@@ -594,24 +608,27 @@ final List<GalleryExample> _figmaExamples = [
         style: StratumAccordionStyle.outline,
         size: WidgetSize.large,
         initiallyExpanded: true,
-        body: StratumRadioGroup<String>(
-          groupValue: 'standard',
-          onChanged: (_) {},
-          groupLabel: _deliveryGroup.of(context),
-          children: [
-            StratumLeftRadio<String>(
-              value: 'standard',
-              label: _standardOption.of(context),
-            ),
-            StratumLeftRadio<String>(
-              value: 'express',
-              label: _expressOption.of(context),
-            ),
-            StratumLeftRadio<String>(
-              value: 'pickUp',
-              label: _pickUpOption.of(context),
-            ),
-          ],
+        body: ContainerLayout(
+          style: WidgetStyle(padding: _radioBodyPadding(context)),
+          child: StratumRadioGroup<String>(
+            groupValue: 'standard',
+            onChanged: (_) {},
+            groupLabel: _deliveryGroup.of(context),
+            children: [
+              StratumLeftRadio<String>(
+                value: 'standard',
+                label: _standardOption.of(context),
+              ),
+              StratumLeftRadio<String>(
+                value: 'express',
+                label: _expressOption.of(context),
+              ),
+              StratumLeftRadio<String>(
+                value: 'pickUp',
+                label: _pickUpOption.of(context),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -627,32 +644,35 @@ final List<GalleryExample> _figmaExamples = [
         size: WidgetSize.medium,
         caretSide: StratumAccordionCaretSide.end,
         initiallyExpanded: true,
-        body: StratumCheckboxGroup(
-          groupLabel: _filtersGroup.of(context),
-          style: StratumFieldStyle.shaded,
-          size: WidgetSize.medium,
-          children: [
-            StratumLeftCheckbox(
-              value: true,
-              label: _inStockOption.of(context),
-              onChanged: (_) {},
-            ),
-            StratumLeftCheckbox(
-              value: true,
-              label: _onSaleOption.of(context),
-              onChanged: (_) {},
-            ),
-            StratumLeftCheckbox(
-              value: true,
-              label: _freeDeliveryOption.of(context),
-              onChanged: (_) {},
-            ),
-            StratumLeftCheckbox(
-              value: false,
-              label: _ratedOption.of(context),
-              onChanged: (_) {},
-            ),
-          ],
+        body: ContainerLayout(
+          style: WidgetStyle(padding: _checkboxBodyPadding(context)),
+          child: StratumCheckboxGroup(
+            groupLabel: _filtersGroup.of(context),
+            style: StratumFieldStyle.shaded,
+            size: WidgetSize.medium,
+            children: [
+              StratumLeftCheckbox(
+                value: true,
+                label: _inStockOption.of(context),
+                onChanged: (_) {},
+              ),
+              StratumLeftCheckbox(
+                value: true,
+                label: _onSaleOption.of(context),
+                onChanged: (_) {},
+              ),
+              StratumLeftCheckbox(
+                value: true,
+                label: _freeDeliveryOption.of(context),
+                onChanged: (_) {},
+              ),
+              StratumLeftCheckbox(
+                value: false,
+                label: _ratedOption.of(context),
+                onChanged: (_) {},
+              ),
+            ],
+          ),
         ),
       ),
     ),

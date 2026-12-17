@@ -594,7 +594,7 @@ final List<GalleryExample> _figmaExamples = [
     build: (context) => _figmaGroup(
       context,
       style: StratumAccordionStyle.simple,
-      size: WidgetSize.small,
+      size: WidgetSize.medium,
       rows: _settingsRows,
     ),
   ),
