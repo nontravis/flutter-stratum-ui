@@ -39,7 +39,7 @@ StratumFieldFrame(
   status fills the box with the subtle status color in `outline`, and keeps the shaded fill in `shaded`. Disabled draws
   the label at 0.4 and the helper text at 0.7, in place of the fade of a `StratumDisabled` above that dims its subtree: put
   `dims: false` on it, or `dimsWhenDisabled` false on a component, to show them.
-- **Screen reader** — the frame is one node: the `label` is its name, the status message (else the helper text) is its
+- **Screen reader** — the frame is one node: the `label` is its name, unless you set `semanticLabel`, which the screen reader reads as the name in its place; the status message (else the helper text) is its
   hint, and the semantics of your box join it, so keep the box's `Semantics` out of `container: true`. A status message is
   announced once when it appears or changes, never for one already set when the field mounts. A change of look runs on the theme's `fast` level and jumps under reduced motion.
 
@@ -179,8 +179,10 @@ a status message. A list the user filters by typing takes Combobox, and a list o
 - **Required** — `isRequired: true` draws a ✱ at the end of the box while no option is picked, and not while it loads;
   a screen reader reads the field as required either way.
 - **Icon** — `icon` (an `IconData`) draws a decorative glyph at the start of the box; a screen reader skips it.
-- **Shortcut** — `shortcut` (a `List<StratumKey>`) draws a subtle key hint before the caret while no option is picked
-  and the field is not loading; it is display only and binds no key.
+- **Shortcut** — `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares) draws the shortcut's
+  resolved key caps before the caret while no option is picked and the field is not loading. The field binds no key, a
+  tap opens the list and never runs the shortcut, and the screen reader name of the field ends with the key names while
+  the caps are allowed to show, a picked value included.
 - **Look** — `style` `outline` draws the page fill, with the hover or focus tint over it and a darker border; `shaded`
   draws the shaded button fill and keeps its faint border while hovered or focused. A status message tints an outline
   fill and colors both borders.
@@ -228,7 +230,9 @@ takes a list of actions rather than a value.
   open.
 - **Look** — `style` is `StratumTextDropdownStyle.ghost` (no fill until hovered or open) or `shaded` (a shaded fill and a
   faint border). The trigger hugs its text and caret and stands 48, 40, or 32 px high by `size`; `icon`, `badgeCount`,
-  and `shortcut` (display only, bound to no key) add a leading glyph, a small count, and a key hint. The caret glyph
+  and `shortcut` add a leading glyph, a small count, and the shortcut's resolved key caps. `shortcut` is a
+  `StratumKeyboardShortcut` a `StratumShortcutScope` above declares; the trigger binds no key, a tap opens the list
+  and never runs it, and a screen reader reads the key names after the name, a comma apart, while the caps show. The caret glyph
   is 16 px in a box 12 px wide at every size, and the gap between parts is 8 px at the large step and 6 px below it. The theme's
   default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
 - **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide and growing to
@@ -278,8 +282,10 @@ table row, where the icon is clear in context. When the icon alone may not tell 
   reader reads one menu button with that name, the picked option's label as the value, and whether the list is open.
 - **Look** — `style` is `StratumIconDropdownStyle.outline` (a page fill and a border), `shaded` (a shaded fill and a
   faint border), or `simple` (no fill and no border until hovered or open). The trigger hugs its icon and caret and
-  stands 48, 40, or 32 px high by `size`; `badgeCount` and `shortcut` (display only, bound to no key) add a small count
-  and a key hint. The caret is 16 px at every size, and the gap between parts is 8 px at the large step and 6 px
+  stands 48, 40, or 32 px high by `size`; `badgeCount` and `shortcut` add a small count
+  and the shortcut's resolved key caps. `shortcut` is a `StratumKeyboardShortcut` a `StratumShortcutScope` above
+  declares; the trigger binds no key, a tap opens the list and never runs it, and a screen reader reads the key names
+  after the name, a comma apart, while the caps show. The caret is 16 px at every size, and the gap between parts is 8 px at the large step and 6 px
   below it. The theme's default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
 - **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide and growing to
   its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
@@ -350,9 +356,10 @@ removable tag in the field. One value takes `StratumDropdown`; a list the user f
   button, a text dropdown) and draw them at the field's size step, one on each side. An item that acts takes its own Tab stop, before
   the field for `leftItem` and after it for `rightItem`, and a tap of at least 24 × 24 px on every platform; a press on
   it never opens the list.
-- **Shortcut** — `shortcut` (a list of `StratumKey`) draws a display-only key hint before the caret while no tag shows and
-  the field is not loading; it binds no key, and a screen reader skips it. A box too narrow for its items and caret clips
-  them at its edge.
+- **Shortcut** — `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares) draws the shortcut's
+  resolved key caps before the caret while no tag shows and the field is not loading. The field binds no key, a tap
+  opens the list and never runs the shortcut, and the key names follow the field's name while the caps are allowed
+  to show, a tag included. A box too narrow for its items and caret clips them at its edge.
 - **Empty and loading** — an empty `options` list opens with one disabled row reading `emptyLabel`, else the built-in
   "No options". `loading: true` draws the spinner at the end of the box and opens the list with three loading rows; a
   screen reader reads the field's name, then `loadingLabel` (else "Loading"), as busy. You set `loading` back to false
@@ -706,10 +713,12 @@ Number input.
   mark, whether or not the field holds a value; the field stays editable. The spinner adds no node: the field reads its
   `label`, then "Loading" (`loadingLabel` replaces it), and announces nothing when loading starts or ends. A disabled
   loading field draws the spinner at half opacity.
-- **Shortcut** — `shortcut: [StratumKey.command(), StratumKey.character('K')]` draws the keys as a subtle key-cap
-  group at the end of the box, while the field is empty and has no focus. It only shows the keys and binds none: bind
-  the key in your app's `Shortcuts` and `Actions` and call `focusNode.requestFocus()` from the action. A screen reader
-  reads the key names as the field's hint, shown or not. A disabled field draws the keys at half opacity.
+- **Shortcut** — `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares) draws the shortcut's
+  resolved key caps as a subtle group at the end of the box, while the field is empty and has no focus. The field binds
+  no key and a tap focuses it and never runs the shortcut: the scope runs the shortcut, so its `onInvoked` calls
+  `focusNode.requestFocus()`. The screen reader name of the field ends with the key names after a comma while the caps
+  are allowed to show, a value or focus included. A disabled field and a disabled shortcut draw the keys at half
+  opacity.
 - **Needs an `Overlay`** — a text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
   `Navigator` provides; a test host adds one with `Overlay.wrap`.
 

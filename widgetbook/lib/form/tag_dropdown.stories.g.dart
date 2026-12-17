@@ -54,6 +54,8 @@ ticks them. The tags follow the order of [value] and wrap onto up to
 - A screen reader reads one menu button with the field's name, its tags,
   and the picked count, and whether the list is open; the field needs a
   [label] or a [semanticLabel]
+- While the caps of [shortcut] show, the key names follow the field's name;
+  the field binds no key, and the scope that declares it runs it
 - A disabled field takes no focus and no tap and does not open''',
       stories: [
         $Playground..$generatedName = 'Playground',
@@ -96,7 +98,7 @@ class TagDropdownKnobsArgs<T extends Object>
     Arg<bool>? isRequired,
     required Arg<Preset<StratumTextInputLeftItem>> leftItem,
     required Arg<Preset<StratumTextInputRightItem>> rightItem,
-    required Arg<Preset<List<StratumKey>>> shortcut,
+    required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     Arg<bool>? autofocus,
     required Arg<Preset<String>> emptyLabel,
     Arg<StratumMenuStyle?>? menuStyle,
@@ -172,7 +174,7 @@ class TagDropdownKnobsArgs<T extends Object>
     bool isRequired = false,
     required Preset<StratumTextInputLeftItem> leftItem,
     required Preset<StratumTextInputRightItem> rightItem,
-    required Preset<List<StratumKey>> shortcut,
+    required Preset<StratumKeyboardShortcut> shortcut,
     bool autofocus = false,
     required Preset<String> emptyLabel,
     StratumMenuStyle? menuStyle = null,
@@ -293,7 +295,7 @@ class TagDropdownKnobsArgs<T extends Object>
 
   final Arg<Preset<StratumTextInputRightItem>> rightItemArg;
 
-  final Arg<Preset<List<StratumKey>>> shortcutArg;
+  final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<bool> autofocusArg;
 
@@ -346,7 +348,7 @@ class TagDropdownKnobsArgs<T extends Object>
 
   Preset<StratumTextInputRightItem> get rightItem => rightItemArg.value;
 
-  Preset<List<StratumKey>> get shortcut => shortcutArg.value;
+  Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   bool get autofocus => autofocusArg.value;
 

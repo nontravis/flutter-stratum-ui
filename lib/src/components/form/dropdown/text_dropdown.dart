@@ -1,7 +1,9 @@
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -11,8 +13,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_text_dropdown_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -52,8 +54,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// ## Accessibility
 ///
 /// - Tab reaches the trigger and shows the focus ring on any focus
-/// - A screen reader reads [semanticLabel] with the expanded or collapsed
-///   state; the badge count and shortcut keys are display only
+/// - A screen reader reads [semanticLabel] and, after a comma, the key names
+///   of [shortcut] while its caps show, with the expanded or collapsed state;
+///   the badge count is display only
+/// - The trigger binds no key of [shortcut]; the scope that declares it runs
+///   it
 /// - A disabled trigger takes no focus and no tap and does not open
 class StratumTextDropdown<T extends Object> extends StratumStatefulWidget {
   const new({
@@ -102,9 +107,12 @@ class StratumTextDropdown<T extends Object> extends StratumStatefulWidget {
   /// A count shown in a small badge after the text; null shows none.
   final int? badgeCount;
 
-  /// The keys of a shortcut hint shown after the text; display only, they
-  /// bind no key. Null or empty shows none.
-  final List<StratumKey>? shortcut;
+  /// The shortcut whose resolved keys draw after the text as a subtle small
+  /// group, and whose key names end the trigger's name while the caps show;
+  /// null shows none.
+  ///
+  /// A tap opens the list and never runs it, and the trigger binds no key.
+  final StratumKeyboardShortcut? shortcut;
 
   /// The text of the one row an empty list shows; null takes the built-in "No
   /// options".
@@ -222,7 +230,14 @@ class _StratumTextDropdownState<T extends Object>
       isHovered: _isHovered,
       isDisabled: StratumDisabledScope.of(context),
     );
-    return ContainerLayout(
+    final hint = ShortcutHint.of(
+      context,
+      widget.shortcut,
+      componentDisabled: widget.disabled,
+      ownAction: _ignoreTap,
+    );
+    final caps = hint.capsKeys;
+    final trigger = ContainerLayout(
       style: WidgetStyle(
         width: width,
         minHeight: height ?? StratumDropdownMetrics.of(step).height,
@@ -268,11 +283,14 @@ class _StratumTextDropdownState<T extends Object>
                   color: StratumBadgeColor.black,
                   size: WidgetSize.small,
                 ),
-              if (widget.shortcut != null && widget.shortcut!.isNotEmpty)
-                StratumShortcutGroup(
-                  keys: widget.shortcut!,
-                  style: StratumShortcutStyle.subtle,
-                  size: WidgetSize.small,
+              if (caps != null)
+                StratumDisabled(
+                  disabled: hint.capsDimmed,
+                  child: StratumShortcutGroup(
+                    keys: caps,
+                    style: StratumShortcutStyle.subtle,
+                    size: WidgetSize.small,
+                  ),
                 ),
               SizedBox(
                 width: look.caretWidth,
@@ -290,6 +308,11 @@ class _StratumTextDropdownState<T extends Object>
           ),
         ),
       ),
+    );
+    return ShownShortcutReporter(
+      id: hint.shownId,
+      keyPhrase: hint.keyPhrase,
+      child: trigger,
     );
   }
 

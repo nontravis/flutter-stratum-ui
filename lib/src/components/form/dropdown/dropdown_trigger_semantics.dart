@@ -9,13 +9,15 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger
 /// node of its own, and adds the button role, the expanded state, the tap, the
 /// required state, and the [value]. The frame already reads the field's label,
 /// hint, and tags, so [label] holds only what the frame lacks: the name a field
-/// with no label takes from its screen-reader name, and the busy words.
+/// with no label takes from its screen-reader name, and the busy words. The
+/// [keyPhrase] ends that name.
 ///
 /// Internal: no barrel exports this file.
 class DropdownTriggerSemantics extends StatefulWidget {
   const new({
     super.key,
     this.label,
+    this.keyPhrase,
     this.value,
     this.isRequired = false,
     required this.child,
@@ -23,6 +25,12 @@ class DropdownTriggerSemantics extends StatefulWidget {
 
   /// The words to add to the name the frame reads; null adds none.
   final String? label;
+
+  /// The key names that end the name; null adds none.
+  ///
+  /// It follows [label] after a comma. A field with a label passes none here,
+  /// as the frame's name already ends with them.
+  final String? keyPhrase;
 
   /// What the field holds, such as the picked option's label; null reads none.
   final String? value;
@@ -72,12 +80,19 @@ class _DropdownTriggerSemanticsState extends State<DropdownTriggerSemantics> {
     _claim = null;
   }
 
+  String? get _name {
+    final phrase = widget.keyPhrase;
+    if (phrase == null) return widget.label;
+    final label = widget.label;
+    return label == null ? phrase : '$label, $phrase';
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = _scope;
     return Semantics(
       button: true,
-      label: widget.label,
+      label: _name,
       value: widget.value,
       isRequired: widget.isRequired ? true : null,
       expanded: scope?.isExpanded,

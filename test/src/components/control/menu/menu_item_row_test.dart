@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -631,6 +633,40 @@ void main() {
 
       expect(_hasFocusIn(_copyRow), isTrue);
       expect(_hasFocusIn(find.widgetWithText(MenuItemRow, 'Cut')), isFalse);
+    });
+
+    testWidgets('the tooltip trigger above hears the shortcut while the row '
+        'name holds its key names, and not while loading drops them', (
+      tester,
+    ) async {
+      final shown = ShownShortcuts();
+      addTearDown(shown.dispose);
+      Widget row({required bool loading}) => themedHost(
+        ShownShortcutsScope(
+          shortcuts: shown,
+          child: _scoped(
+            [_copyShortcut()],
+            .always,
+            true,
+            MenuItemRow(
+              item: StratumMenuItem.action(
+                label: _copy,
+                loading: loading,
+                shortcut: _copyShortcut(),
+              ),
+              size: WidgetSize.medium,
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(row(loading: false));
+      await tester.pump();
+      expect(shown.shows('copy'), isTrue);
+
+      await tester.pumpWidget(row(loading: true));
+      await tester.pump();
+      expect(shown.shows('copy'), isFalse);
     });
   });
 

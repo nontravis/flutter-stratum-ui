@@ -1,11 +1,13 @@
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
+import '../kit/callback_report.dart';
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 
@@ -59,7 +61,7 @@ class TagDropdownKnobs {
   final bool isRequired;
   final Preset<StratumTextInputLeftItem> leftItem;
   final Preset<StratumTextInputRightItem> rightItem;
-  final Preset<List<StratumKey>> shortcut;
+  final Preset<StratumKeyboardShortcut> shortcut;
   final bool autofocus;
   final Preset<String> emptyLabel;
   final StratumMenuStyle? menuStyle;
@@ -74,6 +76,20 @@ class TagDropdownKnobs {
   final bool disabled;
   final bool loading;
 }
+
+/// `None`, then one shortcut; the Playground declares it in a scope above the
+/// field.
+final tagDropdownShortcutPresets = <Preset<StratumKeyboardShortcut>>[
+  const Preset.none(),
+  Preset(
+    'Primary K',
+    (context) => StratumKeyboardShortcut(
+      id: 'find',
+      keys: const [StratumKey.primary(), StratumKey.character('K')],
+      onInvoked: reportCallback(context, 'shortcut'),
+    ),
+  ),
+];
 
 /// The `customWidth` presets of the tag dropdown: `None`, then 240 and 400 px
 /// of field width.

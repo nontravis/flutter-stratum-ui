@@ -160,7 +160,7 @@ class _StratumRichTooltipContainerState
       triggerLabel: widget.triggerLabel,
       description: hasActions ? null : _hintText,
       shortcutId: shortcut?.id,
-      keyPhrase: hint.nameSuffix,
+      keyPhrase: hint.keyPhrase,
       isEnabled: _hasContent(hint),
       touchTrigger: widget.touchTrigger,
       interactive: hasActions,

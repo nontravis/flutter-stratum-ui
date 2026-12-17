@@ -47,6 +47,8 @@ look while the list is open.
 - A screen reader reads one menu button with the field's name, the picked
   label as its value, and whether the list is open; the field needs a
   [label] or a [semanticLabel]
+- While the caps of [shortcut] show, the field's name ends with their key
+  names; the field binds no key, and the scope that declares it runs it
 - A disabled field takes no focus and no tap and does not open''',
       stories: [
         $Playground..$generatedName = 'Playground',
@@ -87,7 +89,7 @@ class DropdownKnobsArgs<T extends Object>
     required Arg<Preset<String>> successText,
     Arg<bool>? isRequired,
     required Arg<Preset<IconData>> icon,
-    required Arg<Preset<List<StratumKey>>> shortcut,
+    required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     Arg<bool>? autofocus,
     required Arg<Preset<String>> emptyLabel,
     Arg<StratumMenuStyle?>? menuStyle,
@@ -163,7 +165,7 @@ class DropdownKnobsArgs<T extends Object>
     required Preset<String> successText,
     bool isRequired = false,
     required Preset<IconData> icon,
-    required Preset<List<StratumKey>> shortcut,
+    required Preset<StratumKeyboardShortcut> shortcut,
     bool autofocus = false,
     required Preset<String> emptyLabel,
     StratumMenuStyle? menuStyle = null,
@@ -279,7 +281,7 @@ class DropdownKnobsArgs<T extends Object>
 
   final Arg<Preset<IconData>> iconArg;
 
-  final Arg<Preset<List<StratumKey>>> shortcutArg;
+  final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<bool> autofocusArg;
 
@@ -328,7 +330,7 @@ class DropdownKnobsArgs<T extends Object>
 
   Preset<IconData> get icon => iconArg.value;
 
-  Preset<List<StratumKey>> get shortcut => shortcutArg.value;
+  Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   bool get autofocus => autofocusArg.value;
 

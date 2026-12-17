@@ -1229,9 +1229,12 @@ class _StratumInkWellState extends State<StratumInkWell>
     // descendant nodes under it stay in the tree; the key names that end it
     // stay after the trigger's name.
     final trigger = _trigger;
+    final keyPhrase = ShownShortcutReporter.keyPhraseOf(context);
     final triggerLabel = trigger == null
         ? null
-        : '${trigger.label}${ShownShortcutReporter.keyPhraseOf(context) ?? ''}';
+        : keyPhrase == null
+        ? trigger.label
+        : '${trigger.label}, $keyPhrase';
     if (properties != null) {
       result = tapSurfaceCallerSemantics(
         properties: surfaceOwnsActions

@@ -6,12 +6,19 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
@@ -150,6 +157,37 @@ List<StratumDropdownOption<int>> _short(int count) => [
   for (var i = 0; i < count; i++) StratumDropdownOption(value: i, label: 'T$i'),
 ];
 
+const _primaryK = [StratumKey.primary(), StratumKey.character('K')];
+
+final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+final _windows = TargetPlatformVariant.only(TargetPlatform.windows);
+
+/// A "find" shortcut that counts its runs in [runs].
+StratumKeyboardShortcut _findShortcut({
+  List<int>? runs,
+  bool disabled = false,
+}) => StratumKeyboardShortcut(
+  id: 'find',
+  keys: _primaryK,
+  disabled: disabled,
+  onInvoked: () => runs?.add(1),
+);
+
+/// [child] under a scope declaring [declared], with the caps shown as
+/// [visibility] says.
+Widget _declared({
+  required Widget child,
+  StratumKeyboardShortcut? declared,
+  StratumShortcutHintVisibility visibility = .always,
+}) => ShortcutSetup(
+  overrides: const {},
+  hintVisibility: visibility,
+  child: StratumShortcutScope(
+    shortcuts: [declared ?? _findShortcut()],
+    child: child,
+  ),
+);
+
 /// A tag dropdown that holds its own set, as an app does, and logs each set
 /// it hears.
 class _Holder extends StatefulWidget {
@@ -186,7 +224,7 @@ class _Holder extends StatefulWidget {
   final String? removeLabel;
   final StratumTextInputLeftItem? leftItem;
   final StratumTextInputRightItem? rightItem;
-  final List<StratumKey>? shortcut;
+  final StratumKeyboardShortcut? shortcut;
   final bool loading;
   final String? emptyLabel;
   final String? loadingLabel;
@@ -275,11 +313,14 @@ List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
 }
 
 /// The semantics node that reads the field itself: the one whose label opens
-/// with the field label.
+/// with the field label, alone on its line or before the key phrase.
 SemanticsNode _fieldNode(WidgetTester tester) {
   final found = <SemanticsNode>[];
   void visit(SemanticsNode node) {
-    if (node.label.startsWith('$_label\n')) found.add(node);
+    final label = node.label;
+    if (label.startsWith('$_label\n') || label.startsWith('$_label, ')) {
+      found.add(node);
+    }
     node.visitChildren((child) {
       visit(child);
       return true;
@@ -1976,25 +2017,221 @@ void main() {
         }
       });
 
-      testWidgets('a shortcut hint shows while no tag does and is read by no '
-          'screen reader', (tester) async {
+      testWidgets('a declared shortcut shows its caps while no tag does and '
+          'is read by no screen reader', (tester) async {
         final handle = tester.ensureSemantics();
-        const keys = [StratumKey.control(), StratumKey.character('K')];
-        await tester.pumpWidget(_host(const _Holder(shortcut: keys)));
+        await tester.pumpWidget(
+          _host(_declared(child: _Holder(shortcut: _findShortcut()))),
+        );
         expect(find.byType(StratumShortcutGroup), findsOneWidget);
         expect(_nodesLabeled(tester, 'K'), isEmpty);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
-          _host(const _Holder(shortcut: keys, value: {0})),
+          _host(
+            _declared(
+              child: _Holder(shortcut: _findShortcut(), value: const {0}),
+            ),
+          ),
         );
         expect(find.byType(StratumShortcutGroup), findsNothing);
 
         await tester.pumpWidget(
-          _host(const _Holder(shortcut: keys, loading: true)),
+          _host(
+            _declared(child: _Holder(shortcut: _findShortcut(), loading: true)),
+          ),
         );
         expect(find.byType(StratumShortcutGroup), findsNothing);
         handle.dispose();
+      }, variant: _macOS);
+
+      group('shortcut name:', () {
+        Widget field({
+          Set<int> value = const {},
+          StratumShortcutHintVisibility visibility = .always,
+          bool shortcutDisabled = false,
+          bool disabled = false,
+          List<int>? runs,
+        }) => _host(
+          _declared(
+            declared: _findShortcut(runs: runs, disabled: shortcutDisabled),
+            visibility: visibility,
+            child: _Holder(
+              value: value,
+              disabled: disabled,
+              shortcut: _findShortcut(),
+            ),
+          ),
+        );
+
+        testWidgets(
+          'screen reader: the name ends with the key phrase while caps show',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(field());
+
+            expect(_fieldNode(tester).label, '$_label, Command K');
+            expect(
+              _fieldNode(tester).getSemanticsData().flagsCollection.isButton,
+              isTrue,
+            );
+            handle.dispose();
+          },
+          variant: _macOS,
+        );
+
+        testWidgets(
+          'screen reader: the name ends with the control key phrase under '
+          'Windows',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(field());
+
+            expect(_fieldNode(tester).label, '$_label, Control K');
+            handle.dispose();
+          },
+          variant: _windows,
+        );
+
+        testWidgets('screen reader: the name keeps the key phrase before the '
+            'tags once a tag hides the caps', (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(field(value: const {0}));
+
+          expect(find.byType(StratumShortcutGroup), findsNothing);
+          expect(
+            _fieldNode(tester).label,
+            '$_label, Command K\nDesign\n1 selected',
+          );
+          handle.dispose();
+        }, variant: _macOS);
+
+        testWidgets('screen reader: the name holds no key phrase under the '
+            'hint visibility never', (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(field(visibility: .never));
+
+          expect(_nodesLabeled(tester, _label), hasLength(1));
+          expect(_nodesLabeled(tester, '$_label, Command K'), isEmpty);
+          handle.dispose();
+        }, variant: _macOS);
+
+        for (final disabled in [false, true]) {
+          testWidgets('screen reader: a field with no label reads its '
+              'screen-reader name, a comma, then the key phrase in one node '
+              '(disabled: $disabled)', (tester) async {
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(
+              _host(
+                _declared(
+                  child: StratumTagDropdown<int>(
+                    semanticLabel: 'Pick skills',
+                    options: _skills,
+                    disabled: disabled,
+                    shortcut: _findShortcut(),
+                  ),
+                ),
+              ),
+            );
+
+            final flags = _nodesLabeled(
+              tester,
+              'Pick skills, Command K',
+            ).single.getSemanticsData().flagsCollection;
+            expect(flags.isButton, isTrue);
+            expect(
+              flags.isEnabled,
+              disabled ? Tristate.isFalse : Tristate.isTrue,
+            );
+            handle.dispose();
+          }, variant: _macOS);
+        }
+
+        testWidgets('screen reader: a disabled field reads as one disabled '
+            'button node, its name then the key phrase', (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(field(disabled: true));
+
+          final flags = _nodesLabeled(
+            tester,
+            '$_label, Command K',
+          ).single.getSemanticsData().flagsCollection;
+          expect(flags.isButton, isTrue);
+          expect(flags.isEnabled, Tristate.isFalse);
+          expect(_nodesLabeled(tester, _label), isEmpty);
+          expect(_nodesLabeled(tester, 'Command K'), isEmpty);
+          handle.dispose();
+        }, variant: _macOS);
+
+        testWidgets('the tooltip trigger above hears the shown shortcut while '
+            'the name holds its key names, also once a tag or loading '
+            'hides the caps', (tester) async {
+          final shown = ShownShortcuts();
+          addTearDown(shown.dispose);
+          Widget under({Set<int> value = const {}, bool loading = false}) =>
+              ShownShortcutsScope(
+                shortcuts: shown,
+                child: _host(
+                  _declared(
+                    child: StratumTagDropdown<int>(
+                      label: _label,
+                      options: _skills,
+                      value: value,
+                      loading: loading,
+                      shortcut: _findShortcut(),
+                    ),
+                  ),
+                ),
+              );
+
+          await tester.pumpWidget(under());
+          await tester.pump();
+          expect(shown.shows('find'), isTrue);
+
+          await tester.pumpWidget(under(value: const {0}));
+          await tester.pump();
+          expect(shown.shows('find'), isTrue);
+
+          await tester.pumpWidget(under());
+          await tester.pump();
+          await tester.pumpWidget(under(loading: true));
+          await tester.pump();
+          expect(shown.shows('find'), isTrue);
+        }, variant: _macOS);
+
+        testWidgets('a tap opens the list and runs no shortcut', (
+          tester,
+        ) async {
+          final runs = <int>[];
+          await tester.pumpWidget(field(runs: runs));
+
+          await tester.tap(_box);
+          await tester.pumpAndSettle();
+
+          expect(find.byType(MenuItemRow), findsWidgets);
+          expect(runs, isEmpty);
+        }, variant: _macOS);
+
+        testWidgets('a tap on dimmed caps opens the list and runs no '
+            'shortcut', (tester) async {
+          final runs = <int>[];
+          await tester.pumpWidget(field(runs: runs, shortcutDisabled: true));
+          expect(
+            StratumDisabled.fadesOf(
+              tester.element(find.byType(StratumShortcutGroup)),
+            ),
+            isTrue,
+          );
+
+          await tester.tap(
+            find.byType(StratumShortcutGroup),
+            warnIfMissed: false,
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byType(MenuItemRow), findsWidgets);
+          expect(runs, isEmpty);
+        }, variant: _macOS);
       });
 
       testWidgets('Tab visits the left item, the field, then the right '

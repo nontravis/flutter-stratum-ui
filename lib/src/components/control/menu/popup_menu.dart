@@ -586,7 +586,8 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
         isExpanded: isExpanded,
         onTap: onTap,
         claim: _claim,
-        child: Semantics(enabled: _isDisabled ? false : null, child: child),
+        isDisabled: _isDisabled,
+        child: child,
       ),
     );
   }

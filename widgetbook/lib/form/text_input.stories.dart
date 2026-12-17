@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart'
     show TextInputAction, TextInputFormatter, TextInputType;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -53,11 +55,13 @@ final _docs = CatalogDocs(
     'Use it when the value holds line breaks; use a text area.',
     'Use it for a list of options or a number with a range; use a combobox or '
         'a number input.',
-    'Rely on the shortcut hint alone to bind a key; the app binds it.',
+    'Pass a shortcut no scope above declares; the scope runs it, the field '
+        'binds no key.',
   ],
   accessibility: [
     'A screen reader reads one text field with its label, value, and a hint: '
-        'the status message, else the helper text.',
+        'the status message, else the helper text. While its shortcut shows, '
+        'the key names end the label after a comma.',
     'Tab reaches the field and shows the focus ring; an acting icon or a '
         'button item has its own Tab stop, while a decorative icon, a prefix, '
         'and a suffix take none. Enter submits.',
@@ -162,7 +166,7 @@ class _InputDemo extends StatefulWidget {
     this.icon = PhosphorIconsRegular.magnifyingGlass,
     this.left = _Left.none,
     this.right = _Right.none,
-    this.shortcut,
+    this.hasShortcut = false,
     this.obscureText = false,
     this.readOnly = false,
     this.disabled = false,
@@ -183,7 +187,7 @@ class _InputDemo extends StatefulWidget {
   final IconData icon;
   final _Left left;
   final _Right right;
-  final List<StratumKey>? shortcut;
+  final bool hasShortcut;
   final bool obscureText;
   final bool readOnly;
   final bool disabled;
@@ -195,10 +199,19 @@ class _InputDemo extends StatefulWidget {
 
 class _InputDemoState extends State<_InputDemo> {
   late final _controller = TextEditingController(text: widget.text);
+  final _focusNode = FocusNode();
+
+  /// The shortcut the demo shows; pressing its keys focuses the field.
+  late final _findShortcut = StratumKeyboardShortcut(
+    id: 'find',
+    keys: const [StratumKey.primary(), StratumKey.character('K')],
+    onInvoked: _focusNode.requestFocus,
+  );
 
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -235,8 +248,13 @@ class _InputDemoState extends State<_InputDemo> {
       };
 
   @override
-  Widget build(BuildContext context) => StratumTextInput(
+  Widget build(BuildContext context) => widget.hasShortcut
+      ? StratumShortcutScope(shortcuts: [_findShortcut], child: _field(context))
+      : _field(context);
+
+  StratumTextInput _field(BuildContext context) => StratumTextInput(
     controller: _controller,
+    focusNode: _focusNode,
     label: widget.label.of(context),
     placeholder: widget.placeholder.of(context),
     helperText: widget.helper?.of(context),
@@ -247,7 +265,7 @@ class _InputDemoState extends State<_InputDemo> {
     isClearable: widget.isClearable,
     leftItem: _leftItem(context),
     rightItem: _rightItem(context),
-    shortcut: widget.shortcut,
+    shortcut: widget.hasShortcut ? _findShortcut : null,
     obscureText: widget.obscureText,
     readOnly: widget.readOnly,
     loadingLabel: widget.loading ? _loadingLabel.of(context) : null,
@@ -347,8 +365,6 @@ final _contrastStates = [
   ),
 ];
 
-const _commandK = [StratumKey.command(), StratumKey.character('K')];
-
 /// Both styles in every state, then each size and each kind of item.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
@@ -428,7 +444,7 @@ Widget _variantsGrid() => VariantsGrid(
           ),
           VariantCell(
             caption: 'shortcut hint',
-            child: _InputDemo(style: style, shortcut: _commandK),
+            child: _InputDemo(style: style, hasShortcut: true),
           ),
         ],
       ),
@@ -570,9 +586,26 @@ Widget _scene(
   children: [Text(title.of(context)), Text(line.of(context)), field],
 );
 
+/// The Playground's stage with the shortcut a knob picks declared in a scope
+/// below the callback report, so it can run and draw its keys.
+Widget _playgroundSetup(
+  BuildContext context,
+  Widget child,
+  TextInputKnobsArgs args,
+) => playgroundSetup(
+  context,
+  Builder(
+    builder: (context) => StratumShortcutScope(
+      shortcuts: [?args.shortcut.build(context)],
+      child: child,
+    ),
+  ),
+  args,
+);
+
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: _playgroundSetup,
   builder: (context, args) => StratumTextInput(
     placeholder: args.placeholder.build(context),
     label: args.label.build(context),
@@ -658,7 +691,7 @@ final $Example = _Story(
           placeholder: _searchHint,
           style: StratumFieldStyle.shaded,
           left: _Left.icon,
-          shortcut: _commandK,
+          hasShortcut: true,
         ),
       ),
     ),

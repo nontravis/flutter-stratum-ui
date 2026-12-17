@@ -382,7 +382,7 @@ class _StratumButtonState extends State<StratumButton>
     );
     return ShownShortcutReporter(
       id: hint.shownId,
-      keyPhrase: hint.nameSuffix,
+      keyPhrase: hint.keyPhrase,
       child: dimsInert ? StratumDisabled(disabled: true, child: box) : box,
     );
   }

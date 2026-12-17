@@ -5,12 +5,18 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_icon_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
@@ -75,6 +81,37 @@ Widget _keyboardHost(Widget child) => Shortcuts(
   ),
 );
 
+const _primaryK = [StratumKey.primary(), StratumKey.character('K')];
+
+final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+final _windows = TargetPlatformVariant.only(TargetPlatform.windows);
+
+/// A "find" shortcut that counts its runs in [runs].
+StratumKeyboardShortcut _findShortcut({
+  List<int>? runs,
+  bool disabled = false,
+}) => StratumKeyboardShortcut(
+  id: 'find',
+  keys: _primaryK,
+  disabled: disabled,
+  onInvoked: () => runs?.add(1),
+);
+
+/// [child] under a scope declaring [declared], with the caps shown as
+/// [visibility] says.
+Widget _declared(
+  Widget child, {
+  List<StratumKeyboardShortcut>? declared,
+  StratumShortcutHintVisibility visibility = .always,
+}) => ShortcutSetup(
+  overrides: const {},
+  hintVisibility: visibility,
+  child: StratumShortcutScope(
+    shortcuts: declared ?? [_findShortcut()],
+    child: child,
+  ),
+);
+
 /// An icon dropdown that holds its own value, as an app does, and logs each
 /// value it hears.
 class _Holder extends StatefulWidget {
@@ -102,7 +139,7 @@ class _Holder extends StatefulWidget {
   final double? customHeight;
   final StratumIconDropdownStyle style;
   final int? badgeCount;
-  final List<StratumKey>? shortcut;
+  final StratumKeyboardShortcut? shortcut;
   final String? emptyLabel;
   final bool disabled;
 
@@ -437,19 +474,49 @@ void main() {
     });
 
     group('badge and keys:', () {
-      testWidgets('a badge count and shortcut keys draw beside the icon', (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          _host(
-            const _Holder(
-              log: [],
-              value: 0,
-              badgeCount: 3,
-              shortcut: [StratumKey.control(), StratumKey.character('K')],
-            ),
+      Widget trigger({
+        StratumShortcutHintVisibility visibility = .always,
+        bool shortcutDisabled = false,
+        List<int>? runs,
+        bool disabled = false,
+      }) => _host(
+        _declared(
+          _Holder(
+            log: const [],
+            value: 0,
+            badgeCount: 3,
+            shortcut: _findShortcut(),
+            disabled: disabled,
           ),
+          declared: [_findShortcut(runs: runs, disabled: shortcutDisabled)],
+          visibility: visibility,
+        ),
+      );
+
+      bool capsDim(WidgetTester tester) => StratumDisabled.fadesOf(
+        tester.element(find.byType(StratumShortcutGroup)),
+      );
+
+      testWidgets('a badge count and a declared shortcut draw the count and '
+          'the caps resolved for macOS', (tester) async {
+        await tester.pumpWidget(trigger());
+
+        expect(
+          tester.widget<StratumBadge>(find.byType(StratumBadge)).label,
+          '3',
         );
+        expect(
+          tester
+              .widget<StratumShortcutGroup>(find.byType(StratumShortcutGroup))
+              .keys,
+          const [StratumKey.command(), StratumKey.character('K')],
+        );
+        expect(tester.takeException(), isNull);
+      }, variant: _macOS);
+
+      testWidgets('a badge count and a declared shortcut draw the count and '
+          'the caps resolved for Windows', (tester) async {
+        await tester.pumpWidget(trigger());
 
         expect(
           tester.widget<StratumBadge>(find.byType(StratumBadge)).label,
@@ -462,38 +529,134 @@ void main() {
           const [StratumKey.control(), StratumKey.character('K')],
         );
         expect(tester.takeException(), isNull);
-      });
+      }, variant: _windows);
 
-      testWidgets('no badge count and no keys draw neither', (tester) async {
+      testWidgets('no badge count and no shortcut draw neither', (
+        tester,
+      ) async {
         await tester.pumpWidget(_host(const _Holder(log: [], value: 0)));
 
         expect(find.byType(StratumBadge), findsNothing);
         expect(find.byType(StratumShortcutGroup), findsNothing);
       });
 
-      testWidgets('Ctrl+K binds to nothing: the list stays closed and the '
-          'app hears nothing', (tester) async {
+      testWidgets('caps hidden by the hint visibility draw nothing and the '
+          'trigger hugs its icon and badge alone', (tester) async {
+        await tester.pumpWidget(
+          _host(_declared(const _Holder(log: [], value: 0, badgeCount: 3))),
+        );
+        final bare = tester.getSize(_subject).width;
+
+        await tester.pumpWidget(trigger(visibility: .never));
+
+        expect(find.byType(StratumShortcutGroup), findsNothing);
+        expect(tester.getSize(_subject).width, bare);
+      }, variant: _macOS);
+
+      testWidgets('a disabled shortcut draws the caps in the disabled look '
+          'and an enabled one does not', (tester) async {
+        await tester.pumpWidget(trigger());
+        expect(capsDim(tester), isFalse);
+
+        await tester.pumpWidget(trigger(shortcutDisabled: true));
+
+        expect(capsDim(tester), isTrue);
+      }, variant: _macOS);
+
+      testWidgets('a disabled trigger draws the caps in the disabled look', (
+        tester,
+      ) async {
+        await tester.pumpWidget(trigger(disabled: true));
+
+        expect(capsDim(tester), isTrue);
+      }, variant: _macOS);
+
+      testWidgets('screen reader: the name ends with the key phrase while '
+          'the caps show', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(trigger());
+
+        final nodes = _nodesLabeled(tester, '$_name, Command K');
+        expect(nodes, hasLength(1));
+        final data = nodes.single.getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.value, 'Newest first');
+        expect(_nodesLabeled(tester, _name), isEmpty);
+        handle.dispose();
+      }, variant: _macOS);
+
+      testWidgets('screen reader: the name holds no key phrase under the '
+          'hint visibility never', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(trigger(visibility: .never));
+
+        expect(_nodesLabeled(tester, _name), hasLength(1));
+        handle.dispose();
+      }, variant: _macOS);
+
+      testWidgets('the keys run the shortcut from its scope while the '
+          'trigger holds focus and binds none: the list stays closed', (
+        tester,
+      ) async {
+        final runs = <int>[];
         final log = <int>[];
         await tester.pumpWidget(
           _keyboardHost(
-            _Holder(
-              log: log,
-              value: 0,
-              shortcut: const [StratumKey.control(), StratumKey.character('K')],
+            _declared(
+              _Holder(log: log, value: 0, shortcut: _findShortcut()),
+              declared: [_findShortcut(runs: runs)],
             ),
           ),
         );
         await _tabToTrigger(tester);
 
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
         await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
         await tester.pumpAndSettle();
 
+        expect(runs, hasLength(1));
         expect(find.byType(MenuItemRow), findsNothing);
         expect(log, isEmpty);
         expect(tester.takeException(), isNull);
-      });
+      }, variant: _macOS);
+
+      testWidgets('screen reader: the name ends with the control key phrase '
+          'under Windows', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(trigger());
+
+        expect(_nodesLabeled(tester, '$_name, Control K'), hasLength(1));
+        handle.dispose();
+      }, variant: _windows);
+
+      testWidgets('a tap on dimmed caps opens the list and runs no shortcut', (
+        tester,
+      ) async {
+        final runs = <int>[];
+        await tester.pumpWidget(trigger(runs: runs, shortcutDisabled: true));
+        expect(capsDim(tester), isTrue);
+
+        await tester.tap(
+          find.byType(StratumShortcutGroup),
+          warnIfMissed: false,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsWidgets);
+        expect(runs, isEmpty);
+      }, variant: _macOS);
+
+      testWidgets('a tap opens the list and runs no shortcut', (tester) async {
+        final runs = <int>[];
+        await tester.pumpWidget(trigger(runs: runs));
+
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MenuItemRow), findsWidgets);
+        expect(runs, isEmpty);
+      }, variant: _macOS);
     });
 
     group('tap area:', () {

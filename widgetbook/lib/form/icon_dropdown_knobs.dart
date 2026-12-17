@@ -1,10 +1,12 @@
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_icon_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../kit/callback_report.dart';
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 
@@ -37,7 +39,7 @@ class IconDropdownKnobs {
   final RequiredPreset<IconData> icon;
   final String semanticLabel;
   final Preset<int> badgeCount;
-  final Preset<List<StratumKey>> shortcut;
+  final Preset<StratumKeyboardShortcut> shortcut;
   final Preset<String> emptyLabel;
   final StratumMenuStyle? menuStyle;
   final StratumIconDropdownStyle style;
@@ -46,6 +48,20 @@ class IconDropdownKnobs {
   final Preset<double> customHeight;
   final bool disabled;
 }
+
+/// `None`, then one shortcut; the Playground declares it in a scope above the
+/// trigger.
+final iconDropdownShortcutPresets = <Preset<StratumKeyboardShortcut>>[
+  const Preset.none(),
+  Preset(
+    'Primary K',
+    (context) => StratumKeyboardShortcut(
+      id: 'find',
+      keys: const [StratumKey.primary(), StratumKey.character('K')],
+      onInvoked: reportCallback(context, 'shortcut'),
+    ),
+  ),
+];
 
 /// The `customWidth` presets of the icon dropdown: `None`, then 180 and 240 px
 /// of trigger width.

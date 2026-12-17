@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -61,7 +62,7 @@ class TextInputKnobs {
   final bool isClearable;
   final Preset<StratumTextInputLeftItem> leftItem;
   final Preset<StratumTextInputRightItem> rightItem;
-  final Preset<List<StratumKey>> shortcut;
+  final Preset<StratumKeyboardShortcut> shortcut;
   final Preset<TextInputType> keyboardType;
   final Preset<TextInputAction> textInputAction;
   final bool obscureText;
@@ -143,14 +144,26 @@ final textInputRightItemPresets = <Preset<StratumTextInputRightItem>>[
   ),
 ];
 
-/// The `shortcut` presets: `None`, then Command K and a slash.
-final textInputShortcutPresets = <Preset<List<StratumKey>>>[
+/// The `shortcut` presets: `None`, then Primary K and a slash; the Playground
+/// declares the picked one in a scope above the field.
+final textInputShortcutPresets = <Preset<StratumKeyboardShortcut>>[
   const Preset.none(),
   Preset(
-    'Command K',
-    (context) => [const StratumKey.command(), const StratumKey.character('K')],
+    'Primary K',
+    (context) => StratumKeyboardShortcut(
+      id: 'find',
+      keys: const [StratumKey.primary(), StratumKey.character('K')],
+      onInvoked: reportCallback(context, 'shortcut'),
+    ),
   ),
-  Preset('Slash', (context) => [const StratumKey.character('/')]),
+  Preset(
+    'Slash',
+    (context) => StratumKeyboardShortcut(
+      id: 'find',
+      keys: const [StratumKey.character('/')],
+      onInvoked: reportCallback(context, 'shortcut'),
+    ),
+  ),
 ];
 
 /// The `keyboardType` presets: `None`, which takes the text keyboard, then

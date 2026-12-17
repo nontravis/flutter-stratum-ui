@@ -42,6 +42,7 @@ class StratumFieldFrame extends StatefulWidget {
   const new({
     super.key,
     this.label,
+    this.semanticLabel,
     this.helperText,
     this.errorText,
     this.warningText,
@@ -56,6 +57,10 @@ class StratumFieldFrame extends StatefulWidget {
   /// The name shown above the box and read as the field's name; null shows
   /// none.
   final String? label;
+
+  /// The name the screen reader reads in place of [label], such as the label
+  /// with the field's key names after it; null reads [label].
+  final String? semanticLabel;
 
   /// The hint shown below the box until a status message replaces it.
   final String? helperText;
@@ -302,7 +307,7 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     final message = _message(context, theme);
     return Semantics(
       container: true,
-      label: widget.label,
+      label: widget.semanticLabel ?? widget.label,
       hint: widget.statusText ?? widget.helperText,
       enabled: !disabled,
       child: ColumnLayout(

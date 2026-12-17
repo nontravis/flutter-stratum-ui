@@ -53,8 +53,8 @@ List<StratumMenuItem> _items(List<String> pressed) => [
   StratumMenuItem.action(label: 'Paste', onPressed: () => pressed.add('Paste')),
 ];
 
-/// The menu with the trigger first and a tab stop after it, in an app that
-/// owns the overlay the menu opens in.
+/// The menu with the trigger first, [trigger] else a glyph, and a tab stop
+/// after it, in an app that owns the overlay the menu opens in.
 Widget _app({
   required List<String> pressed,
   required StratumOverlayController controller,
@@ -66,6 +66,7 @@ Widget _app({
   ThemeMode themeMode = ThemeMode.light,
   StratumHighContrastMode highContrast = StratumHighContrastMode.system,
   Alignment alignment = Alignment.topLeft,
+  Widget? trigger,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -91,7 +92,7 @@ Widget _app({
               size: size,
               customWidth: customWidth,
               customHeight: customHeight,
-              child: _glyph(),
+              child: trigger ?? _glyph(),
             ),
             _glyph(key: _afterKey, label: 'After'),
           ],
@@ -393,41 +394,51 @@ void main() {
       expect(controller.isOpen, isTrue);
     });
 
-    testWidgets('a disabled menu reads as disabled on every node that '
-        'carries its name', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _app(pressed: pressed, controller: controller, disabled: true),
-      );
-
-      final nodes = <SemanticsNode>[];
-      void visit(SemanticsNode node) {
-        if (node.label == _name) nodes.add(node);
-        node.visitChildren((child) {
-          visit(child);
-          return true;
-        });
-      }
-
-      visit(
-        tester
-            .binding
-            .renderViews
-            .first
-            .owner!
-            .semanticsOwner!
-            .rootSemanticsNode!,
-      );
-
-      expect(nodes, isNotEmpty);
-      for (final node in nodes) {
-        expect(
-          node.getSemanticsData().flagsCollection.isEnabled,
-          Tristate.isFalse,
+    for (final (name, trigger) in [
+      ('a tap surface that names its own node', _glyph()),
+      ('a plain child', const SizedBox.square(dimension: 48)),
+    ]) {
+      testWidgets('a disabled menu around $name reads as disabled on every '
+          'node that carries its name', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _app(
+            pressed: pressed,
+            controller: controller,
+            disabled: true,
+            trigger: trigger,
+          ),
         );
-      }
-      handle.dispose();
-    });
+
+        final nodes = <SemanticsNode>[];
+        void visit(SemanticsNode node) {
+          if (node.label == _name) nodes.add(node);
+          node.visitChildren((child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        visit(
+          tester
+              .binding
+              .renderViews
+              .first
+              .owner!
+              .semanticsOwner!
+              .rootSemanticsNode!,
+        );
+
+        expect(nodes, isNotEmpty);
+        for (final node in nodes) {
+          expect(
+            node.getSemanticsData().flagsCollection.isEnabled,
+            Tristate.isFalse,
+          );
+        }
+        handle.dispose();
+      });
+    }
 
     testWidgets('a disabled menu stays closed on a tap', (tester) async {
       await tester.pumpWidget(

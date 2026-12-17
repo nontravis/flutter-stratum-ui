@@ -16,6 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -27,8 +29,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
@@ -89,6 +91,8 @@ const _minimumRemoveWidth = 24.0;
 /// - A screen reader reads one menu button with the field's name, its tags,
 ///   and the picked count, and whether the list is open; the field needs a
 ///   [label] or a [semanticLabel]
+/// - While the caps of [shortcut] show, the key names follow the field's name;
+///   the field binds no key, and the scope that declares it runs it
 /// - A disabled field takes no focus and no tap and does not open
 class StratumTagDropdown<T extends Object> extends StratumStatefulWidget {
   const new({
@@ -180,10 +184,12 @@ class StratumTagDropdown<T extends Object> extends StratumStatefulWidget {
   /// field. Null draws none.
   final StratumTextInputRightItem? rightItem;
 
-  /// The keys of a shortcut hint, drawn before the caret while no tag shows
-  /// and the field is not loading; display only, bound to no key. Null draws
-  /// none.
-  final List<StratumKey>? shortcut;
+  /// The shortcut whose resolved keys draw before the caret while no tag
+  /// shows and the field is not loading, and whose key names end the field's
+  /// name while the caps show; null shows none.
+  ///
+  /// A tap opens the list and never runs it, and the field binds no key.
+  final StratumKeyboardShortcut? shortcut;
 
   /// Whether the field takes focus when it first shows.
   final bool autofocus;
@@ -333,6 +339,12 @@ class _StratumTagDropdownState<T extends Object>
       steps: _steps,
     );
     final metrics = StratumDropdownMetrics.of(fit.step);
+    final hint = ShortcutHint.of(
+      context,
+      widget.shortcut,
+      componentDisabled: _isDisabled(context),
+      ownAction: _listController.open,
+    );
     return Align(
       alignment: AlignmentDirectional.topStart,
       heightFactor: 1,
@@ -340,6 +352,7 @@ class _StratumTagDropdownState<T extends Object>
         width: fit.width,
         child: StratumFieldFrame(
           label: widget.label,
+          semanticLabel: _frameNameOf(hint),
           helperText: widget.helperText,
           errorText: widget.errorText,
           warningText: widget.warningText,
@@ -352,6 +365,7 @@ class _StratumTagDropdownState<T extends Object>
             fit.step,
             metrics,
             fieldBoxHeight(fit.height, metrics.height),
+            hint,
           ),
         ),
       ),
@@ -368,6 +382,7 @@ class _StratumTagDropdownState<T extends Object>
     WidgetSize step,
     StratumDropdownMetrics metrics,
     double height,
+    ShortcutHint hint,
   ) {
     final labels = builtInLabelsOf(context);
     final look = TagDropdownLook.resolve(
@@ -398,6 +413,7 @@ class _StratumTagDropdownState<T extends Object>
       sheetTitle: widget.label,
       child: DropdownTriggerSemantics(
         label: _extraLabel(context),
+        keyPhrase: _hasLabel ? null : hint.keyPhrase,
         isRequired: widget.isRequired,
         child: Focus(
           focusNode: _focusNode,
@@ -426,6 +442,11 @@ class _StratumTagDropdownState<T extends Object>
         ),
       ),
     );
+    final trigger = ShownShortcutReporter(
+      id: hint.shownId,
+      keyPhrase: hint.keyPhrase,
+      child: popup,
+    );
     // The Tab order runs the left item, the field, then the right item,
     // whatever the order of their rectangles.
     return FocusTraversalGroup(
@@ -436,9 +457,9 @@ class _StratumTagDropdownState<T extends Object>
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: FocusTraversalOrder(order: _fieldOrder, child: popup),
+              child: FocusTraversalOrder(order: _fieldOrder, child: trigger),
             ),
-            _buildContent(context, look, step, metrics, height),
+            _buildContent(context, look, step, metrics, height, hint),
           ],
         ),
       ),
@@ -446,6 +467,14 @@ class _StratumTagDropdownState<T extends Object>
   }
 
   bool get _hasLabel => widget.label != null && widget.label != '';
+
+  /// The frame's screen-reader name: the label, a comma, then the key
+  /// phrase; null reads the label alone, or leaves a field with no label to
+  /// the trigger's name.
+  String? _frameNameOf(ShortcutHint hint) {
+    final phrase = hint.keyPhrase;
+    return _hasLabel && phrase != null ? '${widget.label}, $phrase' : null;
+  }
 
   /// The field's name: its label, else its screen-reader name.
   String get _name => _hasLabel ? widget.label! : widget.semanticLabel ?? '';
@@ -463,7 +492,10 @@ class _StratumTagDropdownState<T extends Object>
     return parts.isEmpty ? null : parts.join('\n');
   }
 
-  bool _isDisabled(BuildContext context) => StratumDisabledScope.of(context);
+  /// Whether the field is disabled: its own `disabled`, or a disabled
+  /// component above it; the build reads it above the base's own scope.
+  bool _isDisabled(BuildContext context) =>
+      widget.disabled || StratumDisabledScope.of(context);
 
   /// Whether the field's own disabled look draws: the ancestor that disables
   /// it does not already fade it.
@@ -500,6 +532,7 @@ class _StratumTagDropdownState<T extends Object>
     WidgetSize step,
     StratumDropdownMetrics metrics,
     double height,
+    ShortcutHint hint,
   ) {
     final left = widget.leftItem;
     final right = widget.rightItem;
@@ -532,6 +565,7 @@ class _StratumTagDropdownState<T extends Object>
             step,
             metrics,
             height,
+            hint,
             align,
             hasLeftItem: left != null,
           ),
@@ -566,6 +600,7 @@ class _StratumTagDropdownState<T extends Object>
     WidgetSize step,
     StratumDropdownMetrics metrics,
     double height,
+    ShortcutHint hint,
     CrossAxisAlignment align, {
     required bool hasLeftItem,
   }) {
@@ -591,8 +626,7 @@ class _StratumTagDropdownState<T extends Object>
             _centered(_buildSpinner(context, look, metrics))
           else if (widget.isRequired && picked.isEmpty)
             _centered(_buildRequiredMark(context, look)),
-          if (_showsShortcut(picked))
-            _centered(_buildShortcut(context, look, metrics)),
+          if (_showsShortcut(hint)) _centered(_buildShortcut(hint, metrics)),
           // The last part the field reads, so the count follows the tags.
           _centered(
             Semantics(
@@ -616,29 +650,30 @@ class _StratumTagDropdownState<T extends Object>
   Widget _centered(Widget child) =>
       Center(widthFactor: 1, heightFactor: 1, child: child);
 
-  bool _showsShortcut(List<StratumDropdownOption<T>> picked) =>
-      (widget.shortcut?.isNotEmpty ?? false) &&
-      picked.isEmpty &&
-      !widget.loading;
+  /// Whether the box leaves room for the caps: no tag shows and the field
+  /// is not loading.
+  bool get _leavesRoomForCaps => _picked.isEmpty && !widget.loading;
 
-  /// The keys as the subtle shortcut group at its smallest step; display
-  /// only, so a screen reader skips it.
-  Widget _buildShortcut(
-    BuildContext context,
-    TagDropdownLook look,
-    StratumDropdownMetrics metrics,
-  ) {
-    final keys = Padding(
+  bool _showsShortcut(ShortcutHint hint) =>
+      _leavesRoomForCaps && hint.capsKeys != null;
+
+  /// The caps as the subtle shortcut group at its smallest step, in the
+  /// disabled look while the shortcut or the field is disabled; display only,
+  /// so a screen reader skips it.
+  Widget _buildShortcut(ShortcutHint hint, StratumDropdownMetrics metrics) {
+    return Padding(
       padding: EdgeInsetsDirectional.only(end: metrics.shortcutEndPadding),
       child: ExcludeSemantics(
-        child: StratumShortcutGroup(
-          keys: widget.shortcut!,
-          style: StratumShortcutStyle.subtle,
-          size: WidgetSize.small,
+        child: StratumDisabled(
+          disabled: hint.capsDimmed,
+          child: StratumShortcutGroup(
+            keys: hint.capsKeys!,
+            style: StratumShortcutStyle.subtle,
+            size: WidgetSize.small,
+          ),
         ),
       ),
     );
-    return _fadeWhenDisabled(context, look, keys);
   }
 
   Widget _buildSpinner(

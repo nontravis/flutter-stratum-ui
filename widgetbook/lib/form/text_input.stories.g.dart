@@ -84,7 +84,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
     Arg<bool>? isClearable,
     required Arg<Preset<StratumTextInputLeftItem>> leftItem,
     required Arg<Preset<StratumTextInputRightItem>> rightItem,
-    required Arg<Preset<List<StratumKey>>> shortcut,
+    required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     required Arg<Preset<TextInputType>> keyboardType,
     required Arg<Preset<TextInputAction>> textInputAction,
     Arg<bool>? obscureText,
@@ -171,7 +171,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
     bool isClearable = false,
     required Preset<StratumTextInputLeftItem> leftItem,
     required Preset<StratumTextInputRightItem> rightItem,
-    required Preset<List<StratumKey>> shortcut,
+    required Preset<StratumKeyboardShortcut> shortcut,
     required Preset<TextInputType> keyboardType,
     required Preset<TextInputAction> textInputAction,
     bool obscureText = false,
@@ -300,7 +300,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
 
   final Arg<Preset<StratumTextInputRightItem>> rightItemArg;
 
-  final Arg<Preset<List<StratumKey>>> shortcutArg;
+  final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<Preset<TextInputType>> keyboardTypeArg;
 
@@ -354,7 +354,7 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
 
   Preset<StratumTextInputRightItem> get rightItem => rightItemArg.value;
 
-  Preset<List<StratumKey>> get shortcut => shortcutArg.value;
+  Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   Preset<TextInputType> get keyboardType => keyboardTypeArg.value;
 

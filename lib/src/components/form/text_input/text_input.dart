@@ -18,6 +18,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -25,7 +27,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
@@ -68,7 +70,8 @@ part 'text_input_row.dart';
 /// ## Accessibility
 ///
 /// - A screen reader reads a text field with its [label], its value, and the
-///   status message or helper text as its hint
+///   status message or helper text as its hint; while its [shortcut] shows
+///   the caps, the key names end the label after a comma
 /// - Tab reaches the field and shows the focus ring; Enter submits
 class StratumTextInput extends StratumStatefulWidget {
   const new({
@@ -150,10 +153,12 @@ class StratumTextInput extends StratumStatefulWidget {
   /// none.
   final StratumTextInputRightItem? rightItem;
 
-  /// The keys of the shortcut hint, drawn at the end of an empty field that
-  /// has no focus; the field binds none, so the app binds them. Null or empty
-  /// shows none.
-  final List<StratumKey>? shortcut;
+  /// The shortcut a scope above declares, its resolved keys drawn at the end
+  /// of an empty field that has no focus; the field binds no key, and a tap
+  /// focuses it and never runs the shortcut. A screen reader reads the key
+  /// names after the field's name while the hint visibility shows the caps.
+  /// Null shows none.
+  final StratumKeyboardShortcut? shortcut;
 
   /// The on-screen keyboard; null takes the text keyboard.
   final TextInputType? keyboardType;
@@ -242,8 +247,11 @@ class _StratumTextInputState extends State<StratumTextInput>
   bool get isSelectionReadOnly => widget.readOnly;
 
   @override
-  bool get isSelectionDisabled =>
-      widget.disabled || StratumDisabledScope.of(context);
+  bool get isSelectionDisabled => _isDisabled;
+
+  /// Whether the field or a component above it is disabled; the state's own
+  /// context sits above the field's disabled scope.
+  bool get _isDisabled => widget.disabled || StratumDisabledScope.of(context);
 
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownFocusNode ??= FocusNode());
@@ -315,7 +323,7 @@ class _StratumTextInputState extends State<StratumTextInput>
   void _onValueOrFocus() {
     final isEmpty = _controller.text.isEmpty;
     final hasFocus = _focusNode.hasFocus;
-    final focusShows = (widget.shortcut?.isNotEmpty ?? false) || _isMultiLine;
+    final focusShows = widget.shortcut != null || _isMultiLine;
     final changed =
         isEmpty != _isEmpty || (focusShows && hasFocus != _hasFocus);
     if (!changed) {
@@ -337,17 +345,24 @@ class _StratumTextInputState extends State<StratumTextInput>
     );
     final step = _drawnStep(fit.step);
     final metrics = StratumTextInputMetrics.of(step);
+    final hint = ShortcutHint.of(
+      context,
+      widget.shortcut,
+      componentDisabled: _isDisabled,
+      ownAction: _focusField,
+    );
     // A parent that forces its width on the field still lets a custom width
     // narrow it; a parent narrower than the custom width wins. With no custom
     // width the box row fills the parent, and reports a parent of unbounded
     // width.
-    return Align(
+    final field = Align(
       alignment: AlignmentDirectional.topStart,
       heightFactor: 1,
       child: SizedBox(
         width: fit.width,
         child: StratumFieldFrame(
           label: widget.label,
+          semanticLabel: _nameEndingWith(hint.keyPhrase),
           helperText: widget.helperText,
           errorText: widget.errorText,
           warningText: widget.warningText,
@@ -360,11 +375,31 @@ class _StratumTextInputState extends State<StratumTextInput>
             step,
             metrics,
             fieldBoxHeight(fit.height, metrics.height),
+            hint,
           ),
         ),
       ),
     );
+    // The field names no key phrase for a tap surface inside it to keep.
+    return ShownShortcutReporter(
+      id: hint.shownId,
+      keyPhrase: null,
+      child: field,
+    );
   }
+
+  /// Whether the keys show as caps: an empty field with no focus.
+  bool get _showsKeys => _isEmpty && !_hasFocus;
+
+  /// The field's screen-reader name: the label, then [keyPhrase] after a
+  /// comma; [keyPhrase] alone for a field with no label.
+  String? _nameEndingWith(String? keyPhrase) {
+    final label = widget.label;
+    if (keyPhrase == null) return label;
+    return label == null ? keyPhrase : '$label, $keyPhrase';
+  }
+
+  void _focusField() => _focusNode.requestFocus();
 
   /// The drawn step nearest [size], as the metrics pick it, so every
   /// size-to-token choice agrees with the metrics.
@@ -380,12 +415,13 @@ class _StratumTextInputState extends State<StratumTextInput>
     WidgetSize step,
     StratumTextInputMetrics metrics,
     double height,
+    ShortcutHint hint,
   ) {
     final padding = _verticalPadding(context, metrics, height);
     final fast = state.animationStyle;
     final leftItem = widget.leftItem;
     final rightItem = widget.rightItem;
-    final endParts = _endParts(context);
+    final endParts = _endParts(context, hint);
     return FieldCursorRegion(
       child: FieldTargetHost(
         child: ContainerLayout(
@@ -475,14 +511,13 @@ class _StratumTextInputState extends State<StratumTextInput>
 
   /// What the end slot shows now, read from the value, the focus, and the
   /// disabled scope above [context].
-  _EndParts _endParts(BuildContext context) {
+  _EndParts _endParts(BuildContext context, ShortcutHint hint) {
     final isEmpty = _isEmpty;
-    final hasShortcut = widget.shortcut?.isNotEmpty ?? false;
     final isLoading = widget.loading;
     return _EndParts(
-      hasShortcut: hasShortcut,
+      hint: hint,
       showsSpinner: isLoading,
-      showsKeys: hasShortcut && isEmpty && !_hasFocus,
+      showsKeys: hint.capsKeys != null && _showsKeys,
       showsMark: widget.isRequired && isEmpty && !isLoading,
       showsClearButton:
           widget.isClearable &&
@@ -545,22 +580,12 @@ class _StratumTextInputState extends State<StratumTextInput>
         if (widget.placeholder != null) _buildPlaceholder(context, metrics),
         Semantics(
           isRequired: widget.isRequired ? true : null,
-          hint: _shortcutHint(context),
           child: _SingleLineSemantics(
             child: _buildEditableText(context, metrics),
           ),
         ),
       ],
     );
-  }
-
-  /// The key names a screen reader reads as the field's shortcut, shown or
-  /// not; null with no keys.
-  String? _shortcutHint(BuildContext context) {
-    final keys = widget.shortcut;
-    if (keys == null || keys.isEmpty) return null;
-    final labels = builtInLabelsOf(context);
-    return keys.map((key) => key.spokenName(labels)).join(' ');
   }
 
   /// The color of the value, the placeholder, and the required mark: the
@@ -608,7 +633,7 @@ class _StratumTextInputState extends State<StratumTextInput>
           mainAxisSize: MainAxisSize.min,
           children: [
             if (parts.showsSpinner) _buildSpinner(metrics),
-            if (parts.showsKeys) _buildShortcut(context, metrics),
+            if (parts.showsKeys) _buildShortcut(metrics, parts.hint),
             // The shortcut's own end padding stands in for the end space.
             if (parts.showsMark)
               _buildRequiredMark(context, metrics)
@@ -638,16 +663,17 @@ class _StratumTextInputState extends State<StratumTextInput>
   }
 
   /// The keys as the subtle shortcut group at its smallest step, 16 px high at
-  /// every field step. A screen reader gets the keys from the field's hint, so
-  /// the group adds no node.
-  Widget _buildShortcut(BuildContext context, StratumTextInputMetrics metrics) {
-    return _fadeWhenDisabled(
-      context,
-      Padding(
-        padding: EdgeInsetsDirectional.only(end: metrics.shortcutEndPadding),
-        child: ExcludeSemantics(
+  /// every field step, in the disabled look while the shortcut or the field
+  /// is disabled. A screen reader gets the key names from the field's name,
+  /// so the group adds no node.
+  Widget _buildShortcut(StratumTextInputMetrics metrics, ShortcutHint hint) {
+    return Padding(
+      padding: EdgeInsetsDirectional.only(end: metrics.shortcutEndPadding),
+      child: ExcludeSemantics(
+        child: StratumDisabled(
+          disabled: hint.capsDimmed,
           child: StratumShortcutGroup(
-            keys: widget.shortcut!,
+            keys: hint.capsKeys!,
             style: StratumShortcutStyle.subtle,
             size: WidgetSize.small,
           ),
@@ -809,15 +835,17 @@ class _StratumTextInputState extends State<StratumTextInput>
 /// whether the value clips at it.
 class _EndParts {
   const new({
-    required this.hasShortcut,
+    required this.hint,
     required this.showsSpinner,
     required this.showsKeys,
     required this.showsMark,
     required this.showsClearButton,
   });
 
-  /// Whether the field has shortcut keys, shown or not.
-  final bool hasShortcut;
+  final ShortcutHint hint;
+
+  /// Whether the hint has caps to draw, shown now or not.
+  bool get hasShortcut => hint.capsKeys != null;
 
   final bool showsSpinner;
   final bool showsKeys;

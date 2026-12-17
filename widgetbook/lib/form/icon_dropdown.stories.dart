@@ -1,6 +1,8 @@
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_icon_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -51,7 +53,8 @@ final _docs = CatalogDocs(
         'funnel for filters.',
     'Hold the value yourself and put the pick back in `value`; the list '
         'marks it.',
-    'Bind a shown shortcut yourself; the keys are display only.',
+    'Declare a shown shortcut in a scope above the trigger; the trigger '
+        'binds no key and a tap opens the list.',
   ],
   donts: [
     'Use it for a form field that validates; use a dropdown.',
@@ -62,7 +65,8 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'A screen reader reads the trigger as a button with its name and '
-        'whether the list is open.',
+        'whether the list is open; while its shortcut shows, the key names '
+        'end the name after a comma.',
     'Tab reaches the trigger; Enter, Space, or Down Arrow opens the list on '
         'the picked row, Enter or Space picks and returns focus to the '
         'trigger, and Esc closes it with no change.',
@@ -140,13 +144,6 @@ final _badgeCounts = <Preset<int>>[
   Preset('3', (context) => 3),
   Preset('24', (context) => 24),
 ];
-final _shortcuts = <Preset<List<StratumKey>>>[
-  const Preset.none(),
-  Preset(
-    'Control K',
-    (context) => const [StratumKey.control(), StratumKey.character('K')],
-  ),
-];
 
 final _optionsPresets = <RequiredPreset<List<StratumDropdownOption<String>>>>[
   RequiredPreset('Sort orders', _sortOptions),
@@ -202,6 +199,18 @@ class _PickerState extends State<_Picker> {
       widget.builder(context, _value, (next) => setState(() => _value = next));
 }
 
+/// The shortcut the scenes and the variants show on a trigger.
+final _findShortcut = StratumKeyboardShortcut(
+  id: 'find',
+  keys: const [StratumKey.primary(), StratumKey.character('K')],
+  onInvoked: () {},
+);
+
+/// [child] under a scope that declares [_findShortcut] when [declared].
+Widget _inFindScope(Widget child, {required bool declared}) => declared
+    ? StratumShortcutScope(shortcuts: [_findShortcut], child: child)
+    : child;
+
 /// An icon dropdown that starts at [value].
 Widget _trigger({
   String? value = 'new',
@@ -211,21 +220,22 @@ Widget _trigger({
   WidgetSize? size,
   StratumIconDropdownStyle style = StratumIconDropdownStyle.outline,
   bool disabled = false,
-}) => _Picker(
-  initial: value,
-  builder: (context, current, onChanged) => StratumIconDropdown<String>(
-    semanticLabel: _semanticText.of(context),
-    options: (options ?? _sortOptions)(context),
-    value: current,
-    onChanged: onChanged,
-    icon: PhosphorIconsRegular.sortAscending,
-    badgeCount: badgeCount,
-    shortcut: keys
-        ? const [StratumKey.control(), StratumKey.character('K')]
-        : null,
-    size: size,
-    style: style,
-    disabled: disabled,
+}) => _inFindScope(
+  declared: keys,
+  _Picker(
+    initial: value,
+    builder: (context, current, onChanged) => StratumIconDropdown<String>(
+      semanticLabel: _semanticText.of(context),
+      options: (options ?? _sortOptions)(context),
+      value: current,
+      onChanged: onChanged,
+      icon: PhosphorIconsRegular.sortAscending,
+      badgeCount: badgeCount,
+      shortcut: keys ? _findShortcut : null,
+      size: size,
+      style: style,
+      disabled: disabled,
+    ),
   ),
 );
 
@@ -236,7 +246,7 @@ IconDropdownKnobsArgs<String> _knobs() => IconDropdownKnobsArgs<String>(
   value: presetKnob('value', _values),
   icon: requiredPresetKnob('icon', _icons),
   badgeCount: presetKnob('badgeCount', _badgeCounts),
-  shortcut: presetKnob('shortcut', _shortcuts),
+  shortcut: presetKnob('shortcut', iconDropdownShortcutPresets),
   emptyLabel: presetKnob('emptyLabel', _emptyLabels),
   customWidth: presetKnob('customWidth', iconDropdownCustomWidthPresets),
   customHeight: presetKnob('customHeight', iconDropdownCustomHeightPresets),
@@ -249,7 +259,7 @@ IconDropdownKnobsArgs<String> _fixedKnobs() =>
       value: _values.first,
       icon: _icons.first,
       badgeCount: _badgeCounts.first,
-      shortcut: _shortcuts.first,
+      shortcut: iconDropdownShortcutPresets.first,
       emptyLabel: _emptyLabels.first,
       customWidth: iconDropdownCustomWidthPresets.first,
       customHeight: iconDropdownCustomHeightPresets.first,
@@ -428,27 +438,36 @@ StratumIconDropdown<String> _playgroundField(
 
 /// The Playground's stage: a host that keeps the option the user picks until
 /// a knob changes `value`, so the trigger works as an app's would, with the
-/// callback report line under it.
+/// callback report line under it; the shortcut presets sit in a scope below
+/// that report, so the one a knob picks can run and draw its caps.
 Widget _playgroundSetup(
   BuildContext context,
   Widget child,
   IconDropdownKnobsArgs<String> args,
 ) => playgroundSetup(
   context,
-  _Picker(
-    initial: args.value.build(context),
-    builder: (context, value, onChanged) {
-      final reportChanged = reportValue<String>(context, 'onChanged');
-      return _playgroundField(
-        context,
-        args,
-        value: value,
-        onChanged: (next) {
-          onChanged(next);
-          reportChanged(next);
+  Builder(
+    builder: (context) => StratumShortcutScope(
+      shortcuts: [
+        for (final preset in iconDropdownShortcutPresets)
+          ?preset.build(context),
+      ],
+      child: _Picker(
+        initial: args.value.build(context),
+        builder: (context, value, onChanged) {
+          final reportChanged = reportValue<String>(context, 'onChanged');
+          return _playgroundField(
+            context,
+            args,
+            value: value,
+            onChanged: (next) {
+              onChanged(next);
+              reportChanged(next);
+            },
+          );
         },
-      );
-    },
+      ),
+    ),
   ),
   args,
 );

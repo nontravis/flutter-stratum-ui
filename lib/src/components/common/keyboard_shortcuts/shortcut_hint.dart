@@ -16,7 +16,7 @@ final class ShortcutHint {
   const new _({
     this.capsKeys,
     this.capsDimmed = false,
-    this.nameSuffix,
+    this.keyPhrase,
     this.action,
     this.tap,
     this.isInert = false,
@@ -34,15 +34,12 @@ final class ShortcutHint {
   /// - [ownAction]: the component's own tap action; null runs the shortcut.
   /// - [registersWithTrigger]: false keeps [shownId] null, for a tooltip
   ///   bubble whose caps its trigger must still read.
-  /// - [drawsCaps]: false, while the component hides its own caps, keeps
-  ///   [shownId] null; [nameSuffix] still follows the hint visibility.
   static ShortcutHint of(
     BuildContext context,
     StratumKeyboardShortcut? shortcut, {
     required bool componentDisabled,
     required VoidCallback? ownAction,
     bool registersWithTrigger = true,
-    bool drawsCaps = true,
     @visibleForTesting bool debugSkipsDeclaredCheck = false,
   }) {
     if (shortcut == null) {
@@ -61,11 +58,11 @@ final class ShortcutHint {
     return ShortcutHint._(
       capsKeys: shows ? resolved.keys : null,
       capsDimmed: resolved.capsDisabled || componentDisabled,
-      nameSuffix: shows ? _suffixOf(context, resolved.keys) : null,
+      keyPhrase: shows ? _phraseOf(context, resolved.keys) : null,
       action: action,
       tap: componentDisabled ? null : action,
       isInert: ownAction == null && !resolved.canRun,
-      shownId: shows && drawsCaps && registersWithTrigger ? shortcut.id : null,
+      shownId: shows && registersWithTrigger ? shortcut.id : null,
     );
   }
 
@@ -76,10 +73,14 @@ final class ShortcutHint {
   /// is disabled.
   final bool capsDimmed;
 
-  /// A comma and the key names read as one phrase, which ends the
-  /// component's name while the hint visibility shows the caps, even where
-  /// the component hides its own; else null.
-  final String? nameSuffix;
+  /// The key names read as one phrase, which ends the component's name while
+  /// the hint visibility shows the caps, even where the component hides its
+  /// own; else null.
+  final String? keyPhrase;
+
+  /// [keyPhrase] after a comma, to follow the component's name in one node;
+  /// null without a phrase.
+  String? get nameSuffix => keyPhrase == null ? null : ', $keyPhrase';
 
   /// The component's own action, else the shortcut's run, whether or not the
   /// component is disabled; null when nothing can run.
@@ -94,12 +95,13 @@ final class ShortcutHint {
   /// cannot run, dims, takes no Tab stop, and runs nothing on a tap.
   final bool isInert;
 
-  /// The shortcut id the component reports as drawn to the tooltip trigger
-  /// above, else null.
+  /// The shortcut id the component reports to the tooltip trigger above
+  /// while [keyPhrase] ends its name, even where it hides its own caps;
+  /// else null.
   final String? shownId;
 
-  static String _suffixOf(BuildContext context, List<StratumKey> keys) {
+  static String _phraseOf(BuildContext context, List<StratumKey> keys) {
     final labels = builtInLabelsOf(context);
-    return ', ${keys.map((key) => key.spokenName(labels)).join(' ')}';
+    return keys.map((key) => key.spokenName(labels)).join(' ');
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
@@ -13,6 +14,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/tag_dropdown.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -370,6 +374,107 @@ void main() {
         ('$_name, Command S', _hint),
       ]);
     });
+
+    for (final (name, text) in [('focused', ''), ('filled', 'ann')]) {
+      _semanticsTest('a $name field that shows the same shortcut reads the '
+          'key names once', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        final textController = TextEditingController(text: text);
+        addTearDown(textController.dispose);
+        await tester.pumpWidget(
+          _app(
+            _container(
+              SizedBox(
+                width: 300,
+                child: StratumTextInput(
+                  label: _name,
+                  focusNode: focusNode,
+                  controller: textController,
+                  shortcut: _save(),
+                ),
+              ),
+              shortcut: _save(),
+              controller: controller,
+            ),
+          ),
+        );
+        if (text.isEmpty) focusNode.requestFocus();
+        await tester.pumpAndSettle();
+
+        final nodes = _nodes(tester);
+        expect(
+          nodes.where((node) => node.tooltip.contains('Command S')),
+          isEmpty,
+          reason: 'the description repeats the key names',
+        );
+        expect(
+          nodes.where((node) => node.label.contains('$_name, Command S')),
+          isNotEmpty,
+        );
+      });
+    }
+
+    const options = [
+      StratumDropdownOption(value: 0, label: 'Draft'),
+      StratumDropdownOption(value: 1, label: 'Final'),
+    ];
+    final hiddenCaps = <String, Widget Function()>{
+      'dropdown holding a value': () => StratumDropdown<int>(
+        label: _name,
+        options: options,
+        value: 0,
+        shortcut: _save(),
+      ),
+      'loading dropdown': () => StratumDropdown<int>(
+        label: _name,
+        options: options,
+        loading: true,
+        shortcut: _save(),
+      ),
+      'tag dropdown holding a tag': () => StratumTagDropdown<int>(
+        label: _name,
+        options: options,
+        value: const {0},
+        shortcut: _save(),
+      ),
+      'loading tag dropdown': () => StratumTagDropdown<int>(
+        label: _name,
+        options: options,
+        loading: true,
+        shortcut: _save(),
+      ),
+    };
+    for (final MapEntry(key: name, value: field) in hiddenCaps.entries) {
+      _semanticsTest('a $name, whose name keeps the same shortcut, reads the '
+          'key names once', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _app(
+            _container(
+              SizedBox(width: 300, child: field()),
+              shortcut: _save(),
+              controller: controller,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final nodes = _nodes(tester);
+        expect(
+          nodes.where((node) => node.tooltip.contains('Command S')),
+          isEmpty,
+          reason: 'the description repeats the key names',
+        );
+        expect(
+          nodes.where((node) => node.label.contains('Command S')),
+          isNotEmpty,
+        );
+      });
+    }
 
     _semanticsTest('a child that shows another shortcut reads its own key '
         "names in its name and the tooltip's in the description", (

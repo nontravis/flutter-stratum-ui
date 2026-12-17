@@ -46,8 +46,11 @@ drawn size.
 ## Accessibility
 
 - Tab reaches the trigger and shows the focus ring on any focus
-- A screen reader reads [semanticLabel] with the expanded or collapsed
-  state; the badge count and shortcut keys are display only
+- A screen reader reads [semanticLabel] and, after a comma, the key names
+  of [shortcut] while its caps show, with the expanded or collapsed state;
+  the badge count is display only
+- The trigger binds no key of [shortcut]; the scope that declares it runs
+  it
 - A disabled trigger takes no focus and no tap and does not open''',
       stories: [
         $Playground..$generatedName = 'Playground',
@@ -84,7 +87,7 @@ class TextDropdownKnobsArgs<T extends Object>
     required Arg<Preset<String>> placeholder,
     required Arg<Preset<IconData>> icon,
     required Arg<Preset<int>> badgeCount,
-    required Arg<Preset<List<StratumKey>>> shortcut,
+    required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     required Arg<Preset<String>> emptyLabel,
     Arg<StratumMenuStyle?>? menuStyle,
     Arg<StratumTextDropdownStyle>? style,
@@ -136,7 +139,7 @@ class TextDropdownKnobsArgs<T extends Object>
     required Preset<String> placeholder,
     required Preset<IconData> icon,
     required Preset<int> badgeCount,
-    required Preset<List<StratumKey>> shortcut,
+    required Preset<StratumKeyboardShortcut> shortcut,
     required Preset<String> emptyLabel,
     StratumMenuStyle? menuStyle = null,
     StratumTextDropdownStyle style = StratumTextDropdownStyle.ghost,
@@ -203,7 +206,7 @@ class TextDropdownKnobsArgs<T extends Object>
 
   final Arg<Preset<int>> badgeCountArg;
 
-  final Arg<Preset<List<StratumKey>>> shortcutArg;
+  final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<Preset<String>> emptyLabelArg;
 
@@ -232,7 +235,7 @@ class TextDropdownKnobsArgs<T extends Object>
 
   Preset<int> get badgeCount => badgeCountArg.value;
 
-  Preset<List<StratumKey>> get shortcut => shortcutArg.value;
+  Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   Preset<String> get emptyLabel => emptyLabelArg.value;
 

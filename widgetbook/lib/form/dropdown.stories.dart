@@ -1,6 +1,8 @@
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -24,7 +26,6 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'dropdown_knobs.dart';
-import 'text_input_knobs.dart';
 
 part 'dropdown.stories.g.dart';
 part 'dropdown.stories.usage.g.dart';
@@ -64,7 +65,8 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'A screen reader reads the field with its name and whether the list is '
-        'open; a loading field reads its name, then "Loading".',
+        'open; a loading field reads its name, then "Loading". While its '
+        'shortcut shows, the key names end the name.',
     'Tab reaches the field; Enter, Space, or Down Arrow opens the list on the '
         'picked row, Enter or Space picks and returns focus to the field, and '
         'Esc closes it with no change.',
@@ -224,13 +226,25 @@ class _PickerState extends State<_Picker> {
       widget.builder(context, _value, (next) => setState(() => _value = next));
 }
 
+/// The shortcut the Variants show on a field.
+final _findShortcut = StratumKeyboardShortcut(
+  id: 'find',
+  keys: const [StratumKey.primary(), StratumKey.character('K')],
+  onInvoked: () {},
+);
+
+/// [child] under a scope that declares [_findShortcut] when [declared].
+Widget _inFindScope(Widget child, {required bool declared}) => declared
+    ? StratumShortcutScope(shortcuts: [_findShortcut], child: child)
+    : child;
+
 /// A dropdown that starts at [value], with its own label.
 Widget _field({
   String? value,
   List<StratumDropdownOption<String>> Function(BuildContext context)? options,
   bool clear = false,
   bool icon = false,
-  List<StratumKey>? shortcut,
+  bool keys = false,
   bool loading = false,
   bool required = false,
   WidgetSize? size,
@@ -244,29 +258,32 @@ Widget _field({
   SampleText? semanticLabel,
   double? customWidth,
   double? customHeight,
-}) => _Picker(
-  initial: value,
-  builder: (context, current, onChanged) => StratumDropdown<String>(
-    options: (options ?? _countryOptions)(context),
-    value: current,
-    onChanged: onChanged,
-    isClearable: clear,
-    icon: icon ? PhosphorIconsRegular.mapPin : null,
-    shortcut: shortcut,
-    loading: loading,
-    isRequired: required,
-    size: size,
-    placeholder: _placeholderText.of(context),
-    label: label?.of(context),
-    semanticLabel: semanticLabel?.of(context),
-    helperText: helper ? _helperText.of(context) : null,
-    errorText: error?.of(context),
-    warningText: warning?.of(context),
-    successText: success?.of(context),
-    style: style,
-    disabled: disabled,
-    customWidth: customWidth,
-    customHeight: customHeight,
+}) => _inFindScope(
+  declared: keys,
+  _Picker(
+    initial: value,
+    builder: (context, current, onChanged) => StratumDropdown<String>(
+      options: (options ?? _countryOptions)(context),
+      value: current,
+      onChanged: onChanged,
+      isClearable: clear,
+      icon: icon ? PhosphorIconsRegular.mapPin : null,
+      shortcut: keys ? _findShortcut : null,
+      loading: loading,
+      isRequired: required,
+      size: size,
+      placeholder: _placeholderText.of(context),
+      label: label?.of(context),
+      semanticLabel: semanticLabel?.of(context),
+      helperText: helper ? _helperText.of(context) : null,
+      errorText: error?.of(context),
+      warningText: warning?.of(context),
+      successText: success?.of(context),
+      style: style,
+      disabled: disabled,
+      customWidth: customWidth,
+      customHeight: customHeight,
+    ),
   ),
 );
 
@@ -283,7 +300,7 @@ DropdownKnobsArgs<String> _knobs() => DropdownKnobsArgs<String>(
   warningText: presetKnob('warningText', _warnings),
   successText: presetKnob('successText', _successes),
   icon: presetKnob('icon', _icons),
-  shortcut: presetKnob('shortcut', textInputShortcutPresets),
+  shortcut: presetKnob('shortcut', dropdownShortcutPresets),
   emptyLabel: presetKnob('emptyLabel', _emptyLabels),
   loadingLabel: presetKnob('loadingLabel', _loadingLabels),
   clearButtonLabel: presetKnob('clearButtonLabel', _clearLabels),
@@ -303,7 +320,7 @@ DropdownKnobsArgs<String> _fixedKnobs() => DropdownKnobsArgs<String>.fixed(
   warningText: _warnings.first,
   successText: _successes.first,
   icon: _icons.first,
-  shortcut: textInputShortcutPresets.first,
+  shortcut: dropdownShortcutPresets.first,
   emptyLabel: _emptyLabels.first,
   loadingLabel: _loadingLabels.first,
   clearButtonLabel: _clearLabels.first,
@@ -390,10 +407,7 @@ Widget _variantsGrid() => VariantsGrid(
           ),
           VariantCell(
             caption: 'shortcut hint',
-            child: _field(
-              style: style,
-              shortcut: const [StratumKey.command(), StratumKey.character('K')],
-            ),
+            child: _field(style: style, keys: true),
           ),
           VariantCell(
             caption: 'error',
@@ -585,29 +599,37 @@ StratumDropdown<String> _playgroundField(
 
 /// The Playground's stage: a host that keeps the option the user picks until
 /// a knob changes `value`, so the field works as an app's would, with the
-/// callback report line under it.
+/// callback report line under it; the shortcut presets sit in a scope below
+/// that report, so the one a knob picks can run and draw its caps.
 Widget _playgroundSetup(
   BuildContext context,
   Widget child,
   DropdownKnobsArgs<String> args,
 ) => playgroundSetup(
   context,
-  _Picker(
-    initial: args.value.build(context),
-    builder: (context, value, onChanged) {
-      final reportChanged = reportValue<String?>(context, 'onChanged');
-      final reportCleared = reportCallback(context, 'onCleared');
-      return _playgroundField(
-        context,
-        args,
-        value: value,
-        onChanged: (next) {
-          onChanged(next);
-          reportChanged(next);
+  Builder(
+    builder: (context) => StratumShortcutScope(
+      shortcuts: [
+        for (final preset in dropdownShortcutPresets) ?preset.build(context),
+      ],
+      child: _Picker(
+        initial: args.value.build(context),
+        builder: (context, value, onChanged) {
+          final reportChanged = reportValue<String?>(context, 'onChanged');
+          final reportCleared = reportCallback(context, 'onCleared');
+          return _playgroundField(
+            context,
+            args,
+            value: value,
+            onChanged: (next) {
+              onChanged(next);
+              reportChanged(next);
+            },
+            onCleared: reportCleared,
+          );
         },
-        onCleared: reportCleared,
-      );
-    },
+      ),
+    ),
   ),
   args,
 );

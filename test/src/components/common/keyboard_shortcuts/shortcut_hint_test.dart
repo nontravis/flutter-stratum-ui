@@ -68,14 +68,13 @@ class _Host extends StatelessWidget {
       componentDisabled: disabled,
       ownAction: ownAction,
       registersWithTrigger: registersWithTrigger,
-      drawsCaps: !hidesOwnCaps,
       debugSkipsDeclaredCheck: skipsDeclaredCheck,
     );
     final isOff = disabled || hint.isInert;
     final caps = hint.capsKeys;
     return ShownShortcutReporter(
       id: hint.shownId,
-      keyPhrase: hint.nameSuffix,
+      keyPhrase: hint.keyPhrase,
       child: StratumDisabled(
         disabled: isOff,
         child: StratumInkWell(
@@ -504,12 +503,14 @@ void main() {
     Widget triggered(Widget host, StratumKeyboardShortcut save) =>
         _app(_Trigger(child: host), declared: [save]);
 
-    testWidgets('a host that draws caps reports its shortcut, unless it '
-        'opts out or hides its own caps', (tester) async {
+    testWidgets('a host whose name holds the key names reports its '
+        'shortcut, also while it hides its own caps, unless it opts out', (
+      tester,
+    ) async {
       final save = _Runs().shortcut();
       final cases = {
         const _Host(registersWithTrigger: false): false,
-        const _Host(hidesOwnCaps: true): false,
+        const _Host(hidesOwnCaps: true): true,
         const _Host(): true,
       };
       for (final MapEntry(key: host, value: shows) in cases.entries) {

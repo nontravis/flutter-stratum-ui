@@ -1,9 +1,15 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
@@ -20,6 +26,32 @@ import '../../common/fakes/fake_stratum_theme.dart';
 
 late StratumTheme _tokens;
 late BuildContext _context;
+
+const _primaryK = [StratumKey.primary(), StratumKey.character('K')];
+
+final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+final _windows = TargetPlatformVariant.only(TargetPlatform.windows);
+
+/// A "find" shortcut of [_primaryK] that does nothing when it runs.
+StratumKeyboardShortcut _findShortcut({bool disabled = false}) =>
+    StratumKeyboardShortcut(
+      id: 'find',
+      keys: _primaryK,
+      disabled: disabled,
+      onInvoked: () {},
+    );
+
+/// [child] under a scope declaring [declared], with the caps shown as
+/// [visibility] says.
+Widget _declared({
+  required Widget child,
+  required StratumKeyboardShortcut declared,
+  StratumShortcutHintVisibility visibility = .always,
+}) => ShortcutSetup(
+  overrides: const {},
+  hintVisibility: visibility,
+  child: StratumShortcutScope(shortcuts: [declared], child: child),
+);
 
 Future<TagDropdownLook> _resolve(
   WidgetTester tester, {
@@ -249,7 +281,9 @@ void main() {
       bool loading = false,
       Set<int> value = const {},
       String? error,
-      List<StratumKey>? shortcut,
+      StratumKeyboardShortcut? shortcut,
+      bool shortcutDisabled = false,
+      StratumShortcutHintVisibility visibility = .always,
       bool isRequired = true,
       String? helper,
       int maxLines = 3,
@@ -257,20 +291,24 @@ void main() {
       Center(
         child: SizedBox(
           width: 300,
-          child: StratumTagDropdown<int>(
-            label: 'Skills',
-            placeholder: 'Pick skills',
-            options: _options,
-            style: style,
-            size: size,
-            disabled: disabled,
-            loading: loading,
-            value: value,
-            errorText: error,
-            shortcut: shortcut,
-            isRequired: isRequired,
-            helperText: helper,
-            maxLines: maxLines,
+          child: _declared(
+            declared: _findShortcut(disabled: shortcutDisabled),
+            visibility: visibility,
+            child: StratumTagDropdown<int>(
+              label: 'Skills',
+              placeholder: 'Pick skills',
+              options: _options,
+              style: style,
+              size: size,
+              disabled: disabled,
+              loading: loading,
+              value: value,
+              errorText: error,
+              shortcut: shortcut,
+              isRequired: isRequired,
+              helperText: helper,
+              maxLines: maxLines,
+            ),
           ),
         ),
       ),
@@ -349,11 +387,7 @@ void main() {
           );
 
           await tester.pumpWidget(
-            field(
-              size: size,
-              shortcut: const [StratumKey.character('K')],
-              isRequired: false,
-            ),
+            field(size: size, shortcut: _findShortcut(), isRequired: false),
           );
           expect(
             tester.getTopLeft(caret).dx -
@@ -363,6 +397,84 @@ void main() {
         },
       );
     }
+
+    for (final (name, variant, first) in [
+      ('macOS', _macOS, const StratumKey.command()),
+      ('Windows', _windows, const StratumKey.control()),
+    ]) {
+      testWidgets('shortcut: the caps resolved for $name show before the '
+          'caret while no tag shows', (tester) async {
+        await tester.pumpWidget(field(shortcut: _findShortcut()));
+
+        final caps = find.byType(StratumShortcutGroup);
+        expect(tester.widget<StratumShortcutGroup>(caps).keys, [
+          first,
+          const StratumKey.character('K'),
+        ]);
+        expect(
+          tester.getTopRight(caps).dx,
+          lessThanOrEqualTo(tester.getTopLeft(find.byType(StratumCaret)).dx),
+        );
+      }, variant: variant);
+    }
+
+    testWidgets('shortcut: the caps hide once a tag shows, or while '
+        'loading', (tester) async {
+      await tester.pumpWidget(
+        field(shortcut: _findShortcut(), value: const {0}),
+      );
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+
+      await tester.pumpWidget(field(shortcut: _findShortcut(), loading: true));
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+    }, variant: _macOS);
+
+    testWidgets('shortcut: caps hidden by the hint visibility draw nothing '
+        'and take no space', (tester) async {
+      await tester.pumpWidget(field(isRequired: false));
+      final bare = tester.getTopLeft(find.byType(StratumCaret)).dx;
+
+      await tester.pumpWidget(
+        field(shortcut: _findShortcut(), visibility: .never, isRequired: false),
+      );
+
+      expect(find.byType(StratumShortcutGroup), findsNothing);
+      expect(tester.getTopLeft(find.byType(StratumCaret)).dx, bare);
+    }, variant: _macOS);
+
+    testWidgets('shortcut: a disabled shortcut draws the caps in the '
+        'disabled look and an enabled one does not', (tester) async {
+      await tester.pumpWidget(field(shortcut: _findShortcut()));
+      expect(
+        StratumDisabled.fadesOf(
+          tester.element(find.byType(StratumShortcutGroup)),
+        ),
+        isFalse,
+      );
+
+      await tester.pumpWidget(
+        field(shortcut: _findShortcut(), shortcutDisabled: true),
+      );
+
+      expect(
+        StratumDisabled.fadesOf(
+          tester.element(find.byType(StratumShortcutGroup)),
+        ),
+        isTrue,
+      );
+    }, variant: _macOS);
+
+    testWidgets('shortcut: a disabled field draws the caps in the disabled '
+        'look', (tester) async {
+      await tester.pumpWidget(field(shortcut: _findShortcut(), disabled: true));
+
+      expect(
+        StratumDisabled.fadesOf(
+          tester.element(find.byType(StratumShortcutGroup)),
+        ),
+        isTrue,
+      );
+    }, variant: _macOS);
 
     testWidgets('required: the mark sits 8 px before the caret at every '
         'size', (tester) async {

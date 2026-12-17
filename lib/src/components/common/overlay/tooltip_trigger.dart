@@ -245,6 +245,7 @@ class TriggerSemantics extends SingleChildRenderObjectWidget {
     required this.description,
     required this.isExpanded,
     required this.claim,
+    this.isDisabled = false,
     super.child,
     this.onTap,
   });
@@ -259,6 +260,10 @@ class TriggerSemantics extends SingleChildRenderObjectWidget {
   final VoidCallback? onTap;
   final TriggerClaim claim;
 
+  /// Whether the merged node reads as disabled. A control that claims the
+  /// node states its own enabled state, so this sets none then.
+  final bool isDisabled;
+
   @override
   RenderObject createRenderObject(BuildContext context) =>
       RenderTriggerSemantics(
@@ -268,6 +273,7 @@ class TriggerSemantics extends SingleChildRenderObjectWidget {
         isExpanded: isExpanded,
         onTap: onTap,
         claim: claim,
+        isDisabled: isDisabled,
         textDirection: Directionality.of(context),
       );
 
@@ -283,6 +289,7 @@ class TriggerSemantics extends SingleChildRenderObjectWidget {
       ..isExpanded = isExpanded
       ..onTap = onTap
       ..claim = claim
+      ..isDisabled = isDisabled
       ..textDirection = Directionality.of(context);
   }
 }
@@ -297,6 +304,7 @@ class RenderTriggerSemantics extends RenderProxyBox {
     required bool? isExpanded,
     required VoidCallback? onTap,
     required TriggerClaim claim,
+    required bool isDisabled,
     required TextDirection textDirection,
   }) : _isActive = isActive,
        _label = label,
@@ -304,6 +312,7 @@ class RenderTriggerSemantics extends RenderProxyBox {
        _isExpanded = isExpanded,
        _onTap = onTap,
        _claim = claim,
+       _isDisabled = isDisabled,
        _textDirection = textDirection;
 
   bool _isActive;
@@ -312,6 +321,7 @@ class RenderTriggerSemantics extends RenderProxyBox {
   bool? _isExpanded;
   VoidCallback? _onTap;
   TriggerClaim _claim;
+  bool _isDisabled;
   TextDirection _textDirection;
 
   set isActive(bool value) {
@@ -341,6 +351,12 @@ class RenderTriggerSemantics extends RenderProxyBox {
   set onTap(VoidCallback? value) {
     if (_onTap == value) return;
     _onTap = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  set isDisabled(bool value) {
+    if (_isDisabled == value) return;
+    _isDisabled = value;
     markNeedsSemanticsUpdate();
   }
 
@@ -385,6 +401,7 @@ class RenderTriggerSemantics extends RenderProxyBox {
       isExpanded: _isExpanded,
     );
     if (_onTap != null) config.onTap = _onTap;
+    if (_isDisabled) config.isEnabled = false;
   }
 }
 
@@ -464,8 +481,7 @@ class TooltipTrigger extends StatefulWidget {
   /// trigger leave the phrase out when [child] draws that shortcut's caps.
   final String? shortcutId;
 
-  /// The key names, after a comma, that end the trigger's description; null
-  /// adds none.
+  /// The key names that end the trigger's description; null adds none.
   final String? keyPhrase;
 
   /// Whether the tooltip opens and names the trigger; false keeps the child
@@ -1145,18 +1161,16 @@ class _RenderTriggerPointerRegion extends RenderMouseRegion
   }
 }
 
-/// [description] with [keyPhrase] after it; the phrase alone, without its
-/// comma, when [description] is null.
+/// [description] with [keyPhrase] after a comma; the phrase alone when
+/// [description] is null.
 String? _describedBy(String? description, String? keyPhrase) {
   if (keyPhrase == null) return description;
-  if (description == null) return keyPhrase.replaceFirst(_leadingComma, '');
-  return '$description$keyPhrase';
+  if (description == null) return keyPhrase;
+  return '$description, $keyPhrase';
 }
 
-final RegExp _leadingComma = RegExp(r'^,\s*');
-
-/// Holds the registry of the shortcuts [child] draws caps for, and builds
-/// the trigger with the key phrase unless [child] already draws the
+/// Holds the registry of the shortcuts whose key names [child] reads, and
+/// builds the trigger with the key phrase unless [child] already reads the
 /// tooltip's shortcut.
 class _KeyPhraseHost extends StatefulWidget {
   const new({

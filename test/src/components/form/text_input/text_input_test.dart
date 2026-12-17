@@ -9,9 +9,15 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
@@ -108,9 +114,37 @@ double _opacityAbove(WidgetTester tester, Finder target) {
   return product;
 }
 
-class _FocusFieldIntent extends Intent {
-  const new();
-}
+const _primaryK = [StratumKey.primary(), StratumKey.character('K')];
+
+final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+final _windows = TargetPlatformVariant.only(TargetPlatform.windows);
+
+/// A "find" shortcut of [_primaryK] that runs [onInvoked] when it is pressed.
+StratumKeyboardShortcut _findShortcut({
+  bool disabled = false,
+  VoidCallback? onInvoked,
+}) => StratumKeyboardShortcut(
+  id: 'find',
+  keys: _primaryK,
+  disabled: disabled,
+  onInvoked: onInvoked ?? () {},
+);
+
+/// [child] under a scope declaring [declared], with the caps shown as
+/// [visibility] says and [overrides] set at app setup.
+Widget _declared({
+  required Widget child,
+  StratumKeyboardShortcut? declared,
+  StratumShortcutHintVisibility visibility = .always,
+  Map<String, StratumShortcutOverride> overrides = const {},
+}) => ShortcutSetup(
+  overrides: overrides,
+  hintVisibility: visibility,
+  child: StratumShortcutScope(
+    shortcuts: [declared ?? _findShortcut()],
+    child: child,
+  ),
+);
 
 Finder get _subject => find.byType(StratumTextInput);
 Finder get _editable =>
@@ -320,7 +354,7 @@ final List<_PartCase> _partCases = [
     (controller) => StratumTextInput(
       customWidth: 200,
       controller: controller,
-      shortcut: const [StratumKey.command(), StratumKey.character('K')],
+      shortcut: _findShortcut(),
     ),
     () => find.byType(StratumShortcutGroup),
     isAtEnd: true,
@@ -899,7 +933,9 @@ void main() {
           '(${partCase.name})', (tester) async {
         final controller = TextEditingController();
         addTearDown(controller.dispose);
-        await tester.pumpWidget(_host(partCase.build(controller)));
+        await tester.pumpWidget(
+          _host(_declared(child: partCase.build(controller))),
+        );
         final clip = _valueClip(tester);
         final inner = _innerBox(tester);
         final part = tester.getRect(partCase.part());
@@ -953,9 +989,11 @@ void main() {
         'field has focus', (tester) async {
       await tester.pumpWidget(
         _host(
-          const StratumTextInput(
-            customWidth: 200,
-            shortcut: [StratumKey.command(), StratumKey.character('K')],
+          _declared(
+            child: StratumTextInput(
+              customWidth: 200,
+              shortcut: _findShortcut(),
+            ),
           ),
         ),
       );
@@ -977,10 +1015,14 @@ void main() {
         'and each end part flip rebuilds it once', (tester) async {
       await tester.pumpWidget(
         _host(
-          const StratumTextInput(
-            customWidth: 200,
-            shortcut: [StratumKey.command(), StratumKey.character('K')],
-            rightItem: StratumTextInputRightItem.icon(icon: IconData(0xe002)),
+          _declared(
+            child: StratumTextInput(
+              customWidth: 200,
+              shortcut: _findShortcut(),
+              rightItem: const StratumTextInputRightItem.icon(
+                icon: IconData(0xe002),
+              ),
+            ),
           ),
         ),
       );
@@ -2832,8 +2874,54 @@ void main() {
     });
 
     group('shortcut', () {
-      const keys = [StratumKey.command(), StratumKey.character('K')];
       Finder caps() => find.byType(StratumShortcutGroup);
+
+      /// A field with a find shortcut declared above it.
+      Widget field({
+        String? label,
+        String? helperText,
+        String? errorText,
+        FocusNode? focusNode,
+        TextEditingController? controller,
+        bool isRequired = false,
+        bool loading = false,
+        bool readOnly = false,
+        bool disabled = false,
+        bool shortcutDisabled = false,
+        VoidCallback? onInvoked,
+        bool focusInScope = false,
+        StratumShortcutHintVisibility visibility = .always,
+        Map<String, StratumShortcutOverride> overrides = const {},
+        WidgetSize? size,
+      }) {
+        final shortcut = _findShortcut(
+          disabled: shortcutDisabled,
+          onInvoked: onInvoked,
+        );
+        return _host(
+          _declared(
+            declared: shortcut,
+            visibility: visibility,
+            overrides: overrides,
+            child: FocusScope(
+              autofocus: focusInScope,
+              child: StratumTextInput(
+                label: label,
+                helperText: helperText,
+                errorText: errorText,
+                focusNode: focusNode,
+                controller: controller,
+                isRequired: isRequired,
+                loading: loading,
+                readOnly: readOnly,
+                disabled: disabled,
+                size: size ?? WidgetSize.medium,
+                shortcut: shortcut,
+              ),
+            ),
+          ),
+        );
+      }
 
       /// The gap between the box end edge and the caps' end edge.
       double endGap(WidgetTester tester) =>
@@ -2846,9 +2934,7 @@ void main() {
       ]) {
         testWidgets('place: an empty unfocused ${size.name} field draws the '
             'keys 16 px high, $gap px from the box end', (tester) async {
-          await tester.pumpWidget(
-            _host(StratumTextInput(size: size, shortcut: keys)),
-          );
+          await tester.pumpWidget(field(size: size));
           expect(caps(), findsOneWidget);
           expect(tester.getSize(caps()).height, 16);
           expect(endGap(tester), moreOrLessEquals(gap));
@@ -2863,20 +2949,64 @@ void main() {
       testWidgets('place: the keys take the subtle look and no key handler', (
         tester,
       ) async {
-        await tester.pumpWidget(_host(const StratumTextInput(shortcut: keys)));
+        await tester.pumpWidget(field());
         final group = tester.widget<StratumShortcutGroup>(caps());
         expect(group.style, StratumShortcutStyle.subtle);
         expect(group.pressesOnKey, isFalse);
-        expect(group.keys, keys);
       });
+
+      testWidgets('place: the keys show command under macOS', (tester) async {
+        await tester.pumpWidget(field());
+        expect(tester.widget<StratumShortcutGroup>(caps()).keys, const [
+          StratumKey.command(),
+          StratumKey.character('K'),
+        ]);
+      }, variant: _macOS);
+
+      testWidgets('place: the keys show control under Windows', (tester) async {
+        await tester.pumpWidget(field());
+        expect(tester.widget<StratumShortcutGroup>(caps()).keys, const [
+          StratumKey.control(),
+          StratumKey.character('K'),
+        ]);
+      }, variant: _windows);
+
+      testWidgets('place: an override set at app setup changes the keys and '
+          'the name', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          field(
+            label: _label,
+            overrides: {
+              'find': StratumShortcutOverride.keys(const [
+                StratumKey.control(),
+                StratumKey.character('P'),
+              ]),
+            },
+          ),
+        );
+        expect(tester.widget<StratumShortcutGroup>(caps()).keys, const [
+          StratumKey.control(),
+          StratumKey.character('P'),
+        ]);
+        expect(
+          tester.getSemantics(_editable),
+          isSemantics(label: '$_label, Control P', isTextField: true),
+        );
+        handle.dispose();
+      }, variant: _macOS);
 
       testWidgets('place: the keys sit at the start side of a right-to-left '
           'field', (tester) async {
+        final shortcut = _findShortcut();
         await tester.pumpWidget(
           _host(
-            const Directionality(
+            Directionality(
               textDirection: TextDirection.rtl,
-              child: StratumTextInput(shortcut: keys),
+              child: _declared(
+                declared: shortcut,
+                child: StratumTextInput(shortcut: shortcut),
+              ),
             ),
           ),
         );
@@ -2888,9 +3018,7 @@ void main() {
 
       testWidgets('place: the keys sit before the required mark, both '
           'showing on an empty field', (tester) async {
-        await tester.pumpWidget(
-          _host(const StratumTextInput(shortcut: keys, isRequired: true)),
-        );
+        await tester.pumpWidget(field(isRequired: true));
         expect(
           tester.getRect(caps()).right,
           lessThan(tester.getRect(find.text(_requiredMark)).left),
@@ -2898,27 +3026,19 @@ void main() {
         expect(caps(), findsOneWidget);
       });
 
-      for (final (name, keysArg) in [
-        ('null keys', null),
-        ('an empty key list', const <StratumKey>[]),
-      ]) {
-        testWidgets('hide: $name draw no keys and raise no error', (
-          tester,
-        ) async {
-          await tester.pumpWidget(_host(StratumTextInput(shortcut: keysArg)));
-          expect(caps(), findsNothing);
-          expect(tester.takeException(), isNull);
-        });
-      }
+      testWidgets('hide: a field with no shortcut draws no keys and raises no '
+          'error', (tester) async {
+        await tester.pumpWidget(_host(const StratumTextInput()));
+        expect(caps(), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
 
       testWidgets('hide: focus hides the keys and blur shows them again', (
         tester,
       ) async {
         final focusNode = FocusNode();
         addTearDown(focusNode.dispose);
-        await tester.pumpWidget(
-          _host(StratumTextInput(focusNode: focusNode, shortcut: keys)),
-        );
+        await tester.pumpWidget(field(focusNode: focusNode));
         expect(caps(), findsOneWidget);
         focusNode.requestFocus();
         await tester.pump();
@@ -2932,9 +3052,7 @@ void main() {
           'keys', (tester) async {
         final controller = TextEditingController(text: 'ann');
         addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _host(StratumTextInput(controller: controller, shortcut: keys)),
-        );
+        await tester.pumpWidget(field(controller: controller));
         expect(caps(), findsNothing);
       });
 
@@ -2942,9 +3060,7 @@ void main() {
           'hides the keys, and emptying it shows them', (tester) async {
         final controller = TextEditingController();
         addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _host(StratumTextInput(controller: controller, shortcut: keys)),
-        );
+        await tester.pumpWidget(field(controller: controller));
         expect(caps(), findsOneWidget);
         controller.text = 'ann';
         await tester.pump();
@@ -2957,20 +3073,26 @@ void main() {
       testWidgets('hide: typing hides the keys', (tester) async {
         final focusNode = FocusNode();
         addTearDown(focusNode.dispose);
-        await tester.pumpWidget(
-          _host(StratumTextInput(focusNode: focusNode, shortcut: keys)),
-        );
+        await tester.pumpWidget(field(focusNode: focusNode));
         await tester.enterText(_editable, 'a');
         focusNode.unfocus();
         await tester.pump();
         expect(caps(), findsNothing);
       });
 
+      testWidgets('hide: under the hint visibility never the keys hide and '
+          'the end slot takes no space', (tester) async {
+        await tester.pumpWidget(field(visibility: .never));
+        expect(caps(), findsNothing);
+        expect(
+          _valueClip(tester).right,
+          moreOrLessEquals(_innerBox(tester).right),
+        );
+      });
+
       testWidgets('loading: an empty unfocused loading field draws the '
           'spinner then the keys', (tester) async {
-        await tester.pumpWidget(
-          _host(const StratumTextInput(shortcut: keys, loading: true)),
-        );
+        await tester.pumpWidget(field(loading: true));
         expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
         expect(caps(), findsOneWidget);
         expect(
@@ -2984,15 +3106,7 @@ void main() {
       ) async {
         final focusNode = FocusNode();
         addTearDown(focusNode.dispose);
-        await tester.pumpWidget(
-          _host(
-            StratumTextInput(
-              focusNode: focusNode,
-              shortcut: keys,
-              isRequired: true,
-            ),
-          ),
-        );
+        await tester.pumpWidget(field(focusNode: focusNode, isRequired: true));
         expect(caps(), findsOneWidget);
         focusNode.requestFocus();
         await tester.pump();
@@ -3002,9 +3116,7 @@ void main() {
 
       testWidgets('read only: an empty unfocused field still draws the '
           'keys', (tester) async {
-        await tester.pumpWidget(
-          _host(const StratumTextInput(shortcut: keys, readOnly: true)),
-        );
+        await tester.pumpWidget(field(readOnly: true));
         expect(caps(), findsOneWidget);
       });
 
@@ -3012,15 +3124,7 @@ void main() {
           'keystroke', (tester) async {
         final controller = TextEditingController();
         addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _host(
-            StratumTextInput(
-              controller: controller,
-              shortcut: keys,
-              loading: true,
-            ),
-          ),
-        );
+        await tester.pumpWidget(field(controller: controller, loading: true));
         final before = tester.element(find.byType(StratumSpinnerIndeterminate));
         controller.text = 'a';
         await tester.pump();
@@ -3031,50 +3135,19 @@ void main() {
         );
       });
 
-      testWidgets('bind: pressing the shown keys with no app binding leaves '
-          'focus where it was', (tester) async {
-        final focusNode = FocusNode();
-        addTearDown(focusNode.dispose);
-        await tester.pumpWidget(
-          _host(StratumTextInput(focusNode: focusNode, shortcut: keys)),
-        );
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
-        final handled = await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
-        await tester.pump();
-        expect(handled, isFalse);
-        expect(focusNode.hasFocus, isFalse);
-        expect(caps(), findsOneWidget);
-      });
-
-      testWidgets('bind: an app binding on the keys moves focus into the '
-          'field once, and the keys handle no event', (tester) async {
+      testWidgets('bind: a scope action that focuses the field runs on the '
+          'keys once, and the keys handle no event', (tester) async {
         final focusNode = FocusNode();
         addTearDown(focusNode.dispose);
         var runs = 0;
         await tester.pumpWidget(
-          Shortcuts(
-            shortcuts: const {
-              SingleActivator(LogicalKeyboardKey.keyK, meta: true):
-                  _FocusFieldIntent(),
+          field(
+            focusNode: focusNode,
+            focusInScope: true,
+            onInvoked: () {
+              runs++;
+              focusNode.requestFocus();
             },
-            child: Actions(
-              actions: {
-                _FocusFieldIntent: CallbackAction<_FocusFieldIntent>(
-                  onInvoke: (_) {
-                    runs++;
-                    focusNode.requestFocus();
-                    return null;
-                  },
-                ),
-              },
-              child: FocusScope(
-                autofocus: true,
-                child: _host(
-                  StratumTextInput(focusNode: focusNode, shortcut: keys),
-                ),
-              ),
-            ),
           ),
         );
         expect(tester.widget<StratumShortcutGroup>(caps()).pressesOnKey, false);
@@ -3085,25 +3158,92 @@ void main() {
         expect(runs, 1);
         expect(focusNode.hasFocus, isTrue);
         expect(caps(), findsNothing);
-      });
+      }, variant: _macOS);
+
+      testWidgets('bind: a tap on the keys focuses the field and runs no '
+          'shortcut', (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        var runs = 0;
+        await tester.pumpWidget(
+          field(focusNode: focusNode, onInvoked: () => runs++),
+        );
+        await tester.tap(caps(), warnIfMissed: false);
+        await tester.pump();
+        expect(focusNode.hasFocus, isTrue);
+        expect(runs, 0);
+      }, variant: _macOS);
+
+      testWidgets('bind: a tap on the keys of a disabled shortcut still '
+          'focuses the field and runs no shortcut', (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        var runs = 0;
+        await tester.pumpWidget(
+          field(
+            focusNode: focusNode,
+            shortcutDisabled: true,
+            onInvoked: () => runs++,
+          ),
+        );
+        await tester.tap(caps(), warnIfMissed: false);
+        await tester.pump();
+        expect(focusNode.hasFocus, isTrue);
+        expect(runs, 0);
+      }, variant: _macOS);
 
       testWidgets('disabled: the keys draw at the disabled opacity', (
         tester,
       ) async {
-        await tester.pumpWidget(
-          _host(const StratumTextInput(shortcut: keys, disabled: true)),
-        );
+        await tester.pumpWidget(field(disabled: true));
         expect(_opacityAbove(tester, caps()), 0.5);
       });
 
+      testWidgets('disabled: a disabled shortcut draws the keys at the '
+          'disabled opacity on an enabled field', (tester) async {
+        await tester.pumpWidget(field(shortcutDisabled: true));
+        expect(_opacityAbove(tester, caps()), 0.5);
+      });
+
+      for (final (name, disabled, shortcutDisabled) in [
+        ('a disabled field', true, false),
+        ('a disabled shortcut', false, true),
+      ]) {
+        testWidgets("disabled: $name draws the keys at the theme's disabled "
+            'opacity', (tester) async {
+          final shortcut = _findShortcut(disabled: shortcutDisabled);
+          final theme = fakeTheme.copyWith(
+            opacity: StratumOpacityTokens.fromMap({
+              'disabled': 0.3,
+              'scrim': fakeTheme.opacity.scrim,
+            }),
+          );
+          await tester.pumpWidget(
+            _host(
+              theme: theme,
+              _declared(
+                declared: shortcut,
+                child: StratumTextInput(disabled: disabled, shortcut: shortcut),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(_opacityAbove(tester, caps()), closeTo(0.3, 1e-9));
+        });
+      }
+
       testWidgets('disabled: a fading ancestor is the only fade on the '
           'keys', (tester) async {
+        final shortcut = _findShortcut();
         await tester.pumpWidget(
           _host(
-            const StratumDisabled(
-              disabled: true,
-              opacity: 0.5,
-              child: StratumTextInput(shortcut: keys),
+            _declared(
+              declared: shortcut,
+              child: StratumDisabled(
+                disabled: true,
+                opacity: 0.5,
+                child: StratumTextInput(shortcut: shortcut),
+              ),
             ),
           ),
         );
@@ -3112,43 +3252,210 @@ void main() {
 
       testWidgets('disabled: an enabled field draws the keys at full '
           'opacity', (tester) async {
-        await tester.pumpWidget(_host(const StratumTextInput(shortcut: keys)));
+        await tester.pumpWidget(field());
         expect(_opacityAbove(tester, caps()), 1);
       });
 
-      testWidgets('semantics: the keys are read in the field node as a hint '
-          'whether they show or not', (tester) async {
+      testWidgets(
+        'screen reader: the name is the label then the key phrase after '
+        'a comma, also once focus hides the keys',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          final focusNode = FocusNode();
+          addTearDown(focusNode.dispose);
+          await tester.pumpWidget(field(label: _label, focusNode: focusNode));
+          expect(
+            tester.getSemantics(_editable),
+            isSemantics(label: '$_label, Command K', isTextField: true),
+          );
+          focusNode.requestFocus();
+          await tester.pump();
+          expect(caps(), findsNothing);
+          expect(
+            tester.getSemantics(_editable),
+            isSemantics(label: '$_label, Command K', isTextField: true),
+          );
+          handle.dispose();
+        },
+        variant: _macOS,
+      );
+
+      testWidgets('screen reader: the name keeps the key phrase once a value '
+          'hides the keys', (tester) async {
         final handle = tester.ensureSemantics();
-        final focusNode = FocusNode();
-        addTearDown(focusNode.dispose);
-        await tester.pumpWidget(
-          _host(
-            StratumTextInput(
-              label: _label,
-              helperText: 'We never share it',
-              focusNode: focusNode,
-              shortcut: keys,
-            ),
+        final controller = TextEditingController(text: 'ann');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(field(label: _label, controller: controller));
+        expect(caps(), findsNothing);
+        expect(
+          tester.getSemantics(_editable),
+          isSemantics(
+            label: '$_label, Command K',
+            value: 'ann',
+            isTextField: true,
           ),
         );
-        expect(_fieldNode(tester).hint, 'We never share it\nCommand K');
-        focusNode.requestFocus();
-        await tester.pump();
-        expect(caps(), findsNothing);
-        expect(_fieldNode(tester).hint, 'We never share it\nCommand K');
         handle.dispose();
-      });
+      }, variant: _macOS);
 
-      testWidgets('semantics: the keys add no node of their own', (
+      testWidgets('screen reader: the name reads control under Windows', (
         tester,
       ) async {
         final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          _host(const StratumTextInput(label: _label, shortcut: keys)),
+        await tester.pumpWidget(field(label: _label));
+        expect(
+          tester.getSemantics(_editable),
+          isSemantics(label: '$_label, Control K', isTextField: true),
+        );
+        handle.dispose();
+      }, variant: _windows);
+
+      testWidgets(
+        'screen reader: a field with no label reads the key phrase as '
+        'its name',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(field());
+          expect(
+            tester.getSemantics(_editable),
+            isSemantics(label: 'Command K', isTextField: true),
+          );
+          handle.dispose();
+        },
+        variant: _macOS,
+      );
+
+      testWidgets(
+        'screen reader: under the hint visibility never the name holds '
+        'no key names',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(field(label: _label, visibility: .never));
+          expect(
+            tester.getSemantics(_editable),
+            isSemantics(label: _label, isTextField: true),
+          );
+          handle.dispose();
+        },
+        variant: _macOS,
+      );
+
+      testWidgets(
+        'screen reader: the hint still reads the helper text, and the '
+        'status message in its place',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            field(label: _label, helperText: 'We never share it'),
+          );
+          expect(
+            tester.getSemantics(_editable),
+            isSemantics(
+              label: '$_label, Command K',
+              hint: 'We never share it',
+              isTextField: true,
+            ),
+          );
+          await tester.pumpWidget(
+            field(
+              label: _label,
+              helperText: 'We never share it',
+              errorText: 'Enter a valid email',
+            ),
+          );
+          expect(
+            tester.getSemantics(_editable),
+            isSemantics(
+              label: '$_label, Command K',
+              hint: 'Enter a valid email',
+              isTextField: true,
+            ),
+          );
+          handle.dispose();
+        },
+        variant: _macOS,
+      );
+
+      testWidgets(
+        'screen reader: a disabled field reads the key phrase after its '
+        'name and reads as disabled',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(field(label: _label, disabled: true));
+          expect(
+            tester.getSemantics(_editable),
+            isSemantics(
+              label: '$_label, Command K',
+              isTextField: true,
+              hasEnabledState: true,
+              isEnabled: false,
+            ),
+          );
+          handle.dispose();
+        },
+        variant: _macOS,
+      );
+
+      testWidgets('screen reader: the keys add no node of their own', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(field(label: _label));
+        expect(
+          find.ancestor(of: caps(), matching: find.byType(ExcludeSemantics)),
+          findsWidgets,
         );
         expect(find.bySemanticsLabel('Command K'), findsNothing);
         handle.dispose();
       });
+
+      testWidgets(
+        'the tooltip trigger above hears the shown shortcut while the '
+        'name carries the key phrase',
+        (tester) async {
+          final shown = ShownShortcuts();
+          addTearDown(shown.dispose);
+          final focusNode = FocusNode();
+          addTearDown(focusNode.dispose);
+          final controller = TextEditingController();
+          addTearDown(controller.dispose);
+          Widget under({StratumShortcutHintVisibility? visibility}) =>
+              ShownShortcutsScope(
+                shortcuts: shown,
+                child: field(
+                  focusNode: focusNode,
+                  controller: controller,
+                  visibility: visibility ?? .always,
+                ),
+              );
+
+          await tester.pumpWidget(under());
+          await tester.pump();
+          expect(shown.shows('find'), isTrue);
+
+          focusNode.requestFocus();
+          await tester.pump();
+          await tester.pump();
+          expect(shown.shows('find'), isTrue);
+
+          focusNode.unfocus();
+          await tester.pump();
+          await tester.pump();
+          expect(shown.shows('find'), isTrue);
+
+          controller.text = 'ann';
+          await tester.pump();
+          await tester.pump();
+          expect(shown.shows('find'), isTrue);
+
+          controller.clear();
+          await tester.pump();
+          await tester.pump();
+          await tester.pumpWidget(under(visibility: .never));
+          await tester.pump();
+          expect(shown.shows('find'), isFalse);
+        },
+      );
     });
 
     group('in a row', () {

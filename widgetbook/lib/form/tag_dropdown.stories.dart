@@ -1,8 +1,9 @@
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -66,7 +67,8 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'A screen reader reads the field with its label, each tag, and the picked '
-        'count, and hears the count after each change.',
+        'count, and hears the count after each change. While its shortcut '
+        'shows, the key names follow the label.',
     'Tab reaches the field; Enter, Space, or Down Arrow opens the list on the '
         'first ticked row, Enter or Space ticks a row and keeps the list '
         'open, and Esc closes it with no change.',
@@ -298,7 +300,7 @@ TagDropdownKnobsArgs<String> _knobs() => TagDropdownKnobsArgs<String>(
   successText: presetKnob('successText', _successes),
   leftItem: presetKnob('leftItem', textInputLeftItemPresets),
   rightItem: presetKnob('rightItem', textInputRightItemPresets),
-  shortcut: presetKnob('shortcut', textInputShortcutPresets),
+  shortcut: presetKnob('shortcut', tagDropdownShortcutPresets),
   emptyLabel: presetKnob('emptyLabel', _emptyLabels),
   loadingLabel: presetKnob('loadingLabel', _loadingLabels),
   pickedCountLabel: presetKnob('pickedCountLabel', _countLabels),
@@ -322,7 +324,7 @@ TagDropdownKnobsArgs<String> _fixedKnobs() =>
       successText: _successes.first,
       leftItem: textInputLeftItemPresets.first,
       rightItem: textInputRightItemPresets.first,
-      shortcut: textInputShortcutPresets.first,
+      shortcut: tagDropdownShortcutPresets.first,
       emptyLabel: _emptyLabels.first,
       loadingLabel: _loadingLabels.first,
       pickedCountLabel: _countLabels.first,
@@ -548,27 +550,35 @@ StratumTagDropdown<String> _playgroundField(
 
 /// The Playground's stage: a host that keeps the set the user picks until a
 /// knob changes `value`, so the field works as an app's would, with the
-/// callback report line under it.
+/// callback report line under it; the shortcut presets sit in a scope below
+/// that report, so the one a knob picks can run and draw its caps.
 Widget _playgroundSetup(
   BuildContext context,
   Widget child,
   TagDropdownKnobsArgs<String> args,
 ) => playgroundSetup(
   context,
-  _Picker(
-    initial: args.value.build(context) ?? const {},
-    builder: (context, value, onChanged) {
-      final reportChanged = reportValue<Set<String>>(context, 'onChanged');
-      return _playgroundField(
-        context,
-        args,
-        value: value,
-        onChanged: (next) {
-          onChanged(next);
-          reportChanged(next);
+  Builder(
+    builder: (context) => StratumShortcutScope(
+      shortcuts: [
+        for (final preset in tagDropdownShortcutPresets) ?preset.build(context),
+      ],
+      child: _Picker(
+        initial: args.value.build(context) ?? const {},
+        builder: (context, value, onChanged) {
+          final reportChanged = reportValue<Set<String>>(context, 'onChanged');
+          return _playgroundField(
+            context,
+            args,
+            value: value,
+            onChanged: (next) {
+              onChanged(next);
+              reportChanged(next);
+            },
+          );
         },
-      );
-    },
+      ),
+    ),
   ),
   args,
 );

@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// The shortcut ids the components under a tooltip trigger draw caps for, so
-/// the trigger's text leaves out key names a component already reads.
+/// The shortcut ids whose key names the components under a tooltip trigger
+/// read in their names, so the trigger's text leaves those names out.
 ///
 /// Each [ShownShortcutReporter] holds one id. It reports after the frame
 /// that builds it, never during a build, and drops its id when it leaves the
@@ -13,11 +13,11 @@ final class ShownShortcuts with ChangeNotifier {
 
   bool _isDisposed = false;
 
-  /// Whether a component below draws caps for [id].
+  /// Whether a component below reads the key names of [id].
   bool shows(String id) => _idOf.containsValue(id);
 
-  /// Records, after this frame, that [reporter] draws caps for [id], or
-  /// none when [id] is null.
+  /// Records, after this frame, that [reporter] reads the key names of [id],
+  /// or none when [id] is null.
   void reportAfterFrame(BuildContext reporter, String? id) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_isDisposed || !reporter.mounted) return;
@@ -66,12 +66,12 @@ class ShownShortcutsScope extends InheritedWidget {
       shortcuts != oldWidget.shortcuts;
 }
 
-/// Reports to the [ShownShortcuts] above that [child] draws caps for [id],
-/// for as long as it stays in the tree; a null [id] reports none.
+/// Reports to the [ShownShortcuts] above that [child] reads the key names of
+/// [id], for as long as it stays in the tree; a null [id] reports none.
 ///
 /// A component places one around its tap surface and passes
 /// `ShortcutHint.shownId`, so a cleared shortcut and a component that
-/// leaves both drop the id. It passes `ShortcutHint.nameSuffix` as
+/// leaves both drop the id. It passes `ShortcutHint.keyPhrase` as
 /// [keyPhrase], which the surface keeps after a tooltip trigger's name when
 /// that name replaces the component's own.
 @internal

@@ -19,7 +19,7 @@ void main() {
     await openStory<StratumIconDropdown<String>>(
       tester,
       _playground,
-      knobs: {'badgeCount': '24', 'shortcut': 'Control K'},
+      knobs: {'badgeCount': '24', 'shortcut': 'Primary K'},
       catalog: [StratumIconDropdownComponent],
     );
     final widths = <double>[

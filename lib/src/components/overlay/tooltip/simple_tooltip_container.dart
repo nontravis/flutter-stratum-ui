@@ -119,7 +119,7 @@ class _StratumSimpleTooltipContainerState
       triggerLabel: widget.triggerLabel,
       description: text,
       shortcutId: shortcut?.id,
-      keyPhrase: hint.nameSuffix,
+      keyPhrase: hint.keyPhrase,
       isEnabled: text != null && text.isNotEmpty,
       touchTrigger: widget.touchTrigger,
       interactive: false,

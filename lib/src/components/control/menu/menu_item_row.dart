@@ -205,14 +205,12 @@ class _RowParts {
       hint.isInert && !hasMorePopover && !loading;
 
   /// What the row draws, reads, and runs for its shortcut at [context].
-  ShortcutHint hintAt(BuildContext context, {bool drawsCaps = true}) =>
-      ShortcutHint.of(
-        context,
-        shortcut,
-        componentDisabled: disabled,
-        ownAction: ownAction,
-        drawsCaps: drawsCaps,
-      );
+  ShortcutHint hintAt(BuildContext context) => ShortcutHint.of(
+    context,
+    shortcut,
+    componentDisabled: disabled,
+    ownAction: ownAction,
+  );
 
   /// Whether the nested control is on.
   final bool value;
@@ -621,16 +619,17 @@ class MenuItemRow extends StratumStatelessWidget {
     bool? regionHovered,
   }) {
     final plain = _RowParts.of(item);
-    final hint = plain.hintAt(context, drawsCaps: !plain.loading);
+    final hint = plain.hintAt(context);
     final row = plain.isInertFor(hint)
         ? _RowParts.of(item, isInert: true)
         : plain;
     final blocked = row.disabled || row.loading;
     final radius = BorderRadius.circular(_radiusOf(theme));
     final animation = _animationOf(context, theme);
+    // A loading row's name drops the key names, so it reports none.
     final surface = ShownShortcutReporter(
-      id: hint.shownId,
-      keyPhrase: row.loading ? null : hint.nameSuffix,
+      id: row.loading ? null : hint.shownId,
+      keyPhrase: row.loading ? null : hint.keyPhrase,
       child: ContainerLayout(
         style: WidgetStyle(borderRadius: radius),
         interaction: Interaction(
