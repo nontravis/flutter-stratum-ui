@@ -1998,13 +1998,13 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('mouse cursor: the box shows the hand and a disabled field '
-          'the forbidden cursor', (tester) async {
+      testWidgets('mouse cursor: the box shows the adaptive tap cursor and a '
+          'disabled field the forbidden cursor', (tester) async {
         await tester.pumpWidget(_host(const _Holder(value: {0})));
         final box = tester.getRect(_box);
         expect(
           await cursorAt(tester, box.centerRight - const Offset(48, 0)),
-          SystemMouseCursors.click,
+          WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),
         );
 
         await tester.pumpWidget(const SizedBox());
