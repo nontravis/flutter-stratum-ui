@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -32,6 +34,7 @@ import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skeletonizer/skeletonizer.dart' show Skeletonizer;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 
@@ -2257,6 +2260,35 @@ void main() {
           expect(painter(tester).innerRadius, 3);
         });
       }
+    }
+  });
+
+  group('pressable avatar', () {
+    for (final (shape, avatar) in _shapes) {
+      testWidgets(
+        'mouse cursor: a mouse on a pressable $shape avatar shows the '
+        'basic cursor on a native desktop, the forbidden cursor while '
+        'disabled',
+        (tester) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+          await tester.pumpWidget(_host(avatar(onPressed: () {})));
+          expect(
+            await cursorAt(tester, tester.getCenter(_subject)),
+            SystemMouseCursors.basic,
+          );
+
+          await tester.pumpWidget(
+            _host(avatar(disabled: true, onPressed: () {})),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            await cursorAt(tester, tester.getCenter(_subject)),
+            SystemMouseCursors.forbidden,
+          );
+        },
+      );
     }
   });
 }
