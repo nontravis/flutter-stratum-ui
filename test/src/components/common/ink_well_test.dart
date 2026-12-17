@@ -2470,12 +2470,29 @@ void main() {
 
     testWidgets('mouse cursor: an enabled surface with a tap callback and no '
         'mouseCursor shows the tap cursor of the platform', (tester) async {
-      final cursor = await plainInkWellCursor(
+      await tester.pumpWidget(
+        themedHost(
+          withCursorSentinel(
+            const Material(
+              child: InkWell(onTap: _noop, child: _box),
+            ),
+          ),
+        ),
+      );
+      final tapCursor = await cursorAt(
         tester,
-        (child) => themedHost(withCursorSentinel(child)),
+        tester.getCenter(find.byType(InkWell)),
+      );
+      await tester.pumpWidget(
+        themedHost(
+          withCursorSentinel(const StratumInkWell(onTap: _noop, child: _box)),
+        ),
       );
 
-      expect(cursor, isNot(sentinelCursor));
+      expect(
+        await cursorAt(tester, tester.getCenter(find.byType(StratumInkWell))),
+        tapCursor,
+      );
     });
 
     testWidgets('mouse cursor: an enabled surface shows its own mouseCursor', (
