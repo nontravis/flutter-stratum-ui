@@ -33,7 +33,8 @@ Future<TestGesture> _hoverOver(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  group('a disabled chip with no interaction shows the normal cursor', () {
+  group('mouse cursor: a disabled chip with no interaction shows the '
+      'normal cursor', () {
     final chips = <(String, Widget, Finder)>[
       ('Counter', const StratumCounter(count: 3), find.byType(StratumCounter)),
       (
@@ -59,8 +60,8 @@ void main() {
     }
   });
 
-  group('a disabled chip with a close button shows the forbidden cursor over '
-      'the button only', () {
+  group('mouse cursor: a disabled chip with a close button shows the '
+      'forbidden cursor over the button only', () {
     final chips = <(String, Widget Function({required bool ownProp}))>[
       (
         'Badge',
