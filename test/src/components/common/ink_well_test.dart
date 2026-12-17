@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes/assertion_matchers.dart';
+import 'fakes/cursor_probe.dart';
 import 'fakes/fake_stratum_theme.dart';
 
 const _box = SizedBox(width: 40, height: 20);
@@ -2421,7 +2422,7 @@ void main() {
     });
   });
 
-  group('StratumInkWell cursor', () {
+  group('StratumInkWell mouse cursor', () {
     Future<MouseCursor?> hoverCursor(
       WidgetTester tester,
       StratumInkWell surface,
@@ -2467,9 +2468,40 @@ void main() {
       ),
     };
 
+    testWidgets('mouse cursor: an enabled surface with a tap callback and no '
+        'mouseCursor shows the tap cursor of the platform', (tester) async {
+      final cursor = await plainInkWellCursor(
+        tester,
+        (child) => themedHost(withCursorSentinel(child)),
+      );
+
+      expect(cursor, isNot(sentinelCursor));
+    });
+
+    testWidgets('mouse cursor: an enabled surface shows its own mouseCursor', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          withCursorSentinel(
+            const StratumInkWell(
+              onTap: _noop,
+              mouseCursor: SystemMouseCursors.grab,
+              child: _box,
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        await cursorAt(tester, tester.getCenter(find.byType(StratumInkWell))),
+        SystemMouseCursors.grab,
+      );
+    });
+
     for (final MapEntry(key: name, value: build) in activations.entries) {
-      testWidgets('a disabled surface with $name shows the forbidden cursor '
-          'over its own mouseCursor', (tester) async {
+      testWidgets('mouse cursor: a disabled surface with $name shows the '
+          'forbidden cursor over its own mouseCursor', (tester) async {
         final cursor = await hoverCursor(
           tester,
           build(SystemMouseCursors.text),
@@ -2478,8 +2510,8 @@ void main() {
       });
     }
 
-    testWidgets('a disabled surface with no activation callback keeps its own '
-        'mouseCursor, or the default', (tester) async {
+    testWidgets('mouse cursor: a disabled surface with no activation callback '
+        'keeps its own mouseCursor, or the default', (tester) async {
       expect(
         await hoverCursor(
           tester,
