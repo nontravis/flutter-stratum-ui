@@ -580,11 +580,17 @@ const _orderPlaced = SampleText(
 /// The light check icon every Figma example draws.
 const _checkIcon = Icon(PhosphorIconsLight.checkCircle);
 
-/// The radio group example's body inset, left edge on the header caret.
-const _radioBodyPadding = EdgeInsets.fromLTRB(8, 0, 8, 12);
+/// The radio group example's body inset: none on top, the small step on the other sides.
+EdgeInsets _radioBodyPadding(BuildContext context) {
+  final sm = context.theme.space.sm;
+  return EdgeInsets.fromLTRB(sm, 0, sm, sm);
+}
 
-/// The checkbox group example's body inset on every side.
-const _checkboxBodyPadding = EdgeInsets.all(6);
+/// The checkbox group example's body inset: the 2xs step above and below, the small step at the sides.
+EdgeInsets _checkboxBodyPadding(BuildContext context) {
+  final space = context.theme.space;
+  return EdgeInsets.symmetric(vertical: space.xs2, horizontal: space.sm);
+}
 
 /// One Figma example at the stage width.
 Widget _figmaAccordion(Widget accordion) =>
@@ -603,7 +609,7 @@ final List<GalleryExample> _figmaExamples = [
         size: WidgetSize.large,
         initiallyExpanded: true,
         body: ContainerLayout(
-          style: const WidgetStyle(padding: _radioBodyPadding),
+          style: WidgetStyle(padding: _radioBodyPadding(context)),
           child: StratumRadioGroup<String>(
             groupValue: 'standard',
             onChanged: (_) {},
@@ -639,7 +645,7 @@ final List<GalleryExample> _figmaExamples = [
         caretSide: StratumAccordionCaretSide.end,
         initiallyExpanded: true,
         body: ContainerLayout(
-          style: const WidgetStyle(padding: _checkboxBodyPadding),
+          style: WidgetStyle(padding: _checkboxBodyPadding(context)),
           child: StratumCheckboxGroup(
             groupLabel: _filtersGroup.of(context),
             style: StratumFieldStyle.shaded,
