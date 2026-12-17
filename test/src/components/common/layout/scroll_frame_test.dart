@@ -38,6 +38,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/assertion_matchers.dart';
+import '../fakes/cursor_probe.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 class _BouncingBehavior extends ScrollBehavior {
@@ -84,6 +85,28 @@ Widget _macOSTheme(Widget child) {
 
 Widget _bouncingOutside(Widget child) {
   return ScrollConfiguration(behavior: const _BouncingBehavior(), child: child);
+}
+
+class _CursorRows extends StatelessWidget {
+  const new({required this.rowKey, required this.spacerKey});
+
+  final Key rowKey;
+  final Key spacerKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      controller: ScrollFocus.controllerOf(context),
+      children: [
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: SizedBox(key: rowKey, height: 50),
+        ),
+        SizedBox(key: spacerKey, height: 200),
+        const SizedBox(height: 2000),
+      ],
+    );
+  }
 }
 
 FocusNode _node() {
@@ -430,6 +453,50 @@ void main() {
       expect(find.byType(StratumScrollbar), findsOneWidget);
       expect(find.byType(Scrollbar), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets(
+      'mouse cursor: the scrolling area adds no cursor, so a mouse over it '
+      'shows the arrow and a child keeps its own',
+      (tester) async {
+        const rowKey = ValueKey('cursor row');
+        const spacerKey = ValueKey('cursor spacer');
+        await tester.pumpWidget(
+          themedHost(
+            _macOSTheme(
+              withCursorSentinel(
+                const Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: 200,
+                    height: 300,
+                    child: ScrollFocus(
+                      focusable: true,
+                      axis: Axis.vertical,
+                      child: ScrollFrame(
+                        child: _CursorRows(
+                          rowKey: rowKey,
+                          spacerKey: spacerKey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          await cursorAt(tester, tester.getCenter(find.byKey(spacerKey))),
+          sentinelCursor,
+        );
+        expect(
+          await cursorAt(tester, tester.getCenter(find.byKey(rowKey))),
+          SystemMouseCursors.click,
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
   });
 
   group('layout scroll views draw the Stratum scrollbar', () {

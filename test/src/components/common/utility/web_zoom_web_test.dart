@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/web_zoom.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../fakes/cursor_probe.dart';
 import '../fakes/fake_stratum_theme.dart';
 
 /// [child] in a 400 by 300 box; [reduced] asks for `disableAnimations`.
@@ -1596,5 +1597,52 @@ void main() {
         handle.dispose();
       }
     });
+  });
+
+  testWidgets('mouse cursor: the zoom adds no cursor, so a mouse over it shows '
+      'the arrow, also while it pans, and a child keeps its own', (
+    tester,
+  ) async {
+    const rowKey = ValueKey('cursor row');
+    await tester.pumpWidget(
+      _host(
+        withCursorSentinel(
+          const StratumWebZoom(
+            child: Column(
+              children: [
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: SizedBox(key: rowKey, height: 100, width: 400),
+                ),
+                Expanded(child: SizedBox.expand()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final origin = tester.getTopLeft(find.byType(StratumWebZoom));
+
+    expect(
+      await cursorAt(tester, origin + const Offset(200, 240)),
+      sentinelCursor,
+    );
+    expect(
+      await cursorAt(tester, tester.getCenter(find.byKey(rowKey))),
+      SystemMouseCursors.click,
+    );
+
+    await _pinch(tester, 2);
+    expect(_scale(tester), greaterThan(1.5));
+    final before = _transform(tester).getTranslation();
+    expect(
+      await cursorWhileMouseDrags(
+        tester,
+        origin + const Offset(200, 240),
+        const Offset(0, -30),
+      ),
+      sentinelCursor,
+    );
+    expect(_transform(tester).getTranslation(), isNot(before));
   });
 }

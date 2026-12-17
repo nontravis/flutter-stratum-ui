@@ -717,6 +717,20 @@ void main() {
 
         expect(calls, [true]);
       });
+
+      testWidgets('mouse cursor: the knob of a $name keeps the cursor a plain '
+          'tap surface shows while a mouse drags it', (tester) async {
+        final plain = await plainInkWellCursor(tester, themedHost);
+        await tester.pumpWidget(themedHost(withCursorSentinel(widget())));
+        expect(
+          await cursorWhileMouseDrags(
+            tester,
+            tester.getCenter(_track),
+            const Offset(20, 0),
+          ),
+          plain,
+        );
+      });
     });
 
     group('$name loading and mixed', () {
