@@ -272,10 +272,12 @@ class _SizedStub extends StratumStatelessWidget {
 /// A sized page's Playground: a `size` knob and [knobs], drawn by [build].
 Component _sizedPlayground(
   List<Arg> knobs,
-  Widget Function(BuildContext) build,
-) => Component(
+  Widget Function(BuildContext) build, {
+  String? path,
+  bool fill = false,
+}) => Component(
   name: 'Sized',
-  path: CatalogSection.display.label,
+  path: path ?? CatalogSection.display.label,
   stories: [
     _ListStory([
       NullableEnumArg<WidgetSize>(
@@ -284,7 +286,7 @@ Component _sizedPlayground(
         values: const [WidgetSize.small, WidgetSize.large],
       ),
       ...knobs,
-    ], (context) => PlaygroundFrame(child: build(context))),
+    ], (context) => PlaygroundFrame(fill: fill, child: build(context))),
   ],
 );
 
@@ -311,11 +313,22 @@ RenderCase _exampleCase(Component component, String labelEnd) =>
     );
 
 /// A page of [section] whose Playground draws [frame].
-Component _framedPlayground(String section, PlaygroundFrame frame) => Component(
-  name: 'Framed',
+Component _framedPlayground(
+  String section,
+  PlaygroundFrame frame, {
+  String name = 'Framed',
+}) => Component(
+  name: name,
   path: section,
   stories: [_StubStory(StoryNames.playground, (_) => frame)],
 );
+
+/// Opens [page]'s Playground and checks its frame against the page table, the
+/// way [expectOpens] does for a page it does not skip.
+Future<void> _expectFrame(WidgetTester tester, Component page) async {
+  await openCatalogPath(tester, _storyCase(page).route, catalog: [page]);
+  expectPlaygroundFrame(tester, page);
+}
 
 void main() {
   testWidgets('an open with a knob in the route draws the story with that '
@@ -475,6 +488,23 @@ void main() {
     final component = _sizedPlayground([
       height,
     ], (context) => _SizedStub(customHeight: height.value.build(context)));
+
+    await expectLater(
+      expectOpens(tester, _storyCase(component)),
+      throwsA(_failureWith('custom size knobs held')),
+    );
+  });
+
+  testWidgets('the custom size check reaches a Layout primitives page', (
+    tester,
+  ) async {
+    final side = presetKnob<double>('customSize', customSizePresets([40]));
+    final component = _sizedPlayground(
+      [side],
+      (_) => const SizedBox(width: 10, height: 10),
+      path: CatalogFolder.layoutPrimitives,
+      fill: true,
+    );
 
     await expectLater(
       expectOpens(tester, _storyCase(component)),
@@ -693,6 +723,69 @@ void main() {
     );
   });
 
+  test('a recipe scenario of a primitive page opens at base and in English, '
+      'dark, right to left, with no Thai pass', () {
+    final page = Component(
+      name: 'ColumnLayout',
+      path: CatalogFolder.layoutPrimitives,
+      stories: [
+        _StubStory(
+          StoryNames.example,
+          (_) => const SizedBox(),
+          setup: exampleSetup,
+          scenarios: [
+            ExampleScenario<Widget, _NoArgs>(
+              name: 'Food delivery: order',
+              scene: (_) => const SizedBox(),
+            ),
+            for (final name in StoryNames.recipeScenarios)
+              ExampleScenario<Widget, _NoArgs>(
+                name: name,
+                scene: (_) => const SizedBox(),
+              ),
+          ],
+        ),
+      ],
+    );
+    final labels = [
+      for (final c in renderCases([page]))
+        if (c.kind == RenderKind.scenario) c.label,
+    ];
+    const root = 'Foundation/Layout primitives/ColumnLayout/Example';
+
+    expect(labels.where((label) => label.endsWith('in Thai')), [
+      '$root/Food delivery - order at 2.00x text in Thai',
+    ]);
+    for (final name in StoryNames.recipeScenarios) {
+      expect(labels.where((label) => label.contains(name)), [
+        '$root/$name',
+        '$root/$name at 2.00x text in English, dark, right to left',
+      ]);
+    }
+  });
+
+  test('the Variants story of a primitive page opens at large text in Thai, '
+      'and in English, dark, right to left', () {
+    final page = Component(
+      name: 'ColumnLayout',
+      path: CatalogFolder.layoutPrimitives,
+      stories: [_StubStory(StoryNames.variants, (_) => const SizedBox())],
+    );
+    const root = 'Foundation/Layout primitives/ColumnLayout/Variants';
+
+    expect(
+      [
+        for (final c in renderCases([page]))
+          if (c.kind == RenderKind.story) c.label,
+      ],
+      [
+        root,
+        '$root at 2.00x text in Thai',
+        '$root at 2.00x text in English, dark, right to left',
+      ],
+    );
+  });
+
   testWidgets('the dark right-to-left pass reaches the scene', (tester) async {
     final page = _exampleScenes({
       'Probe': (context) => Text(
@@ -794,11 +887,59 @@ void main() {
     final page = _framedPlayground(
       CatalogSection.layout.label,
       const PlaygroundFrame(child: SizedBox(width: 10, height: 10)),
+      name: 'PageLayout',
     );
 
     await expectLater(
       expectOpens(tester, _storyCase(page)),
       throwsA(_failureWith('the page table says true')),
+    );
+  });
+
+  testWidgets('the page table says a Layout primitives folder page fills the '
+      'stage', (tester) async {
+    final page = _framedPlayground(
+      CatalogFolder.layoutPrimitives,
+      const PlaygroundFrame(fill: true, child: SizedBox(width: 10, height: 10)),
+    );
+
+    await _expectFrame(tester, page);
+  });
+
+  testWidgets('the frame check reaches a Layout primitives page', (
+    tester,
+  ) async {
+    final page = _framedPlayground(
+      CatalogFolder.layoutPrimitives,
+      const PlaygroundFrame(child: SizedBox(width: 10, height: 10)),
+    );
+
+    await expectLater(
+      expectOpens(tester, _storyCase(page)),
+      throwsA(_failureWith('the page table says true')),
+    );
+  });
+
+  testWidgets('the page table says PageLayout fills the stage', (tester) async {
+    final page = _framedPlayground(
+      CatalogSection.layout.label,
+      const PlaygroundFrame(fill: true, child: SizedBox(width: 10, height: 10)),
+      name: 'PageLayout',
+    );
+
+    await _expectFrame(tester, page);
+  });
+
+  testWidgets('the page table says CardLayout hugs', (tester) async {
+    final page = _framedPlayground(
+      CatalogSection.layout.label,
+      const PlaygroundFrame(fill: true, child: SizedBox(width: 10, height: 10)),
+      name: 'CardLayout',
+    );
+
+    await expectLater(
+      _expectFrame(tester, page),
+      throwsA(_failureWith('the page table says false')),
     );
   });
 

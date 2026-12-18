@@ -91,12 +91,16 @@ final _fillPagePaths = {
 /// is neither centered nor filling; its own page test checks the placement.
 final _hugLayoutPagePath = '${CatalogSection.layout.label}/ModalLayout';
 
+/// The Layout page whose component is a whole page, so its Playground fills
+/// the stage like the Foundation layout primitive pages do.
+final _fillLayoutPagePath = '${CatalogSection.layout.label}/PageLayout';
+
 /// The pages [_fillPagePaths] and [_chipSizes] name, by page path.
 Set<String> get harnessTablePaths => {..._fillPagePaths, ..._chipSizes.keys};
 
 bool _fills(Component component) =>
-    (component.path.split('/').first == CatalogSection.layout.label &&
-        component.fullPath != _hugLayoutPagePath) ||
+    component.path == CatalogFolder.layoutPrimitives ||
+    component.fullPath == _fillLayoutPagePath ||
     _fillPagePaths.contains(component.fullPath);
 
 /// The content size of a chip a Playground draws: [width] when fixed, else any

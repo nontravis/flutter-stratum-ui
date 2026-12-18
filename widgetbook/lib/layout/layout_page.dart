@@ -22,22 +22,6 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/style_presets.dart';
 
-/// The `Do` every layout page adds for its recipes: the drawer of
-/// `Recipe: page with drawer` hides below the tablet window size.
-const recipeWindowDo =
-    'Pick the tablet window size or wider in the toolbar to see the drawer '
-    'slot of "Recipe: page with drawer".';
-
-/// [recipe] on a bounded width, since the Card recipe stretches its children
-/// and needs a width to stretch to.
-Widget recipeFrame(Widget recipe) => Align(
-  alignment: AlignmentDirectional.topStart,
-  child: ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 720),
-    child: recipe,
-  ),
-);
-
 /// The nine places a [Preset] of an alignment offers, by their direction
 /// aware names.
 const _alignments = <String, AlignmentGeometry>{

@@ -104,11 +104,7 @@ wraps its own `SystemBarFill` or sets explicit icons.
 app-wide one.''',
   stories: [
     $Playground..$generatedName = 'Playground',
-    $RecipeFormRow..$generatedName = 'RecipeFormRow',
-    $RecipeCard..$generatedName = 'RecipeCard',
-    $RecipeListItem..$generatedName = 'RecipeListItem',
-    $RecipeToolbar..$generatedName = 'RecipeToolbar',
-    $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
+    $Variants..$generatedName = 'Variants',
     $Accessibility..$generatedName = 'Accessibility',
     $Example..$generatedName = 'Example',
   ],

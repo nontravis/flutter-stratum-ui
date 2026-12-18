@@ -7,17 +7,18 @@ import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dar
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-import 'package:stratum_ui_widgetbook/layout/custom_scroll_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/custom_scroll_view_layout.stories.dart'
     as custom;
-import 'package:stratum_ui_widgetbook/layout/grid_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/grid_view_layout.stories.dart'
     as grid;
-import 'package:stratum_ui_widgetbook/layout/list_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/list_view_layout.stories.dart'
     as list;
 import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as page;
-import 'package:stratum_ui_widgetbook/layout/page_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/page_view_layout.stories.dart'
     as page_view;
-import 'package:stratum_ui_widgetbook/layout/split_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/split_layout.stories.dart'
     as split;
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
@@ -182,7 +183,7 @@ void main() {
         '"$setting" opens under the story settings', (tester) async {
       await openStory<SplitLayout>(
         tester,
-        'Layout/SplitLayout/Playground',
+        '${CatalogFolder.layoutPrimitives}/SplitLayout/Playground',
         catalog: [split.SplitLayoutComponent],
         knobs: {'setting': setting},
         toolbar: {

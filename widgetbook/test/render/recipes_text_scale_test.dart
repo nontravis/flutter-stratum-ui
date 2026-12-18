@@ -11,7 +11,7 @@ const _toolbar = {
 };
 
 void main() {
-  final cases = renderCases(renderedSections['layout']!);
+  final cases = renderCases(renderedSections['foundation']!);
 
   for (final recipe in ['list item', 'toolbar']) {
     testWidgets('the $recipe recipe fits at 390 px and text scale 2.0', (
@@ -19,8 +19,10 @@ void main() {
     ) async {
       final c = cases.firstWhere(
         (c) =>
-            c.kind == RenderKind.story &&
-            c.label == '${CatalogFolder.layouts}/CardLayout/Recipe: $recipe',
+            c.kind == RenderKind.scenario &&
+            c.label ==
+                '${CatalogFolder.layoutPrimitives}/RowLayout/Example/'
+                    'Recipe - $recipe',
       );
 
       await expectOpens(tester, c, toolbar: _toolbar);

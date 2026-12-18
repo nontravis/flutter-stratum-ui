@@ -1,5 +1,7 @@
 import 'package:stratum_ui_widgetbook/components.g.dart' show components;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart' show StoryNames;
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart'
+    show CatalogFolder, CatalogSection;
 import 'package:widgetbook/widgetbook.dart' show Component, Scenario, Story;
 
 import '../support/catalog_pages.dart';
@@ -90,10 +92,18 @@ Map<String, List<Component>> groupBySection(List<Component> pages) {
   return sections;
 }
 
+/// Whether [component] is a Layout primitives page or a Layout page, whose
+/// Variants boxes must hold their text at large text.
+bool _isLayoutPage(Component component) =>
+    component.path == CatalogFolder.layoutPrimitives ||
+    component.path == CatalogSection.layout.label;
+
 /// One case per story, per scenario, and per component Docs page of
-/// [components], leaving out the pages that draw only in a browser; each
-/// Example scenario also opens at large text in Thai, and in English, dark,
-/// and right to left.
+/// [components], leaving out the pages that draw only in a browser; the
+/// Variants story of a Layout page also opens at large text in Thai, and in
+/// English, dark, and right to left; each Example scenario also opens at large text in Thai, and in English, dark,
+/// and right to left; a recipe scenario skips the Thai pass, since its scene
+/// holds no Thai text.
 List<RenderCase> renderCases(List<Component> components) => [
   for (final component in components)
     if (!needsBrowser(component.fullPath)) ...[
@@ -105,6 +115,25 @@ List<RenderCase> renderCases(List<Component> components) => [
           route: story.path,
           label: story.path,
         ),
+        if (story.name == StoryNames.variants && _isLayoutPage(component)) ...[
+          RenderCase(
+            component: component,
+            kind: RenderKind.story,
+            story: story,
+            route: story.path,
+            label: '${story.path} at 2.00x text in Thai',
+            toolbar: _largeTextToolbar,
+          ),
+          RenderCase(
+            component: component,
+            kind: RenderKind.story,
+            story: story,
+            route: story.path,
+            label:
+                '${story.path} at 2.00x text in English, dark, right to left',
+            toolbar: _englishDarkRtlToolbar,
+          ),
+        ],
         for (final scenario in story.scenarios) ...[
           RenderCase(
             component: component,
@@ -114,15 +143,16 @@ List<RenderCase> renderCases(List<Component> components) => [
             label: scenario.path,
           ),
           if (story.name == StoryNames.example) ...[
-            RenderCase(
-              component: component,
-              kind: RenderKind.scenario,
-              scenario: scenario,
-              route: scenario.path,
-              label: '${scenario.path} at 2.00x text in Thai',
-              toolbar: _largeTextToolbar,
-              expectsThai: true,
-            ),
+            if (!StoryNames.recipeScenarios.contains(scenario.name))
+              RenderCase(
+                component: component,
+                kind: RenderKind.scenario,
+                scenario: scenario,
+                route: scenario.path,
+                label: '${scenario.path} at 2.00x text in Thai',
+                toolbar: _largeTextToolbar,
+                expectsThai: true,
+              ),
             RenderCase(
               component: component,
               kind: RenderKind.scenario,

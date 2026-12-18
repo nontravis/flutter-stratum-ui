@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/layout/reorderable_list_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/reorderable_list_view_layout.stories.dart'
     as reorder;
 
 import '../support/open_story.dart';

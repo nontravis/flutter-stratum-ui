@@ -19,11 +19,9 @@ import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
-import '../kit/story_set.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'card_layout_knobs.dart';
-import 'layout_page.dart';
-import 'recipes.dart';
 
 part 'card_layout.stories.g.dart';
 part 'card_layout.stories.usage.g.dart';
@@ -45,7 +43,6 @@ final _docs = CatalogDocs(
         'card has no empty mode.',
     'Pick round for a card that floats on a page and rectangle for one that '
         'runs edge to edge inside another surface.',
-    recipeWindowDo,
   ],
   donts: [
     'Make the card tappable; put each action in its own control inside it.',
@@ -65,7 +62,7 @@ const meta = Meta(CardLayout.new, argsType: CardLayoutKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'CardLayout',
-  path: CatalogFolder.layouts,
+  path: CatalogSection.layout.label,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
@@ -122,8 +119,14 @@ Widget _sample(BuildContext context) => _frame(_sampleCard);
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) =>
-      fillingPlaygroundSetup(context, _frame(child), args),
+  setup: (context, child, args) => playgroundSetup(
+    context,
+    ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _width),
+      child: child,
+    ),
+    args,
+  ),
   builder: (context, args) => CardLayout(
     top: slotFor(context, args.top, name: 'top navigation'),
     tab: slotFor(context, args.tab, name: 'tab'),
@@ -133,39 +136,90 @@ final $Playground = _Story(
   ),
 );
 
-final $RecipeFormRow = _Story(
-  name: StoryNames.recipes[0],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const FormRowRecipe()),
+/// The width of a Figma card variant, and the heights of its `NORMAL` and
+/// `EMPTY` frames.
+const _cellWidth = 276.0;
+const _normalHeight = 112.0;
+const _emptyHeight = 272.0;
+
+/// The height of the title bar a Variants cell draws in its `top` slot.
+const _topHeight = 56.0;
+
+/// One Variants cell: a card of [type] at the Figma frame's width, with a
+/// title bar and a body sized so the card is [height] tall, captioned with its
+/// [value], Figma variant name, and node.
+VariantCell _variantCell({
+  required String value,
+  required String style,
+  required String state,
+  required String nodeId,
+  required CardLayoutType type,
+  required double height,
+}) => VariantCell(
+  caption: '$value (style=$style, state=$state, node $nodeId)',
+  child: ContainerLayout(
+    style: WidgetStyle(width: _cellWidth),
+    child: CardLayout(
+      type: type,
+      top: const StratumSlot(name: 'top navigation', height: _topHeight),
+      body: StratumSlot(name: 'body', height: height - _topHeight),
+    ),
+  ),
 );
 
-final $RecipeCard = _Story(
-  name: StoryNames.recipes[1],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const CardRecipe()),
+/// The Figma variants of the card: each `style` at its normal height, and each
+/// `state` on the round style.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'style',
+      cells: [
+        _variantCell(
+          value: 'ROUND',
+          style: 'ROUND',
+          state: 'NORMAL',
+          nodeId: '3274:37714',
+          type: CardLayoutType.round,
+          height: _normalHeight,
+        ),
+        _variantCell(
+          value: 'RECTANGLE',
+          style: 'RECTANGLE',
+          state: 'NORMAL',
+          nodeId: '3279:5252',
+          type: CardLayoutType.rectangle,
+          height: _normalHeight,
+        ),
+      ],
+    ),
+    VariantSection(
+      title: 'state',
+      cells: [
+        _variantCell(
+          value: 'NORMAL',
+          style: 'ROUND',
+          state: 'NORMAL',
+          nodeId: '3274:37714',
+          type: CardLayoutType.round,
+          height: _normalHeight,
+        ),
+        _variantCell(
+          value: 'EMPTY',
+          style: 'ROUND',
+          state: 'EMPTY',
+          nodeId: '40000539:6590',
+          type: CardLayoutType.round,
+          height: _emptyHeight,
+        ),
+      ],
+    ),
+  ],
 );
 
-final $RecipeListItem = _Story(
-  name: StoryNames.recipes[2],
+final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const ListItemRecipe()),
-);
-
-final $RecipeToolbar = _Story(
-  name: StoryNames.recipes[3],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const ToolbarRecipe()),
-);
-
-final $RecipePageWithDrawer = _Story(
-  name: StoryNames.recipes[4],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 final $Accessibility = _Story(

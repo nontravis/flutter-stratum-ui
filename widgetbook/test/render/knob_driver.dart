@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart'
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/qr_code.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:stratum_ui_widgetbook/kit/playground_frame.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
@@ -220,11 +221,11 @@ Set<String> get customSizeTablePaths => {
   ..._widthOnlyPagePaths,
 };
 
-/// Whether [story] is a Playground outside the Foundation section, which has
-/// no story set.
+/// Whether [story] is a Playground of a page that has a story set: any page
+/// but the ones directly under the Foundation section.
 bool _isPlayground(Story story) =>
     story.name == StoryNames.playground &&
-    !story.path.startsWith('${CatalogSection.foundation.label}/');
+    p.dirname(_pagePath(story)) != CatalogSection.foundation.label;
 
 String _pagePath(Story story) =>
     story.path.replaceFirst('/${StoryNames.playground}', '');

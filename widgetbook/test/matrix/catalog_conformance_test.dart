@@ -16,26 +16,11 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/catalog_pages.dart';
 
-/// The catalog pages that draw no Figma node: the layout primitives that
-/// wrap a Flutter widget, and the pages with no design.
+/// The catalog pages that draw no Figma node and sit outside the Layout
+/// primitives folder, whose pages all draw none: the pages with no design.
 final _noFigmaPages = <String>{
   '${CatalogSection.display.label}/Media viewer',
-  '${CatalogSection.layout.label}/ColumnLayout',
-  '${CatalogSection.layout.label}/ContainerLayout',
-  '${CatalogSection.layout.label}/CustomScrollViewLayout',
-  '${CatalogSection.layout.label}/FlexLayout',
-  '${CatalogSection.layout.label}/GridViewLayout',
-  '${CatalogSection.layout.label}/IndexedStackLayout',
-  '${CatalogSection.layout.label}/ListViewLayout',
   '${CatalogSection.layout.label}/ModalLayout',
-  '${CatalogSection.layout.label}/NestedScrollViewLayout',
-  '${CatalogFolder.layouts}/PageLayout',
-  '${CatalogSection.layout.label}/PageViewLayout',
-  '${CatalogSection.layout.label}/ReorderableListViewLayout',
-  '${CatalogSection.layout.label}/RowLayout',
-  '${CatalogSection.layout.label}/SplitLayout',
-  '${CatalogSection.layout.label}/StackLayout',
-  '${CatalogSection.layout.label}/WrapLayout',
   '${CatalogFolder.chat}/Chat view',
   '${CatalogFolder.link}/Linkified text',
   '${CatalogSection.display.label}/QR code',
@@ -61,6 +46,7 @@ bool _isStratumFigmaLink(Uri link) =>
         .hasMatch(link.queryParameters['node-id'] ?? '');
 
 bool _hasNoFigma(Component component) =>
+    component.path == CatalogFolder.layoutPrimitives ||
     _noFigmaPages.contains(component.fullPath);
 
 void main() {
@@ -82,6 +68,16 @@ void main() {
     );
   });
 
+  test('no catalog story is named like a recipe', () {
+    final named = [
+      for (final component in components)
+        for (final story in component.stories)
+          if (story.name.startsWith('Recipe')) story.path,
+    ];
+
+    expect(named, isEmpty);
+  });
+
   test('every Example scenario is an ExampleScenario named "<App type> - '
       '<use>", with a distinct App type per page', () {
     final namePattern = RegExp(r'^[^:/]+ - [^/]+$');
@@ -98,6 +94,7 @@ void main() {
         if (scenario is! ExampleScenario) {
           problems.add('$label is not an ExampleScenario');
         }
+        if (StoryNames.recipeScenarios.contains(scenario.name)) continue;
         if (isGalleryPage(component)) continue;
         if (!namePattern.hasMatch(scenario.name)) {
           problems.add('$label does not read "<App type> - <use>"');

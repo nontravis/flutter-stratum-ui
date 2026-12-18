@@ -43,10 +43,10 @@ import '../kit/scene_scale.dart';
 import '../kit/slot_preset.dart';
 import '../kit/story_set.dart';
 import '../kit/style_presets.dart';
+import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'layout_page.dart';
 import 'page_layout_knobs.dart';
-import 'recipes.dart';
 
 part 'page_layout.stories.g.dart';
 part 'page_layout.stories.usage.g.dart';
@@ -59,15 +59,17 @@ Widget _example(BuildContext context) => PageLayout(
   footer: ActionBar(),
 );
 
-const _docs = CatalogDocs(
-  figma: null,
+final _docs = CatalogDocs(
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=3008-112348',
+  ),
   usage: _$usage,
   dos: [
     'Use it for a whole screen: every slot is optional, and a null slot '
         'takes no space.',
     'Give it bounded constraints, such as a screen or a SizedBox.',
     'Pass a PageLayoutController to open and close the drawers from code.',
-    recipeWindowDo,
   ],
   donts: [
     'Nest a Scaffold in a slot; each slot already hosts any widget on a '
@@ -90,7 +92,7 @@ const meta = Meta(PageLayout.new, argsType: PageLayoutKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'PageLayout',
-  path: CatalogFolder.layouts,
+  path: CatalogSection.layout.label,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
@@ -395,39 +397,179 @@ final $Playground = _Story(
   ),
 );
 
-final $RecipeFormRow = _Story(
-  name: StoryNames.recipes[0],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const FormRowRecipe()),
+/// One Figma variant of the page: its caption, Figma name and node, frame
+/// size, and the slots it fills.
+class _Variant {
+  const _Variant({
+    required this.value,
+    required this.figmaName,
+    required this.nodeId,
+    required this.size,
+    required this.page,
+  });
+
+  final String value;
+  final String figmaName;
+  final String nodeId;
+  final Size size;
+  final PageLayout page;
+
+  String get caption => '$value ($figmaName, node $nodeId)';
+}
+
+const _mobileFrame = Size(380, 829);
+const _tabletFrame = Size(1200, 800);
+const _desktopFrame = Size(1600, 950);
+
+/// A page of a header, a start pane, a body, and a footer.
+PageLayout _pagePage({required bool inline}) => PageLayout(
+  header: const StratumSlot(name: 'header'),
+  left: const StratumSlot(name: 'left'),
+  body: const StratumSlot(name: 'body'),
+  footer: const StratumSlot(name: 'footer'),
+  inlinePanes: Responsive(inline),
 );
 
-final $RecipeCard = _Story(
-  name: StoryNames.recipes[1],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const CardRecipe()),
+/// A page with an end pane beside its body.
+PageLayout _drawerPage({required bool inline}) => PageLayout(
+  header: const StratumSlot(name: 'header'),
+  body: const StratumSlot(name: 'body'),
+  right: const StratumSlot(name: 'right'),
+  footer: const StratumSlot(name: 'footer'),
+  inlinePanes: Responsive(inline),
 );
 
-final $RecipeListItem = _Story(
-  name: StoryNames.recipes[2],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const ListItemRecipe()),
+/// A page drawn as a modal: a title, a tab row, and a body.
+PageLayout _modalPage() => const PageLayout(
+  top: StratumSlot(name: 'top'),
+  tab: StratumSlot(name: 'tab'),
+  body: StratumSlot(name: 'body'),
 );
 
-final $RecipeToolbar = _Story(
-  name: StoryNames.recipes[3],
-  args: _fixedKnobs(),
-  builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const ToolbarRecipe()),
+/// [variant] at its Figma frame size; a frame wider than the window scrolls
+/// sideways and never shrinks.
+Widget _variantFrame(_Variant variant) => ContainerLayout(
+  style: WidgetStyle(maxWidth: variant.size.width),
+  scroll: const Scroll(direction: Axis.horizontal),
+  child: ContainerLayout(
+    style: WidgetStyle(width: variant.size.width, height: variant.size.height),
+    child: variant.page,
+  ),
 );
 
-final $RecipePageWithDrawer = _Story(
-  name: StoryNames.recipes[4],
+/// One Figma variant of the page, named by its `platform` and `layout`.
+_Variant _variant({
+  required String value,
+  required String platform,
+  required String layout,
+  required String nodeId,
+  required Size size,
+  required PageLayout page,
+}) => _Variant(
+  value: value,
+  figmaName: 'platform=$platform, layout=$layout',
+  nodeId: nodeId,
+  size: size,
+  page: page,
+);
+
+/// The `platform` variants, each the PAGE layout at the platform's frame.
+final _platformVariants = <_Variant>[
+  _variant(
+    value: 'DESKTOP',
+    platform: 'DESKTOP',
+    layout: 'PAGE',
+    nodeId: '3008:112349',
+    size: _desktopFrame,
+    page: _pagePage(inline: true),
+  ),
+  _variant(
+    value: 'TABLET',
+    platform: 'TABLET',
+    layout: 'PAGE',
+    nodeId: '3972:1091',
+    size: _tabletFrame,
+    page: _pagePage(inline: true),
+  ),
+  _variant(
+    value: 'IOS',
+    platform: 'IOS',
+    layout: 'PAGE',
+    nodeId: '3008:112364',
+    size: _mobileFrame,
+    page: _pagePage(inline: false),
+  ),
+  _variant(
+    value: 'IOS_NO_FRAME',
+    platform: 'IOS_NO_FRAME',
+    layout: 'PAGE',
+    nodeId: '3558:5883',
+    size: _mobileFrame,
+    page: _pagePage(inline: false),
+  ),
+  _variant(
+    value: 'ANDROID',
+    platform: 'ANDROID',
+    layout: 'PAGE',
+    nodeId: '3202:701',
+    size: _mobileFrame,
+    page: _pagePage(inline: false),
+  ),
+];
+
+/// The `layout` variants, each on the IOS frame, and the end drawer on the
+/// desktop frame, which has no IOS variant.
+final _layoutVariants = <_Variant>[
+  _variant(
+    value: 'MODAL',
+    platform: 'IOS',
+    layout: 'MODAL',
+    nodeId: '3237:429793',
+    size: _mobileFrame,
+    page: _modalPage(),
+  ),
+  _variant(
+    value: 'PAGE',
+    platform: 'IOS',
+    layout: 'PAGE',
+    nodeId: '3008:112364',
+    size: _mobileFrame,
+    page: _pagePage(inline: false),
+  ),
+  _variant(
+    value: 'RIGHT_DRAWER',
+    platform: 'DESKTOP',
+    layout: 'RIGHT_DRAWER',
+    nodeId: '3105:3020',
+    size: _desktopFrame,
+    page: _drawerPage(inline: true),
+  ),
+];
+
+/// The Figma variants of the page, one captioned cell each.
+Widget _variantsGrid() => VariantsGrid(
+  sections: [
+    VariantSection(
+      title: 'platform',
+      cells: [
+        for (final variant in _platformVariants)
+          VariantCell(caption: variant.caption, child: _variantFrame(variant)),
+      ],
+    ),
+    VariantSection(
+      title: 'layout',
+      cells: [
+        for (final variant in _layoutVariants)
+          VariantCell(caption: variant.caption, child: _variantFrame(variant)),
+      ],
+    ),
+  ],
+);
+
+final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => recipeFrame(const PageWithDrawerRecipe()),
+  setup: (_, _, _) => _variantsGrid(),
 );
 
 const _defaultState = SampleText(th: 'ปกติ', en: 'Default');

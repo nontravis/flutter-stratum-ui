@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
@@ -7,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
@@ -21,12 +24,14 @@ import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/layout/card_layout.stories.dart' as card;
 import 'package:stratum_ui_widgetbook/layout/modal_layout.stories.dart'
     as modal;
 import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as page;
-import 'package:stratum_ui_widgetbook/layout/split_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/split_layout.stories.dart'
     as split;
 import 'package:stratum_ui_widgetbook/shell/window_size_addon.dart';
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/motion_readout.dart';
@@ -264,6 +269,76 @@ void main() {
           tester.getRect(find.byType(StratumBottomActions)).top,
         ),
       );
+    });
+
+    testWidgets('the PageLayout Variants story draws one captioned cell per '
+        'Figma variant', (tester) async {
+      await pageLayout.open(
+        tester,
+        'Layout/PageLayout/Variants',
+        viewport: WindowSize.mobile.name,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('platform'), findsOneWidget);
+      expect(find.text('layout'), findsOneWidget);
+      const captions = {
+        'DESKTOP (platform=DESKTOP, layout=PAGE, node 3008:112349)': 1600.0,
+        'TABLET (platform=TABLET, layout=PAGE, node 3972:1091)': 1200.0,
+        'IOS (platform=IOS, layout=PAGE, node 3008:112364)': 380.0,
+        'IOS_NO_FRAME (platform=IOS_NO_FRAME, layout=PAGE, node 3558:5883)':
+            380.0,
+        'ANDROID (platform=ANDROID, layout=PAGE, node 3202:701)': 380.0,
+        'MODAL (platform=IOS, layout=MODAL, node 3237:429793)': 380.0,
+        'PAGE (platform=IOS, layout=PAGE, node 3008:112364)': 380.0,
+        'RIGHT_DRAWER (platform=DESKTOP, layout=RIGHT_DRAWER, node 3105:3020)':
+            1600.0,
+      };
+      expect(find.byType(PageLayout, skipOffstage: false), findsNWidgets(8));
+      for (final MapEntry(key: caption, value: frameWidth)
+          in captions.entries) {
+        final captionFinder = find.text(caption, skipOffstage: false);
+        expect(captionFinder, findsOneWidget, reason: caption);
+        final cell = find
+            .ancestor(
+              of: captionFinder,
+              matching: find.byType(ColumnLayout, skipOffstage: false),
+            )
+            .first;
+        expect(
+          find.descendant(
+            of: cell,
+            matching: find.byType(PageLayout, skipOffstage: false),
+          ),
+          findsOneWidget,
+          reason: caption,
+        );
+        expect(
+          find.descendant(of: cell, matching: _anySlot),
+          findsWidgets,
+          reason: caption,
+        );
+        expect(
+          tester
+              .getSize(
+                find.descendant(
+                  of: cell,
+                  matching: find.byType(PageLayout, skipOffstage: false),
+                ),
+              )
+              .width,
+          frameWidth,
+          reason: caption,
+        );
+        expect(
+          find.descendant(
+            of: cell,
+            matching: find.byType(FittedBox, skipOffstage: false),
+          ),
+          findsNothing,
+          reason: caption,
+        );
+      }
     });
 
     testWidgets('PageLayout Playground floats bottom over the body', (
@@ -1163,7 +1238,7 @@ void main() {
         'panes', (tester) async {
       await openStory<StratumSlot>(
         tester,
-        'Layout/SplitLayout/Playground',
+        '${CatalogFolder.layoutPrimitives}/SplitLayout/Playground',
         catalog: [split.SplitLayoutComponent],
         knobs: {'panes': '3', 'controller': 'Start pane 30%'},
         toolbar: {
@@ -1213,5 +1288,95 @@ void main() {
     expect(find.byType(ModalLayout), findsOneWidget);
     expect(preview.contains(layout.topLeft), isTrue);
     expect(preview.contains(layout.bottomRight), isTrue);
+  });
+
+  group('CardLayout', () {
+    testWidgets('the CardLayout Variants story draws one captioned cell per '
+        'Figma variant', (tester) async {
+      await openStory<CardLayout>(
+        tester,
+        'Layout/CardLayout/Variants',
+        catalog: [card.CardLayoutComponent],
+        toolbar: const {
+          'viewport': {'name': 'mobile'},
+        },
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('style'), findsOneWidget);
+      expect(find.text('state'), findsOneWidget);
+      expect(find.byType(CardLayout, skipOffstage: false), findsNWidgets(4));
+      CardLayout cardOf(String caption) => tester.widget<CardLayout>(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text(caption, skipOffstage: false),
+                matching: find.byType(ColumnLayout, skipOffstage: false),
+              )
+              .first,
+          matching: find.byType(CardLayout, skipOffstage: false),
+        ),
+      );
+      const round = 'ROUND (style=ROUND, state=NORMAL, node 3274:37714)';
+      const rectangle =
+          'RECTANGLE (style=RECTANGLE, state=NORMAL, node 3279:5252)';
+      const normal = 'NORMAL (style=ROUND, state=NORMAL, node 3274:37714)';
+      const empty = 'EMPTY (style=ROUND, state=EMPTY, node 40000539:6590)';
+      expect(cardOf(round).type, CardLayoutType.round);
+      expect(cardOf(rectangle).type, CardLayoutType.rectangle);
+      double heightOf(String caption) => tester
+          .getSize(
+            find.descendant(
+              of: find
+                  .ancestor(
+                    of: find.text(caption, skipOffstage: false),
+                    matching: find.byType(ColumnLayout, skipOffstage: false),
+                  )
+                  .first,
+              matching: find.byType(CardLayout, skipOffstage: false),
+            ),
+          )
+          .height;
+      expect(heightOf(empty), greaterThan(heightOf(normal)));
+      expect(
+        tester
+            .getSize(
+              find.descendant(
+                of: find
+                    .ancestor(
+                      of: find.text(round, skipOffstage: false),
+                      matching: find.byType(ColumnLayout, skipOffstage: false),
+                    )
+                    .first,
+                matching: find.byType(CardLayout, skipOffstage: false),
+              ),
+            )
+            .width,
+        276,
+      );
+      for (final caption in [round, rectangle, normal, empty]) {
+        final captionFinder = find.text(caption, skipOffstage: false);
+        expect(captionFinder, findsOneWidget, reason: caption);
+        final cell = find
+            .ancestor(
+              of: captionFinder,
+              matching: find.byType(ColumnLayout, skipOffstage: false),
+            )
+            .first;
+        expect(
+          find.descendant(
+            of: cell,
+            matching: find.byType(CardLayout, skipOffstage: false),
+          ),
+          findsOneWidget,
+          reason: caption,
+        );
+        expect(
+          find.descendant(of: cell, matching: _anySlot),
+          findsWidgets,
+          reason: caption,
+        );
+      }
+    });
   });
 }

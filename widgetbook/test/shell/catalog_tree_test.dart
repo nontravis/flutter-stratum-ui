@@ -259,11 +259,6 @@ void main() {
       ['Shortcut group', 'Shortcut', 'Large shortcut group', 'Large shortcut'],
     ),
     (
-      'Layouts',
-      CatalogFolder.layouts,
-      ['PageLayout', 'CardLayout', 'SettingLayoutItem', 'SideDivider'],
-    ),
-    (
       'Popover',
       CatalogFolder.popover,
       ['Popover container', 'Popover', 'Base popover'],
@@ -288,6 +283,80 @@ void main() {
       ], pages);
     });
   }
+
+  test('the Foundation section lists Tokens, WidgetStyle, then the Layout '
+      'primitives folder in name order', () {
+    final foundation = [
+      for (final component in orderBySection(components))
+        if (component.path.split('/').first == CatalogSection.foundation.label)
+          component,
+    ];
+
+    expect(
+      [
+        for (final component in foundation)
+          if (component.path == CatalogSection.foundation.label) component.name,
+      ],
+      ['Tokens', 'WidgetStyle'],
+    );
+    expect(
+      [
+        for (final component in foundation)
+          if (component.path == CatalogFolder.layoutPrimitives) component.name,
+      ],
+      [
+        'ColumnLayout',
+        'ContainerLayout',
+        'CustomScrollViewLayout',
+        'FlexLayout',
+        'GridViewLayout',
+        'IndexedStackLayout',
+        'ListViewLayout',
+        'NestedScrollViewLayout',
+        'PageViewLayout',
+        'ReorderableListViewLayout',
+        'RowLayout',
+        'SplitLayout',
+        'StackLayout',
+        'WrapLayout',
+      ],
+    );
+    expect(foundation, hasLength(16));
+    expect(
+      [for (final component in foundation) component.name],
+      [
+        'Tokens',
+        'WidgetStyle',
+        ...[
+          for (final component in foundation)
+            if (component.path == CatalogFolder.layoutPrimitives)
+              component.name,
+        ],
+      ],
+      reason: 'the pages sit in tree order',
+    );
+  });
+
+  test('the Layout section lists the five Figma Layouts pages directly, in '
+      'name order', () {
+    final layout = [
+      for (final component in orderBySection(components))
+        if (component.path.split('/').first == CatalogSection.layout.label)
+          component,
+    ];
+
+    expect(
+      layout.map((component) => component.path),
+      everyElement(CatalogSection.layout.label),
+    );
+    expect(layout.map((component) => component.name), [
+      'CardLayout',
+      'ModalLayout',
+      'PageLayout',
+      'SettingLayoutItem',
+      'SideDivider',
+    ]);
+  });
 
   test('the Avatar group page is one page directly under Display', () {
     expect(

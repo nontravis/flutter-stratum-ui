@@ -44,11 +44,7 @@ focus and no tap, so Tab moves through the controls inside it in the order
 sets wins.''',
   stories: [
     $Playground..$generatedName = 'Playground',
-    $RecipeFormRow..$generatedName = 'RecipeFormRow',
-    $RecipeCard..$generatedName = 'RecipeCard',
-    $RecipeListItem..$generatedName = 'RecipeListItem',
-    $RecipeToolbar..$generatedName = 'RecipeToolbar',
-    $RecipePageWithDrawer..$generatedName = 'RecipePageWithDrawer',
+    $Variants..$generatedName = 'Variants',
     $Accessibility..$generatedName = 'Accessibility',
     $Example..$generatedName = 'Example',
   ],

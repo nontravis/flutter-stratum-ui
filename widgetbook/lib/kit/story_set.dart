@@ -39,14 +39,15 @@ abstract final class StoryNames {
     rightToLeft,
   ];
 
-  /// The stories a layout primitive page (a `Layout` section page named
-  /// `...Layout`, except a route-shown one) shows in place of [variants].
-  static const recipes = [
-    'Recipe: form row',
-    'Recipe: card',
-    'Recipe: list item',
-    'Recipe: toolbar',
-    'Recipe: page with drawer',
+  /// The last five scenarios of a Layout primitives page's Example story, in
+  /// display order. They carry no colon, so [ExampleScenario] keeps them as
+  /// written.
+  static const recipeScenarios = [
+    'Recipe - form row',
+    'Recipe - card',
+    'Recipe - list item',
+    'Recipe - toolbar',
+    'Recipe - page with a drawer',
   ];
 }
 
@@ -56,12 +57,6 @@ const _tileGridPagePaths = {
   '${CatalogFolder.iconsAndLogos}/Icons',
   '${CatalogFolder.iconsAndLogos}/Country flags',
   '${CatalogFolder.iconsAndLogos}/Payment',
-};
-
-/// The full paths of the layout pages whose layout an app shows through a
-/// route: they keep [StoryNames.variants] in place of the recipes.
-final _routeShownLayoutPagePaths = {
-  '${CatalogSection.layout.label}/ModalLayout',
 };
 
 /// Whether [component] is a tile-grid page, whose tile grid and controls
@@ -74,13 +69,14 @@ bool isTileGridPage(Component component) =>
 const _exampleScenarioMinimum = (count: 3, word: 'three');
 
 /// One message per breach of the story-set order, empty when [component]
-/// reads Playground, Variants (the five recipes on a layout primitive page: a
-/// `Layout` section page whose name ends in `Layout`, a route-shown one
-/// excepted),
-/// Accessibility (holding the nine [StoryNames.accessibilityScenarios] in that
-/// order), then one Example story that holds at least three local scenarios
-/// (a gallery page, whose Example is one gallery scenario, is exempt from that
-/// minimum), and empty for a tile-grid page, which keeps no story set.
+/// reads Playground, Variants, Accessibility (holding the nine
+/// [StoryNames.accessibilityScenarios] in that order), then one Example story
+/// that holds at least three scenarios of its own (a gallery page, whose
+/// Example is one gallery scenario, is exempt from that minimum), and empty
+/// for a tile-grid page, which keeps no story set.
+///
+/// A Layout primitives page's Example ends with the five
+/// [StoryNames.recipeScenarios], and no other page holds one.
 ///
 /// Any other story name is a breach: a further use is a scenario of Example.
 List<String> storySetProblems(Component component) {
@@ -88,7 +84,7 @@ List<String> storySetProblems(Component component) {
   final names = [for (final story in component.stories) story.name];
   final fixed = [
     StoryNames.playground,
-    ..._isLayoutPage(component) ? StoryNames.recipes : [StoryNames.variants],
+    StoryNames.variants,
     StoryNames.accessibility,
     StoryNames.example,
   ];
@@ -109,13 +105,47 @@ List<String> storySetProblems(Component component) {
     problems.add('$path: stories must read ${fixed.join(', ')} in that order');
   }
   for (final story in component.stories) {
-    if (story.name == StoryNames.example &&
-        !isGalleryPage(component) &&
-        story.scenarios.length < _exampleScenarioMinimum.count) {
+    if (story.name != StoryNames.example) continue;
+    final scenarios = [for (final scenario in story.scenarios) scenario.name];
+    final own = [
+      for (final name in scenarios)
+        if (!StoryNames.recipeScenarios.contains(name)) name,
+    ];
+    if (!isGalleryPage(component) &&
+        own.length < _exampleScenarioMinimum.count) {
       problems.add(
         '$path: "${StoryNames.example}" needs at least '
-        '${_exampleScenarioMinimum.word} scenarios',
+        '${_exampleScenarioMinimum.word} scenarios of its own, apart from the '
+        'recipe scenarios',
       );
+    }
+    final isPrimitive = component.path == CatalogFolder.layoutPrimitives;
+    final recipes = scenarios.length >= StoryNames.recipeScenarios.length
+        ? scenarios.sublist(
+            scenarios.length - StoryNames.recipeScenarios.length,
+          )
+        : scenarios;
+    if (isPrimitive) {
+      final named = [
+        for (final name in scenarios)
+          if (StoryNames.recipeScenarios.contains(name)) name,
+      ];
+      if (!_sameList(recipes, StoryNames.recipeScenarios) ||
+          named.length != StoryNames.recipeScenarios.length) {
+        problems.add(
+          '$path: "${StoryNames.example}" must end with the scenarios '
+          '${StoryNames.recipeScenarios.join(', ')}',
+        );
+      }
+    } else {
+      for (final name in scenarios) {
+        if (StoryNames.recipeScenarios.contains(name)) {
+          problems.add(
+            '$path: "$name" is a recipe scenario; only a Layout primitives '
+            'page holds one',
+          );
+        }
+      }
     }
   }
   for (final story in component.stories) {
@@ -134,15 +164,6 @@ List<String> storySetProblems(Component component) {
 bool _sameList(List<String> a, List<String> b) =>
     a.length == b.length &&
     Iterable.generate(a.length).every((i) => a[i] == b[i]);
-
-/// Whether [component] is a layout primitive: a page of the `Layout` section
-/// whose name ends in `Layout`, except a route-shown layout page. Other pages
-/// of that section are components drawn in Figma and keep
-/// [StoryNames.variants].
-bool _isLayoutPage(Component component) =>
-    component.path.split('/').first == CatalogSection.layout.label &&
-    component.name.endsWith('Layout') &&
-    !_routeShownLayoutPagePaths.contains(component.fullPath);
 
 /// [child] in a box of [height] (and [width] when set): the way to show a
 /// widget that fills its parent in a scrolling column, which leaves the height

@@ -366,7 +366,8 @@ class CatalogPage {
   String get label => storyFile.split('/').last.replaceAll('.stories.dart', '');
 }
 
-/// Story files under this folder have no Playground of component knobs.
+/// The story files directly in this folder have no Playground of component
+/// knobs; the story files of its subfolders do.
 const String _foundationFolder = 'foundation';
 
 /// The pages whose component is a tile grid, which keep no knob-per-param
@@ -418,9 +419,9 @@ const Map<String, (String helper, String callback)> helperKnobs =
       'StratumEmojiRating': ('selectable', 'onChanged'),
     };
 
-/// The catalog pages under [widgetbookLib]: each story file outside the
-/// Foundation folder whose top-level `meta` gives a component constructor and
-/// an `argsType`, and whose component is no tile grid.
+/// The catalog pages under [widgetbookLib]: each story file except those
+/// directly in the Foundation folder, whose top-level `meta` gives a component
+/// constructor and an `argsType`, and whose component is no tile grid.
 List<CatalogPage> catalogPages(
   Directory widgetbookLib, {
   Map<String, (String, String)> wrappers = catalogWrappers,
@@ -435,9 +436,8 @@ List<CatalogPage> catalogPages(
   final pages = <CatalogPage>[];
   for (final file in files) {
     final relative = file.path.substring(widgetbookLib.path.length);
-    if (relative.split(Platform.pathSeparator).contains(_foundationFolder)) {
-      continue;
-    }
+    final folders = relative.split(Platform.pathSeparator)..removeLast();
+    if (folders.isNotEmpty && folders.last == _foundationFolder) continue;
     final page = catalogPageOfSource(
       file.path,
       file.readAsStringSync(),

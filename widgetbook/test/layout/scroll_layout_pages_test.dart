@@ -12,18 +12,19 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
-import 'package:stratum_ui_widgetbook/layout/custom_scroll_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/custom_scroll_view_layout.stories.dart'
     as custom;
-import 'package:stratum_ui_widgetbook/layout/grid_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/grid_view_layout.stories.dart'
     as grid;
-import 'package:stratum_ui_widgetbook/layout/list_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/list_view_layout.stories.dart'
     as list;
-import 'package:stratum_ui_widgetbook/layout/nested_scroll_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/nested_scroll_view_layout.stories.dart'
     as nested;
-import 'package:stratum_ui_widgetbook/layout/page_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/page_view_layout.stories.dart'
     as page;
-import 'package:stratum_ui_widgetbook/layout/reorderable_list_view_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/reorderable_list_view_layout.stories.dart'
     as reorder;
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/motion_readout.dart';
@@ -68,7 +69,7 @@ class _Page<T extends Widget> {
   /// count [pageCount] it then carries.
   final String countKnob;
 
-  String get playground => 'Layout/$name/Playground';
+  String get playground => '${CatalogFolder.layoutPrimitives}/$name/Playground';
 
   /// Opens the Example scenario [scenario] on desktop in Thai, and asserts a
   /// [T] shows inside the scene.
@@ -83,7 +84,7 @@ class _Page<T extends Widget> {
     Map<String, Map<String, String>> toolbar,
   ) => openScenario<T>(
     tester,
-    'Layout/$name/${StoryNames.example}',
+    '${CatalogFolder.layoutPrimitives}/$name/${StoryNames.example}',
     scenario,
     catalog: [component],
     toolbar: toolbar,

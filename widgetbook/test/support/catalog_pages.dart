@@ -119,10 +119,11 @@ String? loopReason(String path, String scenario) {
       : null;
 }
 
-/// Whether [component] sits under the Foundation section, which has no story
-/// set.
+/// Whether [component] is a page directly under the Foundation section (the
+/// Tokens and WidgetStyle pages), which has no story set; the pages of its
+/// folders keep one.
 bool isFoundation(Component component) =>
-    component.path.split('/').first == CatalogSection.foundation.label;
+    component.path == CatalogSection.foundation.label;
 
 /// Whether the catalog page or story at [path] draws only in a browser.
 bool needsBrowser(String path) =>

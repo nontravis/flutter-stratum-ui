@@ -3,6 +3,7 @@ const _disclosureLabel = '─── Disclosure ───────────
 const _displayLabel = '─── Display ─────────────────';
 const _feedbackLabel = '─── Feedback ────────────────';
 const _formLabel = '─── Form ────────────────────';
+const _foundationLabel = 'Foundation';
 const _layoutLabel = 'Layout';
 const _overlayLabel = '─── Overlay ─────────────────';
 
@@ -83,9 +84,9 @@ abstract final class CatalogFolder {
   /// Shortcut page.
   static const shortcut = '$_displayLabel/Shortcut';
 
-  /// The Layout folder holding the PageLayout, CardLayout, SettingLayoutItem,
-  /// and SideDivider pages, as the Figma file groups them on its Layouts page.
-  static const layouts = '$_layoutLabel/Layouts';
+  /// The Foundation folder holding the layout primitive pages, such as
+  /// ColumnLayout and RowLayout, that every component builds on.
+  static const layoutPrimitives = '$_foundationLabel/Layout primitives';
 
   /// The Overlay folder holding the Popover container, Popover, and Base
   /// popover pages, as the Figma file groups them on its Popover page; Base
@@ -128,7 +129,7 @@ abstract final class CatalogFolder {
 /// The seven Figma-category sections carry a Figma-style separator label,
 /// padded with dashes to one length so their trailing rules end near one edge.
 enum CatalogSection {
-  foundation('Foundation'),
+  foundation(_foundationLabel),
   layout(_layoutLabel),
   utility('Utility'),
   control(_controlLabel),

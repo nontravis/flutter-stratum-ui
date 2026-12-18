@@ -25,14 +25,15 @@ class _Story extends Story<SizedBox, _StoryArgs> {
 }
 
 /// A page of stories named [names]; the Example story holds
-/// [exampleScenarios] scenarios, or [galleryScenarios] gallery scenarios
-/// first when set, and the Accessibility story holds
-/// [accessibilityScenarios].
+/// [exampleScenarios] scenarios followed by [recipeScenarios], or
+/// [galleryScenarios] gallery scenarios first when set, and the Accessibility
+/// story holds [accessibilityScenarios].
 Component _page(
   List<String> names, {
   String path = 'Display',
   String name = 'Stub',
   int exampleScenarios = 3,
+  List<String> recipeScenarios = const [],
   int galleryScenarios = 0,
   List<String> accessibilityScenarios = StoryNames.accessibilityScenarios,
 }) => Component(
@@ -52,6 +53,7 @@ Component _page(
               ),
             for (var i = 1; i <= exampleScenarios; i++)
               Scenario(name: 'Use $i'),
+            for (final recipe in recipeScenarios) Scenario(name: recipe),
           ] else if (name == StoryNames.accessibility)
             for (final scenario in accessibilityScenarios)
               Scenario(name: scenario),
@@ -213,68 +215,46 @@ void main() {
     expect(storySetProblems(page), isEmpty);
   });
 
-  test('a layout primitive page in Layout carries Recipes in the Variants '
-      'place', () {
-    final recipes = _page(
-      [StoryNames.playground, ...StoryNames.recipes, ..._tail],
-      path: 'Layout',
+  test('a page holding a Recipe story is reported', () {
+    final page = _page(
+      [StoryNames.playground, StoryNames.variants, 'Recipe form row', ..._tail],
+      path: CatalogFolder.layoutPrimitives,
       name: 'ColumnLayout',
-    );
-    final variants = _page(
-      [StoryNames.playground, StoryNames.variants, ..._tail],
-      path: 'Layout',
-      name: 'ColumnLayout',
+      recipeScenarios: StoryNames.recipeScenarios,
     );
 
-    expect(storySetProblems(recipes), isEmpty);
-    expect(storySetProblems(variants), isNotEmpty);
-  });
-
-  test('a route-shown layout page in Layout keeps Variants and fails with '
-      'Recipes', () {
-    final variants = _page(
-      [StoryNames.playground, StoryNames.variants, ..._tail],
-      path: 'Layout',
-      name: 'ModalLayout',
-    );
-    final recipes = _page(
-      [StoryNames.playground, ...StoryNames.recipes, ..._tail],
-      path: 'Layout',
-      name: 'ModalLayout',
-    );
-
-    expect(storySetProblems(variants), isEmpty);
-    expect(
-      storySetProblems(recipes),
-      contains('Layout/ModalLayout: missing story "Variants"'),
-    );
-  });
-
-  test('a component page in Layout that is no layout primitive keeps '
-      'Variants', () {
-    final variants = _page(
-      [StoryNames.playground, StoryNames.variants, ..._tail],
-      path: 'Layout',
-      name: 'SideDivider',
-    );
-    final recipes = _page(
-      [StoryNames.playground, ...StoryNames.recipes, ..._tail],
-      path: 'Layout',
-      name: 'SideDivider',
-    );
-
-    expect(storySetProblems(variants), isEmpty);
-    expect(storySetProblems(recipes), isNotEmpty);
-  });
-
-  test('a page outside Layout fails with Recipes', () {
-    final page = _page([
-      StoryNames.playground,
-      ...StoryNames.recipes,
-      ..._tail,
+    expect(storySetProblems(page), [
+      contains('"Recipe form row" is not a story of the page'),
     ]);
+  });
 
-    expect(storySetProblems(page), isNotEmpty);
+  for (final name in ['ColumnLayout', 'ModalLayout', 'SideDivider']) {
+    test('the $name page of Layout reads the one story set', () {
+      final page = _page(
+        [StoryNames.playground, StoryNames.variants, ..._tail],
+        path: 'Layout',
+        name: name,
+      );
+
+      expect(storySetProblems(page), isEmpty);
+    });
+  }
+
+  test('every page needs Variants', () {
+    final layout = _page(
+      [StoryNames.playground, ..._tail],
+      path: 'Layout',
+      name: 'ColumnLayout',
+    );
+    final primitive = _page(
+      [StoryNames.playground, ..._tail],
+      path: CatalogFolder.layoutPrimitives,
+      name: 'ColumnLayout',
+      recipeScenarios: StoryNames.recipeScenarios,
+    );
+
+    expect(storySetProblems(layout), [contains('missing story "Variants"')]);
+    expect(storySetProblems(primitive), [contains('missing story "Variants"')]);
   });
 
   for (final name in ['Icons', 'Country flags', 'Payment']) {
@@ -377,5 +357,75 @@ void main() {
     expect(storySetProblems(page), [
       contains('"Accessibility" scenarios must read'),
     ]);
+  });
+
+  group('the recipe scenarios of a layout primitive page', () {
+    const primitives = CatalogFolder.layoutPrimitives;
+    final stories = [StoryNames.playground, StoryNames.variants, ..._tail];
+
+    test('a primitive page with its own scenarios then the five passes', () {
+      final page = _page(
+        stories,
+        path: primitives,
+        name: 'ColumnLayout',
+        recipeScenarios: StoryNames.recipeScenarios,
+      );
+
+      expect(storySetProblems(page), isEmpty);
+    });
+
+    test('an Example lacking the five last scenarios is reported', () {
+      final page = _page(stories, path: primitives, name: 'ColumnLayout');
+
+      expect(storySetProblems(page), [contains('must end with')]);
+    });
+
+    test('the five scenarios out of order are reported', () {
+      final page = _page(
+        stories,
+        path: primitives,
+        name: 'ColumnLayout',
+        recipeScenarios: StoryNames.recipeScenarios.reversed.toList(),
+      );
+
+      expect(storySetProblems(page), [contains('must end with')]);
+    });
+
+    test('two own scenarios plus the five breach the minimum', () {
+      final page = _page(
+        stories,
+        path: primitives,
+        name: 'ColumnLayout',
+        exampleScenarios: 2,
+        recipeScenarios: StoryNames.recipeScenarios,
+      );
+
+      expect(storySetProblems(page), [
+        contains('"Example" needs at least three scenarios'),
+      ]);
+    });
+
+    test('a recipe name earlier in the Example is reported', () {
+      final page = _page(
+        stories,
+        path: primitives,
+        name: 'ColumnLayout',
+        recipeScenarios: [
+          StoryNames.recipeScenarios[1],
+          ...StoryNames.recipeScenarios,
+        ],
+      );
+
+      expect(storySetProblems(page), [contains('must end with')]);
+    });
+
+    test('a page outside the primitives folder holding one is reported', () {
+      final page = _page(
+        stories,
+        recipeScenarios: [StoryNames.recipeScenarios[1]],
+      );
+
+      expect(storySetProblems(page), [contains('Recipe - card')]);
+    });
   });
 }

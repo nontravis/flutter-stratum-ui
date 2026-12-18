@@ -70,7 +70,7 @@ const meta = Meta(StratumSideDivider.new, argsType: SideDividerKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'SideDivider',
-  path: CatalogFolder.layouts,
+  path: CatalogSection.layout.label,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
@@ -79,6 +79,9 @@ final componentMeta = ComponentMeta(
 
 /// The height of the seam the stories draw.
 const _height = 320.0;
+
+/// The width of the Playground's split, which has no size of its own.
+const _playgroundWidth = 320.0;
 
 /// A fresh set of knobs: one per constructor param, in constructor order; the
 /// `None` preset of `state` leaves the state to the split.
@@ -188,13 +191,17 @@ Widget _liveSample(BuildContext context) => SizedBox(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) => fillingPlaygroundSetup(
+  setup: (context, child, args) => playgroundSetup(
     context,
-    _liveSplit(
-      context,
-      args.handle,
-      args.customStyle.build(context),
-      args.state.build(context),
+    fixedBox(
+      width: _playgroundWidth,
+      height: _height * sceneTextScale(context),
+      child: _liveSplit(
+        context,
+        args.handle,
+        args.customStyle.build(context),
+        args.state.build(context),
+      ),
     ),
     args,
   ),

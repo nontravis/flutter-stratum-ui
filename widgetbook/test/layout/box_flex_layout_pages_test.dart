@@ -12,19 +12,23 @@ import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-import 'package:stratum_ui_widgetbook/layout/column_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/column_layout.stories.dart'
     as column;
-import 'package:stratum_ui_widgetbook/layout/container_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/container_layout.stories.dart'
     as container;
-import 'package:stratum_ui_widgetbook/layout/flex_layout.stories.dart' as flex;
-import 'package:stratum_ui_widgetbook/layout/indexed_stack_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/flex_layout.stories.dart'
+    as flex;
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/indexed_stack_layout.stories.dart'
     as indexed;
-import 'package:stratum_ui_widgetbook/layout/row_layout.stories.dart' as row;
-import 'package:stratum_ui_widgetbook/layout/split_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/row_layout.stories.dart'
+    as row;
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/split_layout.stories.dart'
     as split;
-import 'package:stratum_ui_widgetbook/layout/stack_layout.stories.dart'
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/stack_layout.stories.dart'
     as stack;
-import 'package:stratum_ui_widgetbook/layout/wrap_layout.stories.dart' as wrap;
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/wrap_layout.stories.dart'
+    as wrap;
+import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
@@ -68,7 +72,7 @@ class _Page<T extends Widget> {
   /// Whether the layout paints one child only (an indexed stack).
   final bool hidesSlots;
 
-  String get playground => 'Layout/$name/Playground';
+  String get playground => '${CatalogFolder.layoutPrimitives}/$name/Playground';
 
   /// Opens the Example scenario [scenario] on desktop in Thai, and asserts a
   /// [T] shows inside the scene. Not named `openScenario`, which would shadow
@@ -267,7 +271,7 @@ void main() {
     for (final size in [WindowSize.mobile, WindowSize.desktop]) {
       await openScenario<StratumSlot>(
         tester,
-        'Layout/FlexLayout/Example',
+        '${CatalogFolder.layoutPrimitives}/FlexLayout/Example',
         scenario,
         catalog: [flex.FlexLayoutComponent],
         toolbar: {

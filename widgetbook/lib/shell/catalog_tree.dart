@@ -79,12 +79,6 @@ const _folderPageOrder = <String, List<String>>{
     'Large shortcut group',
     'Large shortcut',
   ],
-  CatalogFolder.layouts: [
-    'PageLayout',
-    'CardLayout',
-    'SettingLayoutItem',
-    'SideDivider',
-  ],
   CatalogFolder.popover: ['Popover container', 'Popover', 'Base popover'],
   CatalogFolder.tooltip: [
     'Rich tooltip',

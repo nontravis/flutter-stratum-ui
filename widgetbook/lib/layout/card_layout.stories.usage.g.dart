@@ -6,6 +6,7 @@ const _$usage = <CatalogUsage>[
   ShowUsage(
     code: 'CardLayout(top: Text(\'Title\'), body: Text(\'Body\'))',
     caption: null,
-    build: _example, fill: true,
+    build: _example,
+    fill: true,
   ),
 ];

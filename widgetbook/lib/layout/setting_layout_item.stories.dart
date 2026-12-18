@@ -70,7 +70,7 @@ const meta = Meta(SettingLayoutItem.new, argsType: SettingLayoutItemKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'SettingLayoutItem',
-  path: CatalogFolder.layouts,
+  path: CatalogSection.layout.label,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
@@ -181,8 +181,14 @@ SettingLayoutItem _frameChild(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) =>
-      fillingPlaygroundSetup(context, _frame(child), args),
+  setup: (context, child, args) => playgroundSetup(
+    context,
+    ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _width),
+      child: child,
+    ),
+    args,
+  ),
   builder: (context, args) => SettingLayoutItem(
     title: args.title.valueOf(context),
     description: args.description.build(context),
