@@ -736,6 +736,9 @@ class StratumLabelsTh extends StratumLabels {
   String get previousLabel => 'ก่อนหน้า';
 
   @override
+  String get moreLabel => 'เพิ่มเติม';
+
+  @override
   String mediaPositionPhrase(int position, int count) {
     return '$position จาก $count';
   }

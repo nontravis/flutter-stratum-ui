@@ -110,6 +110,32 @@ void main() {
     expect(_handed(tester), isA<CoverResizeImage>());
   });
 
+  testWidgets('a decode box keeps the decode while the laid-out box grows', (
+    tester,
+  ) async {
+    final picture = ReadyPicture(await pictureOf(tester));
+    Widget host(double width) => themedHost(
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: width,
+          height: 48,
+          child: CoverPicture(image: picture, decodeBox: const Size(96, 48)),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(host(48));
+    await tester.pumpAndSettle();
+    final before = _handed(tester) as CoverResizeImage;
+    await tester.pumpWidget(host(96));
+    await tester.pumpAndSettle();
+    final after = _handed(tester) as CoverResizeImage;
+
+    expect(before.box, const Size(96, 48));
+    expect(after, before);
+  });
+
   group('a box bounded on one side takes the picture aspect, so every fit '
       'that scales decodes that side on its ladder step', () {
     Widget widthOnly(BoxFit? fit, ImageProvider picture) => themedHost(

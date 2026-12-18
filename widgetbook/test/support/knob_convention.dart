@@ -105,6 +105,7 @@ const Set<String> _nonWidgetBases = <String>{
   'RenderIgnorePointer',
   'RenderAnimatedOpacity',
   'RenderSliverList',
+  'RenderSliverFixedExtentBoxAdaptor',
   'RenderSliverVariedExtentList',
   'ContainerBoxParentData',
   'BoxHitTestEntry',

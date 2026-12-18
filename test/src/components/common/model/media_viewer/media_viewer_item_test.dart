@@ -35,6 +35,52 @@ void main() {
     expect(item.heroTag, isNull);
   });
 
+  test('an image item carries its title and subtitle', () {
+    const item = MediaViewerItem.image(
+      picture,
+      title: 'Mali',
+      subtitle: 'Today, 9:41',
+    );
+
+    expect(item.title, 'Mali');
+    expect(item.subtitle, 'Today, 9:41');
+    expect(const MediaViewerItem.image(picture).title, isNull);
+    expect(const MediaViewerItem.image(picture).subtitle, isNull);
+  });
+
+  test('a video item carries its title and subtitle', () {
+    const item = MediaViewerItem.video(
+      picture,
+      title: 'Mali',
+      subtitle: 'Today, 9:41',
+    );
+
+    expect(item.title, 'Mali');
+    expect(item.subtitle, 'Today, 9:41');
+    expect(const MediaViewerItem.video(picture).title, isNull);
+    expect(const MediaViewerItem.video(picture).subtitle, isNull);
+  });
+
+  test(
+    'two items equal by value only when their titles and subtitles match',
+    () {
+      const item = MediaViewerItem.image(picture, title: 'a', subtitle: 'b');
+
+      expect(
+        item,
+        const MediaViewerItem.image(picture, title: 'a', subtitle: 'b'),
+      );
+      expect(
+        item,
+        isNot(const MediaViewerItem.image(picture, title: 'x', subtitle: 'b')),
+      );
+      expect(
+        item,
+        isNot(const MediaViewerItem.image(picture, title: 'a', subtitle: 'x')),
+      );
+    },
+  );
+
   test(
     'two items with equal fields are equal, and the kind tells them apart',
     () {

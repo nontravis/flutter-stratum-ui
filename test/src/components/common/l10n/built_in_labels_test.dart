@@ -473,6 +473,7 @@ void main() {
       expect(labels.zoomOutLabel, 'Zoom out');
       expect(labels.nextLabel, 'Next');
       expect(labels.previousLabel, 'Previous');
+      expect(labels.moreLabel, 'More');
       expect(labels.videoKindLabel, 'Video');
       expect(labels.mediaPositionPhrase(3, 10), '3 of 10');
       expect(labels.mediaImagePhrase(3, 10), 'Image 3 of 10');
@@ -487,6 +488,7 @@ void main() {
       expect(labels.zoomOutLabel, 'ซูมออก');
       expect(labels.nextLabel, 'ถัดไป');
       expect(labels.previousLabel, 'ก่อนหน้า');
+      expect(labels.moreLabel, 'เพิ่มเติม');
       expect(labels.videoKindLabel, 'วิดีโอ');
       expect(labels.mediaPositionPhrase(3, 10), '3 จาก 10');
       expect(labels.mediaImagePhrase(3, 10), 'รูปที่ 3 จาก 10');
@@ -501,6 +503,7 @@ void main() {
       expect(labels.zoomOutLabel, 'Zoom out');
       expect(labels.nextLabel, 'Next');
       expect(labels.previousLabel, 'Previous');
+      expect(labels.moreLabel, 'More');
       expect(labels.mediaPositionPhrase(3, 10), '3 of 10');
       expect(labels.mediaImagePhrase(3, 10), 'Image 3 of 10');
       expect(labels.mediaVideoPhrase(3, 10), 'Video 3 of 10');

@@ -183,6 +183,7 @@
   "zoomOutLabel": "ซูมออก",
   "nextLabel": "ถัดไป",
   "previousLabel": "ก่อนหน้า",
+  "moreLabel": "เพิ่มเติม",
   "mediaPositionPhrase": "{position} จาก {count}",
   "mediaImagePhrase": "รูปที่ {position} จาก {count}",
   "mediaVideoPhrase": "วิดีโอที่ {position} จาก {count}",

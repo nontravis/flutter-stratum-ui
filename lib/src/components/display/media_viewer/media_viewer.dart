@@ -1,22 +1,26 @@
 import 'dart:async' show unawaited;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart'
+    show GestureBinding, PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show HardwareKeyboard, LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_side_buttons.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
@@ -42,6 +46,7 @@ class MediaViewer extends StratumStatefulWidget {
     this.zoomOutLabel,
     this.nextLabel,
     this.previousLabel,
+    this.moreLabel,
     this.videoBadgeLabel,
     this.positionLabelBuilder,
   }) : assert(items.length > 0, 'A MediaViewer needs at least one item.'),
@@ -53,7 +58,8 @@ class MediaViewer extends StratumStatefulWidget {
   /// The zero-based place of the item shown first.
   final int initialIndex;
 
-  /// The app's own actions, drawn after the zoom buttons.
+  /// The app's own actions: the first two draw on the bar, the rest sit in
+  /// the More menu.
   final List<MediaViewerAction> actions;
 
   /// The route's screen-reader name; null reads the built-in label.
@@ -70,6 +76,9 @@ class MediaViewer extends StratumStatefulWidget {
 
   /// The previous button's name; null reads the built-in label.
   final String? previousLabel;
+
+  /// The More button's name; null reads the built-in label.
+  final String? moreLabel;
 
   /// The video badge's text; null reads the built-in label.
   final String? videoBadgeLabel;
@@ -95,10 +104,15 @@ class MediaViewerState extends State<MediaViewer>
   late final _zoom = MediaViewerZoomController(vsync: this);
   late final _pager = MediaViewerPagerController(initialPage: _current.value);
   final _chrome = MediaViewerChromeVisibility();
+  final _itemFocus = FocusNode(skipTraversal: true);
   final _isLocked = ValueNotifier<bool>(false);
   final _canZoomIn = ValueNotifier<bool>(true);
   final _canZoomOut = ValueNotifier<bool>(false);
   final _isDetailed = ValueNotifier<bool>(false);
+
+  /// Whether the strip is being scrubbed; a page built meanwhile draws from
+  /// its thumbnail, and loads its full picture once the strip rests.
+  final _isScrubbing = ValueNotifier<bool>(false);
 
   /// What the current page draws beside its item: the zoom limits its
   /// actions follow and whether it shows the full detail.
@@ -111,8 +125,8 @@ class MediaViewerState extends State<MediaViewer>
   /// The page widgets by index, made once, so a pager rebuild rebuilds no
   /// page.
   final _pages = <int, Widget>{};
-  Animation<double>? _routeAnimation;
   bool _wasHandingOff = false;
+  double _topInset = 0;
 
   /// The one zoom of the item in view; it returns to 1× on a page change.
   MediaViewerZoomController get zoom => _zoom;
@@ -127,8 +141,7 @@ class MediaViewerState extends State<MediaViewer>
       index >= 0 && index < widget.items.length,
       'showItem index $index lies outside the ${widget.items.length} items.',
     );
-    _pager.jumpToPage(index);
-    _commit(index);
+    _jumpTo(index);
   }
 
   @override
@@ -137,6 +150,7 @@ class MediaViewerState extends State<MediaViewer>
     _zoom.handOff = _pager;
     _zoom.addListener(_syncLock);
     _pager.addListener(_onPagerChanged);
+    _chrome.onHiddenWhileFocused = _itemFocus.requestFocus;
   }
 
   @override
@@ -150,35 +164,30 @@ class MediaViewerState extends State<MediaViewer>
     super.didChangeDependencies();
     _pages.clear();
     _chrome.isScreenReaderOn = MediaQuery.accessibleNavigationOf(context);
-    _startChromeWhenOpen();
-    final level = StratumTheme.of(context).animation.normal;
+    final animation = StratumTheme.of(context).animation;
+    final level = animation.normal;
     _pager.useMotion(
       duration: context.reducesMotion ? Duration.zero : durationOf(level),
       curve: curveOf(level),
+      settleSpring: animation.pageSnap,
     );
   }
 
-  /// Runs the chrome's hide timer once the route's open transition ends, so
-  /// the chrome shows for its whole first 3 seconds.
-  void _startChromeWhenOpen() {
-    if (_routeAnimation != null) return;
-    final animation = ModalRoute.of(context)?.animation;
-    if (animation == null || animation.isCompleted) {
-      _chrome.start();
-      return;
+  /// Passes the platform's insets through while the chrome shows, and holds
+  /// the top inset it last had while the chrome hides, since hiding the status
+  /// bar drops that inset to 0 and the chrome must not move meanwhile.
+  MediaQueryData _held(MediaQueryData data) {
+    if (_chrome.isShown) {
+      _topInset = data.viewPadding.top;
+      return data;
     }
-    _routeAnimation = animation..addStatusListener(_onRouteStatus);
-  }
-
-  void _onRouteStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    _routeAnimation?.removeStatusListener(_onRouteStatus);
-    _chrome.start();
+    return data.copyWith(
+      viewPadding: data.viewPadding.copyWith(top: _topInset),
+    );
   }
 
   @override
   void dispose() {
-    _routeAnimation?.removeStatusListener(_onRouteStatus);
     _zoom
       ..removeListener(_syncLock)
       ..dispose();
@@ -186,11 +195,13 @@ class MediaViewerState extends State<MediaViewer>
       ..removeListener(_onPagerChanged)
       ..dispose();
     _chrome.dispose();
+    _itemFocus.dispose();
     _current.dispose();
     _isLocked.dispose();
     _canZoomIn.dispose();
     _canZoomOut.dispose();
     _isDetailed.dispose();
+    _isScrubbing.dispose();
     super.dispose();
   }
 
@@ -201,6 +212,12 @@ class MediaViewerState extends State<MediaViewer>
     _zoom.reset(animate: false);
     _isDetailed.value = false;
     _current.value = page;
+  }
+
+  /// Shows the item at [index] at once, with no page animation.
+  void _jumpTo(int index) {
+    _pager.jumpToPage(index);
+    _commit(index);
   }
 
   void _onSettled(int page) {
@@ -238,6 +255,39 @@ class MediaViewerState extends State<MediaViewer>
   int get _stepBase => _pager.movingTo ?? _pager.currentPage;
 
   void _pageBy(int step) => _moveTo(_stepBase + step);
+
+  /// Notes each wheel event over the viewer: while a page moves it ignores the
+  /// pointer, so no page hears the events of a burst that outlasts the move.
+  /// A wheel no part under the pointer takes, a caption or strip that cannot
+  /// scroll that way included, pages as a page's own wheel does.
+  void _onViewerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    _zoom.noteWheel(event.timeStamp, event.scrollDelta.distance);
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed || keyboard.isMetaPressed) return;
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      _onFallbackWheel,
+    );
+  }
+
+  /// Steps the page on the first event of a burst that nothing under the
+  /// pointer took, and keeps the platform from scrolling on it.
+  void _onFallbackWheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    event.respond(allowPlatformDefault: false);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final step = wheelStepOf(event.scrollDelta, isRtl: isRtl);
+    if (_zoom.takesWheelStep(event.timeStamp, event.scrollDelta.distance)) {
+      _onWheelStep(step);
+    }
+  }
+
+  /// Pages once for a wheel burst, as a side button does, unless the item is
+  /// zoomed or no item lies that way.
+  void _onWheelStep(int step) {
+    if (_canPageBy(step)) _pageBy(step);
+  }
 
   bool _canPageBy(int step) {
     final target = _stepBase + step;
@@ -294,33 +344,57 @@ class MediaViewerState extends State<MediaViewer>
           },
           child: MediaViewerZoomKeys(
             controller: _zoom,
-            child: FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: FocusScope(
-                autofocus: true,
-                child: MediaViewerDismiss(
-                  isEnabled: () => !_zoom.isZoomed,
-                  onClose: _close,
-                  overlay: MediaViewerChromeFade(
-                    visibility: _chrome,
-                    child: ContainerLayout(
-                      style: WidgetStyle(
-                        padding: MediaQuery.viewPaddingOf(context),
+            child: MediaViewerStatusBar(
+              visibility: _chrome,
+              child: FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: FocusScope(
+                  autofocus: true,
+                  child: Listener(
+                    onPointerSignal: _onViewerSignal,
+                    child: MediaViewerDismiss(
+                      isEnabled: () => !_zoom.isZoomed,
+                      onClose: _close,
+                      overlay: MediaViewerChromeFade(
+                        visibility: _chrome,
+                        child: ListenableBuilder(
+                          listenable: _chrome,
+                          builder: (context, child) => MediaQuery(
+                            data: _held(MediaQuery.of(context)),
+                            child: child!,
+                          ),
+                          child: StackLayout(
+                            fit: StackFit.expand,
+                            children: _controls(
+                              MediaQuery.viewPaddingOf(context)
+                                  .copyWith(top: 0),
+                            ),
+                          ),
+                        ),
                       ),
-                      child: StackLayout(
-                        fit: StackFit.expand,
-                        children: _controls(),
+                      child: Focus(
+                        focusNode: _itemFocus,
+                        child: Listener(
+                          onPointerDown: (event) => _chrome.pointerDown(
+                            event.pointer,
+                            event.position,
+                          ),
+                          onPointerUp: (event) =>
+                              _chrome.pointerReleased(event.pointer),
+                          onPointerCancel: (event) =>
+                              _chrome.pointerReleased(event.pointer),
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: _isLocked,
+                            builder: (context, isLocked, _) => MediaViewerPager(
+                              controller: _pager,
+                              itemCount: widget.items.length,
+                              isLocked: isLocked,
+                              onSettled: _onSettled,
+                              itemBuilder: _page,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: _isLocked,
-                    builder: (context, isLocked, _) => MediaViewerPager(
-                      controller: _pager,
-                      itemCount: widget.items.length,
-                      isLocked: isLocked,
-                      onSettled: _onSettled,
-                      itemBuilder: _page,
                     ),
                   ),
                 ),
@@ -337,17 +411,25 @@ class MediaViewerState extends State<MediaViewer>
     index: index,
     current: _current,
     looks: _currentLooks,
-    builder: (context, isCurrent) => MediaViewerPage(
-      item: widget.items[index],
-      position: index + 1,
-      count: widget.items.length,
-      zoom: isCurrent ? _zoom : null,
-      isDetailed: isCurrent && _isDetailed.value,
-      onTap: _chrome.tap,
-      onDoubleTap: _chrome.doubleTapped,
-      customActions: isCurrent ? _itemActions(context) : null,
-      videoBadgeLabel: widget.videoBadgeLabel,
-      positionLabelBuilder: widget.positionLabelBuilder,
+    scrubbing: _isScrubbing,
+    builder: (context, isCurrent, scrub) => MediaViewerPageGap(
+      controller: _pager,
+      index: index,
+      child: MediaViewerPage(
+        item: widget.items[index],
+        position: index + 1,
+        count: widget.items.length,
+        zoom: isCurrent ? _zoom : null,
+        isDetailed: isCurrent && _isDetailed.value,
+        isScrubbing: scrub == _Scrub.scrubbing,
+        wasScrubbed: scrub != _Scrub.none,
+        onTap: _chrome.tap,
+        onDoubleTap: _chrome.doubleTapped,
+        onWheelStep: _onWheelStep,
+        customActions: isCurrent ? _itemActions(context) : null,
+        videoBadgeLabel: widget.videoBadgeLabel,
+        positionLabelBuilder: widget.positionLabelBuilder,
+      ),
     ),
   );
 
@@ -388,38 +470,67 @@ class MediaViewerState extends State<MediaViewer>
     child: child,
   );
 
-  /// The controls inside the notch and bar insets: the top bar, the caption
-  /// above the strip, and, with 2 or more items, the side buttons and strip.
-  List<Widget> _controls() {
+  /// The controls inside the notch and bar [insets], each band reaching its
+  /// screen edge: the top bar, the caption above the strip, and, with 2 or
+  /// more items, the side buttons and strip.
+  List<Widget> _controls(EdgeInsets insets) {
     final hasMany = widget.items.length > 1;
+    final sides = EdgeInsets.only(left: insets.left, right: insets.right);
     return [
       if (hasMany)
-        _part(
-          _sideOrder,
-          MediaViewerSideButtons(
-            index: _current,
-            count: widget.items.length,
-            previousLabel: widget.previousLabel,
-            nextLabel: widget.nextLabel,
-            onPrevious: () => _pageBy(-1),
-            onNext: () => _pageBy(1),
+        Padding(
+          padding: insets,
+          child: _part(
+            _sideOrder,
+            MediaViewerSideButtons(
+              index: _current,
+              count: widget.items.length,
+              previousLabel: widget.previousLabel,
+              nextLabel: widget.nextLabel,
+              onPrevious: () => _pageBy(-1),
+              onNext: () => _pageBy(1),
+            ),
           ),
         ),
       Align(
         alignment: Alignment.topCenter,
-        child: _part(
-          _topOrder,
-          MediaViewerTopBar(
-            items: widget.items,
-            index: _current,
-            actions: widget.actions,
-            zoom: _zoom,
-            canZoomIn: _canZoomIn,
-            canZoomOut: _canZoomOut,
-            onClose: _close,
-            zoomInLabel: widget.zoomInLabel,
-            zoomOutLabel: widget.zoomOutLabel,
-            positionLabelBuilder: widget.positionLabelBuilder,
+        child: MediaViewerChromeSlide(
+          visibility: _chrome,
+          isTop: true,
+          child: _part(
+            _topOrder,
+            ColumnLayout(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MediaViewerBand(
+                  child: Padding(
+                    padding: sides,
+                    child: MediaViewerTopBar(
+                      items: widget.items,
+                      index: _current,
+                      actions: widget.actions,
+                      zoom: _zoom,
+                      canZoomIn: _canZoomIn,
+                      canZoomOut: _canZoomOut,
+                      onClose: _close,
+                      zoomInLabel: widget.zoomInLabel,
+                      zoomOutLabel: widget.zoomOutLabel,
+                      moreLabel: widget.moreLabel,
+                    ),
+                  ),
+                ),
+                if (hasMany)
+                  Padding(
+                    padding: sides,
+                    child: MediaViewerCounter(
+                      items: widget.items,
+                      index: _current,
+                      positionLabelBuilder: widget.positionLabelBuilder,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -433,21 +544,35 @@ class MediaViewerState extends State<MediaViewer>
                   MediaViewerStrip(
                     items: widget.items,
                     index: _current,
+                    pager: _pager,
                     positionLabelBuilder: widget.positionLabelBuilder,
                     onPicked: _moveTo,
+                    onScrubbed: _jumpTo,
+                    onScrubbingChanged: (value) => _isScrubbing.value = value,
                   ),
                 )
               : null,
           builder: (context, index, strip) {
             final caption = widget.items[index].caption;
-            return ColumnLayout(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (caption != null && caption.isNotEmpty)
-                  _part(_captionOrder, MediaViewerCaption(text: caption)),
-                ?strip,
-              ],
+            final hasCaption = caption != null && caption.isNotEmpty;
+            if (!hasCaption && strip == null) return const SizedBox.shrink();
+            return MediaViewerChromeSlide(
+              visibility: _chrome,
+              isTop: false,
+              child: MediaViewerBand(
+                child: Padding(
+                  padding: insets,
+                  child: ColumnLayout(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (hasCaption)
+                        _part(_captionOrder, MediaViewerCaption(text: caption)),
+                      ?strip,
+                    ],
+                  ),
+                ),
+              ),
             );
           },
         ),
@@ -456,21 +581,41 @@ class MediaViewerState extends State<MediaViewer>
   }
 }
 
+/// How the strip's scrub relates to a page.
+enum _Scrub {
+  /// The page was built before any scrub, or with the strip at rest.
+  none,
+
+  /// The strip scrubs and built the page, so it draws a thumbnail until that
+  /// scrub rests.
+  scrubbing,
+
+  /// The strip scrubbed to the page and has rested since.
+  scrubbed,
+}
+
 /// A page that rebuilds only when it becomes or stops being the item in
-/// view, or, while current, when [looks] notifies.
+/// view, while current when [looks] notifies, and, when built while the strip
+/// scrubs, when the scrub ends.
 class _PageSlot extends StatefulWidget {
   const new({
     super.key,
     required this.index,
     required this.current,
     required this.looks,
+    required this.scrubbing,
     required this.builder,
   });
 
   final int index;
   final ValueListenable<int> current;
   final Listenable looks;
-  final Widget Function(BuildContext context, bool isCurrent) builder;
+  final ValueListenable<bool> scrubbing;
+
+  /// Builds the page, told whether it is the current one and whether the
+  /// strip scrubbed to it.
+  final Widget Function(BuildContext context, bool isCurrent, _Scrub scrub)
+  builder;
 
   @override
   State<_PageSlot> createState() => _PageSlotState();
@@ -478,6 +623,8 @@ class _PageSlot extends StatefulWidget {
 
 class _PageSlotState extends State<_PageSlot> {
   late bool _isCurrent = _isCurrentNow;
+  late final bool _wasBuiltScrubbing = widget.scrubbing.value;
+  bool _hasRested = false;
 
   bool get _isCurrentNow => widget.current.value == widget.index;
 
@@ -486,6 +633,7 @@ class _PageSlotState extends State<_PageSlot> {
     super.initState();
     widget.current.addListener(_onCurrent);
     widget.looks.addListener(_onLooks);
+    widget.scrubbing.addListener(_onScrubbing);
   }
 
   @override
@@ -493,8 +641,10 @@ class _PageSlotState extends State<_PageSlot> {
     super.didUpdateWidget(oldWidget);
     oldWidget.current.removeListener(_onCurrent);
     oldWidget.looks.removeListener(_onLooks);
+    oldWidget.scrubbing.removeListener(_onScrubbing);
     widget.current.addListener(_onCurrent);
     widget.looks.addListener(_onLooks);
+    widget.scrubbing.addListener(_onScrubbing);
     _isCurrent = _isCurrentNow;
   }
 
@@ -502,7 +652,14 @@ class _PageSlotState extends State<_PageSlot> {
   void dispose() {
     widget.current.removeListener(_onCurrent);
     widget.looks.removeListener(_onLooks);
+    widget.scrubbing.removeListener(_onScrubbing);
     super.dispose();
+  }
+
+  /// Ends the page's own scrub once; a later scrub leaves the page as it is.
+  void _onScrubbing() {
+    if (!_wasBuiltScrubbing || _hasRested || widget.scrubbing.value) return;
+    setState(() => _hasRested = true);
   }
 
   void _onCurrent() {
@@ -515,7 +672,15 @@ class _PageSlotState extends State<_PageSlot> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _isCurrent);
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    _isCurrent,
+    !_wasBuiltScrubbing
+        ? _Scrub.none
+        : _hasRested
+        ? _Scrub.scrubbed
+        : _Scrub.scrubbing,
+  );
 }
 
 /// The Tab order of the chrome: the top bar, the side buttons, the caption,

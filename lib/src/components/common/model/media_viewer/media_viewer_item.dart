@@ -12,6 +12,8 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     ImageProvider image, {
     ImageProvider? preview,
     String? caption,
+    String? title,
+    String? subtitle,
     String? semanticLabel,
     Object? heroTag,
   }) = _MediaViewerImage;
@@ -21,6 +23,8 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     ImageProvider poster, {
     ImageProvider? preview,
     String? caption,
+    String? title,
+    String? subtitle,
     String? semanticLabel,
     Object? heroTag,
   }) = _MediaViewerVideo;

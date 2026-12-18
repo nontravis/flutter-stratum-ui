@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
-import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -51,11 +55,13 @@ void main() {
     Locale locale = const Locale('en'),
     ThemeMode mode = ThemeMode.light,
     Widget Function()? home,
+    Future<void> Function()? before,
   }) async {
     tester.view.physicalSize = _window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await makePictures(tester);
+    await before?.call();
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
@@ -110,17 +116,61 @@ void main() {
                     pictures[index])),
   );
 
-  double fadeOpacity(WidgetTester tester) => tester
-      .widget<FadeTransition>(
+  double groundAlpha(WidgetTester tester) => tester
+      .widget<ContainerLayout>(
         find
-            .ancestor(
+            .descendant(
               of: find.byType(MediaViewer),
-              matching: find.byType(FadeTransition),
+              matching: find.byType(ContainerLayout),
             )
             .first,
       )
+      .style!
+      .backgroundColor!
+      .a;
+
+  double chromeOpacity(WidgetTester tester) => tester
+      .widget<Opacity>(
+        find.byWidgetPredicate(
+          (widget) => widget is Opacity && widget.child is RepaintBoundary,
+        ),
+      )
+      .opacity;
+
+  double itemFade(WidgetTester tester, int index) => tester
+      .widget<MediaViewerItemFade>(
+        find.ancestor(
+          of: pictureOf(index),
+          matching: find.byType(MediaViewerItemFade),
+        ),
+      )
       .opacity
       .value;
+
+  void expectNoPageLayer(WidgetTester tester) => expect(
+    find.ancestor(
+      of: find.byType(MediaViewerPager),
+      matching: find.byWidgetPredicate(
+        (widget) => switch (widget) {
+          FadeTransition(:final opacity) => opacity.value < 1,
+          Opacity(:final opacity) => opacity < 1,
+          _ => false,
+        },
+      ),
+    ),
+    findsNothing,
+  );
+
+  void expectFading(WidgetTester tester) {
+    expectNoPageLayer(tester);
+    expect(groundAlpha(tester), inExclusiveRange(0, 1));
+    expect(chromeOpacity(tester), inExclusiveRange(0, 1));
+  }
+
+  void expectClosing(WidgetTester tester, int index) {
+    expectFading(tester);
+    expect(itemFade(tester, index), inExclusiveRange(0, 1));
+  }
 
   group('open at the start item', () {
     testWidgets('the viewer opens at the start index on a black stage that '
@@ -213,7 +263,7 @@ void main() {
 
       expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
       expect(
-        tester.getRect(find.byType(StratumCloseButton)).top,
+        tester.getRect(find.byType(StratumBackButton)).center.dy - 20,
         greaterThanOrEqualTo(bars.top),
       );
       expect(
@@ -221,6 +271,36 @@ void main() {
         lessThanOrEqualTo(_window.height - bars.bottom),
       );
     });
+  });
+
+  group('fill the window insets', () {
+    testWidgets(
+      'with a 34 px bottom inset the strip and caption sit above it',
+      (tester) async {
+        await pumpApp(
+          tester,
+          media: (data) => data.copyWith(
+            padding: const EdgeInsets.only(bottom: 34),
+            viewPadding: const EdgeInsets.only(bottom: 34),
+          ),
+        );
+        await show(tester, [
+          MediaViewerItem.image(pictures[0], caption: 'A caption'),
+          MediaViewerItem.image(pictures[1]),
+        ]);
+        await tester.pumpAndSettle();
+
+        final limit = _window.height - 34;
+        expect(
+          tester.getRect(find.byType(MediaViewerStrip)).bottom,
+          lessThanOrEqualTo(limit),
+        );
+        expect(
+          tester.getRect(find.byType(MediaViewerCaption)).bottom,
+          lessThanOrEqualTo(limit),
+        );
+      },
+    );
   });
 
   group('enlarge from a thumbnail', () {
@@ -239,6 +319,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
+    });
+
+    testWidgets('opening at a later item enlarges from the widget that shares '
+        'its tag, and the first item is not built', (tester) async {
+      await pumpApp(tester);
+      await show(tester, items(tagOf0: 'a', tagOf1: 'b'), initialIndex: 1);
+      await tester.pump(_midFlight);
+
+      final flying = tester.getRect(pictureOf(1));
+      expect(flying.width, greaterThan(_thumbSize.width));
+      expect(flying.width, lessThan(_window.width));
+      expect(flying.center.dx, greaterThan(_window.width / 2));
+      expect(pictureOf(0), findsNothing);
+
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(pictureOf(1)), Offset.zero & _window);
     });
 
     testWidgets('the open flight loads the picture once, at the window '
@@ -262,6 +359,181 @@ void main() {
       expect(SlowPicture.loads, 2);
     });
 
+    testWidgets('the open draws the picture the opener shows, loads nothing '
+        'until it ends, then loads the page and its strip thumbnail', (
+      tester,
+    ) async {
+      late SlowPicture shown;
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          picture: Image(
+            image: shown = SlowPicture(pictures[0].image),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      SlowPicture.loads = 0;
+
+      await show(tester, [
+        MediaViewerItem.image(shown, heroTag: 'a'),
+        MediaViewerItem.image(pictures[1]),
+      ]);
+      await tester.pump(_midFlight);
+
+      expect(SlowPicture.loads, 0);
+      final flying = find.byWidgetPredicate(
+        (widget) =>
+            widget is RawImage &&
+            (widget.image?.isCloneOf(pictures[0].image) ?? false),
+      );
+      expect(flying, findsOneWidget);
+      expect(tester.getRect(flying).width, greaterThan(_thumbSize.width));
+
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pumpAndSettle();
+      expect(SlowPicture.loads, 2);
+    });
+
+    testWidgets('a close during the open loads neither the page nor its strip '
+        'thumbnail', (tester) async {
+      late SlowPicture shown;
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          picture: Image(
+            image: shown = SlowPicture(pictures[0].image),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      SlowPicture.loads = 0;
+
+      await show(tester, [
+        MediaViewerItem.image(shown, heroTag: 'a'),
+        MediaViewerItem.image(pictures[1]),
+      ]);
+      await tester.pump(_midFlight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(_midFlight ~/ 2);
+
+      expect(SlowPicture.loads, 0);
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+      expect(SlowPicture.loads, 0);
+    });
+
+    testWidgets('the open draws no fade layer over the picture, only the '
+        'ground and the controls fade', (tester) async {
+      await pumpApp(tester);
+      await show(tester, items(tagOf0: 'a'));
+      await tester.pump(_midFlight);
+
+      expectFading(tester);
+    });
+
+    testWidgets('the open flies the picture that fills the opener widget, '
+        'not a smaller one inside it', (tester) async {
+      late ui.Image small;
+      late ui.Image filling;
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          picture: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                width: 10,
+                height: 10,
+                child: RawImage(image: small),
+              ),
+              RawImage(image: filling, fit: BoxFit.cover),
+            ],
+          ),
+        ),
+        before: () async {
+          small = (await tester.runAsync(
+            () => createTestImage(width: 8, height: 8, cache: false),
+          ))!;
+          filling = (await tester.runAsync(
+            () => createTestImage(width: 64, height: 48, cache: false),
+          ))!;
+        },
+      );
+      await tester.pump();
+
+      await show(tester, items(tagOf0: 'a'));
+      await tester.pump(_midFlight);
+
+      bool flies(ui.Image image) => find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is RawImage &&
+                (widget.image?.isCloneOf(image) ?? false) &&
+                tester.getSize(find.byWidget(widget)).width > _thumbSize.width,
+          )
+          .evaluate()
+          .isNotEmpty;
+      expect(flies(filling), isTrue);
+      expect(flies(small), isFalse);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the copy of the opener picture is released when the viewer '
+        'closes', (tester) async {
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          picture: Image(image: pictures[0], fit: BoxFit.cover),
+        ),
+      );
+      await tester.pump();
+      await show(tester, items(tagOf0: 'a'));
+      await tester.pumpAndSettle();
+      final route =
+          ModalRoute.of(tester.element(find.byType(MediaViewer)))!
+              as MediaViewerRoute;
+      final copy = route.openerPicture!;
+      expect(copy.debugDisposed, isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(copy.debugDisposed, isTrue);
+    });
+
+    testWidgets('a close during the open eases the picture out from full '
+        'strength and the ground from where it is', (tester) async {
+      await pumpApp(tester);
+      await show(tester, items());
+      await tester.pump(_midFlight);
+      final ground = groundAlpha(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+
+      expect(itemFade(tester, 0), greaterThan(0.99));
+      expect(groundAlpha(tester), closeTo(ground, 0.01));
+      expectNoPageLayer(tester);
+
+      await tester.pump(_midFlight ~/ 2);
+      expect(itemFade(tester, 0), inExclusiveRange(0, 0.95));
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
     for (final (name, tag) in <(String, String?)>[
       ('no widget with the tag', 'missing'),
       ('no tag', null),
@@ -272,15 +544,16 @@ void main() {
         await tester.pump(_midFlight);
 
         expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
-        expect(fadeOpacity(tester), inExclusiveRange(0, 1));
+        expectFading(tester);
 
         await tester.pumpAndSettle();
-        expect(fadeOpacity(tester), 1);
+        expect(groundAlpha(tester), 1);
+        expect(chromeOpacity(tester), 1);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
         await tester.pump(_midFlight);
-        expect(fadeOpacity(tester), inExclusiveRange(0, 1));
+        expectClosing(tester, 0);
         expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
 
         await tester.pumpAndSettle();
@@ -323,7 +596,7 @@ void main() {
       await tester.pump(_midFlight);
 
       expect(tester.getRect(pictureOf(1)), Offset.zero & _window);
-      expect(fadeOpacity(tester), inExclusiveRange(0, 1));
+      expectClosing(tester, 1);
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
     });
@@ -515,7 +788,7 @@ void main() {
       await tester.pump(_midFlight);
 
       expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
-      expect(fadeOpacity(tester), inExclusiveRange(0, 1));
+      expectFading(tester);
       await tester.pumpAndSettle();
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -523,7 +796,7 @@ void main() {
       await tester.pump(_midFlight);
 
       expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
-      expect(fadeOpacity(tester), inExclusiveRange(0, 1));
+      expectClosing(tester, 0);
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
     });
@@ -570,6 +843,26 @@ class _Home extends StatelessWidget {
             ),
         ],
       ),
+    ),
+  );
+}
+
+/// The app's home with one thumbnail tagged 'a' that draws [picture].
+class _PictureHome extends StatelessWidget {
+  const new({required this.picture});
+
+  final Widget picture;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    child: Stack(
+      key: _openerKey,
+      children: [
+        Positioned.fromRect(
+          rect: _thumbAAt & _thumbSize,
+          child: Hero(tag: 'a', child: picture),
+        ),
+      ],
     ),
   );
 }

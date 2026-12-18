@@ -70,6 +70,7 @@ class CustomScrollViewLayoutKnobsArgs
     Arg<Axis>? scrollDirection,
     Arg<bool>? reverse,
     Arg<bool>? shrinkWrap,
+    Arg<int?>? semanticChildCount,
     required Arg<Preset<ScrollPhysics>> physics,
     Arg<bool?>? showScrollbar,
     Arg<bool?>? focusable,
@@ -86,6 +87,11 @@ class CustomScrollViewLayoutKnobsArgs
        )!,
        this.reverseArg = $initArg('reverse', reverse, BoolArg(false))!,
        this.shrinkWrapArg = $initArg('shrinkWrap', shrinkWrap, BoolArg(false))!,
+       this.semanticChildCountArg = $initArg(
+         'semanticChildCount',
+         semanticChildCount,
+         NullableIntArg(null),
+       )!,
        this.physicsArg = $initArg('physics', physics, null)!,
        this.showScrollbarArg = $initArg(
          'showScrollbar',
@@ -116,6 +122,7 @@ class CustomScrollViewLayoutKnobsArgs
     Axis scrollDirection = Axis.vertical,
     bool reverse = false,
     bool shrinkWrap = false,
+    int? semanticChildCount = null,
     required Preset<ScrollPhysics> physics,
     bool? showScrollbar = null,
     bool? focusable = null,
@@ -140,6 +147,11 @@ class CustomScrollViewLayoutKnobsArgs
          Arg.fixed(shrinkWrap),
          null,
        )!,
+       this.semanticChildCountArg = $initArg(
+         'semanticChildCount',
+         semanticChildCount == null ? null : Arg.fixed(semanticChildCount),
+         null,
+       ),
        this.physicsArg = $initArg('physics', Arg.fixed(physics), null)!,
        this.showScrollbarArg = $initArg(
          'showScrollbar',
@@ -175,6 +187,8 @@ class CustomScrollViewLayoutKnobsArgs
 
   final Arg<bool> shrinkWrapArg;
 
+  final Arg<int?>? semanticChildCountArg;
+
   final Arg<Preset<ScrollPhysics>> physicsArg;
 
   final Arg<bool?>? showScrollbarArg;
@@ -199,6 +213,8 @@ class CustomScrollViewLayoutKnobsArgs
 
   bool get shrinkWrap => shrinkWrapArg.value;
 
+  int? get semanticChildCount => semanticChildCountArg?.value;
+
   Preset<ScrollPhysics> get physics => physicsArg.value;
 
   bool? get showScrollbar => showScrollbarArg?.value;
@@ -219,6 +235,7 @@ class CustomScrollViewLayoutKnobsArgs
     scrollDirectionArg,
     reverseArg,
     shrinkWrapArg,
+    semanticChildCountArg,
     physicsArg,
     showScrollbarArg,
     focusableArg,

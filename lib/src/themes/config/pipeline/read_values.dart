@@ -880,7 +880,7 @@ final class _Read {
   }
 
   /// `animation.spring`: each spring the merged tree holds, the package
-  /// default's two, with a stiffness, damping ratio, and mass in range. A
+  /// default's three, with a stiffness, damping ratio, and mass in range. A
   /// spring with an invalid value is reported and left out.
   Map<String, StratumSpringConfig> _springs(Map<String, Object?>? node) {
     final springs = <String, StratumSpringConfig>{};

@@ -1,19 +1,27 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
-import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -27,6 +35,7 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 
 const Size _phone = Size(390, 844);
+const Size _tablet = Size(800, 844);
 const double _thumbnail = 60;
 final GlobalKey _openerKey = GlobalKey();
 
@@ -44,6 +53,8 @@ void main() {
     int count = 3,
     int initialIndex = 0,
     List<String?>? captions,
+    String? title,
+    String? subtitle,
     List<MediaViewerAction> actions = const [],
     bool disableAnimations = false,
     double textScale = 1,
@@ -56,8 +67,14 @@ void main() {
     String? previousLabel,
     String? zoomInLabel,
     String? zoomOutLabel,
+    TargetPlatform? platform,
+    Size window = _tablet,
   }) async {
-    tester.view.physicalSize = _phone;
+    if (platform != null) {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    }
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     late ReadyPicture picture;
@@ -69,6 +86,8 @@ void main() {
         if (i == 1)
           MediaViewerItem.video(
             picture,
+            title: title,
+            subtitle: subtitle,
             caption: captions != null && i < captions.length
                 ? captions[i]
                 : null,
@@ -76,6 +95,8 @@ void main() {
         else
           MediaViewerItem.image(
             picture,
+            title: title,
+            subtitle: subtitle,
             heroTag: i == 0 ? heroTag : null,
             caption: captions != null && i < captions.length
                 ? captions[i]
@@ -134,6 +155,55 @@ void main() {
     (widget) => widget is MediaViewerPage && widget.position == position,
   );
 
+  Future<void> openWithFullChrome(
+    WidgetTester tester, {
+    ThemeMode mode = ThemeMode.light,
+    StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+  }) => open(
+    tester,
+    mode: mode,
+    highContrast: highContrast,
+    captions: ['A caption', 'Second', 'Third'],
+    title: 'A title',
+    subtitle: 'A subtitle',
+    platform: TargetPlatform.macOS,
+    actions: [
+      for (final label in ['Share', 'Save', 'Print'])
+        MediaViewerAction(
+          icon: PhosphorIconsRegular.shareNetwork,
+          label: label,
+          onPressed: (_) {},
+        ),
+    ],
+  );
+
+  void expectChromeContrast(WidgetTester tester, {String reason = ''}) {
+    Color textColor(String text) =>
+        tester.widget<Text>(find.text(text)).style!.color!;
+    Color iconColor(Finder button) {
+      final icon = find.descendant(of: button, matching: find.byType(Icon));
+      return tester.widget<Icon>(icon.first).color ??
+          IconTheme.of(tester.element(icon.first)).color!;
+    }
+
+    final colors = {
+      'title': textColor('A title'),
+      'subtitle': textColor('A subtitle'),
+      'counter': textColor('1 of 3'),
+      'caption': textColor('A caption'),
+      'back icon': iconColor(find.byType(StratumBackButton)),
+      'zoom in icon': iconColor(iconButton('Zoom in')),
+      'action icon': iconColor(iconButton('Share')),
+      'more icon': iconColor(iconButton('More')),
+    };
+
+    final backdrop = Color.alphaBlend(mediaViewerBandColor, Colors.white);
+    for (final MapEntry(:key, :value) in colors.entries) {
+      final ratio = _contrast(Color.alphaBlend(value, backdrop), backdrop);
+      expect(ratio, greaterThanOrEqualTo(4.5), reason: '$reason$key');
+    }
+  }
+
   MediaViewerState viewerOf(WidgetTester tester) =>
       tester.state<MediaViewerState>(find.byType(MediaViewer));
 
@@ -164,17 +234,18 @@ void main() {
       .opacity
       .value;
 
-  double routeOpacity(WidgetTester tester) => tester
-      .widget<FadeTransition>(
+  double groundOpacity(WidgetTester tester) => tester
+      .widget<ContainerLayout>(
         find
-            .ancestor(
-              of: find.byType(MediaViewer),
-              matching: find.byType(FadeTransition),
+            .descendant(
+              of: find.byType(MediaViewerDismiss),
+              matching: find.byType(ContainerLayout),
             )
             .first,
       )
-      .opacity
-      .value;
+      .style!
+      .backgroundColor!
+      .a;
 
   double pagerOffset(WidgetTester tester) => tester
       .state<ScrollableState>(
@@ -360,12 +431,20 @@ void main() {
             tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
           );
         }
-        await open(tester, disableAnimations: app);
+        await open(
+          tester,
+          disableAnimations: app,
+          platform: TargetPlatform.macOS,
+        );
       }
 
       Future<void> restart(WidgetTester tester) async {
         await tester.pumpWidget(const SizedBox.shrink());
-        await open(tester, disableAnimations: app);
+        await open(
+          tester,
+          disableAnimations: app,
+          platform: TargetPlatform.macOS,
+        );
       }
 
       testWidgets('reduced motion: with $source reduced motion one frame '
@@ -420,17 +499,23 @@ void main() {
 
       testWidgets('reduced motion: with $source reduced motion one frame '
           'after a tap on the item the chrome '
-          '${reduced ? 'has hidden' : 'is still hiding'}', (tester) async {
+          '${reduced ? 'has hidden and slid' : 'is still hiding'}', (
+        tester,
+      ) async {
+        double topBarTop() =>
+            tester.getTopLeft(find.byType(MediaViewerTopBar)).dy;
         await start(tester);
         await tapItem(tester);
         await tester.pumpAndSettle();
         final target = chromeOpacity(tester);
+        final slid = topBarTop();
         expect(target, 0);
 
         await restart(tester);
         await tapItem(tester);
         await tester.pump();
         expect(chromeOpacity(tester), reduced ? target : isNot(target));
+        expect(topBarTop(), reduced ? slid : isNot(slid));
       });
     }
 
@@ -467,7 +552,7 @@ void main() {
     });
 
     testWidgets('a zoom button eases the scale on a sine', (tester) async {
-      await open(tester);
+      await open(tester, platform: TargetPlatform.macOS);
       await tester.tap(iconButton('Zoom in'));
       await tester.pump();
       await tester.pump(_quarter);
@@ -490,12 +575,12 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('the viewer fades in on a sine', (tester) async {
+    testWidgets('the ground under the item fades in on a sine', (tester) async {
       await open(tester, settle: false);
       await tester.pump();
       await tester.pump(_quarter);
 
-      expect(routeOpacity(tester), closeTo(_sineQuarter, 0.02));
+      expect(groundOpacity(tester), closeTo(_sineQuarter, 0.02));
       await tester.pumpAndSettle();
     });
 
@@ -514,9 +599,9 @@ void main() {
     testWidgets('the thumbnail strip follows the item on a sine', (
       tester,
     ) async {
-      await open(tester, count: 10);
+      await open(tester, count: 40, initialIndex: 12);
       final start = stripOffset(tester);
-      viewerOf(tester).showItem(7);
+      viewerOf(tester).showItem(16);
       await tester.pump();
       await tester.pump();
       await tester.pump(_quarter);
@@ -589,7 +674,7 @@ void main() {
         expect(
           await cursorAt(
             tester,
-            tester.getCenter(find.byType(StratumCloseButton)),
+            tester.getCenter(find.byType(StratumBackButton)),
           ),
           plain,
         );
@@ -632,7 +717,14 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('keyboard and focus: Tab reaches the close button and its '
+    testWidgets('contrast: every chrome text and icon color over the band on '
+        'a white picture keeps 4.5:1', (tester) async {
+      await openWithFullChrome(tester);
+
+      expectChromeContrast(tester);
+    });
+
+    testWidgets('keyboard and focus: Tab reaches the back arrow and its '
         'focused look differs from idle', (tester) async {
       await open(tester);
       Color look() {
@@ -640,7 +732,7 @@ void main() {
         expect(
           tester.renderObject(
             find.descendant(
-              of: find.byType(StratumCloseButton),
+              of: find.byType(StratumBackButton),
               matching: find.byType(StratumFocusBorder),
             ),
           ),
@@ -661,6 +753,42 @@ void main() {
       expect(look(), isNot(isSameColorAs(idle)));
     });
 
+    testWidgets('screen reader and keyboard: More reads its name, opens on '
+        'Enter, and Esc closes it with focus back on More', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, platform: TargetPlatform.android, window: _phone);
+      expect(find.bySemanticsLabel('More'), findsOneWidget);
+      bool moreHasFocus() {
+        final focused = FocusManager.instance.primaryFocus?.context;
+        return focused != null &&
+            find
+                .descendant(
+                  of: find.byType(StratumPopupMenu),
+                  matching: find.byElementPredicate(
+                    (element) => identical(element, focused),
+                  ),
+                )
+                .evaluate()
+                .isNotEmpty;
+      }
+
+      for (var i = 0; i < 10 && !moreHasFocus(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(moreHasFocus(), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Zoom in'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Zoom in'), findsNothing);
+      expect(moreHasFocus(), isTrue);
+      handle.dispose();
+    });
+
     testWidgets('text scale: twice the text size shows no overflow', (
       tester,
     ) async {
@@ -671,6 +799,57 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'screen reader: a title that scrolls in the top bar reads whole '
+      'as one node',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final title = List.filled(40, 'word').join(' ');
+        await open(
+          tester,
+          window: const Size(360, 640),
+          textScale: 2,
+          title: title,
+        );
+
+        final scrollable = find.descendant(
+          of: find.byType(MediaViewerTopBar),
+          matching: find.byType(Scrollable),
+        );
+        expect(
+          tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+          greaterThan(0),
+        );
+        final node = tester.getSemantics(find.text(title));
+        expect(node.label, title);
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      },
+    );
+
+    testWidgets('screen reader: the strip reports how many items it holds', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, count: 12);
+      int? childCountBelow(SemanticsNode node) {
+        final own = node.getSemanticsData().scrollChildCount;
+        if (own != null) return own;
+        int? found;
+        node.visitChildren((child) {
+          found ??= childCountBelow(child);
+          return found == null;
+        });
+        return found;
+      }
+
+      expect(
+        childCountBelow(tester.getSemantics(find.byType(MediaViewerStrip))),
+        12,
+      );
+      handle.dispose();
     });
 
     testWidgets('screen reader: the viewer reads as a named route and each '
@@ -689,8 +868,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('contrast in every theme: text contrast passes in every '
-        'bundled theme', (tester) async {
+    testWidgets('contrast in every theme: text contrast and the painted chrome '
+        'colors pass in every bundled theme', (tester) async {
       final handle = tester.ensureSemantics();
       for (final mode in [ThemeMode.light, ThemeMode.dark]) {
         for (final contrast in [
@@ -698,20 +877,17 @@ void main() {
           StratumHighContrastMode.on,
         ]) {
           await tester.pumpWidget(const SizedBox());
-          await open(
-            tester,
-            mode: mode,
-            highContrast: contrast,
-            captions: ['First', 'Second', 'Third'],
-          );
+          await openWithFullChrome(tester, mode: mode, highContrast: contrast);
           await expectLater(tester, meetsGuideline(textContrastGuideline));
+          expectChromeContrast(tester, reason: '$mode $contrast ');
         }
       }
       handle.dispose();
     });
 
-    testWidgets('color-only meaning: the current thumbnail also shows a '
-        'border and a larger size under high contrast', (tester) async {
+    testWidgets('color-only meaning: the current thumbnail is also wider than '
+        'the others and reads as selected under high contrast', (tester) async {
+      final handle = tester.ensureSemantics();
       await open(
         tester,
         mode: ThemeMode.dark,
@@ -719,27 +895,31 @@ void main() {
       );
       final thumbs = find.descendant(
         of: find.byType(MediaViewerStrip),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is DecoratedBox &&
-              widget.decoration is BoxDecoration &&
-              (widget.decoration as BoxDecoration).image != null,
-        ),
+        matching: find.byType(StratumInkWell),
       );
-      BoxDecoration decorationOf(int i) =>
-          tester.widget<DecoratedBox>(thumbs.at(i)).decoration as BoxDecoration;
 
-      expect(decorationOf(0).border, isNotNull);
-      expect(decorationOf(1).border, isNull);
-      expect(
-        tester.getSize(thumbs.at(0)).width,
-        greaterThan(tester.getSize(thumbs.at(1)).width),
+      Size cropOf(int index) => tester.getSize(
+        find
+            .descendant(of: thumbs.at(index), matching: find.byType(ClipRRect))
+            .first,
       );
+
+      expect(cropOf(0).width, greaterThan(cropOf(1).width));
+      expect(cropOf(0).height, cropOf(1).height);
+      expect(
+        tester.getSemantics(thumbs.at(0)),
+        isSemantics(label: 'Image 1 of 3', isSelected: true),
+      );
+      expect(
+        tester.getSemantics(thumbs.at(2)),
+        isSemantics(label: 'Image 3 of 3', isSelected: false),
+      );
+      handle.dispose();
     });
 
     testWidgets('pointer and drag: each gesture has a tap or double tap that '
         'does the same', (tester) async {
-      await open(tester, count: 5);
+      await open(tester, count: 5, platform: TargetPlatform.macOS);
       final zoom = viewerOf(tester).zoom;
 
       await tester.tap(iconButton('Zoom in'));
@@ -770,7 +950,7 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await open(tester, count: 5);
-      await tester.tap(find.byType(StratumCloseButton));
+      await tester.tap(find.byType(StratumBackButton));
       await tester.pumpAndSettle();
       expect(isClosed(), isTrue);
     });
@@ -791,4 +971,12 @@ void main() {
       expect(counter(), isNot(isSameColorAs(normal)));
     });
   });
+}
+
+double _luminance(Color color) => color.computeLuminance();
+
+double _contrast(Color a, Color b) {
+  final la = _luminance(a);
+  final lb = _luminance(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }

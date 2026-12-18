@@ -109,8 +109,9 @@ beside `style`, which draws the box.
   a `WidgetStyle` box; `style.padding` becomes the scroll padding, so it scrolls with the content. The media padding
   on both ends of the scroll axis (the home indicator, a page body's room under `bottom`) adds to it, as a `ListView`
   with no padding of its own pads by it, and the items read none of it; `CustomScrollViewLayout(slivers:)` pads
-  nothing, so wrap its slivers in a `SliverSafeArea`. No style value turns it off: for a scroll view that sits away
-  from the screen edges (inside a body, a card, a popup, or an overlay), wrap it in
+  nothing, so wrap its slivers in a `SliverSafeArea`, and takes `semanticChildCount` for the items they hold. No style
+  value turns it off: for a scroll view that sits away from the screen edges (inside a body, a card, a popup, or an
+  overlay), wrap it in
   `MediaQuery.removePadding(context: context, removeTop: true, removeBottom: true, child: ...)`, or `removeLeft` and
   `removeRight` for a horizontal one; a box layout with `scroll:` opts out the same way.
   Keyboard: the shared line-mode scrolling, each key over the theme's `fast` level on its

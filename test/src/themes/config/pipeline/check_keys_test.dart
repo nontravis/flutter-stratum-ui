@@ -76,6 +76,10 @@ String _layerV28(String body) => '\$schema: stratum-theme/v2.8.0\n$body';
 /// `light`, `dark`, and high-contrast sets of the `opacity` group.
 String _layerV29(String body) => '\$schema: stratum-theme/v2.9.0\n$body';
 
+/// A layer file with the `v2.10` `$schema` line, the first that takes the
+/// `pageSnap` spring.
+String _layerV210(String body) => '\$schema: stratum-theme/v2.10.0\n$body';
+
 /// One inner layer of a hover level.
 const _bevel =
     '    - {x: 0, y: -2, blur: 0, spread: 0, color: "#000000", inset: true}\n';
@@ -405,6 +409,32 @@ void main() {
         );
       });
     }
+  });
+
+  group('checkThemeKeys the v2.10 pageSnap spring', () {
+    const body = 'animation:\n  spring:\n    pageSnap:\n      stiffness: 900';
+
+    test('a v2.9 file setting animation.spring.pageSnap is unknown_key at '
+        'its path', () {
+      final (checked, errors) = _check([_layerV29(body)]);
+
+      const path = 'animation.spring.pageSnap';
+      expect(problems(errors), [
+        'layer1 $path: unknown key "pageSnap" [unknown_key]',
+      ]);
+      final spring =
+          (checked.files.last.tree['animation']! as Map)['spring']! as Map;
+      expect(spring, isNot(contains('pageSnap')));
+    });
+
+    test('a v2.10 file takes animation.spring.pageSnap', () {
+      final (checked, errors) = _check([_layerV210(body)]);
+
+      expect(problems(errors), isEmpty);
+      final spring =
+          (checked.files.last.tree['animation']! as Map)['spring']! as Map;
+      expect(spring, contains('pageSnap'));
+    });
   });
 
   group('checkThemeKeys the v2.4 duration keys', () {

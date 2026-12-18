@@ -4,7 +4,7 @@
 
 /// The package default theme yaml, for tests that run on the web,
 /// where neither dart:io nor an asset bundle exists.
-const defaultThemeYaml = r"""$schema: stratum-theme/v2.9.0
+const defaultThemeYaml = r"""$schema: stratum-theme/v2.10.0
 name: stratum-default
 
 assets:
@@ -1204,6 +1204,7 @@ animation:
   spring:                    # damping ratio is unitless; 1 settles without a bounce
     swipeSnap: {stiffness: 1500, dampingRatio: 1, mass: 1}
     swipeFill: {stiffness: 400, dampingRatio: 0.5, mass: 1}
+    pageSnap: {stiffness: 900, dampingRatio: 1, mass: 1}  # the pager's settle
   presence: sizeAndFade      # the Show widget's transition when an instance names none
   swap: crossFade            # the Swap widget's transition when an instance names none
 

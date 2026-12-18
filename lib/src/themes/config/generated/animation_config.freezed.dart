@@ -23,8 +23,8 @@ mixin _$StratumAnimationConfig {
  String get transitionLevel;/// `animation.reverseDuration` as a ratio: 0.64 for `64%`.
  double get reverseRatio;/// `animation.curve`: `standard`, `enter`, `exit`, and the chat roles
 /// `chat`, `emphasizedOut`, `overshoot`, and `change`.
- Map<String, StratumCurve> get curves;/// `animation.spring`: `swipeSnap` and `swipeFill`. A config built by
-/// hand that sets none holds the package default's two springs.
+ Map<String, StratumCurve> get curves;/// `animation.spring`: `swipeSnap`, `swipeFill`, and `pageSnap`. A config
+/// built by hand that sets none holds the package default's three springs.
  Map<String, StratumSpringConfig> get springs;/// `animation.transition`: window size name to page transition type
 /// name, one for each of `watch`, `mobile`, `tablet`, `desktop`, and
 /// `big-desktop`. A config built by hand that sets none names
@@ -107,7 +107,7 @@ as String,
 
 
 class _StratumAnimationConfig implements StratumAnimationConfig {
-  const _StratumAnimationConfig({required  Map<String, Duration> durations, required this.defaultLevel, this.transitionLevel = 'verySlow', required this.reverseRatio, required  Map<String, StratumCurve> curves,  Map<String, StratumSpringConfig> springs = const <String, StratumSpringConfig>{'swipeSnap' : StratumSpringConfig(stiffness: 1500, dampingRatio: 1, mass: 1), 'swipeFill' : StratumSpringConfig(stiffness: 400, dampingRatio: 0.5, mass: 1)},  Map<String, String> transitions = const <String, String>{'watch' : 'platform', 'mobile' : 'platform', 'tablet' : 'platform', 'desktop' : 'platform', 'big-desktop' : 'platform'}, this.presence = 'sizeAndFade', this.swap = 'crossFade'}): _durations = durations,_curves = curves,_springs = springs,_transitions = transitions;
+  const _StratumAnimationConfig({required  Map<String, Duration> durations, required this.defaultLevel, this.transitionLevel = 'verySlow', required this.reverseRatio, required  Map<String, StratumCurve> curves,  Map<String, StratumSpringConfig> springs = const <String, StratumSpringConfig>{'swipeSnap' : StratumSpringConfig(stiffness: 1500, dampingRatio: 1, mass: 1), 'swipeFill' : StratumSpringConfig(stiffness: 400, dampingRatio: 0.5, mass: 1), 'pageSnap' : StratumSpringConfig(stiffness: 900, dampingRatio: 1, mass: 1)},  Map<String, String> transitions = const <String, String>{'watch' : 'platform', 'mobile' : 'platform', 'tablet' : 'platform', 'desktop' : 'platform', 'big-desktop' : 'platform'}, this.presence = 'sizeAndFade', this.swap = 'crossFade'}): _durations = durations,_curves = curves,_springs = springs,_transitions = transitions;
   
 
 /// Level name to forward duration: the levels of `animation.duration`
@@ -139,11 +139,11 @@ class _StratumAnimationConfig implements StratumAnimationConfig {
   return EqualUnmodifiableMapView(_curves);
 }
 
-/// `animation.spring`: `swipeSnap` and `swipeFill`. A config built by
-/// hand that sets none holds the package default's two springs.
+/// `animation.spring`: `swipeSnap`, `swipeFill`, and `pageSnap`. A config
+/// built by hand that sets none holds the package default's three springs.
  final  Map<String, StratumSpringConfig> _springs;
-/// `animation.spring`: `swipeSnap` and `swipeFill`. A config built by
-/// hand that sets none holds the package default's two springs.
+/// `animation.spring`: `swipeSnap`, `swipeFill`, and `pageSnap`. A config
+/// built by hand that sets none holds the package default's three springs.
 @override@JsonKey() Map<String, StratumSpringConfig> get springs {
   if (_springs is EqualUnmodifiableMapView) return _springs;
   // ignore: implicit_dynamic_type

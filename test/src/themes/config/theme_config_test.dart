@@ -84,7 +84,7 @@ void main() {
 
     test('one stage-1 error and nothing else: the parse stops there, so the '
         'bad color is not reported', () {
-      final newer = _ocean.replaceFirst('v2.0.0', 'v2.10.0');
+      final newer = _ocean.replaceFirst('v2.0.0', 'v2.11.0');
 
       expect(
         () => StratumThemeConfig.parse(
@@ -96,8 +96,8 @@ void main() {
             (exception) => '$exception',
             'toString',
             'StratumThemeFormatException: 1 problem(s) in theme.yaml\n'
-                r'  ocean:1:10 $schema: theme needs stratum-theme v2.10; '
-                'this app reads up to v2.9 [unsupported_schema]',
+                r'  ocean:1:10 $schema: theme needs stratum-theme v2.11; '
+                'this app reads up to v2.10 [unsupported_schema]',
           ),
         ),
       );

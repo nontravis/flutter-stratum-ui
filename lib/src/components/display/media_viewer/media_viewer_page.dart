@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
@@ -12,9 +13,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
+    show stripPictureBox;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -29,7 +34,8 @@ const int _detailPixelBudget = 16 * 1000 * 1000;
 /// the theme's normal motion. The page reads as one image node named by the
 /// item's label, else [positionLabelBuilder]'s text, else the built-in
 /// position phrase. Enlarges from and shrinks to the opener's widget that
-/// shares the item's hero tag, unless motion is reduced.
+/// shares the item's hero tag, unless motion is reduced; else it fades out
+/// with the viewer's close.
 class MediaViewerPage extends StatelessWidget {
   const new({
     super.key,
@@ -38,11 +44,14 @@ class MediaViewerPage extends StatelessWidget {
     required this.count,
     this.zoom,
     this.isDetailed = false,
+    this.isScrubbing = false,
+    this.wasScrubbed = false,
     this.customActions,
     this.videoBadgeLabel,
     this.positionLabelBuilder,
     this.onTap,
     this.onDoubleTap,
+    this.onWheelStep,
   });
 
   /// The item to draw.
@@ -63,12 +72,25 @@ class MediaViewerPage extends StatelessWidget {
   /// the detailed one is ready.
   final bool isDetailed;
 
+  /// Whether the strip is being scrubbed past this page: it draws the
+  /// preview, else its thumbnail's decode, and loads no full picture until
+  /// the strip rests.
+  final bool isScrubbing;
+
+  /// Whether the strip scrubbed to this page: until its full picture
+  /// arrives it keeps the thumbnail's decode, and crossfades from it.
+  final bool wasScrubbed;
+
   /// Runs when the picture is tapped; null makes the picture take no tap.
   /// The picture adds no Tab stop and no button node.
   final VoidCallback? onTap;
 
   /// Runs when a double tap on the picture zooms it.
   final VoidCallback? onDoubleTap;
+
+  /// Runs once per wheel burst over the picture at 1×, with 1 for the next
+  /// item and -1 for the previous one.
+  final ValueChanged<int>? onWheelStep;
 
   /// The screen-reader actions on the item's node, by name; null offers none.
   final Map<CustomSemanticsAction, VoidCallback>? customActions;
@@ -86,7 +108,10 @@ class MediaViewerPage extends StatelessWidget {
     final labels = builtInLabelsOf(context);
     final isVideo = item.isVideo;
     final tag = item.heroTag;
-    final picture = _picture(context, theme, labels, isVideo);
+    final opener = tag == null
+        ? null
+        : MediaViewerRoute.openerPictureOf(context, tag);
+    final picture = _picture(context, theme, labels, isVideo, opener);
     final curve = curveOf(theme.animation.normal);
     return Semantics(
       container: true,
@@ -94,27 +119,30 @@ class MediaViewerPage extends StatelessWidget {
       label: _name(labels, isVideo),
       customSemanticsActions: customActions,
       child: ExcludeSemantics(
-        child: StackLayout(
-          fit: StackFit.expand,
-          children: [
-            _tappable(
-              _zoomed(
-                tag == null
-                    ? picture
-                    : HeroMode(
-                        enabled: !context.reducesMotion,
-                        child: Hero(
-                          tag: tag,
-                          curve: curve,
-                          reverseCurve: curve,
-                          flightShuttleBuilder: _shuttle,
-                          child: picture,
+        child: MediaViewerItemFade(
+          opacity: MediaViewerRoute.itemFadeOf(context),
+          child: StackLayout(
+            fit: StackFit.expand,
+            children: [
+              _tappable(
+                _zoomed(
+                  tag == null
+                      ? picture
+                      : HeroMode(
+                          enabled: !context.reducesMotion,
+                          child: Hero(
+                            tag: tag,
+                            curve: curve,
+                            reverseCurve: curve,
+                            flightShuttleBuilder: _shuttle,
+                            child: picture,
+                          ),
                         ),
-                      ),
+                ),
               ),
-            ),
-            if (isVideo) _badge(context, theme, labels),
-          ],
+              if (isVideo) _badge(labels),
+            ],
+          ),
         ),
       ),
     );
@@ -161,6 +189,7 @@ class MediaViewerPage extends StatelessWidget {
   Widget _zoomed(Widget picture) => MediaViewerZoom(
     controller: zoom,
     onDoubleTap: onDoubleTap,
+    onWheelStep: onWheelStep,
     child: picture,
   );
 
@@ -171,38 +200,78 @@ class MediaViewerPage extends StatelessWidget {
           ? labels.mediaVideoPhrase(position, count)
           : labels.mediaImagePhrase(position, count));
 
+  /// The window picture, drawn from [opener], the picture the opener's
+  /// widget already shows, while the route opens, and loaded only after.
   Widget _picture(
     BuildContext context,
     StratumTheme theme,
     StratumLabels labels,
     bool isVideo,
+    ui.Image? opener,
   ) {
+    final openerPicture = opener == null
+        ? null
+        : RawImage(
+            image: opener,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+          );
     final preview = item.preview;
-    final windowPicture = CoverPicture(
-      image: item.picture,
-      fit: BoxFit.contain,
-      fadeDuration: loadingFillDuration(context, theme.animation),
-      fadeCurve: curveOf(theme.animation.normal),
-      placeholderBuilder: preview == null
-          ? null
-          : (_) => Image(
-              image: _windowSized(context, preview),
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    final previewImage = preview == null
+        ? null
+        : Image(
+            image: _windowSized(context, preview),
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          );
+    final windowPicture = isScrubbing
+        ? previewImage ?? _thumbnailPicture(context, theme)
+        : CoverPicture(
+            image: item.picture,
+            fit: BoxFit.contain,
+            fadeDuration: loadingFillDuration(context, theme.animation),
+            fadeCurve: curveOf(theme.animation.normal),
+            placeholderBuilder:
+                openerPicture == null && preview == null && !wasScrubbed
+                ? null
+                : (_) =>
+                      openerPicture ??
+                      previewImage ??
+                      _thumbnailPicture(context, theme),
+            errorBuilder: (_, _, _) => MediaPlaceholder(
+              icon: isVideo
+                  ? PhosphorIconsFill.filmStrip
+                  : PhosphorIconsFill.image,
+              showIcon: true,
+              label: isVideo
+                  ? labels.videoUnavailableLabel
+                  : labels.imageUnavailableLabel,
             ),
-      errorBuilder: (_, _, _) => MediaPlaceholder(
-        icon: isVideo ? PhosphorIconsFill.filmStrip : PhosphorIconsFill.image,
-        showIcon: true,
-        label: isVideo
-            ? labels.videoUnavailableLabel
-            : labels.imageUnavailableLabel,
-      ),
-    );
+          );
+    final shown = openerPicture == null
+        ? windowPicture
+        : ValueListenableBuilder<bool>(
+            valueListenable: MediaViewerRoute.isOpenedOf(context),
+            builder: (_, isOpened, _) =>
+                isOpened ? windowPicture : openerPicture,
+          );
     return StackLayout(
       fit: StackFit.expand,
-      children: [windowPicture, if (isDetailed) _detail(context)],
+      children: [shown, if (isDetailed) _detail(context)],
     );
   }
+
+  /// The picture as its strip thumbnail decodes it, the same provider, so
+  /// the decode the thumbnail made is the one drawn.
+  Widget _thumbnailPicture(BuildContext context, StratumTheme theme) => Image(
+    image: CoverResizeImage(
+      item.picture,
+      box: stripPictureBox(theme.space.xl6),
+      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+    ),
+    fit: BoxFit.contain,
+    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+  );
 
   /// The picture decoded at up to the highest zoom's size, capped to
   /// [_detailPixelBudget], drawn only once it has a frame, over the same box
@@ -244,17 +313,11 @@ class MediaViewerPage extends StatelessWidget {
     );
   }
 
-  /// The badge at the bottom start, clear of the notch and system bars.
-  Widget _badge(
-    BuildContext context,
-    StratumTheme theme,
-    StratumLabels labels,
-  ) {
+  /// The "Video" badge centered on the poster, passing every tap through.
+  Widget _badge(StratumLabels labels) {
     return Align(
-      alignment: AlignmentDirectional.bottomStart,
-      child: Padding(
-        padding:
-            MediaQuery.viewPaddingOf(context) + EdgeInsets.all(theme.space.md),
+      alignment: Alignment.center,
+      child: IgnorePointer(
         child: StratumBadge(
           label: videoBadgeLabel ?? labels.videoKindLabel,
           color: StratumBadgeColor.white,

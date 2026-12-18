@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart' show RenderBox, RenderImage;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -9,10 +12,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// app.
 ///
 /// Enlarges from the opener's widget that shares the start item's hero tag,
-/// else fades in; both become a fade when motion is reduced. Completes when
-/// the viewer closes. A debug build asserts on an empty [items] or an
-/// [initialIndex] outside it; a release build opens nothing for an empty list
-/// and opens at the nearest valid index otherwise.
+/// drawn from the picture that widget already shows, while the black ground
+/// and the controls fade in; with no such widget, or with motion reduced,
+/// the picture shows in place as they fade. The close shrinks back or fades
+/// out. Completes when the viewer closes. A debug build asserts on an empty
+/// [items] or an [initialIndex] outside it; a release build opens nothing for
+/// an empty list and opens at the nearest valid index otherwise.
 ///
 /// [useRootNavigator], the default, pushes the route on the root navigator, so
 /// it also covers what sits outside a nested navigator, such as a tab bar;
@@ -29,6 +34,7 @@ Future<void> showMediaViewer(
   String? zoomOutLabel,
   String? nextLabel,
   String? previousLabel,
+  String? moreLabel,
   String? videoBadgeLabel,
   String Function(int position, int count, MediaViewerItem item)?
   positionLabelBuilder,
@@ -48,12 +54,17 @@ Future<void> showMediaViewer(
     from: context,
     to: navigator.context,
   ).wrap;
+  final openerTag = items[initialIndex.clamp(0, items.length - 1)].heroTag;
   return navigator.push(
     MediaViewerRoute(
       transitionDuration: duration,
       reverseTransitionDuration: motion.reverseDuration ?? duration,
       curve: motion.curve ?? Curves.easeInOutSine,
       carry: carry,
+      openerTag: openerTag,
+      openerPicture: openerTag == null
+          ? null
+          : _openerPicture(context, openerTag),
       builder: (_) => MediaViewer(
         items: items,
         initialIndex: initialIndex,
@@ -63,9 +74,48 @@ Future<void> showMediaViewer(
         zoomOutLabel: zoomOutLabel,
         nextLabel: nextLabel,
         previousLabel: previousLabel,
+        moreLabel: moreLabel,
         videoBadgeLabel: videoBadgeLabel,
         positionLabelBuilder: positionLabelBuilder,
       ),
     ),
   );
+}
+
+/// A copy of the picture that fills the opener's widget tagged [tag], found in
+/// the opener's route; null when no such widget draws one yet.
+ui.Image? _openerPicture(BuildContext context, Object tag) {
+  Element? hero;
+  void visit(Element element) {
+    if (hero != null) return;
+    final widget = element.widget;
+    if (widget is Hero && widget.tag == tag) {
+      hero = element;
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  (ModalRoute.of(context)?.subtreeContext ?? context).visitChildElements(visit);
+  final box = hero?.renderObject;
+  if (box is! RenderBox || !box.hasSize) return null;
+  return _fillingImageIn(box, box.size)?.image?.clone();
+}
+
+/// The last-painted image under [root] laid out at [size], so a preview
+/// stacked under the picture, or a smaller image inside the widget, loses.
+RenderImage? _fillingImageIn(RenderObject root, Size size) {
+  RenderImage? found;
+  void visit(RenderObject node) {
+    if (node is RenderImage &&
+        node.image != null &&
+        node.hasSize &&
+        node.size == size) {
+      found = node;
+    }
+    node.visitChildren(visit);
+  }
+
+  visit(root);
+  return found;
 }

@@ -1,17 +1,30 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kDoubleTapTimeout;
 import 'package:flutter/rendering.dart' show RenderParagraph;
-
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
-import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -21,7 +34,17 @@ import '../media/fake_picture.dart';
 
 const Size _phone = Size(390, 844);
 const Size _smallPhone = Size(360, 640);
+const Size _tablet = Size(800, 1000);
 final GlobalKey _openerKey = GlobalKey();
+
+final Finder _titleScrollable = find.descendant(
+  of: find.byType(MediaViewerTopBar),
+  matching: find.byType(Scrollable),
+);
+
+/// The scroll position of the top bar's title block.
+ScrollPosition _titleScroll(WidgetTester tester) =>
+    tester.state<ScrollableState>(_titleScrollable).position;
 
 void main() {
   late List<ReadyPicture> pictures;
@@ -32,19 +55,26 @@ void main() {
     int count = 10,
     int initialIndex = 0,
     List<String?>? captions,
+    List<String?>? titles,
+    List<String?>? subtitles,
     List<MediaViewerAction> actions = const [],
     Locale locale = const Locale('en'),
     Size window = _phone,
     double textScale = 1,
+    EdgeInsets viewPadding = EdgeInsets.zero,
     String? semanticLabel,
     String? zoomInLabel,
     String? zoomOutLabel,
     String? nextLabel,
     String? previousLabel,
+    String? moreLabel,
     String? videoBadgeLabel,
     String Function(int position, int count, MediaViewerItem item)?
     positionLabelBuilder,
+    TargetPlatform platform = TargetPlatform.macOS,
   }) async {
+    debugDefaultTargetPlatformOverride = platform;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -53,21 +83,36 @@ void main() {
     });
     String? captionOf(int i) =>
         captions != null && i < captions.length ? captions[i] : null;
+    String? at(List<String?>? list, int i) =>
+        list != null && i < list.length ? list[i] : null;
     final list = [
       for (var i = 0; i < (captions?.length ?? count); i++)
         if (i == 1)
-          MediaViewerItem.video(pictures[0], caption: captionOf(i))
+          MediaViewerItem.video(
+            pictures[0],
+            caption: captionOf(i),
+            title: at(titles, i),
+            subtitle: at(subtitles, i),
+          )
         else
-          MediaViewerItem.image(pictures[0], caption: captionOf(i)),
+          MediaViewerItem.image(
+            pictures[0],
+            caption: captionOf(i),
+            title: at(titles, i),
+            subtitle: at(subtitles, i),
+          ),
     ];
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
-        supportedLocales: const [Locale('en'), Locale('th')],
+        supportedLocales: const [Locale('en'), Locale('th'), Locale('ar')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            padding: viewPadding,
+            viewPadding: viewPadding,
+          ),
           child: StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.light,
@@ -90,6 +135,7 @@ void main() {
         zoomOutLabel: zoomOutLabel,
         nextLabel: nextLabel,
         previousLabel: previousLabel,
+        moreLabel: moreLabel,
         videoBadgeLabel: videoBadgeLabel,
         positionLabelBuilder: positionLabelBuilder,
       ).whenComplete(() => closed = true),
@@ -110,24 +156,98 @@ void main() {
   MediaViewerAction action(
     String label, [
     void Function(MediaViewerItem)? run,
-  ]) => MediaViewerAction(
-    icon: PhosphorIconsRegular.shareNetwork,
-    label: label,
-    onPressed: run ?? (_) {},
-  );
+    IconData icon = PhosphorIconsRegular.shareNetwork,
+  ]) => MediaViewerAction(icon: icon, label: label, onPressed: run ?? (_) {});
+
+  Finder menuRow(String label) =>
+      find.descendant(of: find.byType(MenuList), matching: find.text(label));
+
+  Future<void> openMore(WidgetTester tester, [String label = 'More']) async {
+    await tester.tap(iconButton(label));
+    await tester.pumpAndSettle();
+  }
+
+  double rowTop(WidgetTester tester, String label) =>
+      tester.getTopLeft(menuRow(label)).dy;
 
   group('the top bar', () {
-    testWidgets('lists close, the counter, zoom out, zoom in, then each '
-        'action in order', (tester) async {
+    testWidgets("with no inset the row's center sits 40 px from the top, the "
+        'bar is 72 px tall, and the side padding is 8 px', (tester) async {
       await open(
         tester,
+        window: _tablet,
+        actions: [action('Save'), action('Share')],
+      );
+
+      final back = tester.getRect(find.byType(StratumBackButton));
+      expect(back.center.dy, closeTo(40, 0.01));
+      expect(back.left, closeTo(8, 0.01));
+      expect(tester.getSize(find.byType(MediaViewerTopBar)).height, 72);
+      expect(
+        tester.getRect(iconButton('Share')).right,
+        closeTo(_tablet.width - 8, 0.01),
+      );
+    });
+
+    testWidgets('at desktop width the side padding is the page-space-half '
+        'token of that window size', (tester) async {
+      await open(tester, window: const Size(1280, 800));
+
+      final token = StratumTheme.of(
+        tester.element(find.byType(MediaViewerTopBar)),
+      ).space.pageSpaceHalf;
+      expect(
+        tester.getRect(find.byType(StratumBackButton)).left,
+        closeTo(token, 0.01),
+      );
+    });
+
+    testWidgets("with a 47 px top inset the row's center sits 67 px from the "
+        'top', (tester) async {
+      await open(tester, viewPadding: const EdgeInsets.only(top: 47));
+
+      expect(
+        tester.getRect(find.byType(StratumBackButton)).center.dy,
+        closeTo(67, 0.01),
+      );
+      expect(tester.getSize(find.byType(MediaViewerTopBar)).height, 99);
+    });
+
+    testWidgets('with a 30 px left inset the back arrow starts 38 px from the '
+        'left edge', (tester) async {
+      await open(tester, viewPadding: const EdgeInsets.only(left: 30));
+
+      expect(
+        tester.getRect(find.byType(StratumBackButton)).left,
+        closeTo(38, 0.01),
+      );
+    });
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets('on $platform a tap 2 px above the 40 px row still presses '
+          'the back arrow', (tester) async {
+        await open(tester, platform: platform);
+
+        final back = tester.getRect(find.byType(StratumBackButton));
+        await tester.tapAt(Offset(back.center.dx, 20 - 2));
+        await tester.pumpAndSettle();
+
+        expect(isClosed(), isTrue);
+      });
+    }
+
+    testWidgets('the top bar reads, in order, back, then the trailing buttons, '
+        'and the back arrow reads Close and closes the viewer', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(
+        tester,
+        window: _tablet,
         initialIndex: 2,
         actions: [action('Save'), action('Share')],
       );
 
       final order = [
-        startOf(tester, find.byType(StratumCloseButton)),
-        startOf(tester, find.text('3 of 10')),
+        startOf(tester, find.byType(StratumBackButton)),
         startOf(tester, iconButton('Zoom out')),
         startOf(tester, iconButton('Zoom in')),
         startOf(tester, iconButton('Save')),
@@ -135,19 +255,152 @@ void main() {
       ];
       expect(order, [...order]..sort());
       expect(order.toSet(), hasLength(order.length));
+      expect(find.bySemanticsLabel('Close'), findsOneWidget);
+      handle.dispose();
+
+      await tester.tap(find.byType(StratumBackButton));
+      await tester.pumpAndSettle();
+      expect(isClosed(), isTrue);
+    });
+
+    testWidgets('the title and subtitle of the item in view show '
+        'start-aligned and change once the page settles', (tester) async {
+      await open(
+        tester,
+        count: 3,
+        titles: ['First', 'Second', 'Third'],
+        subtitles: ['one', 'two', 'three'],
+      );
+      final back = tester.getRect(find.byType(StratumBackButton));
+      final title = tester.getRect(find.text('First'));
+      final subtitle = tester.getRect(find.text('one'));
+
+      expect(title.left, greaterThanOrEqualTo(back.right));
+      expect(subtitle.left, closeTo(title.left, 0.5));
+      expect(subtitle.top, greaterThanOrEqualTo(title.bottom));
+      expect(find.text('Second'), findsNothing);
+
+      final drag = await tester.startGesture(const Offset(195, 422));
+      for (var i = 0; i < 6; i++) {
+        await drag.moveBy(const Offset(-20, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(find.text('First'), findsOneWidget);
+      expect(find.text('Second'), findsNothing);
+      for (var i = 0; i < 10; i++) {
+        await drag.moveBy(const Offset(-20, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Second'), findsOneWidget);
+      expect(find.text('two'), findsOneWidget);
+      expect(find.text('First'), findsNothing);
+    });
+
+    testWidgets('with no title and no subtitle the middle stays empty', (
+      tester,
+    ) async {
+      await open(tester, window: _tablet, count: 3, actions: [action('Save')]);
+
+      final back = tester.getRect(find.byType(StratumBackButton));
+      final firstButton = tester.getRect(iconButton('Zoom out'));
+      expect(
+        find.descendant(
+          of: find.byType(MediaViewerTopBar),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
+      expect(firstButton.left, greaterThan(back.right));
+    });
+
+    testWidgets('an empty title and subtitle draw no text in the middle', (
+      tester,
+    ) async {
+      await open(tester, count: 3, titles: [''], subtitles: ['']);
+
+      expect(
+        find.descendant(
+          of: find.byType(MediaViewerTopBar),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('at 200% text scale a long title and subtitle wrap whole and '
+        'overlap no button', (tester) async {
+      await open(
+        tester,
+        window: _smallPhone,
+        textScale: 2,
+        titles: ['A long title wraps'],
+        subtitles: ['A long subtitle wraps'],
+        actions: [action('Save')],
+      );
+
+      for (final needle in ['long title', 'long subtitle']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.textContaining(needle),
+        );
+        expect(
+          paragraph.size.height,
+          greaterThan(paragraph.getMaxIntrinsicHeight(double.infinity) * 1.5),
+          reason: needle,
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: needle);
+      }
+      final text = tester
+          .getRect(find.textContaining('long title'))
+          .expandToInclude(
+            tester.getRect(find.textContaining('long subtitle')),
+          );
+      for (final button in [
+        find.byType(StratumBackButton),
+        iconButton('Save'),
+        iconButton('More'),
+      ]) {
+        expect(text.overlaps(tester.getRect(button)), isFalse);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('under right-to-left text the back arrow sits at the right '
+        'and points right', (tester) async {
+      await open(tester, locale: const Locale('ar'), titles: ['Title']);
+
+      expect(
+        tester.getCenter(find.byType(StratumBackButton)).dx,
+        greaterThan(195),
+      );
+      expect(
+        tester.getRect(find.text('Title')).right,
+        lessThanOrEqualTo(tester.getRect(find.byType(StratumBackButton)).left),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(StratumBackButton),
+          matching: find.byWidgetPredicate(
+            (w) => w is Transform && w.transform.storage[0] == -1,
+          ),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('draws no counter for a single item', (tester) async {
       await open(tester, count: 1);
 
       expect(find.textContaining(' of '), findsNothing);
-      expect(find.byType(StratumCloseButton), findsOneWidget);
+      expect(find.byType(StratumBackButton), findsOneWidget);
     });
 
     testWidgets('with a single item, zoom in, zoom out, and close still work', (
       tester,
     ) async {
-      await open(tester, count: 1);
+      await open(tester, window: _tablet, count: 1);
       final zoom = tester
           .state<MediaViewerState>(find.byType(MediaViewer))
           .zoom;
@@ -160,14 +413,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(zoom.scale, 1);
 
-      await tester.tap(find.byType(StratumCloseButton));
+      await tester.tap(find.byType(StratumBackButton));
       await tester.pumpAndSettle();
       expect(isClosed(), isTrue);
       expect(find.byType(MediaViewer), findsNothing);
     });
 
     testWidgets('disables zoom out at 1x and zoom in at 4x', (tester) async {
-      await open(tester);
+      await open(tester, window: _tablet);
       expect(isDisabled(tester, 'Zoom out'), isTrue);
       expect(isDisabled(tester, 'Zoom in'), isFalse);
 
@@ -182,7 +435,7 @@ void main() {
 
     testWidgets('a zoom button steps the item and the item stays in the '
         'viewer', (tester) async {
-      await open(tester);
+      await open(tester, window: _tablet);
       final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
 
       await tester.tap(iconButton('Zoom in'));
@@ -217,13 +470,13 @@ void main() {
 
       expect(zoom.scale, greaterThan(1.5));
       expect(rebuilt, isNot(contains(StratumIconButton)));
-      expect(rebuilt, isNot(contains(StratumCloseButton)));
+      expect(rebuilt, isNot(contains(StratumBackButton)));
     });
 
-    testWidgets('the close button closes the viewer', (tester) async {
+    testWidgets('the back arrow closes the viewer', (tester) async {
       await open(tester);
 
-      await tester.tap(find.byType(StratumCloseButton));
+      await tester.tap(find.byType(StratumBackButton));
       await tester.pumpAndSettle();
 
       expect(find.byType(MediaViewer), findsNothing);
@@ -279,11 +532,12 @@ void main() {
     );
 
     testWidgets('five actions on a 360 px phone overflow nothing and the last '
-        'one stays reachable', (tester) async {
+        'one stays reachable in More', (tester) async {
       final pressed = <String>[];
       await open(
         tester,
         window: _smallPhone,
+        platform: TargetPlatform.android,
         actions: [
           for (var i = 1; i <= 5; i++)
             action('Act $i', (_) => pressed.add('Act $i')),
@@ -291,41 +545,250 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
-      await tester.ensureVisible(iconButton('Act 5'));
-      await tester.pumpAndSettle();
-      await tester.tap(iconButton('Act 5'));
+      await openMore(tester);
+      await tester.tap(menuRow('Act 5'));
       await tester.pumpAndSettle();
 
       expect(pressed, ['Act 5']);
-      expect(isDisabled(tester, 'Zoom in'), isFalse);
-      expect(find.byType(StratumCloseButton).hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StratumBackButton).hitTestable(), findsOneWidget);
     });
 
-    testWidgets('the counter keeps its text on one line beside five actions '
-        'on a 360 px phone', (tester) async {
+    testWidgets('at 200% text scale on a 360 px phone with five actions a long '
+        'title and subtitle wrap and overlap no button', (tester) async {
       await open(
         tester,
         window: _smallPhone,
+        textScale: 2,
+        platform: TargetPlatform.android,
+        titles: ['A long title wraps'],
+        subtitles: ['A long subtitle wraps'],
         actions: [for (var i = 1; i <= 5; i++) action('Act $i')],
       );
 
-      final counter = tester.renderObject<RenderParagraph>(
-        find.text('1 of 10'),
+      expect(tester.takeException(), isNull);
+      final title = tester.renderObject<RenderParagraph>(
+        find.textContaining('long title'),
       );
-      final line = counter.getMaxIntrinsicWidth(double.infinity);
-      expect(counter.size.width, greaterThanOrEqualTo(line));
-      expect(counter.didExceedMaxLines, isFalse);
       expect(
-        counter.size.height,
-        counter.getMinIntrinsicHeight(double.infinity),
+        title.size.height,
+        greaterThan(title.getMaxIntrinsicHeight(double.infinity) * 1.5),
       );
+      final text = tester
+          .getRect(find.textContaining('long title'))
+          .expandToInclude(
+            tester.getRect(find.textContaining('long subtitle')),
+          );
+      for (final button in [
+        find.byType(StratumBackButton),
+        iconButton('Act 1'),
+        iconButton('Act 2'),
+        iconButton('More'),
+      ]) {
+        expect(text.overlaps(tester.getRect(button)), isFalse);
+      }
+    });
+
+    testWidgets('at 200% text scale on a 360 px phone a three-line title and '
+        'a subtitle wrap whole and overflow nothing', (tester) async {
+      await open(
+        tester,
+        window: _smallPhone,
+        textScale: 2,
+        platform: TargetPlatform.android,
+        titles: ['Lake holiday'],
+        subtitles: ['A long subtitle wraps'],
+        actions: [for (var i = 1; i <= 5; i++) action('Act $i')],
+      );
+
+      expect(tester.takeException(), isNull);
+      final title = tester.renderObject<RenderParagraph>(
+        find.textContaining('Lake holiday'),
+      );
+      final oneLine = title.getMaxIntrinsicHeight(double.infinity);
+      expect(title.size.height / oneLine, closeTo(3, 0.01));
+    });
+
+    testWidgets('a one-line title at normal text size needs no scrolling', (
+      tester,
+    ) async {
+      await open(tester, titles: ['Lake holiday'], subtitles: ['May']);
+
+      expect(_titleScroll(tester).maxScrollExtent, 0);
+    });
+
+    group('a title taller than the top bar allows', () {
+      final longTitle = List.filled(40, 'word').join(' ');
+
+      Future<void> openLong(WidgetTester tester) => open(
+        tester,
+        window: _smallPhone,
+        textScale: 2,
+        platform: TargetPlatform.android,
+        titles: [longTitle, longTitle],
+        subtitles: ['A long subtitle wraps', 'A long subtitle wraps'],
+        actions: [for (var i = 1; i <= 5; i++) action('Act $i')],
+      );
+
+      testWidgets('overflows nothing and keeps the top bar within a quarter '
+          'of the window', (tester) async {
+        await openLong(tester);
+
+        expect(tester.takeException(), isNull);
+        final band = tester.getRect(find.byType(MediaViewerBand).first);
+        final counter = tester.getRect(find.byType(MediaViewerCounter));
+        expect(
+          band.height,
+          lessThanOrEqualTo(_smallPhone.height * 0.25 + 0.01),
+        );
+        expect(
+          counter.bottom - band.top,
+          lessThanOrEqualTo(_smallPhone.height * 0.35),
+        );
+        expect(_titleScroll(tester).maxScrollExtent, greaterThan(0));
+      });
+
+      testWidgets('scrolls to its last line on a drag while every button '
+          'stays in the bar', (tester) async {
+        await openLong(tester);
+        final bar = tester.getRect(find.byType(MediaViewerTopBar));
+        final buttons = [
+          find.byType(StratumBackButton),
+          iconButton('Act 1'),
+          iconButton('Act 2'),
+          iconButton('More'),
+        ];
+        final before = [for (final b in buttons) tester.getRect(b)];
+
+        await tester.drag(_titleScrollable, const Offset(0, -2000));
+        await tester.pumpAndSettle();
+
+        final scroll = _titleScroll(tester);
+        expect(scroll.pixels, scroll.maxScrollExtent);
+        for (var i = 0; i < buttons.length; i++) {
+          final rect = tester.getRect(buttons[i]);
+          expect(rect, before[i]);
+          expect(bar.contains(rect.center), isTrue);
+          expect(buttons[i].hitTestable(), findsOneWidget);
+        }
+        final band = tester.getRect(find.byType(MediaViewerBand).first);
+        expect(band.bottom, closeTo(bar.bottom, 0.01));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('starts at its top again on the next item', (tester) async {
+        await openLong(tester);
+        await tester.drag(_titleScrollable, const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        expect(_titleScroll(tester).pixels, greaterThan(0));
+
+        tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+        await tester.pumpAndSettle();
+
+        expect(_titleScroll(tester).pixels, 0);
+      });
+
+      testWidgets('scrolls on a mouse wheel and the page stays', (
+        tester,
+      ) async {
+        await openLong(tester);
+        final pointer = TestPointer(1, PointerDeviceKind.mouse);
+        await tester.sendEventToBinding(
+          pointer.hover(tester.getCenter(_titleScrollable)),
+        );
+
+        await tester.sendEventToBinding(pointer.scroll(const Offset(0, 40)));
+        await tester.pump();
+
+        expect(_titleScroll(tester).pixels, greaterThan(0));
+        final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+        expect(state.index, 0);
+      });
+    });
+
+    testWidgets(
+      "the counter sits on its own row below the bar, centered on the viewer's "
+      'axis',
+      (tester) async {
+        await open(tester, initialIndex: 2, actions: [action('Save')]);
+
+        final counter = tester.getRect(find.text('3 of 10'));
+        expect(counter.center.dx, closeTo(195, 0.5));
+        expect(
+          counter.top,
+          greaterThanOrEqualTo(
+            tester.getBottomLeft(find.byType(StratumBackButton)).dy,
+          ),
+        );
+      },
+    );
+
+    testWidgets('the counter uses tabular figures', (tester) async {
+      await open(tester);
+
+      final style = tester.widget<Text>(find.text('1 of 10')).style!;
+      expect(style.fontFeatures, contains(const FontFeature.tabularFigures()));
+    });
+
+    testWidgets(
+      'at 200% text scale with a narrow window the counter wraps whole and '
+      'never clips',
+      (tester) async {
+        await open(
+          tester,
+          window: const Size(200, 640),
+          textScale: 2,
+          positionLabelBuilder: (position, count, _) =>
+              'Picture number $position out of the $count in this set',
+        );
+
+        final counter = tester.renderObject<RenderParagraph>(
+          find.textContaining('Picture number 1'),
+        );
+        expect(counter.didExceedMaxLines, isFalse);
+        expect(
+          counter.size.height,
+          greaterThan(counter.getMinIntrinsicHeight(double.infinity)),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('the counter hides and shows with the chrome', (tester) async {
+      await open(tester);
+      double opacity() => tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.text('1 of 10'),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity
+          .value;
+      expect(opacity(), 1);
+
+      await tester.tapAt(const Offset(195, 422));
+      await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      expect(opacity(), 0);
+
+      await tester.tapAt(const Offset(195, 422));
+      await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      expect(opacity(), 1);
     });
 
     testWidgets('target size: every chrome button meets the platform size', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await open(tester, actions: [action('Save')]);
+      await open(
+        tester,
+        platform: TargetPlatform.android,
+        actions: [action('Save')],
+      );
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
@@ -337,6 +800,310 @@ void main() {
       );
       handle.dispose();
     });
+  });
+
+  group('the More menu', () {
+    testWidgets('with four actions on a phone, the bar shows the first two '
+        'then More, and More lists zoom out, zoom in, and the other two '
+        'actions by icon and label', (tester) async {
+      await open(
+        tester,
+        platform: TargetPlatform.android,
+        actions: [
+          action('Act 1'),
+          action('Act 2'),
+          action('Act 3', null, PhosphorIconsRegular.trash),
+          action('Act 4', null, PhosphorIconsRegular.heart),
+        ],
+      );
+
+      final order = [
+        startOf(tester, iconButton('Act 1')),
+        startOf(tester, iconButton('Act 2')),
+        startOf(tester, iconButton('More')),
+      ];
+      expect(order, [...order]..sort());
+      expect(iconButton('Zoom in'), findsNothing);
+      expect(iconButton('Zoom out'), findsNothing);
+      expect(iconButton('Act 3'), findsNothing);
+
+      await openMore(tester);
+
+      final rows = ['Zoom out', 'Zoom in', 'Act 3', 'Act 4'];
+      final tops = [for (final row in rows) rowTop(tester, row)];
+      expect(tops, [...tops]..sort());
+      expect(tops.toSet(), hasLength(rows.length));
+      expect(
+        find.descendant(
+          of: find.byType(MenuList),
+          matching: find.byIcon(PhosphorIconsRegular.trash),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(MenuList),
+          matching: find.byIcon(PhosphorIconsRegular.heart),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with four actions on macOS, the bar shows zoom out, zoom in, '
+        'the first two, then More with the other two', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        actions: [for (var i = 1; i <= 4; i++) action('Act $i')],
+      );
+
+      final order = [
+        startOf(tester, iconButton('Zoom out')),
+        startOf(tester, iconButton('Zoom in')),
+        startOf(tester, iconButton('Act 1')),
+        startOf(tester, iconButton('Act 2')),
+        startOf(tester, iconButton('More')),
+      ];
+      expect(order, [...order]..sort());
+      expect(order.toSet(), hasLength(order.length));
+
+      await openMore(tester);
+
+      expect(menuRow('Act 3'), findsOneWidget);
+      expect(menuRow('Act 4'), findsOneWidget);
+      expect(menuRow('Zoom in'), findsNothing);
+      expect(menuRow('Act 1'), findsNothing);
+    });
+
+    Future<void> pumpBar(
+      WidgetTester tester, {
+      required Size window,
+      required List<MediaViewerAction> actions,
+      TargetPlatform platform = TargetPlatform.macOS,
+    }) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = window;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final zoom = MediaViewerZoomController(vsync: tester);
+      addTearDown(zoom.dispose);
+      final index = ValueNotifier<int>(0);
+      final canZoom = ValueNotifier<bool>(true);
+      late ReadyPicture picture;
+      await tester.runAsync(() async {
+        picture = ReadyPicture(await createTestImage(width: 64, height: 48));
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Align(
+            alignment: Alignment.topCenter,
+            child: MediaViewerTopBar(
+              items: [MediaViewerItem.image(picture, title: 'Lake holiday')],
+              index: index,
+              actions: actions,
+              zoom: zoom,
+              canZoomIn: canZoom,
+              canZoomOut: canZoom,
+              onClose: () {},
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('in a 320 px wide window the zoom commands sit in More and '
+        'the title keeps a positive width with four actions', (tester) async {
+      await pumpBar(
+        tester,
+        window: const Size(320, 640),
+        actions: [for (var i = 1; i <= 4; i++) action('Act $i')],
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(iconButton('Zoom in'), findsNothing);
+      expect(tester.getSize(find.text('Lake holiday')).width, greaterThan(0));
+    });
+
+    for (final platform in TargetPlatform.values) {
+      testWidgets('in a compact window on $platform the zoom commands sit in '
+          'More and not on the bar', (tester) async {
+        await pumpBar(
+          tester,
+          window: _phone,
+          platform: platform,
+          actions: [action('Act 1')],
+        );
+
+        expect(iconButton('Zoom in'), findsNothing);
+        expect(iconButton('Zoom out'), findsNothing);
+        await openMore(tester);
+        expect(menuRow('Zoom in'), findsOneWidget);
+        expect(menuRow('Zoom out'), findsOneWidget);
+      });
+    }
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets('in a tablet window on $platform the zoom buttons stay on '
+          'the bar', (tester) async {
+        await pumpBar(
+          tester,
+          window: _tablet,
+          platform: platform,
+          actions: [action('Act 1')],
+        );
+
+        expect(iconButton('Zoom in'), findsOneWidget);
+        expect(iconButton('Zoom out'), findsOneWidget);
+        expect(iconButton('More'), findsNothing);
+      });
+    }
+
+    testWidgets('the bar switches to More below 600 px and keeps the zoom '
+        'buttons from 600 px', (tester) async {
+      await pumpBar(
+        tester,
+        window: const Size(599, 900),
+        actions: [action('Act 1')],
+      );
+      expect(iconButton('Zoom in'), findsNothing);
+      expect(iconButton('More'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpBar(
+        tester,
+        window: const Size(600, 900),
+        actions: [action('Act 1')],
+      );
+      expect(iconButton('Zoom in'), findsOneWidget);
+      expect(iconButton('More'), findsNothing);
+    });
+
+    testWidgets('a wide but short window keeps the zoom buttons from 1200 px '
+        'wide and not below', (tester) async {
+      await pumpBar(
+        tester,
+        window: const Size(1000, 500),
+        actions: [action('Act 1')],
+      );
+      expect(iconButton('Zoom in'), findsNothing);
+      expect(iconButton('More'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpBar(
+        tester,
+        window: const Size(1440, 500),
+        actions: [action('Act 1')],
+      );
+      expect(iconButton('Zoom in'), findsOneWidget);
+      expect(iconButton('More'), findsNothing);
+    });
+
+    testWidgets('with two actions on macOS no More button shows', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        window: _tablet,
+        actions: [action('Act 1'), action('Act 2')],
+      );
+
+      expect(iconButton('More'), findsNothing);
+      expect(iconButton('Act 2'), findsOneWidget);
+    });
+
+    testWidgets('on iOS the zoom commands sit in More and not on the bar', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        platform: TargetPlatform.iOS,
+        actions: [action('Act 1')],
+      );
+
+      expect(iconButton('Zoom in'), findsNothing);
+      expect(iconButton('Zoom out'), findsNothing);
+      await openMore(tester);
+      expect(menuRow('Zoom in'), findsOneWidget);
+      expect(menuRow('Zoom out'), findsOneWidget);
+    });
+
+    testWidgets('on a phone More shows even with no action, for the zoom '
+        'rows', (tester) async {
+      await open(tester, platform: TargetPlatform.android);
+
+      expect(iconButton('More'), findsOneWidget);
+      await openMore(tester);
+      expect(menuRow('Zoom in'), findsOneWidget);
+      expect(menuRow('Zoom out'), findsOneWidget);
+    });
+
+    testWidgets('a More row runs its action with the item in view and the '
+        'viewer stays open', (tester) async {
+      final received = <MediaViewerItem>[];
+      await open(
+        tester,
+        platform: TargetPlatform.android,
+        actions: [
+          action('Act 1'),
+          action('Act 2'),
+          action('Act 3', received.add),
+        ],
+      );
+      final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+      final widget = tester.widget<MediaViewer>(find.byType(MediaViewer));
+
+      state.showItem(1);
+      await tester.pumpAndSettle();
+      await openMore(tester);
+      await tester.tap(menuRow('Act 3'));
+      await tester.pumpAndSettle();
+
+      expect(received, [widget.items[1]]);
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(isClosed(), isFalse);
+    });
+
+    testWidgets(
+      'the zoom rows step the item and are disabled at their limits',
+      (tester) async {
+        await open(tester, platform: TargetPlatform.android);
+        final zoom = tester
+            .state<MediaViewerState>(find.byType(MediaViewer))
+            .zoom;
+        List<StratumMenuItemAction> rows() => tester
+            .widget<StratumPopupMenu>(find.byType(StratumPopupMenu))
+            .items
+            .cast<StratumMenuItemAction>();
+
+        expect(rows().map((row) => row.label), ['Zoom out', 'Zoom in']);
+        expect(rows().map((row) => row.disabled), [true, false]);
+
+        await openMore(tester);
+        await tester.tap(menuRow('Zoom in'));
+        await tester.pumpAndSettle();
+        expect(zoom.scale, closeTo(1.5, 1e-6));
+        expect(rows().map((row) => row.disabled), [false, false]);
+
+        for (var i = 0; i < 6; i++) {
+          zoom.zoomIn();
+          await tester.pumpAndSettle();
+        }
+        expect(rows().map((row) => row.disabled), [false, true]);
+
+        await openMore(tester);
+        final atMax = zoom.scale;
+        await tester.tap(menuRow('Zoom in'));
+        await tester.pumpAndSettle();
+        expect(zoom.scale, atMax);
+      },
+    );
   });
 
   group('the caption', () {
@@ -484,7 +1251,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await open(tester, initialIndex: 1);
+      await open(tester, window: _tablet, initialIndex: 1);
 
       expect(find.bySemanticsLabel('Media viewer'), findsOneWidget);
       expect(iconButton('Zoom in'), findsOneWidget);
@@ -499,7 +1266,12 @@ void main() {
 
     testWidgets('read the built-in Thai entries in a Thai app', (tester) async {
       final handle = tester.ensureSemantics();
-      await open(tester, initialIndex: 1, locale: const Locale('th'));
+      await open(
+        tester,
+        window: _tablet,
+        initialIndex: 1,
+        locale: const Locale('th'),
+      );
 
       expect(find.bySemanticsLabel('ตัวดูรูปและวิดีโอ'), findsOneWidget);
       expect(iconButton('ซูมเข้า'), findsOneWidget);
@@ -510,6 +1282,26 @@ void main() {
       expect(find.text('2 จาก 10'), findsOneWidget);
       expect(find.bySemanticsLabel('วิดีโอที่ 2 จาก 10'), findsWidgets);
       handle.dispose();
+    });
+
+    testWidgets('the More label reads English and Thai and takes an override', (
+      tester,
+    ) async {
+      await open(tester, platform: TargetPlatform.android);
+      expect(iconButton('More'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await open(
+        tester,
+        platform: TargetPlatform.android,
+        locale: const Locale('th'),
+      );
+      expect(iconButton('เพิ่มเติม'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, platform: TargetPlatform.android, moreLabel: 'Extra');
+      expect(iconButton('Extra'), findsOneWidget);
+      expect(iconButton('More'), findsNothing);
     });
 
     testWidgets('the name argument replaces the route name', (tester) async {
@@ -524,7 +1316,7 @@ void main() {
     testWidgets('the zoom in argument replaces the zoom in name', (
       tester,
     ) async {
-      await open(tester, zoomInLabel: 'Bigger');
+      await open(tester, window: _tablet, zoomInLabel: 'Bigger');
 
       expect(iconButton('Bigger'), findsOneWidget);
       expect(iconButton('Zoom in'), findsNothing);
@@ -533,7 +1325,7 @@ void main() {
     testWidgets('the zoom out argument replaces the zoom out name', (
       tester,
     ) async {
-      await open(tester, zoomOutLabel: 'Smaller');
+      await open(tester, window: _tablet, zoomOutLabel: 'Smaller');
 
       expect(iconButton('Smaller'), findsOneWidget);
       expect(iconButton('Zoom out'), findsNothing);
@@ -586,10 +1378,131 @@ void main() {
       expect(seen, contains(widget.items[2]));
       final handle = tester.ensureSemantics();
       expect(
-        tester.getSemantics(find.byKey(const ValueKey(2))).label,
+        tester
+            .getSemantics(
+              find.descendant(
+                of: find.byKey(const ValueKey(2)),
+                matching: find.byType(MediaViewerPage),
+              ),
+            )
+            .label,
         'Place 3/10',
       );
       handle.dispose();
+    });
+  });
+
+  group('the translucent bands', () {
+    Rect bandRect(WidgetTester tester, int index) =>
+        tester.getRect(find.byType(MediaViewerBand).at(index));
+
+    testWidgets('with a 47 px top inset the top band runs from the top edge '
+        'to the bottom of the top bar', (tester) async {
+      await open(tester, viewPadding: const EdgeInsets.only(top: 47));
+
+      final band = bandRect(tester, 0);
+      final bar = tester.getRect(find.byType(MediaViewerTopBar));
+      expect(band.top, 0);
+      expect(band.left, 0);
+      expect(band.right, _phone.width);
+      expect(band.bottom, closeTo(bar.bottom, 0.01));
+    });
+
+    testWidgets('at twice the text size with a long title the top band still '
+        'reaches the bottom of the top bar', (tester) async {
+      await open(
+        tester,
+        textScale: 2,
+        titles: List.filled(10, 'A very long title that wraps over lines'),
+      );
+
+      final band = bandRect(tester, 0);
+      final bar = tester.getRect(find.byType(MediaViewerTopBar));
+      expect(bar.height, greaterThan(72));
+      expect(band.top, 0);
+      expect(band.bottom, closeTo(bar.bottom, 0.01));
+    });
+
+    testWidgets('with a 34 px bottom inset the bottom band runs from the top '
+        'of the caption to the bottom edge', (tester) async {
+      await open(
+        tester,
+        viewPadding: const EdgeInsets.only(bottom: 34),
+        captions: List.filled(10, 'A caption'),
+      );
+
+      final band = bandRect(tester, 1);
+      final caption = tester.getRect(find.byType(MediaViewerCaption));
+      expect(band.top, closeTo(caption.top, 0.01));
+      expect(band.bottom, _phone.height);
+      expect(band.left, 0);
+      expect(band.right, _phone.width);
+    });
+
+    testWidgets('with no caption the bottom band starts at the top of the '
+        'strip', (tester) async {
+      await open(tester, viewPadding: const EdgeInsets.only(bottom: 34));
+
+      expect(
+        bandRect(tester, 1).top,
+        closeTo(tester.getRect(find.byType(MediaViewerStrip)).top, 0.01),
+      );
+    });
+
+    testWidgets('with left, right, and bottom insets every control stays '
+        'inside them', (tester) async {
+      const insets = EdgeInsets.only(left: 30, right: 20, bottom: 34);
+      await open(
+        tester,
+        viewPadding: insets,
+        initialIndex: 1,
+        captions: List.filled(10, 'A caption'),
+        actions: [action('Share')],
+      );
+
+      final safe = Rect.fromLTRB(
+        insets.left,
+        0,
+        _phone.width - insets.right,
+        _phone.height - insets.bottom,
+      );
+      for (final finder in [
+        find.byType(StratumBackButton),
+        iconButton('Share'),
+        find.text('2 of 10'),
+        find.byType(MediaViewerCaption),
+        find.byType(MediaViewerStrip),
+        iconButton('Previous'),
+        iconButton('Next'),
+      ]) {
+        final rect = tester.getRect(finder);
+        expect(rect.left, greaterThanOrEqualTo(safe.left), reason: '$finder');
+        expect(rect.right, lessThanOrEqualTo(safe.right), reason: '$finder');
+        expect(rect.bottom, lessThanOrEqualTo(safe.bottom), reason: '$finder');
+      }
+    });
+
+    testWidgets('a single item with no caption draws no bottom band', (
+      tester,
+    ) async {
+      await open(tester, count: 1);
+
+      expect(find.byType(MediaViewerBand), findsOneWidget);
+    });
+
+    testWidgets('the counter sits in a pill of the band color, centered on the '
+        "viewer's axis", (tester) async {
+      await open(tester);
+
+      final pill = find.ancestor(
+        of: find.text('1 of 10'),
+        matching: find.byType(ContainerLayout),
+      );
+      final box = tester.widget<ContainerLayout>(pill.first);
+      expect(box.style?.backgroundColor, mediaViewerBandColor);
+      final rect = tester.getRect(pill.first);
+      expect(rect.center.dx, closeTo(_phone.width / 2, 0.01));
+      expect(rect.width, lessThan(_phone.width / 2));
     });
   });
 }

@@ -124,6 +124,13 @@ class const StratumAnimation({
     dampingRatio: 0.5,
     mass: 1,
   ),
+
+  /// `animation.spring.pageSnap`, read through [pageSnap].
+  final StratumSpringConfig pageSnapSpring = const StratumSpringConfig(
+    stiffness: 900,
+    dampingRatio: 1,
+    mass: 1,
+  ),
 }) extends StratumMotionLevels with _$StratumAnimation {
   /// Each level: forward the level's duration, reverse that duration times
   /// `reverseRatio` rounded to whole microseconds, both on the `standard`
@@ -241,6 +248,7 @@ class const StratumAnimation({
       changeCurve: curveOf('change'),
       swipeSnapSpring: spring('swipeSnap'),
       swipeFillSpring: spring('swipeFill'),
+      pageSnapSpring: spring('pageSnap'),
     );
   }
 
@@ -370,6 +378,9 @@ class const StratumAnimation({
 
   /// The `swipeFill` spring.
   SpringDescription get swipeFill => _spring(swipeFillSpring);
+
+  /// The `pageSnap` spring, the settle of a pager.
+  SpringDescription get pageSnap => _spring(pageSnapSpring);
 
   static SpringDescription _spring(StratumSpringConfig spring) =>
       SpringDescription.withDampingRatio(

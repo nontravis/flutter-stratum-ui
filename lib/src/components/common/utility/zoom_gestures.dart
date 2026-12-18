@@ -33,6 +33,9 @@ class HeldTransformationController extends TransformationController {
 /// Calls [onDoubleTap] on a double tap of a pointer in [kinds] whose two taps
 /// no recognizer inside the child takes, and adds no delay to a tap one takes.
 ///
+/// The second tap must come down within `kDoubleTapTimeout` of the first
+/// tap's down, as on Android, so a long first press shortens the window.
+///
 /// - Over a spot with no gesture detector in the child but the viewer's, it
 ///   stays out of the arena. With no detector above this widget either, the
 ///   viewer's win on the down marks the tap free, so a render object of the
@@ -151,8 +154,8 @@ class RenderDoubleTapListener extends RenderProxyBox
   _Tap? _first;
   _Tap? _second;
 
-  /// Runs from the first tap's up; the second tap must come down before it
-  /// ends.
+  /// Runs from the first tap's down; the second tap must come down before it
+  /// ends, and a first press that outlasts it is no tap of a pair.
   Timer? _firstTimeout;
 
   /// The whole area takes part, so a tap on a spot no child fills counts.
@@ -236,6 +239,7 @@ class RenderDoubleTapListener extends RenderProxyBox
     }
     _reset();
     _first = tap;
+    _firstTimeout = Timer(kDoubleTapTimeout, _reset);
   }
 
   /// Runs once, on the down event, from the pointer route: Flutter routes
@@ -361,9 +365,6 @@ class RenderDoubleTapListener extends RenderProxyBox
     if (tap.isFree == null && !tap.isJoining) {
       _reset();
       return;
-    }
-    if (identical(tap, _first)) {
-      _firstTimeout = Timer(kDoubleTapTimeout, _reset);
     }
     _fireIfDoubleTap();
   }

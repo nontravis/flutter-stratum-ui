@@ -1,0 +1,57 @@
+import 'package:flutter/gestures.dart'
+    show GestureBinding, PointerScrollEvent, PointerSignalEvent;
+import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// Grows with its [child] up to the height its parent allows, then scrolls.
+///
+/// Once it scrolls, a wheel that moves mostly up or down stays with it, so a
+/// burst that reaches its end never pages the viewer.
+class MediaViewerScrollBox extends StatefulWidget {
+  const new({super.key, required this.child});
+
+  /// The content that scrolls once taller than the room.
+  final Widget child;
+
+  @override
+  State<MediaViewerScrollBox> createState() => _MediaViewerScrollBoxState();
+}
+
+class _MediaViewerScrollBoxState extends State<MediaViewerScrollBox> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Takes a vertical wheel event the list itself leaves, at its end, so the
+  /// viewer never reads it as a page step.
+  void _onWheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    final delta = event.scrollDelta;
+    if (position.maxScrollExtent <= position.minScrollExtent ||
+        delta.dy.abs() <= delta.dx.abs()) {
+      return;
+    }
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      (event) => event.respond(allowPlatformDefault: false),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerSignal: _onWheel,
+      child: ListViewLayout.builder(
+        controller: _scroll,
+        shrinkWrap: true,
+        itemCount: 1,
+        itemBuilder: (_, _) => widget.child,
+      ),
+    );
+  }
+}

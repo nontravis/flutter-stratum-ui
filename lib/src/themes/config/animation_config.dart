@@ -25,8 +25,8 @@ abstract class StratumAnimationConfig with _$StratumAnimationConfig {
     /// `chat`, `emphasizedOut`, `overshoot`, and `change`.
     required Map<String, StratumCurve> curves,
 
-    /// `animation.spring`: `swipeSnap` and `swipeFill`. A config built by
-    /// hand that sets none holds the package default's two springs.
+    /// `animation.spring`: `swipeSnap`, `swipeFill`, and `pageSnap`. A config
+    /// built by hand that sets none holds the package default's three springs.
     @Default(<String, StratumSpringConfig>{
       'swipeSnap': StratumSpringConfig(
         stiffness: 1500,
@@ -38,6 +38,7 @@ abstract class StratumAnimationConfig with _$StratumAnimationConfig {
         dampingRatio: 0.5,
         mass: 1,
       ),
+      'pageSnap': StratumSpringConfig(stiffness: 900, dampingRatio: 1, mass: 1),
     })
     Map<String, StratumSpringConfig> springs,
 

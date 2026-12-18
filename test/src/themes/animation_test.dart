@@ -264,6 +264,36 @@ void main() {
       _expectChatMotion(StratumAnimation.fromConfig(_config()));
     });
 
+    test('fromConfig carries a pageSnap the config sets', () {
+      final animation = StratumAnimation.fromConfig(
+        _config().copyWith(
+          springs: {
+            ..._config().springs,
+            'pageSnap': const StratumSpringConfig(
+              stiffness: 700,
+              dampingRatio: 0.9,
+              mass: 1.5,
+            ),
+          },
+        ),
+      );
+
+      expect(_physics(animation.pageSnap), (1.5, 700, _damping(0.9, 1.5, 700)));
+    });
+
+    test('the package default carries the pageSnap spring', () {
+      expect(_physics(StratumAnimation.packageDefault.pageSnap), (
+        1,
+        900,
+        _damping(1, 1, 900),
+      ));
+      expect(_physics(StratumAnimation.fromConfig(_config()).pageSnap), (
+        1,
+        900,
+        _damping(1, 1, 900),
+      ));
+    });
+
     test('fromConfig takes the springs the config names', () {
       final animation = StratumAnimation.fromConfig(
         _config().copyWith(
@@ -277,6 +307,11 @@ void main() {
               stiffness: 200,
               dampingRatio: 0.3,
               mass: 0.5,
+            ),
+            'pageSnap': StratumSpringConfig(
+              stiffness: 900,
+              dampingRatio: 1,
+              mass: 1,
             ),
           },
         ),
@@ -301,7 +336,7 @@ void main() {
       });
     }
 
-    for (final name in const ['swipeSnap', 'swipeFill']) {
+    for (final name in const ['swipeSnap', 'swipeFill', 'pageSnap']) {
       test('a config without the $name spring throws an ArgumentError', () {
         final springs = {..._config().springs}..remove(name);
 

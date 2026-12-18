@@ -1271,28 +1271,42 @@ when it closes.
 
 - **`showMediaViewer`** — the call that opens the viewer as a route over the whole window: `items` (at least one),
   `initialIndex` (0 by default), `actions`, and the label overrides `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
-  `nextLabel`, `previousLabel`, `videoBadgeLabel`, and `positionLabelBuilder`. A null label reads the built-in text in
-  the app's language. It opens on the root navigator; `useRootNavigator: false` keeps it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list
+  `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`. A null label reads the
+  built-in text in the app's language. It opens on the root navigator; `useRootNavigator: false` keeps it in the
+  nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list
   stops a debug build and falls to the nearest valid one in a release build.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
-  optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `semanticLabel`, and
-  `heroTag`. Items take any `ImageProvider`; for a disk cache, pass the cached provider your app already has, such as
+  optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
+  `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, and `heroTag`. Items take any
+  `ImageProvider`; for a disk cache, pass the cached provider your app already has, such as
   `CachedNetworkImageProvider` from your own pubspec, since the package adds no caching package.
-- **`heroTag`** — a widget on the opener's screen wrapped in a `Hero` with the same tag makes the viewer enlarge from it
-  and shrink back to the item in view; with no tag, or no such widget, the viewer fades in and out.
-- **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)` draws one icon button after the zoom buttons;
-  `onPressed` receives the item in view. The viewer saves, shares, forwards, and deletes nothing itself.
+- **`heroTag`** — a widget on the opener's screen wrapped in a `Hero` with the same tag makes the viewer enlarge from it,
+  on the picture that widget already draws, and shrink back to the item in view. The black ground and the controls
+  fade in and out around the item; with no tag, or no such widget, the item shows at once on open and fades on close.
+- **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)`; the first two actions draw as icon
+  buttons on the top bar, after the zoom buttons in a wide window and after the back arrow and title in a compact one
+  (window class mobile or watch, under 600 px on the short side). The others sit by icon and label in a More menu
+  (named by `moreLabel`), which shows once there are three or more actions. In a compact window, on any platform, the
+  zoom commands sit in that menu too, so More always shows there, and
+  the menu opens as the popup menu's bottom sheet. `onPressed` receives the item in view. The viewer saves, shares,
+  forwards, and deletes nothing itself.
 
-**Variants:** image or video item; with or without a preview, caption, and hero tag.
+**Variants:** image or video item; with or without a preview, caption, title, subtitle, and hero tag.
 
 **Slots:** —
 
 **Responsive props:** The viewer fills the window, notch and system bars included, and keeps its controls inside the
-safe area.
+safe area. On Android and iOS the status bar hides with the chrome and shows with it, and the app's own bar mode returns
+when the viewer closes; with a screen reader on, the chrome and the status bar stay.
 
 **Accessibility:** The viewer reads as a modal route, then one image node per item, and each action is also a custom
-action on the item. Every drag or pinch has a button or key, and Esc closes it. Its chrome draws in the dark theme on
-black whatever the app's theme mode, and reduced motion fades the open and jumps paging and zoom.
+action on the item. Every drag or pinch has a button or key, and Esc closes it. At 1x one burst of mouse wheel or
+trackpad scroll moves one item, and the counter, title, and strip change once the page rests; a zoomed item pans on the
+wheel, and a long caption or the strip takes the wheel over it. The strip keeps the current thumbnail at the middle of
+the viewer; dragging, flinging, or wheeling it makes the thumbnail under the middle the item in view at once, and on
+release it settles on the nearest thumbnail. Its chrome draws in the dark theme on black whatever the
+app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and jumps paging,
+zoom, and the strip.
 
 **Related:** `StratumImage` and `StratumVideo` draw the thumbnails you open it from; `StratumMediaAttachment` is the
 chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile opens nothing on its own.

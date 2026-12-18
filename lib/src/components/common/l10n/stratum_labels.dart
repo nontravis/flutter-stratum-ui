@@ -1215,6 +1215,12 @@ abstract class StratumLabels {
   /// **'Previous'**
   String get previousLabel;
 
+  /// More label: the name of the media viewer's button that opens its menu of further actions.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreLabel;
+
   /// Media position phrase: the media viewer's counter, with the one-based item number and the item total.
   ///
   /// In en, this message translates to:

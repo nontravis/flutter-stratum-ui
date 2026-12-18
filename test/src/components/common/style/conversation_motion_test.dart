@@ -33,7 +33,7 @@ StratumAnimation _animation() {
         'overshoot': _overshoot,
         'change': _change,
       },
-      springs: {'swipeSnap': _snap, 'swipeFill': _fill},
+      springs: {...config.springs, 'swipeSnap': _snap, 'swipeFill': _fill},
     ),
   );
 }

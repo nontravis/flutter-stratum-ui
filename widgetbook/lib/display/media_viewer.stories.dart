@@ -45,6 +45,8 @@ void _example(BuildContext context) => showMediaViewer(
     MediaViewerItem.image(
       AssetImage('assets/sample_sunset.png'),
       caption: 'The bay at dusk',
+      title: 'Mali',
+      subtitle: 'Today, 18:05',
       heroTag: 'sunset',
     ),
     MediaViewerItem.video(
@@ -222,6 +224,7 @@ MediaViewerKnobsArgs _knobs() => MediaViewerKnobsArgs(
   zoomOutLabel: presetKnob('zoomOutLabel', mediaZoomOutLabelPresets),
   nextLabel: presetKnob('nextLabel', mediaNextLabelPresets),
   previousLabel: presetKnob('previousLabel', mediaPreviousLabelPresets),
+  moreLabel: presetKnob('moreLabel', mediaMoreLabelPresets),
   videoBadgeLabel: presetKnob('videoBadgeLabel', mediaVideoBadgeLabelPresets),
   positionLabelBuilder: presetKnob(
     'positionLabelBuilder',
@@ -238,6 +241,7 @@ MediaViewerKnobsArgs _fixedKnobs() => MediaViewerKnobsArgs.fixed(
   zoomOutLabel: mediaZoomOutLabelPresets.first,
   nextLabel: mediaNextLabelPresets.first,
   previousLabel: mediaPreviousLabelPresets.first,
+  moreLabel: mediaMoreLabelPresets.first,
   videoBadgeLabel: mediaVideoBadgeLabelPresets.first,
   positionLabelBuilder: mediaPositionLabelPresets.first,
 );
@@ -266,6 +270,7 @@ Widget _playgroundLauncher(BuildContext context, MediaViewerKnobsArgs args) {
       zoomOutLabel: args.zoomOutLabel.build(context),
       nextLabel: args.nextLabel.build(context),
       previousLabel: args.previousLabel.build(context),
+      moreLabel: args.moreLabel.build(context),
       videoBadgeLabel: args.videoBadgeLabel.build(context),
       positionLabelBuilder: args.positionLabelBuilder.build(context),
       useRootNavigator: false,

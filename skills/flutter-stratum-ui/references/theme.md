@@ -54,16 +54,18 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   size. `animation.presence` (a `ShowTransition` name) and `animation.swap` (a `SwapTransition` name) read into
   `StratumAnimation.presence` and `.swap`; a `v2.1` or later file takes them, and a `v2.0` file that sets one is
   `unknown_key`.
-- **Chat curves and swipe springs** — `animation.curve` also holds `chat` (`cubic(0.199, 0.011, 0.279, 0.910)`),
+- **Chat curves and the swipe and pager springs** — `animation.curve` also holds `chat` (`cubic(0.199, 0.011, 0.279, 0.910)`),
   `emphasizedOut` (`easeOutQuint`), `overshoot` (`cubic(0.34, 1.56, 0.64, 1)`), and `change` (`ease`), and
-  `animation.spring` holds `swipeSnap` (stiffness 1500, damping ratio 1, mass 1) and `swipeFill` (stiffness 400,
-  damping ratio 0.5, mass 1). Read them as `StratumTheme.of(context).animation.chat`, `.emphasizedOut`, `.overshoot`,
-  and `.change` (each a `Curve`) and `.swipeSnap` and `.swipeFill` (each a `SpringDescription`). A file that leaves
+  `animation.spring` holds `swipeSnap` (stiffness 1500, damping ratio 1, mass 1), `swipeFill` (stiffness 400,
+  damping ratio 0.5, mass 1), and `pageSnap` (stiffness 900, damping ratio 1, mass 1), the settle of a pager. Read
+  them as `StratumTheme.of(context).animation.chat`, `.emphasizedOut`, `.overshoot`, and `.change` (each a `Curve`)
+  and `.swipeSnap`, `.swipeFill`, and `.pageSnap` (each a `SpringDescription`). A file that leaves
   one out takes the default; a stiffness outside 50 to 10,000, a mass outside 0.1 to 10, a damping ratio outside 0.2
   to 2, or any of them not a finite number is `expected_spring` at its path. A `cubic(a, b, c, d)` curve needs finite
   values, `a` and `c` from 0 to 1 and `b` and `d` from -1 to 2, else `expected_curve`; `animation.reverseDuration` must
   be a finite percent that keeps every level's reverse duration within 60,000 ms, else `expected_duration`. Only a
-  `v2.7` or later file takes the keys, and an earlier file that sets one is `unknown_key`.
+  `v2.7` or later file takes the chat keys, and an earlier file that sets one is `unknown_key`; `pageSnap` needs
+  `v2.10`.
 - **Before `preload`** — call `WidgetsFlutterBinding.ensureInitialized()` first: `preload` reads the asset manifest
   through `rootBundle`, which needs the binding. In a `testWidgets` test, the background parse runs on a real
   isolate, which the test's fake-async zone never finishes; run `preload`, or pump a tree rooted in
@@ -232,8 +234,8 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumThemeFormatException` with `expected_opacity` at its path, a key other than `disabled` and `scrim` in a set
   is `unknown_key`, and so is a flat `opacity.disabled` or `opacity.scrim` in a file at `v2.9` or later. A file below
   `v2.9` keeps the flat `disabled` and `scrim`, which read as the value of both the `light` and the `dark` set, and a
-  set map in such a file is `unknown_key`. The package default reads `$schema: stratum-theme/v2.9.0`; this package
-  reads `v2.0` to `v2.9` themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
+  set map in such a file is `unknown_key`. The package default reads `$schema: stratum-theme/v2.10.0`; this package
+  reads `v2.0` to `v2.10` themes (any patch), and refuses a `v1` theme or a newer minor as `unsupported_schema`.
 - **Asset slots** — `assets:` in `theme.yaml` names up to three slots, `splash-screen`, `loading`, and `logo`; a slot
   left empty has no asset, and the app decides. A slot holds a relative path under the theme's folder or, from
   `$schema: stratum-theme/v2.8.0`, a `{ light, dark }` pair with both halves, each half its own path and its own kind;

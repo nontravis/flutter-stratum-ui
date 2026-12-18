@@ -1,0 +1,268 @@
+import 'package:flutter/rendering.dart' show SliverLayoutDimensions;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const double _viewport = 400;
+const double _height = 56;
+
+MediaViewerStripGeometry _geometry(
+  int count, {
+  double spread = 1,
+  double minCell = 44,
+}) => MediaViewerStripGeometry(
+  count: count,
+  aspectOf: (index) => index.isEven ? 2 : 1.3,
+  height: _height,
+  minCell: minCell,
+  spread: spread,
+);
+
+void main() {
+  group('the strip geometry', () {
+    test('draws every thumbnail but the current one 3:4 and the current one '
+        'as tall, widened to its picture within one and a quarter to two '
+        'times the others', () {
+      final geometry = MediaViewerStripGeometry(
+        count: 4,
+        aspectOf: (index) => const <double>[0.1, 1, 1.3, 4][index],
+        height: _height,
+        minCell: 44,
+      );
+      final other = geometry.widthAt(0, 3);
+
+      expect(other, closeTo(_height * 3 / 4, 1e-9));
+      expect(geometry.widthAt(0, 0), closeTo(1.25 * other, 1e-9));
+      expect(geometry.widthAt(1, 1), closeTo(_height * 1, 1e-9));
+      expect(geometry.widthAt(2, 2), closeTo(_height * 1.3, 1e-9));
+      expect(geometry.widthAt(3, 3), closeTo(2 * other, 1e-9));
+    });
+
+    test('gives the current thumbnail 8 px of room on each side, and the '
+        'others none', () {
+      final geometry = _geometry(5);
+
+      expect(
+        geometry.extentAt(2, 2) -
+            geometry.widthAt(2, 2) -
+            (geometry.slot - geometry.thumbnailWidth),
+        closeTo(2 * 8, 1e-9),
+      );
+      expect(geometry.extentAt(0, 2), closeTo(geometry.slot, 1e-9));
+    });
+
+    test('takes at least the minimum cell for every place, so a tap target '
+        'holds it', () {
+      final geometry = _geometry(5, minCell: 48);
+
+      expect(geometry.slot, 48);
+      expect(geometry.extentAt(0, 2), 48);
+      expect(
+        geometry.extentAt(2, 2),
+        closeTo(geometry.widthAt(2, 2) + (48 - 42) + 2 * 8, 1e-9),
+      );
+      expect(_geometry(5).slot, 44);
+    });
+
+    test('draws every thumbnail at one width with no room while the spread '
+        'is 0', () {
+      final geometry = _geometry(5, spread: 0);
+
+      for (var index = 0; index < 5; index++) {
+        expect(geometry.widthAt(index, 2.4), closeTo(_height * 3 / 4, 1e-9));
+        expect(geometry.extentAt(index, 2.4), closeTo(geometry.slot, 1e-9));
+      }
+    });
+
+    test('places each thumbnail where the sum of the extents before it '
+        'lies', () {
+      for (final spread in [0.0, 0.5, 1.0]) {
+        final geometry = _geometry(30, spread: spread);
+        for (var step = 0; step <= 29 * 4; step++) {
+          final position = step / 4;
+          var sum = geometry.layoutOffsetOf(0, position);
+          expect(sum, greaterThanOrEqualTo(0));
+          for (var index = 0; index < 30; index++) {
+            expect(
+              geometry.layoutOffsetOf(index, position),
+              closeTo(sum, 1e-9),
+              reason: 'index $index at $position',
+            );
+            sum += geometry.extentAt(index, position);
+          }
+          expect(geometry.totalAt(position), closeTo(sum, 1e-9));
+        }
+      }
+    });
+
+    test('finds the thumbnail that holds an offset', () {
+      final geometry = _geometry(30);
+      for (var step = 0; step <= 29 * 4; step++) {
+        final position = step / 4;
+        for (
+          var offset = 0.0;
+          offset < geometry.totalAt(position);
+          offset += 7
+        ) {
+          final index = geometry.indexAt(offset, position);
+          if (index > 0) {
+            expect(
+              geometry.layoutOffsetOf(index, position),
+              lessThanOrEqualTo(offset),
+            );
+          }
+          if (index + 1 < 30) {
+            expect(
+              geometry.layoutOffsetOf(index + 1, position),
+              greaterThan(offset),
+            );
+          }
+        }
+      }
+    });
+
+    test('centers every position from the first to the last at one slot of '
+        'scroll per item, and reads it back from the offset', () {
+      for (final spread in [0.0, 1.0]) {
+        final geometry = _geometry(30, spread: spread);
+        for (var step = 0; step <= 29 * 8; step++) {
+          final position = step / 8;
+          final offset = geometry.offsetAt(position, _viewport);
+          expect(offset, closeTo(position * geometry.slot, 1e-9));
+          expect(
+            geometry.positionAt(offset, _viewport),
+            closeTo(position, 1e-9),
+            reason: 'position $position',
+          );
+        }
+      }
+    });
+
+    test('puts the thumbnail of a whole position at the middle of the '
+        'viewport, whatever the spread', () {
+      for (final spread in [0.0, 0.3, 1.0]) {
+        final geometry = _geometry(30, spread: spread);
+        for (var index = 0; index < 30; index++) {
+          final place = index.toDouble();
+          final middle =
+              geometry.leadingRoomAt(_viewport) +
+              geometry.layoutOffsetOf(index, place) +
+              geometry.extentAt(index, place) / 2 -
+              geometry.offsetAt(place, _viewport);
+          expect(
+            middle,
+            closeTo(_viewport / 2, 1e-9),
+            reason: 'index $index at spread $spread',
+          );
+        }
+      }
+    });
+
+    test('leaves room to scroll to the last thumbnail', () {
+      final geometry = _geometry(30);
+      final end = geometry.offsetAt(29, _viewport);
+
+      expect(
+        end,
+        lessThanOrEqualTo(
+          geometry.totalAt(29) +
+              geometry.leadingRoomAt(_viewport) +
+              geometry.trailingRoomAt(_viewport) -
+              _viewport,
+        ),
+      );
+      expect(end, closeTo(29 * geometry.slot, 1e-9));
+    });
+
+    for (final count in [2, 500]) {
+      for (final viewport in [320.0, 1440.0]) {
+        test('centers every position of $count items in a strip $viewport px '
+            'wide, and reads it back from the offset', () {
+          final geometry = _geometry(count);
+          for (var step = 0; step <= (count - 1) * 4; step++) {
+            final position = step / 4;
+            final offset = geometry.offsetAt(position, viewport);
+            expect(offset, closeTo(position * geometry.slot, 1e-9));
+            expect(
+              geometry.positionAt(offset, viewport),
+              closeTo(position, 1e-9),
+              reason: 'position $position',
+            );
+          }
+          expect(geometry.fits(viewport), count == 2);
+        });
+      }
+    }
+
+    test('knows whether every thumbnail shows at once', () {
+      expect(_geometry(3).fits(_viewport), isTrue);
+      expect(_geometry(30).fits(_viewport), isFalse);
+    });
+  });
+
+  testWidgets('the strip sliver lays out the same work for twenty thousand '
+      'thumbnails as for twenty', (tester) async {
+    Future<int> callsFor(int count, {bool isVaried = false}) async {
+      var calls = 0;
+      final position = count - 3.5;
+      final geometry = MediaViewerStripGeometry(
+        count: count,
+        aspectOf: (index) {
+          calls++;
+          return 1.3;
+        },
+        height: _height,
+        minCell: 44,
+      );
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final delegate = SliverChildBuilderDelegate(
+        (context, index) => const SizedBox.expand(),
+        childCount: count,
+      );
+      double extentOf(int index, SliverLayoutDimensions dimensions) =>
+          geometry.extentAt(index, position);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            child: SizedBox(
+              width: _viewport,
+              height: 68,
+              child: CustomScrollView(
+                controller: controller,
+                scrollDirection: Axis.horizontal,
+                slivers: [
+                  if (isVaried)
+                    SliverVariedExtentList(
+                      delegate: delegate,
+                      itemExtentBuilder: extentOf,
+                    )
+                  else
+                    MediaViewerStripSliver(
+                      geometry: geometry,
+                      position: position,
+                      delegate: delegate,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      controller.jumpTo(geometry.totalAt(position) - _viewport - 5);
+      calls = 0;
+      await tester.pump();
+      controller.jumpTo(geometry.totalAt(position) - _viewport - 90);
+      await tester.pump();
+      return calls;
+    }
+
+    final small = await callsFor(20);
+    final large = await callsFor(20000);
+    final scanning = await callsFor(20000, isVaried: true);
+
+    expect(large, lessThan(small * 2));
+    expect(scanning, greaterThan(large * 100));
+  });
+}

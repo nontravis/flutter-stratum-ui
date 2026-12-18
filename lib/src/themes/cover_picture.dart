@@ -17,7 +17,8 @@ import 'package:octo_image/octo_image.dart' show OctoImage;
 /// side, and a box with no bound decodes the provider as it is. A new [image]
 /// keeps the picture shown before it until the new one is ready, then
 /// crossfades to it; with no picture shown yet, [placeholderBuilder] shows
-/// until it arrives.
+/// until it arrives. A [decodeBox] fixes the decode at that box, whatever box
+/// the picture is laid out in.
 class CoverPicture extends StatefulWidget {
   const new({
     super.key,
@@ -26,6 +27,7 @@ class CoverPicture extends StatefulWidget {
     this.errorBuilder,
     this.pictureBuilder,
     this.fit = BoxFit.cover,
+    this.decodeBox,
     this.fadeDuration = Duration.zero,
     this.fadeCurve = Curves.easeInOutSine,
   });
@@ -47,6 +49,10 @@ class CoverPicture extends StatefulWidget {
   /// How the picture fills the box; null draws it as an `Image` with no fit
   /// does, and decodes it inside the box.
   final BoxFit? fit;
+
+  /// The box, in logical pixels, the decode covers; null follows the largest
+  /// box the picture has been laid out in.
+  final Size? decodeBox;
 
   /// How long a picture arriving after the first frame crossfades over what
   /// shows before it; zero swaps at once.
@@ -143,12 +149,15 @@ class _CoverPictureState extends State<CoverPicture> {
         if (boundedHeight && !_failed) {
           _largestHeight = math.max(_largestHeight, constraints.maxHeight);
         }
+        final decodeBox = widget.decodeBox;
         return OctoImage(
-          image: _decoded(
-            boundedWidth ? _largestWidth : null,
-            boundedHeight ? _largestHeight : null,
-            devicePixelRatio,
-          ),
+          image: decodeBox != null
+              ? _decoded(decodeBox.width, decodeBox.height, devicePixelRatio)
+              : _decoded(
+                  boundedWidth ? _largestWidth : null,
+                  boundedHeight ? _largestHeight : null,
+                  devicePixelRatio,
+                ),
           filterQuality: FilterQuality.medium,
           fit: widget.fit,
           // A new size or a new picture keeps the old one until the next

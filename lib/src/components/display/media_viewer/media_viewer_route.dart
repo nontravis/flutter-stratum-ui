@@ -1,10 +1,15 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/rendering.dart'
+    show OpacityLayer, PipelineOwner, RenderProxyBox;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The viewer's route: a full-screen page that stays see-through, so the
-/// opener stays laid out behind it, and fades in and out over [curve].
+/// opener stays laid out behind it.
 ///
-/// A [Hero] inside the page, where the item carries a tag, flies beside the
-/// fade.
+/// It adds no layer over the page: the viewer fades its ground and controls
+/// by [fadeOf] and its item by [itemFadeOf], and a [Hero] flies beside them.
 class MediaViewerRoute extends PageRoute<void> {
   new({
     required this.builder,
@@ -12,6 +17,8 @@ class MediaViewerRoute extends PageRoute<void> {
     required this.reverseTransitionDuration,
     required this.curve,
     required this.carry,
+    this.openerTag,
+    this.openerPicture,
   });
 
   final WidgetBuilder builder;
@@ -22,11 +29,52 @@ class MediaViewerRoute extends PageRoute<void> {
   /// Wraps the page in the themes captured from the opener.
   final Widget Function(Widget) carry;
 
+  /// The hero tag of the opener's widget that [openerPicture] comes from.
+  final Object? openerTag;
+
+  /// The picture the opener's widget already draws, which the route owns and
+  /// disposes when it goes.
+  final ui.Image? openerPicture;
+
   @override
   final Duration transitionDuration;
 
   @override
   final Duration reverseTransitionDuration;
+
+  final _isOpening = ValueNotifier<bool>(true);
+  final _isOpened = ValueNotifier<bool>(false);
+  late final Animation<double> _fade = animation!.drive(
+    CurveTween(curve: curve),
+  );
+  late final _itemFade = _ItemFade(_fade, _isOpening);
+
+  /// The route's progress on its curve, which the viewer's ground and
+  /// controls follow; at its end outside this route.
+  static Animation<double> fadeOf(BuildContext context) =>
+      _scope(context)?.route._fade ?? kAlwaysCompleteAnimation;
+
+  /// The item's opacity: full while the route opens, then down to none over
+  /// the close from the strength it had when the close began; full outside
+  /// this route.
+  static Animation<double> itemFadeOf(BuildContext context) =>
+      _scope(context)?.route._itemFade ?? kAlwaysCompleteAnimation;
+
+  /// Whether the route has finished opening; true outside this route, and
+  /// false for good when a close starts before the open ends, so a page that
+  /// loads once the route has opened loads nothing for that close.
+  static ValueListenable<bool> isOpenedOf(BuildContext context) =>
+      _scope(context)?.route._isOpened ?? _opened;
+
+  /// The picture the opener's widget tagged [tag] draws, or null when the
+  /// route has none for that tag.
+  static ui.Image? openerPictureOf(BuildContext context, Object tag) {
+    final route = _scope(context)?.route;
+    return route?.openerTag == tag ? route?.openerPicture : null;
+  }
+
+  static _MediaViewerRouteScope? _scope(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_MediaViewerRouteScope>();
 
   @override
   bool get opaque => false;
@@ -44,6 +92,32 @@ class MediaViewerRoute extends PageRoute<void> {
   bool get maintainState => true;
 
   @override
+  void install() {
+    super.install();
+    // The controller, not the animation, which reads complete while the
+    // route lays out offstage for its heroes.
+    controller!.addStatusListener(_onStatus);
+  }
+
+  @override
+  void dispose() {
+    controller?.removeStatusListener(_onStatus);
+    _isOpening.dispose();
+    _isOpened.dispose();
+    openerPicture?.dispose();
+    super.dispose();
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) _itemFade.closeFrom(_fade.value);
+    if (status == AnimationStatus.completed ||
+        status == AnimationStatus.reverse) {
+      _isOpening.value = false;
+    }
+    if (status == AnimationStatus.completed) _isOpened.value = true;
+  }
+
+  @override
   Widget buildPage(
     BuildContext context,
     Animation<double> animation,
@@ -56,8 +130,121 @@ class MediaViewerRoute extends PageRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => FadeTransition(
-    opacity: animation.drive(CurveTween(curve: curve)),
-    child: child,
-  );
+  ) => _MediaViewerRouteScope(route: this, child: child);
+}
+
+/// The route's progress scaled so the close starts at full strength.
+class _ItemFade extends Animation<double>
+    with AnimationWithParentMixin<double> {
+  new(this.parent, this.isOpening);
+
+  @override
+  final Animation<double> parent;
+
+  final ValueListenable<bool> isOpening;
+  double _from = 1;
+
+  void closeFrom(double value) => _from = value;
+
+  @override
+  double get value => isOpening.value || _from <= 0
+      ? 1
+      : (parent.value / _from).clamp(0.0, 1.0);
+}
+
+/// Paints [child] at [opacity], through a layer only while it is between
+/// none and full, so an item at rest or opening draws straight to the page.
+class MediaViewerItemFade extends SingleChildRenderObjectWidget {
+  const new({super.key, required this.opacity, super.child});
+
+  /// The child's opacity, from 0 to 1.
+  final Animation<double> opacity;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderMediaViewerItemFade(opacity);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderMediaViewerItemFade renderObject,
+  ) {
+    renderObject.opacity = opacity;
+  }
+}
+
+/// The render object of [MediaViewerItemFade].
+class RenderMediaViewerItemFade extends RenderProxyBox {
+  new(this._opacity);
+
+  Animation<double> _opacity;
+  int _alpha = 255;
+
+  set opacity(Animation<double> value) {
+    if (value == _opacity) return;
+    if (attached) _opacity.removeListener(_update);
+    _opacity = value;
+    if (attached) {
+      value.addListener(_update);
+      _update();
+    }
+  }
+
+  bool get _isPartial => _alpha > 0 && _alpha < 255;
+
+  @override
+  bool get alwaysNeedsCompositing => child != null && _isPartial;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _opacity.addListener(_update);
+    _update();
+  }
+
+  @override
+  void detach() {
+    _opacity.removeListener(_update);
+    super.detach();
+  }
+
+  void _update() {
+    final alpha = ui.Color.getAlphaFromOpacity(_opacity.value);
+    if (alpha == _alpha) return;
+    final wasPartial = _isPartial;
+    _alpha = alpha;
+    if (wasPartial != _isPartial) markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null || _alpha == 0) {
+      layer = null;
+      return;
+    }
+    if (_alpha == 255) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    layer = context.pushOpacity(
+      offset,
+      _alpha,
+      super.paint,
+      oldLayer: layer as OpacityLayer?,
+    );
+  }
+}
+
+final ValueListenable<bool> _opened = ValueNotifier<bool>(true);
+
+class _MediaViewerRouteScope extends InheritedWidget {
+  const new({required this.route, required super.child});
+
+  final MediaViewerRoute route;
+
+  @override
+  bool updateShouldNotify(_MediaViewerRouteScope oldWidget) =>
+      route != oldWidget.route;
 }

@@ -58,6 +58,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Arg<Preset<String>> zoomOutLabel,
     required Arg<Preset<String>> nextLabel,
     required Arg<Preset<String>> previousLabel,
+    required Arg<Preset<String>> moreLabel,
     required Arg<Preset<String>> videoBadgeLabel,
     required Arg<Preset<String Function(int, int, MediaViewerItem)>>
     positionLabelBuilder,
@@ -73,6 +74,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
        this.zoomOutLabelArg = $initArg('zoomOutLabel', zoomOutLabel, null)!,
        this.nextLabelArg = $initArg('nextLabel', nextLabel, null)!,
        this.previousLabelArg = $initArg('previousLabel', previousLabel, null)!,
+       this.moreLabelArg = $initArg('moreLabel', moreLabel, null)!,
        this.videoBadgeLabelArg = $initArg(
          'videoBadgeLabel',
          videoBadgeLabel,
@@ -93,6 +95,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Preset<String> zoomOutLabel,
     required Preset<String> nextLabel,
     required Preset<String> previousLabel,
+    required Preset<String> moreLabel,
     required Preset<String> videoBadgeLabel,
     required Preset<String Function(int, int, MediaViewerItem)>
     positionLabelBuilder,
@@ -124,6 +127,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
          Arg.fixed(previousLabel),
          null,
        )!,
+       this.moreLabelArg = $initArg('moreLabel', Arg.fixed(moreLabel), null)!,
        this.videoBadgeLabelArg = $initArg(
          'videoBadgeLabel',
          Arg.fixed(videoBadgeLabel),
@@ -151,6 +155,8 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
 
   final Arg<Preset<String>> previousLabelArg;
 
+  final Arg<Preset<String>> moreLabelArg;
+
   final Arg<Preset<String>> videoBadgeLabelArg;
 
   final Arg<Preset<String Function(int, int, MediaViewerItem)>>
@@ -172,6 +178,8 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
 
   Preset<String> get previousLabel => previousLabelArg.value;
 
+  Preset<String> get moreLabel => moreLabelArg.value;
+
   Preset<String> get videoBadgeLabel => videoBadgeLabelArg.value;
 
   Preset<String Function(int, int, MediaViewerItem)> get positionLabelBuilder =>
@@ -187,6 +195,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     zoomOutLabelArg,
     nextLabelArg,
     previousLabelArg,
+    moreLabelArg,
     videoBadgeLabelArg,
     positionLabelBuilderArg,
   ];

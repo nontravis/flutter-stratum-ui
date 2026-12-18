@@ -80,9 +80,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.9.0, an empty illustrations.files, and '
+  test('the default theme declares v2.10.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.9.0';
+    const declared = 'stratum-theme/v2.10.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -712,8 +712,8 @@ void main() {
     }
   });
 
-  test('the default theme holds the four chat curves and the two swipe '
-      'springs', () {
+  test('the package default carries the pageSnap spring beside the four chat '
+      'curves and the two swipe springs', () {
     final document = loadYaml(text) as YamlMap;
     final animation = document['animation'] as YamlMap;
     final curve = animation['curve'] as YamlMap;
@@ -733,12 +733,13 @@ void main() {
     );
     expect(
       {
-        for (final name in ['swipeSnap', 'swipeFill'])
+        for (final name in ['swipeSnap', 'swipeFill', 'pageSnap'])
           name: Map<Object?, Object?>.of(spring[name] as YamlMap),
       },
       {
         'swipeSnap': {'stiffness': 1500, 'dampingRatio': 1, 'mass': 1},
         'swipeFill': {'stiffness': 400, 'dampingRatio': 0.5, 'mass': 1},
+        'pageSnap': {'stiffness': 900, 'dampingRatio': 1, 'mass': 1},
       },
     );
   });
@@ -777,6 +778,11 @@ void main() {
           'swipeFill': StratumSpringConfig(
             stiffness: 400,
             dampingRatio: 0.5,
+            mass: 1,
+          ),
+          'pageSnap': StratumSpringConfig(
+            stiffness: 900,
+            dampingRatio: 1,
             mass: 1,
           ),
         },

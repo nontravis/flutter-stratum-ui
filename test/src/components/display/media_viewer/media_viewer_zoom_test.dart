@@ -15,11 +15,17 @@ const Offset _center = Offset(200, 400);
 const Duration _doubleTapGap = Duration(milliseconds: 60);
 
 class _Host extends StatefulWidget {
-  const new({required this.isWeb, required this.bubbled, this.overlay});
+  const new({
+    required this.isWeb,
+    required this.bubbled,
+    this.overlay,
+    this.wheelSteps,
+  });
 
   final bool isWeb;
   final List<LogicalKeyboardKey> bubbled;
   final Widget? overlay;
+  final List<int>? wheelSteps;
 
   @override
   State<_Host> createState() => _HostState();
@@ -51,6 +57,7 @@ class _HostState extends State<_Host> with SingleTickerProviderStateMixin {
             children: [
               MediaViewerZoom(
                 controller: controller,
+                onWheelStep: widget.wheelSteps?.add,
                 child: const ColoredBox(color: Color(0xFFCC3333)),
               ),
               ?widget.overlay,
@@ -69,6 +76,7 @@ void main() {
     bool reduceMotion = false,
     List<LogicalKeyboardKey>? bubbled,
     Widget? overlay,
+    List<int>? wheelSteps,
   }) async {
     tester.view.physicalSize = _window;
     tester.view.devicePixelRatio = 1;
@@ -87,7 +95,12 @@ void main() {
             child: child!,
           ),
         ),
-        home: _Host(isWeb: isWeb, bubbled: bubbled ?? [], overlay: overlay),
+        home: _Host(
+          isWeb: isWeb,
+          bubbled: bubbled ?? [],
+          overlay: overlay,
+          wheelSteps: wheelSteps,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -451,11 +464,13 @@ void main() {
       expect(zoom.scale, greaterThan(1.5));
     });
 
-    testWidgets('the wheel with no key held changes nothing at 1x and pans '
+    testWidgets('the wheel with no key held steps one page at 1x and pans '
         'within the bounds above 1x', (tester) async {
-      final zoom = await pumpZoom(tester);
+      final steps = <int>[];
+      final zoom = await pumpZoom(tester, wheelSteps: steps);
 
       await wheel(tester, _center, const Offset(0, 80));
+      expect(steps, [1]);
       expect(zoom.scale, 1);
       expect(translationOf(zoom), Offset.zero);
 
@@ -464,6 +479,7 @@ void main() {
       final before = translationOf(zoom);
       await wheel(tester, _center, const Offset(30, 80));
 
+      expect(steps, [1]);
       expect(zoom.scale, closeTo(3, 1e-6));
       expect(translationOf(zoom).dx, closeTo(before.dx - 30, 1e-6));
       expect(translationOf(zoom).dy, closeTo(before.dy - 80, 1e-6));

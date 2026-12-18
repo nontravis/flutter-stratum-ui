@@ -101,6 +101,36 @@ void main() {
       expect(doubleTaps, isEmpty);
     });
 
+    testWidgets('the window runs from the first press, so a long first press '
+        'leaves less of it', (tester) async {
+      final doubleTaps = await _pumpListener(tester);
+      final at = tester.getCenter(find.byType(DoubleTapListener));
+
+      final first = await tester.startGesture(at);
+      await tester.pump(const Duration(milliseconds: 150));
+      await first.up();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tapAt(at);
+      await tester.pump();
+
+      expect(doubleTaps, isEmpty);
+    });
+
+    testWidgets('a second tap inside the window of a long first press reads '
+        'a double tap', (tester) async {
+      final doubleTaps = await _pumpListener(tester);
+      final at = tester.getCenter(find.byType(DoubleTapListener));
+
+      final first = await tester.startGesture(at);
+      await tester.pump(const Duration(milliseconds: 100));
+      await first.up();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(at);
+      await tester.pump();
+
+      expect(doubleTaps, hasLength(1));
+    });
+
     testWidgets('a second pointer down during a tap cancels the pair', (
       tester,
     ) async {

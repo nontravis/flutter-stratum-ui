@@ -1,6 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
-import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -29,6 +29,8 @@ void main() {
     bool reduceMotion = false,
     bool isDetailed = false,
     double devicePixelRatio = 1,
+    VoidCallback? onTap,
+    Size? pageSize,
   }) async {
     tester.view.physicalSize = _window * devicePixelRatio;
     tester.view.devicePixelRatio = devicePixelRatio;
@@ -47,15 +49,19 @@ void main() {
             child: child!,
           ),
         ),
-        home: SizedBox.fromSize(
-          size: _window,
-          child: MediaViewerPage(
-            item: item,
-            position: position,
-            count: count,
-            isDetailed: isDetailed,
-            videoBadgeLabel: videoBadgeLabel,
-            positionLabelBuilder: positionLabelBuilder,
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox.fromSize(
+            size: pageSize ?? _window,
+            child: MediaViewerPage(
+              item: item,
+              position: position,
+              count: count,
+              isDetailed: isDetailed,
+              videoBadgeLabel: videoBadgeLabel,
+              onTap: onTap,
+              positionLabelBuilder: positionLabelBuilder,
+            ),
           ),
         ),
       ),
@@ -262,7 +268,7 @@ void main() {
       expect(viewer().index, 2);
       expect(find.text('Image unavailable'), findsOneWidget);
 
-      await tester.tap(find.byType(StratumCloseButton));
+      await tester.tap(find.byType(StratumBackButton));
       await tester.pumpAndSettle();
       expect(find.byType(MediaViewer), findsNothing);
       expect(tester.takeException(), isNull);
@@ -288,6 +294,42 @@ void main() {
         ),
         findsNothing,
       );
+    });
+
+    testWidgets('the video badge sits centered on the poster', (tester) async {
+      final poster = ReadyPicture(await pictureOf(tester, width: 8, height: 4));
+      await pumpPage(
+        tester,
+        MediaViewerItem.video(poster),
+        pageSize: const Size(200, 100),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getCenter(find.byType(StratumBadge)),
+        tester.getCenter(shownAs(poster)),
+      );
+      expect(
+        tester.getCenter(find.byType(StratumBadge)),
+        const Offset(100, 50),
+      );
+    });
+
+    testWidgets('a tap on the badge toggles the chrome as a tap on the item '
+        'does', (tester) async {
+      var taps = 0;
+      final poster = ReadyPicture(await pictureOf(tester, width: 8, height: 4));
+      await pumpPage(
+        tester,
+        MediaViewerItem.video(poster),
+        onTap: () => taps++,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(tester.getCenter(find.byType(StratumBadge)));
+      await tester.pumpAndSettle();
+
+      expect(taps, 1);
     });
 
     testWidgets('the badge reads the text the Developer passes', (

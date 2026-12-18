@@ -758,6 +758,9 @@ class StratumLabelsEn extends StratumLabels {
   String get previousLabel => 'Previous';
 
   @override
+  String get moreLabel => 'More';
+
+  @override
   String mediaPositionPhrase(int position, int count) {
     return '$position of $count';
   }

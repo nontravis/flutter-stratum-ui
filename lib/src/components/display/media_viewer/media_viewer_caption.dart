@@ -1,5 +1,5 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_box.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -23,10 +23,8 @@ class MediaViewerCaption extends StatelessWidget {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height / 3,
       ),
-      child: ListViewLayout.builder(
-        shrinkWrap: true,
-        itemCount: 1,
-        itemBuilder: (_, _) => Padding(
+      child: MediaViewerScrollBox(
+        child: Padding(
           padding: EdgeInsets.all(gap),
           child: Text(text, style: style),
         ),

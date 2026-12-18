@@ -2,17 +2,13 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
-    show
-        DragEndDetails,
-        DragStartDetails,
-        DragUpdateDetails,
-        PointerEvent,
-        VerticalDragGestureRecognizer;
+    show PointerEvent, VerticalDragGestureRecognizer;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -20,10 +16,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Draws a black ground, [child] above it, and [overlay] above both, and lets
 /// a vertical drag pull [child] away.
 ///
-/// The ground and the overlay fade as [child] leaves, so the screen under a
-/// non-opaque route shows through. A release past a sixth of the height, or a
-/// vertical fling, asks [onClose]; any other release settles [child] back by
-/// the theme's motion, or at once when motion is reduced.
+/// The ground and the overlay fade as [child] leaves, and in and out with
+/// the route, so the screen under a non-opaque route shows through. A
+/// release past a sixth of the height, or a vertical fling, asks [onClose];
+/// any other release settles [child] back by the theme's motion, or at once
+/// when motion is reduced.
+///
+/// A drag that the item's own gesture wins, as a mouse drag or a touch drag
+/// with a long first move, reaches the state through
+/// [MediaViewerDismissState.dragBy].
 class MediaViewerDismiss extends StatefulWidget {
   const new({
     super.key,
@@ -106,20 +107,29 @@ class MediaViewerDismissState extends State<MediaViewerDismiss>
               (recognizer) {
                 recognizer
                   ..isEnabled = widget.isEnabled
-                  ..onStart = _onStart
-                  ..onUpdate = _onUpdate
-                  ..onEnd = _onEnd
-                  ..onCancel = _settle;
+                  ..onStart = (_) {
+                    grab();
+                  }
+                  ..onUpdate = (details) {
+                    dragBy(details.primaryDelta ?? 0);
+                  }
+                  ..onEnd = (details) {
+                    release(details.primaryVelocity ?? 0);
+                  }
+                  ..onCancel = cancel;
               },
             ),
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
           _height = constraints.maxHeight;
-          return ValueListenableBuilder<double>(
-            valueListenable: _offset,
-            builder: (context, offset, _) {
-              final ground = 1 - (offset.abs() / _height).clamp(0.0, 1.0);
+          final fade = MediaViewerRoute.fadeOf(context);
+          return ListenableBuilder(
+            listenable: Listenable.merge([_offset, fade]),
+            builder: (context, _) {
+              final offset = _offset.value;
+              final ground =
+                  (1 - (offset.abs() / _height).clamp(0.0, 1.0)) * fade.value;
               return ContainerLayout(
                 style: WidgetStyle(
                   backgroundColor: _groundColor.withValues(alpha: ground),
@@ -148,16 +158,23 @@ class MediaViewerDismissState extends State<MediaViewerDismiss>
     );
   }
 
-  void _onStart(DragStartDetails details) => _ease.stop();
-
-  void _onUpdate(DragUpdateDetails details) {
-    _offset.value += details.primaryDelta ?? 0;
+  /// Takes hold of the item for a drag the item's own gesture handed over;
+  /// false while [MediaViewerDismiss.isEnabled] says no.
+  bool grab() {
+    if (!widget.isEnabled()) return false;
+    _ease.stop();
+    return true;
   }
 
-  void _onEnd(DragEndDetails details) {
+  /// Moves the item by [dy], the drag's vertical distance on the screen.
+  void dragBy(double dy) => _offset.value += dy;
+
+  /// Closes or settles the item as the drag ends at [velocityY] logical px
+  /// per second.
+  void release(double velocityY) {
     final shouldClose = MediaViewerDismiss.shouldClose(
       offset: _offset.value,
-      velocity: details.primaryVelocity ?? 0,
+      velocity: velocityY,
       height: _height,
     );
     if (shouldClose) {
@@ -166,6 +183,9 @@ class MediaViewerDismissState extends State<MediaViewerDismiss>
       _settle();
     }
   }
+
+  /// Settles the item back, as a drag that is no longer a close.
+  void cancel() => _settle();
 
   /// Asks to close; the item keeps its place for the hero to leave from, and
   /// settles back only when the route stays, as a `PopScope` may keep it.

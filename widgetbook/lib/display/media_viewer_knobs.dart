@@ -27,6 +27,7 @@ class MediaViewerKnobs {
     required this.zoomOutLabel,
     required this.nextLabel,
     required this.previousLabel,
+    required this.moreLabel,
     required this.videoBadgeLabel,
     required this.positionLabelBuilder,
   });
@@ -39,6 +40,7 @@ class MediaViewerKnobs {
   final Preset<String> zoomOutLabel;
   final Preset<String> nextLabel;
   final Preset<String> previousLabel;
+  final Preset<String> moreLabel;
   final Preset<String> videoBadgeLabel;
   final Preset<String Function(int position, int count, MediaViewerItem item)>
   positionLabelBuilder;
@@ -54,6 +56,8 @@ class MediaSample {
     this.isVideo = false,
     this.previewHash,
     this.caption,
+    this.title,
+    this.subtitle,
     this.isLabelled = false,
     this.load = SampleLoad.instant,
   });
@@ -76,6 +80,10 @@ class MediaSample {
 
   final SampleText? caption;
 
+  /// The item's top-bar title and subtitle, such as a sender and a send time.
+  final SampleText? title;
+  final SampleText? subtitle;
+
   /// Whether the item carries its own screen-reader name; else it reads the
   /// built-in position label.
   final bool isLabelled;
@@ -89,6 +97,18 @@ class MediaSample {
       ? LoadingPicture(picture, load)
       : picture;
 
+  /// This sample without its title and subtitle.
+  MediaSample untitled() => MediaSample(
+    id: id,
+    name: name,
+    picture: picture,
+    isVideo: isVideo,
+    previewHash: previewHash,
+    caption: caption,
+    isLabelled: isLabelled,
+    load: load,
+  );
+
   /// The viewer item of this sample, carrying [heroTag]; a slow one gets a new
   /// load each time, so its preview shows on every open.
   MediaViewerItem toItem(BuildContext context, Object? heroTag) {
@@ -100,11 +120,15 @@ class MediaSample {
     final preview = ThumbHashImage.tryParse(previewHash);
     final label = isLabelled ? name.of(context) : null;
     final text = caption?.of(context);
+    final titleText = title?.of(context);
+    final subtitleText = subtitle?.of(context);
     return isVideo
         ? MediaViewerItem.video(
             itemPicture,
             preview: preview,
             caption: text,
+            title: titleText,
+            subtitle: subtitleText,
             semanticLabel: label,
             heroTag: heroTag,
           )
@@ -112,6 +136,8 @@ class MediaSample {
             itemPicture,
             preview: preview,
             caption: text,
+            title: titleText,
+            subtitle: subtitleText,
             semanticLabel: label,
             heroTag: heroTag,
           );
@@ -136,6 +162,8 @@ final _sunset = MediaSample(
   picture: const AssetImage(_sunsetPath),
   previewHash: _sunsetHash,
   caption: const SampleText(th: 'ท้องฟ้ายามเย็นที่อ่าว', en: 'The bay at dusk'),
+  title: const SampleText(th: 'มาลี', en: 'Mali'),
+  subtitle: const SampleText(th: 'วันนี้ 18:05', en: 'Today, 18:05'),
   isLabelled: true,
 );
 
@@ -144,6 +172,8 @@ final _ocean = MediaSample(
   name: const SampleText(th: 'ทะเลยามเช้า', en: 'Ocean at dawn'),
   picture: const AssetImage(_oceanPath),
   caption: const SampleText(th: 'คลื่นเล็กยามเช้า', en: 'Small waves at dawn'),
+  title: const SampleText(th: 'มาลี', en: 'Mali'),
+  subtitle: const SampleText(th: 'วันนี้ 06:12', en: 'Today, 06:12'),
 );
 
 final _checker = MediaSample(
@@ -158,6 +188,8 @@ final _clip = MediaSample(
   picture: const AssetImage(_oceanPath),
   isVideo: true,
   caption: const SampleText(th: 'ล่องเรือ 0:42', en: 'Boat trip, 0:42'),
+  title: const SampleText(th: 'ชาติ', en: 'Chart'),
+  subtitle: const SampleText(th: 'เมื่อวาน 20:30', en: 'Yesterday, 20:30'),
 );
 
 final _slowSunset = MediaSample(
@@ -190,6 +222,11 @@ final mediaFailedSample = _broken;
 /// clip.
 final mediaGallerySamples = <MediaSample>[_sunset, _ocean, _checker, _clip];
 
+/// The gallery with no title or subtitle on any item.
+final mediaUntitledSamples = <MediaSample>[
+  for (final sample in mediaGallerySamples) sample.untitled(),
+];
+
 /// The gallery with a picture that fails to load in the middle.
 final mediaFailingGallerySamples = <MediaSample>[_sunset, _broken, _clip];
 
@@ -197,6 +234,7 @@ final mediaFailingGallerySamples = <MediaSample>[_sunset, _broken, _clip];
 final mediaSetPresets = <RequiredPreset<List<MediaSample>>>[
   RequiredPreset('Gallery', (context) => mediaGallerySamples),
   RequiredPreset('One image', (context) => [_sunset]),
+  RequiredPreset('Gallery without titles', (context) => mediaUntitledSamples),
   RequiredPreset('Slow to load', (context) => [_slowSunset, _ocean]),
   RequiredPreset('With a failed item', (context) => mediaFailingGallerySamples),
 ];
@@ -253,6 +291,10 @@ final mediaNextLabelPresets = _labelPresets(
 
 final mediaPreviousLabelPresets = _labelPresets(
   const SampleText(th: 'รูปก่อนหน้า', en: 'Previous photo'),
+);
+
+final mediaMoreLabelPresets = _labelPresets(
+  const SampleText(th: 'ตัวเลือกอื่น', en: 'More options'),
 );
 
 final mediaVideoBadgeLabelPresets = _labelPresets(

@@ -8,7 +8,8 @@ import '../../kit/preset.dart';
 /// of its stories; `children` counts the slot placeholders the one lazy list
 /// builds. The constructor takes exactly one of `slivers` and `children`, so
 /// the Playground passes the slivers while their preset is set and the
-/// children count otherwise.
+/// children count otherwise; `semanticChildCount` reaches the layout only
+/// beside slivers.
 class CustomScrollViewLayoutKnobs {
   const CustomScrollViewLayoutKnobs({
     required this.slivers,
@@ -17,6 +18,7 @@ class CustomScrollViewLayoutKnobs {
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
     this.shrinkWrap = false,
+    this.semanticChildCount,
     required this.physics,
     this.showScrollbar,
     this.focusable,
@@ -33,6 +35,7 @@ class CustomScrollViewLayoutKnobs {
   final Axis scrollDirection;
   final bool reverse;
   final bool shrinkWrap;
+  final int? semanticChildCount;
   final Preset<ScrollPhysics> physics;
   final bool? showScrollbar;
   final bool? focusable;

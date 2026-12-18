@@ -15,6 +15,8 @@ const _children = [
   SizedBox(key: ValueKey(2), height: 40),
 ];
 
+int get _childCount => 3;
+
 Widget _sized(Widget child) {
   return SizedBox(width: 200, height: 300, child: child);
 }
@@ -83,6 +85,36 @@ void main() {
         find.byType(CustomScrollView),
       );
       expect(view.semanticChildCount, isNull);
+    });
+
+    testWidgets('counts the items of its slivers for a screen reader', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _sized(
+            const CustomScrollViewLayout(
+              semanticChildCount: 7,
+              slivers: [SliverToBoxAdapter(child: SizedBox(height: 40))],
+            ),
+          ),
+        ),
+      );
+
+      final view = tester.widget<CustomScrollView>(
+        find.byType(CustomScrollView),
+      );
+      expect(view.semanticChildCount, 7);
+    });
+
+    test('asserts that children take no semanticChildCount', () {
+      expect(
+        () => CustomScrollViewLayout(
+          semanticChildCount: _childCount,
+          children: _children,
+        ),
+        throwsAssertionError,
+      );
     });
 
     testWidgets('asserts that slivers take no style padding', (tester) async {

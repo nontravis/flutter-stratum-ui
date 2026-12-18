@@ -25,6 +25,7 @@ class CustomScrollViewLayout extends StatelessWidget {
     this.scrollDirection = Axis.vertical,
     this.reverse = false,
     this.shrinkWrap = false,
+    this.semanticChildCount,
     this.physics,
     this.showScrollbar,
     this.focusable,
@@ -34,6 +35,10 @@ class CustomScrollViewLayout extends StatelessWidget {
   }) : assert(
          (slivers == null) != (children == null),
          'Pass exactly one of slivers and children',
+       ),
+       assert(
+         children == null || semanticChildCount == null,
+         'children counts itself; pass semanticChildCount with slivers',
        ),
        assert(
          semanticsLabel != '',
@@ -48,6 +53,10 @@ class CustomScrollViewLayout extends StatelessWidget {
   final Axis scrollDirection;
   final bool reverse;
   final bool shrinkWrap;
+
+  /// The number of items the slivers hold, for a screen reader's "n of m";
+  /// children count themselves.
+  final int? semanticChildCount;
   final ScrollPhysics? physics;
 
   /// Null keeps the scroll behavior's choice: a scrollbar on desktop.
@@ -89,7 +98,7 @@ class CustomScrollViewLayout extends StatelessWidget {
         reverse: reverse,
         shrinkWrap: shrinkWrap,
         physics: physics,
-        semanticChildCount: slivers == null ? children!.length : null,
+        semanticChildCount: children?.length ?? semanticChildCount,
         slivers: slivers ?? [_buildChildrenSliver(padding)],
       ),
     );

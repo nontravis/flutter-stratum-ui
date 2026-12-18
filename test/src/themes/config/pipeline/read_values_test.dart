@@ -72,6 +72,10 @@ String _layerV28(String body) => '\$schema: stratum-theme/v2.8.0\n$body';
 /// `light`, `dark`, and high-contrast sets of the `opacity` group.
 String _layerV29(String body) => '\$schema: stratum-theme/v2.9.0\n$body';
 
+/// A layer file with the `v2.10` `$schema` line, the first that takes the
+/// `pageSnap` spring.
+String _layerV210(String body) => '\$schema: stratum-theme/v2.10.0\n$body';
+
 /// The errors stages 1 to 5 report for one `v2.9` layer of [body].
 List<String> _problemsV29(String body) => problems(_read([_layerV29(body)]).$2);
 
@@ -1215,6 +1219,11 @@ typography:
           dampingRatio: 0.5,
           mass: 1,
         ),
+        'pageSnap': const StratumSpringConfig(
+          stiffness: 900,
+          dampingRatio: 1,
+          mass: 1,
+        ),
       });
     });
 
@@ -1251,7 +1260,40 @@ typography:
       });
     }
 
-    test('a config built by hand without springs holds the two default '
+    test('a v2.9 file that sets no pageSnap reads the default spring', () {
+      final (config, errors) = _read([
+        _layerV29(
+          'animation:\n  spring:\n    swipeSnap:\n      stiffness: 900',
+        ),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(
+        config.animation.springs['pageSnap'],
+        const StratumSpringConfig(stiffness: 900, dampingRatio: 1, mass: 1),
+      );
+    });
+
+    test('a v2.10 file sets pageSnap alone and keeps the other springs', () {
+      final (config, errors) = _read([
+        _layerV210(
+          'animation:\n  spring:\n    pageSnap:\n      stiffness: 700',
+        ),
+      ]);
+      final (defaults, _) = _read([]);
+
+      expect(problems(errors), isEmpty);
+      expect(
+        config.animation.springs['pageSnap'],
+        const StratumSpringConfig(stiffness: 700, dampingRatio: 1, mass: 1),
+      );
+      expect(
+        config.animation.springs['swipeSnap'],
+        defaults.animation.springs['swipeSnap'],
+      );
+    });
+
+    test('a config built by hand without springs holds the three default '
         'springs', () {
       final (config, _) = _read([]);
       final byHand = StratumAnimationConfig(
@@ -1516,7 +1558,7 @@ typography:
       'mass': (0.1, 10, '0.09', '10.1'),
     };
     final hugeNumber = '9' * 400;
-    for (final spring in const ['swipeSnap', 'swipeFill']) {
+    for (final spring in const ['swipeSnap', 'swipeFill', 'pageSnap']) {
       for (final MapEntry(key: field, value: (min, max, below, above))
           in springRanges.entries) {
         for (final (value, shown) in <(String, String)>[
@@ -1534,7 +1576,7 @@ typography:
           test('a $spring $field of $shown records expected_spring at its '
               'path', () {
             final (_, errors) = _read([
-              layerV27(
+              _layerV210(
                 'animation:\n  spring:\n    $spring:\n      $field: $value',
               ),
             ]);
@@ -1549,7 +1591,7 @@ typography:
         test('a $spring $field of 400 digits records expected_spring at its '
             'path', () {
           final (_, errors) = _read([
-            layerV27(
+            _layerV210(
               'animation:\n  spring:\n    $spring:\n      $field: '
               '$hugeNumber',
             ),
@@ -1570,7 +1612,7 @@ typography:
         for (final edge in [min, max]) {
           test('a $spring $field of the bound $edge reads', () {
             final (config, errors) = _read([
-              layerV27(
+              _layerV210(
                 'animation:\n  spring:\n    $spring:\n      $field: $edge',
               ),
             ]);

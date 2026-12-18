@@ -49,6 +49,43 @@
   icon tokens.
 - Breaking: `StratumThemeConfig.opacity` changes from `Map<String, double>` to `Map<String, Map<String, double>>`, one
   map per set.
+- The theme schema moves to v2.10 and adds the spring `animation.spring.pageSnap` (stiffness 900, damping ratio 1,
+  mass 1), the settle of a pager, read as `StratumAnimation.pageSnap`; a file below v2.10 that sets it is `unknown_key`.
+  New public surface: the `StratumAnimation` field `pageSnapSpring` and the getter `pageSnap`.
+- Breaking: `StratumAnimation.fromConfig` throws an `ArgumentError` for a code-built `StratumAnimationConfig` whose
+  `springs` map omits `pageSnap`; spread the default springs (`...config.springs`) to keep it.
+- `CustomScrollViewLayout` gains `semanticChildCount`, the number of items its slivers hold for a screen reader's "n of
+  m"; null keeps the count of `children`.
+- `MediaViewerItem.image` and `MediaViewerItem.video` gain `title` and `subtitle`, read in the viewer's top bar.
+- `showMediaViewer` gains `moreLabel`, the name of the top bar's More button. The viewer's bar now draws
+  the first two actions as buttons and puts the others in a More menu; in a compact window, whatever the platform, the
+  zoom buttons move into that menu too.
+- The media viewer pages on a primary-button mouse drag at 1x, by the same rule as a touch drag (a third of the width or
+  650 logical px per second), and a touch or mouse drag whose first move is long now pages too. A zoomed item still pans
+  on a drag. The theme's scroll behavior is unchanged.
+- A vertical mouse drag on the media viewer's item at 1x, or a touch drag whose first move is long, now closes the
+  viewer by the same rule as a short touch drag. A zoomed item still pans on a drag.
+- A tap on the media viewer's item now toggles the chrome no later than the double-tap timeout counted from the press,
+  so a press's own length adds no wait; before, it waited the timeout after release. A double tap to zoom now needs its
+  second press to come down within that timeout of the first press, not of its release, so a long first press leaves
+  less time. The shared double-tap reader behind the web zoom times its window the same way.
+- The media viewer's chrome now slides as it fades: the top bar, counter, and top band move 24 px up, and the caption,
+  strip, and bottom band 24 px down, on the theme's normal motion duration; reduced motion jumps. On Android and iOS the
+  system status bar now hides with the chrome and shows with it, and the app's own bar mode returns when the viewer
+  closes; with a screen reader on, the chrome and the status bar stay.
+- The media viewer's open no longer fades the whole page: the black ground and the controls fade in while the picture
+  draws at full strength. An item that enlarges from the opener's widget flies on the picture that widget already
+  shows, and the viewer loads that item's full picture and the strip's thumbnails only once the open ends, so the open
+  fetches and decodes nothing. The close fades the ground and the controls out the same way; an item no widget takes
+  back fades out on its own, from full strength even when the close interrupts the open.
+- The media viewer's thumbnail strip now follows Telegram Android: the current thumbnail sits at the middle of the
+  viewer whatever the item count, every other thumbnail is a 3:4 portrait crop with the theme's smallest corner radius,
+  and the current one keeps the height and widens to its picture, at least 1.25 and at most 2 times the others'
+  width, with 8 px of room on each side. Dragging, flinging, or wheeling the strip makes the thumbnail under the middle
+  the item in view at once, the pager jumping with no move animation and every thumbnail drawn at one width until the
+  strip rests; on release, or when a wheel burst ends, it settles on the nearest thumbnail. A page the strip scrubs to
+  draws its preview, or its thumbnail's picture, and loads its full picture only once the strip rests. A strip with all its thumbnails in view no longer centers as a
+  group, and a place is at least as wide as the platform's tap target, so on Android the thumbnails sit 6 px apart.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a

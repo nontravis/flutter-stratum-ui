@@ -904,6 +904,10 @@
   "@previousLabel": {
     "description": "Previous label: the name of the media viewer's previous side button."
   },
+  "moreLabel": "More",
+  "@moreLabel": {
+    "description": "More label: the name of the media viewer's button that opens its menu of further actions."
+  },
   "mediaPositionPhrase": "{position} of {count}",
   "@mediaPositionPhrase": {
     "description": "Media position phrase: the media viewer's counter, with the one-based item number and the item total.",

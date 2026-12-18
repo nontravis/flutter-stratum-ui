@@ -1,28 +1,44 @@
+import 'dart:async' show Timer, scheduleMicrotask;
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart' show ValueListenable, clampDouble;
+import 'package:flutter/gestures.dart'
+    show GestureBinding, PointerScrollEvent, PointerSignalEvent;
+import 'package:flutter/rendering.dart' show RenderImage;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The bottom row of thumbnails: a tap moves to its item, and the current
-/// one shows a border and a larger size, not color alone.
+/// Draws the bottom row of thumbnails with the current one at the middle,
+/// where a tap picks an item, a drag or fling scrubs through the items, and
+/// the pager's position widens the current thumbnail.
 class MediaViewerStrip extends StatefulWidget {
   const new({
     super.key,
     required this.items,
     required this.index,
+    required this.pager,
     this.positionLabelBuilder,
     required this.onPicked,
+    required this.onScrubbed,
+    required this.onScrubbingChanged,
   });
 
   /// The items to show; one thumbnail each.
@@ -31,8 +47,19 @@ class MediaViewerStrip extends StatefulWidget {
   /// The zero-based place of the current item.
   final ValueListenable<int> index;
 
+  /// The pager whose position the strip draws.
+  final MediaViewerPagerController pager;
+
   /// Called with the place of the thumbnail the EndUser taps.
   final ValueChanged<int> onPicked;
+
+  /// Called with the place of the thumbnail under the middle each time a drag
+  /// or fling of the strip moves it under another.
+  final ValueChanged<int> onScrubbed;
+
+  /// Called with true when a drag, fling, or wheel burst starts scrubbing
+  /// the strip, and with false once the strip rests on a thumbnail.
+  final ValueChanged<bool> onScrubbingChanged;
 
   /// Words the position of an item; null reads the built-in phrase.
   final String Function(int position, int count, MediaViewerItem item)?
@@ -42,107 +69,378 @@ class MediaViewerStrip extends StatefulWidget {
   State<MediaViewerStrip> createState() => _MediaViewerStripState();
 }
 
-class _MediaViewerStripState extends State<MediaViewerStrip> {
+/// What moves the strip's position now.
+enum _Drive {
+  /// The pager's position, each frame.
+  pager,
+
+  /// The strip's own tween, after the pager jumped.
+  tween,
+
+  /// The EndUser's drag of the strip and the settle after it.
+  scroll,
+}
+
+class _MediaViewerStripState extends State<MediaViewerStrip>
+    with TickerProviderStateMixin {
+  /// The fractional item the strip draws as current.
+  late final _position = ValueNotifier<double>(
+    _pagerPage ?? widget.index.value.toDouble(),
+  );
+  late final _tween = AnimationController(vsync: this)
+    ..addListener(_onTween)
+    ..addStatusListener(_onTweenStatus);
+
+  /// Eases a picture's aspect from its first guess once it loads.
+  late final _growth = AnimationController(vsync: this, value: 1);
+
+  /// From 0 while the EndUser drags or flings the strip, so every thumbnail
+  /// draws at one width, to 1 once it rests, so the current one widens.
+  late final _spread = AnimationController(vsync: this, value: 1);
+  late final Listenable _layout = Listenable.merge([
+    _position,
+    _growth,
+    _spread,
+  ]);
+
   /// Made at the first layout, so the strip opens on the current thumbnail
   /// and builds no thumbnail of the head first.
   ScrollController? _scroll;
   double? _width;
+  _Drive _drive = _Drive.pager;
+  Duration _duration = Duration.zero;
+  Curve _curve = Curves.easeInOutSine;
+  late SpringDescription _spring;
+  double _height = 0;
+  double _verticalInset = 0;
+  double _minCell = 0;
+  double _tweenFrom = 0;
+  double _tweenTo = 0;
+
+  /// The thumbnail the released drag settles on, once its physics chose it.
+  int? _pick;
+
+  /// Whether a finger or pointer drags the strip now.
+  bool _isDragging = false;
+
+  /// Whether a wheel burst scrolls the strip now; the strip rests when its
+  /// idle gap passes.
+  bool _isWheeling = false;
+  Timer? _wheelTimer;
+
+  /// Whether the last call of [MediaViewerStrip.onScrubbingChanged] said
+  /// true.
+  bool _isScrubbing = false;
+  final Map<int, _AspectEase> _aspects = {};
+  final Map<int, double> _reported = {};
+  final Map<int, Widget> _thumbnails = {};
   final Set<int> _failed = {};
+
+  int get _count => widget.items.length;
+
+  double? get _pagerPage => widget.pager.hasClients ? widget.pager.page : null;
+
+  MediaViewerStripGeometry get _geometry {
+    final progress = _curve.transform(_growth.value);
+    return MediaViewerStripGeometry(
+      count: _count,
+      aspectOf: (index) => _aspects[index]?.at(progress) ?? stripMinAspect,
+      height: _height,
+      minCell: _minCell,
+      spread: _curve.transform(_spread.value),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
-    widget.index.addListener(_onIndex);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _follow(animate: false),
-    );
+    widget.pager.addListener(_onPager);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final theme = StratumTheme.of(context);
+    final animation = theme.animation;
+    _duration = context.reducesMotion
+        ? Duration.zero
+        : durationOf(animation.normal);
+    _curve = curveOf(animation.normal);
+    _spring = animation.pageSnap;
+    if (_height != theme.space.xl6) _thumbnails.clear();
+    _height = theme.space.xl6;
+    _verticalInset = theme.space.xs3;
+    _minCell = math.max(stripMinTarget, TapTargetSize.currentMinimum.width);
   }
 
   @override
   void didUpdateWidget(MediaViewerStrip oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.items != widget.items) _failed.clear();
-    if (oldWidget.index != widget.index) {
-      oldWidget.index.removeListener(_onIndex);
-      widget.index.addListener(_onIndex);
-      _onIndex();
+    if (oldWidget.pager != widget.pager) {
+      oldWidget.pager.removeListener(_onPager);
+      widget.pager.addListener(_onPager);
+    }
+    if (oldWidget.items != widget.items) {
+      _failed.clear();
+      _aspects.removeWhere(
+        (index, _) =>
+            index >= _count ||
+            index >= oldWidget.items.length ||
+            oldWidget.items[index].picture != widget.items[index].picture,
+      );
+      _position.value = clampDouble(_position.value, 0, _count - 1);
+    }
+    if (oldWidget.items != widget.items ||
+        oldWidget.index != widget.index ||
+        oldWidget.positionLabelBuilder != widget.positionLabelBuilder) {
+      _thumbnails.clear();
     }
   }
 
   @override
   void dispose() {
-    widget.index.removeListener(_onIndex);
-    _scroll?.dispose();
+    widget.pager.removeListener(_onPager);
+    _scroll
+      ?..removeListener(_onScroll)
+      ..dispose();
+    _wheelTimer?.cancel();
+    _tween.dispose();
+    _growth.dispose();
+    _spread.dispose();
+    _position.dispose();
     super.dispose();
   }
 
-  void _onIndex() {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+  void _onPager() {
+    switch (_drive) {
+      case _Drive.pager:
+        final page = _pagerPage;
+        if (page == null) return;
+        if ((page - _position.value).abs() > 1) {
+          _startTween(page);
+        } else {
+          _setPosition(page);
+        }
+      case _Drive.tween || _Drive.scroll:
+    }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: AlignmentDirectional.bottomCenter,
-      child: SizedBox(
-        height: _slot,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            _scroll ??= ScrollController(
-              initialScrollOffset: _centered(width, _slot * _count - width),
-            );
-            if (_width != null && _width != width) {
-              WidgetsBinding.instance.addPostFrameCallback(
-                (_) => _follow(animate: false),
-              );
-            }
-            _width = width;
-            return ListViewLayout.builder(
-              scrollDirection: Axis.horizontal,
-              controller: _scroll,
-              focusable: false,
-              itemExtent: _slot,
-              itemCount: _count,
-              itemBuilder: _thumbnail,
-            );
-          },
-        ),
-      ),
-    );
+  /// Draws [value] as the current place and centers it, unless the EndUser's
+  /// scroll leads.
+  void _setPosition(double value) {
+    final next = clampDouble(value, 0, (_count - 1).toDouble());
+    if (next == _position.value) return;
+    _position.value = next;
+    if (_drive != _Drive.scroll) _centerOn(next);
   }
 
-  int get _count => widget.items.length;
-
-  /// The offset that puts the current thumbnail in the middle of a strip
-  /// [width] wide, held between its ends.
-  double _centered(double width, double maxOffset) => clampDouble(
-    widget.index.value * _slot - (width - _slot) / 2,
-    0,
-    math.max(0, maxOffset),
-  );
-
-  /// Scrolls the current thumbnail to the strip's middle.
-  void _follow({bool animate = true}) {
+  /// Moves the scroll offset to center the thumbnail at [position].
+  void _centerOn(double position) {
     final scroll = _scroll;
-    if (!mounted || scroll == null || !scroll.hasClients) return;
-    final position = scroll.position;
-    final target = _centered(
-      position.viewportDimension,
-      position.maxScrollExtent,
-    );
-    final level = StratumTheme.of(context).animation.normal;
-    if (!animate ||
-        context.reducesMotion ||
-        durationOf(level) == Duration.zero) {
-      scroll.jumpTo(target);
+    final width = _width;
+    if (scroll == null || width == null || !scroll.hasClients) return;
+    final target = _geometry.offsetAt(position, width);
+    if (target != scroll.position.pixels) scroll.jumpTo(target);
+  }
+
+  /// Eases the position to [target] after the pager jumped to it.
+  void _startTween(double target) {
+    if (_duration == Duration.zero) {
+      _setPosition(target);
       return;
     }
-    scroll.animateTo(
-      target,
-      duration: durationOf(level),
-      curve: curveOf(level),
+    _tweenFrom = _position.value;
+    _tweenTo = target;
+    _drive = _Drive.tween;
+    _tween
+      ..duration = _duration
+      ..forward(from: 0);
+  }
+
+  void _onTween() => _setPosition(
+    lerpDouble(_tweenFrom, _tweenTo, _curve.transform(_tween.value))!,
+  );
+
+  void _onTweenStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || _drive != _Drive.tween) return;
+    _drive = _Drive.pager;
+    _setPosition(_pagerPage ?? _tweenTo);
+  }
+
+  /// Draws the position under the middle and makes its item the current one.
+  void _onScroll() {
+    final scroll = _scroll;
+    if (_drive != _Drive.scroll || scroll == null || !scroll.hasClients) return;
+    final metrics = scroll.position;
+    final position = _geometry.positionAt(
+      metrics.pixels,
+      metrics.viewportDimension,
     );
+    _position.value = position;
+    _scrub(position.round());
+  }
+
+  void _scrub(int index) {
+    if (index != widget.index.value) widget.onScrubbed(index);
+  }
+
+  void _setScrubbing({required bool value}) {
+    if (_isScrubbing == value) return;
+    _isScrubbing = value;
+    widget.onScrubbingChanged(value);
+  }
+
+  /// Starts a scrub of the strip, by a drag or a wheel burst.
+  void _beginScrub() {
+    _tween.stop();
+    _pick = null;
+    _drive = _Drive.scroll;
+    _spreadTo(0);
+    _setScrubbing(value: true);
+  }
+
+  /// Notes a wheel event about to move the strip, and ends the burst when
+  /// its idle gap passes, by a timer of the gap the pager's wheel counts by,
+  /// since no later event comes to show the burst ended.
+  void _onWheelScroll() {
+    _isDragging = false;
+    _pick = null;
+    if (_drive != _Drive.scroll) _beginScrub();
+    _isWheeling = true;
+    _wheelTimer?.cancel();
+    _wheelTimer = Timer(mediaViewerWheelBurstGap, _endWheel);
+  }
+
+  /// Lets the strip settle on the thumbnail nearest the middle.
+  void _endWheel() {
+    _isWheeling = false;
+    final scroll = _scroll;
+    if (_drive != _Drive.scroll || scroll == null || !scroll.hasClients) return;
+    if (scroll.position case final _StripScrollPosition position) {
+      position.goBallistic(0);
+    }
+  }
+
+  /// Moves the thumbnails' spread to [target], by the theme's normal motion.
+  void _spreadTo(double target) {
+    if (_duration == Duration.zero) {
+      _spread.value = target;
+    } else {
+      _spread.animateTo(target, duration: _duration);
+    }
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    switch (notification) {
+      case ScrollStartNotification(dragDetails: _?):
+        _wheelTimer?.cancel();
+        _isWheeling = false;
+        _isDragging = true;
+        _beginScrub();
+      case ScrollUpdateNotification(dragDetails: _?):
+        _pick = null;
+      case ScrollUpdateNotification():
+        _isDragging = false;
+      case ScrollEndNotification():
+        _isDragging = false;
+        if (_drive == _Drive.scroll && !_isWheeling) _finishScroll();
+      default:
+    }
+    return false;
+  }
+
+  /// Rests the strip on the thumbnail the released drag settled on and
+  /// widens it; a settle held mid-way by a touch rests on nothing, and its
+  /// release settles on the thumbnail then nearest the middle.
+  void _finishScroll() {
+    if (_drive != _Drive.scroll) return;
+    final scroll = _scroll;
+    if (scroll == null || !scroll.hasClients) {
+      _drive = _Drive.pager;
+      _spreadTo(1);
+      _setScrubbing(value: false);
+      return;
+    }
+    final metrics = scroll.position;
+    final geometry = _geometry;
+    final pick =
+        _pick ??
+        geometry.positionAt(metrics.pixels, metrics.viewportDimension).round();
+    final target = geometry.offsetAt(
+      pick.toDouble(),
+      metrics.viewportDimension,
+    );
+    _pick = null;
+    if ((metrics.pixels - target).abs() > _restTolerance) return;
+    _scrub(pick);
+    _drive = _Drive.pager;
+    _spreadTo(1);
+    _setScrubbing(value: false);
+    _setPosition(_pagerPage ?? pick.toDouble());
+  }
+
+  /// The offset a drag released at [velocity] settles on: the one that
+  /// centers the thumbnail nearest the middle where the drag would rest.
+  /// The pick is made once per release, so a settle that restarts as the
+  /// strip's width changes keeps its target, and a release already on it
+  /// rests at once, since no settle follows to end. Null leaves the scroll
+  /// to its own physics.
+  double? _settleTarget(ScrollMetrics metrics, double velocity) {
+    if (_drive != _Drive.scroll || _isWheeling) return null;
+    final geometry = _geometry;
+    final viewport = metrics.viewportDimension;
+    final nearest = _pick ??= geometry
+        .positionAt(metrics.pixels + velocity * _flingProjection, viewport)
+        .round();
+    final target = geometry.offsetAt(nearest.toDouble(), viewport);
+    if ((metrics.pixels - target).abs() <= _restTolerance) {
+      scheduleMicrotask(_finishScroll);
+    }
+    return target;
+  }
+
+  /// Notes the aspect of a thumbnail's picture, once its size is known.
+  void _noteAspect(int index, double aspect) {
+    if (_reported.isEmpty) {
+      WidgetsBinding.instance.scheduleFrameCallback((_) => _applyAspects());
+    }
+    _reported[index] = aspect;
+  }
+
+  /// Takes the first aspect reported for each thumbnail since the last frame,
+  /// and none after it, so a later decode at another size never moves it; a
+  /// thumbnail near the current place eases to its aspect, any other takes it
+  /// at once.
+  void _applyAspects() {
+    final reported = Map<int, double>.of(_reported);
+    _reported.clear();
+    if (!mounted) return;
+    final progress = _curve.transform(_growth.value);
+    var isChanged = false;
+    var isEasing = false;
+    for (final MapEntry(key: index, value: aspect) in reported.entries) {
+      if (_aspects.containsKey(index)) continue;
+      isChanged = true;
+      if ((_position.value - index).abs() < 1 && _duration != Duration.zero) {
+        if (!isEasing) {
+          _aspects.updateAll(
+            (_, ease) => _AspectEase(ease.at(progress), ease.to),
+          );
+        }
+        isEasing = true;
+        _aspects[index] = _AspectEase(stripMinAspect, aspect);
+      } else {
+        _aspects[index] = _AspectEase(aspect, aspect);
+      }
+    }
+    if (isEasing) {
+      _growth
+        ..duration = _duration
+        ..forward(from: 0);
+    } else if (isChanged) {
+      setState(() {});
+    }
   }
 
   /// Notes a thumbnail whose picture failed and draws it again, outside any
@@ -150,45 +448,272 @@ class _MediaViewerStripState extends State<MediaViewerStrip> {
   void _markFailed(int index) {
     if (!_failed.add(index)) return;
     WidgetsBinding.instance.scheduleFrameCallback((_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() => _thumbnails.remove(index));
     });
   }
 
-  Widget _thumbnail(BuildContext context, int index) => _StripThumbnail(
-    item: widget.items[index],
-    index: index,
-    count: widget.items.length,
-    current: widget.index,
-    isFailed: _failed.contains(index),
-    positionLabelBuilder: widget.positionLabelBuilder,
-    onPicked: () => widget.onPicked(index),
-    onFailed: () => _markFailed(index),
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.bottomCenter,
+      child: SizedBox(
+        height: _height + 2 * _verticalInset,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            _scroll ??= _StripScrollController(
+              initialScrollOffset: _geometry.offsetAt(_position.value, width),
+              onWheel: _onWheelScroll,
+            )..addListener(_onScroll);
+            if (_width != null && _width != width) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!_isDragging) _centerOn(_position.value);
+              });
+            }
+            _width = width;
+            return NotificationListener<ScrollNotification>(
+              onNotification: _onScrollNotification,
+              child: ListenableBuilder(
+                listenable: _layout,
+                builder: (context, _) => _list(width),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// The list at the current position, with room at each end for every
+  /// thumbnail to reach the middle.
+  Widget _list(double width) {
+    final geometry = _geometry;
+    final position = _position.value;
+    return Listener(
+      onPointerSignal: _onWheel,
+      child: CustomScrollViewLayout(
+        scrollDirection: Axis.horizontal,
+        controller: _scroll,
+        physics: _StripPhysics(
+          targetOf: _settleTarget,
+          springOf: () => _spring,
+          isInstant: () => _duration == Duration.zero,
+        ),
+        focusable: false,
+        semanticChildCount: _count,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsetsDirectional.only(
+              start: geometry.leadingRoomAt(width),
+              end: geometry.trailingRoomAt(width),
+            ),
+            sliver: MediaViewerStripSliver(
+              geometry: geometry,
+              position: position,
+              delegate: SliverChildBuilderDelegate(
+                _thumbnail,
+                childCount: _count,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Takes every wheel event over a strip that overflows, so a burst that
+  /// reaches the strip's end never pages: a wheel that moves mostly up or
+  /// down scrolls it, as a horizontal list does for a mouse. A strip whose
+  /// thumbnails all fit leaves the wheel to the viewer.
+  void _onWheel(PointerSignalEvent event) {
+    final scroll = _scroll;
+    if (event is! PointerScrollEvent || scroll == null || !scroll.hasClients) {
+      return;
+    }
+    final position = scroll.position;
+    if (_geometry.fits(position.viewportDimension)) return;
+    final delta = event.scrollDelta;
+    final along = delta.dy.abs() > delta.dx.abs() ? delta.dy : 0.0;
+    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+      event.respond(allowPlatformDefault: false);
+      position.pointerScroll(along);
+    });
+  }
+
+  Widget _thumbnail(BuildContext context, int index) =>
+      _thumbnails[index] ??= _StripThumbnail(
+        item: widget.items[index],
+        index: index,
+        count: _count,
+        current: widget.index,
+        height: _height,
+        widthOf: () => _geometry.widthAt(index, _position.value),
+        isFailed: _failed.contains(index),
+        positionLabelBuilder: widget.positionLabelBuilder,
+        onPicked: () => widget.onPicked(index),
+        onFailed: () => _markFailed(index),
+        onAspect: (aspect) => _noteAspect(index, aspect),
+      );
+}
+
+/// A scroll controller whose positions tell [onWheel] before a mouse wheel or
+/// trackpad scroll moves them.
+class _StripScrollController extends ScrollController {
+  new({super.initialScrollOffset, required this.onWheel});
+
+  final VoidCallback onWheel;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _StripScrollPosition(
+    physics: physics,
+    context: context,
+    initialPixels: initialScrollOffset,
+    keepScrollOffset: keepScrollOffset,
+    oldPosition: oldPosition,
+    debugLabel: debugLabel,
+    onWheel: onWheel,
   );
 }
 
+class _StripScrollPosition extends ScrollPositionWithSingleContext {
+  new({
+    required super.physics,
+    required super.context,
+    super.initialPixels,
+    super.keepScrollOffset,
+    super.oldPosition,
+    super.debugLabel,
+    required this.onWheel,
+  });
+
+  final VoidCallback onWheel;
+
+  @override
+  void pointerScroll(double delta) {
+    final target = clampDouble(
+      pixels + delta,
+      minScrollExtent,
+      maxScrollExtent,
+    );
+    if (target != pixels) onWheel();
+    super.pointerScroll(delta);
+  }
+}
+
+/// The aspect a thumbnail eases between while its picture's size is new.
+class _AspectEase {
+  const new(this.from, this.to);
+
+  final double from;
+  final double to;
+
+  double at(double progress) => lerpDouble(from, to, progress)!;
+}
+
+/// Scroll physics that settle a released drag on the spring, centered on the
+/// thumbnail [targetOf] names; a null target leaves the scroll to its parent.
+class _StripPhysics extends ScrollPhysics {
+  const new({
+    required this.targetOf,
+    required this.springOf,
+    required this.isInstant,
+    super.parent,
+  });
+
+  final double? Function(ScrollMetrics metrics, double velocity) targetOf;
+  final SpringDescription Function() springOf;
+  final bool Function() isInstant;
+
+  @override
+  SpringDescription get spring => springOf();
+
+  @override
+  _StripPhysics applyTo(ScrollPhysics? ancestor) => _StripPhysics(
+    targetOf: targetOf,
+    springOf: springOf,
+    isInstant: isInstant,
+    parent: buildParent(ancestor),
+  );
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final target = position.outOfRange ? null : targetOf(position, velocity);
+    if (target == null) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final tolerance = toleranceFor(position);
+    if ((target - position.pixels).abs() < tolerance.distance &&
+        velocity.abs() < tolerance.velocity) {
+      return null;
+    }
+    if (isInstant()) return _JumpSimulation(target);
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      target,
+      velocity * (target - position.pixels) < 0 ? 0 : velocity,
+      tolerance: tolerance,
+    );
+  }
+}
+
+/// A settle that stands on its end from the first frame.
+class _JumpSimulation extends Simulation {
+  new(this.end);
+
+  final double end;
+
+  @override
+  double x(double time) => end;
+
+  @override
+  double dx(double time) => 0;
+
+  @override
+  bool isDone(double time) => true;
+}
+
 /// One thumbnail of the strip; it rebuilds only when it becomes or stops
-/// being the current one.
+/// being the current one, and its width comes from the strip's layout.
 class _StripThumbnail extends StatefulWidget {
   const new({
     required this.item,
     required this.index,
     required this.count,
     required this.current,
+    required this.height,
+    required this.widthOf,
     required this.isFailed,
     required this.positionLabelBuilder,
     required this.onPicked,
     required this.onFailed,
+    required this.onAspect,
   });
 
   final MediaViewerItem item;
   final int index;
   final int count;
   final ValueListenable<int> current;
+
+  /// The height of the picture.
+  final double height;
+
+  /// The width of the picture at the strip's position.
+  final double Function() widthOf;
   final bool isFailed;
   final String Function(int position, int count, MediaViewerItem item)?
   positionLabelBuilder;
   final VoidCallback onPicked;
   final VoidCallback onFailed;
+  final ValueChanged<double> onAspect;
 
   @override
   State<_StripThumbnail> createState() => _StripThumbnailState();
@@ -224,74 +749,152 @@ class _StripThumbnailState extends State<_StripThumbnail> {
     setState(() => _isCurrent = _isCurrentNow);
   }
 
+  Size get _widestSize => stripPictureBox(widget.height);
+
+  /// The preview at the widest thumbnail's size, whatever its width now.
+  ImageProvider _previewOf(ImageProvider preview) => ResizeImage.resizeIfNeeded(
+    (_widestSize.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
+    null,
+    preview,
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     final labels = builtInLabelsOf(context);
     final item = widget.item;
     final position = widget.index + 1;
-    final isCurrent = _isCurrent;
-    final side = isCurrent ? _currentSide : _side;
-    final radius = BorderRadius.circular(theme.radius.sm);
-    // One decode size for both looks, so a page change loads no thumbnail.
-    final pixels = (_currentSide * MediaQuery.devicePixelRatioOf(context))
-        .ceil();
+    final preview = item.preview;
+    final radius = BorderRadius.circular(theme.radius.xs2);
     final name =
         item.semanticLabel ??
         widget.positionLabelBuilder?.call(position, widget.count, item) ??
         (item.isVideo
             ? labels.mediaVideoPhrase(position, widget.count)
             : labels.mediaImagePhrase(position, widget.count));
-    return Center(
-      child: StratumInkWell(
-        borderRadius: radius,
-        semantics: SemanticsProperties(label: name, selected: isCurrent),
-        onTap: widget.onPicked,
-        child: SizedBox(
-          width: side,
-          height: side,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: isCurrent
-                  ? Border.all(
-                      color: theme.color.border.color.white,
-                      width: theme.border.lg,
-                    )
-                  : null,
-              image: widget.isFailed
-                  ? null
-                  : DecorationImage(
-                      image: ResizeImage.resizeIfNeeded(
-                        pixels,
-                        null,
-                        item.preview ?? item.picture,
-                      ),
+    final previewPicture = preview == null
+        ? null
+        : Image(
+            image: _previewOf(preview),
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          );
+    // The picture loads once the route has opened, so the open's frames
+    // fetch and decode nothing beyond the page in view.
+    final crop = ClipRRect(
+      borderRadius: radius,
+      child: widget.isFailed
+          ? _failedLook()
+          : ValueListenableBuilder<bool>(
+              valueListenable: MediaViewerRoute.isOpenedOf(context),
+              builder: (context, isOpened, _) => !isOpened
+                  ? previewPicture ?? const SizedBox.shrink()
+                  : CoverPicture(
+                      image: item.picture,
+                      decodeBox: _widestSize,
                       fit: BoxFit.cover,
-                      onError: (_, _) => widget.onFailed(),
+                      fadeDuration: loadingFillDuration(
+                        context,
+                        theme.animation,
+                      ),
+                      fadeCurve: curveOf(theme.animation.normal),
+                      placeholderBuilder: previewPicture == null
+                          ? null
+                          : (_) => previewPicture,
+                      pictureBuilder: (_, picture) => _AspectProbe(
+                        onAspect: widget.onAspect,
+                        child: picture,
+                      ),
+                      errorBuilder: (_, _, _) {
+                        widget.onFailed();
+                        return _failedLook();
+                      },
                     ),
             ),
-            child: widget.isFailed
-                ? ClipRRect(
-                    borderRadius: radius,
-                    child: MediaPlaceholder(
-                      icon: item.isVideo
-                          ? PhosphorIconsFill.filmStrip
-                          : PhosphorIconsFill.image,
-                      showIcon: true,
-                    ),
-                  )
-                : null,
+    );
+    // The place's width follows the strip's layout, so the builder runs again
+    // when it changes; the picture sits centered in the place while its tap
+    // target grows to the least width and then to the platform's minimum.
+    return LayoutBuilder(
+      builder: (context, _) => Center(
+        child: StratumInkWell(
+          borderRadius: radius,
+          semantics: SemanticsProperties(label: name, selected: _isCurrent),
+          onTap: widget.onPicked,
+          child: TapTargetPadding(
+            minSize: const Size(stripMinTarget, 0),
+            child: SizedBox(
+              width: widget.widthOf(),
+              height: widget.height,
+              child: crop,
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _failedLook() => MediaPlaceholder(
+    icon: widget.item.isVideo
+        ? PhosphorIconsFill.filmStrip
+        : PhosphorIconsFill.image,
+    showIcon: true,
+  );
 }
 
-/// The side of a thumbnail, and of the larger current one.
-const double _side = 48;
-const double _currentSide = 56;
+/// Reports the aspect of the picture drawn below it each time its decoded
+/// size changes, so the strip learns it with no second load.
+class _AspectProbe extends StatefulWidget {
+  const new({required this.onAspect, required this.child});
 
-/// The room each thumbnail takes along the strip.
-const double _slot = 60;
+  final ValueChanged<double> onAspect;
+  final Widget child;
+
+  @override
+  State<_AspectProbe> createState() => _AspectProbeState();
+}
+
+class _AspectProbeState extends State<_AspectProbe> {
+  Size? _reported;
+
+  @override
+  void initState() {
+    super.initState();
+    _report();
+  }
+
+  @override
+  void didUpdateWidget(_AspectProbe oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _report();
+  }
+
+  void _report() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final root = context.findRenderObject();
+      final picture = root == null ? null : _renderImageIn(root)?.image;
+      if (picture == null) return;
+      final size = Size(picture.width.toDouble(), picture.height.toDouble());
+      if (size == _reported) return;
+      _reported = size;
+      widget.onAspect(size.width / size.height);
+    });
+  }
+
+  RenderImage? _renderImageIn(RenderObject root) {
+    if (root is RenderImage) return root;
+    RenderImage? found;
+    root.visitChildren((child) => found ??= _renderImageIn(child));
+    return found;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// How far from its target a settle may rest and still count as ended.
+const double _restTolerance = 1;
+
+/// The seconds of its own speed a released drag is thought to travel on.
+const double _flingProjection = 0.15;

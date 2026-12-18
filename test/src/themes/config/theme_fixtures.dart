@@ -140,6 +140,7 @@ animation:
   spring:
     swipeSnap: { stiffness: 1500, dampingRatio: 1, mass: 1 }
     swipeFill: { stiffness: 400, dampingRatio: 0.5, mass: 1 }
+    pageSnap: { stiffness: 900, dampingRatio: 1, mass: 1 }
   presence: sizeAndFade
   swap: crossFade
 opacity:

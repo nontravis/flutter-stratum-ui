@@ -59,6 +59,8 @@ const _docs = CatalogDocs(
     'Pass both slivers and children; the constructor asserts it, so the '
         'Playground passes the slivers while their preset is set and the '
         'children count otherwise.',
+    'Pass semanticChildCount beside children; the layout asserts it, so the '
+        'Playground drops it while the children count is used.',
     'Give slivers a style with padding; the layout asserts it, so the '
         'Playground drops the style while a padded one is picked beside '
         'slivers.',
@@ -156,6 +158,7 @@ final $Playground = _Story(
       scrollDirection: args.scrollDirection,
       reverse: args.reverse,
       shrinkWrap: args.shrinkWrap,
+      semanticChildCount: slivers == null ? null : args.semanticChildCount,
       physics: args.physics.build(context),
       showScrollbar: args.showScrollbar,
       focusable: args.focusable,

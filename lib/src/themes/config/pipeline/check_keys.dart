@@ -246,6 +246,7 @@ final class _LayerCheck {
     'animation.curve.overshoot': 7,
     'animation.curve.change': 7,
     'animation.spring': 7,
+    'animation.spring.pageSnap': 10,
   };
 
   /// The first `$schema` minor that takes `inset` on a shadow layer.

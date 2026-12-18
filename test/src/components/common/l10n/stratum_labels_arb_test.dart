@@ -309,6 +309,7 @@ final _getters = <String, String Function(StratumLabels)>{
   'zoomOutLabel': (labels) => labels.zoomOutLabel,
   'nextLabel': (labels) => labels.nextLabel,
   'previousLabel': (labels) => labels.previousLabel,
+  'moreLabel': (labels) => labels.moreLabel,
   'mediaPositionPhrase': (labels) => labels.mediaPositionPhrase(
     _placeholders['position']! as int,
     _placeholders['count']! as int,
@@ -380,9 +381,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 194 built-in string kinds', () {
+  test('the table holds exactly the 195 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(194));
+    expect(_getters, hasLength(195));
   });
 
   test('the chat status words read in English and Thai', () {
