@@ -1,7 +1,16 @@
-part of 'text_input.dart';
+import 'dart:collection';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart';
 
 /// How a part of the box row takes width.
-enum _RowPart {
+///
+/// Internal: no barrel exports this file.
+@internal
+enum RowPart {
   /// Keeps its natural width.
   fixed,
 
@@ -20,26 +29,37 @@ enum _RowPart {
   space,
 }
 
-/// Marks one child of [_BoxRow] with its [_RowPart].
-class _RowSlot extends ParentDataWidget<_BoxRowParentData> {
-  const new({required this.part, required super.child});
+/// A render box inside the value of a [BoxRow] that reports where its first
+/// row sits, so the row can center its other parts on that row.
+@internal
+abstract interface class FirstRowReporter {
+  /// The first row's rect in [ancestor]'s coordinates.
+  Rect firstRowIn(RenderBox ancestor);
+}
 
-  final _RowPart part;
+/// Marks one child of [BoxRow] with its [RowPart].
+@internal
+class RowSlot extends ParentDataWidget<BoxRowParentData> {
+  const new({super.key, required this.part, required super.child});
+
+  final RowPart part;
 
   @override
   void applyParentData(RenderObject renderObject) {
-    final data = renderObject.parentData! as _BoxRowParentData;
+    final data = renderObject.parentData! as BoxRowParentData;
     if (data.part == part) return;
     data.part = part;
     renderObject.parent?.markNeedsLayout();
   }
 
   @override
-  Type get debugTypicalAncestorWidgetClass => _BoxRow;
+  Type get debugTypicalAncestorWidgetClass => BoxRow;
 }
 
-class _BoxRowParentData extends ContainerBoxParentData<RenderBox> {
-  _RowPart part = _RowPart.fixed;
+/// The parent data of a [BoxRow] child.
+@internal
+class BoxRowParentData extends ContainerBoxParentData<RenderBox> {
+  RowPart part = RowPart.fixed;
 }
 
 /// The box row: its parts in reading order, each stretched to the row
@@ -51,12 +71,27 @@ class _BoxRowParentData extends ContainerBoxParentData<RenderBox> {
 /// them.
 /// The value paints under the space beside it and clips at the near edge of
 /// the nearest part, or [borderInset] in from the row edge with no part.
-class _BoxRow extends MultiChildRenderObjectWidget {
+///
+/// With [bandMinHeight] set, the row also measures a band at the top: the
+/// height whose middle is the middle of the value's first row, at least
+/// [bandMinHeight] and at most the row height. A [BandCenter] in a part
+/// centers on the band instead of on the row, so a part stretched over many
+/// rows keeps the content where a one-row box holds it.
+///
+/// Internal: no barrel exports this file.
+@internal
+class BoxRow extends MultiChildRenderObjectWidget {
   const new({
+    super.key,
+    required this.fieldName,
     required this.borderInset,
     required this.valueReserve,
+    this.bandMinHeight,
     required super.children,
   });
+
+  /// The name of the widget that draws the row, for its debug messages.
+  final String fieldName;
 
   /// How far the box border reaches into the row on each side.
   final double borderInset;
@@ -64,33 +99,57 @@ class _BoxRow extends MultiChildRenderObjectWidget {
   /// The width the bounded parts leave the value.
   final double valueReserve;
 
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderBoxRow(Directionality.of(context), borderInset, valueReserve);
+  /// The least band height; null measures no band.
+  final double? bandMinHeight;
 
   @override
-  void updateRenderObject(BuildContext context, _RenderBoxRow renderObject) {
+  RenderObject createRenderObject(BuildContext context) => RenderBoxRow(
+    Directionality.of(context),
+    fieldName,
+    borderInset,
+    valueReserve,
+    bandMinHeight,
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, RenderBoxRow renderObject) {
     renderObject
       ..textDirection = Directionality.of(context)
+      ..fieldName = fieldName
       ..borderInset = borderInset
-      ..valueReserve = valueReserve;
+      ..valueReserve = valueReserve
+      ..bandMinHeight = bandMinHeight;
   }
 }
 
-class _RenderBoxRow extends RenderBox
+/// The render object of [BoxRow].
+@internal
+class RenderBoxRow extends RenderBox
     with
-        ContainerRenderObjectMixin<RenderBox, _BoxRowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _BoxRowParentData>,
+        ContainerRenderObjectMixin<RenderBox, BoxRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, BoxRowParentData>,
         DebugOverflowIndicatorMixin {
-  new(this._textDirection, this._borderInset, this._valueReserve);
+  new(
+    this._textDirection,
+    this._fieldName,
+    this._borderInset,
+    this._valueReserve,
+    this._bandMinHeight,
+  );
 
   final _clipRectLayer = LayerHandle<ClipRectLayer>();
   final _valueClipLayer = LayerHandle<ClipRectLayer>();
+
+  /// The [RenderBandCenter]s below that registered with this row.
+  final Set<RenderBandCenter> _bandBoxes = HashSet.identity();
 
   /// How far the parts that cannot shrink reach past the row width.
   double _overflow = 0;
 
   bool get _hasOverflow => _overflow > precisionErrorTolerance;
+
+  /// The band height the last layout measured; null with no band.
+  double? bandHeight;
 
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
@@ -98,6 +157,9 @@ class _RenderBoxRow extends RenderBox
     _textDirection = value;
     markNeedsLayout();
   }
+
+  String _fieldName;
+  set fieldName(String value) => _fieldName = value;
 
   double _borderInset;
   set borderInset(double value) {
@@ -113,12 +175,19 @@ class _RenderBoxRow extends RenderBox
     markNeedsLayout();
   }
 
+  double? _bandMinHeight;
+  set bandMinHeight(double? value) {
+    if (_bandMinHeight == value) return;
+    _bandMinHeight = value;
+    markNeedsLayout();
+  }
+
   // MARK: - Intrinsics
 
   @override
   void setupParentData(RenderBox child) {
-    if (child.parentData is! _BoxRowParentData) {
-      child.parentData = _BoxRowParentData();
+    if (child.parentData is! BoxRowParentData) {
+      child.parentData = BoxRowParentData();
     }
   }
 
@@ -149,6 +218,8 @@ class _RenderBoxRow extends RenderBox
     );
   }
 
+  /// Lays the value out first, so the band is known when the other parts
+  /// lay out.
   @override
   void performLayout() {
     assert(() {
@@ -158,32 +229,71 @@ class _RenderBoxRow extends RenderBox
     final widths = _widths(constraints.maxWidth);
     final height = _rowHeight(constraints, widths);
     final width = _rowWidth(constraints, widths);
+    final children = <RenderBox>[
+      for (var child = firstChild; child != null; child = childAfter(child))
+        child,
+    ];
+    final xs = <double>[];
     var offset = 0.0;
-    var index = 0;
-    var child = firstChild;
-    while (child != null) {
-      final childWidth = widths[index];
-      child.layout(
-        BoxConstraints.tightFor(width: childWidth, height: height),
+    for (final childWidth in widths) {
+      xs.add(
+        _textDirection == TextDirection.ltr
+            ? offset
+            : width - offset - childWidth,
+      );
+      offset += childWidth;
+    }
+    void place(int index) {
+      children[index].layout(
+        BoxConstraints.tightFor(width: widths[index], height: height),
         parentUsesSize: true,
       );
-      final x = _textDirection == TextDirection.ltr
-          ? offset
-          : width - offset - childWidth;
-      (child.parentData! as _BoxRowParentData).offset = Offset(x, 0);
-      offset += childWidth;
-      index++;
-      child = childAfter(child);
+      (children[index].parentData! as BoxRowParentData).offset = Offset(
+        xs[index],
+        0,
+      );
+    }
+
+    final valueIndex = children.indexWhere(
+      (child) => _partOf(child) == RowPart.value,
+    );
+    if (valueIndex >= 0) place(valueIndex);
+    size = Size(width, height);
+    bandHeight = _measureBand(valueIndex < 0 ? null : children[valueIndex]);
+    for (var index = 0; index < children.length; index++) {
+      if (index != valueIndex) place(index);
+    }
+    for (final box in _bandBoxes) {
+      if (box.hasSize) box.centerOnBand();
     }
     _overflow = max(0, offset - width);
-    size = Size(width, height);
+  }
+
+  /// The band: twice the distance from the row top to the middle of the
+  /// value's first row, held between [_bandMinHeight] and the row height;
+  /// null when the row measures none.
+  double? _measureBand(RenderBox? value) {
+    final least = _bandMinHeight;
+    if (least == null) return null;
+    final reporter = value == null ? null : _firstRowReporterUnder(value);
+    final band = reporter == null
+        ? least
+        : max(least, 2 * reporter.firstRowIn(this).center.dy);
+    return min(band, size.height);
+  }
+
+  static FirstRowReporter? _firstRowReporterUnder(RenderObject root) {
+    if (root case final FirstRowReporter reporter) return reporter;
+    FirstRowReporter? found;
+    root.visitChildren((child) => found ??= _firstRowReporterUnder(child));
+    return found;
   }
 
   /// The value's baseline: every part sits at the row top.
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) {
     for (var child = firstChild; child != null; child = childAfter(child)) {
-      if (_partOf(child) == _RowPart.value) {
+      if (_partOf(child) == RowPart.value) {
         return child.getDistanceToActualBaseline(baseline);
       }
     }
@@ -199,7 +309,7 @@ class _RenderBoxRow extends RenderBox
     final height = _rowHeight(constraints, widths);
     var index = 0;
     for (var child = firstChild; child != null; child = childAfter(child)) {
-      if (_partOf(child) == _RowPart.value) {
+      if (_partOf(child) == RowPart.value) {
         return child.getDryBaseline(
           BoxConstraints.tightFor(width: widths[index], height: height),
           baseline,
@@ -213,28 +323,26 @@ class _RenderBoxRow extends RenderBox
   /// The width of each child in reading order.
   List<double> _widths(double available) {
     final widths = <double>[];
-    final parts = <_RowPart>[];
+    final parts = <RowPart>[];
     final floors = <double>[];
     for (var child = firstChild; child != null; child = childAfter(child)) {
       final part = _partOf(child);
       parts.add(part);
       floors.add(
-        part == _RowPart.bounded
+        part == RowPart.bounded
             ? child.getMinIntrinsicWidth(double.infinity)
             : 0,
       );
       widths.add(
-        part == _RowPart.value
-            ? 0
-            : child.getMaxIntrinsicWidth(double.infinity),
+        part == RowPart.value ? 0 : child.getMaxIntrinsicWidth(double.infinity),
       );
     }
     if (!available.isFinite) return widths;
     var taken = widths.fold<double>(0, (sum, width) => sum + width);
-    final valueIndex = parts.indexOf(_RowPart.value);
+    final valueIndex = parts.indexOf(RowPart.value);
     var squeeze = taken - (available - _valueReserve);
     for (var i = 0; i < widths.length && squeeze > 0; i++) {
-      if (parts[i] != _RowPart.bounded) continue;
+      if (parts[i] != RowPart.bounded) continue;
       final cut = min(squeeze, max(0, widths[i] - floors[i]));
       widths[i] -= cut;
       squeeze -= cut;
@@ -246,7 +354,7 @@ class _RenderBoxRow extends RenderBox
     }
     var excess = taken - available;
     for (var i = 0; i < widths.length && excess > 0; i++) {
-      if (parts[i] != _RowPart.shrinkable) continue;
+      if (parts[i] != RowPart.shrinkable) continue;
       final cut = min(excess, widths[i]);
       widths[i] -= cut;
       excess -= cut;
@@ -293,15 +401,15 @@ class _RenderBoxRow extends RenderBox
     width.isFinite ? _widths(width) : List.filled(childCount, double.infinity),
   );
 
-  _RowPart _partOf(RenderBox child) =>
-      (child.parentData! as _BoxRowParentData).part;
+  RowPart _partOf(RenderBox child) =>
+      (child.parentData! as BoxRowParentData).part;
 
   /// Reports a parent that gives the row no finite width; the value then
   /// lays out at width 0.
   void _reportUnboundedWidth() => FlutterError.reportError(
     FlutterErrorDetails(
       exception: FlutterError.fromParts([
-        ErrorSummary('A StratumTextInput was given an unbounded width.'),
+        ErrorSummary('A $_fieldName was given an unbounded width.'),
         ErrorDescription(
           'Its value takes the width its items leave, so the field needs a '
           'finite width from its parent. A Row or a horizontal scroll view '
@@ -342,7 +450,7 @@ class _RenderBoxRow extends RenderBox
             : Rect.fromLTWH(-_overflow, 0, size.width + _overflow, 0),
         overflowHints: [
           ErrorDescription(
-            'The items of this StratumTextInput that cannot shrink are wider '
+            'The items of this $_fieldName that cannot shrink are wider '
             'than the field, so the field clips them at its end edge.',
           ),
           ErrorHint(
@@ -360,7 +468,7 @@ class _RenderBoxRow extends RenderBox
     for (var child = firstChild; child != null; child = childAfter(child)) {
       final part = child;
       final partOffset = _rectOf(part).topLeft;
-      if (_partOf(part) != _RowPart.value) {
+      if (_partOf(part) != RowPart.value) {
         context.paintChild(part, offset + partOffset);
         continue;
       }
@@ -394,19 +502,19 @@ class _RenderBoxRow extends RenderBox
   /// reading order.
   RenderBox? _partBeside(RenderBox value, {required bool after}) {
     var child = after ? childAfter(value) : childBefore(value);
-    while (child != null && _partOf(child) == _RowPart.space) {
+    while (child != null && _partOf(child) == RowPart.space) {
       child = after ? childAfter(child) : childBefore(child);
     }
     return child;
   }
 
   Rect _rectOf(RenderBox child) =>
-      (child.parentData! as _BoxRowParentData).offset & child.size;
+      (child.parentData! as BoxRowParentData).offset & child.size;
 
   @override
   Rect? describeApproximatePaintClip(RenderObject child) {
     final row = _hasOverflow ? Offset.zero & size : null;
-    if (child is! RenderBox || _partOf(child) != _RowPart.value) return row;
+    if (child is! RenderBox || _partOf(child) != RowPart.value) return row;
     final value = _valueClip(child);
     return row == null ? value : value.intersect(row);
   }
@@ -420,5 +528,113 @@ class _RenderBoxRow extends RenderBox
     _clipRectLayer.layer = null;
     _valueClipLayer.layer = null;
     super.dispose();
+  }
+}
+
+/// Centers [child] on the band of the [BoxRow] above it, else on its own
+/// height.
+///
+/// The child takes its own width when [shrinksWidth] is set, else the width
+/// it is given, and sits in the middle of that width. A row that measures a
+/// new band moves the child without laying it out again.
+///
+/// Internal: no barrel exports this file.
+@internal
+class BandCenter extends SingleChildRenderObjectWidget {
+  const new({super.key, this.shrinksWidth = true, required Widget super.child});
+
+  /// Whether the box takes the child's width instead of the width it is
+  /// given.
+  final bool shrinksWidth;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderBandCenter(shrinksWidth);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderBandCenter renderObject) {
+    renderObject.shrinksWidth = shrinksWidth;
+  }
+}
+
+/// The render object of [BandCenter].
+@internal
+class RenderBandCenter extends RenderShiftedBox {
+  new(this._shrinksWidth) : super(null);
+
+  RenderBoxRow? _row;
+
+  /// This box's size and the child's at the last layout; the row moves the
+  /// child during its own layout, when neither size is open to it.
+  Size _boxSize = Size.zero;
+  Size _childSize = Size.zero;
+
+  bool _shrinksWidth;
+  set shrinksWidth(bool value) {
+    if (_shrinksWidth == value) return;
+    _shrinksWidth = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    var node = parent;
+    while (node != null && node is! RenderBoxRow) {
+      node = node.parent;
+    }
+    _row = node as RenderBoxRow?;
+    _row?._bandBoxes.add(this);
+  }
+
+  @override
+  void detach() {
+    _row?._bandBoxes.remove(this);
+    _row = null;
+    super.detach();
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _sizeFor(constraints, child?.getDryLayout(constraints.loosen()));
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = _boxSize = constraints.smallest;
+      return;
+    }
+    child.layout(constraints.loosen(), parentUsesSize: true);
+    _childSize = child.size;
+    size = _boxSize = _sizeFor(constraints, _childSize);
+    centerOnBand();
+  }
+
+  Size _sizeFor(BoxConstraints constraints, Size? childSize) {
+    final width = _shrinksWidth || !constraints.hasBoundedWidth
+        ? childSize?.width ?? 0
+        : constraints.maxWidth;
+    final height = constraints.hasBoundedHeight
+        ? constraints.maxHeight
+        : childSize?.height ?? 0;
+    return constraints.constrain(Size(width, height));
+  }
+
+  /// Puts the child in the middle of the width and of the row's band, or of
+  /// the height when the row measures none.
+  void centerOnBand() {
+    final child = this.child;
+    if (child == null) return;
+    final band = min(_row?.bandHeight ?? _boxSize.height, _boxSize.height);
+    final offset = Offset(
+      (_boxSize.width - _childSize.width) / 2,
+      (band - _childSize.height) / 2,
+    );
+    final data = child.parentData! as BoxParentData;
+    if (data.offset == offset) return;
+    data.offset = offset;
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
   }
 }

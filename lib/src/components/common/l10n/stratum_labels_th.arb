@@ -190,5 +190,8 @@
   "barcodeLabel": "บาร์โค้ด",
   "codeExpiredText": "โค้ดหมดอายุ",
   "codeRefreshLabel": "รีเฟรช",
-  "codeErrorText": "แสดงโค้ดไม่ได้"
+  "codeErrorText": "แสดงโค้ดไม่ได้",
+  "tagAddedLabel": "เพิ่ม {label} แล้ว",
+  "tagDuplicateLabel": "มี {label} อยู่แล้ว",
+  "selectedTagLabel": "{label} กด Backspace เพื่อลบ"
 }

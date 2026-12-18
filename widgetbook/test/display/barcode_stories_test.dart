@@ -100,7 +100,7 @@ void main() {
       ],
     );
     expect(storySetProblems(_page), isEmpty);
-    expect(_page.path, CatalogSection.display.label);
+    expect(_page.path, CatalogFolder.qrCodeAndBarcode);
   });
 
   testWidgets('the Variants story draws every symbology as bars and only its '

@@ -78,7 +78,7 @@ const meta = Meta(StratumTextInput.new, argsType: TextInputKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Text input',
-  path: CatalogSection.form.label,
+  path: CatalogFolder.textInput,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

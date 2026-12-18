@@ -326,6 +326,12 @@ final _getters = <String, String Function(StratumLabels)>{
   'codeExpiredText': (labels) => labels.codeExpiredText,
   'codeRefreshLabel': (labels) => labels.codeRefreshLabel,
   'codeErrorText': (labels) => labels.codeErrorText,
+  'tagAddedLabel': (labels) =>
+      labels.tagAddedLabel(_placeholders['label']! as String),
+  'tagDuplicateLabel': (labels) =>
+      labels.tagDuplicateLabel(_placeholders['label']! as String),
+  'selectedTagLabel': (labels) =>
+      labels.selectedTagLabel(_placeholders['label']! as String),
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -374,9 +380,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 191 built-in string kinds', () {
+  test('the table holds exactly the 194 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(191));
+    expect(_getters, hasLength(194));
   });
 
   test('the chat status words read in English and Thai', () {

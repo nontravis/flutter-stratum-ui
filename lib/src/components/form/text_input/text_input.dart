@@ -1,17 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/rendering.dart'
-    show
-        BoxHitTestResult,
-        ClipRectLayer,
-        ContainerBoxParentData,
-        ContainerRenderObjectMixin,
-        DebugOverflowIndicatorMixin,
-        LayerHandle,
-        RenderBoxContainerDefaultsMixin,
-        RenderProxyBox,
-        SemanticsConfiguration;
+    show RenderProxyBox, SemanticsConfiguration;
 import 'package:flutter/semantics.dart'
     show ChildSemanticsConfigurationsResultBuilder;
 import 'package:flutter/services.dart';
@@ -34,18 +24,16 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
-import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-
-part 'text_input_row.dart';
 
 /// A single-line field for one free-form value, such as a name, an email, a
 /// URL, or a search query.
@@ -435,18 +423,15 @@ class _StratumTextInputState extends State<StratumTextInput>
           child: IntrinsicHeight(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: height),
-              child: _BoxRow(
+              child: BoxRow(
+                fieldName: 'StratumTextInput',
                 borderInset: state.borderColor == null ? 0 : state.borderWidth,
                 valueReserve:
                     _valueReserveHeights * metrics.height + metrics.itemGap,
                 children: [
                   if (leftItem != null)
-                    _RowSlot(
-                      part: switch (leftItem) {
-                        StratumTextInputLeftPrefix() => _RowPart.shrinkable,
-                        StratumTextInputLeftDropdown() => _RowPart.bounded,
-                        _ => _RowPart.fixed,
-                      },
+                    RowSlot(
+                      part: TextInputItem.rowPartOf(leftItem),
                       child: _selectableUnlessActs(
                         leftItem,
                         TextInputItem.left(
@@ -457,8 +442,8 @@ class _StratumTextInputState extends State<StratumTextInput>
                         ),
                       ),
                     ),
-                  _RowSlot(
-                    part: _RowPart.value,
+                  RowSlot(
+                    part: RowPart.value,
                     child: _selectable(
                       Padding(
                         padding: EdgeInsetsDirectional.only(
@@ -473,8 +458,8 @@ class _StratumTextInputState extends State<StratumTextInput>
                       ),
                     ),
                   ),
-                  _RowSlot(
-                    part: endParts.isSpace ? _RowPart.space : _RowPart.fixed,
+                  RowSlot(
+                    part: endParts.isSpace ? RowPart.space : RowPart.fixed,
                     child: _buildTrailing(
                       context,
                       endParts,
@@ -484,12 +469,8 @@ class _StratumTextInputState extends State<StratumTextInput>
                     ),
                   ),
                   if (rightItem != null)
-                    _RowSlot(
-                      part: switch (rightItem) {
-                        StratumTextInputRightSuffix() => _RowPart.shrinkable,
-                        StratumTextInputRightDropdown() => _RowPart.bounded,
-                        _ => _RowPart.fixed,
-                      },
+                    RowSlot(
+                      part: TextInputItem.rowPartOf(rightItem),
                       child: _selectableUnlessActs(
                         rightItem,
                         TextInputItem.right(
@@ -538,22 +519,8 @@ class _StratumTextInputState extends State<StratumTextInput>
   );
 
   /// The [item] part, selectable unless it runs an action of its own.
-  Widget _selectableUnlessActs(Object item, Widget child) {
-    final acts = switch (item) {
-      StratumTextInputLeftIcon(:final onPressed) => onPressed != null,
-      StratumTextInputLeftDropdown(:final dropdown) ||
-      StratumTextInputRightDropdown(
-        :final dropdown,
-      ) => _isEnabledDropdown(dropdown),
-      StratumTextInputRightIcon(:final onPressed) => onPressed != null,
-      StratumTextInputRightButton(:final onPressed) => onPressed != null,
-      _ => false,
-    };
-    return acts ? child : _selectable(child);
-  }
-
-  static bool _isEnabledDropdown(Widget dropdown) =>
-      dropdown is StratumTextDropdown && !dropdown.disabled;
+  Widget _selectableUnlessActs(Object item, Widget child) =>
+      TextInputItem.acts(item) ? child : _selectable(child);
 
   /// [child] centered on the row's height at its own width.
   Widget _centered(Widget child) => Center(widthFactor: 1, child: child);

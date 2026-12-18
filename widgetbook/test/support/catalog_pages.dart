@@ -98,6 +98,7 @@ final _loopingScenarios = <String, _Looping>{
       '${CatalogFolder.comment}/Comment form': 'its posting state spins',
       '${CatalogFolder.dropdown}/Dropdown': 'its loading state spins',
       '${CatalogFolder.dropdown}/Tag dropdown': 'its loading state spins',
+      '${CatalogFolder.textInput}/Tag input': 'its loading state spins',
       '${CatalogFolder.qrCodeAndBarcode}/QR code': 'its loading state shimmers',
       '${CatalogFolder.qrCodeAndBarcode}/Barcode': 'its loading state shimmers',
     },

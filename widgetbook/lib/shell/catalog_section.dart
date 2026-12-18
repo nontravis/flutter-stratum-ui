@@ -125,6 +125,10 @@ abstract final class CatalogFolder {
   /// The Form folder holding the Dropdown, Tag dropdown, Text dropdown, and
   /// Icon dropdown pages, as the Figma file groups them on its Dropdown page.
   static const dropdown = '$_formLabel/Dropdown';
+
+  /// The Form folder holding the Text input and Tag input pages, as the Figma
+  /// file groups them on its Text input page.
+  static const textInput = '$_formLabel/Text input';
 }
 
 /// One top-level section of the catalog tree, in the fixed display order

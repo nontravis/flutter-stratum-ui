@@ -786,4 +786,19 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get codeErrorText => 'Can\'t show code';
+
+  @override
+  String tagAddedLabel(String label) {
+    return 'Added $label';
+  }
+
+  @override
+  String tagDuplicateLabel(String label) {
+    return '$label already added';
+  }
+
+  @override
+  String selectedTagLabel(String label) {
+    return '$label, press Backspace to remove';
+  }
 }

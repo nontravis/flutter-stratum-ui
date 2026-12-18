@@ -146,6 +146,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/menu/stratum_menu_item_lead.dart',
   'lib/src/components/common/model/number_input/stratum_number_input_metrics.dart',
   'lib/src/components/common/model/stepper/stratum_stepper_metrics.dart',
+  'lib/src/components/common/model/tag_input/stratum_tag_input_metrics.dart',
   'lib/src/components/common/model/text_area/stratum_text_area_metrics.dart',
   'lib/src/components/common/model/text_input/stratum_text_input_left_item.dart',
   'lib/src/components/common/model/text_input/stratum_text_input_metrics.dart',

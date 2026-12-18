@@ -506,6 +506,21 @@ void main() {
       expect(labels.mediaVideoPhrase(3, 10), 'Video 3 of 10');
     });
   });
+
+  group('tag input strings', () {
+    test('tag input strings read Thai under a Thai locale and English '
+        'otherwise', () {
+      final th = builtInLabelsFor(const Locale('th'));
+      final ja = builtInLabelsFor(const Locale('ja'));
+
+      expect(th.tagAddedLabel('a'), 'เพิ่ม a แล้ว');
+      expect(th.tagDuplicateLabel('a'), 'มี a อยู่แล้ว');
+      expect(th.selectedTagLabel('a'), 'a กด Backspace เพื่อลบ');
+      expect(ja.tagAddedLabel('a'), 'Added a');
+      expect(ja.tagDuplicateLabel('a'), 'a already added');
+      expect(ja.selectedTagLabel('a'), 'a, press Backspace to remove');
+    });
+  });
 }
 
 String _googlePlay(StratumLabels labels) => labels.googlePlayBadgeLabel;

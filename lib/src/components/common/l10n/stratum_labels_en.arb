@@ -947,5 +947,26 @@
   "codeErrorText": "Can't show code",
   "@codeErrorText": {
     "description": "Code error text: the text of a QR code or barcode whose data does not fit."
+  },
+  "tagAddedLabel": "Added {label}",
+  "@tagAddedLabel": {
+    "description": "Tag added label: announced when a tag input holds a newly committed value, naming the value.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "tagDuplicateLabel": "{label} already added",
+  "@tagDuplicateLabel": {
+    "description": "Tag duplicate label: announced when a tag input skips a value it already holds, naming the value.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "selectedTagLabel": "{label}, press Backspace to remove",
+  "@selectedTagLabel": {
+    "description": "Selected tag label: announced when a tag input tag becomes selected, naming the value and the key that removes it.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
   }
 }

@@ -103,6 +103,6 @@ void main() {
       ],
     );
     expect(storySetProblems(_page), isEmpty);
-    expect(_page.path, CatalogSection.display.label);
+    expect(_page.path, CatalogFolder.qrCodeAndBarcode);
   });
 }

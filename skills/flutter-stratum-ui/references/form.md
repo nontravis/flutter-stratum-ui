@@ -746,7 +746,115 @@ stays out of the tree. Ring, fill, and status color changes jump under reduced m
 
 **Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumTextArea` takes several lines.
 
-**Catalog path:** Form / Text input
+**Catalog path:** Form / Text input / Text input
+
+## Tag input
+
+**When to use and not:** Enter several free-form values in a form, such as emails, labels, or keywords, and see each as a
+removable tag in the field. One value takes `StratumTextInput`; values picked from a fixed list take
+`StratumTagDropdown`.
+
+- **`StratumTagInput`** — a field you hold the list of: `StratumTagInput(label: 'Invite by email', placeholder: 'Add
+  emails', value: emails, onChanged: (next) => setState(() => emails = next))`. It wraps itself in `StratumFieldFrame`,
+  so `label`, `helperText`, `errorText`, `warningText`, `successText`, and `style` work as that frame states. The field
+  needs a `label` or a `semanticLabel`, else it does not build.
+- **Tags** — one tag draws for each entry of `value`, in order, a repeated value twice (no entry is empty; a debug
+  build asserts), then a text input for typing, wrapping onto rows (see Rows). Every tag is shaded with a remove button: medium tags in a large or medium field, small
+  tags in a small field. A remove button calls `onChanged` with the whole new list, always a new list and never the one
+  you passed. With no `onChanged`, the field shows its tags with no remove button and the removal keys do nothing.
+- **Rows** — `maxLines` (default 3, at least 1; a debug build asserts below 1) is the most rows the box grows to, one
+  row at a time, at every text scale. Past it the box keeps its height and the rows scroll, with no "+N" count. Typed
+  text that wraps onto many lines (a long URL) counts as one row and scrolls inside the rows. A drag
+  scrolls the rows only while the field has focus, so a drag before focus scrolls the page; the wheel and a trackpad
+  scroll them at any time. Typing or selecting a tag scrolls its row into view, with no animation under reduced motion.
+  Rows of small tags stand 8 px apart, and a tag longer than the row keeps one line and ends in an ellipsis, while a
+  screen reader reads its full value.
+- **Removal keys** — a remove button takes no Tab stop, and focus stays in the input through every removal. With no typed
+  text, the first Backspace selects the last tag (a ring shows around it) and the second removes it; with typed text,
+  Backspace deletes a character. The back arrow at the start of the input selects the last tag, and the back and forward
+  arrows then move the selection (Left and Right swap in right-to-left text); the forward arrow past the last tag hands
+  the caret back to the input. Delete or Backspace removes the selected tag, Escape clears the selection, and a tap in
+  the input or any typed character clears it and types as usual. A removal leaves at once with no undo, and the field
+  announces "Removed" plus its value once.
+- **Commit keys** — Enter, a comma (ASCII, Arabic ،, full-width ，, or ideographic 、), the soft keyboard's action key,
+  or moving focus out of the field commits the typed text: `onChanged` gets the whole list with the new value last. Each
+  piece is trimmed; a blank piece is skipped, and a piece equal to a tag (same letter case) or to an earlier piece of the
+  same commit is skipped with an "already added" announcement. Enter on an empty input does nothing. Text an input
+  method is still composing never commits.
+- **Paste** — pasted text with a comma of any of those scripts or a line break splits on them and commits every piece,
+  the last one included, in one `onChanged` call and one announcement. Text with neither, a semicolon included, types
+  into the input as usual.
+- **The app filters** — the field limits no count and checks no value. A committed piece stays in the input until your
+  next `value` holds it, then the input clears and the field announces the addition. Refuse a piece by leaving it out
+  of the list you pass back: it stays in the input, and left-out pasted pieces return joined by ", ". Enter, the action
+  key, or moving focus out on that text in a later frame commits it again.
+- **Placeholder** — `placeholder` shows only while the field holds no tag and no typed text; write it as the action
+  ("Add emails"), never as the field's name.
+- **Screen reader** — the field reads its label, then each tag's value and its remove button in order, then one text
+  field holding the typed text and the hint (the status message, else `helperText`). A swipe reaches each remove button
+  and selects no tag. A remove button reads "Remove" plus its value; `removeLabel` replaces the word, such as `'Delete'`
+  for "Delete anna". A selected tag announces "<value>, press Backspace to remove" once per selection.
+- **Announcement text** — each outcome reads in English or Thai from the app's language. Pass a builder to replace the
+  built-in text: `addedLabel: (value) => 'Saved $value'`, `duplicateLabel: (value) => '$value is in the list'`, and
+  `selectedTagLabel: (value) => '$value, press Backspace to remove'`. One commit or paste sends one announcement joining
+  its pieces in order, and a removal sends one.
+- **Items** — `leftItem` and `rightItem` take the kinds `StratumTextInput` takes (an icon, a prefix or suffix, a right
+  button, a text dropdown) and draw them at the field's size step, one on each side; the left item draws at the start
+  and the right at the end in right-to-left text. An item that acts takes its own Tab stop: Tab runs the left item, the
+  input, then the right item, while a decorative icon, a prefix, and a suffix take none. An acting item takes a tap of at
+  least 24 × 24 px at the small and medium steps and the platform target at the large step, kept inside the box. On
+  several rows each item and the loading spinner stretch to the box height, and their content stays centered on the first
+  row of tags, where a one-row box puts it, at any text size. In a narrow field a dropdown item narrows first and leaves
+  the tags room to type; a prefix or suffix keeps its width until the tags have none left, then narrows.
+- **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high for one row); `customWidth` sets the
+  width, else the field fills its parent; `customHeight` sets the one-row height, at least 24 px, and picks the inner
+  step the tags take.
+- **`keyboardType`** — the keyboard the typed text asks for; null takes the platform's text keyboard.
+- **`focusNode`** — the field's focus; null makes the field keep its own.
+- **`autofocus`** — true takes focus when the field first shows.
+- **`readOnly`** — true shows the tags and takes no change: the tags draw with no remove button, typing, paste, Enter, a
+  comma, Backspace, Delete, and the arrow keys do nothing, and the field keeps its one Tab stop. A screen reader reads
+  the label, each tag, then the text field as read only.
+- **`disabled`** — true marks the field disabled: it takes no focus, tap, or key, and fades once at the theme's disabled
+  opacity (a disabled component above the field fades it instead, never twice). The remove buttons stay drawn and take no
+  press, the mouse shows the forbidden cursor over the whole field, and a screen reader reads the field as disabled.
+- **Loading** — `loading: true` draws a spinner at the end of the box, in place of the required mark, and the field
+  stays editable: typing, commits, and removals work as usual. A screen reader reads the text field as the `label`, then
+  "Loading" (`loadingLabel` replaces it); the spinner adds no node, and nothing is announced when loading starts or
+  ends. The field holds no timer: you set `loading` back to false.
+- **Required** — `isRequired: true` draws a ✱ at the end of the box while the field holds no tag, no typed text, and no
+  loading; a screen reader reads the field as required whatever it holds, and hears no extra node for the mark.
+- **Shortcut** — `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares) draws the shortcut's
+  resolved key caps as a subtle group at the end of the box, before the mark, while the field holds no tag and no typed
+  text and has no focus. The field binds no key: a tap on the caps focuses the input and never runs the shortcut, a
+  printing key typed into the field runs none, and the scope runs the shortcut, so its `onInvoked` calls
+  `focusNode.requestFocus()`. The screen reader name of the field ends with the key names after a comma while the caps
+  are allowed to show, a tag or focus included.
+- **`StratumTagInputMetrics`** — `StratumTagInputMetrics.of(size)` holds the field's own sizes beyond Text input's
+  `StratumTextInputMetrics`: `spinnerInset`, `inputWidth` (the least width of the typed text once the field holds a
+  tag or text), and `emptyInputWidth` (the least width while it holds neither).
+
+**Short example:** `StratumTagInput(label: 'Invite by email', placeholder: 'Add emails', value: emails, onChanged: (next)
+=> setState(() => emails = next))`
+
+**Key props:** `value`, `onChanged`, `placeholder`, `label`, `semanticLabel`, `helperText`, `errorText`, `warningText`,
+`successText`, `isRequired`, `leftItem`, `rightItem`, `shortcut`, `removeLabel`, `addedLabel`, `duplicateLabel`,
+`selectedTagLabel`, `loadingLabel`, `keyboardType`, `maxLines`, `style`, `size`, `customWidth`, `customHeight`,
+`focusNode`, `autofocus`, `readOnly`, `loading`, and `disabled`, each described above.
+
+**Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), and `loading`.
+
+**Slots:** `leftItem` and `rightItem`.
+
+**Responsive props:** —
+
+**Accessibility:** Tab reaches the field and shows the focus ring. A tag shows its value as text, and a status message
+adds a glyph beside its color.
+
+**Related:** `StratumTagDropdown` picks several values from a fixed list; `StratumTextInput` takes one value;
+`StratumFieldFrame` draws the label, ring, and message; `StratumTag` in `display.md` draws a tag.
+
+**Catalog path:** Form / Text input / Tag input
 
 ## Planned
 

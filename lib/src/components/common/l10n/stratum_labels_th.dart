@@ -764,4 +764,19 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get codeErrorText => 'แสดงโค้ดไม่ได้';
+
+  @override
+  String tagAddedLabel(String label) {
+    return 'เพิ่ม $label แล้ว';
+  }
+
+  @override
+  String tagDuplicateLabel(String label) {
+    return 'มี $label อยู่แล้ว';
+  }
+
+  @override
+  String selectedTagLabel(String label) {
+    return '$label กด Backspace เพื่อลบ';
+  }
 }

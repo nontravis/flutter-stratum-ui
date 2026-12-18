@@ -190,6 +190,7 @@ export 'tabs/stratum_tabs_metrics.dart';
 export 'tabs/stratum_tabs_style.dart';
 export 'tag/stratum_tag_metrics.dart';
 export 'tag/stratum_tag_variant.dart';
+export 'tag_input/stratum_tag_input_metrics.dart';
 export 'text_area/stratum_text_area_metrics.dart';
 export 'text_input/stratum_text_input_left_item.dart';
 export 'text_input/stratum_text_input_metrics.dart';

@@ -1262,6 +1262,24 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Can\'t show code'**
   String get codeErrorText;
+
+  /// Tag added label: announced when a tag input holds a newly committed value, naming the value.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {label}'**
+  String tagAddedLabel(String label);
+
+  /// Tag duplicate label: announced when a tag input skips a value it already holds, naming the value.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} already added'**
+  String tagDuplicateLabel(String label);
+
+  /// Selected tag label: announced when a tag input tag becomes selected, naming the value and the key that removes it.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, press Backspace to remove'**
+  String selectedTagLabel(String label);
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

@@ -125,6 +125,7 @@ import 'package:stratum_ui_widgetbook/form/inline_editable_text.stories.dart' as
 import 'package:stratum_ui_widgetbook/form/number_input.stories.dart' as _stratum_ui_widgetbook_form_number_input_stories;
 import 'package:stratum_ui_widgetbook/form/stepper.stories.dart' as _stratum_ui_widgetbook_form_stepper_stories;
 import 'package:stratum_ui_widgetbook/form/tag_dropdown.stories.dart' as _stratum_ui_widgetbook_form_tag_dropdown_stories;
+import 'package:stratum_ui_widgetbook/form/tag_input.stories.dart' as _stratum_ui_widgetbook_form_tag_input_stories;
 import 'package:stratum_ui_widgetbook/form/text_area.stories.dart' as _stratum_ui_widgetbook_form_text_area_stories;
 import 'package:stratum_ui_widgetbook/form/text_dropdown.stories.dart' as _stratum_ui_widgetbook_form_text_dropdown_stories;
 import 'package:stratum_ui_widgetbook/form/text_input.stories.dart' as _stratum_ui_widgetbook_form_text_input_stories;
@@ -284,6 +285,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_form_number_input_stories.StratumNumberInputComponent,
   _stratum_ui_widgetbook_form_stepper_stories.StratumStepperComponent,
   _stratum_ui_widgetbook_form_tag_dropdown_stories.StratumTagDropdownComponent,
+  _stratum_ui_widgetbook_form_tag_input_stories.StratumTagInputComponent,
   _stratum_ui_widgetbook_form_text_area_stories.StratumTextAreaComponent,
   _stratum_ui_widgetbook_form_text_dropdown_stories.StratumTextDropdownComponent,
   _stratum_ui_widgetbook_form_text_input_stories.StratumTextInputComponent,

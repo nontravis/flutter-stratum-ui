@@ -44,7 +44,8 @@ ring, and one status message or the [helperText]. Enter sends the value to
 ## Accessibility
 
 - A screen reader reads a text field with its [label], its value, and the
-  status message or helper text as its hint
+  status message or helper text as its hint; while its [shortcut] shows
+  the caps, the key names end the label after a comma
 - Tab reaches the field and shows the focus ring; Enter submits''',
       stories: [
         $Playground..$generatedName = 'Playground',

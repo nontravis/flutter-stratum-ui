@@ -495,6 +495,8 @@ const Map<String, String> cannotOffer = <String, String>{
       'a focus node object the app owns; the story passes none',
   'StratumTagDropdown.focusNode':
       'a focus node object the app owns; the story passes none',
+  'StratumTagInput.focusNode':
+      'a focus node object the app owns; the story passes none',
   'StratumTextDropdown.focusNode':
       'a focus node object the app owns; the story passes none',
   'StratumPopoverContainer.controller': 'a controller object the story owns',

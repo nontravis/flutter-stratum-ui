@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -16,16 +18,24 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/common/text_dropdown_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart'
+    show BandCenter, RowPart;
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// One item a text input draws beside its value, at the field's [step].
 ///
 /// Each item keeps its own width while the value narrows, and none grows the
-/// box past its step at unscaled text.
+/// box past its step at unscaled text. A [isBanded] item centers its content
+/// on the band of the box row above it instead of on the row.
+///
+/// In a disabled field, every item but a dropdown, which draws its own
+/// disabled look, fades once to the theme's disabled opacity, unless a
+/// disabled component above already fades the field.
 ///
 /// Internal: no barrel exports this file.
 class TextInputItem extends StatelessWidget {
@@ -35,6 +45,7 @@ class TextInputItem extends StatelessWidget {
     super.key,
     required this.step,
     required this.boxHeight,
+    this.isBanded = false,
     required this.metrics,
   }) : _right = null;
 
@@ -44,6 +55,7 @@ class TextInputItem extends StatelessWidget {
     super.key,
     required this.step,
     required this.boxHeight,
+    this.isBanded = false,
     required this.metrics,
   }) : _left = null;
 
@@ -56,10 +68,54 @@ class TextInputItem extends StatelessWidget {
   /// inside it.
   final double boxHeight;
 
+  /// Whether the content centers on the box row's band, not its height.
+  final bool isBanded;
+
+  /// Whether [item], a left or right item, runs an action of its own, whose
+  /// presses never reach the field.
+  static bool acts(Object item) => switch (item) {
+    StratumTextInputLeftIcon(:final onPressed) ||
+    StratumTextInputRightIcon(:final onPressed) ||
+    StratumTextInputRightButton(:final onPressed) => onPressed != null,
+    StratumTextInputLeftDropdown(:final dropdown) ||
+    StratumTextInputRightDropdown(
+      :final dropdown,
+    ) => dropdown is StratumTextDropdown && !dropdown.disabled,
+    _ => false,
+  };
+
+  /// How the box row gives width to [item], a left or right item.
+  static RowPart rowPartOf(Object item) => switch (item) {
+    StratumTextInputLeftPrefix() ||
+    StratumTextInputRightSuffix() => RowPart.shrinkable,
+    StratumTextInputLeftDropdown() ||
+    StratumTextInputRightDropdown() => RowPart.bounded,
+    _ => RowPart.fixed,
+  };
+
   // MARK: - Build
 
   @override
   Widget build(BuildContext context) {
+    final item = _buildItem(context);
+    if (_drawsOwnDisabledLook) return item;
+    final fades =
+        StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
+    // One place in the tree whether or not it fades, so an item keeps its
+    // state when the field toggles.
+    return Opacity(
+      opacity: fades
+          ? StratumThemeApplication.of(context).opacity.disabled
+          : 1.0,
+      child: item,
+    );
+  }
+
+  bool get _drawsOwnDisabledLook =>
+      _left is StratumTextInputLeftDropdown ||
+      _right is StratumTextInputRightDropdown;
+
+  Widget _buildItem(BuildContext context) {
     final left = _left;
     if (left != null) {
       return switch (left) {
@@ -127,9 +183,8 @@ class TextInputItem extends StatelessWidget {
     final side = metrics.iconSize;
     final fitted = _paddedWithin(padding, side);
     if (onPressed == null) {
-      return Center(
-        widthFactor: 1,
-        child: Padding(
+      return _centered(
+        Padding(
           padding: fitted,
           child: ExcludeSemantics(
             child: Icon(icon, size: side, color: color),
@@ -140,9 +195,8 @@ class TextInputItem extends StatelessWidget {
     // The button's frame is the whole padded item, so the tap target and the
     // read node span it; the tight box keeps the platform tap minimum from
     // growing the field.
-    return Center(
-      widthFactor: 1,
-      child: FieldTarget(
+    return _centered(
+      FieldTarget(
         step: step,
         boxHeight: boxHeight,
         child: SizedBox(
@@ -165,6 +219,12 @@ class TextInputItem extends StatelessWidget {
       ),
     );
   }
+
+  /// [child] at its own width, centered on the row's height, or on its band
+  /// when the item is banded.
+  Widget _centered(Widget child) => isBanded
+      ? BandCenter(child: child)
+      : Center(widthFactor: 1, child: child);
 
   /// [padding] with its top and bottom cut to what leaves [content] inside
   /// the field box, so a box under the step's height is not grown by the item.
@@ -195,9 +255,8 @@ class TextInputItem extends StatelessWidget {
     // The cap keeps the trigger inside the box while it still grows with its
     // scaled text line.
     final dropdownMetrics = StratumDropdownMetrics.of(step);
-    return Center(
-      widthFactor: 1,
-      child: ConstrainedBox(
+    return _centered(
+      ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight:
               min(dropdownMetrics.height, boxHeight) +
@@ -271,23 +330,38 @@ class TextInputItem extends StatelessWidget {
           padding: EdgeInsetsDirectional.symmetric(
             horizontal: metrics.affixPadding,
           ),
-          alignment: Alignment.center,
+          alignment: isBanded ? null : Alignment.center,
           backgroundColor: colors.background.defaults.surfaceLight,
           border: dividerOnRight
               ? Border(right: divider)
               : Border(left: divider),
         ),
-        child: Text(
+        child: _affixText(
+          context,
           text,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: textStyle
-              .build(context)
-              .copyWith(color: colors.text.defaults.secondary),
+          textStyle,
+          colors.text.defaults.secondary,
         ),
       ),
     );
+  }
+
+  /// The affix [text], centered on the surface, or on the band of the box row
+  /// when the item is banded.
+  Widget _affixText(
+    BuildContext context,
+    String text,
+    StratumTextStyle style,
+    Color color,
+  ) {
+    final label = Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      style: style.build(context).copyWith(color: color),
+    );
+    return isBanded ? BandCenter(shrinksWidth: false, child: label) : label;
   }
 
   /// The Figma right button. Its layout keeps the drawn height, grown only
@@ -304,9 +378,8 @@ class TextInputItem extends StatelessWidget {
       max(0.0, (boxHeight - minFieldHeight) / 2),
     );
     final buttonHeight = min(metrics.buttonHeight, boxHeight - 2 * inset);
-    return Center(
-      widthFactor: 1,
-      child: Padding(
+    return _centered(
+      Padding(
         padding: EdgeInsets.all(inset),
         child: ConstrainedBox(
           constraints: BoxConstraints(

@@ -48,7 +48,8 @@ double fieldTargetExtent({
 /// [fieldTargetExtent] square centered on it and kept inside the box.
 ///
 /// The control keeps its layout footprint; a [FieldTargetHost] above the box
-/// sends a tap in the part of the area around the control to it. With
+/// sends a tap in the part of the area around the control to it, and a screen
+/// reader reads the control as one node as large as that area. With
 /// [reaches] false the control takes only its drawn rect, and still keeps a
 /// neighbor's area off it.
 ///
@@ -101,7 +102,11 @@ class RenderFieldTarget extends RenderProxyBox {
 
   RenderFieldTargetHost? _host;
 
-  set extent(double value) => _extent = value;
+  set extent(double value) {
+    if (_extent == value) return;
+    _extent = value;
+    markNeedsPaint();
+  }
 
   @override
   void attach(PipelineOwner owner) {
@@ -145,6 +150,51 @@ class RenderFieldTarget extends RenderProxyBox {
   Rect drawnRectIn(RenderBox ancestor) =>
       MatrixUtils.transformRect(getTransformTo(ancestor), Offset.zero & size);
 
+  /// The tap area in this box's own coordinates when it reaches past the
+  /// drawn control, else null.
+  Rect? _areaBeyondControl() {
+    final host = _host;
+    if (_extent == 0 || host == null || !host.hasSize || !hasSize) return null;
+    final area = MatrixUtils.transformRect(
+      host.getTransformTo(this),
+      hitRectIn(host),
+    );
+    return area == Offset.zero & size ? null : area;
+  }
+
+  /// The area the node spans, as of the last paint; null when it spans only
+  /// the control.
+  Rect? _readArea;
+
+  /// Reads the area again, and tells the semantics when it changed; the host
+  /// and the control call it each paint, when both sizes are known.
+  void _syncReadArea() {
+    final area = _areaBeyondControl();
+    if (area == _readArea) return;
+    _readArea = area;
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    _syncReadArea();
+    super.paint(context, offset);
+  }
+
+  /// Reads the control, and everything under it, as one node the size of the
+  /// tap area, so a screen reader's tap target is the area a pointer gets.
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    if (_readArea == null) return;
+    config
+      ..isSemanticBoundary = true
+      ..isMergingSemanticsOfDescendants = true;
+  }
+
+  @override
+  Rect get semanticBounds => _readArea ?? super.semanticBounds;
+
   static double _shiftInto(
     double start,
     double end,
@@ -182,6 +232,16 @@ class RenderFieldTargetHost extends RenderProxyBox {
   /// The drawn rects of [_targets] in iteration order; one list is reused
   /// between hit tests, each rect is still computed per hit test.
   final List<Rect> _drawn = [];
+
+  /// Each control's area follows this box's size, so the box reads them again
+  /// when it paints.
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    for (final target in _targets) {
+      target._syncReadArea();
+    }
+    super.paint(context, offset);
+  }
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {

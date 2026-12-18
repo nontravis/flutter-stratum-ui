@@ -24,6 +24,8 @@ import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -53,6 +55,7 @@ Widget _host(
   Widget child, {
   double scale = 1,
   TextDirection textDirection = TextDirection.ltr,
+  StratumThemeData? theme,
 }) => Shortcuts(
   shortcuts: WidgetsApp.defaultShortcuts,
   child: Actions(
@@ -61,6 +64,7 @@ Widget _host(
       autofocus: true,
       child: themedHost(
         textDirection: textDirection,
+        theme: theme,
         Overlay.wrap(
           child: Builder(
             builder: (context) => MediaQuery(
@@ -83,6 +87,38 @@ Finder get _editable =>
 Finder get _box =>
     find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
 Finder get _button => find.byType(StratumButton);
+
+const _disabledOpacity = 0.31;
+
+/// The default theme with a disabled opacity no other value equals, so a fade
+/// applied twice cannot pass for one.
+final StratumThemeData _fadeTheme = fakeTheme.copyWith(
+  opacity: StratumOpacityTokens.fromMap({
+    'disabled': _disabledOpacity,
+    'scrim': 0.5,
+  }),
+);
+
+/// The opacity [target] draws at, every fade above it multiplied.
+double _opacityOf(Finder target) {
+  var product = 1.0;
+  for (final element
+      in find
+          .ancestor(
+            of: target,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Opacity || widget is AnimatedOpacity,
+            ),
+          )
+          .evaluate()) {
+    product *= switch (element.widget) {
+      Opacity(:final opacity) => opacity,
+      AnimatedOpacity(:final opacity) => opacity,
+      _ => 1.0,
+    };
+  }
+  return product;
+}
 
 /// A point 1 px inside [area] on a side that reaches past [drawn], or null.
 Offset? _outerPoint(Rect area, Rect drawn) {
@@ -903,6 +939,80 @@ void main() {
           }
         },
       );
+    });
+
+    group('disabled look', () {
+      for (final (name, field, leaf) in [
+        (
+          'a decorative icon',
+          const StratumTextInput(
+            disabled: true,
+            leftItem: StratumTextInputLeftItem.icon(icon: _searchIcon),
+          ),
+          find.byIcon(_searchIcon),
+        ),
+        (
+          'an icon button',
+          StratumTextInput(
+            disabled: true,
+            rightItem: StratumTextInputRightItem.icon(
+              icon: _copyIcon,
+              semanticLabel: 'Copy',
+              onPressed: () {},
+            ),
+          ),
+          find.byIcon(_copyIcon),
+        ),
+        (
+          'a prefix',
+          const StratumTextInput(
+            disabled: true,
+            leftItem: StratumTextInputLeftItem.prefix(_prefix),
+          ),
+          find.text(_prefix),
+        ),
+        (
+          'a suffix',
+          const StratumTextInput(
+            disabled: true,
+            rightItem: StratumTextInputRightItem.suffix(_suffix),
+          ),
+          find.text(_suffix),
+        ),
+        (
+          'a button',
+          StratumTextInput(
+            disabled: true,
+            rightItem: StratumTextInputRightItem.button(
+              label: _buttonLabel,
+              onPressed: () {},
+            ),
+          ),
+          find.text(_buttonLabel),
+        ),
+      ]) {
+        testWidgets("disabled: $name draws at the theme's disabled opacity "
+            'once', (tester) async {
+          await tester.pumpWidget(_host(theme: _fadeTheme, field));
+          await tester.pump(const Duration(seconds: 1));
+
+          expect(_opacityOf(leaf), _disabledOpacity);
+        });
+      }
+
+      testWidgets('enabled: an item draws at full opacity', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            theme: _fadeTheme,
+            const StratumTextInput(
+              leftItem: StratumTextInputLeftItem.prefix(_prefix),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(_opacityOf(find.text(_prefix)), 1);
+      });
     });
 
     group('prefix and suffix', () {
