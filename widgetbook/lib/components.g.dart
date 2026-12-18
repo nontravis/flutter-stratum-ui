@@ -77,6 +77,7 @@ import 'package:stratum_ui_widgetbook/display/divider.stories.dart' as _stratum_
 import 'package:stratum_ui_widgetbook/display/file.stories.dart' as _stratum_ui_widgetbook_display_file_stories;
 import 'package:stratum_ui_widgetbook/display/file_icon.stories.dart' as _stratum_ui_widgetbook_display_file_icon_stories;
 import 'package:stratum_ui_widgetbook/display/flags.stories.dart' as _stratum_ui_widgetbook_display_flags_stories;
+import 'package:stratum_ui_widgetbook/display/icon.stories.dart' as _stratum_ui_widgetbook_display_icon_stories;
 import 'package:stratum_ui_widgetbook/display/icons.stories.dart' as _stratum_ui_widgetbook_display_icons_stories;
 import 'package:stratum_ui_widgetbook/display/illustration.stories.dart' as _stratum_ui_widgetbook_display_illustration_stories;
 import 'package:stratum_ui_widgetbook/display/image.stories.dart' as _stratum_ui_widgetbook_display_image_stories;
@@ -235,6 +236,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_file_stories.StratumFileComponent,
   _stratum_ui_widgetbook_display_file_icon_stories.StratumFileIconComponent,
   _stratum_ui_widgetbook_display_flags_stories.FlagsPageComponent,
+  _stratum_ui_widgetbook_display_icon_stories.StratumIconComponent,
   _stratum_ui_widgetbook_display_icons_stories.IconsPageComponent,
   _stratum_ui_widgetbook_display_illustration_stories.StratumIllustrationComponent,
   _stratum_ui_widgetbook_display_image_stories.StratumImageComponent,

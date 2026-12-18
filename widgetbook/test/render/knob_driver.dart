@@ -129,6 +129,7 @@ final _squarePagePaths = {
   '${CatalogFolder.avatar}/Circle avatar',
   '${CatalogFolder.avatar}/Squared avatar',
   '${CatalogFolder.badgesAndTags}/Status dot',
+  '${CatalogFolder.iconsAndLogos}/Icon',
   '${CatalogFolder.loading}/Spinner',
   '${CatalogFolder.loading}/Spinner indeterminate',
   '${CatalogSection.utility.label}/Caret',

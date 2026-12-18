@@ -84,6 +84,55 @@ one sets its tap target and role.
 
 **Catalog path:** Display / Icons & Logos / Icons, Country flags, and Payment
 
+## Icon
+
+**When to use and not:** Lead a list or menu row with a glyph in a sized tile, or tint or fill the tile so a glyph
+stands out, such as a settings category: `StratumIcon`. Not a bare glyph beside text (draw `Icon` alone), a real flag
+(use `StratumArtworkImage`), or a picture of a person or organization (use an avatar). Glyph, emoji, and avatar
+(short code, such as a country code) content.
+
+**Short example:** `StratumIcon(content: StratumIconContent.icon(PhosphorIconsRegular.gear, filled: PhosphorIconsFill.gear), label: 'Settings', style: StratumIconStyle.subtle, size: WidgetSize.large)`;
+beside a row's own label, `StratumIcon.decorative(content: StratumIconContent.icon(PhosphorIconsRegular.bell))`.
+
+**Key props:**
+
+- **`content`** — a `StratumIconContent`; `StratumIconContent.icon(glyph, filled:)` takes the regular-weight glyph and
+  its optional fill-weight twin. A tile style draws `filled`, and the regular glyph when `filled` is null.
+  `StratumIconContent.emoji('😀')` takes one emoji, drawn as text in the platform's emoji font at the step's
+  `ghostEmoji` size, or `tileEmoji` on a subtle or filled tile; the text scale never resizes it.
+  `StratumIconContent.avatar(initials: 'TH', color: StratumBadgeColor.blue)` nests a decorative `StratumSquaredAvatar`
+  (color default blue) sized to the box side: a subtle avatar under ghost and subtle, a filled one under filled. The
+  box itself is bare under every style (no fill, border, or padding), since the avatar paints its own look. At the
+  small step (also `tiny` and `extraTiny`) only the first grapheme of `initials` shows.
+- **`label`** — the icon's screen-reader name, required in the main form; `.decorative` takes none. An empty `label`, emoji, or
+  avatar `initials` fails an assert in a debug build.
+- **`style`** — `StratumIconStyle.ghost` (default, the glyph alone in the primary icon color), `subtle` (a brand tint
+  with a hairline border), or `filled` (a solid brand fill with a hairline border).
+- **`size`** — `small` 16, `medium` 24, `large` 32, or `huge` 40 px square (null takes the theme default); `tiny` and
+  `extraTiny` draw the small step, `extraHuge` the huge step. The box never fills its parent.
+- **`customSize`** — a side in px for both axes (null draws the step); the box, a ghost glyph, and an avatar take it, and
+  the content takes the largest step that fits it (the small step below 16 px). The text scale never resizes the box. A
+  `customSize` wins over a `metrics` `side`.
+- **`customStyle`** — a `StratumIconCustomStyle` with `background`, `foreground`, `borderColor`, and `radius`; each
+  non-null field replaces the theme value. A ghost icon takes `foreground` only; avatar content ignores it, since the
+  avatar paints its own look.
+- **`metrics`** — a `StratumIconMetrics` (from `StratumIconMetrics.of(size)` and `copyWith`) that sets this icon's own
+  `side`, `tileGlyph`, `ghostEmoji`, `tileEmoji`, and `padding` over its step's; null draws the step. The corner radius
+  follows the theme's `radius` token of the step. A `customSize` wins over its `side`.
+
+**Variants:** `style` ghost, subtle, and filled; `size` the four steps above.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The main form reads as one image named by `label`; the glyph is never read on its own. The
+decorative form adds no node. The tile takes no tap, focus, or hover: the row that holds it owns them.
+
+**Related:** `StratumArtworkImage` draws a flag or a logo; the avatars draw a person or an organization.
+
+**Catalog path:** Display / Icons & Logos / Icon
+
 ## Illustration name
 
 **When to use and not:** Name one illustration by its theme key, for `StratumIllustration` to draw.

@@ -154,6 +154,7 @@ Open only the reference your task needs.
 | `StratumDivider`                      | Divider                     | built                                     |
 | `StratumFile`, `StratumFileIcon`      | File                        | built                                     |
 | `PhosphorIcons<Weight>`, `StratumArtworkImage` | Icon and logo               | built, mono glyphs, flags, and bank logos |
+| `StratumIcon`                         | Icon                        | built                                     |
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
 | `showMediaViewer`, `MediaViewerItem`, `MediaViewerAction` | Media viewer | built                                |

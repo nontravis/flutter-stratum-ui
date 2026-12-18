@@ -71,7 +71,8 @@ void main() {
     expect(components, contains(ContainerLayoutComponent));
   });
 
-  test('the Icons & Logos folder lists Icons, Country flags, then Payment', () {
+  test('the Icons & Logos folder lists Icons, Icon, Country flags, then '
+      'Payment', () {
     final ordered = orderBySection(components);
 
     expect(
@@ -79,7 +80,7 @@ void main() {
         for (final component in ordered)
           if (component.path == CatalogFolder.iconsAndLogos) component.name,
       ],
-      ['Icons', 'Country flags', 'Payment'],
+      ['Icons', 'Icon', 'Country flags', 'Payment'],
     );
   });
 
