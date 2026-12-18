@@ -247,7 +247,7 @@ reads; not for product numbers in bars, and not for a picture (use `StratumImage
   corners and a quiet zone of 4 modules. The colors are fixed in every theme and mode, so a dark app theme never
   inverts the code, and `themeMode` changes nothing on the card.
 - **`loading`** — true shows a skeleton the size of the card, and wins over every other state.
-- **`expired`** — true dims the code and shows "Code expired" over it. Pass `expiredText` to replace the text.
+- **`expired`** — true dims and blurs the code and shows "Code expired" over it. Pass `expiredText` to replace the text.
 - **`onRefreshPressed`** — adds a Refresh button to the expired look; null draws none. Pass `refreshLabel` to replace
   its label.
 - **`errorText`** — replaces the built-in "Can't show code" of the error look.
@@ -284,7 +284,7 @@ text under them; `StratumBarcode(data: product.ean, type: StratumBarcodeType.ean
   each end. The colors are fixed in every theme and mode, so a dark app theme never inverts the code, and `themeMode`
   changes nothing on the card.
 - **`loading`** — true shows one skeleton as high as the code, the text line included, and wins over every other state.
-- **`expired`** — true dims the code and shows "Code expired" over it. Pass `expiredText` to replace the text.
+- **`expired`** — true dims and blurs the code and shows "Code expired" over it. Pass `expiredText` to replace the text.
 - **`onRefreshPressed`** — adds a Refresh button to the expired look; null draws none. Pass `refreshLabel` to replace
   its label.
 - **`errorText`** — replaces the built-in "Can't show code" of the error look.

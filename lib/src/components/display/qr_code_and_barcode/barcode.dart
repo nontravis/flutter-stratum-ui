@@ -19,6 +19,10 @@ const double _defaultBarHeight = 80;
 /// the data gives no bars to measure.
 const double _stateWidth = 200;
 
+/// The share of the text's font size that the expired blur's sigma reaches at
+/// least, so the digits under the bars are unreadable at any card width.
+const double _textBlurFontShare = 0.3;
+
 /// Draws the data a backend sends as a barcode on a white card.
 ///
 /// Also called: linear barcode, bar code.
@@ -79,8 +83,8 @@ class StratumBarcode extends StratumStatelessWidget {
   /// Replaces the built-in error text; null reads the built-in one.
   final String? errorText;
 
-  /// Dims the code and shows the expired text and, with [onRefreshPressed],
-  /// the Refresh button.
+  /// Dims and blurs the bars and text and shows the expired text and, with
+  /// [onRefreshPressed], the Refresh button.
   final bool expired;
 
   /// The symbology to draw; data it cannot hold shows the error look.
@@ -97,6 +101,11 @@ class StratumBarcode extends StratumStatelessWidget {
     final barHeight = customHeight ?? _defaultBarHeight;
     final width = customWidth;
     final codeWidth = line == null ? _stateWidth : barcodeNaturalWidthOf(line);
+    final look = codeLookOf(
+      loading: loading,
+      fits: line != null,
+      expired: expired,
+    );
     final glyph = line == null
         ? const SizedBox.shrink()
         : _glyphOf(context, theme, line, barHeight);
@@ -115,17 +124,17 @@ class StratumBarcode extends StratumStatelessWidget {
             glyph: glyph,
             glyphSize: Size(width ?? codeWidth, barHeight),
             fillWidth: true,
+            moduleSpan: line == null ? 1 : barcodeUnitsOf(line),
+            minBlurSigma: look == CodeLook.expired && showText
+                ? _textBlurSigmaOf(context)
+                : 0,
             placeholderSizer: _placeholderSizerOf(
               context,
               theme,
               codeWidth,
               barHeight,
             ),
-            look: codeLookOf(
-              loading: loading,
-              fits: line != null,
-              expired: expired,
-            ),
+            look: look,
             label: semanticLabel ?? builtInLabelsOf(context).barcodeLabel,
             shownText: showText ? line?.text : null,
             expiredText: expiredText,
@@ -138,27 +147,37 @@ class StratumBarcode extends StratumStatelessWidget {
     );
   }
 
-  /// The bars at [barHeight], and the text under them when [showText]. The
-  /// bars take the glyph's width and the text its own height, so a larger text
-  /// scale grows the box and leaves the bars alone.
+  /// The sigma that blurs the readable text past reading at its scaled font
+  /// size; the bars' own blur shrinks with a narrow card, the text does not.
+  double _textBlurSigmaOf(BuildContext context) {
+    final fontSize = StratumTextStyle.body.s14.regular.lightTheme
+        .build(context)
+        .fontSize;
+    return _textBlurFontShare *
+        MediaQuery.textScalerOf(context).scale(fontSize ?? 0);
+  }
+
+  /// The bars at [barHeight], and the text under them when [showText], on one
+  /// repaint boundary. The bars take the glyph's width and the text its own
+  /// height, so a larger text scale grows the box and leaves the bars alone.
   Widget _glyphOf(
     BuildContext context,
     StratumTheme theme,
     BarLine line,
     double barHeight,
-  ) => _columnOf(
-    context,
-    theme,
-    bars: SizedBox(
-      height: barHeight,
-      child: RepaintBoundary(
+  ) => RepaintBoundary(
+    child: _columnOf(
+      context,
+      theme,
+      bars: SizedBox(
+        height: barHeight,
         child: CustomPaint(
           size: Size(barcodeNaturalWidthOf(line), barHeight),
           painter: BarcodePainter(line, color: theme.palette.neutral.c950),
         ),
       ),
+      text: showText ? line.text : null,
     ),
-    text: showText ? line.text : null,
   );
 
   /// An invisible copy of the code's layout, [codeWidth] wide with one blank

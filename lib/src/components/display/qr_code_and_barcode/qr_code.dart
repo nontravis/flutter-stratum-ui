@@ -73,8 +73,8 @@ class StratumQrCode extends StratumStatelessWidget {
   /// Replaces the built-in error text; null reads the built-in one.
   final String? errorText;
 
-  /// Dims the code and shows the expired text and, with [onRefreshPressed],
-  /// the Refresh button.
+  /// Dims and blurs the code and shows the expired text and, with
+  /// [onRefreshPressed], the Refresh button.
   final bool expired;
 
   /// The side of the white card in logical px, the modules and their quiet
@@ -131,6 +131,7 @@ class StratumQrCode extends StratumStatelessWidget {
         child: CodeStateFrame(
           glyph: glyph,
           glyphSize: Size.square(side),
+          moduleSpan: (matrix?.size ?? 0) + 2 * qrQuietModules.toDouble(),
           look: codeLookOf(
             loading: loading,
             fits: matrix != null,

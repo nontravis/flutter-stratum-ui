@@ -14,7 +14,11 @@ final Expando<Path> _paths = Expando('BarcodePainter paths');
 /// Internal. The width a barcode of [line] takes where its parent sets none:
 /// each narrowest bar [_naturalUnitWidth] px wide, the quiet zones included.
 double barcodeNaturalWidthOf(BarLine line) =>
-    (line.totalUnits + 2 * _quietUnits) * _naturalUnitWidth;
+    barcodeUnitsOf(line) * _naturalUnitWidth;
+
+/// Internal. How many narrowest bars span a barcode of [line], the quiet zones
+/// included.
+double barcodeUnitsOf(BarLine line) => line.totalUnits + 2 * _quietUnits;
 
 /// Internal. Paints the bars of a [BarLine] across the full width of the box,
 /// with a quiet zone of 10 narrowest bars before the first and after the last.

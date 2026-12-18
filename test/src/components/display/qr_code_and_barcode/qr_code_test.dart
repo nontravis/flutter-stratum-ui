@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'expired_blur_probe.dart';
 
 const _data = 'https://example.com/ticket/42';
 const _quietModules = 4;
@@ -293,6 +294,33 @@ void main() {
         throwsAssertionError,
       );
     });
+
+    for (final (name, data, customSize) in [
+      ('the default size', _data, null),
+      ('a large version in a small card', 'x' * 1500, 120.0),
+    ]) {
+      testWidgets('expired code is blurred by at least one module width at '
+          '$name', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            Center(
+              child: StratumQrCode(
+                data: data,
+                expired: true,
+                customSize: customSize,
+              ),
+            ),
+          ),
+        );
+
+        final blur = find.byType(ExpiredCodeBlur);
+        expect(find.descendant(of: blur, matching: _glyph), findsOneWidget);
+        final matrix = qrMatrixOf(data, hasLogo: false)!;
+        final module =
+            tester.getSize(_glyph).width / (matrix.size + 2 * _quietModules);
+        expect(expectExpiredBlurPainted(tester), greaterThanOrEqualTo(module));
+      });
+    }
 
     testWidgets('loading wins over unfit data and expired dims the code', (
       tester,

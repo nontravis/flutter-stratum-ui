@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'expired_blur_probe.dart';
 
 const _data = 'STRATUM-42';
 const _ean = '5901234123457';
@@ -300,6 +301,31 @@ void main() {
       );
     });
 
+    testWidgets('a narrow expired barcode blurs its readable text past reading '
+        'though its bars give a small blur', (tester) async {
+      await tester.pumpWidget(
+        _inParent(
+          const StratumBarcode(
+            data: _ean,
+            type: StratumBarcodeType.ean13,
+            expired: true,
+            customWidth: 100,
+          ),
+        ),
+      );
+
+      final line = barLineOf(_ean, StratumBarcodeType.ean13)!;
+      final narrowest =
+          tester.getSize(_glyph).width / (line.totalUnits + 2 * _quietUnits);
+      final fontSize = tester
+          .widget<Text>(find.text(line.text))
+          .style!
+          .fontSize!;
+      final sigma = expectExpiredBlurPainted(tester);
+      expect(sigma, greaterThan(2 * narrowest));
+      expect(sigma, greaterThanOrEqualTo(0.3 * fontSize));
+    });
+
     testWidgets('custom width above the parent width shrinks the card', (
       tester,
     ) async {
@@ -333,6 +359,60 @@ void main() {
         final content = _contentHeight(tester, _errorText);
         expect(tester.getSize(_stateContent), Size(width, content));
         expect(tester.getSize(_frame), Size(width, math.max(code, content)));
+      });
+
+      testWidgets('the expired look blurs the bars and text by at least one '
+          'narrowest bar in $hostName', (tester) async {
+        await tester.pumpWidget(
+          place(const StratumBarcode(data: _data, expired: true)),
+        );
+
+        final blur = find.byType(ExpiredCodeBlur);
+        final bars = find.descendant(
+          of: blur,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint && widget.painter is BarcodePainter,
+          ),
+        );
+        expect(bars, findsOneWidget);
+        expect(
+          find.descendant(of: blur, matching: find.text(_data)),
+          findsOneWidget,
+        );
+        final line = barLineOf(_data, StratumBarcodeType.code128)!;
+        final narrowest =
+            tester.getSize(bars).width / (line.totalUnits + 2 * _quietUnits);
+        expect(
+          expectExpiredBlurPainted(tester),
+          greaterThanOrEqualTo(narrowest),
+        );
+      });
+
+      testWidgets('the expired look caches the bars and text in one repaint '
+          'boundary under the blur in $hostName', (tester) async {
+        await tester.pumpWidget(
+          place(const StratumBarcode(data: _data, expired: true)),
+        );
+
+        final blur = find.byType(ExpiredCodeBlur);
+        final boundary = find
+            .ancestor(
+              of: find.text(_data),
+              matching: find.byType(RepaintBoundary),
+            )
+            .first;
+        expect(find.descendant(of: blur, matching: boundary), findsOneWidget);
+        expect(
+          find.descendant(
+            of: boundary,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is CustomPaint && widget.painter is BarcodePainter,
+            ),
+          ),
+          findsOneWidget,
+        );
       });
 
       testWidgets('the expired look keeps the code look height in $hostName', (

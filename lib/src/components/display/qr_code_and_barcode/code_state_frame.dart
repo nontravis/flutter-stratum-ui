@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, TileMode;
 
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -15,6 +17,11 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// How many module widths the expired blur's sigma spans; one already smears
+/// every module into its neighbors, so no decoder read the code in a probe
+/// (half a module still did), and it keeps the blurred rim small.
+const double _expiredBlurModules = 1;
 
 /// Internal. The look a code takes, in the order the states win.
 enum CodeLook { loading, error, expired, code }
@@ -51,6 +58,8 @@ class CodeStateFrame extends StatelessWidget {
     super.key,
     required this.glyph,
     required this.glyphSize,
+    required this.moduleSpan,
+    this.minBlurSigma = 0,
     required this.look,
     required this.label,
     this.shownText,
@@ -62,13 +71,22 @@ class CodeStateFrame extends StatelessWidget {
     this.onRefreshPressed,
   });
 
-  /// The drawn code, shown in the code look and dimmed in the expired look.
+  /// The drawn code, shown in the code look and dimmed and blurred in the
+  /// expired look.
   final Widget glyph;
 
   /// The glyph's size and the aspect ratio it keeps in a parent with less room;
   /// with [fillWidth], the width where the parent sets none and the height of
   /// the error box and the skeleton.
   final Size glyphSize;
+
+  /// How many module widths (QR modules, narrowest bars, quiet zones included)
+  /// span the glyph's width; the expired blur scales with one module.
+  final double moduleSpan;
+
+  /// The least sigma of the expired blur in logical px, for a glyph part, such
+  /// as text, that the module-width blur leaves legible.
+  final double minBlurSigma;
 
   /// Which look the frame shows.
   final CodeLook look;
@@ -145,8 +163,8 @@ class CodeStateFrame extends StatelessWidget {
 
   /// [label], then the text the current look reads after it: [shownText] in
   /// the code look, the state's text in the error look, and both in the
-  /// expired look, where the glyph still shows dimmed. A blank [shownText]
-  /// adds nothing to the name.
+  /// expired look, where the glyph still shows dimmed and blurred. A blank
+  /// [shownText] adds nothing to the name.
   String _nameOf(BuildContext context) {
     final shown = shownText;
     final spoken = shown != null && shown.trim().isNotEmpty ? shown : null;
@@ -254,7 +272,17 @@ class CodeStateFrame extends StatelessWidget {
         children: [
           Opacity(
             opacity: theme.data.opacity.disabled,
-            child: _glyphBox(ExcludeSemantics(child: glyph)),
+            child: _glyphBox(
+              ExcludeSemantics(
+                child: ClipRect(
+                  child: ExpiredCodeBlur(
+                    moduleSpan: moduleSpan,
+                    minSigma: minBlurSigma,
+                    child: glyph,
+                  ),
+                ),
+              ),
+            ),
           ),
           _content(
             icon: PhosphorIconsRegular.clockCountdown,
@@ -377,4 +405,86 @@ class _ExpiryAnnouncerState extends State<_ExpiryAnnouncer> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Internal. Blurs [child] by [_expiredBlurModules] module widths, a module
+/// being the glyph's width over [moduleSpan], so the code stays unreadable at
+/// every size and version.
+///
+/// The blur is static, stays inside the glyph's box, and keeps the child's
+/// raster cached, so it never repaints on its own.
+class ExpiredCodeBlur extends SingleChildRenderObjectWidget {
+  const new({
+    super.key,
+    required this.moduleSpan,
+    this.minSigma = 0,
+    required super.child,
+  }) : assert(moduleSpan > 0, 'moduleSpan must be positive.');
+
+  /// How many module widths span the child's width; above zero.
+  final double moduleSpan;
+
+  /// The least sigma in logical px, whatever the module width gives.
+  final double minSigma;
+
+  @override
+  RenderExpiredCodeBlur createRenderObject(BuildContext context) =>
+      RenderExpiredCodeBlur(moduleSpan, minSigma);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderExpiredCodeBlur renderObject,
+  ) => renderObject
+    ..moduleSpan = moduleSpan
+    ..minSigma = minSigma;
+}
+
+/// Internal. The render object of [ExpiredCodeBlur]; it reads its sigma from
+/// its laid-out width, so no layout pass measures the box.
+class RenderExpiredCodeBlur extends RenderProxyBox {
+  new(this._moduleSpan, this._minSigma)
+    : assert(_moduleSpan > 0, 'moduleSpan must be positive.');
+
+  double _moduleSpan;
+  double _minSigma;
+
+  set moduleSpan(double value) {
+    assert(value > 0, 'moduleSpan must be positive.');
+    if (value == _moduleSpan) return;
+    _moduleSpan = value;
+    markNeedsPaint();
+  }
+
+  set minSigma(double value) {
+    if (value == _minSigma) return;
+    _minSigma = value;
+    markNeedsPaint();
+  }
+
+  /// The blur's sigma on both axes, in logical px.
+  double get sigma =>
+      math.max(size.width / _moduleSpan * _expiredBlurModules, _minSigma);
+
+  @override
+  bool get alwaysNeedsCompositing => child != null;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) {
+      layer = null;
+      return;
+    }
+    final filter = ImageFilter.blur(
+      sigmaX: sigma,
+      sigmaY: sigma,
+      tileMode: TileMode.decal,
+    );
+    if (layer case final ImageFilterLayer filterLayer) {
+      filterLayer.imageFilter = filter;
+    } else {
+      layer = ImageFilterLayer(imageFilter: filter);
+    }
+    context.pushLayer(layer!, super.paint, offset);
+  }
 }

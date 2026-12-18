@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -13,9 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'expired_blur_probe.dart';
 
 const _glyphKey = Key('glyph');
 const _glyphSize = Size(100, 100);
+const _moduleSpan = 20.0;
 
 Widget _frame(
   CodeLook look, {
@@ -24,6 +27,7 @@ Widget _frame(
 }) => CodeStateFrame(
   glyph: const SizedBox.expand(key: _glyphKey),
   glyphSize: glyphSize,
+  moduleSpan: _moduleSpan,
   look: look,
   label: 'Code',
   onRefreshPressed: onRefreshPressed,
@@ -102,6 +106,36 @@ void main() {
         matching: find.byType(Opacity),
       );
       expect(tester.widget<Opacity>(dim).opacity, lessThan(1));
+    });
+
+    testWidgets('expired look blurs the glyph and leaves the icon, text, and '
+        'Refresh button sharp', (tester) async {
+      await tester.pumpWidget(
+        _host(_frame(CodeLook.expired, onRefreshPressed: () {})),
+      );
+
+      final blur = find.byType(ExpiredCodeBlur);
+      expect(blur, findsOneWidget);
+      expect(
+        find.descendant(of: blur, matching: find.byKey(_glyphKey)),
+        findsOneWidget,
+      );
+      for (final sharp in [
+        find.byIcon(PhosphorIconsRegular.clockCountdown),
+        find.text('Code expired'),
+        _button,
+      ]) {
+        expect(find.descendant(of: blur, matching: sharp), findsNothing);
+      }
+      final sigma = expectExpiredBlurPainted(tester);
+      expect(sigma, greaterThanOrEqualTo(_glyphSize.width / _moduleSpan));
+    });
+
+    testWidgets('code look paints the glyph with no blur', (tester) async {
+      await tester.pumpWidget(_host(_frame(CodeLook.code)));
+
+      expect(find.byType(ExpiredCodeBlur), findsNothing);
+      expect(tester.layers.whereType<ImageFilterLayer>(), isEmpty);
     });
 
     testWidgets('expired look shows its icon and text and no button without '
@@ -316,6 +350,7 @@ void main() {
       Widget frame(CodeLook look) => CodeStateFrame(
         glyph: const SizedBox.expand(),
         glyphSize: _glyphSize,
+        moduleSpan: _moduleSpan,
         look: look,
         label: 'Code',
         expiredText: 'Ablaufen',

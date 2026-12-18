@@ -71,8 +71,8 @@ final _docs = CatalogDocs(
     'The bars draw dark on white in every theme and mode, and the readable '
         'text, state text, icons, and Refresh button draw under the light '
         'theme, so contrast holds in a dark app.',
-    'The expired and error looks pair an icon and text with the dim, so color '
-        'is never the only cue.',
+    'The expired and error looks pair an icon and text with the dim and '
+        'blur, so color is never the only cue.',
     'The readable text grows with the text scale and the card grows taller; '
         'the bars keep their size.',
     'Reduced motion stops the skeleton shimmer, and a state change shows its '
@@ -275,7 +275,7 @@ final _motionTrigger = MotionTrigger(
 );
 
 /// The looks the High contrast scenario names, with the cue that carries each
-/// beside the dim and the colors.
+/// beside the dim, the blur, and the colors.
 final _contrastStates = [
   AccessibilityState(
     name: const SampleText(th: 'แสดงโค้ด', en: 'Code'),
