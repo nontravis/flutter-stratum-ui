@@ -1,4 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
@@ -272,6 +274,19 @@ void main() {
           tester.widget<StratumBadge>(find.byType(StratumBadge)).size,
           step.size == WidgetSize.small ? WidgetSize.small : WidgetSize.medium,
         );
+      });
+
+      testWidgets('draws its badge subtle and black', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumMenuItem.groupHeading('Favorites', badgeCount: 3),
+            size: step.size,
+          ),
+        );
+        final badge = tester.widget<StratumBadge>(find.byType(StratumBadge));
+
+        expect(badge.variant, StratumBadgeVariant.subtle);
+        expect(badge.badgeColor, StratumBadgeColor.black);
       });
 
       testWidgets('draws no caret and takes no press or focus', (tester) async {

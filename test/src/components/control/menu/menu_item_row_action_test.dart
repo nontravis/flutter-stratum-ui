@@ -4,6 +4,8 @@ import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
@@ -327,6 +329,31 @@ void main() {
 
         expect(paintedFill(tester, _row), isNull);
       });
+
+      for (final destructive in [false, true]) {
+        testWidgets('draws the ${destructive ? 'destructive' : 'plain'} row '
+            'badge subtle and ${destructive ? 'red' : 'black'}', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            _host(
+              StratumMenuItem.action(
+                label: 'Copy',
+                badgeCount: 3,
+                isDestructive: destructive,
+              ),
+              size: step.size,
+            ),
+          );
+          final badge = tester.widget<StratumBadge>(find.byType(StratumBadge));
+
+          expect(badge.variant, StratumBadgeVariant.subtle);
+          expect(
+            badge.badgeColor,
+            destructive ? StratumBadgeColor.red : StratumBadgeColor.black,
+          );
+        });
+      }
 
       for (final destructive in [false, true]) {
         testWidgets('dims a disabled ${destructive ? 'destructive' : 'plain'} '

@@ -13,6 +13,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/checkbox/stratum_checkbox_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
@@ -815,6 +817,8 @@ class MenuItemRow extends StratumStatelessWidget {
                   StratumBadge(
                     label: '$badgeCount',
                     size: _menuBadgeSize(_drawn, isHeading: true),
+                    variant: StratumBadgeVariant.subtle,
+                    color: StratumBadgeColor.black,
                   ),
               ],
             ),
@@ -1099,6 +1103,10 @@ class MenuItemRow extends StratumStatelessWidget {
                 StratumBadge(
                   label: '$badgeCount',
                   size: _menuBadgeSize(_drawn, isHeading: false),
+                  variant: StratumBadgeVariant.subtle,
+                  color: row.isDestructive
+                      ? StratumBadgeColor.red
+                      : StratumBadgeColor.black,
                 ),
               ),
             ),
