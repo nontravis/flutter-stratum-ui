@@ -213,15 +213,21 @@ final class ShortcutLink with ChangeNotifier {
 
   /// The first shortcut [pick] chooses, nearest link first, as a runner.
   ///
-  /// With [walks] false only this link's own shortcuts count.
+  /// With [walks] false only this link's own shortcuts count; with [visit]
+  /// given, it says for each link whether its shortcuts count.
   ShortcutRunner? find(
     StratumKeyboardShortcut? Function(List<StratumKeyboardShortcut> shortcuts)
     pick, {
     bool walks = true,
+    ShortcutLinkVisit Function(ShortcutLink link)? visit,
   }) {
     final bridgedRuns = <VoidCallback>[];
     for (ShortcutLink? link = this; link != null; link = link._parent()) {
-      final picked = pick(link._shortcuts());
+      final visiting = visit?.call(link) ?? ShortcutLinkVisit.tries;
+      if (visiting == ShortcutLinkVisit.stops) return null;
+      final picked = visiting == ShortcutLinkVisit.tries
+          ? pick(link._shortcuts())
+          : null;
       if (picked != null) return ShortcutRunner._(picked, bridgedRuns);
       if (!walks) return null;
       final onRun = link._onBridgedRun;
@@ -237,7 +243,21 @@ final class ShortcutLink with ChangeNotifier {
   /// nothing, yet the repeat goes no further. A disabled match runs nothing
   /// and keeps every outer scope from the keys, while the platform still
   /// sees them. A focused text field keeps the keys it types or handles.
-  KeyEventResult handleKey(KeyEvent event) {
+  KeyEventResult handleKey(KeyEvent event) =>
+      _handleKey(event, walks: _onBridgedRun != null);
+
+  /// Runs the shortcut [event] presses as [handleKey] does, matching each
+  /// link from this one up, nearest first, as [visit] lets it.
+  KeyEventResult handleKeyAlongChain(
+    KeyEvent event,
+    ShortcutLinkVisit Function(ShortcutLink link) visit,
+  ) => _handleKey(event, walks: true, visit: visit);
+
+  KeyEventResult _handleKey(
+    KeyEvent event, {
+    required bool walks,
+    ShortcutLinkVisit Function(ShortcutLink link)? visit,
+  }) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
@@ -248,7 +268,8 @@ final class ShortcutLink with ChangeNotifier {
                 !isReservedWebShortcut(s.keys) && _isPressedBy(s.keys, event),
           )
           .lastOrNull,
-      walks: _onBridgedRun != null,
+      walks: walks,
+      visit: visit,
     );
     if (runner == null) return KeyEventResult.ignored;
     if (_isTextFieldKey(event)) return KeyEventResult.ignored;
@@ -256,6 +277,19 @@ final class ShortcutLink with ChangeNotifier {
     if (event is KeyDownEvent) runner.run();
     return KeyEventResult.handled;
   }
+}
+
+/// What a walk up the chain does at one link.
+@internal
+enum ShortcutLinkVisit {
+  /// Matches the link's shortcuts.
+  tries,
+
+  /// Goes on past the link without matching its shortcuts.
+  passes,
+
+  /// Ends the walk before the link.
+  stops,
 }
 
 /// The id of a shortcut other than [id] whose keys equal [keys], held in one

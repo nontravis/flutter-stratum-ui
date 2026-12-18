@@ -1,29 +1,38 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/hardware_keyboard_presence.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/reserved_web_keys.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/scopes_off_focus_path.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_choices.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_resolution.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 
-/// Runs each of [shortcuts] once when its keys are pressed with focus inside
-/// [child].
+/// Runs each of [shortcuts] once when its keys are pressed while [child]
+/// shows, wherever the focus sits.
 ///
 /// Put one above the app's navigator for app-wide shortcuts and one around a
-/// screen for that screen's. The scope nearest the focus runs keys that an
-/// outer scope also declares; the outer one does not. An open menu stays
+/// screen for that screen's. A key the focused widgets leave unhandled goes, in
+/// order, to the scopes on the current route the focus sits in, nearest first;
+/// then to every other shown scope on that route, innermost first (deepest
+/// first, in tree order among equals), each walking out through the scopes
+/// around it not yet tried; then to the scopes above every route, nearest
+/// first. The first that declares the keys decides, and a disabled shortcut
+/// stops every later scope, so one press runs at most one shortcut. A scope
+/// hidden while mounted, under a `Visibility`, `IndexedStack`, `Offstage`,
+/// `TickerMode`, or `ExcludeFocus`, runs nothing unless the focus sits inside
+/// it. A scope on a route another route covers runs nothing. An open menu stays
 /// under the scope of the widget that opened it and closes after a shortcut
 /// runs; a modal route sits outside the screen's scope. A focused text field
 /// keeps each key it types or handles itself, Enter and Tab included. The
-/// EndUser's choice for a shortcut's id, else the app's override, replaces
-/// its keys or turns it off. Two shortcuts with equal keys in one scope, the
+/// EndUser's choice for a shortcut's id, else the app's override, replaces its
+/// keys or turns it off. Two shortcuts with equal keys in one scope, the
 /// override applied, fail an assert; a release build, or an EndUser choice,
-/// runs the one declared last. Two shortcuts with one id fail an assert too.
-/// On the web, command or control plus W, T, N, or Q fails an assert, and a
+/// runs the one declared last. Two shortcuts with one id fail an assert too. On
+/// the web, command or control plus W, T, N, or Q fails an assert, and a
 /// release build binds nothing for it.
 class StratumShortcutScope extends StatefulWidget {
-  /// Declares [shortcuts] for the focus inside [child].
+  /// Declares [shortcuts] for [child].
   const new({
     super.key,
     required this.shortcuts,
@@ -51,6 +60,25 @@ class StratumShortcutScope extends StatefulWidget {
 class _StratumShortcutScopeState extends State<StratumShortcutScope> {
   late final ShortcutLink _link;
 
+  /// Wraps [StratumShortcutScope.child], so the keys reach the scope on the
+  /// focus path or off it.
+  late final FocusNode _node = FocusNode(
+    debugLabel: 'StratumShortcutScope',
+    canRequestFocus: false,
+    skipTraversal: true,
+    onKeyEvent: (_, event) => ScopesOffFocusPath.handleOnFocusPath(
+      _link,
+      event,
+      isAboveRoutes: _route == null,
+    ),
+  );
+
+  /// The route this scope shows on; null above every navigator.
+  ModalRoute<Object?>? _route;
+
+  /// Whether no `Visibility` or `TickerMode` above hides this scope.
+  bool _isShownByAncestors = true;
+
   /// The EndUser's choices this scope binds and listens to.
   StratumShortcutChoices? _choices;
 
@@ -74,11 +102,20 @@ class _StratumShortcutScopeState extends State<StratumShortcutScope> {
       shortcuts: () => _shortcuts,
       declares: (id) => widget.shortcuts.any((shortcut) => shortcut.id == id),
     );
+    ScopesOffFocusPath.add(
+      _node,
+      _link,
+      route: () => _route,
+      isShownByAncestors: () => _isShownByAncestors,
+    );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    _isShownByAncestors =
+        Visibility.of(context) && TickerMode.valuesOf(context).enabled;
     final setupChoices = ShortcutSetup.maybeChoicesOf(context);
     _followPresence(setupChoices == null);
     final choices = setupChoices ?? (_ownChoices ??= StratumShortcutChoices());
@@ -110,6 +147,8 @@ class _StratumShortcutScopeState extends State<StratumShortcutScope> {
       ?..removeListener(_onChoicesChanged)
       ..detachScope(_link);
     _ownChoices?.dispose();
+    ScopesOffFocusPath.remove(_node);
+    _node.dispose();
     _link.dispose();
     super.dispose();
   }
@@ -151,12 +190,7 @@ class _StratumShortcutScopeState extends State<StratumShortcutScope> {
       child: ShortcutLinkScope(
         link: _link,
         chain: chain,
-        child: Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          onKeyEvent: (_, event) => _link.handleKey(event),
-          child: widget.child,
-        ),
+        child: Focus(focusNode: _node, child: widget.child),
       ),
     );
   }

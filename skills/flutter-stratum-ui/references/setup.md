@@ -173,18 +173,27 @@
   `StratumKey.control()` only for a chord that must stay on that one key.
 - **Scope** — wrap the app's navigator, through the app widget's `builder`, in
   `StratumShortcutScope(shortcuts: [...], child: child!)` for app-wide shortcuts, and wrap a screen in its own
-  `StratumShortcutScope` for that screen's. A shortcut runs once when its keys are pressed with focus inside its scope:
-  the held Control, Option, and Command must equal the declared ones. Shift must match too beside a letter of any
-  script, a digit, or a named key (Enter, an arrow, Tab, F5), so Command S and Command Shift S are two shortcuts and
-  Shift Enter never runs on Enter; a printable symbol such as `?` or `+` matches the character typed with or without
-  Shift (so `StratumKey.character('?')` runs on Shift and /). Holding the keys down runs it once.
-  A disabled shortcut runs nothing and keeps an outer scope from running the same keys. The scope nearest the focus
-  runs keys an outer scope also declares; the outer one does not. A menu, a popover, or a menu sheet keeps the shortcuts
-  of the screen that opened it; an open menu or menu sheet closes after one runs. A modal route reads only the app
-  scope and its own scopes. A focused text field keeps each key it types or handles itself (letters, digits, Space,
-  Enter, Tab, arrows, copy, Escape) unless Control, Option, or Command is held for a typed key, Enter, or Tab; a key it
-  leaves unhandled runs the shortcut. Two shortcuts with equal keys in one scope, Shift ignored beside a symbol, assert in debug builds;
-  a release build runs the one declared last. Two shortcuts with one `id` in one scope assert too.
+  `StratumShortcutScope` for that screen's. A shortcut runs once when its keys are pressed while its scope shows, as
+  soon as the screen shows and wherever the focus sits; a scope on a route another route covers runs nothing. The held
+  Control, Option, and Command must equal the declared ones. Shift must match too beside a letter of any script, a
+  digit, or a named key (Enter, an arrow, Tab, F5), so Command S and Command Shift S are two shortcuts and Shift Enter
+  never runs on Enter; a printable symbol such as `?` or `+` matches the character typed with or without Shift (so
+  `StratumKey.character('?')` runs on Shift and /). Holding the keys down runs it once. A disabled shortcut runs nothing
+  and keeps an outer scope from running the same keys. The scope nearest the focus runs keys an outer scope also
+  declares; the outer one does not. A key the focused widgets leave unhandled goes, in order, to the scopes on the
+  screen the focus sits in, nearest first; then to every other shown scope on the screen, innermost first (deepest
+  first, in tree order among equals), each walking out through the scopes around it not yet tried; then to the scopes
+  above every route, such as the app scope, nearest first. The first that declares the keys decides, and a disabled
+  shortcut stops every later scope, so one press runs at most one shortcut: a screen scope beats the app scope, a list
+  pane and a detail pane each run their own keys wherever the focus sits, and of two side-by-side scopes declaring the
+  same keys only the first in tree order runs. A scope hidden while mounted (an `IndexedStack` page not selected,
+  `Offstage`, `TickerMode` off, `ExcludeFocus`) runs nothing unless the focus sits inside it. A menu, a popover, or a
+  menu sheet keeps the shortcuts of the screen that opened it; an open menu or menu sheet closes after one runs. A modal
+  route reads only the app scope and its own scopes. A focused text field keeps each key it types or handles itself
+  (letters, digits, Space, Enter, Tab, arrows, copy, Escape) unless Control, Option, or Command is held for a typed key,
+  Enter, or Tab; a key it leaves unhandled runs the shortcut. Two shortcuts with equal keys in one scope, Shift ignored
+  beside a symbol, assert in debug builds; a release build runs the one declared last. Two shortcuts with one `id` in
+  one scope assert too.
 - **Override by id** — `StratumApplication(shortcutOverrides: {'save': StratumShortcutOverride.keys([...])})`
   replaces the keys of every shortcut with that id, in every scope and cap, without editing the declarations.
   `StratumShortcutOverride.platforms({TargetPlatform.windows: [...]})` replaces them only on the platforms it names;

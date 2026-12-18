@@ -407,9 +407,8 @@ void main() {
       expect(canRun, [true, false]);
     });
 
-    testWidgets('focus on a screen outside the declaring scope runs nothing', (
-      tester,
-    ) async {
+    testWidgets('with focus in a sibling scope, the other scope runs its '
+        'keys', (tester) async {
       final runs = _Runs();
       await tester.pumpWidget(
         _app(
@@ -419,9 +418,29 @@ void main() {
                 shortcuts: [runs.shortcut('save')],
                 child: const SizedBox.square(dimension: 10),
               ),
-              const Focus(
-                autofocus: true,
-                child: SizedBox.square(dimension: 10),
+              _screen([runs.shortcut('open', character: 'O')]),
+            ],
+          ),
+        ),
+      );
+
+      await _pressPrimary(tester);
+
+      expect(runs.of('save'), 1);
+    });
+
+    testWidgets('a disabled shortcut in the focused scope runs nothing and '
+        'keeps a sibling scope from running its keys', (tester) async {
+      final runs = _Runs();
+      final disabled = runs.shortcut('focused save').copyWith(disabled: true);
+      await tester.pumpWidget(
+        _app(
+          home: Column(
+            children: [
+              _screen([disabled]),
+              StratumShortcutScope(
+                shortcuts: [runs.shortcut('sibling save')],
+                child: const SizedBox.square(dimension: 10),
               ),
             ],
           ),
@@ -430,7 +449,8 @@ void main() {
 
       await _pressPrimary(tester);
 
-      expect(runs.of('save'), 0);
+      expect(runs.of('focused save'), 0);
+      expect(runs.of('sibling save'), 0);
     });
 
     testWidgets('the nearest scope runs keys that an outer scope also '
