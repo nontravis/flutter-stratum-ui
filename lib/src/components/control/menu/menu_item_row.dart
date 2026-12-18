@@ -91,6 +91,21 @@ WidgetSize _menuControlSize(WidgetSize size) => switch (size) {
   WidgetSize.extraHuge => WidgetSize.large,
 };
 
+/// The size step Figma draws a row's badge at, for a row drawn at [drawn]: a
+/// group heading's badge is medium down to medium and a pressable row's only
+/// at large.
+WidgetSize _menuBadgeSize(WidgetSize drawn, {required bool isHeading}) =>
+    switch (drawn) {
+      WidgetSize.large => WidgetSize.medium,
+      WidgetSize.medium when isHeading => WidgetSize.medium,
+      _ => WidgetSize.small,
+    };
+
+/// Whether a [kind] control sits beside the whole text column rather than
+/// inside its first line.
+bool _isLeadingControl(_SelectionKind? kind) =>
+    kind == _SelectionKind.checkbox || kind == _SelectionKind.radio;
+
 void _ignoreChange(Object? _) {}
 
 void _ignorePress() {}
@@ -352,18 +367,20 @@ class MenuItemRow extends StratumStatelessWidget {
     final theme = StratumTheme.of(context);
     final padding = _paddingOf(theme);
     final lead = row.lead == null ? 0.0 : _slotSide + theme.space.xs4;
-    final control = switch (row.selection) {
+    final leadingControlWidth = _leadingControlWidthOf(theme, row.selection);
+    final leadingControl = switch (row.selection) {
       _SelectionKind.checkbox =>
         StratumCheckboxMetrics.of(_drawn).side + _boxPaddingOf(theme).vertical,
       _SelectionKind.radio =>
         StratumRadioMetrics.of(_drawn).side + _boxPaddingOf(theme).vertical,
-      _SelectionKind.toggle =>
-        StratumToggleMetrics.of(_drawn).height +
-            _togglePaddingOf(theme).vertical,
-      null => 0.0,
+      _ => 0.0,
     };
+    final toggle = row.selection == _SelectionKind.toggle
+        ? StratumToggleMetrics.of(_drawn).height +
+              _togglePaddingOf(theme).vertical
+        : 0.0;
     final firstLine = math.max(
-      math.max(_slotSide, control),
+      math.max(_slotSide, toggle),
       labelHeight ?? labelLineHeight(context),
     );
     final description = row.description;
@@ -376,9 +393,17 @@ class MenuItemRow extends StratumStatelessWidget {
                 StratumTextStyle.body.s12.colorSecondary.build(context),
                 description,
                 2,
-                width - 2 * padding - lead - _contentStartOf(theme),
+                width -
+                    2 * padding -
+                    lead -
+                    leadingControlWidth -
+                    _contentStartOf(theme),
               );
-    return 2 * padding + math.max(row.lead == null ? 0 : _slotSide, text);
+    return 2 * padding +
+        math.max(
+          math.max(row.lead == null ? 0 : _slotSide, leadingControl),
+          text,
+        );
   }
 
   /// The parts of this row when it is one this class measures, else null: an
@@ -417,20 +442,13 @@ class MenuItemRow extends StratumStatelessWidget {
     if (row == null) return null;
     final theme = StratumTheme.of(context);
     final lead = row.lead == null ? 0.0 : _slotSide + theme.space.xs4;
-    final controlWidth = switch (row.selection) {
-      _SelectionKind.checkbox =>
-        StratumCheckboxMetrics.of(_drawn).side +
-            _boxPaddingOf(theme).horizontal,
-      _SelectionKind.radio =>
-        StratumRadioMetrics.of(_drawn).side + _boxPaddingOf(theme).horizontal,
-      _SelectionKind.toggle =>
-        StratumToggleMetrics.of(_drawn).width +
-            _togglePaddingOf(theme).horizontal,
-      null => 0.0,
-    };
+    final toggleWidth = row.selection == _SelectionKind.toggle
+        ? StratumToggleMetrics.of(_drawn).width +
+              _togglePaddingOf(theme).horizontal
+        : 0.0;
     final firstLine =
         _textWidth(context, _labelType.build(context), row.label) +
-        (row.selection == null ? 0.0 : theme.space.xs2 + controlWidth);
+        (toggleWidth == 0 ? 0.0 : theme.space.xs2 + toggleWidth);
     final description = row.description;
     final text = description == null
         ? firstLine
@@ -442,8 +460,27 @@ class MenuItemRow extends StratumStatelessWidget {
               description,
             ),
           );
-    return 2 * _paddingOf(theme) + lead + _contentStartOf(theme) + text;
+    return 2 * _paddingOf(theme) +
+        lead +
+        _leadingControlWidthOf(theme, row.selection) +
+        _contentStartOf(theme) +
+        text;
   }
+
+  /// The width a checkbox or radio takes beside the text column, its gap to
+  /// the text included; zero for any other [kind].
+  double _leadingControlWidthOf(StratumTheme theme, _SelectionKind? kind) =>
+      switch (kind) {
+        _SelectionKind.checkbox =>
+          StratumCheckboxMetrics.of(_drawn).side +
+              _boxPaddingOf(theme).horizontal +
+              theme.space.xs4,
+        _SelectionKind.radio =>
+          StratumRadioMetrics.of(_drawn).side +
+              _boxPaddingOf(theme).horizontal +
+              theme.space.xs4,
+        _ => 0.0,
+      };
 
   /// The height of the one line a label draws: a label never wraps, so it is
   /// the same for every label of this row's size at the text scale above
@@ -775,7 +812,10 @@ class MenuItemRow extends StratumStatelessWidget {
                   ),
                 ),
                 if (badgeCount != null)
-                  StratumBadge(label: '$badgeCount', size: _step),
+                  StratumBadge(
+                    label: '$badgeCount',
+                    size: _menuBadgeSize(_drawn, isHeading: true),
+                  ),
               ],
             ),
           ),
@@ -956,6 +996,11 @@ class MenuItemRow extends StratumStatelessWidget {
       children: [
         if (lead != null)
           ExcludeSemantics(child: _leadSlot(context, theme, row, lead)),
+        if (row.selection case final selection?
+            when _isLeadingControl(selection))
+          ExcludeSemantics(
+            child: _controlSlot(theme, row, selection, controlState),
+          ),
         Expanded(child: _text(context, theme, row, hint, controlState)),
         if (row.right case final right?)
           ExcludeSemantics(child: _rightSlot(right)),
@@ -1040,25 +1085,21 @@ class MenuItemRow extends StratumStatelessWidget {
     final caps = hint.capsKeys;
     final showsExtras = !row.loading;
     final selection = row.selection;
-    final controlLeads =
-        selection == _SelectionKind.checkbox ||
-        selection == _SelectionKind.radio;
     return ContainerLayout(
       style: WidgetStyle(minHeight: _slotSide),
       child: RowLayout(
         crossAxisAlignment: CrossAxisAlignment.center,
         gap: theme.space.xs2,
         children: [
-          if (selection != null && controlLeads)
-            ExcludeSemantics(
-              child: _controlSlot(theme, row, selection, controlState),
-            ),
           Expanded(child: ExcludeSemantics(child: _label(context, theme, row))),
           if (showsExtras && badgeCount != null)
             ExcludeSemantics(
               child: _dimmed(
                 row.disabled,
-                StratumBadge(label: '$badgeCount', size: _step),
+                StratumBadge(
+                  label: '$badgeCount',
+                  size: _menuBadgeSize(_drawn, isHeading: false),
+                ),
               ),
             ),
           if (showsExtras && caps != null)
@@ -1068,7 +1109,7 @@ class MenuItemRow extends StratumStatelessWidget {
                 StratumShortcutGroup(keys: caps, size: WidgetSize.small),
               ),
             ),
-          if (selection != null && !controlLeads)
+          if (selection != null && !_isLeadingControl(selection))
             ExcludeSemantics(
               child: _controlSlot(theme, row, selection, controlState),
             ),

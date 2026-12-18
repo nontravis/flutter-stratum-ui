@@ -254,9 +254,8 @@ void main() {
         expect(label.overflow, TextOverflow.ellipsis);
       });
 
-      testWidgets('shows its badge only with a count, at the step', (
-        tester,
-      ) async {
+      testWidgets('shows its badge only with a count, medium at large and '
+          'medium and small at small', (tester) async {
         await tester.pumpWidget(_host(heading, size: step.size));
 
         expect(find.byType(StratumBadge), findsNothing);
@@ -271,7 +270,7 @@ void main() {
         expect(find.text('12'), findsOneWidget);
         expect(
           tester.widget<StratumBadge>(find.byType(StratumBadge)).size,
-          step.size,
+          step.size == WidgetSize.small ? WidgetSize.small : WidgetSize.medium,
         );
       });
 

@@ -38,6 +38,7 @@ class _Step {
     this.togglePadding,
     this.toggleBox,
     this.toggleSlot,
+    this.labelStart,
   );
 
   final WidgetSize size;
@@ -51,6 +52,9 @@ class _Step {
   final EdgeInsetsDirectional Function(StratumTheme theme) togglePadding;
   final Size toggleBox;
   final Size toggleSlot;
+
+  /// The x of a checkbox or radio row's label from the row edge.
+  final double labelStart;
 }
 
 final List<_Step> _steps = [
@@ -76,6 +80,7 @@ final List<_Step> _steps = [
     ),
     const Size(32, 20),
     const Size(34, 24),
+    46,
   ),
   _Step(
     WidgetSize.medium,
@@ -94,6 +99,7 @@ final List<_Step> _steps = [
     ),
     const Size(28, 16),
     const Size(32, 24),
+    40,
   ),
   _Step(
     WidgetSize.small,
@@ -117,6 +123,7 @@ final List<_Step> _steps = [
     ),
     const Size(22, 12),
     const Size(24, 16),
+    30,
   ),
 ];
 
@@ -287,16 +294,16 @@ void main() {
             expect(control.size, Size.square(step.boxSide));
             expect(
               control.left,
-              rowBox.left +
-                  rowPadding +
-                  step.contentStart(theme) +
-                  padding.start,
-              reason: 'the control starts the first line',
+              rowBox.left + rowPadding + padding.start,
+              reason: 'the control sits beside the whole text column',
             );
             expect(control.top, rowBox.top + rowPadding + padding.top);
             expect(
               tester.getTopLeft(find.text('Copy')).dx,
-              control.right + padding.end + theme.space.xs2,
+              control.right +
+                  padding.end +
+                  theme.space.xs4 +
+                  step.contentStart(theme),
             );
             expect(padding.horizontal + control.width, step.boxSlot.width);
             expect(padding.vertical + control.height, step.boxSlot.height);
@@ -383,16 +390,47 @@ void main() {
           } else {
             final padding = step.boxPadding(theme);
 
-            expect(
-              control.right,
-              rowBox.right -
-                  rowPadding -
-                  step.contentStart(theme) -
-                  padding.start,
-            );
+            expect(control.right, rowBox.right - rowPadding - padding.start);
             expect(
               tester.getTopRight(find.text('Copy')).dx,
-              control.left - padding.end - theme.space.xs2,
+              control.left -
+                  padding.end -
+                  theme.space.xs4 -
+                  step.contentStart(theme),
+            );
+          }
+        });
+
+        testWidgets('starts the description at the label start edge, the '
+            'control beside the whole text column', (tester) async {
+          if (kind == _Kind.toggle) return;
+          for (final direction in TextDirection.values) {
+            await tester.pumpWidget(
+              _host(
+                _item(kind, description: _description, onChanged: (_) {}),
+                size: step.size,
+                textDirection: direction,
+              ),
+            );
+            final rowBox = tester.getRect(_row);
+            final label = tester.getRect(find.text('Copy'));
+            final description = tester.getRect(find.text(_description));
+            final isLtr = direction == TextDirection.ltr;
+
+            expect(
+              isLtr ? description.left : description.right,
+              isLtr ? label.left : label.right,
+              reason: '$direction',
+            );
+            expect(
+              isLtr ? label.left - rowBox.left : rowBox.right - label.right,
+              step.labelStart,
+              reason: '$direction',
+            );
+            expect(
+              tester.getRect(_controlOf(kind)).top,
+              lessThan(label.bottom),
+              reason: 'the control is top-aligned with the first line',
             );
           }
         });
@@ -425,13 +463,7 @@ void main() {
             final padding = step.boxPadding(theme);
 
             expect(skeleton.size, Size.square(step.boxSide));
-            expect(
-              skeleton.left,
-              rowBox.left +
-                  rowPadding +
-                  step.contentStart(theme) +
-                  padding.start,
-            );
+            expect(skeleton.left, rowBox.left + rowPadding + padding.start);
             expect(skeleton.top, rowBox.top + rowPadding + padding.top);
           }
         });
@@ -457,6 +489,26 @@ void main() {
           expect(shortcutBox.center.dy, closeTo(label, 0.5), reason: '$kind');
           expect(badge.center.dy, closeTo(label, 0.5), reason: '$kind');
           expect(control, closeTo(label, 0.5), reason: '$kind');
+        }
+      });
+
+      testWidgets('draw the badge at medium on a large row and small on a '
+          'medium or small row', (tester) async {
+        for (final kind in _Kind.values) {
+          await tester.pumpWidget(
+            _host(
+              _item(kind, badgeCount: 3, onChanged: (_) {}),
+              size: step.size,
+            ),
+          );
+
+          expect(
+            tester.widget<StratumBadge>(find.byType(StratumBadge)).size,
+            step.size == WidgetSize.large
+                ? WidgetSize.medium
+                : WidgetSize.small,
+            reason: '$kind',
+          );
         }
       });
 
