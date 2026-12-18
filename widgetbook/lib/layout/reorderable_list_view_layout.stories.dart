@@ -52,8 +52,9 @@ const _docs = CatalogDocs(
   dos: [
     'Give every item a key that follows the data, not the index, so a moved '
         'item keeps its State and focus.',
-    'Pick longPressDrag false to drag from anywhere at once; keep it true '
-        'when an item holds tappable content.',
+    'Pick longPressDrag false to drag from handles only, with no drag on '
+        'the rest of an item; keep it true to also drag an item by a long '
+        'press.',
     'Reorder the data in onReorderItem exactly as it reports the indices.',
     recipeWindowDo,
   ],
@@ -357,6 +358,69 @@ const _sceneHeight = 360.0;
 
 const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
 
+/// Tracks whether a drag runs that started on a drag handle, so the list
+/// shows the grabbing cursor for it and never for a long-press row drag.
+class _HandleDrag {
+  final dragging = ValueNotifier<bool>(false);
+  bool _pressedOnHandle = false;
+
+  void press() => _pressedOnHandle = true;
+
+  void release() => _pressedOnHandle = false;
+
+  void start(int index) => dragging.value = _pressedOnHandle;
+
+  void end(int index) {
+    dragging.value = false;
+    _pressedOnHandle = false;
+  }
+
+  void dispose() => dragging.dispose();
+}
+
+/// A drag handle for row [index]: the grab cursor on hover, and a mark on
+/// [drag] while a pointer is down on it.
+class _DragHandle extends StatelessWidget {
+  const _DragHandle({required this.index, required this.drag});
+
+  final int index;
+  final _HandleDrag drag;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => drag.press(),
+    onPointerUp: (_) => drag.release(),
+    onPointerCancel: (_) => drag.release(),
+    child: MouseRegion(
+      cursor: SystemMouseCursors.grab,
+      child: ReorderableDragStartListener(
+        index: index,
+        child: const Icon(PhosphorIconsRegular.dotsSixVertical),
+      ),
+    ),
+  );
+}
+
+/// Shows the grabbing cursor over [child], the list, while [drag] runs: the
+/// lifted row is a still image in the overlay, so only a region that stays
+/// under the pointer can hold the cursor.
+class _GrabbingRegion extends StatelessWidget {
+  const _GrabbingRegion({required this.drag, required this.child});
+
+  final _HandleDrag drag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: drag.dragging,
+    child: child,
+    builder: (context, dragging, child) => MouseRegion(
+      cursor: dragging ? SystemMouseCursors.grabbing : MouseCursor.defer,
+      child: child,
+    ),
+  );
+}
+
 /// A reorderable list under [title] whose rows come from [itemBuilder], given
 /// each item and its row index. It holds the item order and applies each
 /// drop in `onReorderItem` with `insert(to, removeAt(from))`, so a dropped
@@ -379,6 +443,13 @@ class _ReorderableScene<T extends Object> extends StatefulWidget {
 class _ReorderableSceneState<T extends Object>
     extends State<_ReorderableScene<T>> {
   late final List<T> _order = [...widget.items];
+  final _drag = _HandleDrag();
+
+  @override
+  void dispose() {
+    _drag.dispose();
+    super.dispose();
+  }
 
   void _move(int from, int to) =>
       setState(() => _order.insert(to, _order.removeAt(from)));
@@ -393,27 +464,31 @@ class _ReorderableSceneState<T extends Object>
       children: [
         Text(widget.title.of(context), style: _titleStyle),
         Expanded(
-          child: ReorderableListViewLayout.builder(
-            itemCount: _order.length,
-            itemBuilder: (context, index) => ContainerLayout(
-              key: ValueKey(_order[index]),
-              style: WidgetStyle(
-                padding: EdgeInsets.symmetric(vertical: context.theme.space.sm),
-              ),
-              child: RowLayout(
-                gap: context.theme.space.md,
-                children: [
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: const Icon(PhosphorIconsRegular.dotsSixVertical),
+          child: _GrabbingRegion(
+            drag: _drag,
+            child: ReorderableListViewLayout.builder(
+              itemCount: _order.length,
+              itemBuilder: (context, index) => ContainerLayout(
+                key: ValueKey(_order[index]),
+                style: WidgetStyle(
+                  padding: EdgeInsets.symmetric(
+                    vertical: context.theme.space.sm,
                   ),
-                  Flexible(
-                    child: widget.itemBuilder(context, _order[index], index),
-                  ),
-                ],
+                ),
+                child: RowLayout(
+                  gap: context.theme.space.md,
+                  children: [
+                    _DragHandle(index: index, drag: _drag),
+                    Flexible(
+                      child: widget.itemBuilder(context, _order[index], index),
+                    ),
+                  ],
+                ),
               ),
+              onReorderStart: _drag.start,
+              onReorderEnd: _drag.end,
+              onReorderItem: _move,
             ),
-            onReorderItem: _move,
           ),
         ),
       ],
@@ -546,9 +621,11 @@ class _FarMoveSceneState extends State<_FarMoveScene> {
   final _order = List<int>.generate(_farMoveCount, (id) => id + 1);
   final _scroll = ScrollController();
   final _items = ReorderableItemsController();
+  final _drag = _HandleDrag();
 
   @override
   void dispose() {
+    _drag.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -608,20 +685,35 @@ class _FarMoveSceneState extends State<_FarMoveScene> {
           ),
         ),
         Expanded(
-          child: ReorderableListViewLayout.builder(
-            controller: _scroll,
-            itemsController: _items,
-            itemCount: _order.length,
-            itemBuilder: (context, index) => ContainerLayout(
-              key: ValueKey(_order[index]),
-              style: const WidgetStyle(
-                height: _farMoveRowExtent,
-                alignment: Alignment.centerLeft,
+          child: _GrabbingRegion(
+            drag: _drag,
+            child: ReorderableListViewLayout.builder(
+              controller: _scroll,
+              itemsController: _items,
+              itemCount: _order.length,
+              itemBuilder: (context, index) => ContainerLayout(
+                key: ValueKey(_order[index]),
+                style: const WidgetStyle(
+                  height: _farMoveRowExtent,
+                  alignment: Alignment.centerLeft,
+                ),
+                child: RowLayout(
+                  gap: context.theme.space.md,
+                  children: [
+                    _DragHandle(index: index, drag: _drag),
+                    Flexible(
+                      child: Text(
+                        '${_farMoveTrack.of(context)} ${_order[index]}',
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Text('${_farMoveTrack.of(context)} ${_order[index]}'),
+              onReorderStart: _drag.start,
+              onReorderEnd: _drag.end,
+              onReorderItem: (from, to) =>
+                  setState(() => _order.insert(to, _order.removeAt(from))),
             ),
-            onReorderItem: (from, to) =>
-                setState(() => _order.insert(to, _order.removeAt(from))),
           ),
         ),
       ],
