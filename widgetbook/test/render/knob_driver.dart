@@ -114,13 +114,13 @@ final _stepLessPagePaths = {
   '${CatalogSection.control.label}/Scrollbar',
   '${CatalogSection.form.label}/Text area',
   '${CatalogSection.form.label}/Inline editable text',
-  '${CatalogSection.display.label}/Barcode',
+  '${CatalogFolder.qrCodeAndBarcode}/Barcode',
 };
 
 /// The pages whose one `customSize` knob is the component's own param, which
 /// sizes both sides of its square card and leaves the base custom width and
 /// height unset.
-final _ownSizePagePaths = {'${CatalogSection.display.label}/QR code'};
+final _ownSizePagePaths = {'${CatalogFolder.qrCodeAndBarcode}/QR code'};
 
 /// The pages whose component is square or round, a tile included: one
 /// `customSize` knob sizes both axes. Every other sized page is free-size, with

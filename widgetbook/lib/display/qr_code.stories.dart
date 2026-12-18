@@ -82,7 +82,7 @@ const meta = Meta(StratumQrCode.new, argsType: QrCodeKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'QR code',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.qrCodeAndBarcode,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

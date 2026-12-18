@@ -79,6 +79,10 @@ abstract final class CatalogFolder {
   static const imageAndVideoPlaceholder =
       '$_displayLabel/Image & Video Placeholder';
 
+  /// The Display folder holding the QR code and Barcode pages, as the Figma
+  /// file groups them on its QR code & Barcode page.
+  static const qrCodeAndBarcode = '$_displayLabel/QR code & Barcode';
+
   /// The Display folder holding the Shortcut group, Shortcut, Large shortcut
   /// group, and Large shortcut pages, as the Figma file groups them on its
   /// Shortcut page.

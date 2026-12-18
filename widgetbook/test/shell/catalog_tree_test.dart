@@ -254,6 +254,11 @@ void main() {
       ['Image', 'Video'],
     ),
     (
+      'QR code & Barcode',
+      CatalogFolder.qrCodeAndBarcode,
+      ['QR code', 'Barcode'],
+    ),
+    (
       'Shortcut',
       CatalogFolder.shortcut,
       ['Shortcut group', 'Shortcut', 'Large shortcut group', 'Large shortcut'],

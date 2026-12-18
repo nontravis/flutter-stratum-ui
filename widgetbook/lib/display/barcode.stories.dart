@@ -84,7 +84,7 @@ const meta = Meta(StratumBarcode.new, argsType: BarcodeKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Barcode',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.qrCodeAndBarcode,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
