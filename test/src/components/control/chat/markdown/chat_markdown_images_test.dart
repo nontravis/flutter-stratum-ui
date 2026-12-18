@@ -29,8 +29,9 @@ void main() {
     testWidgets('an image in model output is never fetched: no image widget, '
         'no http client, and the text around it stays', (tester) async {
       final http = _RecordingHttp();
+      final previous = HttpOverrides.current;
       HttpOverrides.global = http;
-      addTearDown(() => HttpOverrides.global = null);
+      addTearDown(() => HttpOverrides.global = previous);
 
       await tester.pumpWidget(
         markdownHost(const ChatMarkdown(text: _document)),
