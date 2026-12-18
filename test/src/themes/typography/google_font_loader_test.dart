@@ -8,12 +8,26 @@ import 'package:flutter_stratum_ui/src/themes/typography/font_metrics_patch.dart
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
+  // google_fonts starts a download when a test turns runtime fetching on while
+  // a lookup is in flight; this client answers it with a failure, so no real
+  // request or file save starts, whatever HTTP overrides an earlier test left.
+  final savedClient = GoogleFonts.config.httpClient;
   setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    GoogleFonts.config.httpClient = MockClient(
+      (request) async => http.Response('', 400),
+    );
     GoogleFontLoader.assetManifest = () async => const _FakeManifest([]);
   });
-  tearDown(GoogleFontLoader.reset);
+  tearDown(() async {
+    await _settleFonts();
+    GoogleFonts.config.httpClient = savedClient;
+    GoogleFontLoader.reset();
+  });
 
   test('registers a Google font through the package loader and never '
       'through google_fonts', () async {
@@ -205,6 +219,7 @@ void main() {
       } on Object {
         // The library throws its load error after naming the family.
       }
+      await _settleFonts();
       GoogleFonts.config.allowRuntimeFetching = true;
       final family = GoogleFontLoader.family(
         name,
@@ -638,7 +653,7 @@ void main() {
     final previousFetching = GoogleFonts.config.allowRuntimeFetching;
     tearDown(() => GoogleFonts.config.allowRuntimeFetching = previousFetching);
 
-    test('names each family as google_fonts does', () {
+    test('names each family as google_fonts does', () async {
       GoogleFonts.config.allowRuntimeFetching = false;
       const cases = [
         ('Inter', FontWeight.w600, FontStyle.normal),
@@ -659,8 +674,19 @@ void main() {
         }
         expect(googleFamilyName(name, weight, style), expected);
       }
+      await _settleFonts();
     });
   });
+}
+
+/// Waits for every google_fonts lookup the test started, so none outlives it.
+/// A lookup the test asked to fail rejects here; that is its expected result.
+Future<void> _settleFonts() async {
+  try {
+    await GoogleFonts.pendingFonts();
+  } on Object {
+    // The lookups under test ran with a load error on purpose.
+  }
 }
 
 class _FakeManifest implements AssetManifest {
