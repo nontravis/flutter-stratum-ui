@@ -9,8 +9,15 @@ const int qrQuietModules = 4;
 /// A module's corner radius as a share of its side.
 const double _cornerShare = 0.4;
 
-/// A logo's widest side as a share of the matrix width, quiet zone left out.
+/// The most a logo's widest side takes of the matrix width, quiet zone left
+/// out; [qrLogoShareOf] lowers it where the code's error correction cannot
+/// absorb the cleared modules.
 const double qrLogoShare = 0.2;
+
+/// The logo share of the versions whose cleared square at [qrLogoShare] would
+/// touch more codewords than the error correction can lose, by version. A
+/// version left out takes [qrLogoShare].
+const Map<int, double> _logoShareCaps = {1: 0.14};
 
 /// Modules of white padding around the logo's widest side.
 const double _logoPaddingModules = 1;
@@ -20,12 +27,20 @@ const double _logoPaddingModules = 1;
 /// Flutter.
 final Expando<Map<Rect?, Path>> _paths = Expando('QrCodePainter paths');
 
+/// Internal. A logo's widest side as a share of the width of a matrix of
+/// [matrixSize] modules: [qrLogoShare], or less where a version's error
+/// correction is too small for the modules that share clears.
+double qrLogoShareOf(int matrixSize) => math.min(
+  _logoShareCaps[(matrixSize - 17) ~/ 4] ?? qrLogoShare,
+  qrLogoShare,
+);
+
 /// Internal. The square, in module units, that a logo at the cap and its
 /// padding cover at the center of a matrix of [matrixSize] modules.
 Rect qrLogoClearRectOf(int matrixSize) => Rect.fromCenter(
   center: Offset(matrixSize / 2, matrixSize / 2),
-  width: qrLogoShare * matrixSize + 2 * _logoPaddingModules,
-  height: qrLogoShare * matrixSize + 2 * _logoPaddingModules,
+  width: qrLogoShareOf(matrixSize) * matrixSize + 2 * _logoPaddingModules,
+  height: qrLogoShareOf(matrixSize) * matrixSize + 2 * _logoPaddingModules,
 );
 
 /// Internal. Paints a QR matrix as joined rounded modules, centered in the

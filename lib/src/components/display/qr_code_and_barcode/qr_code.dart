@@ -147,10 +147,13 @@ class StratumQrCode extends StratumStatelessWidget {
     );
   }
 
-  /// The logo at the center, capped at [qrLogoShare] of the matrix width. The
+  /// The logo at the center, capped at [qrLogoShareOf] of the matrix width. The
   /// cap is a share of the glyph's square, so no layout pass reads its size.
   Widget _logoLayer(ImageProvider logo, int matrixSize) {
-    final cap = qrLogoShare * matrixSize / (matrixSize + 2 * qrQuietModules);
+    final cap =
+        qrLogoShareOf(matrixSize) *
+        matrixSize /
+        (matrixSize + 2 * qrQuietModules);
     return Center(
       child: FractionallySizedBox(
         widthFactor: cap,

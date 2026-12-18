@@ -11,6 +11,7 @@ import '../media/fake_picture.dart';
 const _data = 'https://example.com/ticket/42';
 const _paddingModules = 1;
 const _logoShare = 0.2;
+const _versionOneLogoShare = 0.14;
 
 Widget _host(Widget child) => MediaQuery(
   data: const MediaQueryData(),
@@ -93,6 +94,22 @@ void main() {
       final cap = _logoShare * matrix.size * module;
       expect(tester.getSize(find.byType(Image)).width, closeTo(cap, 1e-6));
       expect(tester.getSize(find.byType(Image)).height, closeTo(cap, 1e-6));
+    });
+
+    testWidgets('a version 1 logo shrinks to its lower cap', (tester) async {
+      final logo = ReadyPicture(
+        await pictureOf(tester, width: 400, height: 400),
+      );
+      await tester.pumpWidget(_host(StratumQrCode(data: 'a', logo: logo)));
+
+      final matrix = qrMatrixOf('a', hasLogo: true)!;
+      expect(matrix.size, 21);
+      final side = tester.getSize(_glyph).shortestSide;
+      final module = side / (matrix.size + 2 * qrQuietModules);
+      expect(
+        tester.getSize(find.byType(Image)).width,
+        closeTo(_versionOneLogoShare * matrix.size * module, 1e-6),
+      );
     });
 
     testWidgets('a logo raises the encode level', (tester) async {
