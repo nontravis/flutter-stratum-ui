@@ -491,6 +491,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// reveals the item: each call moves them, as it moves [_handoffGap].
   final _moveTargets = <_MoveTarget>[];
 
+  /// This turn's moves that book a jump decision, in call order, until the
+  /// next frame's start ([_bookShow]).
+  final _turnShows = <_TurnShow>[];
+
   /// The work booked for the next frame's start ([_atFrameStart]), in
   /// booking order.
   final _frameStart = <VoidCallback>[];
@@ -1072,10 +1076,8 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     final taken = _takeRecordAt(from, key);
     final record = taken ?? _newRecord(value: 1);
     final hadUnlaid = record.closesUnlaid;
-    final shown = _freezeEnds(
-      record,
-      box is RenderBox && box.hasSize ? box : null,
-    );
+    final laidBox = box is RenderBox && box.hasSize ? box : null;
+    final shown = _freezeEnds(record, laidBox);
     // An item at rest, or one that only grew in from an insert, fades in from
     // nothing, as it always has; a re-moved item goes on from what it shows.
     if (taken == null || !taken.moves) record.fadeFrom = 0;
@@ -1088,12 +1090,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         .toList(growable: false);
     // The old slot closes as the item grows in; at once under reduced
     // motion or a fixed extent, where the item only fades in.
-    final gap = shown != null && shown > 0
-        ? _startClosingGap(from, key ?? UniqueKey(), record, shown)
+    final left = _leftExtent(shown, laidBox);
+    final gap = left != null && left > 0
+        ? _startClosingGap(from, key ?? UniqueKey(), record, left)
         : null;
     // The end this restart turned the grow-in into, which carries the extent
     // the grow-in showed.
-    record.handOver(gap ?? (shown == null ? record.unlaidEnd : null));
+    record
+      ..handOver(gap ?? (shown == null ? record.unlaidEnd : null))
+      ..called = true;
     _bookCall(_TurnCall(from: from, to: to));
     _shiftForRemove(from);
     // A remove while the insert side below reads the data without the
@@ -1133,7 +1138,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       // reads it.
       final target = _MoveTarget(to);
       _bookMoveJump(to, node, target, owned: true);
-      _afterFrame(() => _followMoved(node, key, target.origin));
+      _afterFrame(() => _followMoved(node, key, target));
     }
     setState(() {});
   }
@@ -1192,6 +1197,14 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       ..leaveRun = whole ? 1 : record.controller.value
       ..leaveFadeFrom = record.fadeFrom;
     return exit;
+  }
+
+  /// The extent the slot a moved item leaves closes from: what [shown] says,
+  /// save under reduced motion, where the gap closes at once from [box]'s
+  /// extent, so the list's sliver holds the items on screen past it.
+  double? _leftExtent(double? shown, RenderBox? box) {
+    if (box == null || _fixedExtent || !context.reducesMotion) return shown;
+    return _mainOf(box.size);
   }
 
   /// Starts the slot a moved item left at [gap]: an empty box of [extent]
@@ -1446,6 +1459,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       alone.putIfAbsent(record, () => []);
     }
     for (final MapEntry(key: record, value: ends) in alone.entries) {
+      record.jumps = jumps;
       final unlaid = record.closesUnlaid ? unlaidEndOf(record) : null;
       final all = [...ends, ?unlaid];
       if (all.isEmpty) continue;
@@ -1711,12 +1725,17 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// The shift the next build's sliver derives ([_SlotListElement]) from
-  /// this turn's calls so far: the slots the first laid-out item that no
-  /// call moved or took out moves by in this turn's plan, less those the
-  /// calls that move the screen added before it. A first item those calls
-  /// put on a slot the last frame did not lay out gives way to the next;
-  /// with none left, the first one gives the shift.
-  int _turnShift() {
+  /// this turn's calls so far: the slots [_turnAnchor] moves by in this
+  /// turn's plan, less those the calls that move the screen added before
+  /// it; 0 with no anchor.
+  int _turnShift() => _turnAnchor()?.shift ?? 0;
+
+  /// The item the next build's sliver keeps still ([_SlotListElement]), as
+  /// this turn's calls so far give it: the first laid-out item that no call
+  /// moved or took out. A first item those calls put on a slot the last
+  /// frame did not lay out gives way to the next; with none left, the first
+  /// one stands. Null with no call or no laid-out item.
+  _TurnAnchor? _turnAnchor() {
     final sliver = _sliver();
     final firstChild = sliver?.firstChild;
     final lastChild = sliver?.lastChild;
@@ -1724,15 +1743,11 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         sliver == null ||
         firstChild == null ||
         lastChild == null) {
-      return 0;
+      return null;
     }
     final turn = _TurnCalls(_turnCalls);
-    final plan = _FramePlan.of(
-      _exits,
-      dataCount: _dataCount,
-      noRoom: _dataCount > 0 && _exitsTakeNoExtent(context),
-    );
-    int? first;
+    final plan = _turnPlan();
+    _TurnAnchor? first;
     for (
       var child = sliver.firstChild;
       child != null;
@@ -1743,14 +1758,40 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       final followed = index == null ? null : turn.follow(index);
       if (followed == null) continue;
       final target = sliver.indexOf(child) + followed.slotsBefore;
-      final shift = plan.slotOfData(followed.index) - target;
+      final anchor = _TurnAnchor(
+        _DataIndex(followed.index),
+        slot: target,
+        shift: plan.slotOfData(followed.index) - target,
+      );
       if (target >= sliver.indexOf(firstChild) &&
           target <= sliver.indexOf(lastChild)) {
-        return shift;
+        return anchor;
       }
-      first ??= shift;
+      first ??= anchor;
     }
-    return first ?? 0;
+    return first;
+  }
+
+  /// The frame plan of the current data and leaving items.
+  _FramePlan _turnPlan() => _FramePlan.of(
+    _exits,
+    dataCount: _dataCount,
+    noRoom: _dataCount > 0 && _exitsTakeNoExtent(context),
+  );
+
+  /// Whether the item at [to] of the current data sits in the unbroken run
+  /// of slots just before [anchor] whose items grow in from 0 px
+  /// ([_TurnCalls.grows]): the next build's sliver lays that run at
+  /// [anchor]'s own offset.
+  bool _growsBefore(_DataIndex to, _TurnAnchor anchor) {
+    if (to >= anchor.index) return false;
+    final turn = _TurnCalls(_turnCalls);
+    final plan = _turnPlan();
+    for (var at = to.value; at < anchor.index.value; at += 1) {
+      if (!turn.grows(at)) return false;
+      if (plan.slotOfData(at + 1) != plan.slotOfData(at) + 1) return false;
+    }
+    return true;
   }
 
   /// Settles the calls since the last build against the app's new data:
@@ -3256,6 +3297,11 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   void _afterMove(_MoveTarget moved, {required bool byKey}) {
     _moveTargets.remove(moved);
     final index = moved.index;
+    if (moved.superseded) {
+      final key = moved.key;
+      if (key != null) _releasePark(key);
+      return;
+    }
     if (!mounted || index == null) return;
     final built = _builtIndexOf(index);
     if (built == null) return;
@@ -4017,19 +4063,54 @@ class _ReorderableBodyState extends State<_ReorderableBody>
 
   /// Books the jump of [_jumpForMove] toward [target] for the next frame's
   /// start, for the focused item whose key node is [node] and which enters
-  /// at [to] of the current data, when the last frame did not lay that slot
-  /// number out ([_enteredSlot]), at every distance; with
-  /// [owned], [target] sits among [_moveTargets] until then. The item's key
-  /// comes from its built slot, so the list never calls `itemBuilder` here.
+  /// at [to] of the current data, when the next frame does not lay it on a
+  /// slot the last frame laid out ([_landsBuilt]), at every distance. With
+  /// [owned], [target] sits among [_moveTargets] until then, where each
+  /// later call of the turn moves it, and the frame's start decides at the
+  /// slot the last call leaves it. The item's key comes from its built
+  /// slot, so the list never calls `itemBuilder` here.
   void _bookMoveJump(
     _DataIndex to,
     FocusNode node,
     _MoveTarget target, {
     bool owned = false,
   }) {
-    if (_builtSlot(_enteredSlot(to))) return;
-    if (owned) _moveTargets.add(target);
-    _bookFrameJump(node, target, owned: owned);
+    _bookShow(_TurnShow(target, node));
+    if (!owned) {
+      if (!_landsBuilt(to)) _bookFrameJump(node, target);
+      return;
+    }
+    _moveTargets.add(target);
+    // Booked before the jump, so it runs first: a target on a laid-out slot
+    // jumps nowhere.
+    _atFrameStart(() {
+      final at = target.index;
+      if (at != null && _landsBuilt(at)) target.index = null;
+    });
+    _bookFrameJump(node, target, owned: true);
+  }
+
+  /// Notes [show] among this turn's moves to show. At the next frame's
+  /// start, before any jump of the turn, the latest of them whose item may
+  /// still show wins: the jump and the post-frame reveal or reach of every
+  /// earlier one that may show never run ([_MoveTarget.superseded]).
+  void _bookShow(_TurnShow show) {
+    if (_turnShows.isEmpty) _atFrameStart(_settleShows);
+    _turnShows.add(show);
+  }
+
+  /// Keeps the latest of this turn's shows whose item may still show
+  /// ([_TurnShow.mayShow]) and supersedes each earlier one that may; one
+  /// that may not keeps its own path, a give-up included.
+  void _settleShows() {
+    final showing = [
+      for (final show in _turnShows)
+        if (show.mayShow) show.target,
+    ];
+    _turnShows.clear();
+    for (final target in showing.reversed.skip(1)) {
+      target.superseded = true;
+    }
   }
 
   /// Books a reveal jump toward [target], the move of the item whose key
@@ -4064,8 +4145,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// reader's action.
   void _runFrameJump(_FrameJump jump) {
     if (jump.owned) _moveTargets.remove(jump.target);
-    // A newer input since the booking wins ([_scrollInFrame]).
-    if (!_mayScroll(jump.turn)) return;
+    // A newer input since the booking wins ([_scrollInFrame]), as does a
+    // later move of the turn ([_bookShow]).
+    if (!_mayScroll(jump.turn) || jump.target.superseded) return;
     final at = jump.target.index;
     if (at == null) return;
     final primary = FocusManager.instance.primaryFocus;
@@ -4116,6 +4198,21 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   bool _builtSlot(int slot) {
     final laid = _laidOut();
     return laid != null && slot >= laid.first && slot <= laid.last;
+  }
+
+  /// Whether the next frame lays the item at [to] of the current data on a
+  /// slot the last frame laid out, as a move's jump decision reads it: an
+  /// item in the run that grows in just before the item the sliver keeps
+  /// still ([_growsBefore]) takes that item's own slot, any other the slot
+  /// [_enteredSlot] numbers. The paths that keep an item's State read
+  /// [_enteredSlot] alone, and so does a raw move, which never lands in
+  /// that run: the call's grow-in holds the key the app's data puts there.
+  bool _landsBuilt(_DataIndex to) {
+    final anchor = _turnAnchor();
+    if (anchor != null && _growsBefore(to, anchor)) {
+      return _builtSlot(anchor.slot);
+    }
+    return _builtSlot(_enteredSlot(to));
   }
 
   /// The first and last slot the list's sliver laid out in the last frame,
@@ -4240,23 +4337,25 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// `findChildIndexCallback` moved it by its key, is reached at the
   /// slot it registered at, where that build put it. With no settled slot
   /// and its State gone, a later call took the item or a count change reset
-  /// the frame, the follow runs the give-up path: it returns to [origin],
-  /// the offset before the move's jump at the next frame's start, else the
-  /// one before the reach's own first jump, and hands focus on from the gap
-  /// the frame left, the slot the item left. The follow fields belong
-  /// to the newest move: a follow whose key they no longer name waits for
-  /// that move's own callback and does nothing here.
-  void _followMoved(
-    FocusNode node,
-    Key key,
-    ({ScrollPosition position, double pixels})? origin,
-  ) {
+  /// the frame, the follow runs the give-up path: it returns to the
+  /// [target]'s origin, the offset before the move's jump at the next
+  /// frame's start, else the one before the reach's own first jump, and
+  /// hands focus on from the gap the frame left, the slot the item left.
+  /// The follow fields belong to the newest move: a follow whose key they
+  /// no longer name waits for that move's own callback and does nothing
+  /// here. A [target] a later move of its turn superseded shows nothing.
+  void _followMoved(FocusNode node, Key key, _MoveTarget target) {
     if (_followKey != key) return;
     final gap = _followGap;
     final at = _followAt;
+    final origin = target.origin;
     _followGap = null;
     _followKey = null;
     _followAt = null;
+    if (target.superseded) {
+      _releasePark(key);
+      return;
+    }
     if (!mounted) return;
     final registered = _registeredIndexOf(node);
     if (node.context != null && registered != null) {
@@ -4447,8 +4546,12 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   Widget _buildExit(BuildContext context, _Exit exit) {
     if (exit.ended) return const SizedBox.shrink();
     // The slot a moved item left: no look, no State, and no caller
-    // transition; it shrinks by what the moved item grows.
+    // transition; it shrinks by what the moved item grows, or, under
+    // reduced motion, is closed from the start.
     if (exit.closing) {
+      if (_fixedExtent || context.reducesMotion) {
+        return const SizedBox.shrink();
+      }
       final size = exit.size!;
       return SizeTransition(
         axis: _layout.scrollDirection,
@@ -4489,7 +4592,9 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     _HeldEdge? held,
   }) {
     final builder = _layout.itemTransitionBuilder;
-    if (builder != null) return builder(context, animation, child);
+    if (builder != null) {
+      return builder(context, animation, _ItemExtent(child: child));
+    }
     // One shape under every flag: reduced motion or a fixed extent only
     // holds the size whole, so it jumps while the fade keeps its duration.
     final jumps = _fixedExtent || context.reducesMotion;
@@ -4930,6 +5035,28 @@ class _ItemSize extends SingleChildRenderObjectWidget {
 /// The edge of a growing slot that holds still, in list order.
 enum _HeldEdge { start, end }
 
+/// The item under a caller `itemTransitionBuilder`, noting the size it lays
+/// out at, so the list's sliver reads the extent a slot the transition
+/// sizes settles at.
+class _ItemExtent extends SingleChildRenderObjectWidget {
+  const new({super.child});
+
+  @override
+  _RenderItemExtent createRenderObject(BuildContext context) =>
+      _RenderItemExtent();
+}
+
+class _RenderItemExtent extends RenderProxyBox {
+  /// The item's size as the last layout laid it out; null before one.
+  Size? laidSize;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    laidSize = size;
+  }
+}
+
 class _RenderItemSize extends RenderShiftedBox with RevealsSettled {
   new({
     required Axis axis,
@@ -5330,6 +5457,22 @@ class _PendingInsert {
   final _KeyMotion motion;
 }
 
+/// The item the next build's sliver keeps still, as the turn's calls so far
+/// give it (`_turnAnchor`).
+class _TurnAnchor {
+  const new(this.index, {required this.slot, required this.shift});
+
+  /// Its index in the current data.
+  final _DataIndex index;
+
+  /// The slot of the last frame whose offset it takes.
+  final int slot;
+
+  /// Its slot in this turn's plan less [slot]: each slot takes the offset
+  /// of the slot this many before it in the last frame.
+  final int shift;
+}
+
 /// A removed item that plays its remove animation.
 class _Exit {
   new({
@@ -5386,8 +5529,9 @@ class _Exit {
 /// through `onReorderItem`. It becomes a [_FrameIndex] only through
 /// `_builtIndexOf`; its `value` leaves it only in `_builtIndexOf` (its
 /// argument and the entries of `_pending`), in `_dataIndexOf` (the entries
-/// of `_pending`), in [nextSlot], in `_TurnCalls` (its replays), and at
-/// `onReorderItem`, `itemBuilder`, and the move announcement.
+/// of `_pending`), in [nextSlot], in `_TurnCalls` (its replays) and
+/// `_growsBefore`, and at `onReorderItem`, `itemBuilder`, and the move
+/// announcement.
 extension type const _DataIndex(int value) {
   /// The slot the item at this index takes in the next frame: the sliver
   /// keeps each slot's offset by its number across a rebuild, shifted by
@@ -5533,6 +5677,11 @@ class _MoveTarget {
 
   /// The node that held primary focus at the move's call.
   final FocusNode? focusAtCall;
+
+  /// Whether a later move of the same turn whose item may show won over
+  /// this one ([_ReorderableBodyState._settleShows]), so this move's jump
+  /// and post-frame reveal or reach never run.
+  bool superseded = false;
 }
 
 /// The list's own scroll view: the body builds the widgets
@@ -5555,6 +5704,25 @@ class _ReorderScrollView extends CustomScrollView {
     super.slivers,
     super.semanticChildCount,
   });
+}
+
+/// A move of one turn that books a jump decision for its item, whose key
+/// node is [node] ([_ReorderableBodyState._bookShow]).
+class _TurnShow {
+  const new(this.target, this.node);
+
+  final _MoveTarget target;
+  final FocusNode node;
+
+  /// Whether its item may still show: no later call took it out, and no
+  /// node outside the item took primary focus since the call, the app's
+  /// focus winning as it does for the move's jump.
+  bool get mayShow {
+    if (target.index == null) return false;
+    final primary = FocusManager.instance.primaryFocus;
+    final appFocused = primary != null && primary != target.focusAtCall;
+    return !appFocused || node.hasFocus;
+  }
 }
 
 /// A reveal jump a move booked for the next frame's start.

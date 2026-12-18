@@ -663,12 +663,17 @@ const _farMoveToTop = SampleText(
   en: 'Move last to the top',
 );
 
+const _farMoveBelowViewToEnd = SampleText(
+  th: 'ย้ายรายการใต้จอไปท้ายสุด',
+  en: 'Move a row below the view to the end',
+);
+
 const _farMoveTrack = SampleText(th: 'เพลงที่', en: 'Track');
 
 const _farMoveRowExtent = 48.0;
 const _farMoveCount = 100;
 
-/// A 100-row list with two buttons that move a row to an off-screen slot
+/// A 100-row list with three buttons that move a row to an off-screen slot
 /// through `moveItem`. The rows have no fixed extent and the buttons stay
 /// enabled, so a press during a motion chains another call.
 class _FarMoveScene extends StatefulWidget {
@@ -705,6 +710,17 @@ class _FarMoveSceneState extends State<_FarMoveScene> {
     _move(first, _order.length - 1);
   }
 
+  void _moveBelowViewToEnd() {
+    final position = _scroll.hasClients ? _scroll.position : null;
+    final bottom =
+        (position?.pixels ?? 0.0) + (position?.viewportDimension ?? 0.0);
+    final first = (bottom / _farMoveRowExtent).ceil().clamp(
+      0,
+      _order.length - 1,
+    );
+    _move(first, _order.length - 1);
+  }
+
   void _moveLastToTop() => _move(_order.length - 1, 0);
 
   @override
@@ -731,6 +747,12 @@ class _FarMoveSceneState extends State<_FarMoveScene> {
                       child: StratumButton(
                         label: _farMoveToEnd.of(context),
                         onPressed: _moveFirstShownToEnd,
+                      ),
+                    ),
+                    Flexible(
+                      child: StratumButton(
+                        label: _farMoveBelowViewToEnd.of(context),
+                        onPressed: _moveBelowViewToEnd,
                       ),
                     ),
                     Flexible(

@@ -43,10 +43,10 @@ class _KeyMotion {
   /// The share of [itemExtent] the unlaid closing end starts from.
   double unlaidShare = 0;
 
-  /// The closing ends the restarts since the last layout turned the grow-in
-  /// into: an exit, or [unlaidEnd]; the extent each grow-in showed passes to
-  /// its end. The first layout that holds the items past them reads and
-  /// clears it.
+  /// The closing ends restarts turned the grow-in into, an exit or
+  /// [unlaidEnd], each taking the extent its grow-in showed. The sliver
+  /// clears it once a layout joins those ends to its hold, which a layout a
+  /// scroll correction cuts short before then does not.
   final Set<Object> handovers = Set.identity();
 
   /// Notes [end], when there is one, as a closing end a restart turned the
@@ -54,6 +54,10 @@ class _KeyMotion {
   void handOver(Object? end) {
     if (end != null) handovers.add(end);
   }
+
+  /// Whether a `moveItem` call reached the record since the list's sliver
+  /// last took the ends of its calls on ([_RenderSlotList]).
+  bool called = false;
 
   /// What the sliver names the unlaid closing end by.
   final Object unlaidEnd = Object();
@@ -70,7 +74,8 @@ class _KeyMotion {
   /// none ([_Hang]). Set by each build.
   bool takesRoom = true;
 
-  /// Whether the grow-in takes its full extent at once. Set by each build.
+  /// Whether the motion sizes at once: the grow-in takes its full extent
+  /// and each closing gap holds none. Set by each build.
   bool jumps = false;
 
   /// The opacity the grow-in fade starts from.
@@ -88,7 +93,7 @@ class _KeyMotion {
     final full = itemExtent;
     switch (end.kind) {
       case _EndKind.closing:
-        if (!takesRoom) return 0;
+        if (!takesRoom || jumps) return 0;
         final size = end.exit?.size;
         if (size == null) return null;
         return end.mainOf(size) * (1 - c);

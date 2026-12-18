@@ -874,16 +874,11 @@ class _Followed {
   final int slotsBefore;
 }
 
-/// The list's sliver under varied extents. From the first layout that lays
-/// out an end of a running `moveItem` call to the move's end, the items past
-/// all its ends hold still and the items between them slide, as if the call
-/// came after any scroll since; a move no layout laid an end of moves
-/// nothing on screen. The SDK lays out forward from the first child, so an
-/// end before it would leave the move's other ends to move every item past
-/// them: for such a move, each layout moves the first child back by what
-/// its other ends grew since the last one ([_endsToHold]), read from their
-/// laid-out children, else from their motion. Every other move, and every
-/// other slot's motion, keeps that forward layout.
+/// The list's sliver under varied extents. While a `moveItem` call runs, the
+/// items on screen past all its ends hold still, and the items between them
+/// slide only when an end lies inside the list's own viewport; each layout
+/// moves the first child back by what the ends it holds grew since the
+/// last layout ([_endsToHold]).
 class _RenderSlotList extends RenderSliverList with _PaintsHangs {
   new({required super.childManager});
 
@@ -899,15 +894,34 @@ class _RenderSlotList extends RenderSliverList with _PaintsHangs {
     markNeedsLayout();
   }
 
-  /// The ends the last layout held the items past, at the extent it gave
-  /// each.
+  /// The ends the hold took on, at the extent it gave each: after a
+  /// completed layout, every end it held the items past; after a layout a
+  /// scroll correction cut short, only those taken on before it, which the
+  /// layout the viewport asks for next starts from.
   List<_HeldEnd> _held = const [];
+
+  /// Every end the last layout laid out, at the extent it gave each.
+  List<_HeldEnd> _lastEnds = const [];
+
+  /// Where the last layout's first laid-out child starts, in layout
+  /// offsets; null when it laid out none.
+  double? _lastLaidStart;
+
+  /// Where the last layout's last laid-out child ends, in layout offsets.
+  double? _lastLaidEnd;
 
   /// The running moves, by [_RunningMove.record], that this layout or an
   /// earlier one laid out an end of; only such a move is held, and it stays
   /// held once an end leaves the laid-out range. An item kept alive off
   /// screen is not laid out, so it never decides what moves.
   Set<_KeyMotion> _shown = const {};
+
+  /// The running moves, by [_RunningMove.record], held by the view: each
+  /// with a slot before the view, read in the first layout that laid out an
+  /// end of it and again in each while it is held, the calls that chain on
+  /// its key included. One whose slots all lie inside or past the view by
+  /// then slides the items between its ends to the motion's end.
+  Set<_KeyMotion> _heldByView = const {};
 
   void _listenTo(List<_RunningMove> moves, {required bool listen}) {
     for (final motion in {for (final move in moves) move.record.curved}) {
@@ -933,79 +947,186 @@ class _RenderSlotList extends RenderSliverList with _PaintsHangs {
 
   @override
   void performLayout() {
-    final held = _held;
-    _held = const [];
-    final holds = _holdPastMoves(held);
-    for (final move in _moves) {
-      move.record.handovers.clear();
+    if (_moves.isEmpty && _held.isEmpty) {
+      _layOutAtRest();
+      return;
     }
-    if (!holds) return;
+    final called = _calledEnds();
+    final kept = [
+      for (final end in _held)
+        if (!called.contains(end.end.shows)) end,
+    ];
+    // What the hold has taken on so far, which a layout the viewport asks
+    // for again after a scroll correction starts from.
+    final now = _held = <_HeldEnd>[];
+    if (_holdPast(kept, now) == null) return;
     super.performLayout();
     if (geometry?.scrollOffsetCorrection != null) return;
-    _noteMoves();
-    _held = _endsToHold();
+    final released = _noteMoves(kept);
+    final joining = _joiningEnds(kept, called);
+    final moved = _holdPast(joining, now, less: _release(released, now));
+    _takeCalls();
+    if (moved == null) return;
+    if (moved != 0) {
+      super.performLayout();
+      if (geometry?.scrollOffsetCorrection != null) return;
+    }
+    _noteLayout([
+      for (final end in kept)
+        if (!released.contains(end)) end,
+      ...joining,
+    ]);
     assert(
       _debugMotionMatchesLayout(),
       'a moveItem end drifted from its motion',
     );
   }
 
-  /// Moves the first child back by what each end of [held] grew since the
-  /// last layout, its move running or just ended. False when slot 0 then
-  /// lands off the list's start, or the first child before it: the first
-  /// child goes to the start, and the viewport corrects its scroll by as
-  /// much, so no item on screen moves.
-  bool _holdPastMoves(List<_HeldEnd> held) {
+  /// Lays the sliver out with no move running and none just ended.
+  void _layOutAtRest() {
+    super.performLayout();
+    if (geometry?.scrollOffsetCorrection != null) return;
+    _shown = const {};
+    _heldByView = const {};
+    _lastEnds = const [];
+    _noteLaidRange();
+  }
+
+  /// What the ends the calls the hold has not taken on yet made show
+  /// ([_MoveEnd.shows]): the grow-in of each move a call reached
+  /// ([_KeyMotion.called]), now at a slot of its own, and the closing ends
+  /// it turned grow-ins into ([_KeyMotion.handovers]).
+  Set<Object> _calledEnds() {
+    if (_moves.isEmpty) return const {};
+    final called = Set<Object>.identity();
+    for (final move in _moves) {
+      final record = move.record;
+      if (record.called) called.add(record);
+      called.addAll(record.handovers);
+    }
+    return called;
+  }
+
+  /// Clears the calls' marks once the hold has taken their ends on, so a
+  /// layout the viewport asks for again does not take them on twice.
+  void _takeCalls() {
+    for (final move in _moves) {
+      move.record
+        ..called = false
+        ..handovers.clear();
+    }
+  }
+
+  /// Moves the first child back by what each end of [ends] grew since the
+  /// extent it holds, less [less], and adds each, at its extent now, to
+  /// [now]. Answers the growth it moved by, or null when slot 0 then lands
+  /// off the list's start, or the first child before it: the first child
+  /// goes to the start, and the viewport corrects its scroll by as much.
+  double? _holdPast(
+    List<_HeldEnd> ends,
+    List<_HeldEnd> now, {
+    double less = 0,
+  }) {
     final first = firstChild;
     final start = first == null ? null : _parentDataOf(first).layoutOffset;
-    if (first == null || start == null || held.isEmpty) return true;
-    var growth = 0.0;
-    final now = <_HeldEnd>[];
-    for (final end in held) {
+    if (first == null || start == null || ends.isEmpty && less == 0) return 0;
+    var growth = -less;
+    for (final end in ends) {
       final extent = _extentNow(end.end, box: end.box, layOut: true);
       if (extent == null) continue;
       growth += extent - end.extent;
       now.add(_HeldEnd(end.end, box: end.box, extent: extent));
     }
-    // A restart turns the end that grew in into a closing end that keeps
-    // the extent it showed: that end carries the extent in.
-    final firstSlot = indexOf(first);
-    for (final move in _moves) {
-      if (!held.any((end) => identical(end.end.record, move.record))) continue;
-      for (final end in move.ends) {
-        if (!move.record.handovers.contains(end.shows)) continue;
-        if (held.any((was) => was.end.sameEnd(end))) continue;
-        if (_slotOf(end) < firstSlot) continue;
-        final extent = _extentNow(end, layOut: true);
-        if (extent == null) continue;
-        growth += extent;
-        now.add(_HeldEnd(end, extent: extent));
-      }
-    }
-    if (growth.abs() < precisionErrorTolerance) return true;
+    if (growth.abs() < precisionErrorTolerance) return 0;
     final offset = start - growth;
     final placed = indexOf(first) == 0 || offset < 0 ? 0.0 : offset;
     _parentDataOf(first).layoutOffset = placed;
     final correction = placed - offset;
-    if (correction.abs() < precisionErrorTolerance) return true;
-    _held = now;
+    if (correction.abs() < precisionErrorTolerance) return growth;
     geometry = SliverGeometry(scrollOffsetCorrection: correction);
-    return false;
+    return null;
   }
 
-  /// Notes each move of [moves] this layout lays out an end of, on top of
-  /// those an earlier one did, and each laid-out grow-in's full extent.
-  void _noteMoves() {
-    if (_moves.isEmpty) {
-      _shown = const {};
-      return;
+  /// Takes each end of [released], which this layout's first pass held,
+  /// off [now], and answers what they grew in that pass, which the items
+  /// past them then move by.
+  double _release(List<_HeldEnd> released, List<_HeldEnd> now) {
+    var growth = 0.0;
+    for (final end in released) {
+      final held = now.firstWhere((was) => was.end.sameEnd(end.end));
+      growth += held.extent - end.extent;
+      now.remove(held);
     }
-    _shown = {
-      for (final move in _moves)
-        if (_shown.contains(move.record) ||
-            move.ends.any((end) => _laidEnd(end) != null))
-          move.record,
-    };
+    return growth;
+  }
+
+  /// Each end this layout holds that the last one did not, of [kept], at
+  /// what its place showed in the last layout ([_lastExtentOf]).
+  List<_HeldEnd> _joiningEnds(List<_HeldEnd> kept, Set<Object> called) => [
+    for (final end in _endsToHold(viewKeeps: (end) => !_pastView(end)))
+      if (!kept.any((was) => was.end.sameEnd(end.end)))
+        _HeldEnd(end.end, box: end.box, extent: _lastExtentOf(end, called)),
+  ];
+
+  /// What the place of [end], at its extent now, showed in the last layout:
+  /// for an end a call in [called] made since, the extent it starts from
+  /// where that layout laid its place out, so an end that sized at once,
+  /// under reduced motion, moves nothing on screen; for any other, the
+  /// extent that layout laid it out at; else its extent now.
+  double _lastExtentOf(_HeldEnd end, Set<Object> called) {
+    if (called.contains(end.end.shows)) {
+      if (!_wasLaidOut(end.end)) return end.extent;
+      return _startExtentOf(end.end) ?? end.extent;
+    }
+    for (final was in _lastEnds) {
+      if (was.end.sameEnd(end.end)) return was.extent;
+    }
+    return end.extent;
+  }
+
+  /// Whether the last layout laid out the place of [end].
+  bool _wasLaidOut(_MoveEnd end) {
+    final from = _lastLaidStart;
+    final to = _lastLaidEnd;
+    final place = _placeOf(end);
+    if (from == null || to == null || place == null) return false;
+    return place >= from && place < to;
+  }
+
+  /// Notes what the next layout reads: the ends this one holds, every end
+  /// it lays out at its extent now, and the range it laid out. [wasHeld]
+  /// stay held.
+  void _noteLayout(List<_HeldEnd> wasHeld) {
+    _held = _endsToHold(
+      viewKeeps: (end) =>
+          wasHeld.any((was) => was.end.sameEnd(end)) || !_pastView(end),
+    );
+    _lastEnds = _moves.isEmpty
+        ? const []
+        : [
+            for (final move in _moves)
+              for (final end in move.ends)
+                if (_laidEnd(end) != null) ?_heldNow(end),
+          ];
+    _noteLaidRange();
+  }
+
+  /// Notes the range this layout laid out, in layout offsets.
+  void _noteLaidRange() {
+    final first = firstChild;
+    final last = lastChild;
+    _lastLaidStart = first == null ? null : childScrollOffset(first);
+    _lastLaidEnd = last == null
+        ? null
+        : (childScrollOffset(last) ?? 0) + paintExtentOf(last);
+  }
+
+  /// Notes each laid-out grow-in's full extent, each move of [moves] this
+  /// layout lays out an end of, on top of those an earlier one did, and
+  /// which of those the view holds ([_heldByView]). Answers the ends of
+  /// [kept], which this layout holds so far, whose move the view held until
+  /// this layout and no longer holds.
+  List<_HeldEnd> _noteMoves(List<_HeldEnd> kept) {
     for (final move in _moves) {
       for (final end in move.ends) {
         if (end.kind != _EndKind.grow) continue;
@@ -1013,28 +1134,158 @@ class _RenderSlotList extends RenderSliverList with _PaintsHangs {
         if (full != null) move.record.itemExtent = full;
       }
     }
+    final first = firstChild;
+    final shown = {
+      for (final move in _moves)
+        if (_shown.contains(move.record) ||
+            move.ends.any((end) => _laidEnd(end) != null))
+          move.record,
+    };
+    final was = _heldByView;
+    if (first != null) {
+      _heldByView = {
+        for (final move in _moves)
+          if (shown.contains(move.record) &&
+              _isHeldByView(move, indexOf(first), kept))
+            move.record,
+      };
+    }
+    _shown = shown;
+    final running = {for (final move in _moves) move.record};
+    return [
+      for (final end in kept)
+        if (running.contains(end.end.record) &&
+            was.contains(end.end.record) &&
+            !_heldByView.contains(end.end.record))
+          end,
+    ];
   }
 
-  /// Each end, at or past the first child, of each move held ([_shown]) with
-  /// an end before the first child, at its extent now.
-  List<_HeldEnd> _endsToHold() {
+  /// Whether the view holds [move] after this layout, which lays the first
+  /// child at [firstSlot] and holds [held] so far: a move it reads
+  /// ([_heldByView]) when a slot of it lies before the view, any other as
+  /// the last layout left it.
+  bool _isHeldByView(_RunningMove move, int firstSlot, List<_HeldEnd> held) {
+    final record = move.record;
+    final reads = _heldByView.contains(record) || !_shown.contains(record);
+    return reads && _hasSlotBeforeView(move, firstSlot, held);
+  }
+
+  /// Whether a slot of [move] lies before the view: an end before it, or
+  /// the old place, before the first child at [firstSlot], of an item that
+  /// left no gap. [held] are the ends this layout holds so far.
+  bool _hasSlotBeforeView(
+    _RunningMove move,
+    int firstSlot,
+    List<_HeldEnd> held,
+  ) {
+    final endSlots = {for (final end in move.ends) end.slot};
+    bool isHeld(_MoveEnd end) => held.any((was) => was.end.sameEnd(end));
+    return move.ends.any(
+          (end) => _beforeView(end, firstSlot, held: isHeld(end)),
+        ) ||
+        move.slots.any((slot) => !endSlots.contains(slot) && slot < firstSlot);
+  }
+
+  /// Whether [end] lies before the view: laid out, its slot at its full
+  /// settled extent ends at or before the view's start; else its slot sits
+  /// before the first child, at [firstSlot]. A [held] end settles against
+  /// the items past it, which hold, so its slot ends where its child does;
+  /// any other settles from its place.
+  bool _beforeView(_MoveEnd end, int firstSlot, {required bool held}) {
+    final child = _laidEnd(end);
+    final place = _placeOf(end);
+    final start = child == null ? null : childScrollOffset(child);
+    if (child == null || place == null || start == null) {
+      return _slotOf(end) < firstSlot;
+    }
+    final slotEnd = held
+        ? start + paintExtentOf(child)
+        : place + (_settledExtentOf(end) ?? paintExtentOf(child));
+    return slotEnd <= _viewStart + precisionErrorTolerance;
+  }
+
+  /// Where the slot of [end] starts, in layout offsets; null when no child
+  /// shows it. A gap that takes no room sits past the item that took its
+  /// place, so its slot starts where that item does.
+  double? _placeOf(_MoveEnd end) {
+    final child = _laidEnd(end);
+    if (child == null) return null;
+    final takesNoRoom = end.kind == _EndKind.closing && !end.record.takesRoom;
+    return childScrollOffset(takesNoRoom ? childBefore(child) ?? child : child);
+  }
+
+  /// The extent [end] starts from: the item growing in from 0 px, a gap
+  /// from the extent its item showed; null when its motion does not tell.
+  double? _startExtentOf(_MoveEnd end) {
+    final full = end.record.itemExtent;
+    return switch ((end.kind, end.exit?.size)) {
+      (_EndKind.grow, _) => end.record.fullExtent ? full : 0,
+      (_EndKind.closing, final size?) => end.mainOf(size),
+      (_EndKind.unlaid, _) when full != null => full * end.record.unlaidShare,
+      _ => null,
+    };
+  }
+
+  /// Whether [end] lies past the view: not laid out, or laid out from the
+  /// view's end on; an end that only touches that edge lies past it.
+  bool _pastView(_MoveEnd end) {
+    final child = _laidEnd(end);
+    final start = child == null ? null : childScrollOffset(child);
+    return start == null || start >= _viewEnd - precisionErrorTolerance;
+  }
+
+  /// The extent [end] takes at rest: the full extent of the item growing in,
+  /// from its motion, else, under a caller transition, from its laid-out
+  /// item; or the extent a gap closes from; null when neither tells.
+  double? _settledExtentOf(_MoveEnd end) => switch ((
+    end.kind,
+    end.exit?.size,
+  )) {
+    (_EndKind.grow, _) => end.record.itemExtent ?? _itemExtentOf(_laidEnd(end)),
+    (_EndKind.closing, final size?) => end.mainOf(size),
+    _ => null,
+  };
+
+  /// The ends to hold the items past, at their extent now, at or past the
+  /// first child: of each move held by the view ([_heldByView]), those
+  /// [viewKeeps] keeps; of each other move shown with a slot before the
+  /// first child, every one, so the items between its ends go on sliding.
+  List<_HeldEnd> _endsToHold({required bool Function(_MoveEnd end) viewKeeps}) {
     final first = firstChild;
     if (first == null || _moves.isEmpty) return const [];
     final firstSlot = indexOf(first);
+    bool holds(_RunningMove move, _MoveEnd end) =>
+        _heldByView.contains(move.record)
+        ? viewKeeps(end)
+        : _shown.contains(move.record) &&
+              move.slots.any((slot) => slot < firstSlot);
     return [
       for (final move in _moves)
-        if (_shown.contains(move.record) &&
-            move.slots.any((slot) => slot < firstSlot))
-          for (final end in move.ends)
-            if (_slotOf(end) >= firstSlot)
-              if (_extentNow(end) case final extent?)
-                _HeldEnd(
-                  end,
-                  extent: extent,
-                  box: end.record.extentOf(end) == null ? _laidEnd(end) : null,
-                ),
+        for (final end in move.ends)
+          if (_slotOf(end) >= firstSlot && holds(move, end)) ?_heldNow(end),
     ];
   }
+
+  /// [end] at its extent now; null when nothing tells it ([_extentNow]).
+  _HeldEnd? _heldNow(_MoveEnd end) {
+    final extent = _extentNow(end);
+    if (extent == null) return null;
+    return _HeldEnd(
+      end,
+      extent: extent,
+      box: end.record.extentOf(end) == null ? _laidEnd(end) : null,
+    );
+  }
+
+  /// Where the list's own viewport starts along the main axis, in this
+  /// sliver's layout offsets: a leading padding sliver has already taken
+  /// its share out of the constraints.
+  double get _viewStart => constraints.scrollOffset;
+
+  /// Where the list's own viewport ends along the main axis, in this
+  /// sliver's layout offsets.
+  double get _viewEnd => _viewStart + constraints.remainingPaintExtent;
 
   /// The extent [end] takes now: its key's motion's ([_KeyMotion.extentOf]);
   /// where a caller transition sizes it, its laid-out child's, or [box]'s,
@@ -1057,6 +1308,21 @@ class _RenderSlotList extends RenderSliverList with _PaintsHangs {
     RenderObject? node = slot;
     while (node is RenderObjectWithChildMixin<RenderBox>) {
       if (node is _RenderItemSize) return node.fullExtent;
+      node = node.child;
+    }
+    return null;
+  }
+
+  /// The main-axis extent the item in [slot] lays out at under a caller
+  /// transition ([_ItemExtent]); null for none.
+  double? _itemExtentOf(RenderBox? slot) {
+    RenderObject? node = slot;
+    while (node is RenderObjectWithChildMixin<RenderBox>) {
+      if (node is _RenderItemExtent) {
+        final size = node.laidSize;
+        if (size == null) return null;
+        return constraints.axis == Axis.vertical ? size.height : size.width;
+      }
       node = node.child;
     }
     return null;

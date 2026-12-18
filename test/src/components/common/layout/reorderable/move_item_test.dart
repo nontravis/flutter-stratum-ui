@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -3984,11 +3986,9 @@ void main() {
     });
 
     // The cache extent, and a move up whose closing gap straddles the end
-    // of the laid-out range at offset 800.
-    final straddlingCacheEnd = ValueVariant<(double, int)>({
-      (0, 27),
-      (250, 33),
-    });
+    // of the laid-out range and of the view at offset 800. Under a cache
+    // band the gap lies past the view and moves nothing on screen.
+    final straddlingCacheEnd = ValueVariant<(double, int)>({(0, 27)});
     testWidgets('a moveItem up whose closing gap leaves the laid-out range '
         'past its end mid-motion still slides the items between its slots '
         'one extent', (tester) async {
@@ -4161,34 +4161,492 @@ void main() {
       expect(topOf(tester, 23), top);
     });
 
-    // from, to, an item between the two slots, and an item past both.
-    final straddlingMoves = ValueVariant<(int, int, int, int)>({
-      (2, 20, 15, 23),
-      (20, 2, 15, 23),
-      (0, 10, 4, 12),
+    // The setup that changes how the list reads a move whose two slots lie
+    // outside its 300 px viewport, at 800 px scrolled: 20 to 27 show. Under
+    // reduced motion a gap closes and an item grows in at once.
+    final outsideViewSetups = ValueVariant<String>({
+      'plain',
+      'rebuilt mid-motion',
+      'reduced motion',
+      'reduced motion, caller transition',
+      'reduced motion, app scroll running',
+      'reduced motion, chained on the key',
+      'reduced motion, from an item never laid out',
+      'reverse',
+      'horizontal',
+      'media padding',
     });
-    testWidgets('a moveItem with an end off screen slides each item between '
-        'its slots one extent and holds each item past both still', (
+    testWidgets('a moveItem with both ends outside the view holds every item '
+        'on screen still', (tester) async {
+      final setup = outsideViewSetups.currentValue!;
+      await tester.pumpWidget(
+        app(
+          _withMedia(
+            Harness(
+              count: 200,
+              itemsController: ReorderableItemsController(),
+              reverse: setup == 'reverse',
+              axis: setup == 'horizontal' ? Axis.horizontal : Axis.vertical,
+              itemTransitionBuilder: setup.contains('caller transition')
+                  ? (context, animation, child) =>
+                        FadeTransition(opacity: animation, child: child)
+                  : null,
+            ),
+            topPadding: setup == 'media padding' ? 24 : 0,
+            disableAnimations: setup.startsWith('reduced motion'),
+          ),
+        ),
+      );
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position
+            ..jumpTo(_nearOffset);
+      await tester.pump();
+      final scrolls = setup.contains('scroll running');
+      if (scrolls) {
+        unawaited(
+          position.animateTo(
+            _nearOffset + 20,
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.linear,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final places = _placesInView(tester);
+      expect(places.keys, contains(20));
+
+      final chained = setup.contains('chained');
+      final (from, to) = setup.contains('never laid out')
+          ? (150, 16)
+          : (16, chained ? 14 : 100);
+      void move() => harnessOf(tester).move(from, to);
+      // While the app scrolls, the call lands in a frame the scroll moves.
+      if (!scrolls) move();
+      await _expectEachStillEveryFrame(
+        tester,
+        places,
+        step: 16,
+        scrolling: scrolls ? position : null,
+        callAt: switch (setup) {
+          'rebuilt mid-motion' => 5,
+          _ when chained => 96,
+          _ when scrolls => 0,
+          _ => null,
+        },
+        call: switch (setup) {
+          _ when chained => () => harnessOf(tester).move(14, 100),
+          _ when scrolls => move,
+          _ =>
+            () => tester.element(find.byType(Harness).first).markNeedsBuild(),
+        },
+      );
+    }, variant: outsideViewSetups);
+
+    // from, to, and the scroll offset that puts both slots outside the
+    // view: in the cache band, or for slot 0 touching the view's start.
+    // Slot 33 at 800 leaves the laid-out range mid-motion as its gap
+    // closes.
+    final outsideViewMoves = ValueVariant<(int, int, double)>({
+      (2, 20, 480),
+      (20, 2, 480),
+      (33, 2, 800),
+      (0, 10, 40),
+    });
+    for (final (zeroCache, reduced) in [
+      (false, false),
+      (true, false),
+      (false, true),
+    ]) {
+      testWidgets('a moveItem whose slots both lie outside the view, in the '
+          'cache band or touching its edge, moves no item on screen'
+          '${zeroCache ? ' with no cache band' : ''}'
+          '${reduced ? ' under reduced motion' : ''}', (tester) async {
+        final (from, to, offset) = outsideViewMoves.currentValue!;
+        if (reduced) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await pumpScrolled(
+          tester,
+          Harness(
+            count: 200,
+            itemsController: ReorderableItemsController(),
+            scrollCacheExtent: zeroCache
+                ? const ScrollCacheExtent.pixels(0)
+                : null,
+          ),
+          offset: offset,
+        );
+        final places = _placesInView(tester);
+
+        harnessOf(tester).move(from, to);
+        await _expectEachStillEveryFrame(tester, places, step: 16);
+      }, variant: outsideViewMoves);
+    }
+
+    // from, to, an item between the two slots, and an item on screen past
+    // both, at 480 px scrolled, where 12 to 19 show: from before the laid
+    // items, to before them, from in the cache band before the view, and to
+    // in the cache band past it.
+    final oneInViewMoves = ValueVariant<(int, int, int, int)>({
+      (2, 16, 14, 18),
+      (16, 2, 14, 18),
+      (8, 16, 14, 18),
+      (16, 22, 18, 13),
+    });
+    for (final zeroCache in [false, true]) {
+      testWidgets('a moveItem with one slot inside the view slides each item '
+          'between its slots one extent and holds each item past both still'
+          '${zeroCache ? ' with no cache band' : ''}', (tester) async {
+        final (from, to, between, past) = oneInViewMoves.currentValue!;
+        await pumpScrolled(
+          tester,
+          Harness(
+            count: 200,
+            itemsController: ReorderableItemsController(),
+            scrollCacheExtent: zeroCache
+                ? const ScrollCacheExtent.pixels(0)
+                : null,
+          ),
+          offset: 480,
+        );
+        final betweenTop = topOf(tester, between);
+
+        harnessOf(tester).move(from, to);
+        await _expectStillEveryFrame(
+          tester,
+          past,
+          topOf(tester, past),
+          step: 16,
+        );
+        expect(topOf(tester, between), betweenTop + (from < to ? -40 : 40));
+      }, variant: oneInViewMoves);
+    }
+
+    testWidgets('a slot that an EndUser scroll brings into view mid-motion '
+        'holds the items past both slots, slides the items between to their '
+        'place with no jump, and keeps the scroll where the EndUser left it', (
       tester,
     ) async {
-      final (from, to, between, past) = straddlingMoves.currentValue!;
+      await _pumpChain(tester);
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position;
+      // Both slots lie before the view, which shows 20 to 27.
+      harnessOf(tester).move(10, 14);
+      await _pumpFor(tester, 96, step: 16);
+      // Items 15 to 20 lie past both slots; the items between sit at fixed
+      // distances above item 15, so its place tells theirs.
+      const past = [15, 16, 17, 18, 19, 20];
+      final before = {for (final id in past) id: _cachedTopOf(tester, id)};
+      final pixels = position.pixels;
+
+      await tester.drag(find.byType(Scrollable), const Offset(0, 260));
+      await tester.pump();
+
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      final scrolled = pixels - position.pixels;
+      for (final id in past) {
+        expect(
+          _cachedTopOf(tester, id),
+          closeTo(before[id]! + scrolled, _floatNoise),
+        );
+      }
+      // Slot 14 ends where item 15 starts, now inside the view; slot 10's
+      // gap, at its full extent, still ends before the view.
+      final top15 = _cachedTopOf(tester, 15);
+      expect(top15, greaterThan(0));
+      expect(_cachedTopOf(tester, 11), lessThanOrEqualTo(-40));
+      final sliding = {13: top15 - 120, 14: top15 - 80};
+      expect(_cachedTopOf(tester, 13) - sliding[13]!, greaterThan(1));
+      await _expectSlidesWhileHeld(
+        tester,
+        held: {for (final id in past) id: _cachedTopOf(tester, id)},
+        sliding: sliding,
+        step: 16,
+        scroll: position,
+      );
+    });
+
+    testWidgets('a slot past the view that an EndUser scroll brings in, in a '
+        'frame the motion also ticks, holds the items past both slots from '
+        'that frame on and slides the items between to their place', (
+      tester,
+    ) async {
+      await _pumpChain(tester);
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position;
+      // Slot 10 lies before the view, which shows 20 to 27; slot 30, laid
+      // out past it, grows in just above item 31.
+      harnessOf(tester).move(10, 30);
+      await _pumpFor(tester, 96, step: 16);
+      const past = [31, 32, 33];
+      final before = {for (final id in past) id: _cachedTopOf(tester, id)};
+      expect(before[31]! - 40, greaterThanOrEqualTo(300));
+      final pixels = position.pixels;
+
+      await tester.drag(find.byType(Scrollable), const Offset(0, -260));
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      final scrolled = pixels - position.pixels;
+      for (final id in past) {
+        expect(
+          _cachedTopOf(tester, id),
+          closeTo(before[id]! + scrolled, _floatNoise),
+        );
+      }
+      final top31 = _cachedTopOf(tester, 31);
+      expect(top31, inExclusiveRange(0, 300));
+      final sliding = {29: top31 - 120, 30: top31 - 80};
+      expect(_cachedTopOf(tester, 29) - sliding[29]!, greaterThan(1));
+      await _expectSlidesWhileHeld(
+        tester,
+        held: {for (final id in past) id: _cachedTopOf(tester, id)},
+        sliding: sliding,
+        step: 16,
+        scroll: position,
+      );
+    });
+
+    // from and to: one slot laid out in the cache band before the view, at
+    // 800 px scrolled where 20 to 27 show, the other inside the view.
+    final cacheBandMoves = ValueVariant<(int, int)>({(14, 23), (23, 14)});
+    testWidgets('a moveItem with one slot in the cache band before the view '
+        'and one inside it slides the items between one extent and holds the '
+        'items past both still', (tester) async {
+      await _pumpChain(tester);
+      expect(_cachedTopOf(tester, 14), lessThanOrEqualTo(-40));
+      final (from, to) = cacheBandMoves.currentValue!;
+      final shift = from < to ? -40.0 : 40.0;
+
+      harnessOf(tester).move(from, to);
+      await _expectSlidesWhileHeld(
+        tester,
+        held: {
+          for (final id in [24, 25, 26, 27]) id: topOf(tester, id),
+        },
+        sliding: {
+          for (final id in [20, 21, 22]) id: topOf(tester, id) + shift,
+        },
+        step: 16,
+      );
+    }, variant: cacheBandMoves);
+
+    final fixedExtents = ValueVariant<String>({
+      'itemExtent',
+      'prototypeItem',
+      'itemExtentBuilder',
+    });
+    testWidgets('a moveItem with both slots outside the view in a list of '
+        'fixed extents shifts the items on screen between the slots by one '
+        'extent', (tester) async {
+      final shape = fixedExtents.currentValue!;
+      await pumpScrolled(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          itemExtent: shape == 'itemExtent' ? 40 : null,
+          prototypeItem: shape == 'prototypeItem'
+              ? const SizedBox(width: 40, height: 40)
+              : null,
+          itemExtentBuilder: shape == 'itemExtentBuilder'
+              ? (index, dimensions) => 40
+              : null,
+        ),
+        offset: 800,
+      );
+      const ids = [20, 21, 22, 23, 24, 25, 26, 27];
+      final before = {for (final id in ids) id: _cachedTopOf(tester, id)};
+
+      harnessOf(tester).move(16, 100);
+      await _settle(tester, step: 16);
+
+      for (final id in ids) {
+        expect(
+          _cachedTopOf(tester, id),
+          closeTo(before[id]! - 40, _floatNoise),
+        );
+      }
+    }, variant: fixedExtents);
+
+    final reducedMotion = ValueVariant<bool>({false, true});
+    testWidgets('a moveItem chained on a key whose move has both ends '
+        'outside the view, with both its own ends outside, holds every item '
+        'on screen still', (tester) async {
+      if (reducedMotion.currentValue!) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      await _pumpChain(tester);
+      final places = _placesInView(tester);
+      expect(places.keys, containsAll(const [20, 27]));
+
+      harnessOf(tester).move(16, 100);
+      await _expectEachStillEveryFrame(
+        tester,
+        places,
+        step: 16,
+        callAt: 96,
+        call: () => harnessOf(tester).move(100, 150),
+      );
+    }, variant: reducedMotion);
+
+    testWidgets('a moveItem chained on a key whose move has one slot in '
+        'view, to a slot in the cache band before the view, settles as one '
+        'move: the items between slide one extent and the items past both '
+        'slide back to their place', (tester) async {
+      await _pumpChain(tester, offset: 480);
+      // 12 to 19 show: slot 16 lies inside the view and slot 22 past it.
+      const ids = [12, 13, 14, 15, 17, 18, 19];
+      final tops = {for (final id in ids) id: _cachedTopOf(tester, id)};
+      harnessOf(tester).move(16, 22);
+      await _pumpFor(tester, 96, step: 16);
+
+      // Slot 8 lies in the cache band before the view; the chain reads as
+      // moveItem(16, 8).
+      harnessOf(tester).move(22, 8);
+      await _expectSlidesWhileHeld(
+        tester,
+        held: const {},
+        sliding: {for (final id in ids) id: tops[id]! + (id < 16 ? 40 : 0)},
+        step: 16,
+      );
+    });
+
+    // from and to at 800 px scrolled, where 20 to 27 show: slot 16 lies in
+    // the cache band before the view, the other slot is never laid out.
+    final farFromCacheBand = ValueVariant<(int, int)>({(16, 100), (100, 16)});
+    testWidgets('a slot before the view that an EndUser scroll brings in, in '
+        'a frame the motion also ticks, with the other slot never laid out, '
+        'holds the items before it and slides the items past it to their '
+        'place', (tester) async {
+      final (from, to) = farFromCacheBand.currentValue!;
+      await _pumpChain(tester);
+      final position = _positionOf(tester);
+      harnessOf(tester).move(from, to);
+      await _pumpFor(tester, 96, step: 16);
+      // Items 14 and 15 lie in the cache band before slot 16; 12 and 13
+      // come in with the scroll.
+      const laid = [14, 15];
+      final tops = {for (final id in laid) id: _cachedTopOf(tester, id)};
+      final pixels = position.pixels;
+
+      await tester.drag(find.byType(Scrollable), const Offset(0, 260));
+      await tester.pump(const Duration(milliseconds: 16));
+
+      final scrolled = pixels - position.pixels;
+      for (final id in laid) {
+        expect(
+          _cachedTopOf(tester, id),
+          closeTo(tops[id]! + scrolled, _floatNoise),
+        );
+      }
+      final top15 = _cachedTopOf(tester, 15);
+      expect(top15 + 40, inExclusiveRange(0, 300));
+      // Each item past slot 16 settles one slot down or up from its index.
+      final sliding = from < to
+          ? {for (var id = 17; id <= 20; id++) id: top15 + 40 * (id - 16)}
+          : {for (var id = 16; id <= 19; id++) id: top15 + 40 * (id - 14)};
+      expect(
+        (_cachedTopOf(tester, sliding.keys.first) - sliding.values.first).abs(),
+        greaterThan(1),
+      );
+      await _expectSlidesWhileHeld(
+        tester,
+        held: {
+          for (final id in [12, 13, 14, 15]) id: _cachedTopOf(tester, id),
+        },
+        sliding: sliding,
+        step: 16,
+        scroll: position,
+      );
+    }, variant: farFromCacheBand);
+
+    // The scroll offset that puts the grow-in of slot 12 at the view's
+    // start edge, or across it.
+    final growInAtViewStart = ValueVariant<double>({480, 490});
+    testWidgets('a moveItem under reduced motion whose item grows in at the '
+        "view's start shifts each item between its slots one extent", (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       await pumpScrolled(
         tester,
         Harness(count: 200, itemsController: ReorderableItemsController()),
-        offset: (between - 3) * 40.0,
+        offset: growInAtViewStart.currentValue!,
       );
-      final betweenTop = topOf(tester, between);
-      final pastTop = _cachedTopOf(tester, past);
+      final top12 = _cachedTopOf(tester, 12);
 
-      harnessOf(tester).move(from, to);
-      await tester.pump();
-      expect(_cachedTopOf(tester, past), pastTop);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(_cachedTopOf(tester, past), pastTop);
-      await tester.pumpAndSettle();
-      expect(_cachedTopOf(tester, past), pastTop);
-      expect(topOf(tester, between), betweenTop + (from < to ? -40 : 40));
-    }, variant: straddlingMoves);
+      harnessOf(tester).move(22, 12);
+      await _settle(tester, step: 16);
+
+      expect(_cachedTopOf(tester, 22), closeTo(top12, _floatNoise));
+      for (final id in [12, 13, 19]) {
+        expect(
+          _cachedTopOf(tester, id),
+          closeTo(top12 + 40 * (id - 11), _floatNoise),
+        );
+      }
+    }, variant: growInAtViewStart);
+
+    // k: the slot k - 1 ends at the view's start once the list scrolls to
+    // row k, where 40.1 px extents sum with float noise.
+    final fractionalRows = ValueVariant<int>({14, 21, 28});
+    testWidgets('a moveItem whose slot ends at the view start after a scroll '
+        'to a row of fractional extent moves no item on screen', (
+      tester,
+    ) async {
+      final row = fractionalRows.currentValue!;
+      await pumpScrolled(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          heights: {for (var id = 0; id < 200; id++) id: 40.1},
+        ),
+        offset: row * 40.1,
+      );
+      // The moved item leaves; float noise may count it as overlapping.
+      final places = _placesInView(tester)..remove(row - 1);
+
+      harnessOf(tester).move(row - 1, 150);
+      await _expectEachStillEveryFrame(tester, places, step: 16);
+    }, variant: fractionalRows);
+
+    testWidgets('a moveItem under a caller size transition whose item, never '
+        'laid out, grows in across the view start slides each item between '
+        'its slots one extent', (tester) async {
+      await _pumpChain(
+        tester,
+        offset: 660,
+        itemTransitionBuilder: (context, animation, child) =>
+            SizeTransition(sizeFactor: animation, child: child),
+      );
+      const between = [17, 18, 19, 20];
+      final tops = {for (final id in between) id: _cachedTopOf(tester, id)};
+
+      // Slot 16 lies at 640 to 680: its grow-in overlaps the view by 20 px.
+      harnessOf(tester).move(100, 16);
+      await _settle(tester, step: 16);
+
+      for (final id in between) {
+        expect(_cachedTopOf(tester, id), closeTo(tops[id]! + 40, _floatNoise));
+      }
+    });
 
     testWidgets('a turn that moves the first laid-out item away and back, '
         'then an unbuilt item to the slot before it, moves no item on screen '
@@ -5466,7 +5924,121 @@ void main() {
       await tester.pump();
       expect(top26() - before, closeTo(40, _floatNoise));
     });
+
+    testWidgets('a focused moveItem to a slot laid out above the view books '
+        'no jump and reveals the item', (tester) async {
+      await _pumpChain(tester);
+      final position = _positionOf(tester);
+      await focusItem(tester, 20);
+
+      harnessOf(tester).move(20, 13);
+      await tester.pump();
+
+      expect(position.pixels, 800);
+      await _settle(tester);
+      expect(builtInView(tester, 20), isTrue);
+      expect(focusedLabel(), 'item 20');
+    });
+
+    testWidgets('a focused moveItem then Alt+Up into a laid-out slot books no '
+        'jump', (tester) async {
+      await _pumpChain(tester);
+      final position = _positionOf(tester);
+      await focusItem(tester, 20);
+
+      harnessOf(tester).move(20, 14);
+      await altNow(tester, LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+
+      expect(position.pixels, 800);
+      await _settle(tester);
+      expect(builtInView(tester, 20), isTrue);
+      expect(focusedLabel(), 'item 20');
+    });
+
+    testWidgets('an unfocused screen-reader move in the frame of a moveItem '
+        "keeps each item's state", (tester) async {
+      await _pumpChain(tester);
+      final moved = itemState(tester, 20);
+      final passed = itemState(tester, 13);
+
+      // The screen reader moves item 20 on from the slot the call gave it,
+      // to just before item 13, the first item the last frame laid out.
+      harnessOf(tester).move(20, 14);
+      _readerMoveNow(tester, 20, 'Move up');
+      await _settle(tester);
+
+      expect(statesOf(tester, 20), [same(moved)]);
+      expect(statesOf(tester, 13), [same(passed)]);
+    });
+
+    // The two moves of one focused item in one turn: the slot the first
+    // call aims at, then the slot the item ends at.
+    final twoMoves = ValueVariant<((int, int), (int, int))>({
+      ((20, 13), (13, 120)),
+      ((20, 120), (120, 13)),
+    });
+    testWidgets('two moveItem calls on one focused item in one frame aim the '
+        'jump at its last slot', (tester) async {
+      await _pumpChain(tester);
+      final position = _positionOf(tester);
+      await focusItem(tester, 20);
+      final (first, last) = twoMoves.currentValue!;
+
+      harnessOf(tester)
+        ..move(first.$1, first.$2)
+        ..move(last.$1, last.$2);
+      await tester.pump();
+
+      // The jump's estimate puts slot 120 at the view's leading edge.
+      expect(position.pixels, last.$2 == 120 ? 120 * 40.0 : 800);
+      await _settle(tester);
+      expect(builtInView(tester, 20), isTrue);
+      expect(focusedLabel(), 'item 20');
+    }, variant: twoMoves);
+
+    testWidgets('a focused moveItem to a laid-out slot after a screen-reader '
+        'move of another item to the end in the same turn wins: the list '
+        'shows the focused item and never reveals the other', (tester) async {
+      await _pumpChain(tester);
+      final position = _positionOf(tester);
+      await focusItem(tester, 20);
+      final moved = itemState(tester, 20);
+
+      _readerMoveNow(tester, 25, 'Move to the end');
+      harnessOf(tester).move(20, 13);
+      await tester.pump();
+
+      // The later call's target wins: item 25's jump to the end never runs,
+      // and the first frame lays out item 20 where the move call alone does.
+      expect(harnessOf(tester).ids.last, 25);
+      expect(position.pixels, 800);
+      expect(statesOf(tester, 20), [same(moved)]);
+      await _settle(tester);
+      expect(statesOf(tester, 20), [same(moved)]);
+      expect(builtInView(tester, 20), isTrue);
+      expect(focusedLabel(), 'item 20');
+      expect(position.pixels, lessThan(200 * 40.0 - 300));
+      expect(builtInView(tester, 25), isFalse);
+    });
   });
+}
+
+/// The scroll position of the one list in the tree.
+ScrollPosition _positionOf(WidgetTester tester) =>
+    tester.state<ScrollableState>(find.byType(Scrollable)).position;
+
+/// Performs the move action labeled [label] on item [id], as a screen reader
+/// does, and pumps no frame, so the move lands in the current turn.
+void _readerMoveNow(WidgetTester tester, int id, String label) {
+  final node = tester.getSemantics(
+    find.byKey(ValueKey(id), skipOffstage: false),
+  );
+  node.owner!.performAction(
+    node.id,
+    SemanticsAction.customAction,
+    CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label)),
+  );
 }
 
 /// Pumps the call's frame, then frames 25 ms apart until the list settles,
@@ -5542,6 +6114,167 @@ Future<void> _expectStillEveryFrame(
         '${misses.take(3).join(', ')} ... '
         'last ${misses.isEmpty ? '' : misses.last}',
   );
+}
+
+/// [child] under the app's media, with [topPadding] px of media padding at
+/// the top and the [disableAnimations] flag.
+Widget _withMedia(
+  Widget child, {
+  required double topPadding,
+  required bool disableAnimations,
+}) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(
+      padding: EdgeInsets.only(top: topPadding),
+      disableAnimations: disableAnimations,
+    ),
+    child: child,
+  ),
+);
+
+/// The place of each item that overlaps the list's viewport, from the
+/// viewport's top-left corner.
+Map<int, Offset> _placesInView(WidgetTester tester) {
+  final view = tester.getRect(find.byType(Scrollable));
+  return {
+    for (final item in tester.widgetList<Item>(find.byType(Item)))
+      if (_overlaps(tester.getRect(find.byKey(ValueKey(item.id))), view))
+        item.id:
+            tester.getTopLeft(find.byKey(ValueKey(item.id))) - view.topLeft,
+  };
+}
+
+/// Whether [a] and [b] share an area of more than 0 px.
+bool _overlaps(Rect a, Rect b) {
+  final shared = a.intersect(b);
+  return shared.width > 0 && shared.height > 0;
+}
+
+/// [_expectStillEveryFrame] for each item of [places], at its place from
+/// the viewport's top-left corner along both axes, less what [scrolling]
+/// scrolled since; [call] runs [callAt] ms in.
+Future<void> _expectEachStillEveryFrame(
+  WidgetTester tester,
+  Map<int, Offset> places, {
+  required int step,
+  ScrollPosition? scrolling,
+  int? callAt,
+  VoidCallback? call,
+}) async {
+  final misses = <String>[];
+  var elapsed = 0;
+  final startPixels = scrolling?.pixels ?? 0;
+  void check() {
+    final view = tester.getTopLeft(find.byType(Scrollable));
+    final scrolled = Offset(0, (scrolling?.pixels ?? 0) - startPixels);
+    for (final MapEntry(key: id, value: place) in places.entries) {
+      final found = find.byKey(ValueKey(id));
+      if (found.evaluate().isEmpty) {
+        misses.add('${elapsed}ms $id gone');
+        continue;
+      }
+      final now = tester.getTopLeft(found) - view + scrolled;
+      if ((now - place).distance > _floatNoise) {
+        misses.add('${elapsed}ms $id at $now');
+      }
+    }
+  }
+
+  await tester.pump();
+  check();
+  var called = callAt == null;
+  for (var frame = 0; frame < 400; frame++) {
+    if (!tester.binding.hasScheduledFrame && called) break;
+    if (!called && elapsed >= callAt!) {
+      call?.call();
+      called = true;
+    }
+    await tester.pump(Duration(milliseconds: step));
+    elapsed += step;
+    check();
+  }
+  expect(
+    misses,
+    isEmpty,
+    reason:
+        'items ${places.keys} expected still; misses (${misses.length}): '
+        '${misses.take(3).join(', ')} ... '
+        'last ${misses.isEmpty ? '' : misses.last}',
+  );
+}
+
+/// The most px an item sliding under a 250 ms motion moves between two
+/// frames 16 ms apart; a jump takes a whole 40 px slot at once.
+const _maxSlideStep = 20.0;
+
+/// Pumps the next frame, then frames [step] ms apart until the list
+/// settles, and expects on every frame each item of [held] at its top there,
+/// each item of [sliding] as [_slideMisses] checks it, and [scroll], when
+/// given, at the pixels it shows now; then each item of [sliding] at its top.
+Future<void> _expectSlidesWhileHeld(
+  WidgetTester tester, {
+  required Map<int, double> held,
+  required Map<int, double> sliding,
+  required int step,
+  ScrollPosition? scroll,
+}) async {
+  final misses = <String>[];
+  final pixels = scroll?.pixels;
+  final previous = {
+    for (final id in sliding.keys) id: _cachedTopOf(tester, id),
+  };
+  var elapsed = 0;
+  void check() => misses.addAll([
+    for (final miss in _heldMisses(tester, held)) '${elapsed}ms $miss',
+    for (final miss in _slideMisses(tester, sliding, previous))
+      '${elapsed}ms $miss',
+    if (pixels != null && (scroll!.pixels - pixels).abs() > _floatNoise)
+      '${elapsed}ms scrolled to ${scroll.pixels}',
+  ]);
+
+  await tester.pump();
+  check();
+  for (
+    var frame = 0;
+    frame < 400 && tester.binding.hasScheduledFrame;
+    frame++
+  ) {
+    await tester.pump(Duration(milliseconds: step));
+    elapsed += step;
+    check();
+  }
+  expect(misses, isEmpty, reason: 'misses: ${misses.take(3).join(', ')}');
+  for (final MapEntry(key: id, value: top) in sliding.entries) {
+    expect(_cachedTopOf(tester, id), closeTo(top, _floatNoise), reason: '$id');
+  }
+}
+
+/// Each item of [held] farther than [_floatNoise] from its top there.
+List<String> _heldMisses(WidgetTester tester, Map<int, double> held) => [
+  for (final MapEntry(key: id, value: top) in held.entries)
+    if ((_cachedTopOf(tester, id) - top).abs() > _floatNoise)
+      '$id at ${_cachedTopOf(tester, id)}',
+];
+
+/// Each item of [sliding] that moved away from its top there since its top
+/// in [previous], or by more than [_maxSlideStep] px; notes each item's top
+/// now in [previous].
+List<String> _slideMisses(
+  WidgetTester tester,
+  Map<int, double> sliding,
+  Map<int, double> previous,
+) {
+  final misses = <String>[];
+  for (final MapEntry(key: id, value: top) in sliding.entries) {
+    final now = _cachedTopOf(tester, id);
+    final was = previous[id]!;
+    if ((now - top).abs() > (was - top).abs() + _floatNoise ||
+        (now - was).abs() > _maxSlideStep) {
+      misses.add('$id from $was to $now');
+    }
+    previous[id] = now;
+  }
+  return misses;
 }
 
 /// Pumps a 200-item list under a 250 ms motion, scrolled to [offset], with
