@@ -64,6 +64,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     Arg<SlotPreset>? moreButton,
     Arg<bool>? isInMenu,
     Arg<bool?>? isExpanded,
+    Arg<bool>? showSubmenu,
     Arg<WidgetSize>? size,
     Arg<String>? label,
     Arg<String>? description,
@@ -88,6 +89,11 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          'isExpanded',
          isExpanded,
          NullableBoolArg(null),
+       )!,
+       this.showSubmenuArg = $initArg(
+         'showSubmenu',
+         showSubmenu,
+         BoolArg(false),
        )!,
        this.sizeArg = $initArg(
          'size',
@@ -124,6 +130,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     SlotPreset moreButton = SlotPreset.none,
     bool isInMenu = false,
     bool? isExpanded = null,
+    bool showSubmenu = false,
     WidgetSize size = WidgetSize.large,
     String label = 'Menu item',
     String description = 'Helpful description of the option',
@@ -145,6 +152,11 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          isExpanded == null ? null : Arg.fixed(isExpanded),
          null,
        ),
+       this.showSubmenuArg = $initArg(
+         'showSubmenu',
+         Arg.fixed(showSubmenu),
+         null,
+       )!,
        this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
        this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.descriptionArg = $initArg(
@@ -170,6 +182,8 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
   final Arg<bool> isInMenuArg;
 
   final Arg<bool?>? isExpandedArg;
+
+  final Arg<bool> showSubmenuArg;
 
   final Arg<WidgetSize> sizeArg;
 
@@ -197,6 +211,8 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   bool? get isExpanded => isExpandedArg?.value;
 
+  bool get showSubmenu => showSubmenuArg.value;
+
   WidgetSize get size => sizeArg.value;
 
   String get label => labelArg.value;
@@ -221,6 +237,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     moreButtonArg,
     isInMenuArg,
     isExpandedArg,
+    showSubmenuArg,
     sizeArg,
     labelArg,
     descriptionArg,

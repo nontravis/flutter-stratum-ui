@@ -121,6 +121,11 @@ const _sampleDescription = SampleText(
 );
 const _sampleGroup = SampleText(th: 'ชื่อกลุ่ม', en: 'Group heading');
 const _sampleSearch = SampleText(th: 'ค้นหา', en: 'Search');
+const _sampleSubmenuFirst = SampleText(th: 'ตัวเลือกแรก', en: 'First option');
+const _sampleSubmenuSecond = SampleText(
+  th: 'ตัวเลือกที่สอง',
+  en: 'Second option',
+);
 const _sampleSlot = SampleText(
   th: 'แถวที่แอปวาดเอง',
   en: 'A row the app draws',
@@ -164,11 +169,17 @@ MenuItemRow _playgroundMenuRow(
   StratumMenuItem item,
 ) => MenuItemRow(
   item: item,
-  moreButton: slotFor(context, args.moreButton, name: 'moreButton'),
+  moreButton: args.showSubmenu && _takesSubmenu(args.item)
+      ? null
+      : slotFor(context, args.moreButton, name: 'moreButton'),
   isInMenu: args.isInMenu,
   isExpanded: args.isExpanded,
   size: args.size,
 );
+
+/// Whether a row of [kind] can open a submenu.
+bool _takesSubmenu(MenuRowKind kind) =>
+    kind == MenuRowKind.action || kind == MenuRowKind.destructiveAction;
 
 /// The row of [kind], given every part that kind draws.
 StratumMenuItem _itemOf(
@@ -179,6 +190,7 @@ StratumMenuItem _itemOf(
   int? badgeCount,
   StratumKeyboardShortcut? shortcut,
   Widget? right,
+  List<StratumMenuItem>? submenu,
   bool disabled = false,
   bool loading = false,
   bool value = false,
@@ -195,7 +207,8 @@ StratumMenuItem _itemOf(
     isDestructive: kind == MenuRowKind.destructiveAction,
     disabled: disabled,
     loading: loading,
-    onPressed: onPressed,
+    submenu: submenu,
+    onPressed: submenu == null ? onPressed : null,
   ),
   MenuRowKind.checkbox => StratumMenuItem.checkbox(
     label: label,
@@ -314,6 +327,18 @@ MenuItemRow _playgroundRow(
     badgeCount: args.badgeCount,
     shortcut: args.shortcut ? _copyShortcut : null,
     right: slotFor(context, args.right, name: 'right'),
+    submenu: args.showSubmenu && _takesSubmenu(args.item)
+        ? [
+            StratumMenuItem.action(
+              label: _sampleSubmenuFirst.of(context),
+              onPressed: () {},
+            ),
+            StratumMenuItem.action(
+              label: _sampleSubmenuSecond.of(context),
+              onPressed: () {},
+            ),
+          ]
+        : null,
     disabled: args.disabled,
     loading: args.loading,
     value: value,

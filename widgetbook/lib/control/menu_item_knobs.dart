@@ -36,6 +36,7 @@ class MenuItemKnobs {
     this.moreButton = SlotPreset.none,
     this.isInMenu = false,
     this.isExpanded,
+    this.showSubmenu = false,
     this.size = WidgetSize.large,
     this.label = 'Menu item',
     this.description = 'Helpful description of the option',
@@ -55,6 +56,9 @@ class MenuItemKnobs {
 
   /// Null for a row with no submenu, which reports no expanded state.
   final bool? isExpanded;
+
+  /// Gives an action or destructive row a submenu; any other kind ignores it.
+  final bool showSubmenu;
   final WidgetSize size;
   final String label;
 
