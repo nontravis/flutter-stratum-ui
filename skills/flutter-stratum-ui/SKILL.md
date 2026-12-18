@@ -206,8 +206,9 @@ Open only the reference your task needs.
 | `StratumNumberInput`          | Number input            | built   |
 | `StratumRichTextEditor`       | Rich text editor        | planned |
 | `StratumStepper`              | Stepper                 | built   |
+| `StratumTagInput`             | Text input              | built   |
 | `StratumTextArea`             | Text area               | built   |
-| `StratumTextInput`            | Text input              | planned |
+| `StratumTextInput`            | Text input              | built   |
 | `StratumTimeInput`            | Time input              | planned |
 
 ### Navigation: [references/navigation.md](references/navigation.md)
