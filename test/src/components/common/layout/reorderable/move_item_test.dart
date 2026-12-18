@@ -5999,11 +5999,13 @@ void main() {
 
     testWidgets('a focused moveItem to a laid-out slot after a screen-reader '
         'move of another item to the end in the same turn wins: the list '
-        'shows the focused item and never reveals the other', (tester) async {
+        'shows the focused item, never reveals the other, and keeps the other '
+        'alive off screen with its State', (tester) async {
       await _pumpChain(tester);
       final position = _positionOf(tester);
       await focusItem(tester, 20);
       final moved = itemState(tester, 20);
+      final other = itemState(tester, 25);
 
       _readerMoveNow(tester, 25, 'Move to the end');
       harnessOf(tester).move(20, 13);
@@ -6020,8 +6022,338 @@ void main() {
       expect(focusedLabel(), 'item 20');
       expect(position.pixels, lessThan(200 * 40.0 - 300));
       expect(builtInView(tester, 25), isFalse);
+      // The superseded move skips only its jump and reveal: item 25 stays
+      // alive off screen, never disposed and never built again.
+      expect(other.mounted, isTrue);
+      expect(statesOf(tester, 25), [same(other)]);
+
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+      expect(builtInView(tester, 25), isTrue);
+      expect(statesOf(tester, 25), [same(other)]);
+      expect(focusedLabel(), 'item 20');
+    });
+
+    testWidgets('a focused moveItem to an unbuilt slot after a screen-reader '
+        'move of another item to the end in the same turn keeps the other '
+        'alive off screen with its State', (tester) async {
+      await _pumpChain(tester);
+      await focusItem(tester, 20);
+      final moved = itemState(tester, 20);
+      final other = itemState(tester, 25);
+
+      _readerMoveNow(tester, 25, 'Move to the end');
+      harnessOf(tester).move(20, 2);
+      await tester.pump();
+      await _settle(tester);
+
+      expect(statesOf(tester, 20), [same(moved)]);
+      expect(builtInView(tester, 20), isTrue);
+      expect(focusedLabel(), 'item 20');
+      expect(other.mounted, isTrue);
+      expect(statesOf(tester, 25), [same(other)]);
+    });
+
+    testWidgets('a focused moveItem within the view after a screen-reader '
+        'move of another item to the end in the same turn keeps the other '
+        'alive off screen with its State, never revealed', (tester) async {
+      await _pumpChain(tester);
+      final position = _positionOf(tester);
+      await focusItem(tester, 20);
+      final moved = itemState(tester, 20);
+      final other = itemState(tester, 25);
+
+      _readerMoveNow(tester, 25, 'Move to the end');
+      harnessOf(tester).move(20, 22);
+      await tester.pump();
+      await _settle(tester);
+
+      expect(statesOf(tester, 20), [same(moved)]);
+      expect(builtInView(tester, 20), isTrue);
+      expect(focusedLabel(), 'item 20');
+      expect(position.pixels, 800);
+      expect(builtInView(tester, 25), isFalse);
+      expect(other.mounted, isTrue);
+      expect(statesOf(tester, 25), [same(other)]);
+
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+      expect(builtInView(tester, 25), isTrue);
+      expect(statesOf(tester, 25), [same(other)]);
+      expect(focusedLabel(), 'item 20');
+    });
+
+    testWidgets('a screen-reader move a later one of its turn superseded, then '
+        "the app's re-sort of its data with no call, keeps the item alive with "
+        'its State, and the list neither scrolls to it nor focuses it', (
+      tester,
+    ) async {
+      final position = await _pumpNear(
+        tester,
+        Harness(
+          count: 200,
+          itemsController: ReorderableItemsController(),
+          appIndex: true,
+        ),
+      );
+      final other = itemState(tester, 25);
+
+      // One turn: item 20's screen-reader move wins over item 25's, which
+      // stays parked off screen at the end.
+      _readerMoveNow(tester, 25, 'Move to the end');
+      _readerMoveNow(tester, 20, 'Move up');
+      await tester.pumpAndSettle();
+      final harness = harnessOf(tester);
+      expect(harness.ids.last, 25);
+      expect(builtInView(tester, 25), isFalse);
+      expect(statesOf(tester, 25), [same(other)]);
+      final settled = position.pixels;
+      final primary = FocusManager.instance.primaryFocus;
+
+      harness.moveData(harness.ids.indexOf(25), 150);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(position.pixels, settled);
+      expect(FocusManager.instance.primaryFocus, same(primary));
+      expect(builtInView(tester, 25), isFalse);
+      expect(statesOf(tester, 25), [same(other)]);
+
+      // The kept item follows the re-sort to its new slot.
+      position.jumpTo(150 * 40.0);
+      await tester.pump();
+      expect(builtInView(tester, 25), isTrue);
+      expect(statesOf(tester, 25), [same(other)]);
+      expect(FocusManager.instance.primaryFocus, same(primary));
+    });
+
+    testWidgets('a moveItem of a parked item a screen reader moved, before a '
+        'screen-reader move of another item in the same turn, keeps the '
+        'parked item alive off screen with its State, never revealed', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final outside = FocusNode(debugLabel: 'outside');
+      addTearDown(outside.dispose);
+      final state = await _pumpParkedReaderMove(tester, outside);
+      positionOf(tester).jumpTo(4000);
+      await tester.pump();
+      expect(builtInView(tester, 101), isTrue);
+
+      // One turn: the app's moveItem of the parked item, then a screen-reader
+      // move of a shown item, which wins.
+      final harness = harnessOf(tester);
+      harness.move(harness.ids.indexOf(107), 150);
+      moveActionNow(tester, 101, 'Move up');
+      await tester.pumpAndSettle();
+
+      expect(harness.ids[150], 107);
+      expect(harness.ids[100], 101);
+      expectKept(tester, 107, state);
+      expect(builtInView(tester, 107), isFalse);
+      expect(builtInView(tester, 101), isTrue);
+      expect(outside.hasPrimaryFocus, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('two items parked off screen at once each keep their State: a '
+        'call that takes one out leaves the other parked, and once the other '
+        'is laid out it is a plain item again', (tester) async {
+      final handle = tester.ensureSemantics();
+      final outside = FocusNode(debugLabel: 'outside');
+      addTearDown(outside.dispose);
+      final first = await _pumpParkedReaderMove(tester, outside);
+      final position = positionOf(tester)..jumpTo(4000);
+      await tester.pump();
+      final second = itemState(tester, 102);
+
+      // One turn: a screen-reader move of item 102 to the end, then one of
+      // item 101 in place, which wins: item 102 parks off screen as well.
+      moveActionNow(tester, 102, 'Move to the end');
+      moveActionNow(tester, 101, 'Move up');
+      await tester.pumpAndSettle();
+      final harness = harnessOf(tester);
+      expect(harness.ids.last, 102);
+      expect(builtInView(tester, 102), isFalse);
+      expect(statesOf(tester, 102), [same(second)]);
+      expectKept(tester, 107, first);
+
+      harness.remove(harness.ids.indexOf(102));
+      await tester.pumpAndSettle();
+      expect(statesOf(tester, 102), isEmpty);
+      expectKept(tester, 107, first);
+
+      position.jumpTo(4600);
+      await tester.pump();
+      expect(builtInView(tester, 107), isTrue);
+      expectKept(tester, 107, first);
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(statesOf(tester, 107), isEmpty);
+      expect(outside.hasPrimaryFocus, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets("a parked item whose element the app's data change with no "
+        'call disposes leaves no park behind: an item of the same key the app '
+        'inserts later keeps its own State through a later call', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final outside = FocusNode(debugLabel: 'outside');
+      addTearDown(outside.dispose);
+      final parked = await _pumpParkedReaderMove(tester, outside);
+      final harness = harnessOf(tester);
+
+      // The app puts another item in the parked item's place, keeping the
+      // count, so the parked element leaves through no list path.
+      harness.replaceData(harness.ids.indexOf(107), 999);
+      await tester.pumpAndSettle();
+      expect(parked.mounted, isFalse);
+
+      harness.insert(0, 107);
+      await tester.pumpAndSettle();
+      final position = positionOf(tester)..jumpTo(0);
+      await tester.pumpAndSettle();
+      final fresh = itemState(tester, 107);
+
+      harness.insert(199, 500);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(position.pixels, 0);
+      expect(statesOf(tester, 107), [same(fresh)]);
+      expect(builtInView(tester, 107), isTrue);
+      expect(outside.hasPrimaryFocus, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('an item a focused move parked off screen, whose node loses '
+        "focus in the turn of the app's re-sort of its data with no call, "
+        'leaves with its State, and the list scrolls nowhere', (tester) async {
+      final handle = tester.ensureSemantics();
+      final outside = FocusNode(debugLabel: 'outside');
+      addTearDown(outside.dispose);
+      final parked = await _pumpParkedReaderMove(
+        tester,
+        outside,
+        focusedId: 107,
+        appIndex: true,
+      );
+      final position = positionOf(tester);
+      final settled = position.pixels;
+      final harness = harnessOf(tester);
+
+      outside.requestFocus();
+      harness.moveData(harness.ids.indexOf(107), 150);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(position.pixels, settled);
+      expect(parked.mounted, isFalse);
+      expect(outside.hasPrimaryFocus, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('a moveItem of an item a screen reader parked, then a moveItem '
+        "of the focused item in the same turn, which wins, then the app's "
+        're-sort of its data with no call, keeps the parked item alive with '
+        'its State, and the list neither scrolls to it nor moves focus', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final outside = FocusNode(debugLabel: 'outside');
+      addTearDown(outside.dispose);
+      final parked = await _pumpParkedReaderMove(
+        tester,
+        outside,
+        focusedId: 103,
+        appIndex: true,
+      );
+      final focused = FocusManager.instance.primaryFocus;
+      final harness = harnessOf(tester);
+
+      // One turn: the app moves the parked item, then the focused one, which
+      // wins.
+      harness
+        ..move(harness.ids.indexOf(107), 150)
+        ..move(harness.ids.indexOf(103), harness.ids.indexOf(103) - 1);
+      await tester.pumpAndSettle();
+      final position = positionOf(tester);
+      final settled = position.pixels;
+      expect(builtInView(tester, 103), isTrue);
+      expect(builtInView(tester, 107), isFalse);
+      expectKept(tester, 107, parked, node: focused);
+
+      harness.moveData(harness.ids.indexOf(107), 160);
+      await tester.pumpAndSettle();
+
+      expect(position.pixels, settled);
+      expect(builtInView(tester, 107), isFalse);
+      expectKept(tester, 107, parked, node: focused);
+      handle.dispose();
     });
   });
+}
+
+/// Pumps a 200-item list whose item 108 is 400 px, with no cache extent,
+/// above a node [outside] that holds primary focus, or with item
+/// [focusedId] focused instead; a screen reader then moves item 107 down
+/// past item 108, whose jump misses, and the EndUser drags the list while
+/// the reach runs, so item 107 stays parked off screen. With [appIndex] the
+/// list gets `findChildIndexCallback`. Returns item 107's State, marked
+/// expanded.
+Future<ItemState> _pumpParkedReaderMove(
+  WidgetTester tester,
+  FocusNode outside, {
+  int? focusedId,
+  bool appIndex = false,
+}) async {
+  await tester.pumpWidget(
+    app(
+      Column(
+        children: [
+          Expanded(
+            child: Harness(
+              count: 200,
+              heights: const {108: 400},
+              scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+              itemsController: ReorderableItemsController(),
+              appIndex: appIndex,
+            ),
+          ),
+          SizedBox(
+            height: 40,
+            child: Focus(focusNode: outside, child: const SizedBox.expand()),
+          ),
+        ],
+      ),
+    ),
+  );
+  positionOf(tester).jumpTo(4060);
+  await tester.pump();
+  final state = itemState(tester, 107)..expanded = true;
+  if (focusedId == null) {
+    outside.requestFocus();
+    await tester.pump();
+  } else {
+    await focusItem(tester, focusedId);
+  }
+
+  moveActionNow(tester, 107, 'Move down');
+  await tester.pump();
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byType(Scrollable).first),
+  );
+  await gesture.moveBy(const Offset(0, 30));
+  await tester.pump();
+  await gesture.moveBy(const Offset(0, 30));
+  await tester.pump();
+  await gesture.up();
+  await tester.pumpAndSettle();
+  expectKept(tester, 107, state);
+  expect(builtInView(tester, 107), isFalse);
+  return state;
 }
 
 /// The scroll position of the one list in the tree.

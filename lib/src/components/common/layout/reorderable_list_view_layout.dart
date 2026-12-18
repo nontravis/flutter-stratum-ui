@@ -596,7 +596,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   final _listKey = GlobalKey<SliverReorderableListState>();
 
   /// The index each item a move the list knows put in a slot the last
-  /// frame did not lay out takes in this build, the parked item's, and each
+  /// frame did not lay out takes in this build, each parked item's, and each
   /// key a call of this turn inserted ([_bookInsertedKeys]), by the item's
   /// key: the first answer [_resolveIndices] takes, so the sliver moves the
   /// item's element there in place. Filled by each
@@ -656,32 +656,14 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// a park flags.
   final _frames = <Key, _ParkFrameState>{};
 
-  /// The key of the focused moved item kept alive off screen until it is
-  /// laid out and revealed; null with none. Only the item
-  /// that counts as focused parks ([_countsFocused]), so at most one item
-  /// is parked.
-  Key? _parkedKey;
+  /// The moved items kept alive off screen until each is laid out at its
+  /// slot, by key: only an item that counts as focused parks
+  /// ([_countsFocused]), and a park ends on its own item's events alone,
+  /// never on another item's park.
+  final _parks = <Key, _Park>{};
 
-  /// The screen reader's move that parked the item while its key node held
-  /// no focus, kept until the park ends: every later path that books
-  /// the item again reads its standing here ([_countsFocused]); null for a
-  /// park of an item whose own node holds focus.
-  _ReaderMove? _parkedReader;
-
-  /// The parked item's index in the current data, which every later
-  /// `insertItem`, `removeItem`, and `moveItem` shifts until its release,
-  /// so its element follows the data in place; null once a call takes the
-  /// item out.
-  _DataIndex? _parkedAt;
-
-  /// The frame the park flagged: the client that existed when the item
-  /// parked, since a client built later that asks for a keep-alive in its
-  /// first build trips a framework assert when it is released first.
-  _ParkFrameState? _parkedFrame;
-
-  /// The parked item's key node, which the watch reads even when another
-  /// item took its registration, as a lifted item's is.
-  FocusNode? _parkedNode;
+  /// Whether a [_endLaidOutParks] waits for the end of the frame.
+  var _parksCheckQueued = false;
 
   /// The frame kept alive because a node inside its item holds primary
   /// focus; at most one.
@@ -1651,8 +1633,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     }
     final follow = _followGap;
     if (follow != null && follow > index) _followGap = follow + 1;
-    final parked = _parkedAt;
-    if (parked != null && parked >= index) _parkedAt = parked + 1;
+    for (final park in _parks.values) {
+      final at = park.at;
+      if (at != null && at >= index) park.at = at + 1;
+    }
     for (final target in _shiftedTargets) {
       final at = target.index;
       if (at != null && at >= index) target.index = at + 1;
@@ -1689,10 +1673,11 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     }
     final follow = _followGap;
     if (follow != null && follow > index) _followGap = follow - 1;
-    final parked = _parkedAt;
-    if (parked != null && parked >= index) {
+    for (final park in _parks.values) {
+      final at = park.at;
+      if (at == null || at < index) continue;
       // A call that takes the parked item out releases it at the next build.
-      _parkedAt = parked == index ? null : parked - 1;
+      park.at = at == index ? null : at - 1;
     }
     for (final target in _shiftedTargets) {
       final gap = target.gap;
@@ -1822,7 +1807,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     Key? keyAt(_DataIndex index) =>
         layout.itemBuilder(context, index.value).key;
     // A count the calls do not explain moves nothing the list can follow,
-    // and ends the park, unless the app's callback follows each
+    // and ends every park, unless the app's callback follows each
     // watched key by its key: then the booked targets, which no call
     // shifted across that count, give way to the app's answers.
     if (explained || _layout.findChildIndexCallback != null) {
@@ -2125,18 +2110,20 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     _park(key, at, node, reader: reader);
   }
 
-  /// Maps the parked item to its index after this turn's calls, so its
+  /// Maps each parked item to its index after this turn's calls, so its
   /// element follows an insert or remove in place; a parked item a call
-  /// took out is released.
+  /// took out is released, and every other park stays.
   void _bookParkedKey() {
-    final key = _parkedKey;
-    if (key == null) return;
-    final at = _parkedAt;
-    if (at == null) {
-      _releasePark();
-      return;
+    for (final MapEntry(:key, value: park) in _parks.entries.toList()) {
+      final at = park.at;
+      if (at == null) {
+        _releasePark(key);
+        continue;
+      }
+      _movedTo.putIfAbsent(key, () => at.value);
     }
-    _movedTo.putIfAbsent(key, () => at.value);
+    // This build can lay a parked item out at its slot.
+    _queueLaidOutParks();
   }
 
   /// Books a call's shift of the item that holds focus, among [watched],
@@ -2194,7 +2181,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// the current data this turn's calls put it at, and, for the item that
   /// holds primary focus, the frame index it drew at and whether its box
   /// showed in the viewport then ([_shownLastFrame], read before this
-  /// frame's layout): the parked item, by [_parkedAt]; the lifted item a
+  /// frame's layout): each parked item, by its park; the lifted item a
   /// raw move took, by its follow's target ([_liftedFollow]); and the item
   /// that holds primary focus, by [_dataIndexOf]. The app's
   /// `findChildIndexCallback` answers for each of them ([_bookRawMoves]);
@@ -2205,18 +2192,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     if (_layout.findChildIndexCallback == null && _pending.isEmpty) {
       return const [];
     }
-    final parkedKey = _parkedKey;
-    final parkedAt = _parkedAt;
-    final parkedNode = _parkedNode;
     final watched = <_Watched>[
-      if (parkedKey != null && parkedAt != null && parkedNode != null)
-        (
-          key: parkedKey,
-          at: parkedAt,
-          node: parkedNode,
-          frame: null,
-          shown: false,
-        ),
+      for (final MapEntry(:key, value: _Park(:at, :node)) in _parks.entries)
+        if (at != null)
+          (key: key, at: at, node: node, frame: null, shown: false),
     ];
     // The lifted item a raw move took is watched by its follow's target
     // until the drag lets it go ([_liftedLetGo]); the walk below skips it,
@@ -2224,14 +2203,14 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     Key? liftedKey;
     if (_liftedFollow case (:final target, :final node)) {
       final (key, at) = (target.key, target.index);
-      if (key != null && at != null && key != parkedKey) {
+      if (key != null && at != null && !_parks.containsKey(key)) {
         liftedKey = key;
         watched.add((key: key, at: at, node: node, frame: null, shown: false));
       }
     }
     for (final MapEntry(key: index, value: node) in _itemNodes.entries) {
       final key = _lookAt(index)?.key;
-      if (key == null || key == parkedKey || !node.hasFocus) continue;
+      if (key == null || _parks.containsKey(key) || !node.hasFocus) continue;
       if (key == liftedKey) continue;
       final at = _dataIndexOf(index);
       if (at != null) {
@@ -2303,7 +2282,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// differs from the index this turn's calls give the key, with no move of
   /// it the list knows ([known]), is a raw move ([_bookRawMove]), and so is
   /// any answer for a key whose move target the build dropped ([dropped]).
-  /// A null answer, or one past the data, books none; for the parked key it
+  /// A null answer, or one past the data, books none; for a parked key it
   /// means the key left the data ([_releaseGone]).
   ///
   /// The item that holds focus, that did not show when the data changed
@@ -2311,8 +2290,13 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// own running ([_focusOwned]), books no raw move: the sliver's own
   /// answer for its key follows its shift or raw move in place, silently,
   /// with no park, jump, or reach, and the next focus move or reorder key
-  /// reveals it. An answer that confirms a call's shift of a shown
-  /// item out of view follows it ([_followShiftOutOfView]).
+  /// reveals it. A parked item that no longer counts as focused
+  /// ([_countsFocused]), with no move of its own running, books none
+  /// either, and the list neither scrolls to it nor focuses it: one a later
+  /// move gave way over ([_Park.yielded]) follows the answer with its State,
+  /// and any other is released, as an unfocused item is never kept alive.
+  /// An answer that confirms a call's shift of a shown item out of view
+  /// follows it ([_followShiftOutOfView]).
   void _bookRawMoves(List<_Watched> watched, Set<Key> known, Set<Key> dropped) {
     final app = _layout.findChildIndexCallback;
     if (app == null) return;
@@ -2321,7 +2305,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       if (known.contains(key)) continue;
       final answer = app(key);
       if (answer == null || answer < 0 || answer >= _dataCount) {
-        if (key == _parkedKey) _releaseGone(key);
+        if (_parks.containsKey(key)) _releaseGone(key);
         continue;
       }
       final to = _DataIndex(answer);
@@ -2332,6 +2316,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       }
       final offScreen = frame != null && !shown;
       if (offScreen && !rebooked && !_focusOwned(key)) continue;
+      final park = _parks[key];
+      if (park != null && !_focusOwned(key) && !_countsFocused(key, node)) {
+        if (park.yielded) {
+          park.at = to;
+        } else {
+          _releasePark(key);
+        }
+        continue;
+      }
       // A raw move asks the list to show the item.
       _takeScroll(byEndUser: false);
       _bookRawMove(key, node, from: at, to: to);
@@ -2399,8 +2392,8 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     if (!_builtSlot(_enteredSlot(to))) {
       _movedTo[key] = to.value;
       _park(key, to, node);
-    } else if (key == _parkedKey) {
-      _parkedAt = to;
+    } else {
+      _parks[key]?.at = to;
     }
     // The screen reader's move that parked the item rides on its raw move,
     // so the reach still counts it focused and places no focus.
@@ -2409,7 +2402,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       key: key,
       gap: from < to ? from : from + 1,
       revealIn: revealIn,
-      reader: key == _parkedKey ? _parkedReader : null,
+      reader: _parks[key]?.reader,
     );
     _moveTargets.add(target);
     if (key == _liftedKey) {
@@ -2540,39 +2533,81 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   }
 
   /// Keeps the existing element of item [key], at [at] of the data, whose
-  /// key node is [node], alive until it is laid out and revealed, releasing
-  /// any other parked item. A screen reader's move, [reader], parks the
-  /// item with its standing; a park of the same item again keeps the
-  /// standing it has, and a node that holds focus needs none.
+  /// key node is [node], alive until it is laid out at its slot; every
+  /// other parked item stays parked. A screen reader's move, [reader],
+  /// parks the item with its standing; a park of the same item again keeps
+  /// the standing it has, and a node that holds focus needs none.
   void _park(Key key, _DataIndex at, FocusNode node, {_ReaderMove? reader}) {
-    if (_parkedKey != key) _releasePark();
-    _parkedKey = key;
-    _parkedAt = at;
-    _parkedNode = node;
-    _parkedReader = node.hasFocus ? null : reader ?? _parkedReader;
-    _parkedFrame ??= _frames[key]?..setParked(parked: true);
+    final park = _parks.putIfAbsent(key, () => _Park(at, node, null));
+    park
+      ..at = at
+      ..node = node
+      ..reader = node.hasFocus ? null : reader ?? park.reader
+      ..yielded = park.yielded && reader == null && !node.hasFocus;
+    park.frame ??= _frames[key]?..setParked(parked: true);
+    _queueLaidOutParks();
   }
 
-  /// Stops keeping the parked item alive: [key]'s, or any when null.
+  /// Stops keeping the parked item [key] alive, or every parked item when
+  /// null.
   void _releasePark([Key? key]) {
-    if (key != null && key != _parkedKey) return;
-    final frame = _parkedFrame;
-    _parkedKey = null;
-    _parkedAt = null;
-    _parkedFrame = null;
-    _parkedNode = null;
-    _parkedReader = null;
-    if (frame != null && frame.mounted) frame.setParked(parked: false);
+    final parks = key == null ? [..._parks.values] : [_parks[key]];
+    if (key == null) {
+      _parks.clear();
+    } else {
+      _parks.remove(key);
+    }
+    for (final park in parks) {
+      final frame = park?.frame;
+      if (frame != null && frame.mounted) frame.setParked(parked: false);
+    }
+  }
+
+  /// Ends, after this frame's layout, each park whose item that layout put
+  /// at its slot ([_endLaidOutParks]); a no-op with none parked.
+  void _queueLaidOutParks() {
+    if (_parks.isEmpty || _parksCheckQueued) return;
+    _parksCheckQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _parksCheckQueued = false;
+      if (mounted) _endLaidOutParks();
+    });
+  }
+
+  /// Releases each parked item the last layout laid out at its slot, so a
+  /// park ends on its own item: a move of the item that still runs
+  /// ([_focusOwned]) or its removal's return ([_handoffKey]) reads the park
+  /// first, and ends it itself.
+  void _endLaidOutParks() {
+    for (final MapEntry(:key, value: park) in _parks.entries.toList()) {
+      if (_focusOwned(key) || key == _handoffKey) continue;
+      final at = _registeredIndexOf(park.node);
+      if (park.node.context != null && at != null && _builtSlot(at.slot)) {
+        _releasePark(key);
+      }
+    }
+  }
+
+  /// Ends the standing of the screen reader's move that parked the item
+  /// [key], when a later move of the turn superseded the move that would
+  /// show it and no path of its own still follows it ([_focusOwned]): the
+  /// item stays parked with its State, and no later path reaches it as a
+  /// focused item.
+  void _endStanding(Key key) {
+    if (_focusOwned(key)) return;
+    _parks[key]
+      ?..reader = null
+      ..yielded = true;
   }
 
   /// Whether the item [key], whose key node is [node], counts as the
   /// focused moved item: its node holds focus, or a screen reader's
   /// move of it still stands, [reader] or the one that parked it
-  /// ([_parkedReader]). Every path that books a moved or parked item asks
+  /// ([_Park.reader]). Every path that books a moved or parked item asks
   /// this, never its node alone.
   bool _countsFocused(Key key, FocusNode node, [_ReaderMove? reader]) {
     if (node.hasFocus || (reader?.stands ?? false)) return true;
-    return key == _parkedKey && (_parkedReader?.stands ?? false);
+    return _parks[key]?.reader?.stands ?? false;
   }
 
   /// The items [keys] are in the data while their old copies still leave,
@@ -3293,16 +3328,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// growing in before it pushes it past the edge it was revealed at, so
   /// it is revealed again as each such grow-in ends. A move with
   /// [_MoveTarget.revealIn] reveals in those viewports only, through the
-  /// reach too.
+  /// reach too. A move a later move of its turn superseded reveals and
+  /// reaches nothing, and its item stays parked with its State, standing
+  /// only while a later move of the same item follows it ([_endStanding]).
   void _afterMove(_MoveTarget moved, {required bool byKey}) {
     _moveTargets.remove(moved);
     final index = moved.index;
-    if (moved.superseded) {
-      final key = moved.key;
-      if (key != null) _releasePark(key);
-      return;
-    }
-    if (!mounted || index == null) return;
+    final key = moved.key;
+    if (moved.superseded && key != null) _endStanding(key);
+    if (moved.superseded || !mounted || index == null) return;
     final built = _builtIndexOf(index);
     if (built == null) return;
     final node = _nodeAt(built);
@@ -3312,7 +3346,6 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       _reachStep(moved, built, node);
       return;
     }
-    final key = moved.key;
     if (key != null) _releasePark(key);
     final primary = FocusManager.instance.primaryFocus;
     // A focus the app moved to another node in this move's turn wins, for a
@@ -3833,8 +3866,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     // this reach follows: the item stays parked with its State and focus.
     if (!_mayScroll(_bookingTurn)) return;
     final token = Object();
+    // The reach of another item gives way, as a later move of a turn
+    // supersedes an earlier one: that item stays parked with its State, no
+    // longer standing.
     final previous = _reachKey;
-    if (previous != null && previous != key) _releasePark(previous);
+    if (previous != null && previous != key) {
+      _parks[previous]
+        ?..reader = null
+        ..yielded = true;
+    }
     _reachToken = token;
     _reachGap = gap;
     _reachKey = key;
@@ -3902,7 +3942,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         return;
       }
       // Read before the park ends.
-      final reader = key == _parkedKey ? _parkedReader : null;
+      final reader = _parks[key]?.reader;
       _endReach();
       // A parked item kept its State and the node that holds focus; an
       // item whose node held no focus at the action never takes it.
@@ -4342,28 +4382,30 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// frame's start, else the one before the reach's own first jump, and
   /// hands focus on from the gap the frame left, the slot the item left.
   /// The follow fields belong to the newest move: a follow whose key they
-  /// no longer name waits for that move's own callback and does nothing
-  /// here. A [target] a later move of its turn superseded shows nothing.
+  /// no longer name leaves them to that move's own callback. A [target] a
+  /// later move of its turn superseded shows nothing, and its item stays
+  /// parked with its State, no longer standing ([_endStanding]), whichever
+  /// key the fields name.
   void _followMoved(FocusNode node, Key key, _MoveTarget target) {
-    if (_followKey != key) return;
+    if (_followKey != key) {
+      if (target.superseded) _endStanding(key);
+      return;
+    }
     final gap = _followGap;
     final at = _followAt;
     final origin = target.origin;
     _followGap = null;
     _followKey = null;
     _followAt = null;
-    if (target.superseded) {
-      _releasePark(key);
-      return;
-    }
-    if (!mounted) return;
+    if (target.superseded) _endStanding(key);
+    if (target.superseded || !mounted) return;
     final registered = _registeredIndexOf(node);
     if (node.context != null && registered != null) {
       final slot = at ?? registered;
       // Read before the park ends: an item a screen reader's move parked
       // counts as focused, and takes no focus from the list.
       final focused = _countsFocused(key, node);
-      final reader = key == _parkedKey ? _parkedReader : null;
+      final reader = _parks[key]?.reader;
       // Parked off screen: registered, but not laid out.
       if (!_builtSlot(slot.slot)) {
         if (focused && gap != null) {
@@ -4742,6 +4784,8 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// screen with its State and focus.
   bool _endsReachOn(ScrollNotification notification) {
     if (notification.depth != 0) return false;
+    // A scroll can lay a parked item out at its slot.
+    _queueLaidOutParks();
     if (notification is ScrollEndNotification && _otherScrolling) {
       _otherScrolling = false;
       _endHold();
@@ -5423,6 +5467,10 @@ class _ParkFrameState extends State<_ParkFrame>
     final frames = body._frames;
     if (frames[widget.itemKey] == this) frames.remove(widget.itemKey);
     if (body._focusFrame == this) body._focusFrame = null;
+    // An element the framework disposed through no list path ends its park:
+    // a park left on a dead node would hand its standing and its index to
+    // a later item of the same key.
+    body._parks.removeWhere((_, park) => park.frame == this);
     super.dispose();
   }
 
@@ -5446,6 +5494,41 @@ class _ParkFrameState extends State<_ParkFrame>
     super.build(context);
     return widget.child;
   }
+}
+
+/// The park of one moved item kept alive off screen
+/// ([_ReorderableBodyState._parks]).
+class _Park {
+  new(this.at, this.node, this.reader);
+
+  /// The item's index in the current data, which every later `insertItem`,
+  /// `removeItem`, and `moveItem` shifts until its release, so its element
+  /// follows the data in place; null once a call takes the item out.
+  _DataIndex? at;
+
+  /// The item's key node, which the watch reads even when another item
+  /// took its registration, as a lifted item's is.
+  FocusNode node;
+
+  /// The screen reader's move that parked the item while its key node held
+  /// no focus, kept until the park ends or a later move of the turn
+  /// supersedes it: every later path that books the item again reads its
+  /// standing here ([_ReorderableBodyState._countsFocused]); null for a
+  /// park of an item whose own node holds focus.
+  _ReaderMove? reader;
+
+  /// Whether a later move of its turn superseded the move that parked the
+  /// item, or another item's reach took over
+  /// ([_ReorderableBodyState._endStanding]): the park keeps the item's State
+  /// with no standing, and a raw move of it follows the app's index in
+  /// place. A screen reader's move of the item, or focus on its node, parks
+  /// it afresh.
+  bool yielded = false;
+
+  /// The frame the park flagged: the client that existed when the item
+  /// parked, since a client built later that asks for a keep-alive in its
+  /// first build trips a framework assert when it is released first.
+  _ParkFrameState? frame;
 }
 
 /// An insert the next build has not settled: the item's index in the
