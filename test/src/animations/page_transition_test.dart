@@ -1,4 +1,3 @@
-import 'dart:async' show unawaited;
 import 'package:animations/animations.dart'
     show FadeThroughTransition, SharedAxisTransition, SharedAxisTransitionType;
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -1509,20 +1508,18 @@ void main() {
         home: const SizedBox(key: ValueKey('home')),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        PageTransition<void>(
-          type: ScreenTransitionType.fade,
-          ctx: navigator.currentContext,
-          inheritTheme: true,
-          duration: Duration.zero,
-          reverseDuration: Duration.zero,
-          child: Builder(
-            builder: (context) {
-              seen = StratumThemeApplication.of(context);
-              return const SizedBox(key: ValueKey('page'));
-            },
-          ),
+    navigator.currentState!.push(
+      PageTransition<void>(
+        type: ScreenTransitionType.fade,
+        ctx: navigator.currentContext,
+        inheritTheme: true,
+        duration: Duration.zero,
+        reverseDuration: Duration.zero,
+        child: Builder(
+          builder: (context) {
+            seen = StratumThemeApplication.of(context);
+            return const SizedBox(key: ValueKey('page'));
+          },
         ),
       ),
     );
