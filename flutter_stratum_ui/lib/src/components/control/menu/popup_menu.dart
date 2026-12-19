@@ -44,7 +44,8 @@ const double _kMenuGap = 4;
 ///
 /// Below the tablet window size the rows open in a modal layout instead of
 /// beside the trigger; [menuStyle] picks which. A menu with a submenu or
-/// more-button row stays beside the trigger, and [menuStyle] has no effect.
+/// more-button row opens there too, its nested rows as pages of the same
+/// sheet.
 class StratumPopupMenu extends StratumStatefulWidget {
   const new({
     super.key,
@@ -54,6 +55,7 @@ class StratumPopupMenu extends StratumStatefulWidget {
     this.controller,
     this.menuStyle,
     this.sheetTitle,
+    this.useRootNavigator = true,
     @internal this.initialFocusIndex,
     @internal this.matchesTriggerWidth = false,
     @internal this.fitsWidestRow = false,
@@ -98,6 +100,7 @@ class StratumPopupMenu extends StratumStatefulWidget {
        triggerLabel = label,
        menuStyle = null,
        sheetTitle = null,
+       useRootNavigator = true,
        initialFocusIndex = null,
        matchesTriggerWidth = false,
        fitsWidestRow = false,
@@ -131,13 +134,16 @@ class StratumPopupMenu extends StratumStatefulWidget {
   /// takes the modal layout's default, a bottom sheet on a phone;
   /// [StratumMenuStyle.floating] sits 8 px in from the screen edges, at
   /// most 400 wide with those margins, centred. A tablet or wider window
-  /// ignores it, and so does a menu with a submenu or more-button row, which
-  /// stays anchored.
+  /// ignores it.
   final StratumMenuStyle? menuStyle;
 
   /// The title the sheet shows above the rows below the tablet window size;
   /// null shows none. A tablet or wider window shows no sheet, so no title.
   final String? sheetTitle;
+
+  /// Whether the sheet opens on the root navigator, the default, or on the
+  /// nearest one when false.
+  final bool useRootNavigator;
 
   /// The index in [items] of the row that takes focus on opening, scrolled to
   /// the middle of the list; null takes the first row that takes focus.
@@ -286,19 +292,12 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
     }
   }
 
-  bool get _hasNestedRows => widget.items.any(
-    (item) =>
-        item is StratumMenuItemAction &&
-        (item.submenu != null || item.morePopover != null),
-  );
-
   /// Shows the rows in a sheet when the window is narrower than a tablet;
-  /// otherwise, or for a menu opened at a point or holding a submenu or
-  /// more-button row, the overlay shows them anchored.
+  /// otherwise, or for a menu opened at a point, the overlay shows them
+  /// anchored.
   void _openSheetWhenNarrow() {
     final isAnchored = showsMenuAnchored(
       context.windowSize,
-      hasNestedRows: _hasNestedRows,
       isAtPoint: widget._isAtPoint,
     );
     if (isAnchored) return;
@@ -307,6 +306,7 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
       context,
       type: modalTypeFor(widget.menuStyle),
       title: widget.sheetTitle,
+      useRootNavigator: widget.useRootNavigator,
       semanticsLabel: widget.listLabel ?? widget.triggerLabel,
       themeMode: widget.themeMode,
       isLazy: _isLazy,
@@ -334,7 +334,9 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
   void _watchRoute(_MenuSheet sheet) {
     // The route the push made is the top one; popUntil stops there at once.
     ModalRoute<Object?>? pushed;
-    Navigator.of(context, rootNavigator: true).popUntil((route) {
+    Navigator.of(context, rootNavigator: widget.useRootNavigator).popUntil((
+      route,
+    ) {
       if (route is ModalRoute<Object?>) pushed = route;
       return true;
     });
@@ -370,6 +372,7 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
     initialFocusIndex: widget.initialFocusIndex,
     isLazy: _isLazy,
     isBare: true,
+    isInSheet: true,
     listPadding: listPadding,
   );
 
@@ -393,7 +396,8 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
   /// The focus scope of the open menu: the sheet's, else the overlay's.
   FocusScopeNode get _scopeNode => _sheet?.node ?? _menuNode;
 
-  bool _isInMenu(FocusNode? node) => isFocusWithin(node, _scopeNode);
+  bool _isInMenu(FocusNode? node) =>
+      _sheet?.holds(node) ?? isFocusWithin(node, _menuNode);
 
   /// The node focus returns to: the one that held it before the menu took it,
   /// else the trigger's first focusable node.
@@ -658,6 +662,23 @@ class _MenuSheet {
   /// Builds the rows again from the menu's current items.
   void rebuild() {
     if (!_isDisposed) _revision.value++;
+  }
+
+  /// Whether [node] sits in the sheet: in its rows' scope, or in a page pushed
+  /// over them.
+  bool holds(FocusNode? node) {
+    if (isFocusWithin(node, this.node)) return true;
+    final context = node?.context;
+    final subtree = route?.subtreeContext;
+    if (context == null || subtree == null || !context.mounted) return false;
+    // An ancestor walk, never `ModalRoute.of`, which would make the element
+    // that holds focus depend on the route.
+    var isInside = false;
+    context.visitAncestorElements((ancestor) {
+      isInside = identical(ancestor, subtree);
+      return !isInside;
+    });
+    return isInside;
   }
 
   /// Pops the route.

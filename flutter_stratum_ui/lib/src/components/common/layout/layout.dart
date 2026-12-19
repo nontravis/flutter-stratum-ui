@@ -13,6 +13,7 @@ export 'modal_layout.dart'
         modalContentWidth,
         modalCorners,
         resolveModalLayoutType;
+export 'modal_pages.dart' show ModalPage, ModalPages;
 export 'nested_scroll_view_layout.dart';
 export 'page_drawer.dart' show PageDrawerSide;
 export 'page_layout.dart';

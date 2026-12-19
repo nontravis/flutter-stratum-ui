@@ -6,6 +6,8 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
+    show ModalPagesController;
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
     show PageAreasController, PageAreasRegistry;
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
@@ -45,7 +47,9 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// inside it, and gives focus back to the opener when it closes. Esc, a tap
 /// outside, back, the close button on a centered modal, and a tap on the
 /// handle or a drag down on a sheet dismiss it, unless a switch below turns
-/// one off. It
+/// one off. While a page that `ModalPages.push` showed is on top, Esc and back
+/// leave that page first, and a tap outside, the close button, the handle, and
+/// a drag close the whole route. It
 /// enters and leaves over the theme's `normal` level, a sheet sliding and
 /// a modal fading, and fades with no slide under reduced motion.
 ///
@@ -126,13 +130,13 @@ Future<T?> showModalLayout<T>(
       transitionCurve: curve,
       barrierLabel: labels.dismissLabel,
       barrierDismissible: dismissOnTapOutside,
-      barrierBuilder: (route, dismiss) => carry(
+      barrierBuilder: (route, _) => carry(
         Scrim(
           animation: route.animation!.drive(CurveTween(curve: curve)),
           showBackground: showBackground && !route.offstage,
           inverse: inverseBackground,
           dismissible: dismissOnTapOutside,
-          onDismiss: dismiss,
+          onDismiss: (route as _PagedRoute<T>).closeWhole,
         ),
       ),
       builder: (context) => carry(
@@ -178,11 +182,100 @@ mixin _PageAreasWake<T> on ModalRoute<T> {
   }
 }
 
+/// Lets a route leave one page of its modal layout before the route itself.
+///
+/// A pop that comes through the navigator (`Navigator.maybePop`: Esc, system
+/// back) leaves the shown page while one past the first shows, unless a pop
+/// guard in the layout refuses it, and then closes the route. `Navigator.pop`
+/// still closes the route with its value, and [closeWhole] closes it with
+/// every page.
+mixin _PagedRoute<T> on ModalRoute<T> {
+  /// The page stack of the modal layout this route shows.
+  final ModalPagesController pages = ModalPagesController();
+
+  /// The app's guard wins; else a page past the first shows, and the route
+  /// refuses the pop to leave that page in [onPopInvokedWithResult].
+  @override
+  RoutePopDisposition get popDisposition {
+    final guard = super.popDisposition;
+    if (guard == RoutePopDisposition.doNotPop || !pages.canPop) return guard;
+    return RoutePopDisposition.doNotPop;
+  }
+
+  /// Leaves the shown page, and tells no pop entry, unless the app's guard
+  /// is what refused.
+  @override
+  void onPopInvokedWithResult(bool didPop, T? result) {
+    if (!didPop &&
+        pages.canPop &&
+        super.popDisposition != RoutePopDisposition.doNotPop) {
+      pages.pop<Object?>();
+      return;
+    }
+    super.onPopInvokedWithResult(didPop, result);
+  }
+
+  /// Completes every page's push before the route's own result, unless the
+  /// pop only removes a local history entry and leaves the route open.
+  @override
+  bool didPop(T? result) {
+    if (!willHandlePopInternally) pages.completeAllWithNull();
+    return super.didPop(result);
+  }
+
+  @override
+  void dispose() {
+    pages.dispose();
+    super.dispose();
+  }
+
+  /// Whether an ask of [popOne] still waits for the guards' answer.
+  bool _isPopping = false;
+
+  /// Asks the navigator to pop, which leaves the shown page, else the route;
+  /// does nothing unless this is the top route, or while an earlier ask waits
+  /// for the guards' answer, so two asks in one turn leave one page.
+  Future<void> popOne() async {
+    final navigator = this.navigator;
+    if (!isCurrent || navigator == null || _isPopping) return;
+    _isPopping = true;
+    try {
+      await navigator.maybePop();
+    } finally {
+      _isPopping = false;
+    }
+  }
+
+  /// Closes this route whatever page shows, through the app's guards, as
+  /// `Navigator.maybePop` does for a route with no pages: the guard's own
+  /// answer decides, and a refusal tells the pop entries. Does nothing unless
+  /// this is the top route.
+  Future<void> closeWhole() async {
+    final navigator = this.navigator;
+    if (!isCurrent || navigator == null) return;
+    // WORKAROUND: a dependent app may still guard the pop through the
+    // deprecated `WillPopScope`, which only `willPop` consults; remove when
+    // Flutter removes `WillPopScope` and `Route.willPop`.
+    // ignore: deprecated_member_use
+    if (await willPop() == RoutePopDisposition.doNotPop) return;
+    if (!navigator.mounted || !isCurrent) return;
+    switch (super.popDisposition) {
+      case RoutePopDisposition.bubble:
+        return;
+      case RoutePopDisposition.pop:
+        navigator.pop();
+      case RoutePopDisposition.doNotPop:
+        super.onPopInvokedWithResult(false, null);
+    }
+  }
+}
+
 /// The centered modal's route: a fade over the theme's `normal` level on
 /// its `standard` curve, the [Scrim] as its barrier, and the modal
 /// layout centered above the keyboard, the `4xl` space in from the top and
 /// bottom insets.
-class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
+class _ModalLayoutRoute<T> extends PopupRoute<T>
+    with _PageAreasWake<T>, _PagedRoute<T> {
   new({
     required this.builder,
     required this.label,
@@ -236,6 +329,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
       showBackground: showBackground,
       inverse: inverseBackground,
       dismissible: dismissOnTapOutside,
+      onDismiss: closeWhole,
     ),
   );
 
@@ -268,7 +362,9 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
                 type: ModalLayoutType.modal,
                 label: label,
                 showBackground: showBackground,
-                onDismiss: _dismiss,
+                onDismiss: closeWhole,
+                onPop: popOne,
+                pages: pages,
                 child: builder(context),
               ),
             ),
@@ -288,11 +384,6 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
     opacity: animation.drive(CurveTween(curve: curve)),
     child: child,
   );
-
-  /// Dismisses this route when it is the top one.
-  void _dismiss() {
-    if (isCurrent) navigator?.maybePop();
-  }
 }
 
 /// The sheet's route: a slide on the theme's `standard` curve, or a fade
@@ -301,7 +392,8 @@ class _ModalLayoutRoute<T> extends PopupRoute<T> with _PageAreasWake<T> {
 /// The package's swipe dismissal stays off: a drag never drives the route
 /// animation, and the sheet dismisses by settling on its hidden resting
 /// height through [_SnapPhysics] instead.
-class _SheetLayoutRoute<T> extends ModalSheetRoute<T> with _PageAreasWake<T> {
+class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
+    with _PageAreasWake<T>, _PagedRoute<T> {
   new({
     required super.builder,
     required super.transitionDuration,
@@ -483,9 +575,9 @@ class _SheetContentState extends State<_SheetContent> {
   /// over the sheet, and a scope still hears the attempt.
   Future<void> _settleHidden() async {
     final route = ModalRoute.of(context);
-    if (route == null || !route.isActive) return;
+    if (route is! _PagedRoute<Object?> || !route.isActive) return;
     if (route.isCurrent) {
-      await Navigator.maybePop(context);
+      await route.closeWhole();
       if (!mounted || !route.isActive) return;
     }
     _returnToFull();
@@ -516,12 +608,9 @@ class _SheetContentState extends State<_SheetContent> {
       });
   }
 
-  /// Dismisses this route when it is the top one.
-  void _dismiss() {
-    if (ModalRoute.of(context)?.isCurrent ?? false) {
-      Navigator.maybePop(context);
-    }
-  }
+  /// The route this sheet sits in.
+  _PagedRoute<Object?> get _route =>
+      ModalRoute.of(context)! as _PagedRoute<Object?>;
 
   @override
   Widget build(BuildContext context) {
@@ -597,7 +686,10 @@ class _SheetContentState extends State<_SheetContent> {
                       !widget.dismissOnTapOutside || _noScrimLeft,
                   dismissOnDrag: widget.dismissOnDrag,
                   dragsSheet: true,
-                  onDismiss: _dismiss,
+                  onDismiss: _route.closeWhole,
+                  onPop: _route.popOne,
+                  onPageSwitched: _returnToFull,
+                  pages: _route.pages,
                   child: widget.builder(context),
                 ),
               ),
@@ -679,6 +771,9 @@ class _RouteScope extends StatelessWidget {
     required this.label,
     required this.showBackground,
     required this.onDismiss,
+    required this.onPop,
+    this.onPageSwitched,
+    required this.pages,
     this.reachesTop = false,
     this.pulledUp = false,
     this.handleTapDismisses = true,
@@ -695,6 +790,9 @@ class _RouteScope extends StatelessWidget {
 
   final bool showBackground;
   final VoidCallback onDismiss;
+  final VoidCallback onPop;
+  final VoidCallback? onPageSwitched;
+  final ModalPagesController pages;
   final bool reachesTop;
   final bool pulledUp;
   final bool handleTapDismisses;
@@ -725,7 +823,7 @@ class _RouteScope extends StatelessWidget {
         actions: {
           DismissIntent: CallbackAction<DismissIntent>(
             onInvoke: (_) {
-              onDismiss();
+              onPop();
               return null;
             },
           ),
@@ -737,6 +835,9 @@ class _RouteScope extends StatelessWidget {
             child: ModalLayoutScope(
               type: type,
               onDismiss: onDismiss,
+              onPop: onPop,
+              onPageSwitched: onPageSwitched,
+              pages: pages,
               showBackground: showBackground,
               reachesTop: reachesTop,
               pulledUp: pulledUp,

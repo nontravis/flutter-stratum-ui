@@ -16,8 +16,9 @@ part 'generated/stratum_menu_item.freezed.dart';
 sealed class StratumMenuItem with _$StratumMenuItem {
   /// A command or destination, closing the menu on press.
   ///
-  /// [submenu] shows a caret and opens beside the row; the row then runs no
-  /// action of its own. [morePopover] adds a more button that opens it, named
+  /// [submenu] shows a caret and opens beside the row, or as a page of the
+  /// sheet in a sheet; the row then runs no action of its own. [morePopover]
+  /// adds a more button that opens it, as a page of the sheet in a sheet, named
   /// by [moreButtonLabel] for a screen reader; a row takes a [submenu] or a
   /// [morePopover], never both. [isDestructive] draws the row for an action
   /// that deletes or cannot be undone.

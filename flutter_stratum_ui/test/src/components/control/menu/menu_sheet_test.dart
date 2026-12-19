@@ -1733,10 +1733,26 @@ void main() {
         ],
       ),
     ]) {
-      testWidgets('$name keeps the menu anchored beside its trigger', (
+      testWidgets('$name shows the menu in a sheet like any menu', (
         tester,
       ) async {
         _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(controller, liveItems: ValueNotifier(rows)),
+        );
+
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_rowsInSheet, findsOneWidget);
+        expect(_overlayMenu, findsNothing);
+      });
+
+      testWidgets('$name at the tablet window size keeps the menu anchored '
+          'beside its trigger', (tester) async {
         final controller = StratumOverlayController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(
@@ -1751,8 +1767,8 @@ void main() {
       });
     }
 
-    testWidgets('a floating menuStyle on plain rows with a submenu row keeps '
-        'the menu anchored', (tester) async {
+    testWidgets('a floating menuStyle on plain rows with a submenu row shows '
+        'a sheet', (tester) async {
       _phone(tester);
       final controller = StratumOverlayController();
       addTearDown(controller.dispose);
@@ -1770,8 +1786,8 @@ void main() {
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
 
-      expect(_overlayMenu, findsOneWidget);
-      expect(find.byType(ModalLayout), findsNothing);
+      expect(_rowsInSheet, findsOneWidget);
+      expect(_overlayMenu, findsNothing);
     });
   });
 

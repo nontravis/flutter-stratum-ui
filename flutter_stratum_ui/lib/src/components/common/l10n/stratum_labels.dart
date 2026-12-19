@@ -236,6 +236,12 @@ abstract class StratumLabels {
   /// **'Sheet'**
   String get sheetLabel;
 
+  /// Back label: the screen-reader name of the Back button in the header of a modal layout page past the first.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get backLabel;
+
   /// Divider label: a resizable split's divider.
   ///
   /// In en, this message translates to:

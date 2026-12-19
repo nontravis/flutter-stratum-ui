@@ -35,6 +35,7 @@ Widget _app({
   required List<String> pressed,
   EdgeInsets overlayInset = EdgeInsets.zero,
   TextDirection direction = TextDirection.ltr,
+  List<StratumMenuItem>? items,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   builder: (context, child) => Padding(padding: overlayInset, child: child),
@@ -61,7 +62,7 @@ Widget _app({
           ),
           StratumPopupMenu.atPoint(
             label: _label,
-            items: _rows(pressed),
+            items: items ?? _rows(pressed),
             controller: controller,
           ),
         ],
@@ -149,6 +150,30 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_app(controller: controller, pressed: pressed));
+
+      await _openAt(tester, controller, const Offset(100, 200));
+
+      expect(find.byType(ModalLayout), findsNothing);
+      expect(tester.getRect(_surface).topLeft, const Offset(100, 200));
+    });
+
+    testWidgets('on a phone-sized window a submenu row keeps it anchored at '
+        'the point, with no sheet', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          controller: controller,
+          pressed: pressed,
+          items: const [
+            StratumMenuItem.action(
+              label: 'Share',
+              submenu: [StratumMenuItem.action(label: 'Email')],
+            ),
+          ],
+        ),
+      );
 
       await _openAt(tester, controller, const Offset(100, 200));
 

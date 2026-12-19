@@ -48,6 +48,10 @@ Each part's style layers the theme defaults, then the app-wide
 Tab visits [top], [tab], and [body], then the handle on a sheet and the
 close button on the modal, whatever their place on screen.
 
+[ModalPages.push] shows a [ModalPage] over these slots in the same
+surface; the pages live in the layout's own state, so a parent rebuild
+keeps them and a new [key] drops them.
+
 The surface declares the solid color it paints wherever it covers a
 system bar's point.''',
   stories: [

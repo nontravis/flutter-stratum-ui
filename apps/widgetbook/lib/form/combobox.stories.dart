@@ -31,6 +31,7 @@ part 'combobox.stories.usage.g.dart';
 
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumCombobox<String>(
+  useRootNavigator: false,
   label: 'City',
   placeholder: 'Search cities',
   optionsBuilder: (query) =>
@@ -217,6 +218,7 @@ Widget _field({
 }) => _Picker(
   initial: null,
   builder: (context, current, onSelected, onCleared) => StratumCombobox<String>(
+    useRootNavigator: false,
     optionsBuilder: (options ?? _everyCity)(context),
     value: value?.of(context) ?? current,
     onSelected: onSelected,
@@ -270,7 +272,10 @@ ComboboxKnobsArgs<String> _fixedKnobs() => ComboboxKnobsArgs<String>.fixed(
 StratumCombobox<String> _frameChild(
   BuildContext context,
   ComboboxKnobsArgs<String> args,
-) => StratumCombobox<String>(optionsBuilder: _noOptions);
+) => StratumCombobox<String>(
+  useRootNavigator: false,
+  optionsBuilder: _noOptions,
+);
 
 /// The combobox at its defaults, the Accessibility scenarios' component.
 Widget _area(BuildContext context) => _field(helper: true, clear: true);
@@ -410,6 +415,7 @@ StratumCombobox<String> _playgroundField(
   required ValueChanged<String> onSelected,
   required VoidCallback onCleared,
 }) => StratumCombobox<String>(
+  useRootNavigator: false,
   optionsBuilder: args.optionsBuilder.valueOf(context),
   value: value,
   onSelected: onSelected,

@@ -128,6 +128,7 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
     this.warningText,
     this.successText,
     this.menuStyle,
+    this.useRootNavigator = true,
     this.style = StratumFieldStyle.outline,
     super.size,
     super.customWidth,
@@ -192,6 +193,10 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
   /// window's default, a bottom sheet. From tablet up the list stays beside
   /// the field and this has no effect.
   final StratumMenuStyle? menuStyle;
+
+  /// Whether the sheet opens on the root navigator, the default, or on the
+  /// nearest one when false.
+  final bool useRootNavigator;
 
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
@@ -508,11 +513,8 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   }
 
   /// Whether the list opens in a sheet: the window is narrower than a tablet.
-  bool get _showsInSheet => !showsMenuAnchored(
-    context.windowSize,
-    hasNestedRows: false,
-    isAtPoint: false,
-  );
+  bool get _showsInSheet =>
+      !showsMenuAnchored(context.windowSize, isAtPoint: false);
 
   /// Closes the field's own list at once, so a sheet that takes over is the
   /// only list showing.
@@ -536,6 +538,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     final shown = showMenuSheet(
       context,
       type: modalTypeFor(widget.menuStyle),
+      useRootNavigator: widget.useRootNavigator,
       title: label,
       semanticsLabel: label == null || label.isEmpty ? null : label,
       isLazy: true,
@@ -549,7 +552,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     _sheet = sheet;
     _isOpen.value = true;
     _isLastRowRequested = false;
-    sheet.watchRoute(context);
+    sheet.watchRoute(context, useRootNavigator: widget.useRootNavigator);
     unawaited(shown.whenComplete(() => _onSheetClosed(sheet)));
     if (_currentQuery == _controller.text) _announceResults();
   }

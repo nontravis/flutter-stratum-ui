@@ -106,7 +106,8 @@ query.isEmpty ? const [] : cities.where((c) => c.contains(query)), value: city, 
 
 **Key props:** `optionsBuilder`, `displayStringForOption`, `value`, `onSelected`, `onChanged`, `onCleared`, `icon`,
 `size`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`, `successText`, `style`, `disabled`,
-`customWidth`, `customHeight`, and `menuStyle`, each described above.
+`customWidth`, `customHeight`, `menuStyle`, and `useRootNavigator` (default true; false opens the sheet on the nearest navigator
+instead of the root one, as in Popup menu), each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), the clear
 button, the leading `icon`, the loading spinner, and `disabled`.
@@ -199,7 +200,7 @@ value: country, errorText: countryError, onChanged: (next) => setState(() => cou
 
 **Key props:** `options`, `value`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
 `successText`, `isRequired`, `icon`, `shortcut`, `style`, `size`, `customWidth`, `customHeight`, `focusNode`, `autofocus`,
-`semanticLabel`, `emptyLabel`, `menuStyle`, `loadingLabel`, `loading`, `isClearable`, `clearButtonLabel`, `onCleared`, and `disabled`, each
+`semanticLabel`, `emptyLabel`, `menuStyle`, `useRootNavigator` (as in Popup menu), `loadingLabel`, `loading`, `isClearable`, `clearButtonLabel`, `onCleared`, and `disabled`, each
 described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), and `loading`.
@@ -253,7 +254,7 @@ takes a list of actions rather than a value.
 onChanged: (next) => setState(() => sort = next))`
 
 **Key props:** `options`, `value`, `semanticLabel`, `placeholder`, `focusNode`, `icon`, `badgeCount`, `shortcut`,
-`emptyLabel`, `menuStyle`, `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
+`emptyLabel`, `menuStyle`, `useRootNavigator` (as in Popup menu), `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
 
 **Variants:** `style` (`ghost` or `shaded`) and `size`.
 
@@ -305,7 +306,7 @@ table row, where the icon is clear in context. When the icon alone may not tell 
 filters, value: filter, badgeCount: 3, onChanged: (next) => setState(() => filter = next))`
 
 **Key props:** `options`, `value`, `icon`, `semanticLabel`, `focusNode`, `badgeCount`, `shortcut`, `emptyLabel`,
-`menuStyle`, `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
+`menuStyle`, `useRootNavigator` (as in Popup menu), `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
 
 **Variants:** `style` (`outline`, `shaded`, or `simple`) and `size`.
 
@@ -379,7 +380,7 @@ removable tag in the field. One value takes `StratumDropdown`; a list the user f
 value: skills, onChanged: (next) => setState(() => skills = next))`
 
 **Key props:** `options`, `value`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
-`successText`, `isRequired`, `leftItem`, `rightItem`, `shortcut`, `emptyLabel`, `menuStyle`, `loadingLabel`, `loading`,
+`successText`, `isRequired`, `leftItem`, `rightItem`, `shortcut`, `emptyLabel`, `menuStyle`, `useRootNavigator` (as in Popup menu), `loadingLabel`, `loading`,
 `semanticLabel`, `pickedCountLabel`, `removeLabel`, `style`, `size`, `customWidth`, `customHeight`, `focusNode`, `autofocus`, and `disabled`, each described
 above.
 

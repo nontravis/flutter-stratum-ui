@@ -73,6 +73,7 @@ class StratumIconDropdown<T extends Object> extends StratumStatefulWidget {
     this.shortcut,
     this.emptyLabel,
     this.menuStyle,
+    this.useRootNavigator = true,
     this.style = StratumIconDropdownStyle.outline,
     super.size,
     super.customWidth,
@@ -120,6 +121,10 @@ class StratumIconDropdown<T extends Object> extends StratumStatefulWidget {
   /// most 400 wide with those margins, centred. A tablet or wider window
   /// ignores it.
   final StratumMenuStyle? menuStyle;
+
+  /// Whether the sheet opens on the root navigator, the default, or on the
+  /// nearest one when false.
+  final bool useRootNavigator;
 
   /// How the box is filled and bordered.
   final StratumIconDropdownStyle style;
@@ -201,6 +206,7 @@ class _StratumIconDropdownState<T extends Object>
         ),
         fitsWidestRow: true,
         menuStyle: widget.menuStyle,
+        useRootNavigator: widget.useRootNavigator,
         child: ListenableBuilder(
           listenable: _listController,
           builder: (context, _) =>

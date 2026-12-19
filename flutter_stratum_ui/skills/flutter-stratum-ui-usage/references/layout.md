@@ -464,6 +464,21 @@ beside `style`, which draws the box.
   shows an optional `top`, an optional `tab`, and the required `body`, in that order; a null slot shows nothing. The
   `body` scrolls inside the surface when the surface has a bounded height; in an unbounded parent, such as a
   scrolling page, it sizes to its content.
+- **`ModalPage` and `ModalPages`** — a drill-down inside one `ModalLayout`, with no second sheet:
+  `final result = await ModalPages.of(context).push<String>(ModalPage(title: 'Filters', top: ..., tab: ...,
+  body: ..., scrollBody: true))` shows the page over the one before in the same surface. `ModalPages.maybeOf` takes no dependency, so
+  `initState` may call it, and returns null with no modal layout above, `pop([result])` leaves the shown page, and `canPop` says whether one can leave. A
+  page past the first shows a header in its top slot: a ghost Back button, arrow only, reading the built-in "Back"
+  label, then the `title` on one line with an ellipsis, at least 64 px high. The push returns the value the page
+  leaves with, or null when it leaves by Back, Esc, or the whole modal closing. A page past the first draws its top
+  slot in `ModalLayoutStyle.pageTop`, else the theme's top style, never the first page's `top` style. A page below the
+  shown one stays mounted, so its scroll offset and field input survive a pop. An inline `ModalLayout` keeps its stack
+  across a parent rebuild and drops it with a new key; Esc with focus inside pops a page, and the system back is left
+  to the page around it. Under `showModalLayout`, Esc, the header's Back button, and the system back leave the shown page before the
+  route, a `PopScope` with `canPop: false` in the layout keeps the page, and a tap outside, the close button, the handle, and a
+  drag close the whole route with null, while `Navigator.pop(context, value)` from inside a page closes it with
+  `value`. `StratumApplication` provides the header for every app, so push pages under it; a debug build
+  asserts when a page past the first shows with no `StratumApplication` above.
 - **Corners** — a styled box layout near a modal corner bends its fill, border, shadow, and clip with that corner,
   while it scrolls too; the modal clips the paint of whatever still lies past its curve, and a tap there still reaches
   the part. A bare layout, a rotated or transformed box, a tooltip, popover, or menu a part opens, and the hit test

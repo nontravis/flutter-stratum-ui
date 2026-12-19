@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart'
     show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
+    show ModalPage, ModalPages;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/stratum_popover_scope.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
@@ -11,7 +16,24 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 /// The side of the drawn button.
 const double menuMoreButtonSide = 24;
 
-/// A three-dot icon button that opens [popover] beside itself.
+/// Pushes the page [build] makes on [pages], handing it a `leave` that leaves
+/// that page as the Back button does, through the route's pop guards.
+///
+/// A `leave` does nothing once the page is no longer the shown one, so it
+/// never leaves the page below or one pushed above it.
+///
+/// Internal: no barrel exports this file.
+Future<void> pushPopOnce(
+  ModalPages pages,
+  ModalPage Function(VoidCallback leave) build,
+) {
+  late final ModalPage page;
+  page = build(() => pages.leave(page));
+  return pages.push<void>(page);
+}
+
+/// A three-dot icon button that opens [popover] beside itself, or as a page in
+/// a sheet.
 ///
 /// The drawn button is [menuMoreButtonSide] square; its tap area grows past it
 /// to the platform minimum through the icon button's tap surface. Enter, Space,
@@ -20,6 +42,9 @@ const double menuMoreButtonSide = 24;
 /// stays with the list around it, and the button takes no Tab stop, so Right
 /// Arrow on the row is its one key path.
 ///
+/// With [isInSheet] the button opens [popover] as a page of the menu sheet it
+/// sits in, titled [pageTitle], and the content's popover close pops that page.
+///
 /// Internal: no barrel exports this file, so it changes with no deprecation.
 class MenuMoreButton extends StatefulWidget {
   const new({
@@ -27,6 +52,8 @@ class MenuMoreButton extends StatefulWidget {
     required this.popover,
     required this.semanticLabel,
     this.inMenuRow = false,
+    this.pageTitle,
+    this.isInSheet = false,
     this.controller,
     this.focusNode,
   });
@@ -40,6 +67,14 @@ class MenuMoreButton extends StatefulWidget {
   /// Whether the button sits on a menu row, whose list owns Down Arrow and
   /// the Tab order.
   final bool inMenuRow;
+
+  /// The title of the page [popover] opens as in a sheet, the row's label; null
+  /// takes [semanticLabel].
+  final String? pageTitle;
+
+  /// Whether the button sits in a menu sheet, where [popover] opens as a page
+  /// of that sheet, never beside the button.
+  final bool isInSheet;
 
   /// Opens and closes the popover from code; null uses one the button owns.
   final StratumOverlayController? controller;
@@ -56,6 +91,13 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
   StratumOverlayController? _ownedController;
   FocusNode? _ownedNode;
 
+  /// The content an open page shows, kept current as the parent menu
+  /// rebuilds with other content, as the anchored popover is.
+  late final ValueNotifier<Widget> _pageContent = ValueNotifier(widget.popover);
+
+  /// Whether the page this button pushed is still in the stack.
+  bool _isPageOpen = false;
+
   StratumOverlayController get _controller =>
       widget.controller ?? (_ownedController ??= StratumOverlayController());
 
@@ -69,6 +111,13 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
   @override
   void didUpdateWidget(MenuMoreButton oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_isPageOpen && !identical(oldWidget.popover, widget.popover)) {
+      // The page sits in another subtree that this build may not mark dirty,
+      // so it takes the content once this frame's build is over.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pageContent.value = widget.popover;
+      });
+    }
     final controller = _ownedController;
     if (widget.controller != null && controller != null) {
       _ownedController = null;
@@ -85,6 +134,7 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
 
   @override
   void dispose() {
+    _pageContent.dispose();
     _ownedController?.dispose();
     _ownedNode?.dispose();
     super.dispose();
@@ -97,6 +147,30 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
   }
 
   static void _noPress() {}
+
+  /// Pushes the popover content on [pages], with focus on the button first so
+  /// a pop gives it back there.
+  void _openPage(ModalPages pages) {
+    _node.requestFocus();
+    FocusManager.instance.applyFocusChangesIfNeeded();
+    _pageContent.value = widget.popover;
+    _isPageOpen = true;
+    unawaited(
+      pushPopOnce(
+        pages,
+        (leave) => ModalPage(
+          title: widget.pageTitle ?? widget.semanticLabel,
+          body: StratumPopoverScope(
+            onClose: leave,
+            child: ValueListenableBuilder<Widget>(
+              valueListenable: _pageContent,
+              builder: (context, content, _) => content,
+            ),
+          ),
+        ),
+      ).whenComplete(() => _isPageOpen = false),
+    );
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
@@ -114,23 +188,35 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
     return KeyEventResult.handled;
   }
 
-  @override
-  Widget build(BuildContext context) => StratumPopoverContainer(
-    controller: _controller,
-    triggerLabel: widget.semanticLabel,
-    popover: StratumPopover(content: widget.popover),
-    child: Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _onKey,
-      child: StratumIconButton(
-        icon: PhosphorIconsRegular.dotsThree,
-        semanticLabel: widget.semanticLabel,
-        style: StratumButtonStyle.ghost,
-        customSize: menuMoreButtonSide,
-        focusNode: _node,
-        onPressed: _noPress,
-      ),
-    ),
+  Widget _button({required VoidCallback onPressed}) => StratumIconButton(
+    icon: PhosphorIconsRegular.dotsThree,
+    semanticLabel: widget.semanticLabel,
+    style: StratumButtonStyle.ghost,
+    customSize: menuMoreButtonSide,
+    focusNode: _node,
+    onPressed: onPressed,
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = widget.isInSheet ? ModalPages.maybeOf(context) : null;
+    if (pages != null) {
+      return Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        child: _button(onPressed: () => _openPage(pages)),
+      );
+    }
+    return StratumPopoverContainer(
+      controller: _controller,
+      triggerLabel: widget.semanticLabel,
+      popover: StratumPopover(content: widget.popover),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _onKey,
+        child: _button(onPressed: _noPress),
+      ),
+    );
+  }
 }

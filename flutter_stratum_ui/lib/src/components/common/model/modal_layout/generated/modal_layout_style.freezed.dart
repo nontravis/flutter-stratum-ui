@@ -27,20 +27,20 @@ $ModalLayoutStyleCopyWith<ModalLayoutStyle> get copyWith => _$ModalLayoutStyleCo
 @override
 bool operator ==(Object other) {
   final _this = this as ModalLayoutStyle;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ModalLayoutStyle&&(identical(other.surface, _this.surface) || other.surface == _this.surface)&&(identical(other.top, _this.top) || other.top == _this.top)&&(identical(other.tab, _this.tab) || other.tab == _this.tab)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.handle, _this.handle) || other.handle == _this.handle)&&(identical(other.close, _this.close) || other.close == _this.close));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ModalLayoutStyle&&(identical(other.surface, _this.surface) || other.surface == _this.surface)&&(identical(other.top, _this.top) || other.top == _this.top)&&(identical(other.pageTop, _this.pageTop) || other.pageTop == _this.pageTop)&&(identical(other.tab, _this.tab) || other.tab == _this.tab)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.handle, _this.handle) || other.handle == _this.handle)&&(identical(other.close, _this.close) || other.close == _this.close));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ModalLayoutStyle;
-  return Object.hash(runtimeType,_this.surface,_this.top,_this.tab,_this.body,_this.handle,_this.close);
+  return Object.hash(runtimeType,_this.surface,_this.top,_this.pageTop,_this.tab,_this.body,_this.handle,_this.close);
 }
 
 @override
 String toString() {
   final _this = this as ModalLayoutStyle;
-  return 'ModalLayoutStyle(surface: ${_this.surface}, top: ${_this.top}, tab: ${_this.tab}, body: ${_this.body}, handle: ${_this.handle}, close: ${_this.close})';
+  return 'ModalLayoutStyle(surface: ${_this.surface}, top: ${_this.top}, pageTop: ${_this.pageTop}, tab: ${_this.tab}, body: ${_this.body}, handle: ${_this.handle}, close: ${_this.close})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $ModalLayoutStyleCopyWith<$Res>  {
   factory $ModalLayoutStyleCopyWith(ModalLayoutStyle value, $Res Function(ModalLayoutStyle) _then) = _$ModalLayoutStyleCopyWithImpl;
 @useResult
 $Res call({
- WidgetStyle? surface, WidgetStyle? top, WidgetStyle? tab, WidgetStyle? body, WidgetStyle? handle, WidgetStyle? close
+ WidgetStyle? surface, WidgetStyle? top, WidgetStyle? pageTop, WidgetStyle? tab, WidgetStyle? body, WidgetStyle? handle, WidgetStyle? close
 });
 
 
-$WidgetStyleCopyWith<$Res>? get surface;$WidgetStyleCopyWith<$Res>? get top;$WidgetStyleCopyWith<$Res>? get tab;$WidgetStyleCopyWith<$Res>? get body;$WidgetStyleCopyWith<$Res>? get handle;$WidgetStyleCopyWith<$Res>? get close;
+$WidgetStyleCopyWith<$Res>? get surface;$WidgetStyleCopyWith<$Res>? get top;$WidgetStyleCopyWith<$Res>? get pageTop;$WidgetStyleCopyWith<$Res>? get tab;$WidgetStyleCopyWith<$Res>? get body;$WidgetStyleCopyWith<$Res>? get handle;$WidgetStyleCopyWith<$Res>? get close;
 
 }
 /// @nodoc
@@ -68,10 +68,11 @@ class _$ModalLayoutStyleCopyWithImpl<$Res>
 
 /// Create a copy of ModalLayoutStyle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? surface = freezed,Object? top = freezed,Object? tab = freezed,Object? body = freezed,Object? handle = freezed,Object? close = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? surface = freezed,Object? top = freezed,Object? pageTop = freezed,Object? tab = freezed,Object? body = freezed,Object? handle = freezed,Object? close = freezed,}) {
   return _then(ModalLayoutStyle(
 surface: freezed == surface ? _self.surface : surface // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,top: freezed == top ? _self.top : top // ignore: cast_nullable_to_non_nullable
+as WidgetStyle?,pageTop: freezed == pageTop ? _self.pageTop : pageTop // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,tab: freezed == tab ? _self.tab : tab // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as WidgetStyle?,handle: freezed == handle ? _self.handle : handle // ignore: cast_nullable_to_non_nullable
@@ -102,6 +103,18 @@ $WidgetStyleCopyWith<$Res>? get top {
 
   return $WidgetStyleCopyWith<$Res>(_self.top!, (value) {
     return _then(_self.copyWith(top: value));
+  });
+}/// Create a copy of ModalLayoutStyle
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$WidgetStyleCopyWith<$Res>? get pageTop {
+    if (_self.pageTop == null) {
+    return null;
+  }
+
+  return $WidgetStyleCopyWith<$Res>(_self.pageTop!, (value) {
+    return _then(_self.copyWith(pageTop: value));
   });
 }/// Create a copy of ModalLayoutStyle
 /// with the given fields replaced by the non-null parameter values.

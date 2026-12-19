@@ -38,7 +38,8 @@ Space, or Down Arrow, and names [child] for a screen reader.
 
 Below the tablet window size the rows open in a modal layout instead of
 beside the trigger; [menuStyle] picks which. A menu with a submenu or
-more-button row stays beside the trigger, and [menuStyle] has no effect.''',
+more-button row opens there too, its nested rows as pages of the same
+sheet.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

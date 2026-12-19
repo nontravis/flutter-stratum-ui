@@ -32,6 +32,7 @@ part 'dropdown.stories.usage.g.dart';
 
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumDropdown<String>(
+  useRootNavigator: false,
   label: 'Country',
   placeholder: 'Select a country',
   options: const [
@@ -263,6 +264,7 @@ Widget _field({
   _Picker(
     initial: value,
     builder: (context, current, onChanged) => StratumDropdown<String>(
+      useRootNavigator: false,
       options: (options ?? _countryOptions)(context),
       value: current,
       onChanged: onChanged,
@@ -333,7 +335,11 @@ DropdownKnobsArgs<String> _fixedKnobs() => DropdownKnobsArgs<String>.fixed(
 StratumDropdown<String> _frameChild(
   BuildContext context,
   DropdownKnobsArgs<String> args,
-) => const StratumDropdown<String>(semanticLabel: 'Country', options: []);
+) => const StratumDropdown<String>(
+  useRootNavigator: false,
+  semanticLabel: 'Country',
+  options: [],
+);
 
 /// The dropdown at its defaults, the Accessibility scenarios' component.
 Widget _area(BuildContext context) =>
@@ -569,6 +575,7 @@ StratumDropdown<String> _playgroundField(
   required ValueChanged<String?> onChanged,
   required VoidCallback onCleared,
 }) => StratumDropdown<String>(
+  useRootNavigator: false,
   options: args.options.valueOf(context),
   value: value,
   onChanged: onChanged,

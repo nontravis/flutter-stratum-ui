@@ -22,18 +22,11 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 /// Whether a menu opens anchored beside its trigger in [window], else in a
-/// sheet: always when it opens at a point or holds nested rows, else from
-/// tablet up.
+/// sheet: always when it opens at a point, else from tablet up.
 ///
 /// Internal: no barrel exports this file.
-bool showsMenuAnchored(
-  WindowSize window, {
-  required bool hasNestedRows,
-  required bool isAtPoint,
-}) =>
-    isAtPoint ||
-    hasNestedRows ||
-    resolveModalLayoutType(null, window) == ModalLayoutType.modal;
+bool showsMenuAnchored(WindowSize window, {required bool isAtPoint}) =>
+    isAtPoint || resolveModalLayoutType(null, window) == ModalLayoutType.modal;
 
 /// The sheet layout [menuStyle] asks for; null takes the window's default.
 ModalLayoutType? modalTypeFor(StratumMenuStyle? menuStyle) =>
@@ -82,6 +75,28 @@ WidgetStyle _titleRowStyle(StratumTheme theme) => WidgetStyle(
   backgroundColor: theme.color.background.defaults.normal,
 );
 
+/// Lets a menu list anywhere in a sheet, a page's content included, close the
+/// whole sheet.
+///
+/// Internal: no barrel exports this file.
+class MenuSheetScope extends InheritedWidget {
+  const new({super.key, required super.child, required VoidCallback onClose})
+    : _onClose = onClose;
+
+  final VoidCallback _onClose;
+
+  /// The scope above [context], else null; registers no dependency, since a
+  /// press handler reads it.
+  static MenuSheetScope? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<MenuSheetScope>();
+
+  /// Closes the sheet.
+  void close() => _onClose();
+
+  @override
+  bool updateShouldNotify(MenuSheetScope oldWidget) => false;
+}
+
 /// Shows the menu rows [builder] builds in a sheet, and completes when the
 /// sheet closes; a lazy list scrolls itself, so the sheet's body does not.
 ///
@@ -90,6 +105,8 @@ WidgetStyle _titleRowStyle(StratumTheme theme) => WidgetStyle(
 /// the outside focus ring of a row at the edge is not cut by the viewport.
 ///
 /// A non-empty [title] shows above the rows as a heading in the header style.
+/// A page a row pushes shows its header in the same title row style, with or
+/// without a [title].
 ///
 /// [onKeyEvent] sees each key event from anywhere in the sheet, its drag
 /// handle included, before the sheet's own focus trap does.
@@ -100,6 +117,9 @@ WidgetStyle _titleRowStyle(StratumTheme theme) => WidgetStyle(
 /// The sheet draws in [themeMode] when given, else in the mode a component
 /// above [context] gives its subtree, as the anchored list does; a route never
 /// carries a given mode itself.
+///
+/// [useRootNavigator], the default, pushes the sheet on the root navigator;
+/// false pushes it on the nearest one.
 Future<void> showMenuSheet(
   BuildContext context, {
   required Widget Function(BuildContext context, EdgeInsets listPadding)
@@ -110,6 +130,7 @@ Future<void> showMenuSheet(
   String? semanticsLabel,
   ThemeMode? themeMode,
   bool isLazy = false,
+  bool useRootNavigator = true,
 }) {
   final givenMode =
       themeMode ??
@@ -119,61 +140,67 @@ Future<void> showMenuSheet(
     context,
     type: type,
     semanticsLabel: semanticsLabel,
+    useRootNavigator: useRootNavigator,
     builder: (sheetContext) => ShortcutScopeBridge(
       opener: openerShortcuts,
       onShortcutRun: () => _closeSheetOf(sheetContext),
       child: givenSubtree(
         windowSize: null,
         themeMode: givenMode,
-        child: Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          onKeyEvent: (_, event) => onKeyEvent(event),
-          child: Builder(
-            builder: (context) {
-              final type =
-                  ModalLayoutScope.maybeOf(context)?.type ??
-                  resolveModalLayoutType(
-                    null,
-                    context.deviceWindow.windowSize,
-                    screen: context.deviceWindow.radius,
-                  );
-              final padding = menuSheetBodyPadding(
-                StratumTheme.of(context),
-                type,
-                ringReach: focusBorderOutsideReach(context),
-              );
-              final shownTitle = title == null || title.isEmpty ? null : title;
-              return ModalLayout(
-                scrollBody: !isLazy,
-                top: shownTitle == null
+        child: MenuSheetScope(
+          onClose: () => _closeSheetOf(sheetContext),
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: (_, event) => onKeyEvent(event),
+            child: Builder(
+              builder: (context) {
+                final type =
+                    ModalLayoutScope.maybeOf(context)?.type ??
+                    resolveModalLayoutType(
+                      null,
+                      context.deviceWindow.windowSize,
+                      screen: context.deviceWindow.radius,
+                    );
+                final padding = menuSheetBodyPadding(
+                  StratumTheme.of(context),
+                  type,
+                  ringReach: focusBorderOutsideReach(context),
+                );
+                final shownTitle = title == null || title.isEmpty
                     ? null
-                    : Semantics(
-                        container: true,
-                        header: true,
-                        child: StratumText(
-                          shownTitle,
-                          style: StratumTextStyle.header.s20.colorPrimary.build(
-                            context,
-                          ),
-                        ),
-                      ),
-                customStyle: ModalLayoutStyle(
-                  surface: WidgetStyle(
-                    backgroundColor: StratumTheme.of(context)
-                        .color
-                        .background
-                        .control
-                        .popover,
-                  ),
+                    : title;
+                return ModalLayout(
+                  scrollBody: !isLazy,
                   top: shownTitle == null
                       ? null
-                      : _titleRowStyle(StratumTheme.of(context)),
-                  body: isLazy ? null : WidgetStyle(padding: padding),
-                ),
-                body: builder(context, isLazy ? padding : EdgeInsets.zero),
-              );
-            },
+                      : Semantics(
+                          container: true,
+                          header: true,
+                          child: StratumText(
+                            shownTitle,
+                            style: StratumTextStyle.header.s20.colorPrimary
+                                .build(context),
+                          ),
+                        ),
+                  customStyle: ModalLayoutStyle(
+                    surface: WidgetStyle(
+                      backgroundColor: StratumTheme.of(context)
+                          .color
+                          .background
+                          .control
+                          .popover,
+                    ),
+                    top: shownTitle == null
+                        ? null
+                        : _titleRowStyle(StratumTheme.of(context)),
+                    pageTop: _titleRowStyle(StratumTheme.of(context)),
+                    body: isLazy ? null : WidgetStyle(padding: padding),
+                  ),
+                  body: builder(context, isLazy ? padding : EdgeInsets.zero),
+                );
+              },
+            ),
           ),
         ),
       ),

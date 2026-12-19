@@ -31,6 +31,7 @@ part 'popup_menu.stories.usage.g.dart';
 
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumPopupMenu(
+  useRootNavigator: false,
   triggerLabel: 'Sort by',
   items: [
     StratumMenuItem.radio(
@@ -127,6 +128,7 @@ Widget _trigger(BuildContext context, String label) => StratumButton(
 /// their own layout through `setup`, which drops this child.
 StratumPopupMenu _frameChild(BuildContext context, PopupMenuKnobsArgs args) =>
     StratumPopupMenu(
+      useRootNavigator: false,
       triggerLabel: _triggerLabel.of(context),
       items: const [StratumMenuItem.action(label: 'Copy')],
       child: _trigger(context, _triggerLabel.of(context)),
@@ -208,6 +210,7 @@ Widget _openMenu(
     gap: context.theme.space.xs2,
     children: [
       StratumPopupMenu(
+        useRootNavigator: false,
         triggerLabel: _triggerLabel.of(context),
         items: rows,
         size: size,
@@ -256,6 +259,7 @@ final $Playground = _Story(
   setup: (context, child, args) =>
       inPopupMenuShortcutScope(playgroundSetup(context, child, args)),
   builder: (context, args) => StratumPopupMenu(
+    useRootNavigator: false,
     triggerLabel: args.triggerLabel,
     items: args.items.valueOf(context),
     menuStyle: args.menuStyle,
@@ -347,6 +351,7 @@ Widget _scene(
     style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
     children: [
       StratumPopupMenu(
+        useRootNavigator: false,
         triggerLabel: trigger.of(context),
         items: items,
         size: size,

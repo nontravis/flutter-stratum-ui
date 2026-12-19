@@ -485,21 +485,27 @@ List<String> helperKnobProblems(CatalogPage page, List<String> knobs) {
 const Map<String, String> cannotOffer = <String, String>{
   'StratumScrollbar.controller': 'a controller object the story owns',
   'StratumCombobox.displayStringForOption': 'a function of the option type',
+  'StratumCombobox.useRootNavigator': 'the catalog stage needs false; a true knob would push the sheet outside the stage',
   'MenuItemRow.focusNode':
       'a focus node object the app owns; the story passes none',
   'StratumPopupMenu.child': 'a widget the story builds as the trigger',
   'StratumPopupMenu.controller':
       'a controller object the app owns; the story passes none',
+  'StratumPopupMenu.useRootNavigator': 'the catalog stage needs false; a true knob would push the sheet outside the stage',
   'StratumDropdown.focusNode':
       'a focus node object the app owns; the story passes none',
+  'StratumDropdown.useRootNavigator': 'the catalog stage needs false; a true knob would push the sheet outside the stage',
   'StratumIconDropdown.focusNode':
       'a focus node object the app owns; the story passes none',
+  'StratumIconDropdown.useRootNavigator': 'the catalog stage needs false; a true knob would push the sheet outside the stage',
   'StratumTagDropdown.focusNode':
       'a focus node object the app owns; the story passes none',
+  'StratumTagDropdown.useRootNavigator': 'the catalog stage needs false; a true knob would push the sheet outside the stage',
   'StratumTagInput.focusNode':
       'a focus node object the app owns; the story passes none',
   'StratumTextDropdown.focusNode':
       'a focus node object the app owns; the story passes none',
+  'StratumTextDropdown.useRootNavigator': 'the catalog stage needs false; a true knob would push the sheet outside the stage',
   'StratumPopoverContainer.controller': 'a controller object the story owns',
   'StratumRichTooltipContainer.controller':
       'a controller object the story owns',

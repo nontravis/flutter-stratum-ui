@@ -112,6 +112,10 @@
   "@sheetLabel": {
     "description": "Sheet label: the modal layout's screen-reader name when it opens as a sheet."
   },
+  "backLabel": "Back",
+  "@backLabel": {
+    "description": "Back label: the screen-reader name of the Back button in the header of a modal layout page past the first."
+  },
   "dividerLabel": "Resize panes",
   "@dividerLabel": {
     "description": "Divider label: a resizable split's divider."

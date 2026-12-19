@@ -16,6 +16,7 @@ class ModalLayoutStyle with _$ModalLayoutStyle {
   const new({
     this.surface,
     this.top,
+    this.pageTop,
     this.tab,
     this.body,
     this.handle,
@@ -28,6 +29,10 @@ class ModalLayoutStyle with _$ModalLayoutStyle {
 
   /// The box around `ModalLayout.top`.
   final WidgetStyle? top;
+
+  /// The box around the top slot of every page past the first, header
+  /// included; null takes the theme's top style, never [top].
+  final WidgetStyle? pageTop;
 
   /// The box around `ModalLayout.tab`.
   final WidgetStyle? tab;
@@ -48,6 +53,7 @@ class ModalLayoutStyle with _$ModalLayoutStyle {
     return ModalLayoutStyle(
       surface: _mergePart(surface, other.surface),
       top: _mergePart(top, other.top),
+      pageTop: _mergePart(pageTop, other.pageTop),
       tab: _mergePart(tab, other.tab),
       body: _mergePart(body, other.body),
       handle: _mergePart(handle, other.handle),

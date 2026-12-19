@@ -82,6 +82,7 @@ class StratumDropdown<T extends Object> extends StratumStatefulWidget {
     this.autofocus = false,
     this.emptyLabel,
     this.menuStyle,
+    this.useRootNavigator = true,
     this.loadingLabel,
     this.clearButtonLabel,
     this.isClearable = false,
@@ -164,6 +165,10 @@ class StratumDropdown<T extends Object> extends StratumStatefulWidget {
   /// most 400 wide with those margins, centred. A tablet or wider window
   /// ignores it.
   final StratumMenuStyle? menuStyle;
+
+  /// Whether the sheet opens on the root navigator, the default, or on the
+  /// nearest one when false.
+  final bool useRootNavigator;
 
   /// What a screen reader reads after the field's name while it loads; null
   /// takes the built-in "Loading".
@@ -299,6 +304,7 @@ class _StratumDropdownState<T extends Object>
       ),
       matchesTriggerWidth: true,
       menuStyle: widget.menuStyle,
+      useRootNavigator: widget.useRootNavigator,
       sheetTitle: widget.label,
       child: DropdownTriggerSemantics(
         label: _extraLabel(context),

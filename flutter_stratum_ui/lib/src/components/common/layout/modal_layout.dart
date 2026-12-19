@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
@@ -224,19 +225,36 @@ class ModalLayoutScope extends InheritedWidget {
     this.dragsSheet = false,
     this.pulledUp = false,
     this.handleTapDismisses = true,
+    this.pages,
     required super.child,
     required this.type,
+    this.onPop,
+    this.onPageSwitched,
     required this.onDismiss,
   });
 
   /// The type the route resolved and shows.
   final ModalLayoutType type;
 
-  /// Dismisses the route with no value; the centered modal's close button
-  /// and a sheet's handle call it when [ModalLayout.onClose] is null; the
-  /// handle does not unless [dismissOnDrag] is true, and a pointer tap on it
-  /// does not while [handleTapDismisses] is false.
+  /// Closes the whole route with no value, whatever page shows; the centered
+  /// modal's close button and a sheet's handle call it when
+  /// [ModalLayout.onClose] is null; the handle does not unless
+  /// [dismissOnDrag] is true, and a pointer tap on it does not while
+  /// [handleTapDismisses] is false.
   final VoidCallback onDismiss;
+
+  /// Leaves the shown page, or the route itself on the first page; Esc calls
+  /// it. Null makes Esc leave a page through [pages] only.
+  final VoidCallback? onPop;
+
+  /// Runs when the shown page changes by a push or a pop; a sheet fills it to
+  /// settle at the full height of the page that shows. Null inline and on a
+  /// modal.
+  final VoidCallback? onPageSwitched;
+
+  /// The route's page stack, which a [ModalLayout] in it shows; null lets
+  /// each layout hold its own.
+  final ModalPagesController? pages;
 
   /// Whether a scrim draws behind the route; without one the surface also
   /// draws its outline.
@@ -274,6 +292,9 @@ class ModalLayoutScope extends InheritedWidget {
   bool updateShouldNotify(ModalLayoutScope oldWidget) =>
       type != oldWidget.type ||
       onDismiss != oldWidget.onDismiss ||
+      onPop != oldWidget.onPop ||
+      onPageSwitched != oldWidget.onPageSwitched ||
+      pages != oldWidget.pages ||
       showBackground != oldWidget.showBackground ||
       reachesTop != oldWidget.reachesTop ||
       dismissOnDrag != oldWidget.dismissOnDrag ||
@@ -309,6 +330,10 @@ class ModalLayoutScope extends InheritedWidget {
 ///
 /// Tab visits [top], [tab], and [body], then the handle on a sheet and the
 /// close button on the modal, whatever their place on screen.
+///
+/// [ModalPages.push] shows a [ModalPage] over these slots in the same
+/// surface; the pages live in the layout's own state, so a parent rebuild
+/// keeps them and a new [key] drops them.
 ///
 /// The surface declares the solid color it paints wherever it covers a
 /// system bar's point.
@@ -415,18 +440,21 @@ class ModalLayout extends StatelessWidget {
       context,
       ModalLayout,
     );
+    final themed = _themeStyle(context, theme, type, reachesTop, scope, [
+      defaults,
+      customStyle,
+    ]).merge(defaults);
     final style = _resolved(
       context,
-      _themeStyle(context, theme, type, reachesTop, scope, [
-            defaults,
-            customStyle,
-          ])
-          .merge(defaults)
+      themed
           .merge(
             ModalLayoutStyle(surface: WidgetStyle(borderRadius: borderRadius)),
           )
           .merge(customStyle),
     );
+    // A page past the first never takes the first page's own top style.
+    final pageTop =
+        style.pageTop ?? themed.top?.resolvedIn(context) ?? const WidgetStyle();
     final surface = style.surface ?? const WidgetStyle();
     final insets = _insets(window.safeArea, type, reachesTop);
 
@@ -604,6 +632,7 @@ class ModalLayout extends StatelessWidget {
                       reachesTop: reachesTop,
                       child: _slots(
                         style,
+                        pageTop: pageTop,
                         handle: handleLine,
                         bounded: constraints.hasBoundedHeight,
                         inRoute: scope != null,
@@ -754,6 +783,7 @@ class ModalLayout extends StatelessWidget {
     return style.copyWith(
       surface: resolved(style.surface),
       top: resolved(style.top),
+      pageTop: resolved(style.pageTop),
       tab: resolved(style.tab),
       body: resolved(style.body),
       handle: resolved(style.handle),
@@ -883,24 +913,28 @@ class ModalLayout extends StatelessWidget {
     );
   }
 
-  /// The handle and the slots, top to bottom. When [bounded], the body
-  /// takes the height left and, under [scrollBody], scrolls on the route's
-  /// primary scroll controller when [inRoute] and on its own otherwise;
-  /// unbounded, it sizes to its content.
+  /// The handle, then the shown page's slots, top to bottom. When
+  /// [bounded], the body takes the height left and, under [scrollBody],
+  /// scrolls on the route's primary scroll controller when [inRoute] and on
+  /// its own otherwise; unbounded, it sizes to its content. A page past the
+  /// first draws its top slot in [pageTop].
   Widget _slots(
     ModalLayoutStyle style, {
+    required WidgetStyle pageTop,
     required Widget? handle,
     required bool bounded,
     required bool inRoute,
   }) {
-    final top = this.top;
-    final tab = this.tab;
-    final bodyBox = FocusTraversalOrder(
-      order: const NumericFocusOrder(3),
-      child: ContainerLayout(
-        style: style.body ?? const WidgetStyle(),
-        scroll: bounded && scrollBody ? Scroll(primary: inRoute) : null,
-        child: body,
+    final pages = _ModalPagesHost(
+      first: _PageParts(top: top, tab: tab, body: body, scrollBody: scrollBody),
+      pageBuilder: (context, parts, onBack) => _pageSlots(
+        context,
+        style,
+        parts,
+        pageTop: pageTop,
+        onBack: onBack,
+        bounded: bounded,
+        inRoute: inRoute,
       ),
     );
     return ColumnLayout(
@@ -908,7 +942,53 @@ class ModalLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ?handle,
-        if (top != null)
+        Flexible(flex: bounded ? 1 : 0, child: pages),
+      ],
+    );
+  }
+
+  /// The slots of one page: its header when [onBack] is set, then its top,
+  /// tab, and body.
+  Widget _pageSlots(
+    BuildContext context,
+    ModalLayoutStyle style,
+    _PageParts parts, {
+    required WidgetStyle pageTop,
+    required VoidCallback? onBack,
+    required bool bounded,
+    required bool inRoute,
+  }) {
+    final top = parts.top;
+    final tab = parts.tab;
+    final title = parts.title;
+    final header = onBack == null || title == null
+        ? null
+        : _header(context, title, onBack);
+    final bodyBox = FocusTraversalOrder(
+      order: const NumericFocusOrder(3),
+      child: ContainerLayout(
+        style: style.body ?? const WidgetStyle(),
+        scroll: bounded && parts.scrollBody ? Scroll(primary: inRoute) : null,
+        child: parts.body,
+      ),
+    );
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (onBack != null)
+          FocusTraversalOrder(
+            order: const NumericFocusOrder(1),
+            child: ContainerLayout(
+              style: pageTop,
+              child: ColumnLayout(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [?header, ?top],
+              ),
+            ),
+          )
+        else if (top != null)
           FocusTraversalOrder(
             order: const NumericFocusOrder(1),
             child: ContainerLayout(
@@ -924,8 +1004,361 @@ class ModalLayout extends StatelessWidget {
               child: tab,
             ),
           ),
-        if (bounded) Flexible(child: bodyBox) else bodyBox,
+        Flexible(flex: bounded ? 1 : 0, child: bodyBox),
       ],
+    );
+  }
+
+  /// The header the app's [ModalPageHeaderScope] builds for [title].
+  Widget? _header(BuildContext context, String title, VoidCallback onBack) {
+    final scope = ModalPageHeaderScope.maybeOf(context);
+    assert(
+      scope != null,
+      'A ModalLayout page past the first needs a ModalPageHeaderScope above '
+      'it; StratumApplication provides one.',
+    );
+    return scope?.builder(context, title: title, onBack: onBack);
+  }
+}
+
+/// The slots of one page of a [ModalLayout]: the first page's own, or a
+/// pushed [ModalPage]'s.
+class _PageParts {
+  const new({
+    this.title,
+    this.top,
+    this.tab,
+    required this.body,
+    required this.scrollBody,
+  });
+
+  /// The header text of a page past the first; null for the first page.
+  final String? title;
+
+  final Widget? top;
+  final Widget? tab;
+  final Widget body;
+  final bool scrollBody;
+}
+
+/// Shows the last page of a modal layout's stack and keeps the pages below
+/// it mounted, so a pop shows the page below as it was left.
+///
+/// A private child of the stateless [ModalLayout]: it holds the stack, so a
+/// parent rebuild keeps the pushed pages, a new key on the layout drops
+/// them, and leaving the tree completes every open push with null.
+class _ModalPagesHost extends StatefulWidget {
+  const new({required this.first, required this.pageBuilder});
+
+  final _PageParts first;
+
+  /// Builds one page's slots; `onBack` is null for the first page.
+  final Widget Function(
+    BuildContext context,
+    _PageParts parts,
+    VoidCallback? onBack,
+  )
+  pageBuilder;
+
+  @override
+  State<_ModalPagesHost> createState() => _ModalPagesHostState();
+}
+
+class _ModalPagesHostState extends State<_ModalPagesHost> {
+  /// The stack this layout holds when no route hands one; null in a route.
+  ModalPagesController? _owned;
+
+  /// The route's stack when a route shows this layout, else [_owned].
+  late ModalPagesController _controller;
+
+  /// Whether [_controller] has been listened to yet.
+  var _listening = false;
+
+  /// What Esc runs in a route: leave the shown page, or the route itself.
+  VoidCallback? _onPop;
+
+  /// What the route runs after the shown page changes; a sheet's settle.
+  VoidCallback? _onPageSwitched;
+
+  /// The pages the last notice left in the stack, oldest first.
+  List<ModalPageEntry> _known = const [];
+
+  /// The pages pushed since the last build, of which the shown one slides in.
+  final Set<ModalPageEntry> _entering = {};
+
+  /// The pages popped and still sliding out, which paint over the shown one.
+  final List<ModalPageEntry> _leaving = [];
+
+  /// Whether a page switch is moving, so the height animates with it and
+  /// never for a change inside a page.
+  var _switching = false;
+
+  /// Whether the last build asked for reduced motion.
+  var _reduced = false;
+
+  /// The page the last build showed; null is the first page. A page pushed
+  /// and popped before a build is never it, so it never shows, slides, or
+  /// counts as a switch.
+  ModalPageEntry? _drawnShown;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = ModalLayoutScope.maybeOf(context);
+    final next = scope?.pages ?? (_owned ??= ModalPagesController());
+    if (!_listening || !identical(next, _controller)) {
+      if (_listening) _controller.removeListener(_onStackChanged);
+      _controller = next..addListener(_onStackChanged);
+      _listening = true;
+      _known = next.entries;
+      _entering.clear();
+      _leaving.clear();
+      _drawnShown = next.entries.lastOrNull;
+    }
+    _onPop = scope?.onPop;
+    _onPageSwitched = scope?.onPageSwitched;
+  }
+
+  @override
+  void dispose() {
+    _controller
+      ..removeListener(_onStackChanged)
+      ..completeAllWithNull();
+    _owned?.dispose();
+    super.dispose();
+  }
+
+  /// Slides in what the stack gained, keeps what it lost until it has slid
+  /// out, and tells the route the shown page changed.
+  void _onStackChanged() {
+    final before = _known;
+    final now = _controller.entries;
+    final drawnShown = _drawnShown;
+    _known = now;
+    // Only the page the last build showed slides out, and only the shown one
+    // slides in: a page pushed under another before a frame, or popped
+    // before it showed, rests where it belongs.
+    setState(() {
+      _entering
+        ..removeWhere((entry) => !now.contains(entry))
+        ..addAll(now.where((entry) => !before.contains(entry)));
+      if (!_reduced &&
+          drawnShown != null &&
+          !now.contains(drawnShown) &&
+          !_leaving.contains(drawnShown)) {
+        _leaving.add(drawnShown);
+      }
+    });
+    if (now.lastOrNull != _drawnShown) _onPageSwitched?.call();
+  }
+
+  /// The Back button of a page that is leaving: it takes no press.
+  static void _inert() {}
+
+  void _onSettled() {
+    if (_switching) setState(() => _switching = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = context.theme.animation.normal;
+    _reduced = context.reducesMotion;
+    final duration = motion.duration ?? Duration.zero;
+    final curve = motion.curve ?? Curves.easeInOutSine;
+    // A switch counts once a build shows another page, so a page pushed and
+    // popped before a build moves nothing.
+    if (_known.lastOrNull != _drawnShown) _switching = true;
+    final animating = _switching && !_reduced;
+    return ModalPagesScope(
+      controller: _controller,
+      leaveShown: _leavePage,
+      // A plain focus handler, not `Shortcuts`: that widget's focus node adds
+      // a semantics node that merges the slots' labels into one.
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: _popOnEscape,
+        child: ModalPageHeight(
+          animate: animating,
+          duration: duration,
+          curve: curve,
+          child: _stack(context, duration, curve),
+        ),
+      ),
+    );
+  }
+
+  /// Leaves the shown page on Esc, and lets the key go on while the first
+  /// page shows.
+  KeyEventResult _popOnEscape(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !_controller.canPop) {
+      return KeyEventResult.ignored;
+    }
+    _leavePage();
+    return KeyEventResult.handled;
+  }
+
+  /// Leaves the shown page, as Esc and the header's Back button do. In a
+  /// route the pop goes through the navigator, so a pop guard stays in
+  /// charge; inline there is no route, so the stack pops.
+  void _leavePage() {
+    final onPop = _onPop;
+    if (onPop == null) {
+      _controller.pop<Object?>();
+    } else {
+      onPop();
+    }
+  }
+
+  /// Every page stays in the stack under its own key, so the one below the
+  /// last keeps its State; a popped page stays on top until it has left.
+  Widget _stack(BuildContext context, Duration duration, Curve curve) {
+    final entries = _known;
+    _drawnShown = entries.lastOrNull;
+    // Each page enters once, on the build that first shows it.
+    final entering = {..._entering};
+    _entering.clear();
+    Widget page(
+      Key key,
+      _PageParts parts, {
+      required ModalPagePlacement placement,
+      required bool entering,
+      required VoidCallback? onBack,
+      VoidCallback? onGone,
+    }) => _page(
+      key,
+      parts,
+      placement: placement,
+      entering: entering,
+      onBack: onBack,
+      duration: duration,
+      curve: curve,
+      onGone: onGone,
+    );
+    _PageParts partsOf(ModalPageEntry entry) => _PageParts(
+      title: entry.page.title,
+      top: entry.page.top,
+      tab: entry.page.tab,
+      body: entry.page.body,
+      scrollBody: entry.page.scrollBody,
+    );
+    return StackLayout(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        page(
+          const PageStorageKey<String>('first'),
+          widget.first,
+          placement: entries.isEmpty
+              ? ModalPagePlacement.shown
+              : ModalPagePlacement.covered,
+          entering: false,
+          onBack: null,
+        ),
+        for (var i = 0; i < entries.length; i++)
+          page(
+            PageStorageKey<ModalPageEntry>(entries[i]),
+            partsOf(entries[i]),
+            placement: i == entries.length - 1
+                ? ModalPagePlacement.shown
+                : ModalPagePlacement.covered,
+            entering: i == entries.length - 1 && entering.contains(entries[i]),
+            onBack: _leavePage,
+          ),
+        for (final entry in _leaving)
+          page(
+            PageStorageKey<ModalPageEntry>(entry),
+            partsOf(entry),
+            placement: ModalPagePlacement.popped,
+            entering: false,
+            onBack: _inert,
+            onGone: () {
+              if (mounted) setState(() => _leaving.remove(entry));
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _page(
+    Key key,
+    _PageParts parts, {
+    required ModalPagePlacement placement,
+    required bool entering,
+    required VoidCallback? onBack,
+    required Duration duration,
+    required Curve curve,
+    required VoidCallback? onGone,
+  }) {
+    final shown = placement == ModalPagePlacement.shown;
+    // Only a shown page past the first reads as a named screen; any other
+    // page sets no property, so the first page's labels keep merging as
+    // they did with no stack.
+    final named = onBack != null && shown;
+    return KeyedSubtree(
+      key: key,
+      child: ModalPageMotion(
+        placement: placement,
+        entering: entering,
+        duration: duration,
+        curve: curve,
+        reduced: _reduced,
+        onSettled: _onSettled,
+        onGone: onGone ?? () {},
+        child: _PageGate(
+          shown: shown,
+          child: Semantics(
+            scopesRoute: named ? true : null,
+            namesRoute: named ? true : null,
+            // Set for every page past the first, shown or not: a page that
+            // stops being named keeps it, since the framework asserts when
+            // `scopesRoute` outlasts it for one update.
+            explicitChildNodes: onBack != null,
+            label: named ? parts.title : null,
+            child: Builder(
+              builder: (context) => widget.pageBuilder(context, parts, onBack),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps a page below the shown one out of ticks, focus, semantics, and the
+/// route's primary scroll controller.
+class _PageGate extends StatelessWidget {
+  const new({required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final inherited = context
+        .dependOnInheritedWidgetOfExactType<PrimaryScrollController>();
+    return TickerMode(
+      enabled: shown,
+      child: ExcludeFocus(
+        excluding: !shown,
+        child: ExcludeSemantics(
+          excluding: !shown,
+          // The same widget type in both states keeps the page's State
+          // when the shown page changes.
+          child: shown && inherited?.controller != null
+              ? PrimaryScrollController(
+                  controller: inherited!.controller!,
+                  scrollDirection: inherited.scrollDirection,
+                  automaticallyInheritForPlatforms:
+                      inherited.automaticallyInheritForPlatforms,
+                  child: child,
+                )
+              : PrimaryScrollController.none(child: child),
+        ),
+      ),
     );
   }
 }

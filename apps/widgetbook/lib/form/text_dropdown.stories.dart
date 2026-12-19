@@ -32,6 +32,7 @@ part 'text_dropdown.stories.usage.g.dart';
 
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumTextDropdown<String>(
+  useRootNavigator: false,
   semanticLabel: 'Sort by',
   placeholder: 'Sort by',
   options: const [
@@ -231,6 +232,7 @@ Widget _trigger({
   _Picker(
     initial: value,
     builder: (context, current, onChanged) => StratumTextDropdown<String>(
+      useRootNavigator: false,
       semanticLabel: _semanticText.of(context),
       options: (options ?? _sortOptions)(context),
       value: current,
@@ -279,7 +281,11 @@ TextDropdownKnobsArgs<String> _fixedKnobs() =>
 StratumTextDropdown<String> _frameChild(
   BuildContext context,
   TextDropdownKnobsArgs<String> args,
-) => const StratumTextDropdown<String>(semanticLabel: 'Sort by', options: []);
+) => const StratumTextDropdown<String>(
+  useRootNavigator: false,
+  semanticLabel: 'Sort by',
+  options: [],
+);
 
 /// The trigger at its defaults, the Accessibility scenarios' component.
 Widget _area(BuildContext context) => _trigger(badgeCount: 3);
@@ -422,6 +428,7 @@ StratumTextDropdown<String> _playgroundField(
   required String? value,
   required ValueChanged<String> onChanged,
 }) => StratumTextDropdown<String>(
+  useRootNavigator: false,
   options: args.options.valueOf(context),
   value: value,
   onChanged: onChanged,

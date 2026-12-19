@@ -34,6 +34,7 @@ part 'tag_dropdown.stories.usage.g.dart';
 
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumTagDropdown<String>(
+  useRootNavigator: false,
   label: 'Skills',
   placeholder: 'Select skills',
   options: const [
@@ -254,6 +255,7 @@ Widget _field({
 }) => _Picker(
   initial: value,
   builder: (context, current, onChanged) => StratumTagDropdown<String>(
+    useRootNavigator: false,
     options: (options ?? _skillOptions)(context),
     value: current,
     onChanged: onChanged,
@@ -339,7 +341,11 @@ TagDropdownKnobsArgs<String> _fixedKnobs() =>
 StratumTagDropdown<String> _frameChild(
   BuildContext context,
   TagDropdownKnobsArgs<String> args,
-) => const StratumTagDropdown<String>(semanticLabel: 'Skills', options: []);
+) => const StratumTagDropdown<String>(
+  useRootNavigator: false,
+  semanticLabel: 'Skills',
+  options: [],
+);
 
 /// The tag dropdown at its defaults, the Accessibility scenarios' component.
 Widget _area(BuildContext context) => _field(value: _two, helper: true);
@@ -519,6 +525,7 @@ StratumTagDropdown<String> _playgroundField(
   required Set<String> value,
   required ValueChanged<Set<String>> onChanged,
 }) => StratumTagDropdown<String>(
+  useRootNavigator: false,
   options: args.options.valueOf(context),
   value: value,
   onChanged: onChanged,

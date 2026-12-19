@@ -46,10 +46,10 @@ class _ListSheet {
 
   /// Learns the route just pushed, and retires the sheet at the route's end
   /// when its body never built to do it.
-  void watchRoute(BuildContext context) {
+  void watchRoute(BuildContext context, {required bool useRootNavigator}) {
     // The route the push made is the top one; popUntil stops there at once.
     ModalRoute<Object?>? pushed;
-    Navigator.of(context, rootNavigator: true).popUntil((route) {
+    Navigator.of(context, rootNavigator: useRootNavigator).popUntil((route) {
       if (route is ModalRoute<Object?>) pushed = route;
       return true;
     });

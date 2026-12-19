@@ -91,6 +91,9 @@ class StratumLabelsTh extends StratumLabels {
   String get sheetLabel => 'ชีต';
 
   @override
+  String get backLabel => 'ย้อนกลับ';
+
+  @override
   String get dividerLabel => 'ปรับขนาดแผง';
 
   @override

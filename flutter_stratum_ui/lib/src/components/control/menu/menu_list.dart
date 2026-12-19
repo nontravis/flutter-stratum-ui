@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:collection' show Queue;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show internal, listEquals;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, internal, listEquals;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart'
     show
@@ -16,6 +17,8 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
+    show ModalPage, ModalPages;
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
@@ -28,7 +31,10 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_gro
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusBorderOutsideReach;
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
-import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
+    show MenuMoreButton, pushPopOnce;
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart'
+    show MenuSheetScope;
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -100,6 +106,7 @@ class MenuList extends StatefulWidget {
     @internal this.fitsWidestRow = false,
     @internal this.busyLabel,
     @internal this.isBare = false,
+    @internal this.isInSheet = false,
     @internal this.listPadding = EdgeInsets.zero,
     required this.size,
     this.customWidth,
@@ -158,6 +165,13 @@ class MenuList extends StatefulWidget {
   /// width, as inside a sheet that draws its own surface. [customWidth] and
   /// [fitsWidestRow] apply to no bare list.
   final bool isBare;
+
+  /// Whether the list shows in a modal layout's sheet, where a submenu row
+  /// opens its submenu as a page of that sheet, never beside the row.
+  ///
+  /// A Developer's anchored menu inside their own modal layout keeps it false
+  /// and its overlay submenu.
+  final bool isInSheet;
 
   /// The padding a bare lazy list holds inside its scroll view, which a sheet
   /// hands it in place of padding its body, so the rows at the edges keep
@@ -699,6 +713,13 @@ class _MenuListState extends State<MenuList> {
     );
   }
 
+  /// Closes the menu this list belongs to, then the sheet it shows in, which
+  /// a list in a page's content leaves open otherwise.
+  void _closeMenu() {
+    widget.onClose();
+    MenuSheetScope.maybeOf(context)?.close();
+  }
+
   Widget _rowBody(StratumMenuItem item, int index, WidgetSize step) {
     final takesFocus = MenuItemRow.takesFocus(item, context);
     if (item case StratumMenuItemAction(submenu: final children?)
@@ -711,6 +732,9 @@ class _MenuListState extends State<MenuList> {
         drawsFocusRing: !identical(_rowNodes[index], _hoverFocused),
         onHover: (hovered) => _onRowHover(index, hovered),
         onClose: widget.onClose,
+        isInSheet: widget.isInSheet,
+        isLazy: widget.isLazy,
+        listPadding: widget.listPadding,
       );
     }
     final more = switch (item) {
@@ -723,6 +747,8 @@ class _MenuListState extends State<MenuList> {
           popover: popover,
           semanticLabel: label,
           inMenuRow: true,
+          pageTitle: item.label,
+          isInSheet: widget.isInSheet,
           focusNode: _moreNodeOf(_rowNodes[index]),
         ),
       _ => null,
@@ -730,7 +756,7 @@ class _MenuListState extends State<MenuList> {
     final row = MenuItemRow(
       item: item,
       size: step,
-      onPressed: MenuList._closesOnPress(item) ? widget.onClose : null,
+      onPressed: MenuList._closesOnPress(item) ? _closeMenu : null,
       focusNode: takesFocus ? _rowNodes[index] : null,
       drawsFocusRing: !identical(_rowNodes[index], _hoverFocused),
       onHover: takesFocus ? (hovered) => _onRowHover(index, hovered) : null,
@@ -918,6 +944,10 @@ class _MenuListState extends State<MenuList> {
 /// text; the arrow key toward the start of the text and Esc close it with focus
 /// back on the row. It stays open only while focus sits on the row or inside
 /// it.
+///
+/// In a sheet the submenu opens as a page of the sheet instead, titled with the
+/// row's label, and a hover opens nothing; the arrow key toward the start of
+/// the text, Esc, and Back leave the page with focus back on the row.
 class _SubmenuRow extends StatefulWidget {
   const new({
     required this.item,
@@ -927,6 +957,9 @@ class _SubmenuRow extends StatefulWidget {
     required this.drawsFocusRing,
     required this.onHover,
     required this.onClose,
+    required this.isInSheet,
+    required this.isLazy,
+    required this.listPadding,
   });
 
   final StratumMenuItemAction item;
@@ -946,6 +979,15 @@ class _SubmenuRow extends StatefulWidget {
   /// Closes the whole menu chain; a press in the submenu runs it.
   final VoidCallback onClose;
 
+  /// Whether the submenu opens as a page of the sheet the list shows in.
+  final bool isInSheet;
+
+  /// Whether the list is lazy; a page's list is too.
+  final bool isLazy;
+
+  /// The parent list's padding rule, which a page's list follows.
+  final EdgeInsets listPadding;
+
   @override
   State<_SubmenuRow> createState() => _SubmenuRowState();
 }
@@ -959,6 +1001,19 @@ class _SubmenuRowState extends State<_SubmenuRow> {
   Timer? _openTimer;
   bool _wasOpen = false;
 
+  /// The submenu rows an open page shows, kept current as the parent menu
+  /// rebuilds with changed rows, as the anchored submenu is.
+  late final ValueNotifier<List<StratumMenuItem>> _pageItems = ValueNotifier(
+    widget.submenu,
+  );
+
+  /// Whether the page this row pushed is still in the stack.
+  bool _isPageOpen = false;
+
+  /// The page stack the row pushes its submenu on, set by each build: null
+  /// outside a sheet, where the submenu opens as an overlay.
+  ModalPages? _pages;
+
   @override
   void initState() {
     super.initState();
@@ -966,7 +1021,19 @@ class _SubmenuRowState extends State<_SubmenuRow> {
   }
 
   @override
+  void didUpdateWidget(_SubmenuRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isPageOpen || listEquals(oldWidget.submenu, widget.submenu)) return;
+    // The page sits in another subtree that this build may not mark dirty, so
+    // it takes the rows once this frame's build is over.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _pageItems.value = widget.submenu;
+    });
+  }
+
+  @override
   void dispose() {
+    _pageItems.dispose();
     _openTimer?.cancel();
     FocusManager.instance.removeListener(_closeWhenFocusLeaves);
     _controller
@@ -1006,7 +1073,7 @@ class _SubmenuRowState extends State<_SubmenuRow> {
   void _onHover(bool hovered) {
     widget.onHover(hovered);
     _openTimer?.cancel();
-    if (!hovered) return;
+    if (!hovered || _pages != null) return;
     _openTimer = Timer(menuSubmenuOpenDelay, () {
       widget.rowNode.requestFocus();
       _controller.open();
@@ -1016,10 +1083,42 @@ class _SubmenuRowState extends State<_SubmenuRow> {
   /// Opens the submenu and moves focus to its first enabled row once it has
   /// been laid out.
   void _openAndEnter() {
+    final pages = _pages;
+    if (pages != null) {
+      _openPage(pages);
+      return;
+    }
     _controller.open();
     focusFirstInAfterFrame(
       _submenuNode,
       isActive: () => mounted && _controller.isOpen,
+    );
+  }
+
+  /// Pushes the submenu on [pages], with focus on the row first so a pop
+  /// gives it back there.
+  void _openPage(ModalPages pages) {
+    widget.rowNode.requestFocus();
+    FocusManager.instance.applyFocusChangesIfNeeded();
+    _pageItems.value = widget.submenu;
+    _isPageOpen = true;
+    unawaited(
+      pushPopOnce(
+        pages,
+        (leave) => ModalPage(
+          title: widget.item.label,
+          scrollBody: !widget.isLazy,
+          body: _SubmenuPage(
+            items: _pageItems,
+            size: widget.size,
+            label: widget.item.label,
+            isLazy: widget.isLazy,
+            listPadding: widget.listPadding,
+            onClose: widget.onClose,
+            onLeave: leave,
+          ),
+        ),
+      ).whenComplete(() => _isPageOpen = false),
     );
   }
 
@@ -1068,12 +1167,9 @@ class _SubmenuRowState extends State<_SubmenuRow> {
   );
 
   @override
-  Widget build(BuildContext context) => AnchoredOverlay(
-    controller: _controller,
-    kind: OverlayKind.menu,
-    side: StratumOverlaySide.end,
-    overlayBuilder: _buildSubmenu,
-    child: Focus(
+  Widget build(BuildContext context) {
+    _pages = widget.isInSheet ? ModalPages.maybeOf(context) : null;
+    final row = Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: _onRowKey,
@@ -1090,6 +1186,73 @@ class _SubmenuRowState extends State<_SubmenuRow> {
           isExpanded: _controller.isOpen,
         ),
       ),
-    ),
+    );
+    if (_pages != null) return row;
+    return AnchoredOverlay(
+      controller: _controller,
+      kind: OverlayKind.menu,
+      side: StratumOverlaySide.end,
+      overlayBuilder: _buildSubmenu,
+      child: row,
+    );
+  }
+}
+
+/// The page a submenu row in a sheet pushes: the submenu's rows in a bare
+/// list, in a focus scope that lives as long as the page.
+///
+/// A submenu row on it pushes a further page, and a pick closes the whole
+/// sheet.
+class _SubmenuPage extends StatefulWidget {
+  const new({
+    required this.items,
+    required this.size,
+    required this.label,
+    required this.isLazy,
+    required this.listPadding,
+    required this.onClose,
+    required this.onLeave,
+  });
+
+  final ValueListenable<List<StratumMenuItem>> items;
+  final WidgetSize size;
+  final String label;
+  final bool isLazy;
+  final EdgeInsets listPadding;
+  final VoidCallback onClose;
+  final VoidCallback onLeave;
+
+  @override
+  State<_SubmenuPage> createState() => _SubmenuPageState();
+}
+
+class _SubmenuPageState extends State<_SubmenuPage> {
+  final FocusScopeNode _scopeNode = FocusScopeNode(
+    debugLabel: 'MenuList submenu page',
+    skipTraversal: true,
   );
+
+  @override
+  void dispose() {
+    _scopeNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<List<StratumMenuItem>>(
+        valueListenable: widget.items,
+        builder: (context, items, _) => MenuList(
+          items: items,
+          size: widget.size,
+          scopeNode: _scopeNode,
+          semanticLabel: widget.label,
+          isBare: true,
+          isInSheet: true,
+          isLazy: widget.isLazy,
+          listPadding: widget.listPadding,
+          onClose: widget.onClose,
+          onLeave: widget.onLeave,
+        ),
+      );
 }

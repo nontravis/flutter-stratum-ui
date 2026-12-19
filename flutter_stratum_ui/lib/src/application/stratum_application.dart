@@ -5,6 +5,7 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/app_config.dart';
 import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibilit
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_resolution.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/widget_settings_scope.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
@@ -414,11 +416,15 @@ class _StratumApplicationState extends State<StratumApplication> {
 
   /// The layers inside the app widget's builder, outer to inner:
   /// `StratumThemeApplication`, [StratumApplication.updateGate], the
-  /// notice host, [StratumApplication.webZoom], then the navigator
-  /// `stratum.builder` is given.
+  /// notice host, [StratumApplication.webZoom], the modal page header scope
+  /// (always, whatever [StratumApplication.notices] says), then the
+  /// navigator `stratum.builder` is given.
   TransitionBuilder _inner(StratumThemeController controller) {
     return (context, child) {
-      var w = child ?? const SizedBox.shrink();
+      Widget w = ModalPageHeaderScope(
+        builder: buildModalPageHeader,
+        child: child ?? const SizedBox.shrink(),
+      );
       final zoom = widget.webZoom;
       if (zoom != null) w = zoom(w);
       if (widget.notices) {

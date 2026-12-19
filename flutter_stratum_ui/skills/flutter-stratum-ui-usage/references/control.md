@@ -2743,8 +2743,8 @@ scrollbar.
   from going inert. A checkbox, radio, or toggle row only shows
   the keys, and keeps its own press. Those four and the slot take `disabled`, which fades the row; those four take
   `loading`, which draws a skeleton in its place. An action row also takes `right` (a custom end widget), `submenu` (a list of rows that opens beside the row
-  and shows a caret), and `morePopover` (the content of a more button's popover, a plain `Widget`) with its
-  `moreButtonLabel`. A row with a `submenu` runs no `onPressed` and takes no `morePopover`; a `morePopover` needs a not
+  and shows a caret; in a sheet it opens as a page of that sheet instead, see Popup menu), and `morePopover` (the content of a more button's popover, a plain `Widget`) with its
+  `moreButtonLabel`; in a sheet the more button opens that content as a page of the sheet instead, titled with the row's label, see Popup menu. A row with a `submenu` runs no `onPressed` and takes no `morePopover`; a `morePopover` needs a not
   empty `moreButtonLabel`; a debug build asserts on each.
 - **Choice rows** — `StratumMenuItem.checkbox`, `.radio`, and `.toggle(label:, value:, onChanged:)`. A checkbox or
   toggle row flips `value` and keeps the menu open; a radio row sends a pick (`true`), never a clear, and closes it.
@@ -2804,8 +2804,15 @@ dropdown.
   layout (a bottom sheet) instead of beside the trigger, and `menuStyle` (`StratumMenuStyle.bottomSheet` or
   `.floating`) picks which; the choice is made when the menu opens, and `customWidth` and `customHeight` apply to the
   anchored menu only. `sheetTitle` (a `String`, default null) shows a title above the rows of the sheet, in the header style; the
-  Dropdown and TagDropdown pass their `label`. From the tablet size up `menuStyle` and `sheetTitle` do nothing, and a menu with a submenu or more-button row stays
-  anchored on every window size.
+  Dropdown and TagDropdown pass their `label`. From the tablet size up `menuStyle` and `sheetTitle` do nothing and every menu shows anchored. Below the tablet size a menu with a
+  submenu or more-button row shows in a sheet like any menu. In a sheet a submenu row opens its submenu as a page of the same sheet,
+  titled with the row's label (a hover opens nothing there), and a page inside it can open a further page. Back, Esc, Android back, or the
+  arrow key toward the start of the text leaves a page with focus back on the row; a pick on any page closes the whole sheet.
+  In a sheet a row's more button opens its `morePopover` content as a page titled with the row's label, in place of the popover;
+  the popover's own close (`StratumPopoverScope.maybeOf(context)?.close()`, as the Popover's buttons call it) leaves that one
+  page with focus back on the more button, and a row pick in a menu list inside the content closes the whole sheet.
+  `useRootNavigator` (default true) opens the sheet on the root navigator; false opens it on the nearest one, as `showModalLayout`
+  does, for a menu inside a nested navigator such as a tab.
 - **`StratumPopupMenu.atPoint`** — `StratumPopupMenu.atPoint(label: 'Message actions', items: <rows>, controller:
   pointController)` opens the same menu at a window point with no trigger, for a long press or a right click. Place it
   anywhere in the tree (it takes no room) and call `pointController.openAt(details.globalPosition)`, a
@@ -2818,7 +2825,7 @@ dropdown.
 
 **Short example:** `StratumPopupMenu(triggerLabel: 'Edit', items: <rows>, child: <the trigger>)`
 
-**Key props:** `child`, `triggerLabel`, `items`, `controller`, `menuStyle`, `sheetTitle`, `size`, `customWidth`, `customHeight`, `disabled`, and `themeMode`, each
+**Key props:** `child`, `triggerLabel`, `items`, `controller`, `menuStyle`, `sheetTitle`, `useRootNavigator`, `size`, `customWidth`, `customHeight`, `disabled`, and `themeMode`, each
 described above; `atPoint` takes `label`, `items`, and a `StratumPointMenuController`.
 
 **Variants:** closed and open, enabled and disabled.

@@ -72,6 +72,7 @@ final _getters = <String, String Function(StratumLabels)>{
   'reorderAtEndAnnouncement': (labels) => labels.reorderAtEndAnnouncement,
   'drawerLabel': (labels) => labels.drawerLabel,
   'dismissLabel': (labels) => labels.dismissLabel,
+  'backLabel': (labels) => labels.backLabel,
   'dialogLabel': (labels) => labels.dialogLabel,
   'sheetLabel': (labels) => labels.sheetLabel,
   'dividerLabel': (labels) => labels.dividerLabel,
@@ -381,9 +382,14 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 195 built-in string kinds', () {
+  test('the table holds exactly the 196 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(195));
+    expect(_getters, hasLength(196));
+  });
+
+  test('the back label reads in English and Thai', () {
+    expect(lookupStratumLabels(const Locale('en')).backLabel, 'Back');
+    expect(lookupStratumLabels(const Locale('th')).backLabel, 'ย้อนกลับ');
   });
 
   test('the chat status words read in English and Thai', () {

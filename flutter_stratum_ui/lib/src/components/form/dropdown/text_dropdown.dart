@@ -73,6 +73,7 @@ class StratumTextDropdown<T extends Object> extends StratumStatefulWidget {
     this.shortcut,
     this.emptyLabel,
     this.menuStyle,
+    this.useRootNavigator = true,
     this.style = StratumTextDropdownStyle.ghost,
     super.size,
     super.customWidth,
@@ -124,6 +125,10 @@ class StratumTextDropdown<T extends Object> extends StratumStatefulWidget {
   /// most 400 wide with those margins, centred. A tablet or wider window
   /// ignores it.
   final StratumMenuStyle? menuStyle;
+
+  /// Whether the sheet opens on the root navigator, the default, or on the
+  /// nearest one when false.
+  final bool useRootNavigator;
 
   /// How the box is filled and bordered.
   final StratumTextDropdownStyle style;
@@ -206,6 +211,7 @@ class _StratumTextDropdownState<T extends Object>
         ),
         fitsWidestRow: true,
         menuStyle: widget.menuStyle,
+        useRootNavigator: widget.useRootNavigator,
         child: ListenableBuilder(
           listenable: _listController,
           builder: (context, _) =>

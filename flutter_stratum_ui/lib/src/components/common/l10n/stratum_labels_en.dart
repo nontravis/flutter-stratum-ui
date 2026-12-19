@@ -91,6 +91,9 @@ class StratumLabelsEn extends StratumLabels {
   String get sheetLabel => 'Sheet';
 
   @override
+  String get backLabel => 'Back';
+
+  @override
   String get dividerLabel => 'Resize panes';
 
   @override

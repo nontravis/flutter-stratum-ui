@@ -32,6 +32,7 @@ part 'icon_dropdown.stories.usage.g.dart';
 
 @UsageExample.show()
 Widget _example(BuildContext context) => StratumIconDropdown<String>(
+  useRootNavigator: false,
   semanticLabel: 'Sort by',
   icon: PhosphorIconsRegular.sortAscending,
   options: const [
@@ -225,6 +226,7 @@ Widget _trigger({
   _Picker(
     initial: value,
     builder: (context, current, onChanged) => StratumIconDropdown<String>(
+      useRootNavigator: false,
       semanticLabel: _semanticText.of(context),
       options: (options ?? _sortOptions)(context),
       value: current,
@@ -271,6 +273,7 @@ StratumIconDropdown<String> _frameChild(
   BuildContext context,
   IconDropdownKnobsArgs<String> args,
 ) => const StratumIconDropdown<String>(
+  useRootNavigator: false,
   semanticLabel: 'Sort by',
   icon: PhosphorIconsRegular.sortAscending,
   options: [],
@@ -420,6 +423,7 @@ StratumIconDropdown<String> _playgroundField(
   required String? value,
   required ValueChanged<String> onChanged,
 }) => StratumIconDropdown<String>(
+  useRootNavigator: false,
   options: args.options.valueOf(context),
   value: value,
   onChanged: onChanged,

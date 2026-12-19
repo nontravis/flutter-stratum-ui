@@ -38,6 +38,7 @@ part 'menu_item.stories.usage.g.dart';
 Widget _example(BuildContext context) => StratumShortcutScope(
   shortcuts: [_copyShortcut],
   child: StratumPopupMenu(
+    useRootNavigator: false,
     triggerLabel: 'Edit',
     items: [
       StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut),
