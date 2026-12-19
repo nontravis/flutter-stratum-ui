@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_control
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
@@ -39,6 +40,7 @@ const _description = 'Pick what to show.';
 const _primary = 'Apply';
 const _secondary = 'Reset';
 const _tertiary = 'Skip';
+const _negative = 'Delete';
 const _innerName = 'More';
 const _hint = 'Opens the filter panel';
 const _tick = Duration(milliseconds: 1);
@@ -69,6 +71,9 @@ StratumPopover _popoverWith({
   String? title = _title,
   String? primaryLabel = _primary,
   String? secondaryLabel = _secondary,
+  String? negativeLabel,
+  bool negativeClosesPopover = true,
+  VoidCallback? onNegativePressed,
   Widget? content,
   double? customWidth,
 }) => StratumPopover(
@@ -76,10 +81,42 @@ StratumPopover _popoverWith({
   description: _description,
   primaryLabel: primaryLabel,
   secondaryLabel: secondaryLabel,
+  negativeLabel: negativeLabel,
+  negativeClosesPopover: negativeClosesPopover,
   onPrimaryPressed: () {},
   onSecondaryPressed: () {},
+  onNegativePressed: onNegativePressed,
   content: content,
   customWidth: customWidth,
+);
+
+/// A popover with a link, [content], and all four buttons, which stack and,
+/// at twice the text scale in a 640 x 320 view, join the scroll.
+StratumPopover _fourButtons({Widget? link, Widget? content}) => StratumPopover(
+  title: _title,
+  description: _description,
+  link: link,
+  content: content,
+  primaryLabel: _primary,
+  secondaryLabel: _secondary,
+  tertiaryLabel: _tertiary,
+  negativeLabel: _negative,
+  onPrimaryPressed: () {},
+  onSecondaryPressed: () {},
+  onTertiaryPressed: () {},
+  onNegativePressed: () {},
+);
+
+/// A bare text field for the popover's slot.
+Widget _field(FocusNode node, TextEditingController text) => SizedBox(
+  height: 40,
+  child: EditableText(
+    controller: text,
+    focusNode: node,
+    style: const TextStyle(fontSize: 14),
+    cursorColor: const Color(0xFF000000),
+    backgroundCursorColor: const Color(0xFF808080),
+  ),
 );
 
 Widget _container(
@@ -330,7 +367,7 @@ void main() {
 
         expect(controller.isOpen, isTrue);
         expect(_popover, findsOneWidget);
-        expect(_hasFocusIn(_button(_primary)), isTrue);
+        expect(_hasFocusIn(_button(_secondary)), isTrue);
       },
     );
 
@@ -343,6 +380,107 @@ void main() {
       await _click(tester, _trigger);
 
       expect(controller.isOpen, isTrue);
+      expect(_hasFocusIn(_button(_secondary)), isTrue);
+    });
+
+    testWidgets('a popover set to reverse opens with focus on its primary '
+        'button, drawn first', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            _glyph(),
+            popover: StratumPopover(
+              title: _title,
+              primaryLabel: _primary,
+              secondaryLabel: _secondary,
+              reverse: true,
+              onPrimaryPressed: () {},
+              onSecondaryPressed: () {},
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_hasFocusIn(_button(_primary)), isTrue);
+      expect(
+        tester.getRect(_button(_primary)).left,
+        lessThan(tester.getRect(_button(_secondary)).left),
+      );
+    });
+
+    testWidgets('keyboard and focus: a popover drawn with its negative button '
+        'first opens with focus on the next control, and Shift+Tab still '
+        'reaches the negative', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            _glyph(),
+            popover: _popoverWith(
+              negativeLabel: _negative,
+              onNegativePressed: () {},
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(_button(_secondary)), isTrue);
+
+      await _shiftTab(tester);
+      expect(_hasFocusIn(_button(_negative)), isTrue);
+    });
+
+    testWidgets('keyboard and focus: a popover whose only control is its '
+        'negative button opens with focus on it', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            _glyph(),
+            popover: _popoverWith(
+              primaryLabel: null,
+              secondaryLabel: null,
+              negativeLabel: _negative,
+              onNegativePressed: () {},
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(_hasFocusIn(_button(_negative)), isTrue);
+    });
+
+    testWidgets('keyboard and focus: a reversed popover with a negative button '
+        'opens with focus on its primary button, drawn first', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _container(
+            _glyph(),
+            popover: StratumPopover(
+              title: _title,
+              primaryLabel: _primary,
+              negativeLabel: _negative,
+              reverse: true,
+              onPrimaryPressed: () {},
+              onNegativePressed: () {},
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
       expect(_hasFocusIn(_button(_primary)), isTrue);
     });
 
@@ -361,7 +499,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(controller.isOpen, isTrue);
-        expect(_hasFocusIn(_button(_primary)), isTrue);
+        expect(_hasFocusIn(_button(_secondary)), isTrue);
       });
     }
 
@@ -1036,7 +1174,7 @@ void main() {
       );
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
-      expect(_hasFocusIn(_button(_primary)), isTrue);
+      expect(_hasFocusIn(_button(_secondary)), isTrue);
 
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
@@ -1067,7 +1205,7 @@ void main() {
       );
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
-      expect(_hasFocusIn(_button(_primary)), isTrue);
+      expect(_hasFocusIn(_button(_secondary)), isTrue);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
@@ -1148,7 +1286,9 @@ void main() {
         await tester.pumpAndSettle();
 
         final kept = _button([_primary, _secondary, _tertiary][press]);
-        for (var i = 0; i < press; i++) {
+        // The popover draws tertiary, secondary, primary, and opens on the
+        // first.
+        for (var i = 0; i < 2 - press; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         }
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -1167,6 +1307,66 @@ void main() {
         expect(controller.isOpen, isFalse);
       });
     }
+
+    testWidgets('a negative press closes the popover, then runs its handler, '
+        'and focus returns to the trigger', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(
+        _app(
+          _container(
+            _glyph(),
+            popover: _popoverWith(
+              negativeLabel: _negative,
+              onNegativePressed: () => log.add('negative ${controller.isOpen}'),
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      await tester.tap(_button(_negative));
+      await tester.pumpAndSettle();
+
+      expect(log, ['negative false']);
+      expect(controller.isOpen, isFalse);
+      expect(_hasFocusIn(_trigger), isTrue);
+    });
+
+    testWidgets('a negative button set to stay open runs its handler and '
+        'keeps focus', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(
+        _app(
+          _container(
+            _glyph(),
+            popover: _popoverWith(
+              negativeLabel: _negative,
+              negativeClosesPopover: false,
+              onNegativePressed: () => log.add('negative ${controller.isOpen}'),
+            ),
+            controller: controller,
+          ),
+        ),
+      );
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      final negative = _button(_negative);
+      await _shiftTab(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(log, ['negative true']);
+      expect(controller.isOpen, isTrue);
+      expect(_hasFocusIn(negative), isTrue);
+
+      await tester.tap(_button(_primary));
+      await tester.pumpAndSettle();
+
+      expect(controller.isOpen, isFalse);
+    });
 
     testWidgets('a button with no callback leaves the popover open', (
       tester,
@@ -1207,10 +1407,10 @@ void main() {
       );
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
-      expect(_hasFocusIn(_button(_primary)), isTrue);
+      expect(_hasFocusIn(_button(_secondary)), isTrue);
 
       await _tab(tester);
-      expect(_hasFocusIn(_button(_secondary)), isTrue);
+      expect(_hasFocusIn(_button(_primary)), isTrue);
       expect(controller.isOpen, isTrue);
 
       await _tab(tester);
@@ -1226,7 +1426,7 @@ void main() {
       );
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
-      expect(_hasFocusIn(_button(_primary)), isTrue);
+      expect(_hasFocusIn(_button(_secondary)), isTrue);
 
       await _shiftTab(tester);
 
@@ -1236,7 +1436,7 @@ void main() {
       await _tab(tester);
 
       expect(controller.isOpen, isTrue);
-      expect(_hasFocusIn(_button(_primary)), isTrue);
+      expect(_hasFocusIn(_button(_secondary)), isTrue);
     });
 
     testWidgets('Shift+Tab on the trigger of an open popover closes it and '
@@ -1665,7 +1865,7 @@ void main() {
         );
         final scroller = find
             .descendant(of: _popover, matching: find.byType(Scrollable))
-            .first;
+            .last;
         expect(
           tester.state<ScrollableState>(scroller).position.maxScrollExtent,
           greaterThan(0),
@@ -1708,6 +1908,542 @@ void main() {
           FocusManager.instance.primaryFocus?.debugLabel,
           'PopoverTrigger popover',
         );
+      },
+    );
+
+    testWidgets(
+      'text scale: four stacked buttons at twice the text scale in a short '
+      'landscape view show no overflow, scroll with the content, and open '
+      'with the focused button in view',
+      (tester) async {
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: StratumPopover(
+                title: _title,
+                description: _description,
+                primaryLabel: _primary,
+                secondaryLabel: _secondary,
+                tertiaryLabel: _tertiary,
+                negativeLabel: _negative,
+                onPrimaryPressed: () {},
+                onSecondaryPressed: () {},
+                onTertiaryPressed: () {},
+                onNegativePressed: () {},
+              ),
+              controller: controller,
+            ),
+            textScale: 2,
+          ),
+        );
+
+        controller.open();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final popover = tester.getRect(_popover);
+        expect(_hasFocusIn(_button(_tertiary)), isTrue);
+        expect(
+          popover.contains(tester.getRect(_button(_tertiary)).center),
+          isTrue,
+        );
+        for (final label in [_primary, _secondary, _tertiary, _negative]) {
+          await tester.ensureVisible(_button(label));
+          await tester.pumpAndSettle();
+          final button = tester.getRect(_button(label));
+          expect(button.top, greaterThanOrEqualTo(popover.top));
+          expect(button.bottom, lessThanOrEqualTo(popover.bottom));
+        }
+
+        await tester.ensureVisible(find.text(_title));
+        await tester.pumpAndSettle();
+        expect(find.text(_title).hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(find.text(_title)).bottom,
+          lessThanOrEqualTo(tester.getRect(_button(_negative)).top),
+        );
+      },
+    );
+
+    testWidgets(
+      'text scale: a short button row stays in place while long content '
+      'scrolls above it',
+      (tester) async {
+        _view(tester, const Size(400, 500));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: _popoverWith(content: const SizedBox(height: 2000)),
+              controller: controller,
+            ),
+            textScale: 2,
+            alignment: Alignment.topCenter,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        final before = tester.getRect(_button(_primary));
+
+        await tester.drag(find.text(_title), const Offset(0, -300));
+        await tester.pumpAndSettle();
+
+        expect(find.text(_title).hitTestable(), findsNothing);
+        expect(tester.getRect(_button(_primary)), before);
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: on desktop a popover whose buttons joined the '
+      'scroll opens on the scroll that moves, whose keys scroll it, and Tab '
+      'reaches every button',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          _app(
+            Theme(
+              data: ThemeData(platform: TargetPlatform.macOS),
+              child: _container(
+                _glyph(),
+                popover: StratumPopover(
+                  title: _title,
+                  description: _description,
+                  primaryLabel: _primary,
+                  secondaryLabel: _secondary,
+                  tertiaryLabel: _tertiary,
+                  negativeLabel: _negative,
+                  onPrimaryPressed: () {},
+                  onSecondaryPressed: () {},
+                  onTertiaryPressed: () {},
+                  onNegativePressed: () {},
+                ),
+                controller: controller,
+              ),
+            ),
+            textScale: 2,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        final scrolls = find.descendant(
+          of: _popover,
+          matching: find.byType(Scrollable),
+        );
+        final outer = tester.state<ScrollableState>(scrolls.first).position;
+        final before = outer.pixels;
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        expect(outer.pixels, greaterThan(before));
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+        await tester.pumpAndSettle();
+        expect(outer.pixels, greaterThan(before + 50));
+
+        final reached = <String>{};
+        for (var i = 0; i < 8 && controller.isOpen; i++) {
+          await _tab(tester);
+          for (final label in [_negative, _tertiary, _secondary, _primary]) {
+            if (_button(label).evaluate().isNotEmpty &&
+                _hasFocusIn(_button(label))) {
+              reached.add(label);
+            }
+          }
+        }
+        expect(reached, {_negative, _tertiary, _secondary, _primary});
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: on desktop focus on the outer scroll moves to the '
+      "content's scroll when a taller view pins the buttons again",
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: StratumPopover(
+                title: _title,
+                description: _description,
+                primaryLabel: _primary,
+                secondaryLabel: _secondary,
+                tertiaryLabel: _tertiary,
+                negativeLabel: _negative,
+                onPrimaryPressed: () {},
+                onSecondaryPressed: () {},
+                onTertiaryPressed: () {},
+                onNegativePressed: () {},
+              ),
+              controller: controller,
+            ),
+            textScale: 2,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        final outer = FocusManager.instance.primaryFocus;
+        expect(outer?.debugLabel, 'ScrollFocus');
+
+        _view(tester, const Size(640, 1400));
+        await tester.pumpAndSettle();
+
+        final focused = FocusManager.instance.primaryFocus;
+        expect(focused?.debugLabel, 'ScrollFocus');
+        expect(focused, isNot(same(outer)));
+        expect(_hasFocusIn(_popover), isTrue);
+      },
+    );
+
+    for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+      testWidgets(
+        'keyboard and focus: on ${platform.name} a popover whose buttons '
+        'joined the scroll lets Tab reach its link and slot field, and a tap '
+        'focuses the field',
+        (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          final field = FocusNode(debugLabel: 'field');
+          addTearDown(field.dispose);
+          final text = TextEditingController();
+          addTearDown(text.dispose);
+          _view(tester, const Size(640, 320));
+          await tester.pumpWidget(
+            _app(
+              _container(
+                _glyph(),
+                popover: _fourButtons(
+                  link: StratumLinkText(text: 'More', onPressed: () {}),
+                  content: _field(field, text),
+                ),
+                controller: controller,
+              ),
+              textScale: 2,
+            ),
+          );
+          controller.open();
+          await tester.pumpAndSettle();
+
+          var reachedLink = false;
+          var reachedField = false;
+          for (var i = 0; i < 10 && controller.isOpen; i++) {
+            reachedLink =
+                reachedLink || _hasFocusIn(find.byType(StratumLinkText));
+            reachedField = reachedField || field.hasPrimaryFocus;
+            await _tab(tester);
+          }
+          expect(reachedLink, isTrue);
+          expect(reachedField, isTrue);
+
+          controller.open();
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.byType(EditableText));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(EditableText));
+          await tester.pumpAndSettle();
+          expect(field.hasPrimaryFocus, isTrue);
+        },
+      );
+    }
+
+    testWidgets(
+      'keyboard and focus: on a touch platform a popover whose buttons joined '
+      'the scroll opens with focus on its link, the first control that is not '
+      'the negative',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: _fourButtons(
+                link: StratumLinkText(text: 'More', onPressed: () {}),
+              ),
+              controller: controller,
+            ),
+            textScale: 2,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(find.byType(StratumLinkText)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: on a touch platform a focused button keeps focus '
+      'when a taller view pins the buttons again',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: _fourButtons(
+                link: StratumLinkText(text: 'More', onPressed: () {}),
+              ),
+              controller: controller,
+            ),
+            textScale: 2,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 6 && !_hasFocusIn(_button(_negative)); i++) {
+          await _tab(tester);
+        }
+        expect(_hasFocusIn(_button(_negative)), isTrue);
+
+        _view(tester, const Size(640, 1400));
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_button(_negative)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'text scale: long content keeps its full height in the frame where a '
+      'taller view pins the buttons again',
+      (tester) async {
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: _fourButtons(content: const SizedBox(height: 2000)),
+              controller: controller,
+            ),
+            textScale: 2,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        final body = find
+            .ancestor(
+              of: find.byWidgetPredicate(
+                (widget) => widget is SizedBox && widget.height == 2000,
+              ),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is KeyedSubtree && widget.key is GlobalKey,
+              ),
+            )
+            .first;
+
+        _view(tester, const Size(640, 1400));
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(body).height, greaterThanOrEqualTo(2000));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    Future<void> flipPinnedFromOuterStop(
+      WidgetTester tester,
+      StratumPopover popover,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      _view(tester, const Size(640, 320));
+      await tester.pumpWidget(
+        _app(
+          _container(_glyph(), popover: popover, controller: controller),
+          textScale: 2,
+        ),
+      );
+      controller.open();
+      await tester.pumpAndSettle();
+      FocusManager.instance.rootScope.descendants
+          .firstWhere(
+            (node) =>
+                node.debugLabel == 'ScrollFocus' &&
+                node.canRequestFocus &&
+                !node.skipTraversal,
+          )
+          .requestFocus();
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'ScrollFocus');
+      expect(_hasFocusIn(_popover), isTrue);
+
+      _view(tester, const Size(640, 1400));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'keyboard and focus: on desktop focus on the outer scroll of a popover '
+      'with only buttons moves to the first button but the negative when a '
+      'taller view pins them again',
+      (tester) async {
+        await flipPinnedFromOuterStop(
+          tester,
+          StratumPopover(
+            primaryLabel: _primary,
+            secondaryLabel: _secondary,
+            tertiaryLabel: _tertiary,
+            negativeLabel: _negative,
+            onPrimaryPressed: () {},
+            onSecondaryPressed: () {},
+            onTertiaryPressed: () {},
+            onNegativePressed: () {},
+          ),
+        );
+
+        expect(_hasFocusIn(_button(_tertiary)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: on desktop focus on the outer scroll of a reversed '
+      'popover with only buttons moves to its primary button when a taller '
+      'view pins them again',
+      (tester) async {
+        await flipPinnedFromOuterStop(
+          tester,
+          StratumPopover(
+            primaryLabel: _primary,
+            secondaryLabel: _secondary,
+            tertiaryLabel: _tertiary,
+            negativeLabel: _negative,
+            reverse: true,
+            onPrimaryPressed: () {},
+            onSecondaryPressed: () {},
+            onTertiaryPressed: () {},
+            onNegativePressed: () {},
+          ),
+        );
+
+        expect(_hasFocusIn(_button(_primary)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: on desktop focus on the outer scroll of a popover '
+      'whose only control is its negative button moves to it when a taller '
+      'view pins it again',
+      (tester) async {
+        await flipPinnedFromOuterStop(
+          tester,
+          StratumPopover(negativeLabel: _negative, onNegativePressed: () {}),
+        );
+
+        expect(_hasFocusIn(_button(_negative)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'on iOS a drag on the title scrolls a popover whose buttons joined the '
+      'scroll',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: StratumPopover(
+                title: _title,
+                description: _description,
+                primaryLabel: _primary,
+                secondaryLabel: _secondary,
+                tertiaryLabel: _tertiary,
+                negativeLabel: _negative,
+                onPrimaryPressed: () {},
+                onSecondaryPressed: () {},
+                onTertiaryPressed: () {},
+                onNegativePressed: () {},
+              ),
+              controller: controller,
+            ),
+            textScale: 2,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(_title));
+        await tester.pumpAndSettle();
+        final before = tester.getRect(_button(_primary)).top;
+
+        await tester.drag(find.text(_title), const Offset(0, -100));
+        await tester.pumpAndSettle();
+
+        expect(tester.getRect(_button(_primary)).top, lessThan(before));
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: a focused button keeps focus when a shorter view '
+      'moves the button row into the scroll',
+      (tester) async {
+        _view(tester, const Size(640, 900));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: StratumPopover(
+                title: _title,
+                description: _description,
+                primaryLabel: _primary,
+                secondaryLabel: _secondary,
+                tertiaryLabel: _tertiary,
+                negativeLabel: _negative,
+                onPrimaryPressed: () {},
+                onSecondaryPressed: () {},
+                onTertiaryPressed: () {},
+                onNegativePressed: () {},
+              ),
+              controller: controller,
+            ),
+            alignment: Alignment.topCenter,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        final focused = FocusManager.instance.primaryFocus;
+        expect(_hasFocusIn(_button(_tertiary)), isTrue);
+
+        _view(tester, const Size(640, 260));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(FocusManager.instance.primaryFocus, same(focused));
+        expect(_hasFocusIn(_button(_tertiary)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'a popover whose only control is an image widget lets focus reach it',
+      (tester) async {
+        _view(tester, const Size(400, 500));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: StratumPopover(
+                title: _title,
+                image: _glyph(key: _innerKey),
+              ),
+              controller: controller,
+            ),
+            alignment: Alignment.topCenter,
+          ),
+        );
+
+        controller.open();
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(find.byKey(_innerKey)), isTrue);
       },
     );
 

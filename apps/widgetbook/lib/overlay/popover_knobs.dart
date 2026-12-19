@@ -2,9 +2,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_med
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_popover_type.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar_group/stratum_avatar_group.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../display/avatar_group_knobs.dart' show avatarGroupPeople;
 import '../display/image_knobs.dart' show samplePicturePath;
 import '../kit/callback_report.dart' show reportCallback;
 import '../kit/custom_size_presets.dart';
@@ -15,7 +17,7 @@ import '../kit/slot_preset.dart';
 /// One field per `StratumPopover` constructor param that takes a knob, the
 /// `argsType` of its stories.
 ///
-/// The three press callbacks have no field: the stories wire each to report
+/// The four press callbacks have no field: the stories wire each to report
 /// its name on screen.
 class PopoverKnobs {
   const PopoverKnobs({
@@ -27,9 +29,12 @@ class PopoverKnobs {
     required this.primaryLabel,
     required this.secondaryLabel,
     required this.tertiaryLabel,
+    required this.negativeLabel,
     this.primaryClosesPopover = true,
     this.secondaryClosesPopover = true,
     this.tertiaryClosesPopover = true,
+    this.negativeClosesPopover = true,
+    this.reverse = false,
     this.tailSide,
     this.tailOffset = 0.5,
     this.type = StratumPopoverType.full,
@@ -39,15 +44,18 @@ class PopoverKnobs {
 
   final Preset<String> title;
   final Preset<String> description;
-  final Preset<StratumImage> image;
+  final Preset<Widget> image;
   final Preset<Widget> link;
   final SlotPreset content;
   final Preset<String> primaryLabel;
   final Preset<String> secondaryLabel;
   final Preset<String> tertiaryLabel;
+  final Preset<String> negativeLabel;
   final bool primaryClosesPopover;
   final bool secondaryClosesPopover;
   final bool tertiaryClosesPopover;
+  final bool negativeClosesPopover;
+  final bool reverse;
   final StratumOverlaySide? tailSide;
   final double tailOffset;
   final StratumPopoverType type;
@@ -66,6 +74,7 @@ abstract final class PopoverTexts {
   static const primary = SampleText(th: 'ใช้ตัวกรอง', en: 'Apply');
   static const secondary = SampleText(th: 'ล้างค่า', en: 'Reset');
   static const tertiary = SampleText(th: 'ยกเลิก', en: 'Cancel');
+  static const negative = SampleText(th: 'ลบ', en: 'Delete');
   static const imageLabel = SampleText(th: 'ภาพตัวอย่าง', en: 'Preview');
 }
 
@@ -76,6 +85,11 @@ StratumImage samplePopoverImage(BuildContext context) => StratumImage(
   semanticLabel: PopoverTexts.imageLabel.of(context),
   ratio: StratumMediaRatio.r16x10,
 );
+
+/// A row of five sample people, the avatar group the popover's image spot
+/// takes in place of a picture.
+Widget samplePopoverAvatarGroup(BuildContext context) =>
+    StratumAvatarGroup(members: avatarGroupPeople(context, 5));
 
 /// The link under the text: its words in [text], running [onPressed] on a
 /// tap.
@@ -97,10 +111,11 @@ final popoverDescriptionPresets = <Preset<String>>[
   const Preset.none(),
 ];
 
-/// The picture: `None`, then a sample picture.
-final popoverImagePresets = <Preset<StratumImage>>[
+/// The image spot: `None`, then a sample picture, then an avatar group.
+final popoverImagePresets = <Preset<Widget>>[
   const Preset.none(),
   Preset('Sample picture', samplePopoverImage),
+  Preset('Avatar group', samplePopoverAvatarGroup),
 ];
 
 /// The link: `None`, then a link that reports its tap.
@@ -116,22 +131,28 @@ final popoverLinkPresets = <Preset<Widget>>[
   ),
 ];
 
-/// The first button: a verb label, then `None`, which shows no button.
+/// The primary button: a verb label, then `None`, which shows no button.
 final popoverPrimaryPresets = <Preset<String>>[
   Preset('Verb label', (context) => PopoverTexts.primary.of(context)),
   const Preset.none(),
 ];
 
-/// The second button: a label, then `None`, which shows no button.
+/// The secondary button: a label, then `None`, which shows no button.
 final popoverSecondaryPresets = <Preset<String>>[
   Preset('Verb label', (context) => PopoverTexts.secondary.of(context)),
   const Preset.none(),
 ];
 
-/// The third button: a label, then `None`, which shows no button.
+/// The tertiary button: a label, then `None`, which shows no button.
 final popoverTertiaryPresets = <Preset<String>>[
   Preset('Verb label', (context) => PopoverTexts.tertiary.of(context)),
   const Preset.none(),
+];
+
+/// The destructive button: `None`, then a verb label.
+final popoverNegativePresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Verb label', (context) => PopoverTexts.negative.of(context)),
 ];
 
 /// The `customWidth` presets: `None`, which takes the Figma width, then 280

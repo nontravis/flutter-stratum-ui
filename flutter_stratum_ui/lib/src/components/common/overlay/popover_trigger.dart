@@ -15,6 +15,24 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_gro
 import 'package:flutter_stratum_ui/src/components/common/overlay/stratum_popover_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 
+/// Marks [child] as a control that a popover's opening focus passes over, such
+/// as a destructive action, unless it is the popover's only control.
+///
+/// Tab order and reading order stay as drawn.
+@internal
+class OpeningFocusSkip extends StatelessWidget {
+  const new({super.key, required this.child});
+
+  final Widget child;
+
+  /// Whether an [OpeningFocusSkip] sits above [node]'s widget.
+  static bool isAbove(FocusNode node) =>
+      node.context?.findAncestorWidgetOfExactType<OpeningFocusSkip>() != null;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 /// Opens a popover beside [child] on a tap, a click, or Enter or Space, and
 /// moves focus into it.
 ///
@@ -200,8 +218,10 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     }
   }
 
-  /// Moves focus to the popover's first control, else to the popover itself,
-  /// once the popover has been laid out.
+  /// Moves focus to the popover's first control outside an [OpeningFocusSkip],
+  /// else to its first control, else to the popover itself, once the popover
+  /// has been laid out. A control below a scrolling popover's fold scrolls
+  /// into view, as on Tab.
   void _moveFocusIn() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controller.isOpen || _popoverNode.context == null) {
@@ -211,7 +231,10 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
         _popoverNode,
         Directionality.of(context),
       );
-      (stops.isEmpty ? _popoverNode : stops.first).requestFocus();
+      final stop =
+          stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
+          stops.firstOrNull;
+      stop == null ? _popoverNode.requestFocus() : _focusStop(stop);
     });
   }
 

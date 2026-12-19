@@ -13,7 +13,8 @@ import 'package:meta/meta.dart';
 /// equal parts; any other child hugs its content. No child is narrower than
 /// [leastWidth], and children that do not fit one row wrap onto the next,
 /// [runSpacing] below. A row with no sharing child keeps its children at the
-/// leading edge.
+/// leading edge. With [stacks] true, children that do not fit one row stack
+/// instead, one per line at the full width.
 @internal
 class BottomActionsRun extends MultiChildRenderObjectWidget {
   const new({
@@ -23,6 +24,7 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
     required this.spacing,
     required this.runSpacing,
     required this.leastWidth,
+    this.stacks = false,
   }) : assert(
          fills.length == children.length,
          'fills needs one entry per child',
@@ -40,6 +42,10 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
   /// The narrowest width in px of any child.
   final double leastWidth;
 
+  /// Whether children that do not fit one row stack, one per line at the full
+  /// width, instead of wrapping into rows.
+  final bool stacks;
+
   @override
   RenderBottomActionsRun createRenderObject(BuildContext context) =>
       RenderBottomActionsRun(
@@ -47,6 +53,7 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
         spacing: spacing,
         runSpacing: runSpacing,
         leastWidth: leastWidth,
+        stacks: stacks,
         textDirection: Directionality.of(context),
       );
 
@@ -60,6 +67,7 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
       ..spacing = spacing
       ..runSpacing = runSpacing
       ..leastWidth = leastWidth
+      ..stacks = stacks
       ..textDirection = Directionality.of(context);
   }
 }
@@ -85,10 +93,12 @@ class RenderBottomActionsRun extends RenderBox
     required double runSpacing,
     required double leastWidth,
     required TextDirection textDirection,
+    bool stacks = false,
   }) : _fills = fills,
        _spacing = spacing,
        _runSpacing = runSpacing,
        _leastWidth = leastWidth,
+       _stacks = stacks,
        _textDirection = textDirection;
 
   List<bool> _fills;
@@ -116,6 +126,13 @@ class RenderBottomActionsRun extends RenderBox
   set leastWidth(double value) {
     if (_leastWidth == value) return;
     _leastWidth = value;
+    markNeedsLayout();
+  }
+
+  bool _stacks;
+  set stacks(bool value) {
+    if (_stacks == value) return;
+    _stacks = value;
     markNeedsLayout();
   }
 
@@ -198,6 +215,47 @@ class RenderBottomActionsRun extends RenderBox
     }
   }
 
+  /// The child indexes of each row, with each child's width written into
+  /// [widths]: one row per child at the full width when [stacks] is true and
+  /// the children do not fit one row at equal sharing widths.
+  List<List<int>> _linesOf(
+    List<double> least,
+    double maxWidth,
+    List<double> widths,
+  ) {
+    final rows = _rowsOf(least, maxWidth);
+    if (!_stacks || (rows.length < 2 && _sharesEqually(least, maxWidth))) {
+      for (final row in rows) {
+        _widthsOf(row, least, maxWidth, widths);
+      }
+      return rows;
+    }
+    final lineWidth = maxWidth.isFinite
+        ? maxWidth
+        : least.fold<double>(0, math.max);
+    widths.fillRange(0, widths.length, lineWidth);
+    return [
+      for (var i = 0; i < least.length; i++) [i],
+    ];
+  }
+
+  /// Whether every sharing child of a one-row run fits the equal share of the
+  /// width its hugging children and gaps leave.
+  bool _sharesEqually(List<double> least, double maxWidth) {
+    final sharing = [
+      for (var i = 0; i < least.length; i++)
+        if (_fills[i]) least[i],
+    ];
+    if (sharing.isEmpty || !maxWidth.isFinite) return true;
+    final hugging = [
+      for (var i = 0; i < least.length; i++)
+        if (!_fills[i]) least[i],
+    ].fold<double>(0, (sum, width) => sum + width);
+    final share =
+        (maxWidth - hugging - _spacing * (least.length - 1)) / sharing.length;
+    return sharing.every((width) => width <= share + precisionErrorTolerance);
+  }
+
   /// The offsets and size of the run under [constraints]; [layoutChild]
   /// measures a child at the width its row gives it.
   _RunPlan _plan(BoxConstraints constraints, ChildLayouter layoutChild) {
@@ -210,11 +268,8 @@ class RenderBottomActionsRun extends RenderBox
           maxWidth,
         ),
     ];
-    final rows = _rowsOf(least, maxWidth);
     final widths = List<double>.filled(children.length, 0);
-    for (final row in rows) {
-      _widthsOf(row, least, maxWidth, widths);
-    }
+    final rows = _linesOf(least, maxWidth, widths);
     final rowExtents = [
       for (final row in rows)
         row.fold<double>(0, (sum, i) => sum + widths[i]) +

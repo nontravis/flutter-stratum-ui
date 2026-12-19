@@ -3,7 +3,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_o
 import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_popover_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
-import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -91,6 +90,7 @@ PopoverKnobsArgs _knobs() => PopoverKnobsArgs(
   primaryLabel: presetKnob('primaryLabel', popoverPrimaryPresets),
   secondaryLabel: presetKnob('secondaryLabel', popoverSecondaryPresets),
   tertiaryLabel: presetKnob('tertiaryLabel', popoverTertiaryPresets),
+  negativeLabel: presetKnob('negativeLabel', popoverNegativePresets),
   customWidth: presetKnob('customWidth', popoverCustomWidthPresets),
 );
 
@@ -103,6 +103,7 @@ PopoverKnobsArgs _fixedKnobs() => PopoverKnobsArgs.fixed(
   primaryLabel: popoverPrimaryPresets.first,
   secondaryLabel: popoverSecondaryPresets.first,
   tertiaryLabel: popoverTertiaryPresets.first,
+  negativeLabel: popoverNegativePresets.first,
   customWidth: popoverCustomWidthPresets.first,
 );
 
@@ -128,12 +129,14 @@ Widget _popover(
   BuildContext context, {
   SampleText? title = PopoverTexts.title,
   SampleText? description = PopoverTexts.description,
-  bool image = false,
+  Widget? image,
   bool link = false,
   bool content = false,
   SampleText? primary,
   SampleText? secondary,
   SampleText? tertiary,
+  SampleText? negative,
+  bool reverse = false,
   StratumOverlaySide? tailSide,
   double tailOffset = 0.5,
   StratumPopoverType type = StratumPopoverType.full,
@@ -141,21 +144,25 @@ Widget _popover(
   VoidCallback onPrimary = _noop,
   VoidCallback onSecondary = _noop,
   VoidCallback onTertiary = _noop,
+  VoidCallback onNegative = _noop,
 }) => StratumPopover(
   title: title?.of(context),
   description: description?.of(context),
-  image: image ? samplePopoverImage(context) : null,
+  image: image,
   link: link ? samplePopoverLink(context, PopoverTexts.link, onLink) : null,
   content: content ? _contentSlot : null,
   primaryLabel: primary?.of(context),
   secondaryLabel: secondary?.of(context),
   tertiaryLabel: tertiary?.of(context),
+  negativeLabel: negative?.of(context),
+  reverse: reverse,
   tailSide: tailSide,
   tailOffset: tailOffset,
   type: type,
   onPrimaryPressed: onPrimary,
   onSecondaryPressed: onSecondary,
   onTertiaryPressed: onTertiary,
+  onNegativePressed: onNegative,
 );
 
 /// The tail positions the Figma set draws: each side at its start, middle,
@@ -187,7 +194,10 @@ Widget _variantsGrid() => Builder(
         title: 'Parts',
         cells: [
           VariantCell(caption: 'text only', child: _popover(context)),
-          VariantCell(caption: 'image', child: _popover(context, image: true)),
+          VariantCell(
+            caption: 'image',
+            child: _popover(context, image: samplePopoverImage(context)),
+          ),
           VariantCell(caption: 'link', child: _popover(context, link: true)),
           VariantCell(
             caption: 'content',
@@ -207,9 +217,38 @@ Widget _variantsGrid() => Builder(
             ),
           ),
           VariantCell(
+            caption: 'negative and secondary',
+            child: _popover(
+              context,
+              negative: PopoverTexts.negative,
+              secondary: PopoverTexts.secondary,
+            ),
+          ),
+          VariantCell(
+            caption: 'avatar group image',
+            child: _popover(context, image: samplePopoverAvatarGroup(context)),
+          ),
+          VariantCell(
             caption: 'no title',
             child: _popover(context, title: null),
           ),
+        ],
+      ),
+      VariantSection(
+        title: 'Button order',
+        cells: [
+          for (final reverse in [false, true])
+            VariantCell(
+              caption: reverse ? 'reverse' : 'default',
+              child: _popover(
+                context,
+                negative: PopoverTexts.negative,
+                tertiary: PopoverTexts.tertiary,
+                secondary: PopoverTexts.secondary,
+                primary: PopoverTexts.primary,
+                reverse: reverse,
+              ),
+            ),
         ],
       ),
       for (final side in StratumOverlaySide.values)
@@ -241,17 +280,21 @@ final $Playground = _Story(
     primaryLabel: args.primaryLabel.build(context),
     secondaryLabel: args.secondaryLabel.build(context),
     tertiaryLabel: args.tertiaryLabel.build(context),
+    negativeLabel: args.negativeLabel.build(context),
     tailSide: args.tailSide,
     tailOffset: args.tailOffset,
     type: args.type,
     primaryClosesPopover: args.primaryClosesPopover,
     secondaryClosesPopover: args.secondaryClosesPopover,
     tertiaryClosesPopover: args.tertiaryClosesPopover,
+    negativeClosesPopover: args.negativeClosesPopover,
+    reverse: args.reverse,
     customWidth: args.customWidth.build(context),
     themeMode: args.themeMode,
     onPrimaryPressed: reportCallback(context, 'onPrimaryPressed'),
     onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
     onTertiaryPressed: reportCallback(context, 'onTertiaryPressed'),
+    onNegativePressed: reportCallback(context, 'onNegativePressed'),
   ),
 );
 
@@ -354,7 +397,7 @@ Widget _coverScene(BuildContext context) => _stage(
     context,
     title: _coverTitle,
     description: _coverBody,
-    image: true,
+    image: samplePopoverImage(context),
     primary: _coverPrimary,
     onPrimary: reportCallback(context, 'onPrimaryPressed'),
   ),

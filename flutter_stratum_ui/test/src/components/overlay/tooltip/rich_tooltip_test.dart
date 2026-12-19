@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
@@ -628,6 +629,21 @@ void main() {
         expect(border.tailHeight, 6);
       });
     }
+
+    testWidgets(
+      'draws the primary action shaded and the secondary action ghost',
+      (tester) async {
+        await tester.pumpWidget(_themeHost(_widget()));
+        expect(
+          tester.widget<StratumButton>(_primaryButton).style,
+          StratumButtonStyle.shaded,
+        );
+        expect(
+          tester.widget<StratumButton>(_secondaryButton).style,
+          StratumButtonStyle.ghost,
+        );
+      },
+    );
 
     testWidgets('draws the actions in the dark theme on a light bubble theme', (
       tester,

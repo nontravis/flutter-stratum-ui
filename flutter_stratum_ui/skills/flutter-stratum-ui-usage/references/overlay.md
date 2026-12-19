@@ -66,16 +66,26 @@ StratumPopover(
 ```
 
 **Key props:** `title`, `description`, `image`, `link`, `content`, `primaryLabel`, `secondaryLabel`, `tertiaryLabel`,
-`tailSide`, `tailOffset`, `type`, `primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`,
-`customWidth`, `themeMode`, `onPrimaryPressed`, `onSecondaryPressed`, `onTertiaryPressed`.
+`negativeLabel`, `tailSide`, `tailOffset`, `type`, `primaryClosesPopover`, `secondaryClosesPopover`,
+`tertiaryClosesPopover`, `negativeClosesPopover`, `reverse`, `customWidth`, `themeMode`, `onPrimaryPressed`,
+`onSecondaryPressed`, `onTertiaryPressed`, `onNegativePressed`.
 
-- **`title`, `description`, and the three labels** — a null or empty value draws nothing for that part.
-- **`image`** — a `StratumImage` you build with its own semantic label.
+- **`title`, `description`, and the four labels** — a null or empty value draws nothing for that part.
+- **`image`** — any widget, which owns its size and semantics: a `StratumImage` you build with its own semantic label
+  fills the width as before, and another widget, such as a `StratumAvatarGroup`, keeps its own size at the start.
 - **`link`** — a `StratumLinkText` you build; it keeps its own tap and accessibility.
 - **`content`** — a slot of your own widget under the text. The full look gives it the whole width with no inset, so
   it brings its own side padding; the compact look draws it at 0 on every side.
-- **`primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`** — each defaults to `true`: a pressed
-  button closes the popover, then runs its callback. Set one to `false` to run the callback and keep the popover open.
+- **`negativeLabel`, `onNegativePressed`** — a fourth button for an action that deletes or discards, drawn in the
+  destructive style; it can show beside the primary button and, like the others, stays disabled with no callback.
+  An opening popover puts focus on its first other control, or on this button when it is the only one; Tab still
+  reaches it in the drawn order.
+- **`primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`, `negativeClosesPopover`** — each
+  defaults to `true`: a pressed button closes the popover, then runs its callback. Set one to `false` to run the
+  callback and keep the popover open.
+- **`reverse`** — the buttons draw negative, tertiary, secondary, primary (the Figma order, so primary sits last) by
+  default; `true` draws primary, secondary, tertiary, negative. Tab and reading order follow the drawn order, so pass
+  `reverse: true` to keep primary first. A `StratumPopoverContainer` passes it on.
 - **`tailSide`, `tailOffset`** — the side the pointing tail leaves and where it sits along that edge, as on
   `StratumBasePopover`; a container passes both, so set them only when you place a popover yourself.
 - **`type`** — `StratumPopoverType.full` (default) draws every part; `compact` draws the `content` slot alone.

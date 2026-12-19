@@ -14,6 +14,8 @@ Future<void> _pump(
   required List<bool> fills,
   TextDirection textDirection = TextDirection.ltr,
   double spacing = _spacing,
+  double leastWidth = _leastWidth,
+  bool stacks = false,
   Key? runKey,
 }) => tester.pumpWidget(
   Directionality(
@@ -27,7 +29,8 @@ Future<void> _pump(
           fills: fills,
           spacing: spacing,
           runSpacing: _runSpacing,
-          leastWidth: _leastWidth,
+          leastWidth: leastWidth,
+          stacks: stacks,
           children: children,
         ),
       ),
@@ -373,6 +376,55 @@ void main() {
       expect(_rectOf(tester, a).top, 0);
       expect(_rectOf(tester, c).top, 88 + 12);
       expect(_rectOf(tester, d).top, 88);
+    });
+
+    testWidgets('stacking children that do not fit one row lays each at the '
+        'full width, one per line, in child order', (tester) async {
+      await _pump(
+        tester,
+        children: [_box(a, 150), _box(b, 150), _box(c, 150, 60)],
+        fills: [false, true, true],
+        leastWidth: 0,
+        stacks: true,
+      );
+
+      expect(_rectOf(tester, a), const Rect.fromLTWH(0, 0, 388, 48));
+      expect(_rectOf(tester, b), const Rect.fromLTWH(0, 64, 388, 48));
+      expect(_rectOf(tester, c), const Rect.fromLTWH(0, 128, 388, 60));
+      final render = tester.renderObject<RenderBox>(
+        find.byType(BottomActionsRun),
+      );
+      expect(render.size.height, 188);
+      expect(render.getMaxIntrinsicHeight(_innerWidth), render.size.height);
+    });
+
+    testWidgets('stacking children whose fill child is wider than the equal '
+        'share stacks them though they fit one row', (tester) async {
+      await _pump(
+        tester,
+        children: [_box(a, 300), _box(b, 50)],
+        fills: [true, true],
+        leastWidth: 0,
+        stacks: true,
+      );
+
+      expect(_rectOf(tester, a), const Rect.fromLTWH(0, 0, 388, 48));
+      expect(_rectOf(tester, b), const Rect.fromLTWH(0, 64, 388, 48));
+    });
+
+    testWidgets('stacking children that fit one row keeps them on it', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        children: [_box(a, 120), _box(b, 0)],
+        fills: [false, true],
+        leastWidth: 0,
+        stacks: true,
+      );
+
+      expect(_rectOf(tester, a), const Rect.fromLTWH(0, 0, 120, 48));
+      expect(_rectOf(tester, b), const Rect.fromLTWH(136, 0, 252, 48));
     });
   });
 }

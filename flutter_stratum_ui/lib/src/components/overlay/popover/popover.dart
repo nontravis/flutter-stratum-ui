@@ -1,17 +1,23 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_popover_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_region_name.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/popover_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/stratum_popover_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
-import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -20,7 +26,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 const double _figmaWidth = 340;
 
 /// Draws the content of a popover: an optional image, a title, a description,
-/// a link, a slot of the caller's own, and up to three buttons, on a
+/// a link, a slot of the caller's own, and up to four buttons, on a
 /// [StratumBasePopover].
 ///
 /// Also called: Panel, Flyout. The popover only draws; it places and opens
@@ -48,16 +54,22 @@ const double _figmaWidth = 340;
 /// - Give it one primary button, and add a secondary one only for a real
 ///   alternative
 /// - A null or empty [title], [description], [primaryLabel], [secondaryLabel],
-///   or [tertiaryLabel] draws nothing for that part
+///   [tertiaryLabel], or [negativeLabel] draws nothing for that part
+/// - Give [negativeLabel] to an action that deletes or discards, drawn in the
+///   destructive style
 ///
 /// ## Accessibility
 ///
 /// - Each button reads as a button named by its label, and [link] reads as
 ///   the link its caller builds; all take a Tab stop in reading order
+/// - A container opens it with focus on the first control that is not the
+///   negative button, or on that button when it is the only control
 /// - Inside a container the title names the popover's region, so the title
 ///   text itself is not read a second time
 /// - The popover adds no tap target of its own
-/// - Wraps its text and grows with it at a larger text scale
+/// - Wraps its text and grows with it at a larger text scale; with too little
+///   height its content scrolls above the buttons, and buttons taller than
+///   half its room scroll after the content, so nothing overflows
 /// - Moves and resizes nothing itself, so reduced motion changes nothing
 /// - The light description reads under 4.5:1, which is the Figma look
 class StratumPopover extends StratumStatelessWidget {
@@ -71,9 +83,12 @@ class StratumPopover extends StratumStatelessWidget {
     this.primaryLabel,
     this.secondaryLabel,
     this.tertiaryLabel,
+    this.negativeLabel,
     this.primaryClosesPopover = true,
     this.secondaryClosesPopover = true,
     this.tertiaryClosesPopover = true,
+    this.negativeClosesPopover = true,
+    this.reverse = false,
     this.tailSide,
     this.tailOffset = 0.5,
     this.type = StratumPopoverType.full,
@@ -82,6 +97,7 @@ class StratumPopover extends StratumStatelessWidget {
     this.onPrimaryPressed,
     this.onSecondaryPressed,
     this.onTertiaryPressed,
+    this.onNegativePressed,
   });
 
   /// The first line; null or empty shows no title.
@@ -94,10 +110,13 @@ class StratumPopover extends StratumStatelessWidget {
   /// Only the full look draws it.
   final String? description;
 
-  /// A picture above the text; the caller builds it with its own label.
+  /// The media above the text: a `StratumImage`, which fills the width, or any
+  /// widget, which keeps its own size at the start of the inset.
+  ///
+  /// The widget owns its semantics; the caller labels a `StratumImage`.
   ///
   /// Only the full look draws it.
-  final StratumImage? image;
+  final Widget? image;
 
   /// A link under the text, a `StratumLinkText` the caller builds.
   ///
@@ -107,29 +126,48 @@ class StratumPopover extends StratumStatelessWidget {
   /// The slot under the link, for content of the caller's own.
   final Widget? content;
 
-  /// The label of the first button; null or empty shows no first button.
+  /// The label of the primary button; null or empty shows no primary button.
   ///
   /// Only the full look draws it.
   final String? primaryLabel;
 
-  /// The label of the second button; null or empty shows no second button.
+  /// The label of the secondary button; null or empty shows no secondary
+  /// button.
   ///
   /// Only the full look draws it.
   final String? secondaryLabel;
 
-  /// The label of the third button; null or empty shows no third button.
+  /// The label of the tertiary button; null or empty shows no tertiary button.
   ///
   /// Only the full look draws it.
   final String? tertiaryLabel;
 
-  /// Whether the first button closes the popover before it runs its callback.
+  /// The label of the destructive button; null or empty shows no such button.
+  ///
+  /// Only the full look draws it.
+  final String? negativeLabel;
+
+  /// Whether the primary button closes the popover before it runs its
+  /// callback.
   final bool primaryClosesPopover;
 
-  /// Whether the second button closes the popover before it runs its callback.
+  /// Whether the secondary button closes the popover before it runs its
+  /// callback.
   final bool secondaryClosesPopover;
 
-  /// Whether the third button closes the popover before it runs its callback.
+  /// Whether the tertiary button closes the popover before it runs its
+  /// callback.
   final bool tertiaryClosesPopover;
+
+  /// Whether the destructive button closes the popover before it runs its
+  /// callback.
+  final bool negativeClosesPopover;
+
+  /// Whether the buttons run primary, secondary, tertiary, negative instead of
+  /// the Figma order negative, tertiary, secondary, primary.
+  ///
+  /// Tab and reading order follow the drawn order either way.
+  final bool reverse;
 
   /// The side of the popover the tail points out of; null draws no tail.
   ///
@@ -146,14 +184,17 @@ class StratumPopover extends StratumStatelessWidget {
   /// the compact look the [content] slot alone.
   final StratumPopoverType type;
 
-  /// Runs when the first button is pressed.
+  /// Runs when the primary button is pressed.
   final VoidCallback? onPrimaryPressed;
 
-  /// Runs when the second button is pressed.
+  /// Runs when the secondary button is pressed.
   final VoidCallback? onSecondaryPressed;
 
-  /// Runs when the third button is pressed.
+  /// Runs when the tertiary button is pressed.
   final VoidCallback? onTertiaryPressed;
+
+  /// Runs when the destructive button is pressed.
+  final VoidCallback? onNegativePressed;
 
   @override
   Widget build(BuildContext context) {
@@ -165,39 +206,50 @@ class StratumPopover extends StratumStatelessWidget {
       customWidth: customWidth ?? _figmaWidth,
       themeMode: themeMode,
       child: LayoutBuilder(
-        builder: (context, constraints) => ColumnLayout(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          style: isFull
-              ? WidgetStyle(padding: EdgeInsets.only(bottom: theme.space.md))
-              : null,
-          children: [
-            if (_hasBody(isFull: isFull))
-              _scrolling(
-                _body(context, theme, isFull: isFull),
-                isBounded: constraints.hasBoundedHeight,
-              ),
-            if (isFull && _hasButtons) _inset(theme, _buttons(context, theme)),
-          ],
-        ),
+        builder: (context, constraints) {
+          final body = _hasBody(isFull: isFull)
+              ? _body(context, theme, isFull: isFull)
+              : null;
+          final buttons = isFull && _hasButtons
+              ? _inset(theme, _buttons(context, theme))
+              : null;
+          final bottom = isFull ? theme.space.md : 0.0;
+          if (!constraints.hasBoundedHeight) {
+            return _column([?body, ?buttons], bottom: bottom);
+          }
+          if (buttons == null) {
+            return _column([
+              if (body != null) Flexible(child: _scrolling(body)),
+            ], bottom: bottom);
+          }
+          return _RowJoiningScroll(
+            body: body,
+            buttons: buttons,
+            heightLimit: constraints.maxHeight,
+            bottom: bottom,
+          );
+        },
       ),
     );
   }
 
-  /// The parts that scroll when the popover is taller than its room, with the
-  /// buttons kept in place under them.
+  Widget _column(List<Widget> children, {required double bottom}) =>
+      ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        style: WidgetStyle(padding: EdgeInsets.only(bottom: bottom)),
+        children: children,
+      );
+
+  /// [body] in a scroll of its own, for the room left under the popover's
+  /// height limit.
   ///
-  /// A popover with no control of its own, nor a slot that may hold one, is
-  /// read, never tabbed into: its scroll takes no focus.
-  Widget _scrolling(Widget body, {required bool isBounded}) {
-    if (!isBounded) return body;
-    return Flexible(
-      child: ExcludeFocus(
-        excluding: !_mayHoldControls,
-        child: ContainerLayout(scroll: const Scroll(), child: body),
-      ),
-    );
-  }
+  /// A popover with no control of its own, nor an image, link, or slot that
+  /// may hold one, is read, never tabbed into: its scroll takes no focus.
+  Widget _scrolling(Widget body) => ExcludeFocus(
+    excluding: !_mayHoldControls,
+    child: ContainerLayout(scroll: const Scroll(), child: body),
+  );
 
   /// The parts of the full look each carry the 16 px above them and, but the
   /// slot, the 16 px at each side; the slot spans the full width and sits right
@@ -221,7 +273,11 @@ class StratumPopover extends StratumStatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (image case final image?) _inset(theme, image),
+        if (image case final image?)
+          _inset(
+            theme,
+            Align(alignment: AlignmentDirectional.centerStart, child: image),
+          ),
         if (hasText)
           _inset(theme, _text(context, theme))
         else if (content != null)
@@ -259,13 +315,14 @@ class StratumPopover extends StratumStatelessWidget {
       : content != null;
 
   bool get _mayHoldControls => type == StratumPopoverType.full
-      ? link != null || content != null || _hasButtons
+      ? image != null || link != null || content != null || _hasButtons
       : content != null;
 
   bool get _hasButtons =>
       _isShown(primaryLabel) ||
       _isShown(secondaryLabel) ||
-      _isShown(tertiaryLabel);
+      _isShown(tertiaryLabel) ||
+      _isShown(negativeLabel);
 
   Widget _text(BuildContext context, StratumTheme theme) {
     final title = this.title;
@@ -298,48 +355,63 @@ class StratumPopover extends StratumStatelessWidget {
     );
   }
 
-  Widget _buttons(BuildContext context, StratumTheme theme) => WrapLayout(
-    gap: theme.space.sm,
-    runGap: theme.space.xs2,
-    children: [
-      ?_button(
-        context,
-        primaryLabel,
-        StratumButtonStyle.filledBrand,
-        onPrimaryPressed,
-        primaryClosesPopover,
+  /// The shown buttons in the drawn order, so Tab and reading order follow it.
+  ///
+  /// On one line the secondary and primary share the room left equally and
+  /// the negative and tertiary hug, but two buttons share it equally; when
+  /// the buttons do not fit one line, each takes a full-width line.
+  Widget _buttons(BuildContext context, StratumTheme theme) {
+    final drawn = [
+      for (final role in _ButtonRole.values)
+        if (_button(context, role) case final button?) (button, role.fills),
+    ];
+    final shown = reverse ? drawn.reversed.toList() : drawn;
+    final isPair = shown.length == 2;
+    return BottomActionsRun(
+      spacing: theme.space.sm,
+      runSpacing: theme.space.xs2,
+      leastWidth: 0,
+      stacks: true,
+      fills: [for (final (_, fills) in shown) isPair || fills],
+      children: [for (final (button, _) in shown) button],
+    );
+  }
+
+  /// The button of [role], which closes the popover this one sits in when its
+  /// flag says so, then runs its callback, so a handler that pops the route is
+  /// not refused by the open popover; with no callback it stays disabled.
+  ///
+  /// Keyed by its role, so focus and press state stay with the role when
+  /// another button hides or the order flips. The negative button is passed
+  /// over by the opening focus unless it is the only control.
+  Widget? _button(BuildContext context, _ButtonRole role) {
+    final (label, onPressed, closes) = switch (role) {
+      _ButtonRole.negative => (
+        negativeLabel,
+        onNegativePressed,
+        negativeClosesPopover,
       ),
-      ?_button(
-        context,
-        secondaryLabel,
-        StratumButtonStyle.shaded,
-        onSecondaryPressed,
-        secondaryClosesPopover,
-      ),
-      ?_button(
-        context,
+      _ButtonRole.tertiary => (
         tertiaryLabel,
-        StratumButtonStyle.ghost,
         onTertiaryPressed,
         tertiaryClosesPopover,
       ),
-    ],
-  );
-
-  /// A button that closes the popover this one sits in when [closes], then
-  /// runs [onPressed], so a handler that pops the route is not refused by the
-  /// open popover; with no [onPressed] it stays disabled.
-  Widget? _button(
-    BuildContext context,
-    String? label,
-    StratumButtonStyle style,
-    VoidCallback? onPressed,
-    bool closes,
-  ) {
-    if (!_isShown(label)) return null;
-    return StratumButton(
-      label: label!,
-      style: style,
+      _ButtonRole.secondary => (
+        secondaryLabel,
+        onSecondaryPressed,
+        secondaryClosesPopover,
+      ),
+      _ButtonRole.primary => (
+        primaryLabel,
+        onPrimaryPressed,
+        primaryClosesPopover,
+      ),
+    };
+    if (label == null || label.isEmpty) return null;
+    final button = StratumButton(
+      key: ValueKey(role),
+      label: label,
+      style: role.style,
       themeMode: themeMode,
       onPressed: onPressed == null
           ? null
@@ -348,7 +420,338 @@ class StratumPopover extends StratumStatelessWidget {
               onPressed();
             },
     );
+    if (role != _ButtonRole.negative) return button;
+    return OpeningFocusSkip(key: ValueKey(role), child: button);
   }
 
   static bool _isShown(String? text) => text != null && text.isNotEmpty;
+}
+
+/// A popover button's role, in the Figma order, with its look and whether it
+/// shares the room its line leaves.
+enum _ButtonRole {
+  negative(StratumButtonStyle.destructive, fills: false),
+  tertiary(StratumButtonStyle.ghost, fills: false),
+  secondary(StratumButtonStyle.outline, fills: true),
+  primary(StratumButtonStyle.filledBrand, fills: true);
+
+  new(this.style, {required this.fills});
+
+  final StratumButtonStyle style;
+  final bool fills;
+}
+
+/// The body scrolling above the buttons, which stay pinned under it while
+/// they take at most half of [heightLimit], and otherwise scroll with it,
+/// after it, so no part overflows.
+///
+/// The scroll that moves is the one that exists and owns the Tab stop, on
+/// the platforms that give a scroll one: the body's own scroll while the
+/// buttons are pinned; once they join, the outer scroll, and the body drops
+/// its own scroll, never its controls. Built only with buttons, so the
+/// popover always holds a control. A flip moves focus that sat on the stop
+/// that goes to the one that comes, or, with no body, to the first button the
+/// opening focus would pick.
+/// The body and the buttons keep their state and focus across a flip.
+class _RowJoiningScroll extends StatefulWidget {
+  const new({
+    required this.body,
+    required this.buttons,
+    required this.heightLimit,
+    required this.bottom,
+  });
+
+  final Widget? body;
+  final Widget buttons;
+
+  /// The most height the popover's content may take, in px.
+  final double heightLimit;
+
+  /// The inset in px under the buttons, inside [heightLimit].
+  final double bottom;
+
+  @override
+  State<_RowJoiningScroll> createState() => _RowJoiningScrollState();
+}
+
+class _RowJoiningScrollState extends State<_RowJoiningScroll> {
+  /// Keeps the content's State while the outer scroll gains or loses its Tab
+  /// stop, which rebuilds the widgets around the content.
+  final GlobalKey _contentKey = GlobalKey();
+
+  /// Keeps the body's State while its own scroll comes and goes.
+  final GlobalKey _bodyKey = GlobalKey();
+
+  /// Bounds the search for the outer scroll's stop.
+  final FocusNode _outerGroup = _group('Popover outer scroll');
+
+  /// Sits right inside the outer scroll, around the content.
+  final FocusNode _contentGroup = _group('Popover content');
+
+  /// Sits right inside the body's own scroll, around the body.
+  final FocusNode _bodyGroup = _group('Popover body');
+
+  bool _isJoined = false;
+  bool _isFlipPending = false;
+
+  static FocusNode _group(String label) =>
+      FocusNode(debugLabel: label, canRequestFocus: false, skipTraversal: true);
+
+  @override
+  void dispose() {
+    _outerGroup.dispose();
+    _contentGroup.dispose();
+    _bodyGroup.dispose();
+    super.dispose();
+  }
+
+  /// The Tab stop of the scroll right around [group], below [limit]: the
+  /// first node above [group] that takes focus and a Tab stop. Null when that
+  /// scroll is gone or the platform gives it no stop.
+  static FocusNode? _stopAround(FocusNode group, FocusNode limit) {
+    for (final node in group.ancestors) {
+      if (identical(node, limit)) return null;
+      if (node.canRequestFocus && !node.skipTraversal) return node;
+    }
+    return null;
+  }
+
+  FocusNode? get _outerStop => _stopAround(_contentGroup, _outerGroup);
+
+  FocusNode? get _bodyStop => _stopAround(_bodyGroup, _contentGroup);
+
+  /// The first Tab stop of the content in reading order outside an
+  /// [OpeningFocusSkip], else the first stop, as the popover's opening focus
+  /// picks it.
+  FocusNode? get _firstStop {
+    final stops = focusStopsInReadingOrder(
+      _contentGroup,
+      Directionality.of(context),
+    );
+    return stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
+        stops.firstOrNull;
+  }
+
+  /// Follows the placement [_RowPlacement] reported after a layout.
+  void _onPlaced(bool isJoined) {
+    if (!mounted || isJoined == _isJoined) return;
+    setState(() {
+      _isJoined = isJoined;
+      _isFlipPending = true;
+    });
+  }
+
+  /// Reads, before the flip rebuilds the tree, whether focus sits on the stop
+  /// the flip removes, and then hands it to the stop the flip adds.
+  ///
+  /// It runs from build, after the focus changes queued with the placement
+  /// report have applied, such as the popover's opening focus.
+  void _prepareHandOver() {
+    if (!_isFlipPending) return;
+    _isFlipPending = false;
+    final going = _isJoined ? _bodyStop : _outerStop;
+    if (!(going?.hasPrimaryFocus ?? false)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      (_isJoined ? _outerStop : _bodyStop ?? _firstStop)?.requestFocus();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _prepareHandOver();
+    final body = widget.body;
+    return Focus(
+      focusNode: _outerGroup,
+      includeSemantics: false,
+      child: CustomScrollViewLayout(
+        shrinkWrap: true,
+        focusable: _isJoined ? null : false,
+        slivers: [
+          SliverToBoxAdapter(
+            child: ContainerLayout(
+              key: _contentKey,
+              style: WidgetStyle(
+                padding: EdgeInsets.only(bottom: widget.bottom),
+              ),
+              child: Focus(
+                focusNode: _contentGroup,
+                includeSemantics: false,
+                child: _RowPlacement(
+                  heightLimit: widget.heightLimit,
+                  bottom: widget.bottom,
+                  isJoined: _isJoined,
+                  onPlaced: _onPlaced,
+                  children: [if (body != null) _bodySlot(body), widget.buttons],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// [body] in its own scroll while the buttons are pinned, and bare once
+  /// they join the outer scroll, where it never scrolls by itself.
+  Widget _bodySlot(Widget body) {
+    final kept = KeyedSubtree(
+      key: _bodyKey,
+      child: Focus(focusNode: _bodyGroup, includeSemantics: false, child: body),
+    );
+    return _isJoined
+        ? kept
+        : ContainerLayout(scroll: const Scroll(), child: kept);
+  }
+}
+
+/// Lays out the button row, its last child, under the body, its first child
+/// when there are two.
+///
+/// A row of at most half of [heightLimit] stays pinned: the body gets the
+/// room the row and the [bottom] inset leave and scrolls inside it. A taller
+/// row lets the body take its full height, so both scroll in the scroll view
+/// around this widget. A body built without its own scroll, while [isJoined],
+/// always takes its full height, so it never overflows in the frame before
+/// the caller follows a new placement.
+class _RowPlacement extends MultiChildRenderObjectWidget {
+  const new({
+    required this.heightLimit,
+    required this.bottom,
+    required this.isJoined,
+    required this.onPlaced,
+    required super.children,
+  });
+
+  /// The most height the popover's content may take, in px.
+  final double heightLimit;
+
+  /// The inset in px under the row, inside [heightLimit].
+  final double bottom;
+
+  /// Whether the caller built the row joined, the body without its own
+  /// scroll.
+  final bool isJoined;
+
+  /// Called after the frame when a layout places the row otherwise than
+  /// [isJoined] says, with whether it joined.
+  final ValueChanged<bool> onPlaced;
+
+  @override
+  _RenderRowPlacement createRenderObject(BuildContext context) =>
+      _RenderRowPlacement(
+        heightLimit: heightLimit,
+        bottom: bottom,
+        isJoined: isJoined,
+        onPlaced: onPlaced,
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderRowPlacement renderObject,
+  ) {
+    renderObject
+      ..heightLimit = heightLimit
+      ..bottom = bottom
+      ..isJoined = isJoined
+      ..onPlaced = onPlaced;
+  }
+}
+
+class _RowPlacementParentData extends ContainerBoxParentData<RenderBox>;
+
+class _RenderRowPlacement extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _RowPlacementParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _RowPlacementParentData> {
+  new({
+    required double heightLimit,
+    required double bottom,
+    required bool isJoined,
+    required this.onPlaced,
+  }) : _heightLimit = heightLimit,
+       _bottom = bottom,
+       _isJoined = isJoined;
+
+  bool _isJoined;
+  set isJoined(bool value) {
+    if (_isJoined == value) return;
+    _isJoined = value;
+    markNeedsLayout();
+  }
+
+  ValueChanged<bool> onPlaced;
+  bool _isReportPending = false;
+  bool _placedJoined = false;
+
+  double _heightLimit;
+  set heightLimit(double value) {
+    if (_heightLimit == value) return;
+    _heightLimit = value;
+    markNeedsLayout();
+  }
+
+  double _bottom;
+  set bottom(double value) {
+    if (_bottom == value) return;
+    _bottom = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _RowPlacementParentData) {
+      child.parentData = _RowPlacementParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final row = lastChild;
+    if (row == null) {
+      size = constraints.smallest;
+      return;
+    }
+    row.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
+    final rowHeight = row.size.height;
+    final body = row == firstChild ? null : firstChild;
+    final isPinned = rowHeight <= _heightLimit / 2;
+    _report(isJoined: !isPinned);
+    var bodyHeight = 0.0;
+    if (body != null) {
+      final room = isPinned && !_isJoined
+          ? math.max(0.0, _heightLimit - _bottom - rowHeight)
+          : double.infinity;
+      body.layout(
+        BoxConstraints(minWidth: width, maxWidth: width, maxHeight: room),
+        parentUsesSize: true,
+      );
+      bodyHeight = body.size.height;
+    }
+    (row.parentData! as _RowPlacementParentData).offset = Offset(0, bodyHeight);
+    size = constraints.constrain(Size(width, bodyHeight + rowHeight));
+  }
+
+  /// Tells [onPlaced] after the frame when the row's placement differs from
+  /// how the caller built it, once per frame, with the last placement of
+  /// that frame.
+  void _report({required bool isJoined}) {
+    _placedJoined = isJoined;
+    if (isJoined == _isJoined || _isReportPending) return;
+    _isReportPending = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _isReportPending = false;
+      if (attached && _placedJoined != _isJoined) onPlaced(_placedJoined);
+    });
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }

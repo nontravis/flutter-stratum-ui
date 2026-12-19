@@ -94,7 +94,7 @@ abstract final class CatalogFolder {
 
   /// The Overlay folder holding the Popover container, Popover, and Base
   /// popover pages, as the Figma file groups them on its Popover page; Base
-  /// popover has no Figma node and follows the drawn pages.
+  /// popover comes from that page's Parts section and follows the drawn pages.
   static const popover = '$_overlayLabel/Popover';
 
   /// The Overlay folder holding the Rich tooltip, Simple tooltip, Rich tooltip

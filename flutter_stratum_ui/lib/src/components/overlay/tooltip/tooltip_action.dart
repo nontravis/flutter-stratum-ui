@@ -6,8 +6,8 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// Draws the action row of a rich tooltip: up to two shaded buttons in one
-/// start-aligned row that wraps.
+/// Draws the action row of a rich tooltip: a shaded primary and a ghost
+/// secondary button in one start-aligned row that wraps.
 ///
 /// The buttons keep the dark theme's look whatever theme the bubble reads,
 /// since the bubble's fill is dark in every theme. A null or empty label
@@ -43,8 +43,18 @@ class TooltipAction extends StatelessWidget {
       gap: theme.space.sm,
       runGap: theme.space.xs2,
       children: [
-        ?_button(context, primaryLabel, onPrimaryPressed),
-        ?_button(context, secondaryLabel, onSecondaryPressed),
+        ?_button(
+          context,
+          primaryLabel,
+          StratumButtonStyle.shaded,
+          onPrimaryPressed,
+        ),
+        ?_button(
+          context,
+          secondaryLabel,
+          StratumButtonStyle.ghost,
+          onSecondaryPressed,
+        ),
       ],
     );
   }
@@ -52,12 +62,13 @@ class TooltipAction extends StatelessWidget {
   Widget? _button(
     BuildContext context,
     String? label,
+    StratumButtonStyle style,
     VoidCallback? onPressed,
   ) {
     if (label == null || label.isEmpty) return null;
     return StratumButton(
       label: label,
-      style: StratumButtonStyle.shaded,
+      style: style,
       size: WidgetSize.small,
       themeMode: ThemeMode.dark,
       onPressed: onPressed == null

@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart' show RendererBinding;
+import 'package:flutter/rendering.dart' show RendererBinding, SemanticsNode;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_member.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_popover_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar_group/stratum_avatar_group.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
@@ -32,8 +34,12 @@ const _linkText = 'Learn more';
 const _primary = 'Apply';
 const _secondary = 'Reset';
 const _tertiary = 'Cancel';
+const _negative = 'Delete';
 const _figmaWidth = 340.0;
 const _textFloor = 4.5;
+
+/// A width at which four short buttons fit one line.
+const _oneLine = 560.0;
 
 Finder get _subject => find.byType(StratumPopover);
 
@@ -76,27 +82,35 @@ Finder get _secondaryButton => _button(_secondary);
 
 Finder get _tertiaryButton => _button(_tertiary);
 
+Finder get _negativeButton => _button(_negative);
+
 Widget _widget({
   String? title = _title,
   String? description = _description,
   bool image = true,
+  Widget? customImage,
   bool link = true,
   bool content = true,
   String? primaryLabel = _primary,
   String? secondaryLabel = _secondary,
   String? tertiaryLabel = _tertiary,
+  String? negativeLabel,
+  bool reverse = false,
   StratumPopoverType type = StratumPopoverType.full,
   double? customWidth,
   ThemeMode? themeMode,
   VoidCallback? onPrimaryPressed,
   VoidCallback? onSecondaryPressed,
   VoidCallback? onTertiaryPressed,
+  VoidCallback? onNegativePressed,
 }) => StratumPopover(
   title: title,
   description: description,
-  image: image
-      ? const StratumImage(image: null, semanticLabel: 'A filter preview')
-      : null,
+  image:
+      customImage ??
+      (image
+          ? const StratumImage(image: null, semanticLabel: 'A filter preview')
+          : null),
   link: link ? const StratumLinkText(text: _linkText, onPressed: _noop) : null,
   content: content
       ? const StratumSlot(height: 48, padding: EdgeInsets.zero)
@@ -104,12 +118,15 @@ Widget _widget({
   primaryLabel: primaryLabel,
   secondaryLabel: secondaryLabel,
   tertiaryLabel: tertiaryLabel,
+  negativeLabel: negativeLabel,
+  reverse: reverse,
   type: type,
   customWidth: customWidth,
   themeMode: themeMode,
   onPrimaryPressed: onPrimaryPressed ?? _noop,
   onSecondaryPressed: onSecondaryPressed ?? _noop,
   onTertiaryPressed: onTertiaryPressed ?? _noop,
+  onNegativePressed: onNegativePressed ?? _noop,
 );
 
 void _noop() {}
@@ -203,6 +220,18 @@ bool _hasFocus(Finder control) => find
     .evaluate()
     .isNotEmpty;
 
+/// The left edge, in the screen's coordinates, of the semantics node labeled
+/// [label].
+double _semanticsLeft(WidgetTester tester, String label) {
+  final start = tester.getSemantics(find.bySemanticsLabel(label));
+  var rect = start.rect;
+  for (SemanticsNode? node = start; node != null; node = node.parent) {
+    final transform = node.transform;
+    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
+  }
+  return rect.left;
+}
+
 /// A `testWidgets` on a tall surface, since the full look is taller than the
 /// default test screen.
 void _test(String description, WidgetTesterCallback body) =>
@@ -265,9 +294,8 @@ void main() {
 
     _test('stacks the full look as drawn: 16 px sides on the image, text, and '
         'buttons, a slot at 0 sides straight under the text, 16 px above '
-        'the buttons, a 12 px button row and 8 px between wrapped rows', (
-      tester,
-    ) async {
+        'the buttons, and buttons that do not fit one line stacked 8 px '
+        'apart', (tester) async {
       await tester.pumpWidget(_themeHost(_widget()));
       final theme = _theme(tester);
       final shell = tester.getRect(_subject);
@@ -275,21 +303,104 @@ void main() {
       final title = tester.getRect(_titleText);
       final link = tester.getRect(_link);
       final slot = tester.getRect(_slot);
-      final primary = tester.getRect(_primaryButton);
+      final tertiary = tester.getRect(_tertiaryButton);
       final secondary = tester.getRect(_secondaryButton);
+      final primary = tester.getRect(_primaryButton);
       expect(image.top - shell.top, theme.space.md);
       expect(image.width, _figmaWidth - 2 * theme.space.md);
       expect(title.top - image.bottom, theme.space.md);
       expect(slot.top - link.bottom, 0);
       expect(slot.left - shell.left, 0);
       expect(shell.right - slot.right, 0);
-      expect(primary.top - slot.bottom, theme.space.md);
-      expect(secondary.left - primary.right, theme.space.sm);
-      // Three buttons are 311 px wide, so the third wraps under the first.
-      final tertiary = tester.getRect(_tertiaryButton);
-      expect(tertiary.top - primary.bottom, theme.space.xs2);
-      expect(shell.bottom - tertiary.bottom, theme.space.md);
+      expect(tertiary.top - slot.bottom, theme.space.md);
+      // Three buttons and their gaps are wider than the 308 px inner width.
+      expect(secondary.top - tertiary.bottom, theme.space.xs2);
+      expect(primary.top - secondary.bottom, theme.space.xs2);
+      expect(shell.bottom - primary.bottom, theme.space.md);
     });
+
+    _test('draws a widget image at its own size inside the 16 px inset', (
+      tester,
+    ) async {
+      const key = ValueKey('own-size-image');
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(customImage: const SizedBox(key: key, width: 80, height: 32)),
+        ),
+      );
+      final theme = _theme(tester);
+      final shell = tester.getRect(_subject);
+      final image = tester.getRect(find.byKey(key));
+      expect(image.size, const Size(80, 32));
+      expect(image.left, shell.left + theme.space.md);
+      expect(image.top, shell.top + theme.space.md);
+    });
+
+    _test('draws an avatar group in the image spot at the start of the inset', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(
+            customImage: const StratumAvatarGroup(
+              label: 'Three reviewers',
+              maxAvatars: 3,
+              members: [
+                StratumAvatarGroupMember(name: 'Ada Lovelace'),
+                StratumAvatarGroupMember(name: 'Grace Hopper'),
+                StratumAvatarGroupMember(name: 'Alan Turing'),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final theme = _theme(tester);
+      final shell = tester.getRect(_subject);
+      final group = find.descendant(
+        of: _subject,
+        matching: find.byType(StratumAvatarGroup),
+      );
+      expect(
+        find.descendant(
+          of: _subject,
+          matching: find.bySemanticsLabel('Three reviewers'),
+        ),
+        findsWidgets,
+      );
+      expect(tester.getRect(group).left, shell.left + theme.space.md);
+    });
+
+    for (final (name, reverse, order) in [
+      (
+        'orders the buttons negative, tertiary, secondary, primary by default',
+        false,
+        [_negative, _tertiary, _secondary, _primary],
+      ),
+      (
+        'reverse orders the buttons primary, secondary, tertiary, negative',
+        true,
+        [_primary, _secondary, _tertiary, _negative],
+      ),
+    ]) {
+      _test(name, (tester) async {
+        await tester.pumpWidget(
+          _themeHost(
+            _widget(
+              negativeLabel: _negative,
+              reverse: reverse,
+              customWidth: 600,
+            ),
+          ),
+        );
+        final rects = [
+          for (final label in order) tester.getRect(_button(label)),
+        ];
+        expect({for (final rect in rects) rect.top}, hasLength(1));
+        final lefts = [for (final rect in rects) rect.left];
+        expect(lefts, [...lefts]..sort());
+      });
+    }
 
     _test('puts the buttons 16 px under the text when there is no slot', (
       tester,
@@ -298,7 +409,7 @@ void main() {
       final theme = _theme(tester);
 
       expect(
-        tester.getRect(_primaryButton).top - tester.getRect(_link).bottom,
+        tester.getRect(_tertiaryButton).top - tester.getRect(_link).bottom,
         theme.space.md,
       );
     });
@@ -351,7 +462,7 @@ void main() {
 
     final buttonStyles = <(String, StratumButtonStyle)>[
       (_primary, StratumButtonStyle.filledBrand),
-      (_secondary, StratumButtonStyle.shaded),
+      (_secondary, StratumButtonStyle.outline),
       (_tertiary, StratumButtonStyle.ghost),
     ];
     for (final (label, style) in buttonStyles) {
@@ -362,6 +473,23 @@ void main() {
         expect(tester.widget<StratumButton>(_button(label)).style, style);
       });
     }
+
+    _test('draws the negative button in the destructive style', (tester) async {
+      await tester.pumpWidget(_themeHost(_widget(negativeLabel: _negative)));
+      expect(
+        tester.widget<StratumButton>(_negativeButton).style,
+        StratumButtonStyle.destructive,
+      );
+    });
+
+    _test('a negative button with no handler draws disabled', (tester) async {
+      await tester.pumpWidget(
+        _themeHost(
+          const StratumPopover(title: _title, negativeLabel: _negative),
+        ),
+      );
+      expect(tester.widget<StratumButton>(_negativeButton).onPressed, isNull);
+    });
 
     final parts = <String, (Widget Function(bool shown), Finder Function())>{
       'title': (
@@ -387,6 +515,10 @@ void main() {
         (shown) => _widget(tertiaryLabel: shown ? _tertiary : null),
         () => _tertiaryButton,
       ),
+      'negative button': (
+        (shown) => _widget(negativeLabel: shown ? _negative : null),
+        () => _negativeButton,
+      ),
     };
     for (final MapEntry(key: name, value: (build, finder)) in parts.entries) {
       _test('shows the $name only when it is given', (tester) async {
@@ -405,6 +537,7 @@ void main() {
           primaryLabel: text,
           secondaryLabel: text,
           tertiaryLabel: text,
+          negativeLabel: text,
         ),
       );
       await tester.pumpWidget(host(text: null));
@@ -438,35 +571,181 @@ void main() {
       );
     });
 
-    _test('wraps the button row on a narrow width and starts it at the '
-        'right in right-to-left', (tester) async {
-      Widget host(double width, TextDirection direction) =>
-          _themeHost(_widget(customWidth: width), direction: direction);
-
-      await tester.pumpWidget(host(200, TextDirection.ltr));
+    _test('fills the row with a lone primary button', (tester) async {
+      await tester.pumpWidget(
+        _themeHost(_widget(secondaryLabel: null, tertiaryLabel: null)),
+      );
       final theme = _theme(tester);
-      final first = tester.getRect(_primaryButton);
-      final second = tester.getRect(_secondaryButton);
-      final third = tester.getRect(_tertiaryButton);
       expect(
-        {first.top, second.top, third.top}.length,
-        greaterThan(1),
-        reason: 'three buttons do not fit one 200 px row',
+        tester.getRect(_primaryButton).width,
+        tester.getRect(_subject).width - 2 * theme.space.md,
       );
-      expect(second.left, anyOf(first.left, greaterThan(first.right)));
+    });
 
-      await tester.pumpWidget(host(400, TextDirection.ltr));
-      expect(
-        tester.getRect(_secondaryButton).top,
-        tester.getRect(_primaryButton).top,
+    _test('shares the row equally between secondary and primary, and hugs '
+        'negative and tertiary', (tester) async {
+      await tester.pumpWidget(
+        _themeHost(_widget(negativeLabel: _negative, customWidth: _oneLine)),
       );
+      final negative = tester.getRect(_negativeButton);
+      final tertiary = tester.getRect(_tertiaryButton);
+      final secondary = tester.getRect(_secondaryButton);
+      final primary = tester.getRect(_primaryButton);
+      expect({
+        negative.top,
+        tertiary.top,
+        secondary.top,
+        primary.top,
+      }, hasLength(1));
+      expect(secondary.width, primary.width);
+      expect(negative.width, lessThan(primary.width));
+      expect(tertiary.width, lessThan(primary.width));
+    });
 
-      await tester.pumpWidget(host(400, TextDirection.rtl));
+    _test('shares the row equally between exactly two buttons', (tester) async {
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(
+            negativeLabel: _negative,
+            primaryLabel: null,
+            tertiaryLabel: null,
+          ),
+        ),
+      );
+      final negative = tester.getRect(_negativeButton);
+      final secondary = tester.getRect(_secondaryButton);
+      expect(negative.top, secondary.top);
+      expect(negative.width, secondary.width);
+    });
+
+    for (final (name, scale, width, direction) in [
+      ('', 1.0, 200.0, TextDirection.ltr),
+      (' in right-to-left', 1.0, 200.0, TextDirection.rtl),
+      (' at twice the text size', 2.0, _figmaWidth, TextDirection.ltr),
+    ]) {
+      for (final reverse in [false, true]) {
+        _test('stacks every button full width, one per line, when they do not '
+            'fit$name${reverse ? ' with reverse' : ''}', (tester) async {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: _themeHost(
+                _widget(
+                  negativeLabel: _negative,
+                  reverse: reverse,
+                  customWidth: width,
+                ),
+                direction: direction,
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          final theme = _theme(tester);
+          final shell = tester.getRect(_subject);
+          final inner = shell.width - 2 * theme.space.md;
+          final order = [
+            _negativeButton,
+            _tertiaryButton,
+            _secondaryButton,
+            _primaryButton,
+          ];
+          final rects = [
+            for (final button in reverse ? order.reversed : order)
+              tester.getRect(button),
+          ];
+          for (final rect in rects) {
+            expect(rect.width, inner);
+            expect(rect.left, shell.left + theme.space.md);
+          }
+          for (var i = 1; i < rects.length; i++) {
+            expect(rects[i].top, greaterThan(rects[i - 1].bottom));
+          }
+        });
+      }
+    }
+
+    _test('stacks the buttons when a long label would make the shared '
+        'widths unequal on one line', (tester) async {
+      const longSecondary = 'Reset every filter now';
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(
+            secondaryLabel: longSecondary,
+            tertiaryLabel: null,
+            customWidth: _oneLine,
+          ),
+        ),
+      );
+      final theme = _theme(tester);
+      final inner = tester.getRect(_subject).width - 2 * theme.space.md;
+      final secondary = tester.getRect(_button(longSecondary));
+      final primary = tester.getRect(_primaryButton);
+      expect(secondary.width, inner);
+      expect(primary.width, inner);
+      expect(primary.top, greaterThan(secondary.bottom));
+    });
+
+    _test('draws each button at the button default size', (tester) async {
+      await tester.pumpWidget(
+        _themeHost(_widget(negativeLabel: _negative, customWidth: _oneLine)),
+      );
+      final heights = [
+        for (final label in [_negative, _tertiary, _secondary, _primary])
+          tester.getSize(_button(label)).height,
+      ];
+
+      await tester.pumpWidget(
+        _themeHost(const StratumButton(label: _primary, onPressed: _noop)),
+      );
+      final lone = tester.getSize(find.byType(StratumButton)).height;
+
+      expect(heights, everyElement(lone));
+    });
+
+    for (final reverse in [false, true]) {
+      _test('mirrors the one-line row in right-to-left'
+          '${reverse ? ' with reverse' : ''}', (tester) async {
+        await tester.pumpWidget(
+          _themeHost(
+            _widget(
+              negativeLabel: _negative,
+              reverse: reverse,
+              customWidth: _oneLine,
+            ),
+            direction: TextDirection.rtl,
+          ),
+        );
+        final theme = _theme(tester);
+        final shell = tester.getRect(_subject);
+        final first = tester.getRect(
+          reverse ? _primaryButton : _negativeButton,
+        );
+        final last = tester.getRect(reverse ? _negativeButton : _primaryButton);
+        expect(first.top, last.top);
+        expect(first.right, shell.right - theme.space.md);
+        expect(last.left, shell.left + theme.space.md);
+      });
+    }
+
+    _test('a lone negative button hugs at the start without a layout error', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _themeHost(
+          _widget(
+            negativeLabel: _negative,
+            primaryLabel: null,
+            secondaryLabel: null,
+            tertiaryLabel: null,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final theme = _theme(tester);
       final shell = tester.getRect(_subject);
-      final start = tester.getRect(_primaryButton);
-      final end = tester.getRect(_secondaryButton);
-      expect(start.right, shell.right - theme.space.md);
-      expect(end.right, lessThan(start.left));
+      final negative = tester.getRect(_negativeButton);
+      expect(negative.left, shell.left + theme.space.md);
+      expect(negative.width, lessThan(shell.width - 2 * theme.space.md));
     });
 
     _test('runs the handler of each pressed button', (tester) async {
@@ -477,13 +756,16 @@ void main() {
             onPrimaryPressed: () => pressed.add('primary'),
             onSecondaryPressed: () => pressed.add('secondary'),
             onTertiaryPressed: () => pressed.add('tertiary'),
+            negativeLabel: _negative,
+            onNegativePressed: () => pressed.add('negative'),
           ),
         ),
       );
       await tester.tap(_primaryButton);
       await tester.tap(_secondaryButton);
       await tester.tap(_tertiaryButton);
-      expect(pressed, ['primary', 'secondary', 'tertiary']);
+      await tester.tap(_negativeButton);
+      expect(pressed, ['primary', 'secondary', 'tertiary', 'negative']);
     });
   });
 
@@ -520,18 +802,67 @@ void main() {
       handle.dispose();
     });
 
-    _test('keyboard and focus: Tab lands on the controls in order and '
-        'shows the ring', (tester) async {
-      await tester.pumpWidget(_keyboardHost(_widget()));
-      final idle = _ringColor(tester, _primaryButton);
+    for (final (reverse, order) in [
+      (
+        false,
+        [
+          _link,
+          _negativeButton,
+          _tertiaryButton,
+          _secondaryButton,
+          _primaryButton,
+        ],
+      ),
+      (
+        true,
+        [
+          _link,
+          _primaryButton,
+          _secondaryButton,
+          _tertiaryButton,
+          _negativeButton,
+        ],
+      ),
+    ]) {
+      _test('keyboard and focus: Tab lands on the controls in the drawn '
+          'order${reverse ? ' with reverse' : ''} and shows the ring', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _keyboardHost(_widget(negativeLabel: _negative, reverse: reverse)),
+        );
+        final idle = _ringColor(tester, order.last);
 
-      final order = [_link, _primaryButton, _secondaryButton, _tertiaryButton];
-      for (final control in order) {
+        for (final control in order) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+          expect(_hasFocus(control), isTrue);
+        }
+        expect(_ringColor(tester, order.last), isNot(isSameColorAs(idle)));
+      });
+    }
+
+    _test('keyboard and focus: flipping reverse keeps focus on the same '
+        'button', (tester) async {
+      Widget host({required bool reverse}) => _keyboardHost(
+        _widget(
+          image: false,
+          link: false,
+          content: false,
+          negativeLabel: _negative,
+          reverse: reverse,
+        ),
+      );
+      await tester.pumpWidget(host(reverse: false));
+      for (var i = 0; i < 4 && !_hasFocus(_primaryButton); i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
-        expect(_hasFocus(control), isTrue);
       }
-      expect(_ringColor(tester, _tertiaryButton), isNot(isSameColorAs(idle)));
+      expect(_hasFocus(_primaryButton), isTrue);
+
+      await tester.pumpWidget(host(reverse: true));
+
+      expect(_hasFocus(_primaryButton), isTrue);
     });
 
     _test('text scale: twice the text size shows no overflow and grows '
@@ -572,7 +903,7 @@ void main() {
 
     _test('target size: each control meets the platform size', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_themeHost(_widget()));
+      await tester.pumpWidget(_themeHost(_widget(negativeLabel: _negative)));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       handle.dispose();
@@ -581,8 +912,8 @@ void main() {
     _test('screen reader: each part reads in order, the buttons as '
         'buttons and the link as a link', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_themeHost(_widget()));
-      for (final label in [_primary, _secondary, _tertiary]) {
+      await tester.pumpWidget(_themeHost(_widget(negativeLabel: _negative)));
+      for (final label in [_primary, _secondary, _tertiary, _negative]) {
         expect(
           tester.getSemantics(find.bySemanticsLabel(label)),
           matchesSemantics(
@@ -606,6 +937,31 @@ void main() {
       expect(tops, [...tops]..sort());
       handle.dispose();
     });
+
+    for (final (reverse, order) in [
+      (false, [_negative, _tertiary, _secondary, _primary]),
+      (true, [_primary, _secondary, _tertiary, _negative]),
+    ]) {
+      _test('screen reader: the buttons read in the drawn order'
+          '${reverse ? ' with reverse' : ''}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _themeHost(
+            _widget(
+              negativeLabel: _negative,
+              reverse: reverse,
+              customWidth: 600,
+            ),
+          ),
+        );
+        final lefts = [
+          for (final label in order) _semanticsLeft(tester, label),
+        ];
+        expect(lefts, [...lefts]..sort());
+        expect(lefts.toSet(), hasLength(order.length));
+        handle.dispose();
+      });
+    }
 
     _test('contrast in every theme: the title passes everywhere, the '
         'description passes but for the light Figma look', (tester) async {
@@ -681,7 +1037,9 @@ void main() {
         'cursor and the background none of its own', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      await tester.pumpWidget(_themeHost(withCursorSentinel(_widget())));
+      await tester.pumpWidget(
+        _themeHost(withCursorSentinel(_widget(negativeLabel: _negative))),
+      );
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
@@ -706,6 +1064,7 @@ void main() {
           : SystemMouseCursors.basic;
       expect(await cursorAt(tester.getCenter(_primaryButton)), buttonCursor);
       expect(await cursorAt(tester.getCenter(_tertiaryButton)), buttonCursor);
+      expect(await cursorAt(tester.getCenter(_negativeButton)), buttonCursor);
       expect(await cursorAt(tester.getCenter(_link)), SystemMouseCursors.click);
     });
 

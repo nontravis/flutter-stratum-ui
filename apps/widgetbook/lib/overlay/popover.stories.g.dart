@@ -22,7 +22,7 @@ final StratumPopoverComponent =
       path: componentMeta.path ?? 'overlay',
       docsBuilder: componentMeta.docsBuilder,
       docComment: r'''Draws the content of a popover: an optional image, a title, a description,
-a link, a slot of the caller's own, and up to three buttons, on a
+a link, a slot of the caller's own, and up to four buttons, on a
 [StratumBasePopover].
 
 Also called: Panel, Flyout. The popover only draws; it places and opens
@@ -50,16 +50,22 @@ side; a container passes the side and offset its overlay reports.
 - Give it one primary button, and add a secondary one only for a real
   alternative
 - A null or empty [title], [description], [primaryLabel], [secondaryLabel],
-  or [tertiaryLabel] draws nothing for that part
+  [tertiaryLabel], or [negativeLabel] draws nothing for that part
+- Give [negativeLabel] to an action that deletes or discards, drawn in the
+  destructive style
 
 ## Accessibility
 
 - Each button reads as a button named by its label, and [link] reads as
   the link its caller builds; all take a Tab stop in reading order
+- A container opens it with focus on the first control that is not the
+  negative button, or on that button when it is the only control
 - Inside a container the title names the popover's region, so the title
   text itself is not read a second time
 - The popover adds no tap target of its own
-- Wraps its text and grows with it at a larger text scale
+- Wraps its text and grows with it at a larger text scale; with too little
+  height its content scrolls above the buttons, and buttons taller than
+  half its room scroll after the content, so nothing overflows
 - Moves and resizes nothing itself, so reduced motion changes nothing
 - The light description reads under 4.5:1, which is the Figma look''',
       stories: [
@@ -89,15 +95,18 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
   PopoverKnobsArgs({
     required Arg<Preset<String>> title,
     required Arg<Preset<String>> description,
-    required Arg<Preset<StratumImage>> image,
+    required Arg<Preset<Widget>> image,
     required Arg<Preset<Widget>> link,
     Arg<SlotPreset>? content,
     required Arg<Preset<String>> primaryLabel,
     required Arg<Preset<String>> secondaryLabel,
     required Arg<Preset<String>> tertiaryLabel,
+    required Arg<Preset<String>> negativeLabel,
     Arg<bool>? primaryClosesPopover,
     Arg<bool>? secondaryClosesPopover,
     Arg<bool>? tertiaryClosesPopover,
+    Arg<bool>? negativeClosesPopover,
+    Arg<bool>? reverse,
     Arg<StratumOverlaySide?>? tailSide,
     Arg<double>? tailOffset,
     Arg<StratumPopoverType>? type,
@@ -119,6 +128,7 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
          null,
        )!,
        this.tertiaryLabelArg = $initArg('tertiaryLabel', tertiaryLabel, null)!,
+       this.negativeLabelArg = $initArg('negativeLabel', negativeLabel, null)!,
        this.primaryClosesPopoverArg = $initArg(
          'primaryClosesPopover',
          primaryClosesPopover,
@@ -134,6 +144,12 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
          tertiaryClosesPopover,
          BoolArg(true),
        )!,
+       this.negativeClosesPopoverArg = $initArg(
+         'negativeClosesPopover',
+         negativeClosesPopover,
+         BoolArg(true),
+       )!,
+       this.reverseArg = $initArg('reverse', reverse, BoolArg(false))!,
        this.tailSideArg = $initArg(
          'tailSide',
          tailSide,
@@ -161,15 +177,18 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
   PopoverKnobsArgs.fixed({
     required Preset<String> title,
     required Preset<String> description,
-    required Preset<StratumImage> image,
+    required Preset<Widget> image,
     required Preset<Widget> link,
     SlotPreset content = SlotPreset.none,
     required Preset<String> primaryLabel,
     required Preset<String> secondaryLabel,
     required Preset<String> tertiaryLabel,
+    required Preset<String> negativeLabel,
     bool primaryClosesPopover = true,
     bool secondaryClosesPopover = true,
     bool tertiaryClosesPopover = true,
+    bool negativeClosesPopover = true,
+    bool reverse = false,
     StratumOverlaySide? tailSide = null,
     double tailOffset = 0.5,
     StratumPopoverType type = StratumPopoverType.full,
@@ -199,6 +218,11 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
          Arg.fixed(tertiaryLabel),
          null,
        )!,
+       this.negativeLabelArg = $initArg(
+         'negativeLabel',
+         Arg.fixed(negativeLabel),
+         null,
+       )!,
        this.primaryClosesPopoverArg = $initArg(
          'primaryClosesPopover',
          Arg.fixed(primaryClosesPopover),
@@ -214,6 +238,12 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
          Arg.fixed(tertiaryClosesPopover),
          null,
        )!,
+       this.negativeClosesPopoverArg = $initArg(
+         'negativeClosesPopover',
+         Arg.fixed(negativeClosesPopover),
+         null,
+       )!,
+       this.reverseArg = $initArg('reverse', Arg.fixed(reverse), null)!,
        this.tailSideArg = $initArg(
          'tailSide',
          tailSide == null ? null : Arg.fixed(tailSide),
@@ -240,7 +270,7 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
 
   final Arg<Preset<String>> descriptionArg;
 
-  final Arg<Preset<StratumImage>> imageArg;
+  final Arg<Preset<Widget>> imageArg;
 
   final Arg<Preset<Widget>> linkArg;
 
@@ -252,11 +282,17 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
 
   final Arg<Preset<String>> tertiaryLabelArg;
 
+  final Arg<Preset<String>> negativeLabelArg;
+
   final Arg<bool> primaryClosesPopoverArg;
 
   final Arg<bool> secondaryClosesPopoverArg;
 
   final Arg<bool> tertiaryClosesPopoverArg;
+
+  final Arg<bool> negativeClosesPopoverArg;
+
+  final Arg<bool> reverseArg;
 
   final Arg<StratumOverlaySide?>? tailSideArg;
 
@@ -272,7 +308,7 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
 
   Preset<String> get description => descriptionArg.value;
 
-  Preset<StratumImage> get image => imageArg.value;
+  Preset<Widget> get image => imageArg.value;
 
   Preset<Widget> get link => linkArg.value;
 
@@ -284,11 +320,17 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
 
   Preset<String> get tertiaryLabel => tertiaryLabelArg.value;
 
+  Preset<String> get negativeLabel => negativeLabelArg.value;
+
   bool get primaryClosesPopover => primaryClosesPopoverArg.value;
 
   bool get secondaryClosesPopover => secondaryClosesPopoverArg.value;
 
   bool get tertiaryClosesPopover => tertiaryClosesPopoverArg.value;
+
+  bool get negativeClosesPopover => negativeClosesPopoverArg.value;
+
+  bool get reverse => reverseArg.value;
 
   StratumOverlaySide? get tailSide => tailSideArg?.value;
 
@@ -310,9 +352,12 @@ class PopoverKnobsArgs extends StoryArgs<StratumPopover> {
     primaryLabelArg,
     secondaryLabelArg,
     tertiaryLabelArg,
+    negativeLabelArg,
     primaryClosesPopoverArg,
     secondaryClosesPopoverArg,
     tertiaryClosesPopoverArg,
+    negativeClosesPopoverArg,
+    reverseArg,
     tailSideArg,
     tailOffsetArg,
     typeArg,
