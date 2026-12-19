@@ -42,6 +42,7 @@ Open only the reference your task needs.
 | Disclosure components | [references/disclosure.md](references/disclosure.md) |
 | Icons: `PhosphorIcons<Weight>`, the default icon look, `StratumArtworkImage` for flags and bank logos | [references/display.md](references/display.md) |
 | Display components | [references/display.md](references/display.md) |
+| A picture from a web address: `StratumNetworkImage(url, {cacheKey, headers})` | [references/display.md](references/display.md) |
 | Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section | [references/feedback.md](references/feedback.md) |
 | Form components | [references/form.md](references/form.md) |
 | Navigation components | [references/navigation.md](references/navigation.md) |
@@ -158,6 +159,7 @@ Open only the reference your task needs.
 | `StratumIcon`                         | Icon                        | built                                     |
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
+| `StratumNetworkImage`                 | Image                       | built                                     |
 | `showMediaViewer`, `MediaViewerItem`, `MediaViewerAction` | Media viewer | built                                |
 | `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |

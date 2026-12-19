@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_med
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/stratum_network_image.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -61,12 +62,16 @@ class ImageKnobs {
   final bool removable;
 }
 
-/// The three sample pictures the catalog ships, then `None` for a box with no
-/// picture.
+/// The three bundled sample pictures and one web picture, then `None` for a box
+/// with no picture.
 final imagePresets = <Preset<ImageProvider>>[
   Preset('Checkerboard', (context) => const AssetImage(samplePicturePath)),
   Preset('Sunset', (context) => const AssetImage(_sunsetPicturePath)),
   Preset('Ocean', (context) => const AssetImage(_oceanPicturePath)),
+  Preset(
+    'Web picture',
+    (context) => StratumNetworkImage('https://picsum.photos/id/1015/800/600'),
+  ),
   const Preset.none(),
 ];
 

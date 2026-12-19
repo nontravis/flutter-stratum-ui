@@ -200,12 +200,12 @@ the empty box and the art not yet parsed included; `StratumIllustration.decorati
 **When to use and not:** Place a picture from any `ImageProvider` in a box of a Figma ratio, cropped to cover it; not for
 a playable clip, a QR code, or a person's profile photo.
 
-**Short example:** `StratumImage(image: NetworkImage(url), semanticLabel: 'Beach at dusk', ratio:
+**Short example:** `StratumImage(image: StratumNetworkImage(url), semanticLabel: 'Beach at dusk', ratio:
 StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 
 **Key props:**
 
-- **`image`** — any `ImageProvider`: an asset, a network address, bytes in memory, or the caching source your app uses;
+- **`image`** — any `ImageProvider`: an asset, `StratumNetworkImage(url)` for a web address, or bytes in memory;
   null draws the box with no picture. The picture decodes at the box's size in device pixels, never at the file's full
   size, and is never stretched.
 - **`semanticLabel`** — the alt text a screen reader reads once, as an image, whether the picture loads, shows, is
@@ -272,6 +272,33 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   cover".
 - **`themeMode`** — a `ThemeMode` the box, its placeholder, spinner, skeleton, and close button follow; null (the
   default) follows the nearest mode a component was given, else the app's.
+
+## Web picture source
+
+**When to use and not:** Give any Stratum widget that takes an `ImageProvider` a picture from a web address, with a
+copy kept for the next visit; not for an asset or bytes in memory (use `AssetImage` or `MemoryImage`), and not for
+the framework's `NetworkImage`, which keeps no copy of its own.
+
+**Short example:** `StratumImage(image: StratumNetworkImage(url), semanticLabel: 'Beach at dusk')`; for a signed
+address, `StratumNetworkImage(url, cacheKey: 'beach-42')`; for a private server,
+`StratumNetworkImage(url, headers: {'Authorization': 'Bearer $token'})`.
+
+**Key props:**
+
+- **`url`** — the picture's web address; it is an `ImageProvider`, so it goes wherever `image`, `poster`, `logo`, or a
+  media viewer item takes one. Device platforms keep a copy on disk (at most 200 pictures; one unused for 30 days is
+  dropped); web uses the browser's cache.
+- **`cacheKey`** — pass it when the address carries a token that changes (a signed address): addresses with the same
+  `cacheKey` share one copy. The copy is keyed by `cacheKey` or `url`, never by `headers`: when the headers differ per
+  user, give each user their own `cacheKey`. On web, a picture with no `headers` keeps the browser's cache, keyed by
+  address, so `cacheKey` has no effect; with `headers`, `cacheKey` keys the in-session store. Leave it null otherwise.
+- **`headers`** — pass them when the server needs them, such as a bearer token; they are sent on each download. On web
+  they force a plain HTTP fetch, so the browser's image cache is skipped, and the server must allow those headers
+  through CORS. A picture fetched with headers is still stored on disk without encryption: for a private picture that
+  must stay off disk, pass another image source.
+  They follow cross-origin redirects: send a credential in `Authorization` (a cross-origin hop drops it) or point `url`
+  at the final host.
+- No other cache setting exists; wire no cache package or cache folder of your own.
 
 ## QR code
 
@@ -349,7 +376,7 @@ text under them; `StratumBarcode(data: product.ean, type: StratumBarcodeType.ean
 **When to use and not:** Hold a clip's poster in the same box as `StratumImage`, with a placeholder while the clip has no
 poster; not for a still picture (use `StratumImage`) or a QR code. It plays nothing on its own: a player goes in `child`.
 
-**Short example:** `StratumVideo(poster: NetworkImage(posterUrl), semanticLabel: 'Product tour', ratio:
+**Short example:** `StratumVideo(poster: StratumNetworkImage(posterUrl), semanticLabel: 'Product tour', ratio:
 StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 
 **Key props:**
@@ -885,7 +912,7 @@ own word, even when two share a hue. It takes no focus and no tap.
 mention, message, account menu, or feed; `StratumSquaredAvatar` for an organization, workspace, team, bot, or
 integration. Not a picture that is content, such as a photo in a card (use `StratumImage`).
 
-**Short example:** `StratumCircleAvatar(name: 'Jane Cooper', image: NetworkImage('https://example.com/jane.png'))`;
+**Short example:** `StratumCircleAvatar(name: 'Jane Cooper', image: StratumNetworkImage('https://example.com/jane.png'))`;
 for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAvatarStyle.filled)`.
 
 **Key props:**
@@ -1279,8 +1306,7 @@ when it closes.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
   optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, and `heroTag`. Items take any
-  `ImageProvider`; for a disk cache, pass the cached provider your app already has, such as
-  `CachedNetworkImageProvider` from your own pubspec, since the package adds no caching package.
+  `ImageProvider`; for a picture from a web address, pass `StratumNetworkImage(url)`, which keeps its own copy.
 - **`heroTag`** — a widget on the opener's screen wrapped in a `Hero` with the same tag makes the viewer enlarge from it,
   on the picture that widget already draws, and shrink back to the item in view. The flight starts from that widget's
   look, read from its `Image`'s fit and the `ClipRRect` that rounds it, and morphs to the contained picture with square

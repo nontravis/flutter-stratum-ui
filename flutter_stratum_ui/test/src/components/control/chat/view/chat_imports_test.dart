@@ -10,7 +10,9 @@ final _caret = RegExp(r'^\^\d+\.\d+\.\d+$');
 /// The engine's network and disk image path: its cache and a user's image
 /// source read any non-URL string as a local file and keep every source for
 /// good.
-final _engineImagePath = RegExp('CachedNetworkImage|CrossCache|imageSource');
+final _engineImagePath = RegExp(
+  r'\bCachedNetworkImage\b|CrossCache|imageSource',
+);
 final _engineAvatar = RegExp(r'\bAvatar\b');
 
 /// The Dart files under [folder] that hold code matching [pattern], outside

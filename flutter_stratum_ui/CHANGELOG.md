@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New `StratumNetworkImage(url, {cacheKey, headers})`, an `ImageProvider` that keeps a picture from a web address on
+  device platforms (at most 200 pictures; one unused for 30 days is dropped), shows a stored one first, and refreshes it
+  in the background; on web the browser's cache serves it. Every component that takes an `ImageProvider` takes it. The
+  package now depends directly on `cached_network_image`, `cached_network_image_platform_interface`, and
+  `flutter_cache_manager`; `cached_network_image` brings `sqflite`, a native plugin, into every app that uses the
+  package.
 - Breaking: the package moves into the `flutter_stratum_ui/` folder of the repository. A git dependency adds
   `path: flutter_stratum_ui` beside its `url:`:
 

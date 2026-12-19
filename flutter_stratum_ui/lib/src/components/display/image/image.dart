@@ -24,8 +24,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// width [ratio] gives for it; [portrait] swaps the ratio's two sides, and a
 /// square box stays square. The picture decodes at the box's size in device
 /// pixels, so a large photo in a small box stays cheap in a list. Pass any
-/// [ImageProvider]: an asset, a network address, bytes in memory, or a
-/// caching source the app picks.
+/// [ImageProvider]: an asset, bytes in memory, or another source. A picture
+/// from a web address goes through `StratumNetworkImage`, which keeps it on
+/// the device.
 ///
 /// ## Use when
 ///

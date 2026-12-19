@@ -72,8 +72,8 @@ final _docs = CatalogDocs(
         'it fills the whole window as a route and completes when it closes.',
     'Give an item a heroTag and a widget on the opener\'s screen the same '
         'tag, wrapped in a Hero, so the viewer enlarges from it.',
-    'Pass any ImageProvider; for a disk cache, pass the cached provider your '
-        'app already uses.',
+    'Pass any ImageProvider; for a picture from a web address that keeps a '
+        'copy on the device, pass a StratumNetworkImage.',
     'Give an item a ThumbHash or a small preview so a slow picture shows '
         'something while it loads.',
     'Pass your own actions; the viewer only calls onPressed with the item in '

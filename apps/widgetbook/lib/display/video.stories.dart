@@ -46,8 +46,9 @@ final _docs = CatalogDocs(
   dos: [
     'Give every clip a name that says what it shows, and provide captions '
         'for its speech.',
-    'Pass any ImageProvider as the poster: an asset, a network address, '
-        'bytes in memory, or the caching source the app already uses.',
+    'Pass any ImageProvider as the poster: an asset, a StratumNetworkImage '
+        'for a web address that keeps a copy on the device, or bytes in '
+        'memory.',
   ],
   donts: [
     'Use it for a still picture; use Image instead.',
