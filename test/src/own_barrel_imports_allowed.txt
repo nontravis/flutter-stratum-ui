@@ -1,8 +1,0 @@
-# Tests that import a barrel of this package on purpose, to prove a symbol is public. One repo-relative path per line.
-test/src/animations/public_api_test.dart
-test/src/components/common/common_exports_test.dart
-test/src/components/common/text_entry_guard_test.dart
-test/src/components/common/utility/caret_export_test.dart
-test/src/components/display/shortcut/shortcut_export_test.dart
-test/src/package_barrel_test.dart
-test/src/themes/remote/remote_export_test.dart

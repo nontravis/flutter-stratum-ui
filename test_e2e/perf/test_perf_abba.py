@@ -1,6 +1,6 @@
 """The benchmark app's ABBA perf run as a round item: macOS only, outside default runs (design call 7).
 
-`tools/perf_abba.dart` builds its own benchmark app (`test_perf/tools/perf_abba.dart`), so the round builds nothing
+`tools/perf_abba.dart` builds its own benchmark app (`apps/test_perf/tools/perf_abba.dart`), so the round builds nothing
 for it; the command comes from `apps.test_perf.perf` in `test_e2e/targets.toml`.
 """
 

@@ -37,7 +37,7 @@ class App:
 class Target:
     """One place a round runs: its boot identity and which kinds of run it takes.
 
-    `plain_name` and `repeat` are keyed by a path relative to `test_app/integration_test/`.
+    `plain_name` and `repeat` are keyed by a path relative to `apps/test_app/integration_test/`.
     """
 
     name: str

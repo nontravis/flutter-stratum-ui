@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
+from stratum_e2e.paths import REPO_ROOT
 from stratum_e2e.round import linux_docker
 from stratum_e2e.round.android_host import reserve_port
 from stratum_e2e.round.android_traps import strip_drive_prefix
@@ -721,7 +722,8 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
 def _prepare_linux(
     plan: RunPlan, target: Target, app_dir: Path, runner: Runner, flutter_version: str | None
 ) -> LinuxRun:
-    """The image of a Linux run, ready to launch; the app's parent folder is the repo its `path: ../` needs at `/work`.
+    """The image of a Linux run, ready to launch; the repo root is the pub workspace root the app resolves against,
+    mounted at `/work`, and the app's folder inside it is `app_rel`.
 
     Raises `RoundEnvError` from the package check, the image build, or the home-volume reset.
     """
@@ -730,11 +732,11 @@ def _prepare_linux(
         runner,
         app / "linux" / "flutter" / "generated_plugins.cmake",
         linux_docker.host_pub_cache(os.environ, Path.home()),
-        [app / ".dart_tool" / "package_config.json", app.parent / ".dart_tool" / "package_config.json"],
+        [REPO_ROOT / ".dart_tool" / "package_config.json"],
     )
     linux_docker.check_packages(resolved, target.apt)
     tag = linux_docker.ensure_image(runner, target, flutter_version or linux_docker.flutter_version(runner))
     if plan.kind == "sequence":
         linux_docker.reset_home_volume(runner, target.name)
     runner.run(linux_docker.remove_stale_container_argv(target.name), timeout_s=_PROBE_TIMEOUT_S)
-    return LinuxRun(tag=tag, repo_root=app.parent, app_rel=app.name)
+    return LinuxRun(tag=tag, repo_root=REPO_ROOT, app_rel=app.relative_to(REPO_ROOT).as_posix())

@@ -5,8 +5,8 @@ is copied to `build/e2e/<platform>[-wasm]/` and that copy is what the Appium leg
 beside the copy says which authored sources and which toolchain it came from. Every command, `git` included, goes
 through a `Runner`.
 
-`resolve_app_packages` comes first: the host `flutter build` and `flutter test --no-pub` runs of a round read the app's
-`.dart_tool`, so a fresh worktree resolves it once before either.
+`resolve_app_packages` comes first: the host `flutter build` and `flutter test --no-pub` runs of a round read the
+workspace root's `.dart_tool`, so a fresh worktree resolves it once before either.
 """
 
 from __future__ import annotations
@@ -30,7 +30,11 @@ _STAMP: Final = ".digest"
 _RESOLVE_TIMEOUT_S: Final = 600.0
 _LOCK_KEY: Final = ".dart_tool/.dt-lock-hash"
 _PACKAGE_CONFIG: Final = ".dart_tool/package_config.json"
-_PUBSPEC_FILES: Final = ("pubspec.yaml", "pubspec.lock", "pubspec_overrides.yaml")
+# The app and the package resolve through the workspace root, whose lock is the one lock of the workspace.
+_OVERRIDES: Final = "pubspec_overrides.yaml"
+_PUBSPEC_FILES: Final = ("pubspec.yaml", _OVERRIDES)
+_WORKSPACE_FILES: Final = ("pubspec.yaml", "pubspec.lock", _OVERRIDES)
+_WORKSPACE_SOURCES: Final = ("pubspec.yaml", "pubspec.lock")
 
 _BUILD_ARGV: Final[dict[tuple[str, bool], tuple[str, ...]]] = {
     ("android", False): ("flutter", "build", "apk", "--debug"),
@@ -41,7 +45,7 @@ _BUILD_ARGV: Final[dict[tuple[str, bool], tuple[str, ...]]] = {
 }
 
 # Relative to the app folder; `stratum_ui_test_app.app` is `PRODUCT_NAME` in
-# `test_app/macos/Runner/Configs/AppInfo.xcconfig`.
+# `apps/test_app/macos/Runner/Configs/AppInfo.xcconfig`.
 _OUTPUT: Final[dict[tuple[str, bool], str]] = {
     ("android", False): "build/app/outputs/flutter-apk/app-debug.apk",
     ("ios", False): "build/ios/iphonesimulator/Runner.app",
@@ -85,17 +89,18 @@ def flutter_output(app_dir: Path, platform: str, wasm: bool) -> Path:
 
 
 def source_digest(
-    app_dir: Path, package_root: Path, platform: str, argv: Sequence[str], runner: Runner
+    app_dir: Path, package_root: Path, workspace_root: Path, platform: str, argv: Sequence[str], runner: Runner
 ) -> str:
     """A hex digest of what a build for `platform` reads: authored source contents, toolchain revisions, build `argv`.
 
     The file set is what `git ls-files --cached --others --exclude-standard` lists, so a file git ignores (a
     build output, a generated plugin registrant, `local.properties`) never counts and an untracked authored file
-    does. That is the app folder minus its `integration_test/` and `test/`, and from the package root `lib/`,
-    `assets/`, `pubspec.yaml`, and the one platform folder the app reads (`android/` for android, `darwin/` for ios
-    and macos, none for web). The toolchain is the Flutter framework and engine revision, plus the Xcode version
-    for ios and macos, so a build from another toolchain is never reused. The `argv` joins the digest so the JS and
-    Wasm web builds, which read the same sources, differ.
+    does. That is the app folder minus its `integration_test/` and `test/`; from `package_root` (the package under
+    the workspace root) `lib/`, `assets/`, `pubspec.yaml`, and the one platform folder the app reads (`android/` for
+    android, `darwin/` for ios and macos, none for web); and from `workspace_root` its `pubspec.yaml` and
+    `pubspec.lock`, the one lock that pins every version the build compiles against. The toolchain is the Flutter
+    framework and engine revision, plus the Xcode version for ios and macos, so a build from another toolchain is
+    never reused. The `argv` joins the digest so the JS and Wasm web builds, which read the same sources, differ.
 
     Raises `RoundEnvError` when git or a toolchain query fails.
     """
@@ -106,27 +111,39 @@ def source_digest(
 
     digest = hashlib.sha256()
     digest.update("\0".join((*argv, *_toolchain(runner, app_dir, platform))).encode())
-    for label, root, specs in (("app", app_dir, _APP_PATHSPECS), ("package", package_root, package_specs)):
+    passes = (
+        ("app", app_dir, _APP_PATHSPECS),
+        ("package", package_root, package_specs),
+        ("workspace", workspace_root, _WORKSPACE_SOURCES),
+    )
+    for label, root, specs in passes:
         for file in _authored_files(runner, root, specs):
             digest.update(f"\0{label}\0{file.relative_to(root).as_posix()}\0".encode())
             digest.update(hashlib.sha256(file.read_bytes()).digest())
+        # git ignores `pubspec_overrides.yaml`, yet it changes the versions the build compiles against.
+        override = root / _OVERRIDES
+        if override.is_file():
+            digest.update(f"\0{label}\0{_OVERRIDES}\0".encode())
+            digest.update(hashlib.sha256(override.read_bytes()).digest())
     return digest.hexdigest()
 
 
-def resolve_app_packages(app_dir: Path, package_root: Path, flutter_version: str, runner: Runner, log: Path) -> None:
+def resolve_app_packages(
+    app_dir: Path, package_root: Path, workspace_root: Path, flutter_version: str, runner: Runner, log: Path
+) -> None:
     """Resolve `app_dir`'s packages with `flutter pub get --offline`, then online, unless the last resolve is current.
 
-    `flutter test --no-pub` finds no package config of the app in a fresh worktree and walks up to the enclosing
-    checkout's, so a round resolves before its first host run. Current means a package config exists and
-    `.dart_tool/.dt-lock-hash` holds the key of `_resolution_key`: the `pubspec.yaml`, `pubspec.lock`, and
-    `pubspec_overrides.yaml` of the app and of `package_root` (the package it path-depends on), `flutter_version`, and
-    this folder. The Linux container resolves in a work copy of its own (`linux_docker.source_volume`) and
-    never writes this one. The online attempt writes `log`; the offline one writes `<stem>_offline<suffix>` beside
-    it. A resolve that fails both ways raises `RoundEnvError` naming both exits.
+    The app is a member of the pub workspace at `workspace_root`, so `flutter pub get` in `app_dir` writes the one
+    `.dart_tool/package_config.json` and `pubspec.lock` of the workspace root, and `flutter test --no-pub` reads them
+    from there. Current means that package config exists and `.dart_tool/.dt-lock-hash` in `app_dir` holds the key of
+    `_resolution_key`: the pubspec files of the app, of `package_root`, and of the workspace root (its lock
+    included), `flutter_version`, and this folder. The Linux container resolves in a work copy of its own
+    (`linux_docker.source_volume`) and never writes this one. The online attempt writes `log`; the offline one writes
+    `<stem>_offline<suffix>` beside it. A resolve that fails both ways raises `RoundEnvError` naming both exits.
     """
     key_file = app_dir / _LOCK_KEY
-    key = _resolution_key(app_dir, package_root, flutter_version)
-    if (app_dir / _PACKAGE_CONFIG).is_file() and _read_key(key_file) == key:
+    key = _resolution_key(app_dir, package_root, workspace_root, flutter_version)
+    if (workspace_root / _PACKAGE_CONFIG).is_file() and _read_key(key_file) == key:
         return
     key_file.unlink(missing_ok=True)
     offline = runner.run(
@@ -143,18 +160,24 @@ def resolve_app_packages(app_dir: Path, package_root: Path, flutter_version: str
                 f"{error_tail(online.stderr or online.stdout)}"
             )
     key_file.parent.mkdir(parents=True, exist_ok=True)
-    key_file.write_text(_resolution_key(app_dir, package_root, flutter_version), encoding="utf-8")
+    key_file.write_text(_resolution_key(app_dir, package_root, workspace_root, flutter_version), encoding="utf-8")
 
 
-def _resolution_key(app_dir: Path, package_root: Path, flutter_version: str) -> str:
+def _resolution_key(app_dir: Path, package_root: Path, workspace_root: Path, flutter_version: str) -> str:
     """One hash over what `pub get` reads, then the app folder, so a stamp from another folder never matches.
 
-    The pubspec files are read from the working tree (`pubspec_overrides.yaml` is usually git-ignored).
+    The pubspec files of the app, the package, and the workspace root (its lock too) are read from the working tree
+    (`pubspec_overrides.yaml` is usually git-ignored).
     """
     digest = hashlib.sha256()
     digest.update(f"flutter\0{flutter_version}\0".encode())
-    for label, root in (("app", app_dir), ("package", package_root)):
-        for name in _PUBSPEC_FILES:
+    roots = (
+        ("app", app_dir, _PUBSPEC_FILES),
+        ("package", package_root, _PUBSPEC_FILES),
+        ("workspace", workspace_root, _WORKSPACE_FILES),
+    )
+    for label, root, names in roots:
+        for name in names:
             file = root / name
             if file.is_file():
                 digest.update(f"\0{label}\0{name}\0".encode())
@@ -173,6 +196,7 @@ def _read_key(path: Path) -> str | None:
 def ensure_app_build(
     app_dir: Path,
     package_root: Path,
+    workspace_root: Path,
     platform: str,
     wasm: bool,
     runner: Runner,
@@ -180,12 +204,15 @@ def ensure_app_build(
 ) -> AppBuild:
     """Return the app build for `platform`, building it only when its sources changed since the last copy.
 
+    The sources are the app, `package_root`, and the workspace root's pubspec and lock (see `source_digest`), so a
+    change of a resolved version rebuilds.
+
     A reused build reports `seconds` 0.0. A build that fails, times out, or leaves no artifact raises `BuildFailure`
     (`build_failure`), its output in `log`; a failed git or toolchain query raises `RoundEnvError`. A failed build
     leaves no copy behind, so a later call never reuses a half build.
     """
     argv = tuple(build_argv(platform, wasm))
-    digest = source_digest(app_dir, package_root, platform, argv, runner)
+    digest = source_digest(app_dir, package_root, workspace_root, platform, argv, runner)
     output = flutter_output(app_dir, platform, wasm)
     folder = app_dir / "build" / "e2e" / (f"{platform}-wasm" if wasm else platform)
     copy = folder / output.name

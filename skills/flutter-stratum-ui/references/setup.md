@@ -2,7 +2,17 @@
 
 ## Install
 
-- Add flutter_stratum_ui to the app's `pubspec.yaml` and run `flutter pub get`; it needs no `dependency_overrides`.
+- Add flutter_stratum_ui to the app's `pubspec.yaml` as a git dependency on the `flutter_stratum_ui` folder, then run
+  `flutter pub get`; it needs no `dependency_overrides`:
+
+  ```yaml
+  dependencies:
+    flutter_stratum_ui:
+      git:
+        url: https://github.com/nontravis/flutter-stratum-ui.git
+        path: flutter_stratum_ui
+  ```
+
 - An app that carries `dependency_overrides: equatable: ^3.0.0` for flutter_stratum_ui alone drops those two lines: Stratum's
   `toastification ^3.2.2` accepts `equatable` 3. Keep them only when another package in the app graph still pins
   `equatable ^2.x` (`flutter pub deps --style=list` lists its dependents).

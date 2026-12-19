@@ -80,16 +80,22 @@ class BuildingRunner(FakeRunner):
 
 
 def make_tree(root: Path, platform: str = "android") -> tuple[Path, Path]:
-    """Lay out an app folder and a package root as a git repository, each with the sources the digest reads."""
-    package = root / "package"
-    app = package / "test_app"
-    folders = (app / "lib", app / platform, app / "test", app / "integration_test")
+    """Lay out a workspace root as a git repository: its pubspec and lock, the package, and the app under `apps/`.
+
+    Returns the app folder and the package root; the workspace root is `package.parent`.
+    """
+    package = root / "flutter_stratum_ui"
+    app = root / "apps" / "test_app"
+    folders = (app / "lib", app / platform, app / "test", app / "integration_test", root / ".dart_tool")
     for folder in (*folders, package / "lib", package / "assets", package / "android", package / "darwin"):
         folder.mkdir(parents=True)
+    (root / "pubspec.yaml").write_text("name: workspace", encoding="utf-8")
+    (root / "pubspec.lock").write_text("packages: {}", encoding="utf-8")
+    (root / ".dart_tool" / "package_config.json").write_text("{}", encoding="utf-8")
+    (root / ".gitignore").write_text(".dart_tool/\n", encoding="utf-8")
     (app / ".gitignore").write_text(GITIGNORE, encoding="utf-8")
     (app / "lib" / "main.dart").write_text("void main() {}", encoding="utf-8")
     (app / "pubspec.yaml").write_text("name: app", encoding="utf-8")
-    (app / "pubspec.lock").write_text("packages: {}", encoding="utf-8")
     (app / platform / "Manifest").write_text("manifest", encoding="utf-8")
     (app / "test" / "a_test.dart").write_text("test", encoding="utf-8")
     (app / "integration_test" / "b_test.dart").write_text("test", encoding="utf-8")
@@ -98,7 +104,7 @@ def make_tree(root: Path, platform: str = "android") -> tuple[Path, Path]:
     (package / "android" / "plugin.kt").write_text("plugin", encoding="utf-8")
     (package / "darwin" / "plugin.swift").write_text("plugin", encoding="utf-8")
     (package / "pubspec.yaml").write_text("name: pkg", encoding="utf-8")
-    subprocess.run(["git", "init", "-q"], cwd=package, check=True)  # noqa: S607 - test setup in a temp dir
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)  # noqa: S607 - test setup in a temp dir
     return app, package
 
 
@@ -112,7 +118,8 @@ def build_calls(runner: FakeRunner) -> list[tuple[str, ...]]:
 
 def digest_for(app: Path, package: Path, platform: str, runner: Runner | None = None) -> str:
     """The digest of the tree as it stands, for the build a default call would run."""
-    return source_digest(app, package, platform, build_argv(platform, False), runner or runner_for(platform, False))
+    argv = build_argv(platform, False)
+    return source_digest(app, package, package.parent, platform, argv, runner or runner_for(platform, False))
 
 
 @pytest.mark.parametrize(
@@ -157,7 +164,7 @@ def test_first_call_builds_and_returns_the_copy(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False)
 
-    result = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    result = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert result.reused is False
     assert result.argv == ("flutter", "build", "apk", "--debug")
@@ -169,9 +176,9 @@ def test_first_call_builds_and_returns_the_copy(tmp_path: Path) -> None:
 def test_unchanged_sources_reuse_the_copy(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False)
-    first = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    first = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
-    second = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    second = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert second == AppBuild(path=first.path, argv=first.argv, seconds=0.0, reused=True)
     assert len(build_calls(runner)) == 1
@@ -180,10 +187,10 @@ def test_unchanged_sources_reuse_the_copy(tmp_path: Path) -> None:
 def test_changed_package_lib_rebuilds(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False, builds=2)
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (package / "lib" / "x.dart").write_text("class X { int y = 1; }", encoding="utf-8")
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is False
     assert len(build_calls(runner)) == 2
@@ -192,10 +199,10 @@ def test_changed_package_lib_rebuilds(tmp_path: Path) -> None:
 def test_changed_app_platform_folder_rebuilds(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False, builds=2)
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (app / "android" / "Manifest").write_text("changed", encoding="utf-8")
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is False
 
@@ -203,7 +210,7 @@ def test_changed_app_platform_folder_rebuilds(tmp_path: Path) -> None:
 def test_build_folder_changes_do_not_rebuild(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False)
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (app / "build").mkdir(exist_ok=True)
     (app / "build" / "noise").write_text("x", encoding="utf-8")
@@ -211,7 +218,7 @@ def test_build_folder_changes_do_not_rebuild(tmp_path: Path) -> None:
     (app / "android" / "build" / "noise").write_text("x", encoding="utf-8")
     (app / ".dart_tool").mkdir()
     (app / ".dart_tool" / "package_config.json").write_text("x", encoding="utf-8")
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is True
     assert len(build_calls(runner)) == 1
@@ -220,10 +227,10 @@ def test_build_folder_changes_do_not_rebuild(tmp_path: Path) -> None:
 def test_missing_stamp_rebuilds(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False, builds=2)
-    first = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    first = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (first.path.parent / ".digest").unlink()
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is False
 
@@ -231,10 +238,10 @@ def test_missing_stamp_rebuilds(tmp_path: Path) -> None:
 def test_missing_copy_rebuilds(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False, builds=2)
-    first = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    first = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     first.path.unlink()
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is False
     assert again.path.read_bytes() == b"apk"
@@ -244,11 +251,11 @@ def test_js_and_wasm_digests_differ(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path, platform="web")
     runner = runner_for("web", False)
 
-    js = source_digest(app, package, "web", build_argv("web", False), runner)
-    wasm = source_digest(app, package, "web", build_argv("web", True), runner)
+    js = source_digest(app, package, package.parent, "web", build_argv("web", False), runner)
+    wasm = source_digest(app, package, package.parent, "web", build_argv("web", True), runner)
 
     assert js != wasm
-    assert js == source_digest(app, package, "web", build_argv("web", False), runner)
+    assert js == source_digest(app, package, package.parent, "web", build_argv("web", False), runner)
 
 
 def test_digest_is_content_not_mtime(tmp_path: Path) -> None:
@@ -259,6 +266,37 @@ def test_digest_is_content_not_mtime(tmp_path: Path) -> None:
     source.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
 
     assert digest_for(app, package, "android") == before
+
+
+def test_digest_changes_when_a_package_lib_file_changes(tmp_path: Path) -> None:
+    app, package = make_tree(tmp_path)
+    before = digest_for(app, package, "android")
+
+    (package / "lib" / "a.dart").write_text("class A {}", encoding="utf-8")
+
+    assert digest_for(app, package, "android") != before
+
+
+def test_digest_changes_when_the_workspace_lock_changes(tmp_path: Path) -> None:
+    app, package = make_tree(tmp_path)
+    before = digest_for(app, package, "android")
+
+    (tmp_path / "pubspec.lock").write_text("packages: {a: 1}", encoding="utf-8")
+
+    assert digest_for(app, package, "android") != before
+
+
+@pytest.mark.parametrize("folder", ["", "flutter_stratum_ui", "apps/test_app"])
+def test_digest_changes_when_a_pubspec_override_changes(tmp_path: Path, folder: str) -> None:
+    app, package = make_tree(tmp_path)
+    (tmp_path / ".gitignore").write_text(".dart_tool/\npubspec_overrides.yaml\n", encoding="utf-8")
+    override = tmp_path / folder / "pubspec_overrides.yaml"
+    override.write_text("dependency_overrides: {}", encoding="utf-8")
+    before = digest_for(app, package, "android")
+
+    override.write_text("dependency_overrides: {a: any}", encoding="utf-8")
+
+    assert digest_for(app, package, "android") != before
 
 
 def test_digest_tells_app_files_from_package_files(tmp_path: Path) -> None:
@@ -277,9 +315,9 @@ def test_generated_files_a_build_writes_do_not_change_the_digest(tmp_path: Path)
         "ios/Flutter/Generated.xcconfig": "FLUTTER_ROOT=/sdk",
         "android/local.properties": "flutter.buildMode=debug",
     }
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is True
     assert len(build_calls(runner)) == 1
@@ -289,10 +327,10 @@ def test_build_mode_flip_in_local_properties_does_not_rebuild(tmp_path: Path) ->
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False)
     runner.generated = {"android/local.properties": "flutter.buildMode=debug"}
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (app / "android" / "local.properties").write_text("flutter.buildMode=profile", encoding="utf-8")
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is True
 
@@ -300,24 +338,24 @@ def test_build_mode_flip_in_local_properties_does_not_rebuild(tmp_path: Path) ->
 def test_untracked_authored_file_rebuilds(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False, builds=2)
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (app / "lib" / "added.dart").write_text("class Added {}", encoding="utf-8")
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is False
 
 
 def test_tracked_file_edit_and_delete_rebuild(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
-    subprocess.run(["git", "add", "-A"], cwd=package, check=True)  # noqa: S607 - test setup in a temp dir
+    subprocess.run(["git", "add", "-A"], cwd=package.parent, check=True)  # noqa: S607 - test setup in a temp dir
     runner = runner_for("android", False, builds=3)
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (app / "lib" / "main.dart").write_text("void main() { run(); }", encoding="utf-8")
-    edited = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    edited = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
     (app / "lib" / "main.dart").unlink()
-    deleted = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    deleted = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert (edited.reused, deleted.reused) == (False, False)
 
@@ -326,10 +364,10 @@ def test_tracked_file_edit_and_delete_rebuild(tmp_path: Path) -> None:
 def test_app_test_folders_do_not_rebuild(tmp_path: Path, folder: str) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False)
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (app / folder / "c_test.dart").write_text("more tests", encoding="utf-8")
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is True
 
@@ -337,10 +375,10 @@ def test_app_test_folders_do_not_rebuild(tmp_path: Path, folder: str) -> None:
 def test_changed_engine_revision_changes_the_digest(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False, builds=2)
-    ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     runner.engine = "engine-2"
-    again = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    again = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert again.reused is False
     assert len(build_calls(runner)) == 2
@@ -420,7 +458,7 @@ def test_digest_rejects_a_platform_it_does_not_build(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
 
     with pytest.raises(ValueError, match="linux"):
-        source_digest(app, package, "linux", ["flutter"], runner_for("android", False))
+        source_digest(app, package, package.parent, "linux", ["flutter"], runner_for("android", False))
 
 
 def test_outside_a_git_repository_is_env(tmp_path: Path) -> None:
@@ -429,7 +467,7 @@ def test_outside_a_git_repository_is_env(tmp_path: Path) -> None:
     runner = runner_for("android", False)
 
     with pytest.raises(RoundEnvError, match="git ls-files"):
-        source_digest(app, app.parent, "android", build_argv("android", False), runner)
+        source_digest(app, app.parent, app.parent, "android", build_argv("android", False), runner)
 
 
 def test_unreadable_flutter_version_is_env(tmp_path: Path) -> None:
@@ -438,14 +476,14 @@ def test_unreadable_flutter_version_is_env(tmp_path: Path) -> None:
     runner.version_output = "not json at all\n"
 
     with pytest.raises(RoundEnvError, match="engine revision"):
-        source_digest(app, package, "android", build_argv("android", False), runner)
+        source_digest(app, package, package.parent, "android", build_argv("android", False), runner)
 
 
 def test_artifact_is_copied_out_of_the_flutter_build_folder(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path, platform="web")
     runner = runner_for("web", True)
 
-    result = ensure_app_build(app, package, "web", True, runner, tmp_path / "build.log")
+    result = ensure_app_build(app, package, package.parent, "web", True, runner, tmp_path / "build.log")
 
     assert result.path == app / "build" / "e2e" / "web-wasm" / "web_wasm"
     assert (result.path / "contents" / "index").read_text(encoding="utf-8") == "built"
@@ -454,8 +492,8 @@ def test_artifact_is_copied_out_of_the_flutter_build_folder(tmp_path: Path) -> N
 
 def test_js_and_wasm_copies_live_side_by_side(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path, platform="web")
-    js = ensure_app_build(app, package, "web", False, runner_for("web", False), tmp_path / "build.log")
-    wasm = ensure_app_build(app, package, "web", True, runner_for("web", True), tmp_path / "build.log")
+    js = ensure_app_build(app, package, package.parent, "web", False, runner_for("web", False), tmp_path / "build.log")
+    wasm = ensure_app_build(app, package, package.parent, "web", True, runner_for("web", True), tmp_path / "build.log")
 
     assert js.path == app / "build" / "e2e" / "web" / "web_js"
     assert js.path.is_dir() and wasm.path.is_dir()
@@ -464,7 +502,7 @@ def test_js_and_wasm_copies_live_side_by_side(tmp_path: Path) -> None:
 def test_later_flutter_build_does_not_touch_the_copy(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     runner = runner_for("android", False)
-    result = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    result = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     flutter_output(app, "android", False).write_bytes(b"overwritten by an integration run")
 
@@ -487,7 +525,7 @@ def test_failed_build_is_a_build_failure_with_its_log(tmp_path: Path, stdout: st
     runner = BuildingRunner([(("flutter", "build"), failed)], "android", False)
 
     with pytest.raises(BuildFailure) as raised:
-        ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+        ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert raised.value.reason == reason
     assert (raised.value.log, raised.value.argv) == (tmp_path / "build.log", ("flutter", "build", "apk", "--debug"))
@@ -499,11 +537,11 @@ def test_failed_rebuild_drops_the_stale_copy(tmp_path: Path) -> None:
     app, package = make_tree(tmp_path)
     failed = Completed(("flutter",), 1, "", "boom\n", False)
     runner = BuildingRunner([(("flutter", "build"), OK), (("flutter", "build"), failed)], "android", False)
-    first = ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+    first = ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     (package / "lib" / "x.dart").write_text("class X { int y = 1; }", encoding="utf-8")
     with pytest.raises(BuildFailure):
-        ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+        ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
     assert not first.path.exists()
 
@@ -514,20 +552,21 @@ def test_build_without_an_artifact_is_a_build_failure(tmp_path: Path) -> None:
     runner.skip_artifact = True
 
     with pytest.raises(BuildFailure, match="produced no"):
-        ensure_app_build(app, package, "android", False, runner, tmp_path / "build.log")
+        ensure_app_build(app, package, package.parent, "android", False, runner, tmp_path / "build.log")
 
 
 VERSION = "3.99.0"
 
 
 def _resolve(app: Path, runner: Runner, tmp_path: Path, version: str = VERSION) -> None:
-    resolve_app_packages(app, app.parent, version, runner, tmp_path / "pub_get.log")
+    package = app.parents[1] / "flutter_stratum_ui"
+    resolve_app_packages(app, package, app.parents[1], version, runner, tmp_path / "pub_get.log")
 
 
 def _mark_resolved(app: Path, tmp_path: Path) -> None:
-    """Leave the `.dart_tool` of a finished host resolve: a package config and the current key."""
+    """Leave the state of a finished host resolve: the current key beside the app, the package config at the root."""
     _resolve(app, FakeRunner([(("flutter", "pub", "get", "--offline"), OK)]), tmp_path)
-    (app / ".dart_tool" / "package_config.json").write_text("{}", encoding="utf-8")
+    (app.parents[1] / ".dart_tool" / "package_config.json").write_text("{}", encoding="utf-8")
 
 
 def test_resolve_runs_pub_get_offline_in_the_app_folder_and_stamps_the_key(tmp_path: Path) -> None:
@@ -597,12 +636,23 @@ def _assert_resolves_again(app: Path, tmp_path: Path, version: str = VERSION) ->
     assert runner.calls == [("flutter", "pub", "get", "--offline")]
 
 
-def test_resolve_runs_again_when_the_lock_changed(tmp_path: Path) -> None:
+def test_resolve_runs_again_when_the_workspace_lock_changed(tmp_path: Path) -> None:
     app, _ = make_tree(tmp_path)
     _mark_resolved(app, tmp_path)
-    (app / "pubspec.lock").write_text("packages: {a: 1}", encoding="utf-8")
+    (tmp_path / "pubspec.lock").write_text("packages: {a: 1}", encoding="utf-8")
 
     _assert_resolves_again(app, tmp_path)
+
+
+def test_resolve_is_current_with_only_the_workspace_package_config(tmp_path: Path) -> None:
+    app, _ = make_tree(tmp_path)
+    assert not (app / ".dart_tool" / "package_config.json").exists()
+    _mark_resolved(app, tmp_path)
+    runner = FakeRunner([])
+
+    _resolve(app, runner, tmp_path)
+
+    assert runner.calls == []
 
 
 def test_resolve_runs_again_when_the_app_pubspec_changed(tmp_path: Path) -> None:
@@ -640,7 +690,7 @@ def test_resolve_runs_again_when_the_flutter_version_changed(tmp_path: Path) -> 
 def test_resolve_runs_again_when_the_package_config_is_gone(tmp_path: Path) -> None:
     app, _ = make_tree(tmp_path)
     _mark_resolved(app, tmp_path)
-    (app / ".dart_tool" / "package_config.json").unlink()
+    (tmp_path / ".dart_tool" / "package_config.json").unlink()
 
     _assert_resolves_again(app, tmp_path)
 
@@ -649,7 +699,7 @@ def test_resolve_runs_again_when_the_stamp_is_the_containers_bare_hash(tmp_path:
     """The Linux container writes the bare lock hash beside a package config of its own paths."""
     app, _ = make_tree(tmp_path)
     _mark_resolved(app, tmp_path)
-    bare = hashlib.sha256((app / "pubspec.lock").read_bytes()).hexdigest()
+    bare = hashlib.sha256((tmp_path / "pubspec.lock").read_bytes()).hexdigest()
     (app / ".dart_tool" / ".dt-lock-hash").write_text(bare, encoding="utf-8")
 
     _assert_resolves_again(app, tmp_path)

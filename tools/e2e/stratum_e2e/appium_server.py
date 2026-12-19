@@ -136,6 +136,6 @@ class AppiumServer:
 def default_android_home() -> Path | None:
     """Return the Android SDK the device round resolves, or None when none exists."""
     try:
-        return sdk_root(REPO_ROOT / "test_app", os.environ, Path.home())
+        return sdk_root(REPO_ROOT / "apps" / "test_app", os.environ, Path.home())
     except RoundEnvError:
         return None

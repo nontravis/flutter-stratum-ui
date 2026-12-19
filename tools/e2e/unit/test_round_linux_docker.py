@@ -243,10 +243,12 @@ def test_container_script_wipes_a_stale_cmake_build_dir() -> None:
     assert "install prefix $p" in script
 
 
-def test_linux_pub_gate_is_the_ported_script() -> None:
+def test_linux_pub_gate_hashes_the_workspace_lock() -> None:
     gate = linux_pub_gate()
 
-    assert "pubspec.lock" in gate
+    assert "sha256sum /work/pubspec.lock" in gate
+    assert "pc=/work/.dart_tool/package_config.json" in gate
+    assert "sha256sum pubspec.lock" not in gate
     assert ".dart_tool/.dt-lock-hash" in gate
     assert "flutter pub get --offline" in gate
     assert '"rootUri\\": *\\"file:///[^/\\"]+"' in gate

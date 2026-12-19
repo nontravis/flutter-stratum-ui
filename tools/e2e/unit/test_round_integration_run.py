@@ -160,8 +160,16 @@ class RecordingRunner(FakeRunner):
         return launches[0]
 
 
+@pytest.fixture(autouse=True)
+def workspace_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Stand the repo root the Linux run mounts on `tmp_path/repo`, where `app_with_tests` builds its app."""
+    root = (tmp_path / "repo").resolve()
+    monkeypatch.setattr(integration_run, "REPO_ROOT", root)
+    return root
+
+
 def app_with_tests(tmp_path: Path) -> Path:
-    app = tmp_path / "repo" / "test_app"
+    app = tmp_path / "repo" / "apps" / "test_app"
     shutil.copytree(INTEGRATION_FIXTURE, app / "integration_test")
     return app
 
@@ -963,7 +971,7 @@ def test_linux_sequence_runs_one_flutter_test_per_file_sharing_the_home_volume(t
     home = f"{linux_docker.home_volume('linux')}:/root/.local/share"
     assert home in first and home in second
     assert all("--no-uninstall" not in call[-1] for call in (first, second))
-    assert f"{app.resolve().parent}:/host:ro" in outcome.argv
+    assert f"{app.resolve().parents[1]}:/host:ro" in outcome.argv
     assert outcome.argv == second and outcome.exit_status == 0
     assert [launch.argv for launch in outcome.launches] == [first, second]
     assert all(launch.ok for launch in outcome.launches)
@@ -1054,6 +1062,18 @@ def linux_prepared() -> list[Entry]:
         (("docker", "image", "inspect"), done(0)),
         (("docker", "rm", "-f"), done(0)),
     ]
+
+
+def test_prepare_linux_mounts_the_repo_root(tmp_path: Path, workspace_root: Path) -> None:
+    app = linux_app(tmp_path)
+    runner = RecordingRunner(linux_prepared())
+
+    linux = integration_run._prepare_linux(  # noqa: SLF001 - the one place a Linux run picks its mount
+        plan_of("linux", [KEYBOARD]), LINUX, app, runner, "3.47.7"
+    )
+
+    assert linux.repo_root == workspace_root
+    assert linux.app_rel == "apps/test_app"
 
 
 def test_linux_build_step_failure_reads_build_and_runs_no_test(tmp_path: Path) -> None:

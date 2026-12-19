@@ -12,6 +12,7 @@ from stratum_e2e.paths import (
     APPIUM_HOME,
     E2E_ROOT,
     INTEGRATION_ITEM_DIR,
+    PACKAGE_ROOT,
     REPO_ROOT,
     ROUNDS_ROOT,
     TARGETS_TOML,
@@ -20,6 +21,10 @@ from stratum_e2e.paths import (
     scope_key,
     scope_root,
 )
+
+
+def test_package_root_is_the_flutter_package_under_the_workspace_root() -> None:
+    assert PACKAGE_ROOT == REPO_ROOT / "flutter_stratum_ui"
 
 
 def test_e2e_root_holds_the_package_and_pytest_ini() -> None:

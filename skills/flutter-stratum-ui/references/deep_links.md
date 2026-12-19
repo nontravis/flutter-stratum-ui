@@ -1,7 +1,7 @@
 # Deep Links
 
 Stratum adds no router and no link handler: the app's router receives every link. The full example, with the router,
-the sign-in redirect, and the platform settings listed, is `example/lib/deep_link_recipe.dart` in the
+the sign-in redirect, and the platform settings listed, is `apps/example/lib/deep_link_recipe.dart` in the
 `flutter_stratum_ui` repository. The examples below use go_router; any router that reads the platform route works the
 same way.
 
