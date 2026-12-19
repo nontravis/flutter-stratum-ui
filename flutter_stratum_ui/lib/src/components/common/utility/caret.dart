@@ -42,7 +42,7 @@ enum StratumCaretGlyph {
   /// default.
   regular,
 
-  /// A solid filled triangle that scales with the size.
+  /// A solid filled triangle, 11 x 6 px at a 16 px side or more.
   fill,
 }
 
@@ -284,8 +284,8 @@ int _quarterTurnsOf(
 };
 
 /// Paints one caret glyph, turned [angle] radians clockwise from pointing
-/// down, in a square scaled to and centered in the area it is given, the
-/// glyph half a unit past the square's center.
+/// down, centered in the area it is given at the size it has in a 16 px
+/// square at most, the glyph half a unit past the center.
 ///
 /// Library-internal: `utility.dart` hides it; tests read its fields.
 class CaretPainter extends CustomPainter {
@@ -311,9 +311,12 @@ class CaretPainter extends CustomPainter {
   /// of under it; resolved with the ambient text direction.
   final EdgeInsets margin;
 
-  /// The glyph's own side in logical pixels: the glyph never grows past
-  /// it in a larger box and scales down to a tighter canvas.
+  /// The caret's side in logical pixels: a side past 16 grows only the box,
+  /// and a smaller side or tighter canvas scales the glyph down.
   final double side;
+
+  /// The Figma frame side the glyph is drawn in; the glyph never grows past it.
+  static const double _glyphFrame = 16;
 
   /// The `fill` triangle, down-pointing and centered on the origin: the
   /// 10 x 5 centerline triangle grown by a `0.5 * unit` round corner, so its
@@ -355,9 +358,11 @@ class CaretPainter extends CustomPainter {
     // The Figma glyph in its 16 px frame, centered on the origin and
     // pointing down: a 10 x 5 chevron centerline or an 11 x 6 triangle with
     // rounded corners.
-    // The points scale with the laid-out canvas, which a tighter ancestor
-    // can shrink below the requested side; the line width never scales.
-    final unit = math.min(side, rect.shortestSide) / 16;
+    // The glyph keeps its 16 px size in a larger box and scales down only
+    // when the side or the laid-out canvas, which a tighter ancestor can
+    // shrink, is under 16 px; the line width never scales.
+    final unit =
+        math.min(_glyphFrame, math.min(side, rect.shortestSide)) / _glyphFrame;
     final paint = Paint()..color = color;
     final path = Path();
     switch (style) {

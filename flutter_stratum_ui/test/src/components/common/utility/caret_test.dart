@@ -296,11 +296,11 @@ void main() {
       _expectOffsetThenTurn(tester, x: 8.5, y: 8, turn: 3 * math.pi / 2);
     });
 
-    testWidgets('the offset scales with the side', (tester) async {
+    testWidgets('the offset stays 0.5 px at a side past 16', (tester) async {
       await tester.pumpWidget(
         themedHost(const StratumCaret(size: WidgetSize.large)),
       );
-      expect(_glyph, paints..translate(x: 10, y: 10 + 20 / 32));
+      expect(_glyph, paints..translate(x: 10, y: 10.5));
 
       await tester.pumpWidget(
         themedHost(
@@ -311,12 +311,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      _expectOffsetThenTurn(
-        tester,
-        x: 10 + 20 / 32,
-        y: 10,
-        turn: 3 * math.pi / 2,
-      );
+      _expectOffsetThenTurn(tester, x: 10.5, y: 10, turn: 3 * math.pi / 2);
     });
   });
 
@@ -331,13 +326,14 @@ void main() {
       WidgetSize.extraHuge: 32.0,
     };
     for (final MapEntry(key: size, value: side) in sides.entries) {
-      testWidgets('${size.name} draws its own side, $side px', (tester) async {
+      testWidgets('${size.name} draws its own side, $side px, and a glyph '
+          'no bigger than the 16 px one', (tester) async {
         await tester.pumpWidget(themedHost(StratumCaret(size: size)));
 
         expect(StratumCaretMetrics.of(size).side, side);
         expect(tester.getSize(find.byType(StratumCaret)), Size.square(side));
         final (:path, paint: _) = _drawn();
-        final unit = side / 16;
+        final unit = math.min(side, 16) / 16;
         expect(
           path.getBounds(),
           rectMoreOrLessEquals(
@@ -409,7 +405,7 @@ void main() {
       final (:path, paint: _) = _drawn();
       expect(
         path.getBounds(),
-        rectMoreOrLessEquals(const Rect.fromLTRB(-12.5, -6.25, 12.5, 6.25)),
+        rectMoreOrLessEquals(const Rect.fromLTRB(-5, -2.5, 5, 2.5)),
       );
     });
 
@@ -433,7 +429,9 @@ void main() {
     });
 
     testWidgets('a regular caret at the large size measures '
-        '20 px and keeps its 1.5 px line', (tester) async {
+        '20 px, keeps its 1.5 px line, and draws the 16 px glyph', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         themedHost(const StratumCaret(size: WidgetSize.large)),
       );
@@ -443,7 +441,7 @@ void main() {
       expect(paint.strokeWidth, 1.5);
       expect(
         path.getBounds(),
-        rectMoreOrLessEquals(const Rect.fromLTRB(-6.25, -3.125, 6.25, 3.125)),
+        rectMoreOrLessEquals(const Rect.fromLTRB(-5, -2.5, 5, 2.5)),
       );
     });
 
@@ -503,8 +501,8 @@ void main() {
       expect(tester.getSize(find.byType(StratumCaret)), const Size(16, 16));
     });
 
-    testWidgets('a fill caret at the large size scales its '
-        'triangle to the 20 px box', (tester) async {
+    testWidgets('a fill caret at the large size keeps its '
+        '11 x 6 triangle in the 20 px box', (tester) async {
       await tester.pumpWidget(
         themedHost(
           const StratumCaret(
@@ -518,7 +516,43 @@ void main() {
       expect(paint.style, PaintingStyle.fill);
       expect(
         path.getBounds(),
-        rectMoreOrLessEquals(const Rect.fromLTRB(-6.875, -3.75, 6.875, 3.75)),
+        rectMoreOrLessEquals(const Rect.fromLTRB(-5.5, -3, 5.5, 3)),
+      );
+    });
+
+    for (final style in StratumCaretGlyph.values) {
+      testWidgets('a 24 px ${style.name} caret draws the 16 px glyph '
+          'centered in its 24 px box', (tester) async {
+        await tester.pumpWidget(themedHost(StratumCaret(style: style)));
+        final small = _drawn();
+
+        await tester.pumpWidget(
+          themedHost(StratumCaret(style: style, customSize: 24)),
+        );
+        final big = _drawn();
+
+        expect(tester.getSize(find.byType(StratumCaret)), const Size(24, 24));
+        expect(_glyph, paints..translate(x: 12, y: 12.5));
+        expect(big.path.getBounds(), small.path.getBounds());
+        expect(big.paint.strokeWidth, small.paint.strokeWidth);
+      });
+    }
+
+    testWidgets('a 12 px caret scales the glyph down by 12 over 16 and '
+        'keeps its line width', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumCaret(style: StratumCaretGlyph.light, customSize: 12),
+        ),
+      );
+
+      final (:path, :paint) = _drawn();
+      expect(tester.getSize(find.byType(StratumCaret)), const Size(12, 12));
+      expect(_glyph, paints..translate(x: 6, y: 6 + 6 / 16));
+      expect(paint.strokeWidth, 1.0);
+      expect(
+        path.getBounds(),
+        rectMoreOrLessEquals(const Rect.fromLTRB(-3.75, -1.875, 3.75, 1.875)),
       );
     });
 
@@ -1552,7 +1586,7 @@ void main() {
       ('smaller than', 12, 20),
     ]) {
       testWidgets('custom style: a width and height $name the customSize side '
-          'draw $drawn, and the glyph keeps its side', (tester) async {
+          'draw $drawn, and the glyph keeps its 16 px size', (tester) async {
         await tester.pumpWidget(
           themedHost(
             StratumCaret(
@@ -1566,7 +1600,7 @@ void main() {
         final (:path, paint: _) = _drawn();
         expect(
           path.getBounds(),
-          rectMoreOrLessEquals(const Rect.fromLTRB(-6.25, -3.125, 6.25, 3.125)),
+          rectMoreOrLessEquals(const Rect.fromLTRB(-5, -2.5, 5, 2.5)),
         );
       });
     }
