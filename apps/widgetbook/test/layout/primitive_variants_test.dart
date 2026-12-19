@@ -11,6 +11,7 @@ import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/open_catalog_path.dart';
 import '../support/open_story.dart';
 
 /// One section a Variants story owes: a Playground knob of enum or bool kind,
@@ -41,15 +42,55 @@ List<_Expected> _expectedSections(Component page) {
   ];
 }
 
+/// Matches the widget class in a page's `Component<TWidget, TArgs>` type.
+final _componentWidgetType = RegExp(r'^Component<(\w+)');
+
+/// The widget class [page] documents; its name is a catalog label that can
+/// differ from the class (the `Icon` page documents `StratumIcon`).
+String _widgetTypeOf(Component page) =>
+    _componentWidgetType.firstMatch(page.runtimeType.toString())!.group(1)!;
+
+/// Finds the widgets whose class is one of [types].
+Finder _ofTypes(Set<String> types) => find.byWidgetPredicate(
+  (widget) => types.contains(widget.runtimeType.toString()),
+);
+
+const _desktop = {
+  'viewport': {'name': 'desktop'},
+};
+
+/// The [components] that [page]'s primitive draws as its own parts, such as
+/// the default divider of a split: those inside it on the Playground at the
+/// default knobs.
+Future<Set<String>> _ownParts(
+  WidgetTester tester,
+  Component page,
+  Set<String> components,
+) async {
+  await openCatalogPath(
+    tester,
+    '${page.fullPath}/${StoryNames.playground}',
+    catalog: [page],
+    toolbar: _desktop,
+  );
+  final primitive = _ofTypes({_widgetTypeOf(page)}).first;
+  return {
+    for (final element
+        in find
+            .descendant(of: primitive, matching: _ofTypes(components))
+            .evaluate())
+      element.widget.runtimeType.toString(),
+  };
+}
+
 void main() {
   final primitives = [
     for (final page in components)
       if (page.path == CatalogFolder.layoutPrimitives) page,
   ];
-  final otherComponents = {
-    for (final page in components)
-      if (page.path != CatalogFolder.layoutPrimitives) page.name,
-  }..remove('StratumSlot');
+  final otherComponents = {for (final page in components) _widgetTypeOf(page)}
+    ..removeAll(primitives.map(_widgetTypeOf))
+    ..remove('StratumSlot');
 
   test('the catalog has the primitive pages and other components to check', () {
     expect(primitives, hasLength(14));
@@ -59,13 +100,14 @@ void main() {
   for (final page in primitives) {
     testWidgets('${page.name} shows one section per enum or bool knob, one '
         'captioned cell per value, of slot placeholders only', (tester) async {
+      final placed = otherComponents.difference(
+        await _ownParts(tester, page, otherComponents),
+      );
       await openStory<VariantsGrid>(
         tester,
         '${page.fullPath}/${StoryNames.variants}',
         catalog: [page],
-        toolbar: const {
-          'viewport': {'name': 'desktop'},
-        },
+        toolbar: _desktop,
       );
 
       final sections = tester
@@ -90,14 +132,11 @@ void main() {
             findsWidgets,
             reason: '${sections[i].title} ${cell.caption}',
           );
-          final others = find.descendant(
-            of: inCell,
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  otherComponents.contains(widget.runtimeType.toString()),
-            ),
+          expect(
+            find.descendant(of: inCell, matching: _ofTypes(placed)),
+            findsNothing,
+            reason: sections[i].title,
           );
-          expect(others, findsNothing, reason: sections[i].title);
         }
         if (sections[i].title == 'mainAxisSize') {
           double areaOf(String caption) {
