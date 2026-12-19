@@ -15,7 +15,8 @@ const _$usage = <CatalogUsage>[
   ),
   ShowUsage(
     code: 'StratumQrCode(\n  data: \'https://example.com/tickets/TH-2026-0417\',\n  expired: true,\n  onRefreshPressed: () {},\n)',
-    caption: 'An expired ticket, with a Refresh button that asks for a new one.',
+    caption:
+        'An expired ticket, with a Refresh button that asks for a new one.',
     build: _expired,
   ),
 ];

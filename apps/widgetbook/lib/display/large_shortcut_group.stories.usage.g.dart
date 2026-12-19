@@ -10,11 +10,13 @@ const _$usage = <CatalogUsage>[
   ),
   ShowUsage(
     code: 'const StratumLargeShortcutGroup(\n  keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character(\'Z\')],\n  darkKeys: true,\n  showBackground: false,\n  pressesOnKey: true,\n)',
-    caption: 'Black caps on a dark surface that sink while the user holds the keys.',
+    caption:
+        'Black caps on a dark surface that sink while the user holds the keys.',
     build: _darkKeys,
   ),
   ShowUsage(
-    code: 'const StratumLargeShortcut(keyboardKey: StratumKey.character(\'K\'))',
+    code:
+        'const StratumLargeShortcut(keyboardKey: StratumKey.character(\'K\'))',
     caption: 'One cap in your own layout, such as a keyboard map.',
     build: _oneKey,
   ),

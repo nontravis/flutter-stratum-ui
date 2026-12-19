@@ -11,6 +11,7 @@ const _$usage = <CatalogUsage>[
   RunUsage(
     code: 'context.showToast(\n  message: \'Saved\',\n  kind: FeedbackState.positive,\n  primaryButton: StratumButton(label: \'Undo\', onPressed: undoSave),\n)',
     caption: 'Anywhere below the host:',
-    run: _showSaved, host: _toastHost,
+    run: _showSaved,
+    host: _toastHost,
   ),
 ];

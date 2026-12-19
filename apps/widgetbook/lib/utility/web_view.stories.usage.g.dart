@@ -6,6 +6,7 @@ const _$usage = <CatalogUsage>[
   ShowUsage(
     code: 'StratumWebView(\n  source: StratumWebViewSource.url(Uri.parse(\'https://example.com\')),\n  allowedOrigins: {Uri.parse(\'https://example.com\')},\n  onError: (error) => debugPrint(error.description),\n)',
     caption: null,
-    build: _example, fill: true,
+    build: _example,
+    fill: true,
   ),
 ];

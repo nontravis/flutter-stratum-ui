@@ -29,7 +29,11 @@ Place it in `MaterialApp.builder`, below `StratumThemeApplication`,
 around the navigator, so it covers every route. It draws nothing:
 [builder] returns the app's screen or dialog for each
 [UpdateGateState]. It shows [child] while the first answer is pending,
-when the app is up to date, and after a failed check.''',
+when the app is up to date, and after a failed check.
+
+A route link the platform pushes while a full screen shows is kept, and
+opens once the full screen closes; an `available` answer then shows the
+dialog over that page.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

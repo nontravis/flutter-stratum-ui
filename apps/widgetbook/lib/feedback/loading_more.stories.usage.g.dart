@@ -6,6 +6,7 @@ const _$usage = <CatalogUsage>[
   ShowUsage(
     code: 'ListView(children: [...items, if (isFetching) const StratumLoadingMore()])',
     caption: null,
-    build: _example, fill: true,
+    build: _example,
+    fill: true,
   ),
 ];
