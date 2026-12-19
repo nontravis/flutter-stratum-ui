@@ -5,6 +5,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:build/build.dart';
+import 'package:dart_style/dart_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/builder/usage_builder.dart';
 import 'package:stratum_ui_widgetbook/builder/usage_source.dart';
@@ -295,6 +296,21 @@ Widget a(BuildContext c) => const SizedBox();
     expect(
       step.written.values.single,
       contains("part of 'badge.stories.dart';"),
+    );
+  });
+
+  test('the builder writes a part that dart format leaves unchanged', () async {
+    final input = AssetId('pkg', 'lib/display/badge.stories.dart');
+    final step = _FakeBuildStep(input, '''
+@UsageExample.show(fill: true)
+Widget a(BuildContext c) => const SizedBox();
+''');
+    await usageBuilder(BuilderOptions.empty).build(step);
+    final written = step.written.values.single;
+    expect(
+      written,
+      DartFormatter(languageVersion: DartFormatter.latestLanguageVersion)
+          .format(written),
     );
   });
 }
