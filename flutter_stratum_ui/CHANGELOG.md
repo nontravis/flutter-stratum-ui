@@ -19,6 +19,15 @@
   ```
   A dependent pinned to a commit before the move keeps the old line without `path:` until it moves its ref past the
   move.
+- Breaking: the agent skill `flutter-stratum-ui` is renamed `flutter-stratum-ui-usage` and now ships inside the
+  package, at `flutter_stratum_ui/skills/flutter-stratum-ui-usage/`. An app installs it, and later updates it, from
+  its project root:
+
+  ```sh
+  dart run skills@ get -p flutter_stratum_ui
+  ```
+
+  An app that copied the old `skills/flutter-stratum-ui/` folder deletes that copy after the install.
 - A component's `windowSize` now covers its whole subtree: every per-window-size token, style override, and the Material
   text theme under it resolve for that size, `context.windowSize` and `context.deviceWindow.windowSize` return it, and
   a route it opens (a dialog, `showMenu`, a modal sheet) or a combobox list reads the size and theme where it mounts. A component with a
