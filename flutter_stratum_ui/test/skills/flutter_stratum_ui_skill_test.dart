@@ -3,8 +3,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
-/// Path to the copyable skill, relative to the package dir.
-const _skillPath = '../skills/flutter-stratum-ui/SKILL.md';
+/// Path to the usage skill, relative to the package dir.
+const _skillPath = 'skills/flutter-stratum-ui-usage/SKILL.md';
+
+/// The `skills` CLI installs only folders under `skills/` named with this
+/// prefix.
+const _skillFolderPrefix = 'flutter-stratum-ui-';
 
 /// The Agent Skills frontmatter caps on `name:` and `description:`.
 const _nameCap = 64;
@@ -40,6 +44,27 @@ YamlMap _frontmatterOf(File skillFile) {
   return parsed;
 }
 
+/// One message per folder under [skillsDir] the `skills` CLI would skip, or
+/// whose frontmatter `name:` differs from the folder name.
+List<String> _skillFolderProblems(Directory skillsDir) {
+  final problems = <String>[];
+  for (final folder in skillsDir.listSync().whereType<Directory>()) {
+    final folderName = folder.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+    if (!folderName.startsWith(_skillFolderPrefix)) {
+      problems.add('$folderName does not start with $_skillFolderPrefix');
+      continue;
+    }
+    final skillName = _frontmatterValue(
+      _frontmatterOf(File('${folder.path}/SKILL.md')),
+      'name',
+    );
+    if (skillName != folderName) {
+      problems.add('$folderName has name: $skillName');
+    }
+  }
+  return problems;
+}
+
 void main() {
   final frontmatter = _frontmatterOf(File(_skillPath));
   final name = _frontmatterValue(frontmatter, 'name');
@@ -71,6 +96,10 @@ void main() {
           'description is ${description.length} chars, over the '
           '$_descriptionCap-char cap',
     );
+  });
+
+  test('every skill folder is named for the package and matches its name', () {
+    expect(_skillFolderProblems(Directory('skills')), isEmpty);
   });
 
   test('the pending tag names a component by its class', () {

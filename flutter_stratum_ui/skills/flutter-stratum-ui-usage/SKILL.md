@@ -1,5 +1,5 @@
 ---
-name: flutter-stratum-ui
+name: flutter-stratum-ui-usage
 description: Use when building or changing a Flutter app on Stratum UI (screen, layout, taps, hover, keyboard and focus, theme, app start, deep links, or any Stratum* widget). For layout, *Layout primitives (ColumnLayout, ContainerLayout.builder), showModalLayout, reorderable lists, and Space spacing. For interaction, Interaction, HoverBuilder, FocusBuilder, focus rings (StratumFocusBorder). For theme, StratumThemeController install, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens (border, shadow, blur), and context.* reads (context.themeData, KeyboardVisibilityScope.setVisibleForTesting). For widgets, StratumText (cut-label tooltip), StratumWebView, StratumWebZoom, page transitions (StratumTransitionPage), StratumCaret, ColorEnum, Thai labels and supportedLocales, Show, Swap, disabled dimming, StratumPlaceholderPage, update prompts (StratumUpdateGate, UpdateChecker), Figma icons (PhosphorIconsRegular), flags and bank logos (StratumCircleFlags, StratumBankLogos, byCode).
 ---
 

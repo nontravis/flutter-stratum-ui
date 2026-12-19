@@ -21,7 +21,7 @@ const _bundleDir = '.bundle';
 
 // elek fingerprints declared assets, so a read of `assets/` needs no listing.
 final _sourceRead = RegExp(
-  r'''(?:File|Directory)\(\s*(['"])((?:lib|tools|\.\./apps/[^/'\"]+|\.\./skills|\.\./tools|\.\./\.\./flutter_stratum_ui/lib)(?:/[^'"]*)?)\1''',
+  r'''(?:File|Directory)\(\s*(['"])((?:lib|tools|\.\./apps/[^/'\"]+|skills|\.\./tools|\.\./\.\./flutter_stratum_ui/lib)(?:/[^'"]*)?)\1''',
 );
 final _readHelper = RegExp(r'exportLinesMatching\(');
 final _directiveLine = RegExp(
@@ -129,8 +129,8 @@ void main() {
       expect(sourceReads(path, "File('../apps/example/a.yaml')"), [
         '../apps/example/a.yaml',
       ]);
-      expect(sourceReads(path, "File('../skills/a/SKILL.md')"), [
-        '../skills/a/SKILL.md',
+      expect(sourceReads(path, "File('skills/a/SKILL.md')"), [
+        'skills/a/SKILL.md',
       ]);
       expect(sourceReads(path, "Directory('../tools')"), ['../tools']);
     });
