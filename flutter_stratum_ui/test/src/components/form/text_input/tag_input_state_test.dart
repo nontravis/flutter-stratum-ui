@@ -306,7 +306,7 @@ void main() {
       await tester.pumpWidget(_host(_field(focusNode: focusNode)));
       focusNode.requestFocus();
       await tester.pump();
-      await _press(tester, LogicalKeyboardKey.backspace);
+      await _press(tester, LogicalKeyboardKey.arrowLeft);
       expect(_selected(tester), ['b']);
 
       await tester.pumpWidget(

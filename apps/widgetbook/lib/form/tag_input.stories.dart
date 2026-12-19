@@ -65,9 +65,11 @@ final _docs = CatalogDocs(
     'A screen reader reads the label, each tag with its remove button, then '
         'one text field with the typed text and a hint: the status message, '
         'else the helper text.',
-    'Enter or a comma turns the typed text into a tag; Tab out of the field '
-        'does too. Backspace in an empty input selects the last tag, and a '
-        'second Backspace removes it. The remove buttons take no Tab stop.',
+    'Enter, a comma, or Tab turns the typed text into a tag and keeps the '
+        'caret in the input; a second Tab with no typing between leaves, and '
+        'so does Shift+Tab. Backspace in an empty input removes the last tag at '
+        'once; the back arrow selects it first. The remove buttons take no '
+        'Tab stop.',
     'Each added value, skipped duplicate, removal, and selected tag sends one '
         'announcement; a paste that settles several pieces sends one.',
     'While it loads, a screen reader reads the label, then "Loading", and '

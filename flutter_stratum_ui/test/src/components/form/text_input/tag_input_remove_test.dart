@@ -90,6 +90,7 @@ Widget _field({
   WidgetSize? size,
   double? customWidth,
   String? placeholder,
+  int maxLines = 3,
   TextDirection textDirection = TextDirection.ltr,
   ValueChanged<List<String>>? onChanged,
 }) => _host(
@@ -111,6 +112,7 @@ Widget _field({
           size: size,
           customWidth: customWidth,
           placeholder: placeholder,
+          maxLines: maxLines,
           onChanged: onChanged ?? (_) {},
         ),
         if (after != null)
@@ -280,19 +282,75 @@ void main() {
   });
 
   group('StratumTagInput keys', () {
-    testWidgets('first Backspace on an empty input selects the last tag and '
-        'the second removes it', (tester) async {
+    testWidgets('one Backspace on an empty input removes the last tag and '
+        'selects none', (tester) async {
       final calls = <List<String>>[];
       await _pumpHolder(tester, initial: const ['a', 'b'], calls: calls);
       await _focus(tester);
 
       await _key(tester, LogicalKeyboardKey.backspace);
-      expect(_selected(tester), ['b']);
-      expect(calls, isEmpty);
 
-      await _key(tester, LogicalKeyboardKey.backspace);
       expect(calls, [
         ['a'],
+      ]);
+      expect(_selected(tester), isEmpty);
+      expect(_editable(tester).focusNode.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a held Backspace removes the last tag once and its repeats '
+        'remove no tag', (tester) async {
+      final calls = <List<String>>[];
+      await _pumpHolder(tester, calls: calls);
+      await _focus(tester);
+
+      await simulateKeyDownEvent(LogicalKeyboardKey.backspace);
+      await simulateKeyRepeatEvent(LogicalKeyboardKey.backspace);
+      await simulateKeyRepeatEvent(LogicalKeyboardKey.backspace);
+      await simulateKeyUpEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+
+      expect(calls, [
+        ['a', 'b'],
+      ]);
+      expect(_editable(tester).controller.text, _sentinel);
+
+      await _key(tester, LogicalKeyboardKey.backspace);
+
+      expect(calls, [
+        ['a', 'b'],
+        ['a'],
+      ]);
+    });
+
+    testWidgets('a held Backspace still deletes typed characters and removes '
+        'no tag', (tester) async {
+      final calls = <List<String>>[];
+      await _pumpHolder(tester, calls: calls);
+      await _focus(tester);
+      await tester.enterText(_input, 'xyz');
+      await tester.pump();
+
+      await simulateKeyDownEvent(LogicalKeyboardKey.backspace);
+      await simulateKeyRepeatEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+
+      expect(_typed(tester), 'x');
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('Backspace on a selected tag removes that tag and not the '
+        'last', (tester) async {
+      final calls = <List<String>>[];
+      await _pumpHolder(tester, calls: calls);
+      await _focus(tester);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(_selected(tester), ['b']);
+
+      await _key(tester, LogicalKeyboardKey.backspace);
+
+      expect(calls, [
+        ['a', 'c'],
       ]);
       expect(_selected(tester), isEmpty);
     });
@@ -438,8 +496,9 @@ void main() {
     });
 
     testWidgets('a tap in an empty input keeps the caret after the sentinel, '
-        'so a soft Backspace still selects the last tag', (tester) async {
-      await _pumpHolder(tester, initial: const ['a', 'b'], calls: []);
+        'so a soft Backspace still removes the last tag', (tester) async {
+      final calls = <List<String>>[];
+      await _pumpHolder(tester, initial: const ['a', 'b'], calls: calls);
       await _focus(tester);
 
       await tester.tapAt(tester.getTopLeft(_input) + const Offset(0.5, 4));
@@ -447,7 +506,9 @@ void main() {
 
       expect(_editable(tester).controller.selection.baseOffset, 1);
       await _softBackspace(tester);
-      expect(_selected(tester), ['b']);
+      expect(calls, [
+        ['a'],
+      ]);
     });
 
     testWidgets("a tap at the caret's own offset clears a selected tag", (
@@ -560,7 +621,7 @@ void main() {
         ),
       );
       await _focus(tester);
-      await _key(tester, LogicalKeyboardKey.backspace);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
       expect(_selected(tester), ['c']);
 
       rebuild(() => tags.removeRange(0, 3));
@@ -588,13 +649,11 @@ void main() {
 
       expect(calls, [
         ['a', 'b'],
+        ['a'],
+        <String>[],
       ]);
-      expect(events, [
-        'c, press Backspace to remove',
-        'Removed c',
-        'b, press Backspace to remove',
-      ]);
-      expect(_selected(tester), ['b']);
+      expect(events, ['Removed c', 'Removed b', 'Removed a']);
+      expect(_selected(tester), isEmpty);
     });
 
     testWidgets('two remove buttons pressed in one frame each remove the tag '
@@ -620,13 +679,15 @@ void main() {
       );
       await _focus(tester);
       await _key(tester, LogicalKeyboardKey.backspace);
-      await _key(tester, LogicalKeyboardKey.backspace);
       expect(calls, [
         ['a', 'b'],
       ]);
 
       await _key(tester, LogicalKeyboardKey.backspace);
-      expect(_selected(tester), ['c']);
+      expect(calls, [
+        ['a', 'b'],
+        ['a', 'b'],
+      ]);
     });
 
     testWidgets('with no onChanged the tags draw no remove button and the '
@@ -684,8 +745,7 @@ void main() {
 
       events.clear();
       await _key(tester, LogicalKeyboardKey.backspace);
-      await _key(tester, LogicalKeyboardKey.backspace);
-      expect(events, ['d, press Backspace to remove', 'Removed d']);
+      expect(events, ['Removed d']);
       expect(_editable(tester).focusNode.hasPrimaryFocus, isTrue);
 
       events.clear();
@@ -724,6 +784,7 @@ void main() {
               value: const ['T0', 'T1', 'T2', 'T3'],
               size: size,
               customWidth: 140,
+              maxLines: 4,
             ),
           );
 
@@ -780,17 +841,14 @@ void main() {
   });
 
   group('StratumTagInput soft keyboard', () {
-    testWidgets('a soft-keyboard Backspace on an empty input selects, then '
-        'removes, the last tag', (tester) async {
+    testWidgets('a soft-keyboard Backspace on an empty input removes the last '
+        'tag at once', (tester) async {
       final calls = <List<String>>[];
       await _pumpHolder(tester, initial: const ['a', 'b'], calls: calls);
       await _focus(tester);
 
       await _softBackspace(tester);
-      expect(_selected(tester), ['b']);
-      expect(tester.testTextInput.editingState!['text'], _sentinel);
 
-      await _softBackspace(tester);
       expect(calls, [
         ['a'],
       ]);
@@ -800,13 +858,16 @@ void main() {
 
     testWidgets('a hardware Backspace that also deletes the sentinel counts '
         'once', (tester) async {
-      await _pumpHolder(tester, initial: const ['a', 'b'], calls: []);
+      final calls = <List<String>>[];
+      await _pumpHolder(tester, initial: const ['a', 'b'], calls: calls);
       await _focus(tester);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
       await _softBackspace(tester);
 
-      expect(_selected(tester), ['b']);
+      expect(calls, [
+        ['a'],
+      ]);
     });
 
     testWidgets('the sentinel never reaches the value, a commit, or the text '

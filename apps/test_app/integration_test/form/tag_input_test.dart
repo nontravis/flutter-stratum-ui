@@ -1,7 +1,7 @@
 // Proves, on every engine, that a tag input keeps one zero-width character in
-// its empty input and takes the engine's deletion of it as a Backspace: the
-// first selects the last tag, the second removes it, and each hands the
-// engine the character back. The deletion is the message a soft keyboard's
+// its empty input and takes the engine's deletion of it as a Backspace: one
+// deletion removes the last tag and hands the engine the character back.
+// The deletion is the message a soft keyboard's
 // Backspace makes the engine send; which keys a person's finger presses on
 // that keyboard is out of reach of Dart, so the e2e leg owns that. It also
 // proves, on the engine's own accessibility tree and channel, that the field
@@ -135,8 +135,8 @@ List<String> _recordAnnouncements(WidgetTester tester) {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('soft keyboard: two Backspaces on an empty input select, then '
-      'remove, the last tag', (tester) async {
+  testWidgets('soft keyboard: one Backspace on an empty input removes the '
+      'last tag', (tester) async {
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
     final traffic = _recordInput(tester);
@@ -150,12 +150,6 @@ void main() {
     expect(traffic.clientId, isNotNull);
     expect(traffic.editingTexts.last, _sentinel);
     expect(find.text('b'), findsOneWidget);
-
-    traffic.editingTexts.clear();
-    await _deleteSentinel(tester, traffic.clientId!);
-
-    expect(find.text('b'), findsOneWidget);
-    expect(traffic.editingTexts.last, _sentinel);
 
     traffic.editingTexts.clear();
     await _deleteSentinel(tester, traffic.clientId!);
@@ -227,7 +221,7 @@ void main() {
 
     await tester.tap(find.byType(EditableText));
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     await tester.pump();
 

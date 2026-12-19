@@ -763,21 +763,26 @@ removable tag in the field. One value takes `StratumTextInput`; values picked fr
   tags in a small field. A remove button calls `onChanged` with the whole new list, always a new list and never the one
   you passed. With no `onChanged`, the field shows its tags with no remove button and the removal keys do nothing.
 - **Rows** — `maxLines` (default 3, at least 1; a debug build asserts below 1) is the most rows the box grows to, one
-  row at a time, at every text scale. Past it the box keeps its height and the rows scroll, with no "+N" count. Typed
+  row at a time, at every text scale. Past it the box keeps its height and the rows scroll, with no "+N" count. The
+  box's padding scrolls away with the rows: the rows clip at the box's inner edge, a row at either end sits one padding
+  from it, and the scrollbar draws at the box's end edge, clear of every tag. Typed
   text that wraps onto many lines (a long URL) counts as one row and scrolls inside the rows. A drag
   scrolls the rows only while the field has focus, so a drag before focus scrolls the page; the wheel and a trackpad
   scroll them at any time. Typing or selecting a tag scrolls its row into view, with no animation under reduced motion.
   Rows of small tags stand 8 px apart, and a tag longer than the row keeps one line and ends in an ellipsis, while a
   screen reader reads its full value.
 - **Removal keys** — a remove button takes no Tab stop, and focus stays in the input through every removal. With no typed
-  text, the first Backspace selects the last tag (a ring shows around it) and the second removes it; with typed text,
-  Backspace deletes a character. The back arrow at the start of the input selects the last tag, and the back and forward
+  text, one Backspace removes the last tag at once; a held Backspace removes only that first tag, and its repeats remove
+  none, so a fresh press removes the next. With typed text, Backspace deletes a character. The back arrow at the start of
+  the input selects the last tag (a ring shows around it), and the back and forward
   arrows then move the selection (Left and Right swap in right-to-left text); the forward arrow past the last tag hands
   the caret back to the input. Delete or Backspace removes the selected tag, Escape clears the selection, and a tap in
   the input or any typed character clears it and types as usual. A removal leaves at once with no undo, and the field
   announces "Removed" plus its value once.
 - **Commit keys** — Enter, a comma (ASCII, Arabic ،, full-width ，, or ideographic 、), the soft keyboard's action key,
-  or moving focus out of the field commits the typed text: `onChanged` gets the whole list with the new value last. Each
+  Tab, or moving focus out of the field commits the typed text: `onChanged` gets the whole list with the new value last.
+  Tab keeps the caret in the input, so typing goes on; a second Tab with no typing since leaves the field, as does Shift+Tab
+  or a Tab on an empty or blank-only input. Each
   piece is trimmed; a blank piece is skipped, and a piece equal to a tag (same letter case) or to an earlier piece of the
   same commit is skipped with an "already added" announcement. Enter on an empty input does nothing. Text an input
   method is still composing never commits.

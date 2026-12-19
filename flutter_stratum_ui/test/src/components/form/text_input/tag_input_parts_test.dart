@@ -1115,8 +1115,10 @@ void main() {
         state: TagInputLookState.normal,
         isFilled: true,
       );
+      final rows = tester.widget<TagRows>(find.byType(TagRows));
       expect(
-        tester.getRect(find.byType(TagRows)).width,
+        tester.getRect(find.byType(TagRows)).width -
+            rows.padding.resolve(TextDirection.ltr).horizontal,
         closeTo(look.minInputWidth, 0.01),
       );
     });

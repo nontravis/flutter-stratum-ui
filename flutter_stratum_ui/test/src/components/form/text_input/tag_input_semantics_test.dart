@@ -371,7 +371,7 @@ void main() {
       await tester.pumpWidget(_host(const _Holder(initial: ['a', 'b'])));
       await tester.showKeyboard(_input);
 
-      await _press(tester, LogicalKeyboardKey.backspace);
+      await _press(tester, LogicalKeyboardKey.arrowLeft);
       await tester.pump();
       tester.element(find.byType(StratumTagInput)).markNeedsBuild();
       await tester.pump();
@@ -404,13 +404,8 @@ void main() {
       expect(events, ['Added b, a already added']);
 
       await _press(tester, LogicalKeyboardKey.backspace);
-      await _press(tester, LogicalKeyboardKey.backspace);
 
-      expect(events, [
-        'Added b, a already added',
-        'b, press Backspace to remove',
-        'Removed b',
-      ]);
+      expect(events, ['Added b, a already added', 'Removed b']);
       expect(events.where((event) => event.contains('selected')), isEmpty);
       handle.dispose();
     });
@@ -426,12 +421,10 @@ void main() {
       await _commit(tester, 'b');
       await _commit(tester, 'a');
       await _press(tester, LogicalKeyboardKey.backspace);
-      await _press(tester, LogicalKeyboardKey.backspace);
 
       expect(events, [
         'เพิ่ม b แล้ว',
         'มี a อยู่แล้ว',
-        thai.selectedTagLabel('b'),
         thai.removedItemLabel('b'),
       ]);
       expect(thai.tagAddedLabel('b'), 'เพิ่ม b แล้ว');
@@ -459,7 +452,7 @@ void main() {
       );
 
       await _commit(tester, 'b, a');
-      await _press(tester, LogicalKeyboardKey.backspace);
+      await _press(tester, LogicalKeyboardKey.arrowLeft);
 
       expect(events, ['Saved b, Have a', 'On b']);
       expect(
@@ -485,7 +478,7 @@ void main() {
       );
 
       await _commit(tester, 'b');
-      await _press(tester, LogicalKeyboardKey.backspace);
+      await _press(tester, LogicalKeyboardKey.arrowLeft);
       await _commit(tester, 'a');
 
       expect(events, ['Have a']);

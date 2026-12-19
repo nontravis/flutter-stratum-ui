@@ -92,7 +92,6 @@ void main() {
     );
     await tester.showKeyboard(_input);
     await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
     tester.testTextInput.enterText('d');
     await _enter(tester);
 

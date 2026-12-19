@@ -364,6 +364,11 @@ class _StratumTagInputState extends State<StratumTagInput>
   /// a deleted sentinel counts once.
   bool _isKeyBackspaceHandled = false;
 
+  /// Whether the last Tab committed the typed text and no edit has come since,
+  /// so the next Tab leaves the field instead of committing a piece the app
+  /// left in the input.
+  bool _isTabCommitted = false;
+
   /// Whether the typed text is empty, as the box last built it.
   bool _isTextEmpty = true;
 
@@ -581,8 +586,23 @@ class _StratumTagInputState extends State<StratumTagInput>
     if (target == null) return;
     final motion = _motionOf(context);
     target.showOnScreen(
+      rect: _withRowsPadding(target.paintBounds),
       duration: motion.duration ?? Duration.zero,
       curve: motion.curve ?? Curves.easeInOutSine,
+    );
+  }
+
+  /// [bounds] grown by the rows' vertical padding, so a row scrolled to an end
+  /// of the rows brings that end's padding into view with it.
+  Rect _withRowsPadding(Rect bounds) {
+    final rows = _rowsKey.currentWidget;
+    if (rows is! TagRows) return bounds;
+    final padding = rows.padding.resolve(Directionality.of(context));
+    return Rect.fromLTRB(
+      bounds.left,
+      bounds.top - padding.top,
+      bounds.right,
+      bounds.bottom + padding.bottom,
     );
   }
 
@@ -614,6 +634,7 @@ class _StratumTagInputState extends State<StratumTagInput>
     final hasFocus = _focusNode.hasFocus;
     final changed = hasFocus != _hasFocus;
     _hasFocus = hasFocus;
+    if (changed) _isTabCommitted = false;
     if (changed && widget.shortcut != null) setState(() {});
     if (hasFocus) return;
     final isCommitSameFrame = _isCommitFrameOpen;
@@ -635,6 +656,7 @@ class _StratumTagInputState extends State<StratumTagInput>
     TextEditingValue next,
   ) {
     if (widget.readOnly) return oldValue;
+    _isTabCommitted = false;
     final value = _withoutSentinel(next);
     if (value.text.isEmpty) {
       if (_isBackspaceOnEmpty(oldValue, next)) _onSentinelDeleted();
@@ -692,9 +714,14 @@ class _StratumTagInputState extends State<StratumTagInput>
   /// Commits the typed text on the action key unless an input method is
   /// still composing it.
   void _onSubmitted(String text) {
-    final composing = _controller.value.composing;
-    if (composing.isValid && !composing.isCollapsed) return;
+    if (_isComposing) return;
     _commitTyped();
+  }
+
+  /// Whether an input method is composing the typed text.
+  bool get _isComposing {
+    final composing = _controller.value.composing;
+    return composing.isValid && !composing.isCollapsed;
   }
 
   void _commitTyped() {
@@ -824,8 +851,9 @@ class _StratumTagInputState extends State<StratumTagInput>
     _sentFrom = null;
   }
 
-  /// Removes the selected tag at [index] and announces it, once.
-  void _removeSelected(int index) {
+  /// Removes the tag at [index], the selected or last one, and announces it
+  /// once.
+  void _removeByKey(int index) {
     final tags = _tags;
     if (index >= tags.length) {
       _select(null);
@@ -835,17 +863,12 @@ class _StratumTagInputState extends State<StratumTagInput>
     _removeAt(index);
   }
 
-  /// Backspace with a tag selected removes it; with no typed text it selects
-  /// the last tag.
+  /// Backspace removes the selected tag, else the last one, at once.
   void _backspace() {
     if (!_canRemove) return;
     final tags = _tags;
-    final selected = _selectedIndex;
-    if (selected != null) {
-      _removeSelected(selected);
-    } else if (tags.isNotEmpty) {
-      _select(tags.length - 1);
-    }
+    final index = _selectedIndex ?? tags.length - 1;
+    if (index >= 0) _removeByKey(index);
   }
 
   /// Takes a soft keyboard's deleted sentinel as a Backspace, unless the
@@ -871,8 +894,9 @@ class _StratumTagInputState extends State<StratumTagInput>
         selection.baseOffset <= start;
   }
 
-  /// Runs the removal keys: Backspace and Delete remove, the arrows move the
-  /// selection, Escape clears it; any other key clears it and types on.
+  /// Runs the field's keys: Tab commits the typed text, Backspace and Delete
+  /// remove, the arrows move the selection, Escape clears it; any other key
+  /// clears it and types on.
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
     if (!_canRemove ||
@@ -893,10 +917,17 @@ class _StratumTagInputState extends State<StratumTagInput>
         ? LogicalKeyboardKey.arrowRight
         : LogicalKeyboardKey.arrowLeft;
     final tagCount = _tags.length;
+    if (key == LogicalKeyboardKey.tab && _commitsOnTab(event)) {
+      _isTabCommitted = true;
+      _commitTyped();
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.backspace) {
       if (selected == null && (_typed.isNotEmpty || tagCount == 0)) {
         return KeyEventResult.ignored;
       }
+      // A repeat of a held key removes no tag, and no text field deletes the
+      // sentinel under it, so a fresh press is what removes the last tag.
       if (isDown) {
         _markKeyBackspaceHandled();
         _backspace();
@@ -910,7 +941,7 @@ class _StratumTagInputState extends State<StratumTagInput>
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.delete) {
-      if (isDown) _removeSelected(selected);
+      if (isDown) _removeByKey(selected);
     } else if (key == LogicalKeyboardKey.escape) {
       _select(null);
     } else if (key == back) {
@@ -923,6 +954,17 @@ class _StratumTagInputState extends State<StratumTagInput>
     }
     return KeyEventResult.handled;
   }
+
+  /// Whether this Tab press commits the typed text and keeps the caret: the
+  /// text holds more than blanks, no input method composes it, and the last
+  /// Tab did not already commit with no edit since, so Tab always leaves in
+  /// the end. Shift+Tab and a repeat only move focus.
+  bool _commitsOnTab(KeyEvent event) =>
+      event is KeyDownEvent &&
+      !HardwareKeyboard.instance.isShiftPressed &&
+      _typed.trim().isNotEmpty &&
+      !_isComposing &&
+      !_isTabCommitted;
 
   /// Clears the selection when a pointer places the caret, and keeps the caret
   /// after the sentinel while no text is typed.
@@ -999,6 +1041,20 @@ class _StratumTagInputState extends State<StratumTagInput>
       top: inset,
       bottom: inset,
     );
+    // The rows clip at the border's inner edge, so the padding they scroll
+    // with is what the border leaves of the box's own.
+    final border = look.border.width;
+    // With no part after the rows, the box's end edge is the border's inner
+    // side: the rows stop there, so the bar meets it, and the padding they
+    // hold gives up the same width, so no tag moves.
+    final endInset = right == null && !_drawsEnd(hint)
+        ? min(border, valuePadding.end)
+        : 0.0;
+    final rowsPadding = valuePadding.copyWith(
+      top: max(0.0, inset - border),
+      bottom: max(0.0, inset - border),
+      end: valuePadding.end - endInset,
+    );
     return FieldCursorRegion(
       child: FieldTargetHost(
         child: ContainerLayout(
@@ -1047,12 +1103,17 @@ class _StratumTagInputState extends State<StratumTagInput>
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: Padding(
-                          padding: valuePadding,
+                          padding: EdgeInsetsDirectional.only(
+                            top: border,
+                            end: endInset,
+                            bottom: border,
+                          ),
                           child: TagRows(
                             key: _rowsKey,
                             maxLines: widget.maxLines,
                             controller: _rowsController,
                             isDragEnabled: state.isFocused,
+                            padding: rowsPadding,
                             child: _buildRow(
                               context,
                               look,

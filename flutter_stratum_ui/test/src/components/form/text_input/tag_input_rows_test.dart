@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_rows.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -17,6 +22,9 @@ const _sameRow = 2.0;
 Finder get _rows => find.byType(TagRows);
 
 Finder get _tags => find.byType(StratumTag);
+
+/// The field's box, which the target host wraps.
+Finder get _box => find.byType(FieldTargetHost);
 
 Finder get _input => find.descendant(
   of: find.byType(StratumTagInput),
@@ -34,6 +42,10 @@ double _extent(WidgetTester tester) =>
 
 double _rowsHeight(WidgetTester tester) => tester.getSize(_rows).height;
 
+/// The padding the rows scroll with, resolved for left to right text.
+EdgeInsets _padding(WidgetTester tester) =>
+    tester.widget<TagRows>(_rows).padding.resolve(TextDirection.ltr);
+
 /// The values `tag00`, `tag01`, ... , [count] of them.
 List<String> _values(int count) => [
   for (var i = 0; i < count; i++) 'tag${i.toString().padLeft(2, '0')}',
@@ -47,24 +59,34 @@ Widget _host(
   ScrollController? page,
   double? pageHeight,
   TextDirection textDirection = TextDirection.ltr,
+  bool desktop = false,
 }) {
   final field = SizedBox(width: width, child: child);
+  final media = MediaQuery(
+    data: MediaQueryData(
+      textScaler: TextScaler.linear(scale),
+      disableAnimations: reduceMotion,
+    ),
+    child: page == null
+        ? field
+        : SizedBox(
+            width: width,
+            height: pageHeight,
+            child: SingleChildScrollView(controller: page, child: field),
+          ),
+  );
   return themedHost(
     textDirection: textDirection,
     DefaultTextEditingShortcuts(
-      child: MediaQuery(
-        data: MediaQueryData(
-          textScaler: TextScaler.linear(scale),
-          disableAnimations: reduceMotion,
-        ),
-        child: page == null
-            ? field
-            : SizedBox(
-                width: width,
-                height: pageHeight,
-                child: SingleChildScrollView(controller: page, child: field),
+      child: desktop
+          ? ScrollConfiguration(
+              behavior: const MaterialScrollBehavior(),
+              child: Theme(
+                data: ThemeData(platform: TargetPlatform.macOS),
+                child: media,
               ),
-      ),
+            )
+          : media,
     ),
   );
 }
@@ -82,8 +104,10 @@ Widget _field({
   FocusNode? after,
   double width = _parentWidth,
   TextDirection textDirection = TextDirection.ltr,
+  bool desktop = false,
 }) => _host(
   textDirection: textDirection,
+  desktop: desktop,
   width: width,
   scale: scale,
   reduceMotion: reduceMotion,
@@ -182,7 +206,10 @@ void main() {
       expect(runs.length, greaterThan(2));
       expect(
         _rowsHeight(tester),
-        closeTo(runs[1].bottom - runs.first.top, _tolerance),
+        closeTo(
+          runs[1].bottom - runs.first.top + _padding(tester).vertical,
+          _tolerance,
+        ),
       );
     });
 
@@ -192,7 +219,10 @@ void main() {
       expect(runs.length, greaterThan(1));
       expect(
         _rowsHeight(tester),
-        closeTo(runs.first.bottom - runs.first.top, _tolerance),
+        closeTo(
+          runs.first.bottom - runs.first.top + _padding(tester).vertical,
+          _tolerance,
+        ),
       );
     });
 
@@ -210,7 +240,10 @@ void main() {
       expect(runs.length, greaterThan(3));
       expect(
         _rowsHeight(tester),
-        closeTo(runs[2].bottom - runs.first.top, _tolerance),
+        closeTo(
+          runs[2].bottom - runs.first.top + _padding(tester).vertical,
+          _tolerance,
+        ),
       );
     });
 
@@ -239,7 +272,10 @@ void main() {
       expect(_rowsHeight(tester), greaterThan(unscaled));
       expect(
         _rowsHeight(tester),
-        closeTo(runs[2].bottom - runs.first.top, _tolerance),
+        closeTo(
+          runs[2].bottom - runs.first.top + _padding(tester).vertical,
+          _tolerance,
+        ),
       );
       expect(_extent(tester), greaterThan(0));
     });
@@ -251,7 +287,10 @@ void main() {
       expect(runs.length, greaterThan(3));
       expect(
         _rowsHeight(tester),
-        closeTo(runs[2].bottom - runs.first.top, _tolerance),
+        closeTo(
+          runs[2].bottom - runs.first.top + _padding(tester).vertical,
+          _tolerance,
+        ),
       );
       expect(_extent(tester), greaterThan(0));
       expect(_tags, findsNWidgets(40));
@@ -265,7 +304,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         _rowsHeight(tester),
-        closeTo(runs[2].bottom - runs.first.top, _tolerance),
+        closeTo(
+          runs[2].bottom - runs.first.top + _padding(tester).vertical,
+          _tolerance,
+        ),
       );
       expect(_extent(tester), greaterThan(0));
     });
@@ -326,8 +368,10 @@ void main() {
       expect(page.offset, greaterThan(0));
       expect(_offset(tester), 0);
 
-      page.jumpTo(0);
       focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      page.jumpTo(0);
+      tester.state<ScrollableState>(_scrollable).position.jumpTo(0);
       await tester.pump();
       await tester.drag(_rows, const Offset(0, -60), warnIfMissed: false);
       await tester.pump();
@@ -425,7 +469,10 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(
           _rowsHeight(tester),
-          closeTo(runs[limit - 1].bottom - runs.first.top, _tolerance),
+          closeTo(
+            runs[limit - 1].bottom - runs.first.top + _padding(tester).vertical,
+            _tolerance,
+          ),
         );
       }
     });
@@ -544,5 +591,168 @@ void main() {
       expect(find.bySemanticsLabel(long), findsWidgets);
       handle.dispose();
     });
+  });
+
+  group('StratumTagInput scrolled padding', () {
+    /// Forty tags and one that fills a whole row, so the end of a full row is
+    /// where a scrollbar would cover a tag.
+    List<String> many() => [..._values(40), 'w' * 120];
+
+    Future<void> scrollTo(WidgetTester tester, double offset) async {
+      tester.state<ScrollableState>(_scrollable).position.jumpTo(offset);
+      await tester.pump();
+    }
+
+    testWidgets('padding scrolls away: at the top the first row sits one '
+        'padding below the box edge, at the end the last row one padding '
+        'above it', (tester) async {
+      await _pump(tester, _field(value: many(), desktop: true));
+      final padding = _padding(tester);
+      expect(padding.vertical, greaterThan(0));
+      final rows = tester.getRect(_rows);
+
+      expect(
+        _runs(tester).first.top - rows.top,
+        closeTo(padding.top, _tolerance),
+      );
+
+      await scrollTo(tester, _extent(tester));
+
+      expect(
+        rows.bottom - _runs(tester).last.bottom,
+        closeTo(padding.bottom, _tolerance),
+      );
+    });
+
+    testWidgets('the rows clip at the box inner edge, with no fixed padding '
+        'band between the border and the rows', (tester) async {
+      await _pump(tester, _field(value: many(), desktop: true));
+      final box = tester.getRect(_box);
+      final rows = tester.getRect(_rows);
+      final border = fakeTheme.border.md;
+
+      expect(rows.top - box.top, closeTo(border, _tolerance));
+      expect(box.bottom - rows.bottom, closeTo(border, _tolerance));
+
+      await scrollTo(tester, 10);
+
+      final cut = [
+        for (var i = 0; i < _tags.evaluate().length; i++)
+          tester.getRect(_tags.at(i)),
+      ].where((tag) => tag.top < rows.top && tag.bottom > rows.top);
+      expect(cut, isNotEmpty, reason: 'a tag runs under the box inner edge');
+    });
+
+    Future<Rect> showThumb(WidgetTester tester) async {
+      unawaited(
+        tester
+            .state<ScrollableState>(_scrollable)
+            .position
+            .animateTo(
+              200,
+              duration: const Duration(milliseconds: 100),
+              curve: Curves.linear,
+            ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      final bar = find
+          .descendant(
+            of: _rows,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is CustomPaint &&
+                  widget.foregroundPainter is ScrollbarPainter,
+            ),
+          )
+          .first;
+      // The bar paints over the rows, so its thumb is the last rounded rect.
+      RRect? thumb;
+      final pattern = paints
+        ..everything((method, arguments) {
+          if (method == #drawRRect && (arguments[1] as Paint).color.a > 0) {
+            thumb = arguments[0] as RRect;
+          }
+          return true;
+        });
+      expect(
+        (pattern as Matcher).matches(tester.renderObject(bar), {}),
+        isTrue,
+      );
+      expect(thumb, isNotNull, reason: 'the bar shows a thumb after a scroll');
+      return thumb!.outerRect.shift(tester.getTopLeft(bar));
+    }
+
+    testWidgets('the scrollbar draws at the box edge and covers no tag', (
+      tester,
+    ) async {
+      await _pump(tester, _field(value: many(), desktop: true));
+      final rows = tester.getRect(_rows);
+      final strip = Rect.fromLTRB(
+        rows.right -
+            StratumScrollbarMetrics.of(StratumScrollbarLook.custom)
+                .barThickness,
+        rows.top,
+        rows.right,
+        rows.bottom,
+      );
+      final thumbRect = await showThumb(tester);
+
+      expect(
+        strip.inflate(0.01).expandToInclude(thumbRect),
+        strip.inflate(0.01),
+        reason: 'the thumb stays in the strip at the end edge',
+      );
+      for (var i = 0; i < _tags.evaluate().length; i++) {
+        final tag = tester.getRect(_tags.at(i));
+        expect(tag.overlaps(strip), isFalse, reason: 'tag $i under the bar');
+        expect(tag.overlaps(thumbRect), isFalse);
+      }
+    });
+
+    for (final size in [
+      WidgetSize.large,
+      WidgetSize.medium,
+      WidgetSize.small,
+    ]) {
+      for (final direction in TextDirection.values) {
+        testWidgets('the bar meets the box inner end edge with no right '
+            'item and short tags that leave each row short of the width at '
+            '${size.name} $direction', (tester) async {
+          await _pump(
+            tester,
+            _field(
+              value: _values(40),
+              desktop: true,
+              size: size,
+              textDirection: direction,
+            ),
+          );
+          final box = tester.getRect(_box);
+          final border = fakeTheme.border.md;
+          final thumbRect = await showThumb(tester);
+          // The thumb stands the bar's cross padding in from the bar's edge.
+          final gap = StratumScrollbarMetrics.of(StratumScrollbarLook.custom)
+              .crossPadding;
+
+          if (direction == TextDirection.ltr) {
+            expect(
+              thumbRect.right + gap,
+              closeTo(box.right - border, _tolerance),
+            );
+          } else {
+            expect(
+              thumbRect.left - gap,
+              closeTo(box.left + border, _tolerance),
+            );
+          }
+          for (var i = 0; i < _tags.evaluate().length; i++) {
+            expect(tester.getRect(_tags.at(i)).overlaps(thumbRect), isFalse);
+          }
+        });
+      }
+    }
   });
 }
