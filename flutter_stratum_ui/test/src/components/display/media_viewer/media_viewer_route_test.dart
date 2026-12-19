@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -6,8 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_flight.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
@@ -24,6 +27,7 @@ const Size _window = Size(390, 844);
 const Size _thumbSize = Size(40, 40);
 const Offset _thumbAAt = Offset(20, 100);
 const Offset _thumbBAt = Offset(300, 600);
+const Rect _thumbARect = Rect.fromLTWH(20, 100, 40, 40);
 const Duration _midFlight = Duration(milliseconds: 40);
 
 final GlobalKey _openerKey = GlobalKey();
@@ -116,6 +120,11 @@ void main() {
                     pictures[index])),
   );
 
+  Finder flightPicture() => find.descendant(
+    of: find.byType(MediaViewerFlight),
+    matching: find.byType(RawImage),
+  );
+
   double groundAlpha(WidgetTester tester) => tester
       .widget<ContainerLayout>(
         find
@@ -164,7 +173,7 @@ void main() {
   void expectFading(WidgetTester tester) {
     expectNoPageLayer(tester);
     expect(groundAlpha(tester), inExclusiveRange(0, 1));
-    expect(chromeOpacity(tester), inExclusiveRange(0, 1));
+    expect(chromeOpacity(tester), lessThan(1));
   }
 
   void expectClosing(WidgetTester tester, int index) {
@@ -311,7 +320,7 @@ void main() {
       await show(tester, items(tagOf0: 'a'));
       await tester.pump(_midFlight);
 
-      final flying = tester.getRect(pictureOf(0));
+      final flying = tester.getRect(flightPicture());
       expect(flying.width, greaterThan(_thumbSize.width));
       expect(flying.width, lessThan(_window.width));
       expect(flying.left, lessThan(_window.width / 2));
@@ -327,7 +336,7 @@ void main() {
       await show(tester, items(tagOf0: 'a', tagOf1: 'b'), initialIndex: 1);
       await tester.pump(_midFlight);
 
-      final flying = tester.getRect(pictureOf(1));
+      final flying = tester.getRect(flightPicture());
       expect(flying.width, greaterThan(_thumbSize.width));
       expect(flying.width, lessThan(_window.width));
       expect(flying.center.dx, greaterThan(_window.width / 2));
@@ -573,8 +582,7 @@ void main() {
       await tester.pump();
       await tester.pump(_midFlight);
 
-      // The flight carries the opener's own widget back.
-      final flying = tester.getRect(find.byKey(const ValueKey('thumb b')));
+      final flying = tester.getRect(flightPicture());
       expect(flying.width, greaterThan(_thumbSize.width));
       expect(flying.width, lessThan(_window.width));
       expect(flying.center.dx, greaterThan(_window.width / 2));
@@ -617,6 +625,617 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(MediaViewer), findsNothing);
       expect(run.closed, isTrue);
+    });
+  });
+
+  group('morph the flight between the opener and the viewer', () {
+    const radius = 8.0;
+    const thumb = Rect.fromLTWH(20, 100, 40, 40);
+    // pictures[0] is 64x48: it covers the 40 px thumbnail and fills the
+    // window's width.
+    final cover = Rect.fromCenter(
+      center: thumb.center,
+      width: 40 * 64 / 48,
+      height: 40,
+    );
+    final contained = Rect.fromCenter(
+      center: (Offset.zero & _window).center,
+      width: _window.width,
+      height: _window.width * 48 / 64,
+    );
+    late ui.Image thumbDecode;
+
+    Future<void> pumpRounded(WidgetTester tester) => pumpApp(
+      tester,
+      home: () => _PictureHome(
+        picture: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: RawImage(image: thumbDecode, fit: BoxFit.cover),
+        ),
+      ),
+      before: () async {
+        thumbDecode = (await tester.runAsync(
+          () => createTestImage(width: 32, height: 24, cache: false),
+        ))!;
+      },
+    );
+
+    Future<MediaViewerRoute> open(
+      WidgetTester tester, {
+      ImageProvider? picture,
+    }) async {
+      await show(tester, [
+        MediaViewerItem.image(picture ?? pictures[0], heroTag: 'a'),
+      ]);
+      final viewer = find.byType(MediaViewer, skipOffstage: false);
+      return ModalRoute.of(tester.element(viewer))! as MediaViewerRoute;
+    }
+
+    Finder flying() => find.byType(RawImage);
+
+    Finder clipOf(Finder picture) =>
+        find.ancestor(of: picture, matching: find.byType(ClipRRect)).first;
+
+    double cornerOf(WidgetTester tester, Finder picture) => tester
+        .widget<ClipRRect>(clipOf(picture))
+        .borderRadius
+        .resolve(TextDirection.ltr)
+        .topLeft
+        .x;
+
+    testWidgets('the open starts from the opener look, its rect, cover crop, '
+        'and corner radius, and ends on the contained picture with square '
+        'corners', (tester) async {
+      await pumpRounded(tester);
+      final route = await open(tester);
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(flying(), findsOneWidget);
+      expect(
+        _drawnRect(tester, flying()),
+        rectMoreOrLessEquals(cover, epsilon: 1),
+      );
+      expect(
+        tester.getRect(clipOf(flying())),
+        rectMoreOrLessEquals(thumb, epsilon: 1),
+      );
+      expect(
+        cornerOf(tester, flying()),
+        moreOrLessEquals(radius, epsilon: 0.1),
+      );
+
+      await tester.pump(
+        route.transitionDuration - const Duration(milliseconds: 2),
+      );
+      expect(
+        _drawnRect(tester, flying()),
+        rectMoreOrLessEquals(contained, epsilon: 1),
+      );
+      expect(cornerOf(tester, flying()), lessThan(0.1));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the close starts from the contained picture, drawn from the '
+        'viewer decode, and ends on the opener look', (tester) async {
+      await pumpRounded(tester);
+      final route = await open(tester);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(flying(), findsOneWidget);
+      expect(
+        _drawnRect(tester, flying()),
+        rectMoreOrLessEquals(contained, epsilon: 1),
+      );
+      final image = tester.widget<RawImage>(flying()).image!;
+      expect(image.isCloneOf(pictures[0].image), isTrue);
+      expect(image.isCloneOf(thumbDecode), isFalse);
+
+      await tester.pump(
+        route.reverseTransitionDuration - const Duration(milliseconds: 2),
+      );
+      expect(
+        _drawnRect(tester, flying()),
+        rectMoreOrLessEquals(cover, epsilon: 1),
+      );
+      expect(
+        tester.getRect(clipOf(flying())),
+        rectMoreOrLessEquals(thumb, epsilon: 1),
+      );
+      expect(
+        cornerOf(tester, flying()),
+        moreOrLessEquals(radius, epsilon: 0.1),
+      );
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('a drag that closes starts the flight from where the drag '
+        'left the picture', (tester) async {
+      await pumpRounded(tester);
+      await open(tester);
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.startGesture(_window.center(Offset.zero));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(0, 25));
+        await tester.pump();
+      }
+      final dragged = _drawnRect(tester, flying());
+      expect(dragged.top, greaterThan(contained.top + 100));
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(flying(), findsOneWidget);
+      expect(
+        _drawnRect(tester, flying()),
+        rectMoreOrLessEquals(dragged, epsilon: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    Future<void> pumpOpener(
+      WidgetTester tester,
+      Widget Function() picture, {
+      Rect rect = thumb,
+    }) => pumpApp(
+      tester,
+      home: () => _PictureHome(picture: picture(), rect: rect),
+      before: () async {
+        thumbDecode = (await tester.runAsync(
+          () => createTestImage(width: 32, height: 24, cache: false),
+        ))!;
+      },
+    );
+
+    testWidgets('a second open during the open opens nothing, completes at '
+        'once, and leaves the first flight to land on its viewer', (
+      tester,
+    ) async {
+      await pumpRounded(tester);
+      await open(tester);
+      await tester.pump(const Duration(milliseconds: 1));
+      final first = tester
+          .widget<MediaViewerFlight>(find.byType(MediaViewerFlight))
+          .image!;
+
+      var isDone = false;
+      unawaited(
+        showMediaViewer(
+          tester.element(find.byKey(_openerKey)),
+          items: [MediaViewerItem.image(pictures[0], heroTag: 'a')],
+        ).then((_) => isDone = true),
+      );
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(isDone, isTrue);
+      expect(find.byType(MediaViewer, skipOffstage: false), findsOneWidget);
+      expect(first.debugDisposed, isFalse);
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(run.closed, isFalse);
+    });
+
+    testWidgets('an opener image with no fit flies from its scaled-down look '
+        'and lands back on it', (tester) async {
+      await pumpOpener(tester, () => RawImage(image: thumbDecode));
+      final route = await open(tester);
+      final scaledDown = Rect.fromCenter(
+        center: thumb.center,
+        width: 32,
+        height: 24,
+      );
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(
+        _drawnRect(tester, flightPicture()),
+        rectMoreOrLessEquals(scaledDown, epsilon: 1),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(
+        route.reverseTransitionDuration - const Duration(milliseconds: 2),
+      );
+      expect(
+        _drawnRect(tester, flightPicture()),
+        rectMoreOrLessEquals(scaledDown, epsilon: 1),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an opener of no size flies without an error', (tester) async {
+      await pumpOpener(
+        tester,
+        () => RawImage(image: thumbDecode, fit: BoxFit.cover),
+        rect: Rect.fromCenter(center: thumb.center, width: 0, height: 0),
+      );
+      await open(tester);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 40));
+
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an opener aligned to its start in a right-to-left app flies '
+        'from its right-aligned crop', (tester) async {
+      await pumpOpener(
+        tester,
+        () => Directionality(
+          textDirection: TextDirection.rtl,
+          child: RawImage(
+            image: thumbDecode,
+            fit: BoxFit.cover,
+            alignment: AlignmentDirectional.centerStart,
+          ),
+        ),
+      );
+      await open(tester);
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(
+        _drawnRect(tester, flightPicture()),
+        rectMoreOrLessEquals(
+          Rect.fromLTRB(thumb.right - 40 * 32 / 24, 100, thumb.right, 140),
+          epsilon: 1,
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('with no decoded picture yet the flight moves the viewer page '
+        'from the opener rect to the window', (tester) async {
+      await pumpApp(tester);
+      final route = await open(tester, picture: PendingPicture());
+      Finder page() => find
+          .descendant(
+            of: find.byType(MediaViewerFlight),
+            matching: find.byType(FittedBox),
+          )
+          .first;
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(
+        tester
+            .widgetList<RawImage>(
+              find.descendant(
+                of: find.byType(MediaViewerFlight),
+                matching: find.byType(RawImage),
+              ),
+            )
+            .where((image) => image.image != null),
+        isEmpty,
+      );
+      expect(tester.getRect(page()), rectMoreOrLessEquals(thumb, epsilon: 1));
+
+      await tester.pump(
+        route.transitionDuration - const Duration(milliseconds: 2),
+      );
+      expect(
+        tester.getRect(page()),
+        rectMoreOrLessEquals(Offset.zero & _window, epsilon: 1),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a StratumImage opener flies from its own corner radius', (
+      tester,
+    ) async {
+      await pumpOpener(
+        tester,
+        () => StratumImage(image: pictures[0], semanticLabel: 'opener'),
+      );
+      await tester.pump();
+      final corner = tester
+          .widget<ClipRRect>(
+            find
+                .descendant(
+                  of: find.byType(StratumImage),
+                  matching: find.byType(ClipRRect),
+                )
+                .first,
+          )
+          .borderRadius
+          .resolve(TextDirection.ltr)
+          .topLeft
+          .x;
+      expect(corner, greaterThan(0));
+
+      await open(tester);
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(
+        cornerOf(tester, flightPicture()),
+        moreOrLessEquals(corner, epsilon: 0.1),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('under the app hero controller the open and the close move '
+        'on a straight line', (tester) async {
+      await pumpRounded(tester);
+      final route = await open(tester);
+      const tick = Duration(milliseconds: 16);
+
+      Future<List<Offset>> centers(Duration length) async {
+        final found = <Offset>[];
+        for (var t = Duration.zero; t < length; t += tick) {
+          await tester.pump(
+            t == Duration.zero ? const Duration(milliseconds: 1) : tick,
+          );
+          found.add(_drawnRect(tester, flying()).center);
+        }
+        return found;
+      }
+
+      void expectOnChord(List<Offset> path, String when) {
+        final from = thumb.center;
+        final to = contained.center;
+        final chord = to - from;
+        for (final point in path) {
+          final off = point - from;
+          final distance =
+              (chord.dx * off.dy - chord.dy * off.dx).abs() / chord.distance;
+          expect(distance, lessThanOrEqualTo(1), reason: '$when at $point');
+        }
+      }
+
+      expectOnChord(await centers(route.transitionDuration), 'open');
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expectOnChord(await centers(route.reverseTransitionDuration), 'close');
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('ignore an open while a viewer flies', () {
+    const tick = Duration(milliseconds: 16);
+    final contained = Rect.fromCenter(
+      center: (Offset.zero & _window).center,
+      width: _window.width,
+      height: _window.width * 48 / 64,
+    );
+    const sequences = [
+      _Sequence('a close during the open', [_Open(), _Wait(0.5), _Close()]),
+      _Sequence('a reopen during the close', [
+        _Close(),
+        _Wait(0.5),
+        _Reopen(),
+      ], isOpen: true),
+    ];
+
+    testWidgets('two opens in the same frame open one viewer, and the second '
+        'completes at once', (tester) async {
+      await pumpApp(tester);
+      final context = tester.element(find.byKey(_openerKey));
+      run.start(showMediaViewer(context, items: items(tagOf0: 'a')));
+      var isDone = false;
+      unawaited(
+        showMediaViewer(
+          context,
+          items: items(tagOf0: 'a'),
+        ).then((_) => isDone = true),
+      );
+      await tester.pump();
+
+      expect(isDone, isTrue);
+      expect(find.byType(MediaViewer, skipOffstage: false), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(run.closed, isFalse);
+    });
+
+    Finder drawnImages(Finder of) => find.descendant(
+      of: of,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is RawImage && widget.image != null,
+      ),
+    );
+
+    _Look look(WidgetTester tester) {
+      final flight = find.byType(MediaViewerFlight);
+      if (flight.evaluate().isNotEmpty) {
+        final clip = tester.getRect(
+          find.descendant(of: flight, matching: find.byType(ClipRRect)).first,
+        );
+        final images = drawnImages(flight);
+        final picture = images.evaluate().isEmpty
+            ? find.descendant(of: flight, matching: find.byType(FittedBox))
+            : images;
+        return _Look('flight', clip, tester.getRect(picture.first));
+      }
+      final viewer = find.byType(MediaViewer);
+      if (viewer.evaluate().isNotEmpty) {
+        final images = drawnImages(viewer);
+        final rect = images.evaluate().isEmpty
+            ? tester.getRect(
+                find.descendant(of: viewer, matching: find.byType(Hero)).first,
+              )
+            : _drawnRect(tester, images.last);
+        return _Look('viewer', rect, rect);
+      }
+      final opener = drawnImages(find.byKey(_openerKey));
+      return _Look(
+        'opener',
+        _thumbARect,
+        opener.evaluate().isEmpty
+            ? _thumbARect
+            : _drawnRect(tester, opener.first),
+      );
+    }
+
+    for (final thumb in _Thumb.values) {
+      for (final sequence in sequences) {
+        testWidgets('${sequence.name}: the flight moves each frame within its '
+            'eased speed and lands on the opener, which can open again '
+            '(opener decode ${thumb.name})', (tester) async {
+          late ui.Image thumbDecode;
+          await pumpApp(
+            tester,
+            home: () => _PictureHome(
+              picture: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: thumb == _Thumb.none
+                    ? const ColoredBox(color: Color(0xFF808080))
+                    : RawImage(image: thumbDecode, fit: BoxFit.cover),
+              ),
+            ),
+            before: () async {
+              final isPortrait = thumb == _Thumb.portrait;
+              thumbDecode = (await tester.runAsync(
+                () => createTestImage(
+                  width: isPortrait ? 24 : 32,
+                  height: isPortrait ? 32 : 24,
+                  cache: false,
+                ),
+              ))!;
+            },
+          );
+          final picture = thumb == _Thumb.none
+              ? PendingPicture()
+              : pictures[0] as ImageProvider;
+          List<MediaViewerItem> list() => [
+            MediaViewerItem.image(picture, heroTag: 'a'),
+          ];
+          MediaViewerRoute viewerRoute() =>
+              ModalRoute.of(
+                    tester.element(
+                      find.byType(MediaViewer, skipOffstage: false),
+                    ),
+                  )!
+                  as MediaViewerRoute;
+
+          late MediaViewerRoute route;
+          if (sequence.isOpen) {
+            await show(tester, list());
+            await tester.pumpAndSettle();
+            route = viewerRoute();
+          }
+          final frames = [look(tester)];
+          for (final step in sequence.steps) {
+            switch (step) {
+              case _Open():
+                await show(tester, list());
+                route = viewerRoute();
+                frames.add(look(tester));
+              case _Reopen():
+                var isDone = false;
+                unawaited(
+                  showMediaViewer(
+                    tester.element(find.byKey(_openerKey)),
+                    items: list(),
+                  ).then((_) => isDone = true),
+                );
+                await tester.pump();
+                expect(isDone, isTrue);
+                expect(
+                  find.byType(MediaViewer, skipOffstage: false),
+                  findsOneWidget,
+                );
+                expect(route.animation!.status, AnimationStatus.reverse);
+                frames.add(look(tester));
+              case _Close():
+                await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+                await tester.pump();
+                frames.add(look(tester));
+              case _Wait(:final fraction):
+                final count =
+                    (route.transitionDuration * fraction).inMicroseconds /
+                    tick.inMicroseconds;
+                for (var i = 0; i < count.round(); i++) {
+                  await tester.pump(tick);
+                  frames.add(look(tester));
+                }
+            }
+          }
+          for (var i = 0; i < 60 && tester.binding.hasScheduledFrame; i++) {
+            await tester.pump(tick);
+            frames.add(look(tester));
+          }
+          await tester.pumpAndSettle();
+          frames.add(look(tester));
+
+          // The farthest edge travels from the thumbnail's bottom to the
+          // viewer picture's bottom; easing peaks at pi/2 of the mean speed,
+          // and the bound allows half again plus 2 px.
+          final span = switch (thumb) {
+            _Thumb.landscape => contained.bottom - _thumbARect.bottom,
+            // The open lands on the portrait decode the viewer shows first.
+            _Thumb.portrait =>
+              _window.height / 2 +
+                  _window.width * 4 / 3 / 2 -
+                  _thumbARect.bottom,
+            _Thumb.none => _window.height - _thumbARect.bottom,
+          };
+          final bound =
+              1.5 *
+                  math.pi /
+                  2 *
+                  span *
+                  tick.inMicroseconds /
+                  route.transitionDuration.inMicroseconds +
+              2;
+          for (var i = 1; i < frames.length; i++) {
+            final step = frames[i].stepFrom(frames[i - 1]);
+            final reason = 'frame $i: ${frames[i - 1]} -> ${frames[i]}';
+            expect(step, lessThanOrEqualTo(bound), reason: reason);
+            final isLanding =
+                frames[i - 1].source == 'flight' &&
+                frames[i].source != 'flight';
+            if (!isLanding) continue;
+            // Easing slows into the destination, so landing moves no more
+            // than the flight's own last step.
+            final lastStep = i >= 2 && frames[i - 2].source == 'flight'
+                ? frames[i - 1].stepFrom(frames[i - 2])
+                : 0.0;
+            expect(
+              step,
+              lessThanOrEqualTo(lastStep + 1),
+              reason: 'landing $reason',
+            );
+          }
+          expect(frames.last.source, 'opener');
+          expect(run.closed, isTrue);
+
+          await show(tester, list());
+          await tester.pumpAndSettle();
+          expect(find.byType(MediaViewer), findsOneWidget);
+          expect(viewerRoute().animation!.status, AnimationStatus.completed);
+        });
+      }
+    }
+  });
+
+  group('close as long as it opens', () {
+    testWidgets('the close lasts the open duration', (tester) async {
+      await pumpApp(tester);
+      await show(tester, items(tagOf0: 'a'));
+      await tester.pumpAndSettle();
+      final route =
+          ModalRoute.of(tester.element(find.byType(MediaViewer)))!
+              as MediaViewerRoute;
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(route.transitionDuration * 0.9);
+
+      expect(route.animation!.value, greaterThan(0));
+
+      await tester.pump(
+        route.transitionDuration * 0.1 + const Duration(milliseconds: 1),
+      );
+      expect(route.animation!.isDismissed, isTrue);
+      await tester.pumpAndSettle();
     });
   });
 
@@ -723,6 +1342,36 @@ void main() {
         expect(find.byType(MediaViewer), findsOneWidget);
       });
     }
+
+    testWidgets('a viewer closing on a nested navigator leaves the root '
+        'navigator free to open one', (tester) async {
+      final nestedKey = GlobalKey<NavigatorState>();
+      final openerKey = GlobalKey();
+      await pumpApp(
+        tester,
+        home: () => Navigator(
+          key: nestedKey,
+          onGenerateRoute: (_) =>
+              MaterialPageRoute<void>(builder: (_) => SizedBox(key: openerKey)),
+        ),
+      );
+      final context = tester.element(find.byKey(openerKey));
+      unawaited(
+        showMediaViewer(context, items: items(), useRootNavigator: false),
+      );
+      await tester.pumpAndSettle();
+      tester.state<NavigatorState>(find.byKey(nestedKey)).pop();
+      await tester.pump();
+      await tester.pump(_midFlight);
+
+      run.start(showMediaViewer(context, items: items()));
+      await tester.pump();
+
+      expect(find.byType(MediaViewer, skipOffstage: false), findsNWidgets(2));
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(run.closed, isFalse);
+    });
   });
 
   group('close by Esc', () {
@@ -777,6 +1426,67 @@ void main() {
     });
   });
 
+  group('the chrome trails the ground', () {
+    Future<MediaViewerRoute> open(WidgetTester tester) async {
+      await pumpApp(tester);
+      await show(tester, items());
+      await tester.pump();
+      return ModalRoute.of(tester.element(find.byType(MediaViewer)))!
+          as MediaViewerRoute;
+    }
+
+    testWidgets('on open the chrome stays hidden through the first half, '
+        'fades in over the second, and is full at the end', (tester) async {
+      final route = await open(tester);
+
+      await tester.pump(route.transitionDuration * 0.5);
+      expect(groundAlpha(tester), inExclusiveRange(0, 1));
+      expect(chromeOpacity(tester), closeTo(0, 0.01));
+
+      await tester.pump(route.transitionDuration * 0.25);
+      expect(chromeOpacity(tester), inExclusiveRange(0, 1));
+
+      await tester.pumpAndSettle();
+      expect(groundAlpha(tester), 1);
+      expect(chromeOpacity(tester), 1);
+    });
+
+    testWidgets('on close the chrome is gone past the half of the close while '
+        'the ground is still above none', (tester) async {
+      final route = await open(tester);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(route.reverseTransitionDuration * 0.6);
+
+      expect(groundAlpha(tester), greaterThan(0));
+      expect(chromeOpacity(tester), closeTo(0, 0.01));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('the chrome trails the ground with motion reduced', () {
+    testWidgets('on open the chrome stays hidden at the half while the ground '
+        'is above none', (tester) async {
+      await pumpApp(
+        tester,
+        media: (data) => data.copyWith(disableAnimations: true),
+      );
+      await show(tester, items());
+      await tester.pump();
+      final route =
+          ModalRoute.of(tester.element(find.byType(MediaViewer)))!
+              as MediaViewerRoute;
+
+      await tester.pump(route.transitionDuration * 0.5);
+
+      expect(groundAlpha(tester), inExclusiveRange(0, 1));
+      expect(chromeOpacity(tester), closeTo(0, 0.01));
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('fade instead of enlarging', () {
     testWidgets('with motion reduced the viewer fades in and out in place '
         'of enlarging from and shrinking to a thumbnail', (tester) async {
@@ -801,6 +1511,19 @@ void main() {
       expect(run.closed, isTrue);
     });
   });
+}
+
+/// The rect the picture of [image] draws in, by its fit inside its box.
+Rect _drawnRect(WidgetTester tester, Finder image) {
+  final widget = tester.widget<RawImage>(image);
+  final picture = widget.image!;
+  final box = tester.getRect(image);
+  final fitted = applyBoxFit(
+    widget.fit ?? BoxFit.scaleDown,
+    Size(picture.width.toDouble(), picture.height.toDouble()),
+    box.size,
+  ).destination;
+  return widget.alignment.resolve(TextDirection.ltr).inscribe(fitted, box);
 }
 
 /// The app's home: a thumbnail for each tag in [thumbs], a focusable corner
@@ -849,9 +1572,12 @@ class _Home extends StatelessWidget {
 
 /// The app's home with one thumbnail tagged 'a' that draws [picture].
 class _PictureHome extends StatelessWidget {
-  const new({required this.picture});
+  const new({required this.picture, this.rect = _thumbARect});
 
   final Widget picture;
+
+  /// Where the thumbnail sits.
+  final Rect rect;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -859,12 +1585,77 @@ class _PictureHome extends StatelessWidget {
       key: _openerKey,
       children: [
         Positioned.fromRect(
-          rect: _thumbAAt & _thumbSize,
+          rect: rect,
           child: Hero(tag: 'a', child: picture),
         ),
       ],
     ),
   );
+}
+
+/// The opener's own decode beside the viewer's 4:3 picture: the same aspect,
+/// portrait, or none.
+enum _Thumb { landscape, portrait, none }
+
+/// One step of a run of opens and closes.
+sealed class _Step {
+  const new();
+}
+
+/// Opens the viewer from the opener.
+class _Open extends _Step {
+  const new();
+}
+
+/// Opens the viewer again while one flies, which opens nothing.
+class _Reopen extends _Step {
+  const new();
+}
+
+/// Closes the viewer by Esc.
+class _Close extends _Step {
+  const new();
+}
+
+/// Steps frame by frame through [fraction] of the transition.
+class _Wait extends _Step {
+  const new(this.fraction);
+
+  final double fraction;
+}
+
+/// A named run of [steps]; [isOpen] starts it on a viewer that has opened.
+class _Sequence {
+  const new(this.name, this.steps, {this.isOpen = false});
+
+  final String name;
+  final List<_Step> steps;
+  final bool isOpen;
+}
+
+/// What the eye sees on one frame: where the clip and the whole picture sit,
+/// and which of the flight, the viewer, or the opener draws them.
+class _Look {
+  const new(this.source, this.clip, this.picture);
+
+  final String source;
+  final Rect clip;
+  final Rect picture;
+
+  /// The farthest any edge of the clip or the picture moved from [other].
+  double stepFrom(_Look other) => [
+    (clip.left - other.clip.left).abs(),
+    (clip.top - other.clip.top).abs(),
+    (clip.right - other.clip.right).abs(),
+    (clip.bottom - other.clip.bottom).abs(),
+    (picture.left - other.picture.left).abs(),
+    (picture.top - other.picture.top).abs(),
+    (picture.right - other.picture.right).abs(),
+    (picture.bottom - other.picture.bottom).abs(),
+  ].reduce(math.max);
+
+  @override
+  String toString() => '$source clip $clip picture $picture';
 }
 
 /// Tracks whether the open call has completed.

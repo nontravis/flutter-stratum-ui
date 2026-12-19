@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -30,6 +31,7 @@ import 'package:octo_image/octo_image.dart' show OctoImage;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'recorded_trackpad_streams.dart';
 
 const Size _window = Size(400, 800);
 final ValueNotifier<double> _noPixelRatio = ValueNotifier(1);
@@ -122,8 +124,10 @@ void main() {
     StratumHighContrastMode highContrast = StratumHighContrastMode.system,
     List<MediaViewerItem> Function()? items,
     ValueListenable<double>? pixelRatio,
+    Size window = _window,
+    double scale = 1,
   }) async {
-    tester.view.physicalSize = _window;
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await makePictures(tester);
@@ -145,7 +149,7 @@ void main() {
                 themes: defaultThemeSet,
                 themeMode: ThemeMode.dark,
                 highContrast: highContrast,
-                child: child!,
+                child: Transform.scale(scale: scale, child: child),
               ),
             ),
           ),
@@ -418,6 +422,26 @@ void main() {
 
       expect(viewer.index, 1);
       expect(tester.getRect(pictureOf(1)).center.dx, 200);
+    });
+
+    testWidgets('a slow touch drag of 60 px at 1280 px wide settles back', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(
+        tester,
+        window: const Size(1280, 800),
+        initialIndex: 1,
+      );
+
+      await dragLeft(
+        tester,
+        kind: PointerDeviceKind.touch,
+        total: 60,
+        gap: const Duration(milliseconds: 100),
+      );
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
     });
 
     testWidgets('a handed-off drag moves the page by the whole travel of the '
@@ -724,22 +748,31 @@ void main() {
       }
     }
 
-    /// Sends one trackpad flick: a wheel event of each of [deltas] along x, a
-    /// frame apart.
-    Future<void> flick(WidgetTester tester, List<double> deltas) async {
+    /// Sends a mouse wheel event of each of [deltas], a frame apart, calling
+    /// [onFrame] after each frame.
+    Future<void> wheelEvents(
+      WidgetTester tester,
+      List<Offset> deltas, {
+      VoidCallback? onFrame,
+    }) async {
       for (final delta in deltas) {
         tester.binding.handlePointerEvent(
           PointerScrollEvent(
             timeStamp: clock,
-            kind: PointerDeviceKind.trackpad,
             position: _windowCenter,
-            scrollDelta: Offset(delta, 0),
+            scrollDelta: delta,
           ),
         );
         await tester.pump(_frame);
         clock += _frame;
+        onFrame?.call();
       }
     }
+
+    /// Sends one flick as a browser that reports a trackpad as a mouse does:
+    /// a wheel event of each of [deltas] along x, a frame apart.
+    Future<void> flick(WidgetTester tester, List<double> deltas) =>
+        wheelEvents(tester, [for (final delta in deltas) Offset(delta, 0)]);
 
     /// Runs the frames of a move to its end, calling [onFrame] after each,
     /// then lets the burst's idle gap pass.
@@ -865,6 +898,63 @@ void main() {
       expect(pagerOf(tester).page, 0);
     });
 
+    testWidgets('a burst moves no page until its travel passes 50 logical '
+        'px, then moves one page', (tester) async {
+      final viewer = await pumpViewer(tester);
+      final pager = pagerOf(tester) as MediaViewerPagerController;
+
+      await burst(tester, const Offset(12, 0), events: 4);
+      await settle(tester);
+      expect(viewer.index, 0);
+      expect(pager.page, 0);
+
+      final moving = <int?>[];
+      await burst(
+        tester,
+        const Offset(12, 0),
+        events: 5,
+        onFrame: () => moving.add(pager.movingTo),
+      );
+      await settle(tester);
+
+      expect(moving, [null, null, null, null, 1]);
+      expect(viewer.index, 1);
+    });
+
+    testWidgets('a burst whose first event leans the other way pages the way '
+        'it travels', (tester) async {
+      final deltas = [
+        const Offset(0.5, -1),
+        for (var i = 0; i < 20; i++) const Offset(4, 0),
+      ];
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+
+      await wheelEvents(tester, deltas);
+      await settle(tester);
+      expect(viewer.index, 2);
+
+      viewer.showItem(0);
+      await tester.pumpAndSettle();
+      await wheelEvents(tester, deltas);
+      await settle(tester);
+
+      expect(viewer.index, 1);
+    });
+
+    testWidgets('a burst at the first item that moves no page leaves its '
+        'travel the other way free to page', (tester) async {
+      final viewer = await pumpViewer(tester);
+
+      await wheelEvents(tester, [
+        for (var i = 0; i < 2; i++) const Offset(-30, 0),
+        for (var i = 0; i < 2; i++) const Offset(30, 0),
+      ]);
+      await settle(tester);
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
     testWidgets('a burst that outlasts the move steps once', (tester) async {
       final viewer = await pumpViewer(tester);
 
@@ -961,32 +1051,6 @@ void main() {
 
       expect(viewer.index, 0);
       expect(pagerOf(tester).page, 0);
-    });
-
-    testWidgets('a short touch drag after a trackpad swipe settles back like '
-        'any short drag', (tester) async {
-      final viewer = await pumpViewer(tester);
-      final gesture = await tester.createGesture(
-        kind: PointerDeviceKind.trackpad,
-      );
-      await gesture.panZoomStart(_windowCenter);
-      for (var i = 1; i <= 12; i++) {
-        await gesture.panZoomUpdate(
-          _windowCenter,
-          pan: Offset(-4.0 * i, 0),
-          timeStamp: _frame * i,
-        );
-        await tester.pump(_frame);
-      }
-      await gesture.panZoomEnd(timeStamp: _frame * 13);
-      await tester.pumpAndSettle();
-      expect(viewer.index, 1);
-
-      await swipe(tester, -(_third - 40), speed: 200);
-      await tester.pumpAndSettle();
-
-      expect(viewer.index, 1);
-      expect(pagerOf(tester).page, 1);
     });
 
     testWidgets('a horizontal trackpad scroll with Ctrl held at 1× leaves the '
@@ -1363,30 +1427,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a trackpad pan-zoom swipe at 1× moves exactly one page', (
-      tester,
-    ) async {
-      final viewer = await pumpViewer(tester);
-      final gesture = await tester.createGesture(
-        kind: PointerDeviceKind.trackpad,
-      );
-
-      await gesture.panZoomStart(_windowCenter);
-      for (var i = 1; i <= 12; i++) {
-        await gesture.panZoomUpdate(
-          _windowCenter,
-          pan: Offset(-4.0 * i, 0),
-          timeStamp: _frame * i,
-        );
-        await tester.pump(_frame);
-      }
-      await gesture.panZoomEnd(timeStamp: _frame * 13);
-      await tester.pumpAndSettle();
-
-      expect(viewer.index, 1);
-      expect(pagerOf(tester).page, 1);
-    });
-
     testWidgets('the counter and title change only when the pager rests, '
         'while the strip follows the pager each frame', (tester) async {
       final viewer = await pumpViewer(
@@ -1441,6 +1481,754 @@ void main() {
       await tester.pumpAndSettle();
       expect(viewer.index, 1);
     });
+  });
+
+  group('follow a trackpad swipe', () {
+    var clock = Duration.zero;
+
+    setUp(() => clock = Duration.zero);
+
+    /// Sends a web trackpad's wheel events, one of each of [deltas] along x a
+    /// frame apart, each with [dy] along y, calling [onFrame] after each
+    /// frame; a positive delta moves the content toward the next page.
+    Future<void> trackpadSwipe(
+      WidgetTester tester,
+      List<double> deltas, {
+      double dy = 0,
+      VoidCallback? onFrame,
+    }) async {
+      for (final delta in deltas) {
+        tester.binding.handlePointerEvent(
+          PointerScrollEvent(
+            timeStamp: clock,
+            kind: PointerDeviceKind.trackpad,
+            position: _windowCenter,
+            scrollDelta: Offset(delta, dy),
+          ),
+        );
+        await tester.pump(_frame);
+        clock += _frame;
+        onFrame?.call();
+      }
+    }
+
+    /// Lifts the fingers: the stream's lift gap passes and the pager settles.
+    Future<void> lift(WidgetTester tester) async {
+      await tester.pump(mediaViewerTrackpadLiftGap);
+      await tester.pumpAndSettle();
+      clock += const Duration(seconds: 1);
+    }
+
+    /// Sends a native trackpad pan, one of [moves] px along x a frame apart,
+    /// calling [onFrame] after each frame; a negative move pans the content
+    /// toward the next page.
+    Future<void> nativePan(
+      WidgetTester tester,
+      List<double> moves, {
+      VoidCallback? onFrame,
+    }) async {
+      final gesture = await tester.createGesture(
+        kind: PointerDeviceKind.trackpad,
+      );
+      await gesture.panZoomStart(_windowCenter);
+      var pan = 0.0;
+      for (var i = 1; i <= moves.length; i++) {
+        pan += moves[i - 1];
+        await gesture.panZoomUpdate(
+          _windowCenter,
+          pan: Offset(pan, 0),
+          timeStamp: _frame * i,
+        );
+        await tester.pump(_frame);
+        onFrame?.call();
+      }
+      await gesture.panZoomEnd(timeStamp: _frame * (moves.length + 1));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a slow swipe moves the page with each delta and, short of '
+        '50 px, settles back once the fingers lift', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+      final shown = <double>[];
+
+      await trackpadSwipe(
+        tester,
+        List.filled(30, 1.5),
+        onFrame: () => shown.add(pager.page!),
+      );
+
+      for (var i = 0; i < shown.length; i++) {
+        expect(shown[i], closeTo(1 + 1.5 * (i + 1) / 400, 1e-9));
+      }
+      await lift(tester);
+      expect(viewer.index, 1);
+      expect(pager.page, 1);
+      expect(holdingPage(tester), isFalse);
+    });
+
+    testWidgets('a slow swipe past a third settles on the next page once the '
+        'fingers lift', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+
+      await trackpadSwipe(tester, List.filled(40, 4));
+      expect(pager.page, closeTo(1.4, 1e-9));
+      expect(viewer.index, 1);
+
+      await lift(tester);
+      expect(viewer.index, 2);
+      expect(pager.page, 2);
+    });
+
+    const wide = Size(1280, 800);
+
+    testWidgets('a slow swipe that travels 60 px pages at any width once the '
+        'fingers lift', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+      await trackpadSwipe(tester, List.filled(15, 4));
+      expect(viewer.index, 1);
+
+      await lift(tester);
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+    });
+
+    testWidgets('a slow swipe that travels exactly 50 px pages', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+      await trackpadSwipe(tester, List.filled(10, 5));
+      await lift(tester);
+
+      expect(viewer.index, 2);
+    });
+
+    testWidgets('a slow swipe that travels 40 px settles back at any width', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+      await trackpadSwipe(tester, List.filled(10, 4));
+      await lift(tester);
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
+    testWidgets('a swipe that travels 52 px but ends moving back settles '
+        'back', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+      await trackpadSwipe(tester, [...List.filled(15, 4), -4, -4]);
+      await lift(tester);
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
+    testWidgets('a swipe past 50 px whose last event moves only along y still '
+        'pages', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+      await trackpadSwipe(tester, List.filled(15, 4));
+      await trackpadSwipe(tester, [0], dy: 2);
+      await lift(tester);
+
+      expect(viewer.index, 2);
+    });
+
+    testWidgets('a mostly vertical swipe moves no page', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+      final shown = <double>[];
+
+      await trackpadSwipe(
+        tester,
+        List.filled(50, 3),
+        dy: 25,
+        onFrame: () => shown.add(pager.page!),
+      );
+      await lift(tester);
+
+      expect(shown, everyElement(1));
+      expect(viewer.index, 1);
+    });
+
+    testWidgets('a mostly horizontal swipe that drifts along y follows its '
+        'travel along x', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+
+      await trackpadSwipe(tester, List.filled(40, 4), dy: 1.5);
+      expect(pager.page, closeTo(1.4, 1e-9));
+
+      await lift(tester);
+      expect(viewer.index, 2);
+    });
+
+    testWidgets('a still wheel event that opens a swipe leaves its axis to '
+        'the first event that moves', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+
+      await trackpadSwipe(tester, [0, ...List.filled(40, 4)]);
+      expect(pager.page, closeTo(1.4, 1e-9));
+
+      await lift(tester);
+      expect(viewer.index, 2);
+    });
+
+    testWidgets('under right-to-left text a swipe to the right moves to the '
+        'next item', (tester) async {
+      final viewer = await pumpViewer(
+        tester,
+        initialIndex: 1,
+        direction: TextDirection.rtl,
+      );
+
+      await trackpadSwipe(tester, List.filled(40, -4));
+      await lift(tester);
+
+      expect(viewer.index, 2);
+    });
+
+    testWidgets('a fast short flick moves to the next item', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+
+      await trackpadSwipe(tester, [10, 20, 30]);
+      expect(pager.page! - 1, lessThan(1 / 3));
+
+      await lift(tester);
+      expect(viewer.index, 2);
+    });
+
+    /// Lets [duration] pass with no event, as fingers lifted off the pad.
+    Future<void> pause(WidgetTester tester, Duration duration) async {
+      await tester.pump(duration);
+      clock += duration;
+    }
+
+    /// A momentum tail whose deltas keep decaying, 16 events in all.
+    const decayingTail = [
+      3.8, 3.4, 3.0, 2.7, 2.4, 2.1, 1.9, 1.7, //
+      1.5, 1.3, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7,
+    ];
+
+    /// Expects each page in [shown] after the first [skip] to sit [step] px
+    /// further along than the one before.
+    void expectFollows(List<double> shown, double step, {int skip = 0}) {
+      for (var i = skip + 1; i < shown.length; i++) {
+        expect(shown[i] - shown[i - 1], closeTo(step / 400, 1e-9));
+      }
+    }
+
+    for (final (name, tail, isDetected) in const [
+      ('decays', decayingTail, true),
+      (
+        'repeats a delta as it falls',
+        [
+          3.8, 3.4, 3.4, 3.0, 2.6, 2.6, 2.2, 1.9, 1.9, //
+          1.6, 1.3, 1.3, 1.1, 1.0, 1.0, 1.0, 0.8,
+        ],
+        true,
+      ),
+      (
+        'jitters up by 1 px as it falls',
+        [
+          3.8, 3.4, 4.4, 3.0, 2.6, 3.6, 2.2, 1.9, //
+          1.6, 2.6, 1.3, 1.1, 1.0, 2.0, 0.8, 0.7,
+        ],
+        false,
+      ),
+    ]) {
+      testWidgets('a short swipe whose momentum tail $name with no gap '
+          'settles back and moves no page once detected', (tester) async {
+        final viewer = await pumpViewer(tester, initialIndex: 1);
+        final pager = pagerOf(tester) as MediaViewerPagerController;
+        final released = <double>[];
+
+        await trackpadSwipe(
+          tester,
+          [...List.filled(2, 3), ...tail],
+          onFrame: () {
+            if (pager.movingTo != null) released.add(pager.page!);
+          },
+        );
+        if (isDetected) {
+          expect(released, isNotEmpty);
+          for (var i = 1; i < released.length; i++) {
+            expect(released[i], lessThanOrEqualTo(released[i - 1]));
+          }
+        }
+        await lift(tester);
+
+        expect(viewer.index, 1);
+        expect(pager.page, 1);
+      });
+    }
+
+    for (final (step, landing) in const [(1.2, 2), (4.0, 3)]) {
+      testWidgets('a second swipe of $step px a frame 170 ms after the first '
+          'follows the fingers from its first event and pages on from where '
+          'the first was heading', (tester) async {
+        final viewer = await pumpViewer(tester, initialIndex: 1);
+        final pager = pagerOf(tester);
+        await trackpadSwipe(tester, List.filled(40, 4));
+        await pause(tester, const Duration(milliseconds: 170));
+        final shown = <double>[pager.page!];
+
+        await trackpadSwipe(
+          tester,
+          List.filled(40, step),
+          onFrame: () => shown.add(pager.page!),
+        );
+
+        expectFollows(shown, step);
+        await lift(tester);
+        expect(viewer.index, landing);
+      });
+    }
+
+    testWidgets('a swipe back while a swipe settles on the next page returns '
+        'to the page before it', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await pause(tester, const Duration(milliseconds: 170));
+
+      await trackpadSwipe(tester, List.filled(40, -4));
+      await lift(tester);
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
+    testWidgets('a short slow swipe that interrupts a settle late settles on '
+        'the page the settle was heading to', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await pause(tester, mediaViewerTrackpadLiftGap);
+      await pause(tester, _frame);
+      await pause(tester, _frame);
+      expect(pager.page, greaterThan(1.5));
+
+      await trackpadSwipe(tester, List.filled(10, 1));
+      await lift(tester);
+
+      expect(viewer.index, 2);
+      expect(pager.page, 2);
+    });
+
+    testWidgets('a steady slow swipe right after a decaying tail follows the '
+        'fingers from its first event', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+      await trackpadSwipe(tester, List.filled(11, 4));
+      await pause(tester, const Duration(milliseconds: 170));
+      await trackpadSwipe(tester, decayingTail);
+      final shown = <double>[pager.page!];
+
+      await trackpadSwipe(
+        tester,
+        List.filled(30, 1.5),
+        onFrame: () => shown.add(pager.page!),
+      );
+
+      expectFollows(shown, 1.5);
+      expect(shown.last - shown.first, closeTo(30 * 1.5 / 400, 1e-6));
+      await lift(tester);
+      expect(viewer.index, 1);
+    });
+
+    testWidgets('a momentum event stamped inside the lift gap but heard after '
+        'it moves no further page', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      await trackpadSwipe(tester, [10, 30, 60, 60, 60, 60]);
+      await tester.pump(mediaViewerTrackpadLiftGap);
+
+      await trackpadSwipe(tester, [
+        for (var i = 0; i < 14; i++) 55 * math.pow(0.92, i).toDouble(),
+      ]);
+      await lift(tester);
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+    });
+
+    /// Sends a recorded browser [stream] at its own timing, calling
+    /// [onEvent] after each event.
+    Future<void> replay(
+      WidgetTester tester,
+      RecordedWheelStream stream, {
+      VoidCallback? onEvent,
+    }) async {
+      final start = clock;
+      var sent = Duration.zero;
+      for (var i = 0; i < stream.deltas.length; i++) {
+        final at = Duration(
+          microseconds: (stream.timeStamps[i] * 1000).round(),
+        );
+        await tester.pump(at - sent);
+        sent = at;
+        tester.binding.handlePointerEvent(
+          PointerScrollEvent(
+            timeStamp: start + at,
+            kind: PointerDeviceKind.trackpad,
+            position: _windowCenter,
+            scrollDelta: Offset(stream.deltas[i], stream.crossDeltaAt(i)),
+          ),
+        );
+        onEvent?.call();
+      }
+      await tester.pump(_frame);
+      clock = start + sent + _frame;
+    }
+
+    for (final (name, stream) in const [
+      ('swipe', recordedSwipeLeft),
+      ('fast swipe', recordedFastSwipeLeft),
+    ]) {
+      testWidgets('a recorded flick ($name) moves exactly one page and '
+          'settles while its momentum still runs', (tester) async {
+        final viewer = await pumpViewer(tester, initialIndex: 1);
+        final pager = pagerOf(tester);
+        final shown = <double>[];
+
+        await replay(tester, stream, onEvent: () => shown.add(pager.page!));
+
+        expect(viewer.index, 2);
+        expect(pager.page, 2);
+        expect(holdingPage(tester), isFalse);
+        await lift(tester);
+        expect(shown, everyElement(lessThanOrEqualTo(2)));
+        expect(viewer.index, 2);
+        expect(pager.page, 2);
+      });
+    }
+
+    testWidgets('a recorded double swipe, the second inside the first '
+        "one's momentum, moves two pages", (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 3);
+
+      await replay(tester, recordedDoubleSwipeRight);
+      await lift(tester);
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
+    testWidgets('a recorded slow drag follows every event up to one page and '
+        'settles only once the fingers lift', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 3);
+      final pager = pagerOf(tester);
+      final shown = <double>[];
+      final indexes = <int>{};
+
+      await replay(
+        tester,
+        recordedSlowDragRight,
+        onEvent: () {
+          shown.add(pager.page!);
+          indexes.add(viewer.index);
+        },
+      );
+
+      var travel = 0.0;
+      for (var i = 0; i < shown.length; i++) {
+        travel += recordedSlowDragRight.deltas[i];
+        expect(shown[i], closeTo(math.max(2, 3 + travel / 400), 1e-9));
+      }
+      expect(indexes, {3});
+      await lift(tester);
+      expect(viewer.index, 2);
+    });
+
+    for (final (n, swipe) in recordedSlowSwipes.indexed) {
+      testWidgets('a recorded slow swipe (${n + 1}) follows every event, '
+          'releases only at the lift, and pages at 1280 px wide', (
+        tester,
+      ) async {
+        final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+        final pager = pagerOf(tester) as MediaViewerPagerController;
+        final shown = <double>[];
+        final headings = <int?>[];
+
+        await replay(
+          tester,
+          swipe,
+          onEvent: () {
+            shown.add(pager.page!);
+            headings.add(pager.movingTo);
+          },
+        );
+
+        var travel = 0.0;
+        for (var i = 0; i < shown.length; i++) {
+          travel += swipe.deltas[i];
+          expect(shown[i], closeTo(1 + travel / 1280, 1e-9));
+        }
+        expect(headings, everyElement(isNull));
+        expect(viewer.index, 1);
+        await lift(tester);
+        expect(viewer.index, 2);
+        expect(pager.page, 2);
+      });
+    }
+
+    testWidgets('a recorded slow drag 39 ms into a recorded momentum tail is '
+        'followed once the stream stops decaying', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      const flick = recordedSwipeLeft;
+      final kept = flick.deltas.length - 29;
+      const drag = recordedSlowDragRight;
+      final dragStart = flick.timeStamps[kept - 1] + 39;
+
+      await replay(
+        tester,
+        RecordedWheelStream(
+          timeStamps: [
+            ...flick.timeStamps.take(kept),
+            for (final at in drag.timeStamps) dragStart + at,
+          ],
+          deltas: [
+            ...flick.deltas.take(kept),
+            for (final delta in drag.deltas) -delta,
+          ],
+        ),
+      );
+      await lift(tester);
+
+      expect(viewer.index, 3);
+    });
+
+    testWidgets('a flick whose followed momentum outruns a page stops one '
+        'page on and settles there', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      final pager = pagerOf(tester);
+      final shown = <double>[];
+
+      await trackpadSwipe(tester, [
+        10,
+        30,
+        60,
+        60,
+        60,
+        60,
+        50,
+        40,
+        30,
+        20,
+        10,
+        5,
+      ], onFrame: () => shown.add(pager.page!));
+      await lift(tester);
+
+      expect(shown, everyElement(lessThanOrEqualTo(2)));
+      expect(viewer.index, 2);
+      expect(pager.page, 2);
+    });
+
+    testWidgets('reduced motion: a released swipe jumps to its page', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(
+        tester,
+        initialIndex: 1,
+        reduceMotion: true,
+      );
+
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await tester.pump(mediaViewerTrackpadLiftGap);
+      await tester.pump();
+
+      expect(pagerOf(tester).page, 2);
+      expect(viewer.index, 2);
+    });
+
+    testWidgets('at the first and last item a swipe holds at the edge and '
+        'rests there, as a drag does', (tester) async {
+      final viewer = await pumpViewer(tester);
+      final pager = pagerOf(tester);
+      final shown = <double>[];
+
+      await trackpadSwipe(
+        tester,
+        List.filled(40, -4),
+        onFrame: () => shown.add(pager.page!),
+      );
+      await lift(tester);
+      expect(shown, everyElement(0));
+      expect(viewer.index, 0);
+      expect(holdingPage(tester), isFalse);
+
+      viewer.showItem(3);
+      await tester.pumpAndSettle();
+      shown.clear();
+      await trackpadSwipe(
+        tester,
+        List.filled(40, 4),
+        onFrame: () => shown.add(pager.page!),
+      );
+      await lift(tester);
+
+      expect(shown, everyElement(3));
+      expect(viewer.index, 3);
+      expect(holdingPage(tester), isFalse);
+    });
+
+    testWidgets('a zoomed item pans on a swipe and the page stays', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(tester);
+      viewer.zoom
+        ..zoomIn()
+        ..zoomIn();
+      await tester.pumpAndSettle();
+      final before = viewer.zoom.transformation.value.getTranslation().x;
+
+      await trackpadSwipe(tester, List.filled(6, 30));
+      await lift(tester);
+
+      expect(
+        viewer.zoom.transformation.value.getTranslation().x,
+        lessThan(before),
+      );
+      expect(viewer.index, 0);
+      expect(pagerOf(tester).page, 0);
+      expect(holdingPage(tester), isFalse);
+    });
+
+    testWidgets('a native pan follows the fingers and settles on the next '
+        'page', (tester) async {
+      final viewer = await pumpViewer(tester);
+      final pager = pagerOf(tester);
+      final shown = <double>[];
+
+      await nativePan(
+        tester,
+        List.filled(40, -5),
+        onFrame: () => shown.add(pager.page!),
+      );
+
+      expect(shown.where((page) => page > 0.1 && page < 0.4), isNotEmpty);
+      expect(viewer.index, 1);
+      expect(pager.page, 1);
+    });
+
+    testWidgets('a short slow native pan settles back', (tester) async {
+      final viewer = await pumpViewer(tester);
+
+      await nativePan(tester, List.filled(12, -4));
+
+      expect(viewer.index, 0);
+      expect(pagerOf(tester).page, 0);
+    });
+
+    const desktop = TargetPlatformVariant({TargetPlatform.macOS});
+
+    testWidgets('a slow native pan that travels 60 px pages at any width', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+      await nativePan(tester, List.filled(12, -5));
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+    }, variant: desktop);
+
+    testWidgets(
+      'a slow native pan that travels 40 px settles back at any width',
+      (tester) async {
+        final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+        await nativePan(tester, List.filled(10, -4));
+
+        expect(viewer.index, 1);
+        expect(pagerOf(tester).page, 1);
+      },
+      variant: desktop,
+    );
+
+    testWidgets(
+      'a native pan that travels 60 px but ends moving back settles back',
+      (tester) async {
+        final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+        await nativePan(tester, [...List.filled(16, -4), 2, 2]);
+
+        expect(viewer.index, 1);
+        expect(pagerOf(tester).page, 1);
+      },
+      variant: desktop,
+    );
+
+    testWidgets('a fast short native flick pages', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+
+      await nativePan(tester, List.filled(3, -15));
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+    }, variant: desktop);
+
+    testWidgets('a slow 60 px touch drag after a paging native pan still '
+        'settles back on a wide viewer', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+      await nativePan(tester, List.filled(12, -5));
+      expect(viewer.index, 2);
+      final gesture = await tester.startGesture(const Offset(640, 400));
+
+      for (var i = 0; i < 12; i++) {
+        await gesture.moveBy(const Offset(-5, 0), timeStamp: _frame * i);
+        await tester.pump(_frame);
+      }
+      await gesture.up(timeStamp: _frame * 12);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+    }, variant: desktop);
+
+    for (final (local, index) in [(60, 1), (40, 0)]) {
+      testWidgets('on a viewer drawn at half size, a native pan of $local of '
+          'its own px ${index == 1 ? 'pages' : 'settles back'}', (
+        tester,
+      ) async {
+        final viewer = await pumpViewer(tester, scale: 0.5);
+
+        await nativePan(tester, List.filled(10, -local / 20));
+
+        expect(viewer.index, index);
+        expect(pagerOf(tester).page, index);
+      }, variant: desktop);
+    }
+
+    testWidgets(
+      'a native pan on a zoomed item pans the picture and the page stays',
+      (tester) async {
+        final viewer = await pumpViewer(tester, initialIndex: 1, window: wide);
+        viewer.zoom
+          ..zoomIn()
+          ..zoomIn();
+        await tester.pumpAndSettle();
+        final before = viewer.zoom.transformation.value.getTranslation().x;
+
+        await nativePan(tester, List.filled(12, -5));
+
+        expect(
+          viewer.zoom.transformation.value.getTranslation().x,
+          lessThan(before),
+        );
+        expect(viewer.index, 1);
+        expect(pagerOf(tester).page, 1);
+      },
+      variant: desktop,
+    );
   });
 
   group('the gap between moving pages', () {
@@ -1720,6 +2508,7 @@ void main() {
       expect(
         MediaViewerPagePhysics.targetPage(
           start: 1,
+          from: 1,
           page: 1.5,
           velocity: -900,
           lastPage: 3,
@@ -1729,6 +2518,7 @@ void main() {
       expect(
         MediaViewerPagePhysics.targetPage(
           start: 1,
+          from: 1,
           page: 1.1,
           velocity: 900,
           lastPage: 3,
@@ -1857,6 +2647,95 @@ void main() {
       expect(viewer.zoom.scale, 1);
     });
 
+    testWidgets('two quick flicks in a row each move one page', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      await swipe(tester, -60, speed: 1200);
+      await pumpFrames(tester, 3);
+      expect(pagerOf(tester).page, lessThan(1.5));
+
+      await swipe(tester, -60, speed: 1200);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 3);
+      expect(pagerOf(tester).page, 3);
+    });
+
+    /// Flicks a mouse 60 px to the left from [from], 10 px every 8 ms.
+    Future<void> mouseFlick(WidgetTester tester, Offset from) async {
+      const step = Duration(milliseconds: 8);
+      final gesture = await tester.startGesture(
+        from,
+        kind: PointerDeviceKind.mouse,
+      );
+      var clock = Duration.zero;
+      for (var i = 0; i < 6; i++) {
+        clock += step;
+        await gesture.moveBy(const Offset(-10, 0), timeStamp: clock);
+        await tester.pump(step);
+      }
+      await gesture.up(timeStamp: clock);
+    }
+
+    testWidgets('a second quick flick that starts on the incoming page moves '
+        'one page on from it', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      await mouseFlick(tester, const Offset(300, 400));
+      await pumpFrames(tester, 5);
+      expect(pagerOf(tester).page, inInclusiveRange(1.55, 1.75));
+      expect(holdingPage(tester), isTrue);
+      expect(tester.getRect(pictureOf(2)).left, lessThan(_windowCenter.dx));
+
+      await mouseFlick(tester, _windowCenter);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 3);
+      expect(pagerOf(tester).page, 3);
+    });
+
+    testWidgets('a tap during the settle of a second quick flick keeps the '
+        'page that flick heads to', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      await swipe(tester, -60, speed: 1200);
+      await pumpFrames(tester, 3);
+      await swipe(tester, -60, speed: 1200);
+      await pumpFrames(tester, 2);
+      expect(pagerOf(tester).page, inInclusiveRange(1.5, 2));
+
+      await tester.tapAt(_windowCenter);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 3);
+      expect(pagerOf(tester).page, 3);
+    });
+
+    testWidgets('a tap early in the settle of a short flick keeps the page '
+        'the flick heads to', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      await swipe(tester, -60, speed: 1200);
+      await pumpFrames(tester, 1);
+      expect(pagerOf(tester).page, lessThan(1 + _third / 400));
+
+      await tester.tapAt(_windowCenter);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+    });
+
+    testWidgets('an arrow key during the settle of a flick steps on from the '
+        'page the flick heads to', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1);
+      await swipe(tester, -60, speed: 1200);
+      await pumpFrames(tester, 3);
+      expect(pagerOf(tester).page, lessThan(1.5));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 3);
+      expect(pagerOf(tester).page, 3);
+    });
+
     testWidgets('a drag that interrupts a settle lands on one page', (
       tester,
     ) async {
@@ -1983,6 +2862,7 @@ void main() {
       bool isInstant = false,
     }) => MediaViewerPagePhysics(
       startPage: () => 0,
+      dragFrom: () => 0,
       settleSpring: SpringDescription(
         mass: 1,
         stiffness: stiffness,
@@ -2585,8 +3465,8 @@ void main() {
       });
     }
 
-    testWidgets('the current thumbnail has 8 px more room on each side than '
-        'two others have between them', (tester) async {
+    testWidgets('the current thumbnail has the same gap on each side as two '
+        'others have between them', (tester) async {
       await pumpViewer(tester, initialIndex: 1);
 
       final before =
@@ -2599,8 +3479,8 @@ void main() {
           cropRect(tester, thumbnail(3)).left -
           cropRect(tester, thumbnail(2)).right;
 
-      expect(before, closeTo(between + 8, 0.01));
-      expect(after, closeTo(between + 8, 0.01));
+      expect(before, closeTo(between, 0.01));
+      expect(after, closeTo(between, 0.01));
     });
 
     testWidgets("mid-swipe the next thumbnail's width is strictly between "
@@ -2720,6 +3600,103 @@ void main() {
       await tester.pumpAndSettle();
       expect(viewer.index, 10);
       expect(tester.getCenter(labeledThumbnail(10, 20)).dx, closeTo(200, 1));
+    });
+
+    testWidgets('a strip drag by a mouse makes the thumbnail under the middle '
+        'the current item at once, and its release settles centered', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(tester, initialIndex: 8, items: twenty);
+      final indexes = <int>[viewer.index];
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(MediaViewerStrip)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(const Offset(-kTouchSlop - 2, 0));
+      for (var i = 0; i < 12; i++) {
+        await gesture.moveBy(const Offset(-8, 0));
+        await tester.pump(_frame);
+        if (viewer.index != indexes.last) indexes.add(viewer.index);
+      }
+
+      expect(indexes, [8, 9, 10]);
+      expect(pagerOf(tester).page, 10);
+      expect(holdingPage(tester), isFalse);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(viewer.index, 10);
+      expect(tester.getCenter(labeledThumbnail(10, 20)).dx, closeTo(200, 1));
+    });
+
+    testWidgets('a strip drag by a mouse button other than the primary one '
+        'moves nothing', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 8, items: twenty);
+      final start = stripPixels(tester);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(MediaViewerStrip)),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await gesture.moveBy(const Offset(-kTouchSlop - 2, 0));
+      await gesture.moveBy(const Offset(-80, 0));
+      await tester.pump(_frame);
+
+      expect(stripPixels(tester), start);
+      expect(viewer.index, 8);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(viewer.index, 8);
+    });
+
+    testWidgets('a mouse click on a thumbnail still picks it', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 8, items: twenty);
+
+      await tester.tapAt(
+        tester.getCenter(labeledThumbnail(10, 20)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 10);
+      expect(tester.getCenter(labeledThumbnail(10, 20)).dx, closeTo(200, 1));
+    });
+
+    testWidgets('a mouse drag scrolls no layout list outside the viewer, '
+        'while a touch drag does', (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 200,
+            height: 300,
+            child: CustomScrollViewLayout(
+              controller: controller,
+              children: [
+                for (var i = 0; i < 20; i++) const SizedBox(height: 40),
+              ],
+            ),
+          ),
+        ),
+      );
+      final at = tester.getCenter(find.byType(CustomScrollViewLayout));
+
+      final mouse = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveBy(const Offset(0, -kTouchSlop - 2));
+      await mouse.moveBy(const Offset(0, -80));
+      await tester.pump();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(controller.offset, 0);
+
+      await tester.dragFrom(at, const Offset(0, -80));
+      await tester.pumpAndSettle();
+      expect(controller.offset, greaterThan(0));
     });
 
     testWidgets('a trackpad pan on the strip makes the thumbnail under the '
@@ -3406,6 +4383,36 @@ void main() {
       expect(cropSize(tester, labeledThumbnail(13, 20)).width, widened);
     });
 
+    testWidgets('reduced motion: a strip drag by a mouse and its release '
+        'jump', (tester) async {
+      final viewer = await pumpViewer(
+        tester,
+        initialIndex: 8,
+        items: twenty,
+        reduceMotion: true,
+      );
+      final start = stripPixels(tester);
+      final widened = cropSize(tester, labeledThumbnail(8, 20)).width;
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(MediaViewerStrip)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(const Offset(-kTouchSlop - 2, 0));
+      await gesture.moveBy(const Offset(-80, 0));
+      await tester.pump();
+
+      expect(viewer.index, 10);
+      expect(pagerOf(tester).page, 10);
+      await gesture.up();
+      await tester.pump();
+      await tester.pump();
+
+      expect(stripPixels(tester), closeTo(start + 2 * _slot, 0.5));
+      expect(viewer.index, 10);
+      expect(cropSize(tester, labeledThumbnail(10, 20)).width, widened);
+    });
+
     testWidgets('under right-to-left text the strip follows the mirrored '
         'pager', (tester) async {
       final viewer = await pumpViewer(
@@ -3553,6 +4560,40 @@ void main() {
       expect(pagerOf(tester).page, 253);
       expect(thumbnailCenter(tester, 253, 500).dx, closeTo(200, 1));
     });
+
+    testWidgets(
+      'every neighbor pair of thumbnails, the current one included, shows 6 px '
+      'between its pictures',
+      (tester) async {
+        await pumpViewer(tester, initialIndex: 10, items: twenty);
+        Rect pictureOfThumbnail(int index) => tester.getRect(
+          find.descendant(
+            of: labeledThumbnail(index, 20),
+            matching: find.byType(ClipRRect),
+          ),
+        );
+
+        final shown = [
+          for (var index = 0; index < 20; index++)
+            if (labeledThumbnail(index, 20).evaluate().isNotEmpty) index,
+        ];
+        expect(shown, contains(10));
+        expect(shown.length, greaterThan(6));
+        for (final index in shown.take(shown.length - 1)) {
+          expect(
+            pictureOfThumbnail(index + 1).left -
+                pictureOfThumbnail(index).right,
+            closeTo(6, 1e-6),
+            reason: 'gap after thumbnail $index',
+          );
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      }),
+    );
 
     for (final width in [320.0, 1440.0]) {
       testWidgets('in a window $width px wide the strip centers the current '

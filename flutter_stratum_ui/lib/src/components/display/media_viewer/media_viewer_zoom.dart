@@ -60,22 +60,6 @@ class MediaViewerZoomController extends ChangeNotifier {
   /// How far over a limit the scale may sit and still count as at it.
   static const double _tolerance = 1e-6;
 
-  /// The share of its peak a burst's delta falls under to count as low.
-  static const double _wheelLowShare = 0.25;
-
-  /// How many low events in a row show a burst has decayed, and how many
-  /// rising events in a row show a new flick inside its tail; one spike or
-  /// dip, as finger jitter or a coalesced event makes, is neither.
-  static const int _wheelDecayEvents = 3;
-  static const int _wheelRiseEvents = 3;
-
-  /// The delta a rising run must reach to start a new flick, in px, and how
-  /// many times the decayed tail's floor it must reach: a tail ends at 1 px
-  /// events, so 3 px is its noise ceiling, and 3x the floor holds a tail that
-  /// settles higher.
-  static const double _wheelRiseMin = 3;
-  static const double _wheelRiseOverFloor = 3;
-
   /// The transform the viewer shows; the item's `InteractiveViewer` reads it.
   final transformation = HeldTransformationController();
 
@@ -87,6 +71,9 @@ class MediaViewerZoomController extends ChangeNotifier {
   /// Takes the horizontal drag the item's bound stops; null drops it.
   MediaViewerHandOff? handOff;
 
+  /// Pages the viewer by the wheel at 1×, through [handOff] for a trackpad.
+  late final wheel = MediaViewerWheel(handOff: () => handOff);
+
   Duration _duration = Duration.zero;
   Curve _curve = Curves.easeInOutSine;
 
@@ -96,15 +83,6 @@ class MediaViewerZoomController extends ChangeNotifier {
 
   double _pinchStart = 1;
   Offset _pinchFocal = Offset.zero;
-
-  Duration? _lastWheelAt;
-  double _lastWheelMagnitude = 0;
-  double _wheelPeak = 0;
-  double _wheelFloor = double.infinity;
-  int _lowWheelEvents = 0;
-  int _risingWheelEvents = 0;
-  bool _hasBurstStepped = false;
-  bool _hasWheelDecayed = false;
 
   /// The scale shown now.
   double get scale => transformation.value.getMaxScaleOnAxis();
@@ -160,66 +138,6 @@ class MediaViewerZoomController extends ChangeNotifier {
     zoomBy(math.exp(-scrollDeltaY / _wheelDivisor), focal);
   }
 
-  /// Notes a wheel event of [magnitude] logical px at [time] over the pager,
-  /// so a burst goes on through a page move, when no page hears its events.
-  ///
-  /// A burst ends after an idle gap, or when the delta rises for several
-  /// events in a row, clear of the tail's floor, after it had decayed to a
-  /// small share of its peak, as a new flick does inside the momentum tail of
-  /// the one before. Noting the same event twice changes nothing.
-  void noteWheel(Duration time, double magnitude) {
-    final last = _lastWheelAt;
-    final lastMagnitude = _lastWheelMagnitude;
-    if (time == last && magnitude == lastMagnitude) return;
-    _lastWheelAt = time;
-    _lastWheelMagnitude = magnitude;
-    if (last == null || time - last > mediaViewerWheelBurstGap) {
-      _startWheelBurst(magnitude);
-      return;
-    }
-    _wheelPeak = math.max(_wheelPeak, magnitude);
-    final isLow = magnitude < _wheelPeak * _wheelLowShare;
-    if (isLow) _wheelFloor = math.min(_wheelFloor, magnitude);
-    _lowWheelEvents = isLow ? _lowWheelEvents + 1 : 0;
-    _risingWheelEvents = magnitude > lastMagnitude ? _risingWheelEvents + 1 : 0;
-    final hasDecayed = _lowWheelEvents >= _wheelDecayEvents || _hasWheelDecayed;
-    if (hasDecayed && _isNewFlick(magnitude)) {
-      _startWheelBurst(magnitude);
-    } else {
-      _hasWheelDecayed = hasDecayed;
-    }
-  }
-
-  // A wheel stream carries no gesture phase, so one slow swipe that pauses
-  // to a near-zero tail and resumes cannot be told from two flicks.
-  bool _isNewFlick(double magnitude) {
-    final needed = math.max(_wheelRiseMin, _wheelRiseOverFloor * _wheelFloor);
-    return _risingWheelEvents >= _wheelRiseEvents && magnitude >= needed;
-  }
-
-  void _startWheelBurst(double magnitude) {
-    _hasBurstStepped = false;
-    _hasWheelDecayed = false;
-    _wheelPeak = magnitude;
-    _wheelFloor = double.infinity;
-    _lowWheelEvents = 0;
-    _risingWheelEvents = 0;
-  }
-
-  /// Notes a wheel event that zoomed or panned, so its burst never pages.
-  void holdWheelBurst(Duration time, double magnitude) {
-    noteWheel(time, magnitude);
-    _hasBurstStepped = true;
-  }
-
-  /// Notes a wheel event and returns whether it steps its burst: the first
-  /// one with a [magnitude], never a later one.
-  bool takesWheelStep(Duration time, double magnitude) {
-    noteWheel(time, magnitude);
-    if (_hasBurstStepped || magnitude == 0) return false;
-    return _hasBurstStepped = true;
-  }
-
   /// Moves the item by [delta] as a drag does, within its bounds.
   void panBy(Offset delta) {
     if (!isZoomed) return;
@@ -266,6 +184,7 @@ class MediaViewerZoomController extends ChangeNotifier {
   @override
   void dispose() {
     _ease.dispose();
+    wheel.dispose();
     transformation
       ..removeListener(notifyListeners)
       ..dispose();
@@ -338,27 +257,32 @@ class MediaViewerZoomController extends ChangeNotifier {
   }
 }
 
-/// Takes the part of a horizontal drag that a zoomed item cannot pan at a
-/// bound, as the drag of the pager beside it.
+/// Takes, as the drag of the pager beside the item, the part of a horizontal
+/// drag that a zoomed item cannot pan at a bound, and a trackpad's swipe.
 abstract interface class MediaViewerHandOff {
   /// Whether the pager sits off its page, so the whole drag moves it back.
   bool get isDisplaced;
 
   /// Moves the pager by [dx], the drag's horizontal distance on the screen,
   /// and returns the part of [dx] it did not use, as the pager never crosses
-  /// its page back to the far side or its first and last page.
+  /// its page back to the far side, its first and last page, or the page
+  /// beside it.
   double drag(double dx);
 
   /// Settles the pager, as the drag ends at [velocityX] logical px per second.
-  Future<void> release(double velocityX);
+  ///
+  /// A [commitDistance] in logical px replaces the drag rule's third of the
+  /// width: the page moves once the drag has gone that far and its last move
+  /// went the same way.
+  Future<void> release(double velocityX, {double? commitDistance});
 }
 
 /// Draws [child] zoomable by double tap, pinch, drag, and wheel, within 1× to
 /// 4×, and stretches a pinch past a limit with resistance.
 ///
 /// The wheel zooms about the pointer with Ctrl or Cmd held, else pans a
-/// zoomed item; at 1× one burst of wheel events asks [onWheelStep] for one
-/// page, and a part outside this widget scrolls on its own.
+/// zoomed item; at 1× the controller's [MediaViewerZoomController.wheel]
+/// pages by it, and a part outside this widget scrolls on its own.
 ///
 /// A horizontal drag that the item's bound stops goes on to the controller's
 /// [MediaViewerZoomController.handOff]; at 1× a mostly vertical drag goes to
@@ -369,6 +293,7 @@ class MediaViewerZoom extends StatefulWidget {
     super.key,
     required this.controller,
     required this.child,
+    this.handOff,
     this.onDoubleTap,
     this.onWheelStep,
   });
@@ -376,15 +301,20 @@ class MediaViewerZoom extends StatefulWidget {
   /// The transform this widget shows; null holds [child] at 1×.
   final MediaViewerZoomController? controller;
 
+  /// The pager a horizontal drag goes to while [controller] is null, as on
+  /// the page a move heads to before it lands.
+  final MediaViewerHandOff? handOff;
+
   /// The item to zoom; it fills the viewport.
   final Widget child;
 
   /// Runs when a double tap on the item toggles its zoom.
   final VoidCallback? onDoubleTap;
 
-  /// Runs once for each wheel burst at 1× with no Ctrl or Cmd held, with 1
-  /// for the next item and -1 for the previous one in reading direction;
-  /// null leaves such a wheel to the scroll view above.
+  /// Runs when a mouse wheel burst at 1× with no Ctrl or Cmd held travels far
+  /// enough to page, with 1 for the next item and -1 for the previous one in
+  /// reading direction; null leaves every wheel at 1× to the scroll view
+  /// above.
   final ValueChanged<int>? onWheelStep;
 
   @override
@@ -431,6 +361,9 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
   HeldTransformationController get _transformation =>
       widget.controller?.transformation ?? _idle;
 
+  /// The pager this widget's drags go to.
+  MediaViewerHandOff? get _pager => _isActive ? _zoom.handOff : widget.handOff;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -442,26 +375,26 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
   void didUpdateWidget(MediaViewerZoom oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller == widget.controller) return;
-    _endDrags(oldWidget.controller);
+    _endDrags(oldWidget.controller?.handOff ?? oldWidget.handOff);
     _hasLookedUpDismiss = false;
     _useMotion();
   }
 
   @override
   void dispose() {
-    _endDrags(widget.controller);
+    _endDrags(_pager);
     _idle.dispose();
     super.dispose();
   }
 
-  /// Ends the dismiss and hand-off drags that [controller] began, as a release
+  /// Ends the dismiss drag and the hand-off drag to [pager], as a release
   /// that closes nothing and flings nothing, since the item leaves its page.
-  void _endDrags(MediaViewerZoomController? controller) {
+  void _endDrags(MediaViewerHandOff? pager) {
     _dismissing?.cancel();
     _dismissing = null;
     if (!_isHandingOff) return;
     _isHandingOff = false;
-    if (controller?.handOff case final pager?) unawaited(pager.release(0));
+    if (pager != null) unawaited(pager.release(0));
   }
 
   void _useMotion() {
@@ -545,9 +478,9 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
   }
 
   void _onStart(ScaleStartDetails details) {
+    _startPaging(details);
     if (!_isActive) return;
     _panX = _zoom.transformation.value.getTranslation().x;
-    _startPaging(details);
     if (!_zoom.transformation.held) _zoom.startGesture();
     _zoom.transformation.isViewerMuted = false;
     final reader = _doubleTapKey.currentContext?.findRenderObject();
@@ -558,7 +491,10 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
   }
 
   void _onUpdate(ScaleUpdateDetails details) {
-    if (!_isActive) return;
+    if (!_isActive) {
+      _passToPager(details);
+      return;
+    }
     if (_zoom.transformation.held || _zoom.transformation.isViewerMuted) return;
     _passToPager(details);
     _passToDismiss(details);
@@ -566,14 +502,14 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
   }
 
   void _onEnd(ScaleEndDetails details) {
-    if (!_isActive) return;
     if (_isHandingOff) {
       _isHandingOff = false;
-      final pager = _zoom.handOff;
+      final pager = _pager;
       if (pager != null) {
         unawaited(pager.release(details.velocity.pixelsPerSecond.dx));
       }
     }
+    if (!_isActive) return;
     _isRegrip = details.pointerCount > 0;
     _endDismiss(details);
     if (_zoom.transformation.held) return;
@@ -588,17 +524,24 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
   /// At 1× only a primary press that moves mostly along x hands off, since the
   /// item's own recognizer wins such a drag before the pager's; the first
   /// hand-off carries the whole travel from the press, which the recognizer's
-  /// slop kept from the updates.
+  /// slop kept from the updates. With no controller the whole drag goes to
+  /// the pager.
   void _passToPager(ScaleUpdateDetails details) {
-    final pager = _zoom.handOff;
+    final pager = _pager;
     if (pager == null || details.pointerCount != 1 || details.scale != 1) {
       return;
     }
     var dx = details.focalPointDelta.dx;
-    if (!_zoom.isZoomed && !_isHandingOff) {
+    final isZoomed = _isActive && _zoom.isZoomed;
+    if (!isZoomed && !_isHandingOff) {
       final moved = _dragTravel(details);
       if (moved == null || _dragAxis(moved) != Axis.horizontal) return;
       dx = moved.dx;
+    }
+    _isHandingOff = true;
+    if (!_isActive) {
+      pager.drag(dx);
+      return;
     }
     if (pager.isDisplaced) {
       _panTo(_panX + pager.drag(dx));
@@ -607,7 +550,6 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
       final rest = dx - (_panNow - _panX);
       if (rest.abs() > _handOffTolerance) pager.drag(rest);
     }
-    _isHandingOff = true;
     _panX = _panNow;
   }
 
@@ -688,7 +630,7 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
         HardwareKeyboard.instance.isMetaPressed;
     final isPaging = !isZoomKeyDown && !_zoom.isZoomed;
     if (!isPaging) {
-      _zoom.holdWheelBurst(event.timeStamp, event.scrollDelta.distance);
+      _zoom.wheel.hold(event.timeStamp, event.scrollDelta);
       _zoomOrPan(event, isZoomKeyDown: isZoomKeyDown);
     }
     if (widget.onWheelStep == null) return;
@@ -715,24 +657,14 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
     if (event is PointerScrollEvent) event.respond(allowPlatformDefault: false);
   }
 
-  /// Takes the wheel event so the page view never scrolls on it, and steps
-  /// the page on the first event of a burst.
+  /// Takes the wheel event so the page view never scrolls on it, and pages
+  /// by it.
   void _onBurstEvent(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent) return;
+    final onStep = widget.onWheelStep;
+    if (event is! PointerScrollEvent || onStep == null) return;
     event.respond(allowPlatformDefault: false);
-    final step = wheelStepOf(event.scrollDelta, isRtl: _isRtl);
-    if (_zoom.takesWheelStep(event.timeStamp, event.scrollDelta.distance)) {
-      widget.onWheelStep?.call(step);
-    }
+    _zoom.wheel.page(event, isRtl: _isRtl, onStep: onStep);
   }
-}
-
-/// The page step of a wheel [delta] in reading direction: 1, -1, or 0; a
-/// vertical delta counts as horizontal, as a mouse wheel has no other axis.
-int wheelStepOf(Offset delta, {required bool isRtl}) {
-  final isHorizontal = delta.dx.abs() > delta.dy.abs();
-  final along = isHorizontal ? (isRtl ? -delta.dx : delta.dx) : delta.dy;
-  return along.sign.toInt();
 }
 
 /// How far a drag may differ from the pan before the rest goes to the pager.

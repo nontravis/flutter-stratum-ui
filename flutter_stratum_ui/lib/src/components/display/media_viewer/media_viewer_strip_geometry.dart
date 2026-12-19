@@ -9,14 +9,11 @@ import 'package:flutter/widgets.dart';
 const double stripThumbnailAspect = 3 / 4;
 
 /// The room between two thumbnails.
-const double stripThumbnailGap = 2;
+const double stripThumbnailGap = 6;
 
 /// The least width of a thumbnail's tap target on any platform, as the rest
 /// of the viewer's controls hold.
 const double stripMinTarget = 44;
-
-/// The room on each side of the current thumbnail, beside its gap.
-const double stripCurrentRoom = 8;
 
 /// The least the current thumbnail grows to, in times the width of the
 /// others, and the width it takes before its picture loads.
@@ -65,8 +62,8 @@ class MediaViewerStripGeometry {
   /// platform's minimum.
   final double minCell;
 
-  /// From 0 to 1, how far the current thumbnail widens and takes its room;
-  /// 0 draws every thumbnail at one width.
+  /// From 0 to 1, how far the current thumbnail widens; 0 draws every
+  /// thumbnail at one width.
   final double spread;
 
   /// The width of every thumbnail but the current one.
@@ -76,8 +73,7 @@ class MediaViewerStripGeometry {
   /// offset between two neighbors.
   double get slot => math.max(thumbnailWidth + stripThumbnailGap, minCell);
 
-  double get _maxWidening =>
-      thumbnailWidth * (stripMaxGrowth - 1) + 2 * stripCurrentRoom;
+  double get _maxWidening => thumbnailWidth * (stripMaxGrowth - 1);
 
   double _closeness(int index, double position) =>
       spread * (1 - math.min(1, (position - index).abs()));
@@ -91,9 +87,7 @@ class MediaViewerStripGeometry {
 
   /// The place of the thumbnail at [index], with its picture centered in it.
   double extentAt(int index, double position) =>
-      widthAt(index, position) +
-      (slot - thumbnailWidth) +
-      2 * stripCurrentRoom * _closeness(index, position);
+      widthAt(index, position) + (slot - thumbnailWidth);
 
   /// Whether every thumbnail shows in a strip [viewport] wide at any
   /// position, so the strip has nothing further to scroll to.

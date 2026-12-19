@@ -262,7 +262,7 @@ class MediaViewerState extends State<MediaViewer>
   /// scroll that way included, pages as a page's own wheel does.
   void _onViewerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
-    _zoom.noteWheel(event.timeStamp, event.scrollDelta.distance);
+    _zoom.wheel.note(event.timeStamp, event.scrollDelta);
     final keyboard = HardwareKeyboard.instance;
     if (keyboard.isControlPressed || keyboard.isMetaPressed) return;
     GestureBinding.instance.pointerSignalResolver.register(
@@ -271,22 +271,25 @@ class MediaViewerState extends State<MediaViewer>
     );
   }
 
-  /// Steps the page on the first event of a burst that nothing under the
-  /// pointer took, and keeps the platform from scrolling on it.
+  /// Pages by a wheel event at 1× that nothing under the pointer took, and
+  /// keeps the platform from scrolling on it.
   void _onFallbackWheel(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
     event.respond(allowPlatformDefault: false);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final step = wheelStepOf(event.scrollDelta, isRtl: isRtl);
-    if (_zoom.takesWheelStep(event.timeStamp, event.scrollDelta.distance)) {
-      _onWheelStep(step);
-    }
+    if (_zoom.isZoomed) return;
+    _zoom.wheel.page(
+      event,
+      isRtl: Directionality.of(context) == TextDirection.rtl,
+      onStep: _onWheelStep,
+    );
   }
 
   /// Pages once for a wheel burst, as a side button does, unless the item is
   /// zoomed or no item lies that way.
   void _onWheelStep(int step) {
-    if (_canPageBy(step)) _pageBy(step);
+    if (!_canPageBy(step)) return;
+    _zoom.wheel.markPaged();
+    _pageBy(step);
   }
 
   bool _canPageBy(int step) {
@@ -420,6 +423,7 @@ class MediaViewerState extends State<MediaViewer>
         position: index + 1,
         count: widget.items.length,
         zoom: isCurrent ? _zoom : null,
+        handOff: _pager,
         isDetailed: isCurrent && _isDetailed.value,
         isScrubbing: scrub == _Scrub.scrubbing,
         wasScrubbed: scrub != _Scrub.none,

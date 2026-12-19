@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_flight.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
@@ -33,7 +34,7 @@ const int _detailPixelBudget = 16 * 1000 * 1000;
 /// The picture shows the preview until it arrives, then crossfades to it on
 /// the theme's normal motion. The page reads as one image node named by the
 /// item's label, else [positionLabelBuilder]'s text, else the built-in
-/// position phrase. Enlarges from and shrinks to the opener's widget that
+/// position phrase. Morphs from and to the look of the opener's widget that
 /// shares the item's hero tag, unless motion is reduced; else it fades out
 /// with the viewer's close.
 class MediaViewerPage extends StatelessWidget {
@@ -43,6 +44,7 @@ class MediaViewerPage extends StatelessWidget {
     required this.position,
     required this.count,
     this.zoom,
+    this.handOff,
     this.isDetailed = false,
     this.isScrubbing = false,
     this.wasScrubbed = false,
@@ -66,6 +68,9 @@ class MediaViewerPage extends StatelessWidget {
   /// Zooms and pans the picture; null shows it fixed at 1×, in the same
   /// widgets, so the picture stays mounted when the page becomes current.
   final MediaViewerZoomController? zoom;
+
+  /// The pager a horizontal drag on the picture goes to while [zoom] is null.
+  final MediaViewerHandOff? handOff;
 
   /// Whether to draw the picture at full detail, up to what the highest zoom
   /// shows, over the window-size decode; the window-size picture stays until
@@ -134,7 +139,7 @@ class MediaViewerPage extends StatelessWidget {
                             tag: tag,
                             curve: curve,
                             reverseCurve: curve,
-                            flightShuttleBuilder: _shuttle,
+                            flightShuttleBuilder: MediaViewerFlight.shuttle,
                             child: picture,
                           ),
                         ),
@@ -144,27 +149,6 @@ class MediaViewerPage extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  /// Flies the opening picture laid out once at the window's size and scaled
-  /// to the flight, so it decodes once rather than at each size it passes;
-  /// the close flies the opener's own widget, as Flutter does.
-  static Widget _shuttle(
-    BuildContext flightContext,
-    Animation<double> animation,
-    HeroFlightDirection direction,
-    BuildContext fromHeroContext,
-    BuildContext toHeroContext,
-  ) {
-    final destination = (toHeroContext.widget as Hero).child;
-    if (direction == HeroFlightDirection.pop) return destination;
-    return FittedBox(
-      fit: BoxFit.contain,
-      child: SizedBox.fromSize(
-        size: MediaQuery.sizeOf(toHeroContext),
-        child: destination,
       ),
     );
   }
@@ -188,6 +172,7 @@ class MediaViewerPage extends StatelessWidget {
 
   Widget _zoomed(Widget picture) => MediaViewerZoom(
     controller: zoom,
+    handOff: handOff,
     onDoubleTap: onDoubleTap,
     onWheelStep: onWheelStep,
     child: picture,

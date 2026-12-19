@@ -16,8 +16,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Draws a black ground, [child] above it, and [overlay] above both, and lets
 /// a vertical drag pull [child] away.
 ///
-/// The ground and the overlay fade as [child] leaves, and in and out with
-/// the route, so the screen under a non-opaque route shows through. A
+/// The ground and the overlay fade as [child] leaves. With the route the
+/// ground fades over the whole open and close and the overlay over the second
+/// half of the open and the first half of the close, so the screen under a
+/// non-opaque route shows through. A
 /// release past a sixth of the height, or a vertical fling, asks [onClose];
 /// any other release settles [child] back by the theme's motion, or at once
 /// when motion is reduced.
@@ -128,8 +130,9 @@ class MediaViewerDismissState extends State<MediaViewerDismiss>
             listenable: Listenable.merge([_offset, fade]),
             builder: (context, _) {
               final offset = _offset.value;
-              final ground =
-                  (1 - (offset.abs() / _height).clamp(0.0, 1.0)) * fade.value;
+              final drag = 1 - (offset.abs() / _height).clamp(0.0, 1.0);
+              final ground = drag * fade.value;
+              final chrome = drag * _chromeFade.transform(fade.value);
               return ContainerLayout(
                 style: WidgetStyle(
                   backgroundColor: _groundColor.withValues(alpha: ground),
@@ -145,7 +148,7 @@ class MediaViewerDismissState extends State<MediaViewerDismiss>
                     // frame changes only its alpha.
                     if (widget.overlay case final overlay?)
                       Opacity(
-                        opacity: ground,
+                        opacity: chrome,
                         child: RepaintBoundary(child: overlay),
                       ),
                   ],
@@ -221,6 +224,16 @@ class _EnabledVerticalDrag extends VerticalDragGestureRecognizer {
   bool isPointerAllowed(PointerEvent event) =>
       isEnabled() && super.isPointerAllowed(event);
 }
+
+// The overlay's bands are 75% black: fading with the ground they would stack
+// on a half-faded ground and read darker than it, so the overlay trails.
+const double _chromeFadeStart = 0.5;
+
+const Interval _chromeFade = Interval(
+  _chromeFadeStart,
+  1,
+  curve: Curves.easeInOutSine,
+);
 
 // Pure black in every mode: the theme's darkest surface is a gray, and the
 // stage stays black in light mode too.

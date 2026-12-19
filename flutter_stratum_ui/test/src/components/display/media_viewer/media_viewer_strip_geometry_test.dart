@@ -38,15 +38,13 @@ void main() {
       expect(geometry.widthAt(3, 3), closeTo(2 * other, 1e-9));
     });
 
-    test('gives the current thumbnail 8 px of room on each side, and the '
-        'others none', () {
+    test('places the current thumbnail in a place as wide as its picture plus '
+        'the gap, with no room beside it, and the others in one slot', () {
       final geometry = _geometry(5);
 
       expect(
-        geometry.extentAt(2, 2) -
-            geometry.widthAt(2, 2) -
-            (geometry.slot - geometry.thumbnailWidth),
-        closeTo(2 * 8, 1e-9),
+        geometry.extentAt(2, 2) - geometry.widthAt(2, 2),
+        closeTo(geometry.slot - geometry.thumbnailWidth, 1e-9),
       );
       expect(geometry.extentAt(0, 2), closeTo(geometry.slot, 1e-9));
     });
@@ -59,9 +57,35 @@ void main() {
       expect(geometry.extentAt(0, 2), 48);
       expect(
         geometry.extentAt(2, 2),
-        closeTo(geometry.widthAt(2, 2) + (48 - 42) + 2 * 8, 1e-9),
+        closeTo(geometry.widthAt(2, 2) + (48 - 42), 1e-9),
       );
-      expect(_geometry(5).slot, 44);
+      expect(_geometry(5).slot, 48);
+      expect(_geometry(5, minCell: 60).slot, 60);
+    });
+
+    test('leaves 6 px between every pair of neighbor thumbnails at either tap '
+        'minimum, the current thumbnail included, at any position', () {
+      for (final minCell in [44.0, 48.0]) {
+        final geometry = _geometry(5, minCell: minCell);
+        for (final position in [0.0, 1.5, 2.0, 2.4, 4.0]) {
+          for (var index = 0; index < 4; index++) {
+            final gap =
+                (geometry.extentAt(index, position) -
+                        geometry.widthAt(index, position)) /
+                    2 +
+                (geometry.extentAt(index + 1, position) -
+                        geometry.widthAt(index + 1, position)) /
+                    2;
+
+            expect(
+              gap,
+              closeTo(6, 1e-9),
+              reason: 'gap after $index at $position with $minCell',
+            );
+          }
+        }
+        expect(geometry.slot, greaterThanOrEqualTo(minCell));
+      }
     });
 
     test('draws every thumbnail at one width with no room while the spread '

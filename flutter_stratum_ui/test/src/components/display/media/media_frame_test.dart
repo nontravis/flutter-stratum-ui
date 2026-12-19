@@ -354,9 +354,9 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('a picture arriving after the first frame crossfades over '
-        'the placeholder over the normal duration and the placeholder leaves '
-        'the tree', (tester) async {
+    testWidgets('a picture arriving after the first frame fades in over the '
+        'placeholder over the normal duration and the placeholder leaves the '
+        'tree', (tester) async {
       await arriveAfterFirstFrame(tester, PendingPicture());
 
       expect(_spinner, findsOneWidget);
@@ -367,12 +367,93 @@ void main() {
       expect(eased, isNot(closeTo(0.25, 0.05)));
       expect(_spinner, findsOneWidget);
       expect(pictureOpacity(tester), closeTo(eased, 0.01));
-      expect(placeholderOpacity(tester), closeTo(1 - eased, 0.01));
+      expect(placeholderOpacity(tester), 1);
 
       await tester.pump(fade * 3 ~/ 4);
       await tester.pump(frame);
       expect(_spinner, findsNothing);
       expect(pictureOpacity(tester), 1);
+    });
+
+    /// The opacity the spinner paints at, through every fade above it.
+    double spinnerOpacity(WidgetTester tester) => tester
+        .widgetList<FadeTransition>(
+          find.ancestor(of: _spinner, matching: find.byType(FadeTransition)),
+        )
+        .fold(1.0, (opacity, fade) => opacity * fade.opacity.value);
+
+    testWidgets('the spinner above a child fades out over the normal '
+        'duration when the picture arrives, not in one frame', (tester) async {
+      final picture = PendingPicture();
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(
+            picture: picture,
+            child: const SizedBox(key: Key('child')),
+          ),
+        ),
+      );
+      expect(_spinner, findsOneWidget);
+      picture.arrive(await pictureOf(tester));
+      await tester.pump();
+
+      expect(spinnerOpacity(tester), 1);
+      await tester.pump(fade ~/ 4);
+      final eased = Curves.easeInOutSine.transform(0.25);
+      expect(spinnerOpacity(tester), closeTo(1 - eased, 0.01));
+
+      await tester.pump(fade * 3 ~/ 4);
+      await tester.pump(frame);
+      expect(_spinner, findsNothing);
+    });
+
+    testWidgets('the spinner above a child keeps fading out when the poster '
+        'changes mid-fade', (tester) async {
+      const child = SizedBox(key: Key('child'));
+      final first = PendingPicture();
+      await tester.pumpWidget(
+        _inWidth(100, _frameOf(picture: first, child: child)),
+      );
+      first.arrive(await pictureOf(tester));
+      await tester.pump();
+      await tester.pump(fade ~/ 4);
+      var previous = spinnerOpacity(tester);
+
+      final second = ReadyPicture(await pictureOf(tester));
+      await tester.pumpWidget(
+        _inWidth(100, _frameOf(picture: second, child: child)),
+      );
+      for (var step = 0; step < 8 && _spinner.evaluate().isNotEmpty; step++) {
+        final opacity = spinnerOpacity(tester);
+        expect(opacity, lessThanOrEqualTo(previous + 0.001), reason: '$step');
+        previous = opacity;
+        await tester.pump(fade ~/ 8);
+      }
+
+      expect(previous, lessThan(0.1));
+      expect(_spinner, findsNothing);
+    });
+
+    testWidgets('with disableAnimations the spinner above a child is gone '
+        'after one pump', (tester) async {
+      final picture = PendingPicture();
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: _inWidth(
+            100,
+            _frameOf(
+              picture: picture,
+              child: const SizedBox(key: Key('child')),
+            ),
+          ),
+        ),
+      );
+      picture.arrive(await pictureOf(tester));
+      await tester.pump();
+
+      expect(_spinner, findsNothing);
     });
 
     testWidgets('the crossfade runs as long as the normal motion level', (

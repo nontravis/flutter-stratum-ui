@@ -13,6 +13,34 @@ import '../components/display/media/fake_picture.dart';
 ImageProvider _handed(WidgetTester tester) =>
     tester.widget<OctoImage>(find.byType(OctoImage)).image;
 
+/// The opacity [layer] paints at: the product of the fades above it inside
+/// the picture.
+double _opacityOf(WidgetTester tester, Finder layer) {
+  final fades = find.ancestor(
+    of: layer,
+    matching: find.descendant(
+      of: find.byType(CoverPicture),
+      matching: find.byType(FadeTransition),
+    ),
+  );
+  return tester
+      .widgetList<FadeTransition>(fades)
+      .fold(1.0, (opacity, fade) => opacity * fade.opacity.value);
+}
+
+/// The share of the box no layer covers, so the ground shows through, when
+/// each layer covers it alone.
+double _groundShare(WidgetTester tester) {
+  final layers = [
+    for (final raw in tester.widgetList<RawImage>(find.byType(RawImage)))
+      if (raw.image != null) find.byWidget(raw),
+    find.byKey(const Key('loading')),
+  ];
+  return layers
+      .where((layer) => layer.evaluate().isNotEmpty)
+      .fold(1.0, (share, layer) => share * (1 - _opacityOf(tester, layer)));
+}
+
 /// A picture whose first load fails and whose later loads succeed.
 class _FlakyPicture extends ImageProvider<_FlakyPicture> {
   new(this.image);
@@ -55,6 +83,27 @@ class _CountedBrokenPicture extends ImageProvider<_CountedBrokenPicture> {
   }
 }
 
+/// A placeholder that counts each time its state starts.
+class _CountedPlaceholder extends StatefulWidget {
+  const new();
+
+  static int starts = 0;
+
+  @override
+  State<_CountedPlaceholder> createState() => _CountedPlaceholderState();
+}
+
+class _CountedPlaceholderState extends State<_CountedPlaceholder> {
+  @override
+  void initState() {
+    super.initState();
+    _CountedPlaceholder.starts++;
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(key: Key('loading'));
+}
+
 void main() {
   testWidgets('a failed picture whose box grows fetches nothing again and '
       'keeps its failed look on every frame', (tester) async {
@@ -88,6 +137,135 @@ void main() {
     }
 
     expect(_CountedBrokenPicture.loads, 1);
+  });
+
+  group('a picture that arrives after the first frame', () {
+    const fade = Duration(milliseconds: 200);
+
+    Widget host(ImageProvider picture) => themedHost(
+      SizedBox.square(
+        dimension: 100,
+        child: CoverPicture(
+          image: picture,
+          fadeDuration: fade,
+          placeholderBuilder: (_) => const SizedBox(key: Key('loading')),
+        ),
+      ),
+    );
+
+    /// Lands [arriving] over what shows, so its fade stands at its start.
+    Future<void> land(WidgetTester tester, PendingPicture arriving) async {
+      final image = await pictureOf(tester);
+      await tester.pump();
+      arriving.arrive(image);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('fades in over a placeholder that stays fully opaque, then '
+        'drops it', (tester) async {
+      final arriving = PendingPicture();
+      await tester.pumpWidget(host(arriving));
+      await land(tester, arriving);
+
+      final loading = find.byKey(const Key('loading'));
+      final pictureOpacities = <double>[];
+      for (var step = 0; step < 10; step++) {
+        expect(_opacityOf(tester, loading), 1, reason: 'frame $step');
+        expect(_groundShare(tester), 0, reason: 'frame $step');
+        pictureOpacities.add(_opacityOf(tester, find.byType(RawImage)));
+        await tester.pump(fade ~/ 10);
+      }
+
+      expect(pictureOpacities.first, 0);
+      expect(pictureOpacities.last, inExclusiveRange(0.9, 1));
+      expect(pictureOpacities, orderedEquals([...pictureOpacities]..sort()));
+      await tester.pump(fade);
+      expect(loading, findsNothing);
+      expect(_opacityOf(tester, find.byType(RawImage)), 1);
+    });
+
+    testWidgets('keeps one placeholder state from the load to the end of the '
+        'fade', (tester) async {
+      final arriving = PendingPicture();
+      _CountedPlaceholder.starts = 0;
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox.square(
+            dimension: 100,
+            child: CoverPicture(
+              image: arriving,
+              fadeDuration: fade,
+              placeholderBuilder: (_) => const _CountedPlaceholder(),
+            ),
+          ),
+        ),
+      );
+      await land(tester, arriving);
+      await tester.pump(fade ~/ 2);
+      expect(find.byKey(const Key('loading')), findsOneWidget);
+      await tester.pump(fade);
+
+      expect(_CountedPlaceholder.starts, 1);
+    });
+
+    testWidgets('dissolves a picture it replaces when the first one comes '
+        'back', (tester) async {
+      final first = ReadyPicture(await pictureOf(tester));
+      final second = PendingPicture();
+      await tester.pumpWidget(host(first));
+      await tester.pumpWidget(host(second));
+      second.arrive(await pictureOf(tester));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(fade);
+
+      await tester.pumpWidget(host(first));
+      await tester.pump();
+      await tester.pump(fade ~/ 2);
+
+      expect(find.byType(RawImage), findsNWidgets(2));
+      expect(_groundShare(tester), 0);
+    });
+
+    testWidgets('dissolves the picture it replaces away over the new one', (
+      tester,
+    ) async {
+      final shown = ReadyPicture(await pictureOf(tester));
+      await tester.pumpWidget(host(shown));
+      final arriving = PendingPicture();
+      await tester.pumpWidget(host(arriving));
+      await land(tester, arriving);
+
+      for (var step = 0; step < 10; step++) {
+        expect(_groundShare(tester), 0, reason: 'frame $step');
+        await tester.pump(fade ~/ 10);
+      }
+      await tester.pump(fade);
+
+      expect(find.byType(RawImage), findsOneWidget);
+    });
+  });
+
+  testWidgets('a picture that loads at once shows with no fade and no '
+      'placeholder', (tester) async {
+    final picture = ReadyPicture(await pictureOf(tester));
+    await tester.pumpWidget(
+      themedHost(
+        SizedBox.square(
+          dimension: 100,
+          child: CoverPicture(
+            image: picture,
+            fadeDuration: const Duration(milliseconds: 200),
+            placeholderBuilder: (_) => const SizedBox(key: Key('loading')),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const Key('loading')), findsNothing);
+    expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
+    expect(find.byType(FadeTransition), findsNothing);
   });
 
   testWidgets('a picture in a row decodes to cover its box', (tester) async {

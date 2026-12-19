@@ -277,14 +277,12 @@ class MediaFrame extends StatelessWidget {
       child: ExcludeSemantics(
         child: provider == null
             ? (loading ? waiting : _none)
-            : CoverPicture(
+            : _PictureProbe(
                 image: provider,
-                fadeDuration: loadingFillDuration(context, theme.animation),
-                fadeCurve: _fadeCurve(theme),
-                placeholderBuilder: (_) => waiting,
-                errorBuilder: (_, _, _) =>
-                    _spinsOverFailure ? _spinner() : _none,
-                pictureBuilder: (_, _) => _none,
+                loading: waiting,
+                failed: _spinsOverFailure ? _spinner() : _none,
+                duration: loadingFillDuration(context, theme.animation),
+                curve: _fadeCurve(theme),
               ),
       ),
     );
@@ -352,4 +350,90 @@ class MediaFrame extends StatelessWidget {
       errorBuilder: (_, _, _) => waiting,
     );
   }
+}
+
+/// Follows the phase of [image] through a second, unseen picture: [loading]
+/// shows until it arrives and fades out over [duration] then, and [failed]
+/// shows when it fails.
+class _PictureProbe extends StatefulWidget {
+  const new({
+    required this.image,
+    required this.loading,
+    required this.failed,
+    required this.duration,
+    required this.curve,
+  });
+
+  final ImageProvider image;
+  final Widget loading;
+  final Widget failed;
+  final Duration duration;
+  final Curve curve;
+
+  @override
+  State<_PictureProbe> createState() => _PictureProbeState();
+}
+
+class _PictureProbeState extends State<_PictureProbe>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _leaving;
+  late final CurvedAnimation _curved;
+  late final Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _leaving = AnimationController(vsync: this, duration: widget.duration);
+    _curved = CurvedAnimation(parent: _leaving, curve: widget.curve);
+    _opacity = Tween<double>(begin: 1, end: 0).animate(_curved);
+  }
+
+  @override
+  void didUpdateWidget(_PictureProbe oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _leaving.duration = widget.duration;
+    _curved.curve = widget.curve;
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _leaving.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CoverPicture(
+    image: widget.image,
+    fadeDuration: widget.duration,
+    fadeCurve: widget.curve,
+    placeholderBuilder: (_) => _OnMount(
+      onMount: _leaving.reset,
+      child: FadeTransition(opacity: _opacity, child: widget.loading),
+    ),
+    errorBuilder: (_, _, _) => widget.failed,
+    pictureBuilder: (_, _) => _OnMount(onMount: _leaving.forward, child: _none),
+  );
+}
+
+/// Calls [onMount] once, when it first mounts.
+class _OnMount extends StatefulWidget {
+  const new({required this.onMount, required this.child});
+
+  final VoidCallback onMount;
+  final Widget child;
+
+  @override
+  State<_OnMount> createState() => _OnMountState();
+}
+
+class _OnMountState extends State<_OnMount> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onMount();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

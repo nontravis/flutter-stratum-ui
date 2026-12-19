@@ -4,14 +4,19 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart' show ValueListenable, clampDouble;
 import 'package:flutter/gestures.dart'
-    show GestureBinding, PointerScrollEvent, PointerSignalEvent;
+    show
+        GestureBinding,
+        PointerDeviceKind,
+        PointerScrollEvent,
+        PointerSignalEvent;
 import 'package:flutter/rendering.dart' show RenderImage;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show ScrollViewBox;
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
@@ -492,35 +497,49 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final position = _position.value;
     return Listener(
       onPointerSignal: _onWheel,
-      child: CustomScrollViewLayout(
-        scrollDirection: Axis.horizontal,
-        controller: _scroll,
-        physics: _StripPhysics(
-          targetOf: _settleTarget,
-          springOf: () => _spring,
-          isInstant: () => _duration == Duration.zero,
-        ),
+      child: ScrollViewBox(
         focusable: false,
-        semanticChildCount: _count,
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsetsDirectional.only(
-              start: geometry.leadingRoomAt(width),
-              end: geometry.trailingRoomAt(width),
+        axis: Axis.horizontal,
+        controller: _scroll,
+        // The theme's scroll behavior lets no mouse drag a layout scroll
+        // view, so the strip alone adds it.
+        builder: (context, controller, _) => ScrollConfiguration(
+          behavior: _draggedByMouse(ScrollConfiguration.of(context)),
+          child: CustomScrollView(
+            scrollDirection: Axis.horizontal,
+            controller: controller,
+            physics: _StripPhysics(
+              targetOf: _settleTarget,
+              springOf: () => _spring,
+              isInstant: () => _duration == Duration.zero,
             ),
-            sliver: MediaViewerStripSliver(
-              geometry: geometry,
-              position: position,
-              delegate: SliverChildBuilderDelegate(
-                _thumbnail,
-                childCount: _count,
+            semanticChildCount: _count,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.only(
+                  start: geometry.leadingRoomAt(width),
+                  end: geometry.trailingRoomAt(width),
+                ),
+                sliver: MediaViewerStripSliver(
+                  geometry: geometry,
+                  position: position,
+                  delegate: SliverChildBuilderDelegate(
+                    _thumbnail,
+                    childCount: _count,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+
+  /// [behavior] with the mouse added to the devices that drag.
+  ScrollBehavior _draggedByMouse(ScrollBehavior behavior) => behavior.copyWith(
+    dragDevices: {...behavior.dragDevices, PointerDeviceKind.mouse},
+  );
 
   /// Takes every wheel event over a strip that overflows, so a burst that
   /// reaches the strip's end never pages: a wheel that moves mostly up or

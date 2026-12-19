@@ -1274,15 +1274,20 @@ when it closes.
   `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`. A null label reads the
   built-in text in the app's language. It opens on the root navigator; `useRootNavigator: false` keeps it in the
   nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list
-  stops a debug build and falls to the nearest valid one in a release build.
+  stops a debug build and falls to the nearest valid one in a release build. While a viewer on the same navigator
+  opens or closes, the call opens nothing and completes at once.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
   optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, and `heroTag`. Items take any
   `ImageProvider`; for a disk cache, pass the cached provider your app already has, such as
   `CachedNetworkImageProvider` from your own pubspec, since the package adds no caching package.
 - **`heroTag`** — a widget on the opener's screen wrapped in a `Hero` with the same tag makes the viewer enlarge from it,
-  on the picture that widget already draws, and shrink back to the item in view. The black ground and the controls
+  on the picture that widget already draws, and shrink back to the item in view. The flight starts from that widget's
+  look, read from its `Image`'s fit and the `ClipRRect` that rounds it, and morphs to the contained picture with square
+  corners on a straight line; the close lasts as long as the open. The black ground and the controls
   fade in and out around the item; with no tag, or no such widget, the item shows at once on open and fades on close.
+  The flight needs a `HeroController` on the navigator the viewer opens on: `MaterialApp`'s root navigator has one, a
+  nested `Navigator` needs a `HeroControllerScope` over it.
 - **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)`; the first two actions draw as icon
   buttons on the top bar, after the zoom buttons in a wide window and after the back arrow and title in a compact one
   (window class mobile or watch, under 600 px on the short side). The others sit by icon and label in a More menu
@@ -1300,11 +1305,15 @@ safe area. On Android and iOS the status bar hides with the chrome and shows wit
 when the viewer closes; with a screen reader on, the chrome and the status bar stay.
 
 **Accessibility:** The viewer reads as a modal route, then one image node per item, and each action is also a custom
-action on the item. Every drag or pinch has a button or key, and Esc closes it. At 1x one burst of mouse wheel or
-trackpad scroll moves one item, and the counter, title, and strip change once the page rests; a zoomed item pans on the
-wheel, and a long caption or the strip takes the wheel over it. The strip keeps the current thumbnail at the middle of
-the viewer; dragging, flinging, or wheeling it makes the thumbnail under the middle the item in view at once, and on
-release it settles on the nearest thumbnail. Its chrome draws in the dark theme on black whatever the
+action on the item. Every drag or pinch has a button or key, and Esc closes it. At 1x a trackpad swipe moves the item
+with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
+flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
+once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on
+the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current
+thumbnail at the middle of
+the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling it makes the
+thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail. Every gap
+between two thumbnails is 6 px, the current one's included. The chrome draws in the dark theme on black whatever the
 app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and jumps paging,
 zoom, and the strip.
 

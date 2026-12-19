@@ -1,9 +1,10 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart' show RenderBox, RenderImage;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_flight.dart'
+    show fillingImageIn;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -15,9 +16,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// drawn from the picture that widget already shows, while the black ground
 /// and the controls fade in; with no such widget, or with motion reduced,
 /// the picture shows in place as they fade. The close shrinks back or fades
-/// out. Completes when the viewer closes. A debug build asserts on an empty
-/// [items] or an [initialIndex] outside it; a release build opens nothing for
-/// an empty list and opens at the nearest valid index otherwise.
+/// out. Completes when the viewer closes. While a viewer on the same navigator
+/// opens or closes, opens nothing and completes at once. A debug build asserts
+/// on an empty [items] or an [initialIndex] outside it; a release build opens
+/// nothing for an empty list and opens at the nearest valid index otherwise.
 ///
 /// [useRootNavigator], the default, pushes the route on the root navigator, so
 /// it also covers what sits outside a nested navigator, such as a tab bar;
@@ -47,9 +49,11 @@ Future<void> showMediaViewer(
     '${items.length} items.',
   );
   if (items.isEmpty) return Future<void>.value();
+  final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+  // Another open would turn the flight Flutter keeps for the moving viewer.
+  if (MediaViewerRoute.isAnimatingOn(navigator)) return Future<void>.value();
   final motion = context.theme.animation.normal;
   final duration = motion.duration ?? Duration.zero;
-  final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final carry = InheritedTheme.capture(
     from: context,
     to: navigator.context,
@@ -58,7 +62,9 @@ Future<void> showMediaViewer(
   return navigator.push(
     MediaViewerRoute(
       transitionDuration: duration,
-      reverseTransitionDuration: motion.reverseDuration ?? duration,
+      // The close mirrors the open's morph, so it keeps the open's length
+      // rather than the theme's shorter reverse.
+      reverseTransitionDuration: duration,
       curve: motion.curve ?? Curves.easeInOutSine,
       carry: carry,
       openerTag: openerTag,
@@ -99,23 +105,5 @@ ui.Image? _openerPicture(BuildContext context, Object tag) {
   (ModalRoute.of(context)?.subtreeContext ?? context).visitChildElements(visit);
   final box = hero?.renderObject;
   if (box is! RenderBox || !box.hasSize) return null;
-  return _fillingImageIn(box, box.size)?.image?.clone();
-}
-
-/// The last-painted image under [root] laid out at [size], so a preview
-/// stacked under the picture, or a smaller image inside the widget, loses.
-RenderImage? _fillingImageIn(RenderObject root, Size size) {
-  RenderImage? found;
-  void visit(RenderObject node) {
-    if (node is RenderImage &&
-        node.image != null &&
-        node.hasSize &&
-        node.size == size) {
-      found = node;
-    }
-    node.visitChildren(visit);
-  }
-
-  visit(root);
-  return found;
+  return fillingImageIn(box, box.size)?.image?.clone();
 }

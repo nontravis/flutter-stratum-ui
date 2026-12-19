@@ -102,16 +102,39 @@
 - The media viewer's open no longer fades the whole page: the black ground and the controls fade in while the picture
   draws at full strength. An item that enlarges from the opener's widget flies on the picture that widget already
   shows, and the viewer loads that item's full picture and the strip's thumbnails only once the open ends, so the open
-  fetches and decodes nothing. The close fades the ground and the controls out the same way; an item no widget takes
-  back fades out on its own, from full strength even when the close interrupts the open.
+  fetches and decodes nothing. The close fades the ground out; an item no widget takes back fades out on its own, from
+  full strength even when the close interrupts the open.
+  The controls trail the ground: they fade in over the second half of the open and out within the first half of the
+  close, so a translucent band never stacks on a half-faded ground.
+- The media viewer's enlarge now starts from the opener's own look: the picture leaves the opener's widget at its rect,
+  with its crop and corner radius, and morphs both to the viewer's contained picture with square corners. The close
+  runs the same morph back from the contained picture, at the drag's offset when a drag closes it, drawn from the
+  viewer's own decode rather than the thumbnail's. Both move on a straight line whatever rect tween the app's
+  `HeroController` gives, such as `MaterialApp`'s arc. A `flightShuttleBuilder` on the opener's own `Hero` still wins
+  over the viewer's on the close. The close now lasts as long as the open rather than the theme's shorter reverse
+  duration. While a viewer opens or closes, `showMediaViewer` on the same navigator opens nothing and completes at
+  once, so a tap during the close leaves the picture to land on the opener; a close during the open still shrinks the
+  picture back from where it is.
 - The media viewer's thumbnail strip now follows Telegram Android: the current thumbnail sits at the middle of the
   viewer whatever the item count, every other thumbnail is a 3:4 portrait crop with the theme's smallest corner radius,
-  and the current one keeps the height and widens to its picture, at least 1.25 and at most 2 times the others'
-  width, with 8 px of room on each side. Dragging, flinging, or wheeling the strip makes the thumbnail under the middle
-  the item in view at once, the pager jumping with no move animation and every thumbnail drawn at one width until the
-  strip rests; on release, or when a wheel burst ends, it settles on the nearest thumbnail. A page the strip scrubs to
-  draws its preview, or its thumbnail's picture, and loads its full picture only once the strip rests. A strip with all its thumbnails in view no longer centers as a
-  group, and a place is at least as wide as the platform's tap target, so on Android the thumbnails sit 6 px apart.
+  and the current one keeps the height and widens to its picture, at least 1.25 and at most 2 times the others' width.
+  Dragging the strip by finger, stylus, or the mouse's primary button, flinging it, or wheeling it makes the thumbnail
+  under the middle the item in view at once, the pager jumping with no move animation and every thumbnail drawn at one
+  width until the strip rests; on release, or when a wheel burst ends, it settles on the nearest thumbnail. A page the
+  strip scrubs to draws its preview, or its thumbnail's picture, and loads its full picture only once the strip rests. A
+  strip with all its thumbnails in view no longer centers as a group, every gap between two thumbnails, the current
+  one's included, is 6 px on every platform, and a place is still at least as wide as the platform's tap target.
+- A picture that loads after the placeholder it replaces now fades in over the placeholder, which stays fully opaque until
+  the fade ends, instead of both fading on one curve, so the black ground no longer shows through mid-fade and the media
+  viewer's first open no longer blinks. A picture that replaces a shown one dissolves the old one away over the new one.
+- At 1x a trackpad swipe on the media viewer, on the web as well as a native pan, now moves the page with the fingers
+  and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or flung past 650
+  logical px per second, at any viewer width, so a slow swipe no longer settles back on a wide viewer; the momentum
+  after the lift moves nothing. A touch, stylus, or mouse drag keeps the third of the width. A mostly vertical trackpad
+  swipe at 1x moves no page. A native pan no longer lands on the next page however short it is. A mouse wheel now
+  moves one page per burst only once the burst travels about 50 logical px, in the way it travels, and a burst that
+  moves no page, such as one toward the first item, leaves the rest of its travel free to page. A browser that reports
+  a trackpad as a mouse, such as Firefox, pages as a mouse wheel does.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a

@@ -49,6 +49,9 @@ class MediaViewerRoute extends PageRoute<void> {
   );
   late final _itemFade = _ItemFade(_fade, _isOpening);
 
+  /// The viewer routes on this route's navigator that are opening or closing.
+  Set<MediaViewerRoute>? _animatingPeers;
+
   /// The route's progress on its curve, which the viewer's ground and
   /// controls follow; at its end outside this route.
   static Animation<double> fadeOf(BuildContext context) =>
@@ -73,6 +76,11 @@ class MediaViewerRoute extends PageRoute<void> {
     return route?.openerTag == tag ? route?.openerPicture : null;
   }
 
+  /// Whether a viewer route on [navigator] is opening or closing, from the
+  /// moment it is pushed.
+  static bool isAnimatingOn(NavigatorState navigator) =>
+      _animatingOn[navigator]?.isNotEmpty ?? false;
+
   static _MediaViewerRouteScope? _scope(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_MediaViewerRouteScope>();
 
@@ -94,6 +102,7 @@ class MediaViewerRoute extends PageRoute<void> {
   @override
   void install() {
     super.install();
+    _animatingPeers = _animatingOn[navigator!] ??= {};
     // The controller, not the animation, which reads complete while the
     // route lays out offstage for its heroes.
     controller!.addStatusListener(_onStatus);
@@ -101,6 +110,7 @@ class MediaViewerRoute extends PageRoute<void> {
 
   @override
   void dispose() {
+    _animatingPeers?.remove(this);
     controller?.removeStatusListener(_onStatus);
     _isOpening.dispose();
     _isOpened.dispose();
@@ -109,6 +119,11 @@ class MediaViewerRoute extends PageRoute<void> {
   }
 
   void _onStatus(AnimationStatus status) {
+    if (status.isAnimating) {
+      _animatingPeers?.add(this);
+    } else {
+      _animatingPeers?.remove(this);
+    }
     if (status == AnimationStatus.reverse) _itemFade.closeFrom(_fade.value);
     if (status == AnimationStatus.completed ||
         status == AnimationStatus.reverse) {
@@ -238,6 +253,10 @@ class RenderMediaViewerItemFade extends RenderProxyBox {
 }
 
 final ValueListenable<bool> _opened = ValueNotifier<bool>(true);
+
+/// The opening or closing viewer routes of each navigator; an entry goes with
+/// its navigator.
+final _animatingOn = Expando<Set<MediaViewerRoute>>();
 
 class _MediaViewerRouteScope extends InheritedWidget {
   const new({required this.route, required super.child});
