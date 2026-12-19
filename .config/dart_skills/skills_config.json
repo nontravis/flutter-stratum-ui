@@ -1,0 +1,85 @@
+{
+  "version": 2,
+  "installations": {
+    "claude": {
+      "package:flutter_falconx": {
+        "skills": [
+          {
+            "name": "flutter-falconx-package",
+            "installedAt": "2026-12-19T10:18:47.640036Z",
+            "contentHash": "yPWqMEZ0nfSK3J5Ru1U9Mw==",
+            "path": "skills/flutter-falconx-package"
+          },
+          {
+            "name": "flutter-falconx-dart-falmodel-models",
+            "installedAt": "2026-12-19T10:18:47.651498Z",
+            "contentHash": "dixrHrcM44FLx/Uh7uSQSg==",
+            "path": "skills/flutter-falconx-dart-falmodel-models"
+          },
+          {
+            "name": "flutter-falconx-dart-faltool-utils",
+            "installedAt": "2026-12-19T10:18:47.658873Z",
+            "contentHash": "s961x8khrT1sgDDZjpwTXQ==",
+            "path": "skills/flutter-falconx-dart-faltool-utils"
+          },
+          {
+            "name": "flutter-falconx-falconnect-network",
+            "installedAt": "2026-12-19T10:18:47.663964Z",
+            "contentHash": "e1G/XLqKe23MjLuqSGWmYQ==",
+            "path": "skills/flutter-falconx-falconnect-network"
+          },
+          {
+            "name": "flutter-falconx-dart-falconnect-network",
+            "installedAt": "2026-12-19T10:18:47.679798Z",
+            "contentHash": "kq9LM7YuDhgcQIv6SGdOWg==",
+            "path": "skills/flutter-falconx-dart-falconnect-network"
+          },
+          {
+            "name": "flutter-falconx-faltool-utils",
+            "installedAt": "2026-12-19T10:18:47.689613Z",
+            "contentHash": "jqQp1zhy7UcwZwMtXgeD4Q==",
+            "path": "skills/flutter-falconx-faltool-utils"
+          },
+          {
+            "name": "flutter-falconx-falstore-storage",
+            "installedAt": "2026-12-19T10:18:47.698856Z",
+            "contentHash": "9iauLKZaI+C0M9StosCZ5g==",
+            "path": "skills/flutter-falconx-falstore-storage"
+          },
+          {
+            "name": "flutter-falconx-falmodel-state",
+            "installedAt": "2026-12-19T10:18:47.704718Z",
+            "contentHash": "K64z2u8ZsZ0SB2exTSyAWg==",
+            "path": "skills/flutter-falconx-falmodel-state"
+          }
+        ]
+      },
+      "package:flutter_falmodel": {
+        "skills": [
+          {
+            "name": "flutter-falmodel-state",
+            "installedAt": "2026-12-19T10:18:47.708853Z",
+            "contentHash": "bNaLajIBmY331SSj83Onhw==",
+            "path": "skills/flutter-falmodel-state"
+          },
+          {
+            "name": "flutter-falmodel-dart-falmodel-models",
+            "installedAt": "2026-12-19T10:18:47.715476Z",
+            "contentHash": "7qSytcPH/3KORZjLTMTnQg==",
+            "path": "skills/flutter-falmodel-dart-falmodel-models"
+          }
+        ]
+      },
+      "package:flutter_stratum_ui": {
+        "skills": [
+          {
+            "name": "flutter-stratum-ui-usage",
+            "installedAt": "2026-12-19T10:18:47.715494Z",
+            "isInstalled": false,
+            "path": "skills/flutter-stratum-ui-usage"
+          }
+        ]
+      }
+    }
+  }
+}
