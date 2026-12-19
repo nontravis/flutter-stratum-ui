@@ -42,6 +42,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show ReorderItemRoot;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/reorder/reorder_item_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
@@ -60,11 +61,11 @@ part 'reorder/reorder_slots.dart';
 /// A lazy list whose items the user reorders, inside a [WidgetStyle] box.
 ///
 /// Built on the widgets-level [SliverReorderableList]. Every item that
-/// [itemBuilder] returns carries a key. A long press anywhere on an item
-/// starts a drag when [longPressDrag] is true, on every platform; a handle
-/// that the item wraps in [ReorderableDragStartListener] starts one on
-/// pointer down and wins over the long press. [dragStyle] styles the lifted
-/// item.
+/// [itemBuilder] returns carries a key. A long press anywhere on an item's
+/// slot, its empty space included, starts a drag when [longPressDrag] is
+/// true, on every platform; a handle that the item wraps in
+/// [ReorderableDragStartListener] starts one on pointer down and wins over
+/// the long press. [dragStyle] styles the lifted item.
 ///
 /// While a node inside item `i` holds focus, Alt+Up and Alt+Down (Alt+Left
 /// and Alt+Right in a horizontal list, by screen direction) call
@@ -191,7 +192,8 @@ class ReorderableListViewLayout extends StatelessWidget {
   ///
   /// The lifted item starts from `const WidgetStyle()` and animates to
   /// this style with its `animationStyle`, else over the theme's `fast`
-  /// level. Null shows the item as built.
+  /// level. Null shows the item as built. The item keeps its size and
+  /// place: padding grows the box around it, never squeezes it.
   final WidgetStyle? dragStyle;
 
   /// Whether a long press anywhere on an item starts a drag, on every
@@ -473,6 +475,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// and only [_endDrag], the drag's one exit, clears it.
   _FrameIndex? _dragIndex;
 
+  /// Whether a drag is running, whatever started it, from its lift to
+  /// [_endDrag].
+  final _dragging = ValueNotifier<bool>(false);
+
+  /// The window-wide grabbing cursor above the lifted item, while
+  /// [_dragging] is true. The lifted item is a still image in the
+  /// overlay and leaves the pressed item's own cursor region behind.
+  OverlayEntry? _grabbingCursor;
+
   /// Whether [_cancelDrag] is canceling the SDK's drag: it reports that end
   /// at once itself, so [_handleListReset] leaves it alone.
   var _cancelingByCall = false;
@@ -723,6 +734,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     _dataCount = _layout.itemCount;
     _layout.itemsController?._attach(this);
     FocusManager.instance.addListener(_holdFocusedFrame);
+    _dragging.addListener(_syncGrabbingCursor);
   }
 
   @override
@@ -765,7 +777,41 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     _layout.itemsController?._detach(this);
     _resetMotion();
     _holdNode.dispose();
+    _removeGrabbingCursor();
+    _dragging.dispose();
     super.dispose();
+  }
+
+  /// Shows the grabbing cursor while any drag runs and removes it at its
+  /// end. The entry goes in after the drag proxy's, in a microtask, so
+  /// it sits above the lifted item.
+  void _syncGrabbingCursor() {
+    if (!_dragging.value) {
+      _removeGrabbingCursor();
+      return;
+    }
+    scheduleMicrotask(() {
+      if (!mounted || !_dragging.value || _grabbingCursor != null) {
+        return;
+      }
+      final overlay = Overlay.maybeOf(context);
+      if (overlay == null) return;
+      _grabbingCursor = OverlayEntry(
+        builder: (_) => const Positioned.fill(
+          child: MouseRegion(
+            opaque: false,
+            cursor: SystemMouseCursors.grabbing,
+          ),
+        ),
+      );
+      overlay.insert(_grabbingCursor!);
+    });
+  }
+
+  void _removeGrabbingCursor() {
+    _grabbingCursor?.remove();
+    _grabbingCursor?.dispose();
+    _grabbingCursor = null;
   }
 
   /// Keeps alive the frame of the item a node inside of which holds primary
@@ -2847,37 +2893,50 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     final index = _FrameIndex(fromIndex);
     final state = _listKey.currentState;
     final drop = state is _ReorderSliverState && state.isReportingDrop;
-    // A screen-reader move completes a settling drop before it reads the
-    // data, so it moves from the app's data after the drop's move.
-    if (!drop) _completeSettlingDrop();
+    final to = _FrameIndex(toIndex);
+    if (!drop) return _moveByIntent(index, _intentOf(index, to));
     final from = _dataIndexOf(index);
     // An item the app removed in this turn does not move.
     if (from == null) return;
-    final to = _FrameIndex(toIndex);
-    final intent = drop ? null : _intentOf(index, to);
-    final target = intent == null ? _dataIndexOf(to) : _targetOf(from, intent);
+    final target = _dataIndexOf(to);
     if (target == null) return;
     // A drop took the scroll at pointer-up ([_handleReorderEnd]), so its
     // report takes nothing: a scroll the app made while it settled wins
-    // over its reveal. A screen-reader move ends a drag first, as a
-    // call ends it.
-    if (!drop) {
-      _cancelDrag();
-      _takeScroll(byEndUser: true);
-    }
-    // A screen-reader move takes a focused move's jump; only a drop
-    // keeps its own edge jump.
-    final edge =
-        drop && (target == const _DataIndex(0) || target == _dataEnd - 1);
+    // over its reveal.
+    final edge = target == const _DataIndex(0) || target == _dataEnd - 1;
+    _reportMove(
+      index,
+      from,
+      target,
+      intent: null,
+      node: _nodeAt(index),
+      edgeJump: edge && !_builtSlot(to.slot),
+      byKey: false,
+    );
+  }
+
+  /// A screen reader's move of the item the last build drew at [index], or
+  /// a reorder control's: it completes a settling drop first, so it moves
+  /// from the app's data after the drop's move, ends a drag first, as a
+  /// call does, and takes a focused move's jump; only a drop keeps its own
+  /// edge jump. An item the app removed in this turn does not move.
+  void _moveByIntent(_FrameIndex index, _MoveIntent intent) {
+    _completeSettlingDrop();
+    final from = _dataIndexOf(index);
+    if (from == null) return;
+    final target = _targetOf(from, intent);
+    if (target == null) return;
+    _cancelDrag();
+    _takeScroll(byEndUser: true);
     _reportMove(
       index,
       from,
       target,
       intent: intent,
       node: _nodeAt(index),
-      edgeJump: edge && !_builtSlot(to.slot),
+      edgeJump: false,
       byKey: false,
-      screenReader: !drop,
+      screenReader: true,
     );
   }
 
@@ -3095,6 +3154,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   void _handleReorderStart(int index) {
     final dragged = _FrameIndex(index);
     _dragIndex = dragged;
+    _dragging.value = true;
     final key = _lookAt(dragged)?.key;
     _dragged = key == null ? null : (key: key, start: dragged);
     _inReorderStart = true;
@@ -3216,6 +3276,15 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     final start = _dragIndex;
     if (start == null) return;
     _dragIndex = null;
+    if (_dragging.value) {
+      if (now) {
+        _dragging.value = false;
+      } else {
+        scheduleMicrotask(() {
+          if (mounted && _dragIndex == null) _dragging.value = false;
+        });
+      }
+    }
     // A drag the proxy never took has no lifted item to watch.
     if (_liftedKey == null) _dragged = null;
     final index = at ?? start.value;
@@ -4559,15 +4628,19 @@ class _ReorderableBodyState extends State<_ReorderableBody>
   /// [item] with its long-press listener and its reorder keys. It wraps
   /// the item first in the item root marker, which a leaving item keeps,
   /// inactive. A leaving item keeps the same
-  /// widgets, so its State stays, but takes no long-press drag and
-  /// registers no node.
+  /// widgets, so its State stays, but reads no scope, takes no long-press
+  /// drag, and registers no node.
   Widget _wrapItem(Widget item, {required int index, required bool exiting}) {
     Widget current = ReorderItemRoot(active: !exiting, child: item);
+    current = _scopeItem(current, _FrameIndex(index), active: !exiting);
     if (_layout.longPressDrag) {
+      // The listener defers to its child, so a hit target over the whole
+      // slot lets a press on empty space reach it; the item's own children
+      // sit above the target and still take their hits first.
       current = ReorderableDelayedDragStartListener(
         index: index,
         enabled: !exiting,
-        child: current,
+        child: MetaData(behavior: HitTestBehavior.opaque, child: current),
       );
     }
     return _ReorderKeys(
@@ -4577,6 +4650,68 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       exiting: exiting,
       child: current,
     );
+  }
+
+  /// [item] inside the scope its reorder control reads: the moves the item
+  /// can take now, and the calls that move it or lift it.
+  Widget _scopeItem(Widget item, _FrameIndex index, {required bool active}) {
+    final from = _dataIndexOf(index);
+    final last = _dataEnd - 1;
+    final moves = <ReorderMove>{
+      if (from != null && _dataCount >= 2) ...[
+        if (from > const _DataIndex(0)) ReorderMove.toStart,
+        if (from > const _DataIndex(0)) ReorderMove.previous,
+        if (from < last) ReorderMove.next,
+        if (from < last) ReorderMove.toEnd,
+      ],
+    };
+    return ReorderItemScope(
+      active: active,
+      index: index.value,
+      count: _dataCount,
+      axisDirection: _axisDirection,
+      moves: moves,
+      onMove: (move) => _moveByIntent(index, _intentOfMove(move)),
+      onStartDrag: (event, {onLift}) =>
+          _startItemDrag(index, event, onLift: onLift),
+      child: item,
+    );
+  }
+
+  /// The direction the items run in on screen, as the list's [Scrollable]
+  /// takes it.
+  AxisDirection get _axisDirection {
+    final direction = _layout.scrollDirection == Axis.vertical
+        ? AxisDirection.down
+        : textDirectionToAxisDirection(Directionality.of(context));
+    return _layout.reverse ? flipAxisDirection(direction) : direction;
+  }
+
+  /// Lifts the item at [index] once [event]'s pointer drags past the touch
+  /// slop along the list's axis, then calls [onLift].
+  void _startItemDrag(
+    _FrameIndex index,
+    PointerDownEvent event, {
+    VoidCallback? onLift,
+  }) {
+    _listKey.currentState?.startItemDragReorder(
+      index: index.value,
+      event: event,
+      recognizer: _dragRecognizer(onLift),
+    );
+  }
+
+  /// The recognizer of a drag a reorder control starts: it accepts along the
+  /// list's axis, past the touch slop the device settings give, for every
+  /// pointer kind, and calls [onLift] once it accepts.
+  MultiDragGestureRecognizer _dragRecognizer(VoidCallback? onLift) {
+    void accepting(VoidCallback accept) {
+      accept();
+      onLift?.call();
+    }
+
+    return _ControlDrag(this, _layout.scrollDirection, accepting)
+      ..gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
   }
 
   /// A removed item as it leaves, in its own sliver child: its kept look,
@@ -5709,6 +5844,14 @@ typedef _Call = ({_DataIndex? from, _DataIndex? to, bool reported});
 /// moves.
 enum _MoveIntent { start, previous, next, end }
 
+/// The intent of a reorder control's [move].
+_MoveIntent _intentOfMove(ReorderMove move) => switch (move) {
+  ReorderMove.toStart => _MoveIntent.start,
+  ReorderMove.previous => _MoveIntent.previous,
+  ReorderMove.next => _MoveIntent.next,
+  ReorderMove.toEnd => _MoveIntent.end,
+};
+
 /// A screen reader's move action on an item whose key node held no focus
 /// at the action: the item counts as the focused moved item while primary
 /// focus stays on [focusAtCall], and the list never places or hands on
@@ -5842,4 +5985,63 @@ class _HeldGap {
   new(this.index);
 
   _DataIndex index;
+}
+
+/// The drag a reorder control starts: it accepts once its pointer travels
+/// past the touch slop along [axis], and runs that acceptance inside [wrap],
+/// so the list tells this drag from one another recognizer starts.
+///
+/// Every pointer kind takes the touch slop: the SDK's axis drags accept a
+/// mouse after 1 px, which would turn a click's wobble into a lift.
+class _ControlDrag extends MultiDragGestureRecognizer {
+  new(Object debugOwner, this.axis, this.wrap) : super(debugOwner: debugOwner);
+
+  final Axis axis;
+  final void Function(VoidCallback accept) wrap;
+
+  @override
+  MultiDragPointerState createNewPointerState(PointerDownEvent event) =>
+      _TouchSlopPointerState(
+        event.position,
+        event.kind,
+        gestureSettings,
+        axis: axis,
+      );
+
+  @override
+  void acceptGesture(int pointer) => wrap(() => super.acceptGesture(pointer));
+
+  @override
+  String get debugDescription => 'reorder control drag';
+}
+
+/// A pointer of [_ControlDrag]: accepted once it travels past the touch slop
+/// along [axis].
+class _TouchSlopPointerState extends MultiDragPointerState {
+  new(
+    super.initialPosition,
+    super.kind,
+    super.gestureSettings, {
+    required this.axis,
+  });
+
+  final Axis axis;
+
+  @override
+  void checkForResolutionAfterMove() {
+    // Null only once the pointer is accepted.
+    final delta = pendingDelta;
+    if (delta == null) return;
+    final travel = switch (axis) {
+      Axis.vertical => delta.dy,
+      Axis.horizontal => delta.dx,
+    };
+    if (travel.abs() > (gestureSettings?.touchSlop ?? kTouchSlop)) {
+      resolve(GestureDisposition.accepted);
+    }
+  }
+
+  @override
+  void accepted(GestureMultiDragStartCallback starter) =>
+      starter(initialPosition);
 }

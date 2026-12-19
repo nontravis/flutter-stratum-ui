@@ -7,6 +7,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/nested_scroll_vi
 import 'package:flutter_stratum_ui/src/components/common/layout/page_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/reorder_handle/reorder_handle.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -221,7 +223,7 @@ final _pages = <_Page<Widget>>[
       'Travel - reorder the stops on a trip': 'ทริปภาคกลาง 3 วัน',
       'News - reorder followed topics': 'หัวข้อข่าวที่ติดตาม',
     },
-    knobChange: const MapEntry('longPressDrag', 'false'),
+    knobChange: const MapEntry('reorderInput', 'handles'),
     expectChanged: (tester) => expect(
       tester
           .widget<ReorderableListViewLayout>(
@@ -373,6 +375,119 @@ void main() {
       }
     });
   }
+
+  group('the reorder input knob', () {
+    final page = _pages.firstWhere(
+      (page) => page.name == 'ReorderableListViewLayout',
+    );
+    const toggleKey = ValueKey('reorder edit toggle');
+
+    Future<void> open(WidgetTester tester, String input) =>
+        page.open(tester, page.playground, knobs: {'reorderInput': input});
+
+    bool longPressDrag(WidgetTester tester) => tester
+        .widget<ReorderableListViewLayout>(
+          find.byType(ReorderableListViewLayout),
+        )
+        .longPressDrag;
+
+    testWidgets('longPress drags by a long press and draws no handle', (
+      tester,
+    ) async {
+      await open(tester, 'longPress');
+
+      expect(longPressDrag(tester), isTrue);
+      expect(find.byType(StratumReorderHandle), findsNothing);
+      expect(find.byKey(toggleKey), findsNothing);
+    });
+
+    testWidgets('handles draws a handle in every row and drags by it only', (
+      tester,
+    ) async {
+      await open(tester, 'handles');
+
+      expect(longPressDrag(tester), isFalse);
+      expect(find.byType(StratumReorderHandle), findsNWidgets(3));
+      expect(find.byKey(toggleKey), findsNothing);
+    });
+
+    testWidgets('handles starts the item content at the handle end', (
+      tester,
+    ) async {
+      await open(tester, 'handles');
+
+      final handle = tester.getRect(find.byType(StratumReorderHandle).first);
+      final item = tester.getRect(find.byKey(const ValueKey('item 1')));
+      expect(item.left, handle.right);
+    });
+
+    testWidgets('handles keys each row by its item, not its slot', (
+      tester,
+    ) async {
+      await open(tester, 'handles');
+
+      for (final name in ['item 1', 'item 2', 'item 3']) {
+        final row = find.ancestor(
+          of: find.byKey(ValueKey(name)),
+          matching: find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == '_HandleRow',
+          ),
+        );
+        expect(
+          tester.widget(row).key,
+          ValueKey<Key?>(ValueKey(name)),
+          reason: name,
+        );
+      }
+    });
+
+    testWidgets('editMode shows the handles only while editing', (
+      tester,
+    ) async {
+      await open(tester, 'editMode');
+
+      expect(longPressDrag(tester), isFalse);
+      expect(find.byType(StratumReorderHandle), findsNothing);
+
+      await tester.tap(find.byKey(toggleKey));
+      await tester.pump();
+      expect(find.byType(StratumReorderHandle), findsNWidgets(3));
+
+      await tester.tap(find.byKey(toggleKey));
+      await tester.pump();
+      expect(find.byType(StratumReorderHandle), findsNothing);
+    });
+
+    testWidgets('editMode Done hands a focused handle\'s focus to the toggle', (
+      tester,
+    ) async {
+      await open(tester, 'editMode');
+      await tester.tap(find.byKey(toggleKey));
+      await tester.pump();
+      final icon = find.descendant(
+        of: find.byType(StratumReorderHandle).first,
+        matching: find.byType(Icon),
+      );
+      Focus.of(tester.element(icon.first)).requestFocus();
+      await tester.pump();
+      expect(
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<StratumReorderHandle>(),
+        isNotNull,
+      );
+
+      await tester.tap(find.byKey(toggleKey));
+      await tester.pump();
+
+      expect(find.byType(StratumReorderHandle), findsNothing);
+      expect(
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<StratumButton>()
+            ?.key,
+        toggleKey,
+      );
+    });
+  });
 
   testWidgets('a page change reports onPageChanged '
       'called', (tester) async {
@@ -547,12 +662,15 @@ void main() {
         keepsBuilder: false,
       ),
       (
-        knobs: {'itemExtent': '60.0', 'prototypeItem': 'slot'},
+        knobs: {'itemExtent': '60.0', 'prototypeItem': 'Tall 96 px'},
         keepsExtent: true,
         keepsBuilder: false,
       ),
       (
-        knobs: {'itemExtentBuilder': 'Fixed 64 px', 'prototypeItem': 'slot'},
+        knobs: {
+          'itemExtentBuilder': 'Fixed 64 px',
+          'prototypeItem': 'Tall 96 px',
+        },
         keepsExtent: false,
         keepsBuilder: true,
       ),
@@ -572,6 +690,27 @@ void main() {
           layout.itemExtentBuilder,
           case_.keepsBuilder ? isNotNull : isNull,
         );
+      });
+    }
+
+    for (final (name, height) in [
+      ('Short 40 px', 40.0),
+      ('Tall 96 px', 96.0),
+    ]) {
+      testWidgets('the reorderable list sizes every row by the '
+          '$name prototypeItem', (tester) async {
+        await reorder.open(
+          tester,
+          reorder.playground,
+          knobs: {'prototypeItem': name},
+        );
+
+        expect(tester.takeException(), isNull);
+        final row = find.ancestor(
+          of: _slot('item 1'),
+          matching: find.byType(StratumSlot),
+        );
+        expect(tester.getSize(row.first).height, height);
       });
     }
 
@@ -629,6 +768,48 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('onReorderEnd called'), findsOneWidget);
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('a drop keeps the order it makes and still reports '
+        'onReorderItem called', (tester) async {
+      await reorder.open(tester, reorder.playground);
+      double top(String name) => tester.getTopLeft(_slot(name)).dy;
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(_slot('item 2')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      for (var i = 0; i < 15; i++) {
+        await gesture.moveBy(const Offset(0, -10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(top('item 2'), lessThan(top('item 1')));
+      expect(top('item 1'), lessThan(top('item 3')));
+      expect(find.text('onReorderItem called'), findsOneWidget);
+    });
+
+    testWidgets('a handle menu move keeps the order it makes and still '
+        'reports onReorderItem called', (tester) async {
+      await reorder.open(
+        tester,
+        reorder.playground,
+        knobs: {'reorderInput': 'handles'},
+      );
+      double top(String name) => tester.getTopLeft(_slot(name)).dy;
+
+      await tester.tap(find.byType(StratumReorderHandle).at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Move up'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(top('item 2'), lessThan(top('item 1')));
+      expect(top('item 1'), lessThan(top('item 3')));
+      expect(find.text('onReorderItem called'), findsOneWidget);
     });
 
     testWidgets('a reorder lift reports onReorderStart '

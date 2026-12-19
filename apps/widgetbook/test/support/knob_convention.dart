@@ -484,6 +484,8 @@ List<String> helperKnobProblems(CatalogPage page, List<String> knobs) {
 /// with the plain-words reason.
 const Map<String, String> cannotOffer = <String, String>{
   'StratumScrollbar.controller': 'a controller object the story owns',
+  'ReorderableListViewLayout.longPressDrag':
+      'the reorderInput helper knob sets it with the handles a row draws',
   'StratumCombobox.displayStringForOption': 'a function of the option type',
   'StratumCombobox.useRootNavigator': 'the catalog stage needs false; a true knob would push the sheet outside the stage',
   'MenuItemRow.focusNode':

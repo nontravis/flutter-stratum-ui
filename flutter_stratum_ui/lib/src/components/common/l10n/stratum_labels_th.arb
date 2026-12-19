@@ -195,5 +195,6 @@
   "codeErrorText": "แสดงโค้ดไม่ได้",
   "tagAddedLabel": "เพิ่ม {label} แล้ว",
   "tagDuplicateLabel": "มี {label} อยู่แล้ว",
-  "selectedTagLabel": "{label} กด Backspace เพื่อลบ"
+  "selectedTagLabel": "{label} กด Backspace เพื่อลบ",
+  "reorderHandleLabel": "จัดลำดับ"
 }

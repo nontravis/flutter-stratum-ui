@@ -1209,9 +1209,12 @@ void main() {
       expect(builtInView(tester, 100), isFalse);
 
       final shownOffset = laidOffset(tester);
-      final before = position.pixels;
       final view = tester.getRect(find.byType(Scrollable));
       final gesture = await tester.startGesture(view.center);
+      // The item under the finger also waits for a long press, so the
+      // scroll takes the drag one move later.
+      await gesture.moveBy(const Offset(0, -60));
+      final before = position.pixels;
       await gesture.moveBy(const Offset(0, -60));
       final userDelta = position.pixels - before;
       expect(userDelta, isNot(0.0));
@@ -1541,9 +1544,12 @@ void main() {
       final shownOffset = laidOffset(tester);
       harnessOf(tester).move(100, 150);
 
-      final before = position.pixels;
       final view = tester.getRect(find.byType(Scrollable));
       final gesture = await tester.startGesture(view.center);
+      // The item under the finger also waits for a long press, so the
+      // scroll takes the drag one move later.
+      await gesture.moveBy(const Offset(0, -60));
+      final before = position.pixels;
       await gesture.moveBy(const Offset(0, -60));
       final userDelta = position.pixels - before;
       expect(userDelta, isNot(0.0));

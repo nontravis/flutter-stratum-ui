@@ -82,6 +82,7 @@ Open only the reference your task needs.
 | `StratumSplitButton`         | SplitButton         | built   |
 | `StratumThemeToggleButton`   | ThemeToggleButton   | built   |
 | `StratumVerticalButton`      | VerticalButton      | built   |
+| `StratumReorderHandle`       | — (no Figma page)   | built   |
 | `StratumSearchButton`        | SearchButton        | planned |
 | `StratumInfoButton`          | InfoButton          | planned |
 | `StratumMoreButton`          | MoreButton          | planned |

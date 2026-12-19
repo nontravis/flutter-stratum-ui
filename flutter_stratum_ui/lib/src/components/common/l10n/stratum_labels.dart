@@ -1292,6 +1292,12 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'{label}, press Backspace to remove'**
   String selectedTagLabel(String label);
+
+  /// Reorder handle label: the name of the button in a reorderable list item that drags the item or opens its menu of moves.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder'**
+  String get reorderHandleLabel;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

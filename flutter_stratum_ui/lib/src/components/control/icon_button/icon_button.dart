@@ -69,6 +69,8 @@ class StratumIconButton extends StratumStatefulWidget {
     this.tooltip,
     @internal this.canRequestFocus = true,
     @internal this.focusNode,
+    @internal this.mouseCursor,
+    @internal this.width,
     this.style = StratumButtonStyle.filledBrand,
     super.size,
     this.customSize,
@@ -119,6 +121,17 @@ class StratumIconButton extends StratumStatefulWidget {
   /// the button; null leaves the surface its own.
   @internal
   final FocusNode? focusNode;
+
+  /// The cursor the enabled button shows instead of the tap cursor; null
+  /// keeps the tap cursor. While [loading] the basic cursor wins, and while
+  /// disabled the forbidden cursor stays.
+  @internal
+  final MouseCursor? mouseCursor;
+
+  /// The box's width in logical px, so a host draws a narrow box; null draws
+  /// a square box.
+  @internal
+  final double? width;
 
   /// The fraction the busy bar fills while [loading] is true, drawn clamped
   /// to 0 to 1; null or not a number keeps the spinner.
@@ -177,6 +190,8 @@ class _StratumIconButtonState extends State<StratumIconButton> {
       onPressed: widget.onPressed,
       canRequestFocus: widget.canRequestFocus,
       focusNode: widget.focusNode,
+      mouseCursor: widget.mouseCursor,
+      width: widget.width,
       loadingLabel: widget.loadingLabel,
       progress: widget.progress,
       customStyle: widget.customStyle,

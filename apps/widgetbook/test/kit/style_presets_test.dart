@@ -49,4 +49,31 @@ void main() {
     expect(styles[3]?.padding, EdgeInsets.all(theme.space.md));
     expect(styles[3]?.backgroundColor, isNull);
   });
+
+  testWidgets('the lifted style fills with the floating surface under a '
+      'level 3 shadow', (tester) async {
+    late WidgetStyle style;
+    late StratumTheme theme;
+    final themes = await loadDefaultThemeSet();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StratumThemeApplication(
+          themes: themes,
+          themeMode: ThemeMode.light,
+          child: Builder(
+            builder: (context) {
+              theme = context.theme;
+              style = liftedStylePreset.build(context)!;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(style.backgroundColor, theme.color.background.control.popover);
+    expect(style.dropShadow, theme.shadow.level3);
+    expect(style.borderRadius, BorderRadius.circular(theme.radius.lg));
+    expect(style.padding, EdgeInsets.zero);
+  });
 }

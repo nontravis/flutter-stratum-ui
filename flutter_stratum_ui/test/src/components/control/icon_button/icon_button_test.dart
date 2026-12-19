@@ -60,6 +60,7 @@ Widget _widget({
   StratumIconButtonMetrics? metrics,
   StratumSpinnerMetrics? spinnerMetrics,
   StratumProgressBarMetrics? progressBarMetrics,
+  MouseCursor? mouseCursor,
 }) => StratumIconButton(
   icon: PhosphorIconsRegular.trash,
   semanticLabel: semanticLabel,
@@ -72,6 +73,7 @@ Widget _widget({
   loadingLabel: loadingLabel,
   progress: progress,
   onPressed: onPressed ?? () {},
+  mouseCursor: mouseCursor,
   tooltip: tooltip,
   customStyle: customStyle,
   themeMode: themeMode,
@@ -876,6 +878,37 @@ void main() {
   });
 
   group('StratumIconButton accessibility gate', () {
+    testWidgets(
+      'an internal cursor replaces the tap cursor while enabled, and loading '
+      'keeps the basic cursor and disabled the forbidden cursor',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.macOS, () async {
+          Future<SystemMouseCursor> cursor({
+            bool disabled = false,
+            bool loading = false,
+          }) async {
+            await tester.pumpWidget(
+              themedHost(
+                withCursorSentinel(
+                  _widget(
+                    disabled: disabled,
+                    loading: loading,
+                    mouseCursor: SystemMouseCursors.grab,
+                  ),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(seconds: 1));
+            return cursorAt(tester, tester.getCenter(_subject));
+          }
+
+          expect(await cursor(), SystemMouseCursors.grab);
+          expect(await cursor(loading: true), SystemMouseCursors.basic);
+          expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
+        });
+      },
+    );
+
     testWidgets(
       'mouse cursor: a mouse on the button shows the basic cursor on a '
       'native desktop, enabled or loading, and the forbidden cursor while '

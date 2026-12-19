@@ -9,8 +9,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scro
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
+import 'package:flutter_stratum_ui/src/components/control/reorder_handle/reorder_handle.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -26,7 +27,6 @@ import '../../kit/example_scenario.dart';
 import '../../kit/playground_frame.dart';
 import '../../kit/preset.dart';
 import '../../kit/sample_text.dart';
-import '../../kit/slot_preset.dart';
 import '../../kit/story_set.dart';
 import '../../kit/style_presets.dart';
 import '../../shell/catalog_section.dart';
@@ -91,8 +91,6 @@ final componentMeta = ComponentMeta(
   ),
 );
 
-final _controllers = <Preset<ScrollController>>[const Preset.none()];
-
 /// The item builders this page offers: the default slot builder that names
 /// and keys each item by its index.
 final _itemBuilders = <RequiredPreset<Widget Function(BuildContext, int)>>[
@@ -104,7 +102,25 @@ final _itemBuilders = <RequiredPreset<Widget Function(BuildContext, int)>>[
           name: 'item ${index + 1}',
         ),
   ),
+  RequiredPreset(
+    'Two-line rows',
+    (_) =>
+        (context, index) => ColumnLayout(
+          key: ValueKey('item ${index + 1}'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          style: WidgetStyle(
+            padding: EdgeInsets.symmetric(vertical: context.theme.space.sm),
+          ),
+          children: [
+            Text('${_rowTitle.of(context)} ${index + 1}', style: _titleStyle),
+            Text(_rowDetail.of(context)),
+          ],
+        ),
+  ),
 ];
+
+const _rowTitle = SampleText(th: 'รายการที่', en: 'Item');
+const _rowDetail = SampleText(th: 'ลากเพื่อย้าย', en: 'Drag to move');
 
 final _itemExtentBuilders = <Preset<ItemExtentBuilder?>>[
   const Preset.none(),
@@ -114,19 +130,85 @@ final _itemExtentBuilders = <Preset<ItemExtentBuilder?>>[
 ItemExtentBuilder? _fixed64(BuildContext context) =>
     (_, _) => 64;
 
+/// `None`, then boxes the list measures its rows by: a short one and a tall
+/// one, each far enough from the default 48 px slot item to show, and tall
+/// enough to hold its label.
+final _prototypeItems = <Preset<Widget>>[
+  const Preset.none(),
+  const Preset('Short 40 px', _short40),
+  const Preset('Tall 96 px', _tall96),
+];
+
+Widget _short40(BuildContext context) => const SizedBox(height: 40);
+
+Widget _tall96(BuildContext context) => const SizedBox(height: 96);
+
 final _dragStyles = <Preset<WidgetStyle>>[
   const Preset.none(),
-  Preset('Card', (context) => stylePreset('Card').build(context)),
+  liftedStylePreset,
+  const Preset('Card', _liftedCard),
+  Preset('Outlined', (context) => stylePreset('Outlined').build(context)),
 ];
 
+/// The `Card` drag style: the lifted surface fill and shadow with the shared
+/// card's padding, so the dragged item reads as a card inset in a raised layer.
+WidgetStyle? _liftedCard(BuildContext context) => WidgetStyle(
+  backgroundColor: context.theme.color.background.control.popover,
+  borderRadius: BorderRadius.circular(context.theme.radius.lg),
+  padding: EdgeInsets.all(context.theme.space.md),
+  dropShadow: context.theme.shadow.level3,
+);
+
+/// `None`, then the controller of the Playground's list, which the Insert and
+/// Remove buttons above the list call.
 final _itemsControllers = <Preset<ReorderableItemsController>>[
   const Preset.none(),
+  Preset(
+    'Insert and remove',
+    (context) => _PlaygroundItems.maybeOf(context)?.controller,
+  ),
 ];
 
-final _itemTransitionBuilders =
-    <Preset<Widget Function(BuildContext, Animation<double>, Widget)?>>[
-      const Preset.none(),
-    ];
+typedef _ItemTransition = Widget Function(
+  BuildContext context,
+  Animation<double> animation,
+  Widget,
+);
+
+final _itemTransitionBuilders = <Preset<_ItemTransition?>>[
+  const Preset.none(),
+  const Preset('Fade', _fadeTransition),
+  const Preset('Size', _sizeTransition),
+];
+
+_ItemTransition? _fadeTransition(BuildContext context) =>
+    (context, animation, child) =>
+        FadeTransition(opacity: animation, child: child);
+
+_ItemTransition? _sizeTransition(BuildContext context) =>
+    (context, animation, child) =>
+        SizeTransition(sizeFactor: animation, child: child);
+
+/// `None`, then a callback that finds a row by the key of its item in the
+/// order the Playground keeps, so a moved item keeps its focus.
+final _findChildIndexCallbacks = <Preset<ChildIndexGetter>>[
+  const Preset.none(),
+  Preset('By key', (context) {
+    final order = _PlaygroundItems.maybeOf(context)?.order;
+    return order == null ? null : (key) => _rowOfKey(order, key);
+  }),
+];
+
+/// The row of [order] whose item the key [key] names, or null. A handle row
+/// wraps the item's key in a key of its own, so it unwraps every layer.
+int? _rowOfKey(List<int> order, Key key) {
+  Object? name = key;
+  while (name is ValueKey) {
+    name = name.value;
+  }
+  final row = order.indexWhere((id) => name == 'item ${id + 1}');
+  return row < 0 ? null : row;
+}
 
 /// The move announcements this page offers: null, then one in the toolbar
 /// language.
@@ -154,14 +236,10 @@ final _atEndAnnouncements = <Preset<String>>[
 ReorderableListViewLayoutKnobsArgs _knobs() =>
     ReorderableListViewLayoutKnobsArgs(
       style: styleKnob(),
-      controller: presetKnob('controller', _controllers),
+      controller: presetKnob('controller', scrollControllerPresets),
       physics: presetKnob('physics', scrollPhysicsPresets),
       itemExtentBuilder: presetKnob('itemExtentBuilder', _itemExtentBuilders),
-      prototypeItem: EnumArg<SlotPreset>(
-        SlotPreset.none,
-        name: 'prototypeItem',
-        values: SlotPreset.values,
-      ),
+      prototypeItem: presetKnob('prototypeItem', _prototypeItems),
       itemCount: slotCountKnob('itemCount', initial: 3),
       itemBuilder: requiredPresetKnob('itemBuilder', _itemBuilders),
       dragStyle: presetKnob('dragStyle', _dragStyles),
@@ -178,7 +256,7 @@ ReorderableListViewLayoutKnobsArgs _knobs() =>
       scrollFocusStyle: presetKnob('scrollFocusStyle', scrollFocusStylePresets),
       findChildIndexCallback: presetKnob(
         'findChildIndexCallback',
-        findChildIndexPresets,
+        _findChildIndexCallbacks,
       ),
       moveAnnouncement: presetKnob('moveAnnouncement', _moveAnnouncements),
       atStartAnnouncement: presetKnob(
@@ -186,23 +264,29 @@ ReorderableListViewLayoutKnobsArgs _knobs() =>
         _atStartAnnouncements,
       ),
       atEndAnnouncement: presetKnob('atEndAnnouncement', _atEndAnnouncements),
+      reorderInput: EnumArg<ReorderInput>(
+        ReorderInput.longPress,
+        name: 'reorderInput',
+        values: ReorderInput.values,
+      ),
     );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 ReorderableListViewLayoutKnobsArgs _fixedKnobs() =>
     ReorderableListViewLayoutKnobsArgs.fixed(
       style: widgetStylePresets.first,
-      controller: _controllers.first,
+      controller: scrollControllerPresets.first,
       physics: scrollPhysicsPresets.first,
       itemBuilder: _itemBuilders.first,
       itemExtentBuilder: _itemExtentBuilders.first,
+      prototypeItem: _prototypeItems.first,
       dragStyle: _dragStyles.first,
       itemsController: _itemsControllers.first,
       itemTransitionBuilder: _itemTransitionBuilders.first,
       scrollCacheExtent: scrollCacheExtentPresets.first,
       semanticsLabel: scrollSemanticsLabelPresets.first,
       scrollFocusStyle: scrollFocusStylePresets.first,
-      findChildIndexCallback: findChildIndexPresets.first,
+      findChildIndexCallback: _findChildIndexCallbacks.first,
       moveAnnouncement: _moveAnnouncements.first,
       atStartAnnouncement: _atStartAnnouncements.first,
       atEndAnnouncement: _atEndAnnouncements.first,
@@ -232,66 +316,319 @@ ReorderableListViewLayout _list(BuildContext context, {required int count}) =>
       onReorderItem: (_, _) {},
     );
 
+const _editLabel = SampleText(th: 'แก้ไข', en: 'Edit');
+const _doneLabel = SampleText(th: 'เสร็จ', en: 'Done');
+
+/// The key of the Edit and Done button the edit mode draws.
+const _editToggleKey = ValueKey('reorder edit toggle');
+
+/// Whether the rows of an edit mode list draw their handle.
+class _EditingScope extends InheritedWidget {
+  const _EditingScope({required this.editing, required super.child});
+
+  final bool editing;
+
+  /// Whether a handle shows; true outside an edit mode list.
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_EditingScope>()?.editing ??
+      true;
+
+  @override
+  bool updateShouldNotify(_EditingScope oldWidget) =>
+      editing != oldWidget.editing;
+}
+
+/// A row of [child] with a reorder handle before it, drawn unless an edit
+/// mode list is not editing.
+class _HandleRow extends StatelessWidget {
+  const _HandleRow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RowLayout(
+    children: [
+      if (_EditingScope.of(context)) const StratumReorderHandle(),
+      Flexible(child: child),
+    ],
+  );
+}
+
+/// [base] for the long press input, else [base] with a handle in each row.
+Widget Function(BuildContext, int) _inputItemBuilder(
+  Widget Function(BuildContext, int) base,
+  ReorderInput input,
+) => input == ReorderInput.longPress
+    ? base
+    : (context, index) {
+        final item = base(context, index);
+        return _HandleRow(key: ValueKey(item.key), child: item);
+      };
+
+/// An Edit button above [child], a list that shows its handles while the
+/// button reads Done. Done moves focus to the button before the handles go,
+/// so a focused handle leaves focus on a live control.
+class _EditModeScene extends StatefulWidget {
+  const _EditModeScene({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_EditModeScene> createState() => _EditModeSceneState();
+}
+
+class _EditModeSceneState extends State<_EditModeScene> {
+  final _toggleFocus = FocusNode(debugLabel: 'reorder edit toggle');
+  bool _editing = false;
+
+  @override
+  void dispose() {
+    _toggleFocus.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    if (_editing) _toggleFocus.requestFocus();
+    setState(() => _editing = !_editing);
+  }
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      ButtonFocusNode(
+        focusNode: _toggleFocus,
+        child: StratumButton(
+          key: _editToggleKey,
+          label: (_editing ? _doneLabel : _editLabel).of(context),
+          onPressed: _toggle,
+        ),
+      ),
+      Expanded(
+        child: _EditingScope(editing: _editing, child: widget.child),
+      ),
+    ],
+  );
+}
+
+/// The items controller and the item order the Playground's order holder
+/// shares with the presets of its list.
+class _PlaygroundItems extends InheritedWidget {
+  const _PlaygroundItems({
+    required this.controller,
+    required this.order,
+    required super.child,
+  });
+
+  final ReorderableItemsController controller;
+
+  /// The data id of each row, kept in place by the holder.
+  final List<int> order;
+
+  static _PlaygroundItems? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PlaygroundItems>();
+
+  @override
+  bool updateShouldNotify(_PlaygroundItems oldWidget) => true;
+}
+
+/// The key of the button that inserts an item through the items controller.
+const _insertKey = ValueKey('reorder insert item');
+
+/// The key of the button that removes an item through the items controller.
+const _removeKey = ValueKey('reorder remove item');
+
+const _insertLabel = SampleText(th: 'เพิ่มรายการ', en: 'Insert an item');
+const _removeLabel = SampleText(th: 'ลบรายการแรก', en: 'Remove the first item');
+
+/// Holds the item order the Playground list shows and applies each reorder
+/// with `insert(to, removeAt(from))`, so a moved item stays where it lands. A
+/// change of the item count starts the order again. While the list takes the
+/// holder's items controller, two buttons insert an item at the top and remove
+/// the first one through it, so the animated insert and remove show.
+class _PlaygroundOrder extends StatefulWidget {
+  const _PlaygroundOrder({required this.itemCount, required this.builder});
+
+  final int itemCount;
+
+  /// Builds the list from the number of items, a map of a row to its data
+  /// index, and the reorder to apply.
+  final ReorderableListViewLayout Function(
+    BuildContext context,
+    int count,
+    int Function(int row) dataIndex,
+    void Function(int from, int to) onMove,
+  )
+  builder;
+
+  @override
+  State<_PlaygroundOrder> createState() => _PlaygroundOrderState();
+}
+
+class _PlaygroundOrderState extends State<_PlaygroundOrder> {
+  final _items = ReorderableItemsController();
+  late List<int> _order = _initial();
+  late int _nextId = widget.itemCount;
+
+  List<int> _initial() => List.generate(widget.itemCount, (index) => index);
+
+  @override
+  void didUpdateWidget(_PlaygroundOrder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.itemCount != widget.itemCount) {
+      _order = _initial();
+      _nextId = widget.itemCount;
+    }
+  }
+
+  void _move(int from, int to) =>
+      setState(() => _order.insert(to, _order.removeAt(from)));
+
+  void _insert() {
+    setState(() => _order.insert(0, _nextId++));
+    _items.insertItem(0);
+  }
+
+  void _remove() {
+    setState(() => _order.removeAt(0));
+    _items.removeItem(0);
+  }
+
+  Widget _buttons(BuildContext context) => RowLayout(
+    gap: context.theme.space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      StratumButton(
+        key: _insertKey,
+        label: _insertLabel.of(context),
+        onPressed: _insert,
+      ),
+      StratumButton(
+        key: _removeKey,
+        label: _removeLabel.of(context),
+        onPressed: _order.isEmpty ? null : _remove,
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => _PlaygroundItems(
+    controller: _items,
+    order: _order,
+    child: Builder(
+      builder: (context) {
+        final list = widget.builder(
+          context,
+          _order.length,
+          (row) => _order[row],
+          _move,
+        );
+        if (list.itemsController != _items) return list;
+        return ColumnLayout(
+          children: [
+            _buttons(context),
+            Expanded(child: list),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// The Playground list with each row mapped to its data index by [dataIndex]
+/// and each reorder passed to [onMove].
+ReorderableListViewLayout _playgroundList(
+  BuildContext context,
+  ReorderableListViewLayoutKnobsArgs args,
+  int count,
+  int Function(int row) dataIndex,
+  void Function(int from, int to) onMove,
+) {
+  final controller = args.controller.build(context);
+  // One of the three item-extent knobs, by priority: itemExtent, then
+  // itemExtentBuilder, then prototypeItem, since
+  // `SliverReorderableList` asserts on more than one.
+  final itemExtent = args.itemExtent;
+  final itemExtentBuilder = itemExtent == null
+      ? args.itemExtentBuilder.build(context)
+      : null;
+  final prototype = ScrollKnobGuards.prototypeItem(
+    prototypeItem: args.prototypeItem.build(context),
+    itemExtent: itemExtent,
+    itemExtentBuilder: itemExtentBuilder,
+  );
+  final baseBuilder = args.itemBuilder.valueOf(context);
+  return ReorderableListViewLayout.builder(
+    style: args.style.build(context),
+    scrollDirection: args.scrollDirection,
+    reverse: args.reverse,
+    controller: controller,
+    primary: ScrollKnobGuards.primary(
+      primary: args.primary,
+      controller: controller,
+    ),
+    physics: args.physics.build(context),
+    showScrollbar: args.showScrollbar,
+    shrinkWrap: args.shrinkWrap,
+    itemExtent: itemExtent,
+    itemExtentBuilder: itemExtentBuilder,
+    prototypeItem: prototype,
+    itemCount: count,
+    itemBuilder: _inputItemBuilder(
+      (context, row) => baseBuilder(context, dataIndex(row)),
+      args.reorderInput,
+    ),
+    onReorderItem: (from, to) {
+      onMove(from, to);
+      CallbackReport.report(context, 'onReorderItem');
+    },
+    onReorderStart: (_) => CallbackReport.report(context, 'onReorderStart'),
+    onReorderEnd: (_) => CallbackReport.report(context, 'onReorderEnd'),
+    dragStyle: args.dragStyle.build(context),
+    longPressDrag: args.reorderInput == ReorderInput.longPress,
+    itemsController: args.itemsController.build(context),
+    itemTransitionBuilder: args.itemTransitionBuilder.build(context),
+    scrollCacheExtent: args.scrollCacheExtent.build(context),
+    dragStartBehavior: args.dragStartBehavior,
+    keyboardDismissBehavior: args.keyboardDismissBehavior,
+    restorationId: args.restorationId,
+    clipBehavior: args.clipBehavior,
+    autoScrollerVelocityScalar: args.autoScrollerVelocityScalar,
+    focusable: args.focusable,
+    semanticsLabel: args.semanticsLabel.build(context),
+    scrollFocusStyle: args.scrollFocusStyle.build(context),
+    findChildIndexCallback: args.findChildIndexCallback.build(context),
+    moveAnnouncement: args.moveAnnouncement.build(context),
+    atStartAnnouncement: args.atStartAnnouncement.build(context),
+    atEndAnnouncement: args.atEndAnnouncement.build(context),
+  );
+}
+
+/// The Playground shows its own list through `setup`, which keeps the item
+/// order a reorder makes; the builder's list is the page widget Widgetbook
+/// asks for and `setup` drops it.
 final $Playground = _BuilderStory(
   args: _knobs(),
-  setup: fillingPlaygroundSetup,
-  builder: (context, args) {
-    final controller = args.controller.build(context);
-    // One of the three item-extent knobs, by priority: itemExtent, then
-    // itemExtentBuilder, then prototypeItem, since
-    // `SliverReorderableList` asserts on more than one.
-    final itemExtent = args.itemExtent;
-    final itemExtentBuilder = itemExtent == null
-        ? args.itemExtentBuilder.build(context)
-        : null;
-    final prototype = ScrollKnobGuards.prototypeItem(
-      prototypeItem: args.prototypeItem,
-      itemExtent: itemExtent,
-      itemExtentBuilder: itemExtentBuilder,
-    );
-    return ReorderableListViewLayout.builder(
-      style: args.style.build(context),
-      scrollDirection: args.scrollDirection,
-      reverse: args.reverse,
-      controller: controller,
-      primary: ScrollKnobGuards.primary(
-        primary: args.primary,
-        controller: controller,
-      ),
-      physics: args.physics.build(context),
-      showScrollbar: args.showScrollbar,
-      shrinkWrap: args.shrinkWrap,
-      itemExtent: itemExtent,
-      itemExtentBuilder: itemExtentBuilder,
-      prototypeItem: slotFor(
-        context,
-        prototype ?? SlotPreset.none,
-        name: 'prototypeItem',
-      ),
+  setup: (context, _, args) {
+    final list = _PlaygroundOrder(
       itemCount: args.itemCount,
-      itemBuilder: args.itemBuilder.valueOf(context),
-      onReorderItem: (_, _) => CallbackReport.report(context, 'onReorderItem'),
-      onReorderStart: (_) => CallbackReport.report(context, 'onReorderStart'),
-      onReorderEnd: (_) => CallbackReport.report(context, 'onReorderEnd'),
-      dragStyle: args.dragStyle.build(context),
-      longPressDrag: args.longPressDrag,
-      itemsController: args.itemsController.build(context),
-      itemTransitionBuilder: args.itemTransitionBuilder.build(context),
-      scrollCacheExtent: args.scrollCacheExtent.build(context),
-      dragStartBehavior: args.dragStartBehavior,
-      keyboardDismissBehavior: args.keyboardDismissBehavior,
-      restorationId: args.restorationId,
-      clipBehavior: args.clipBehavior,
-      autoScrollerVelocityScalar: args.autoScrollerVelocityScalar,
-      focusable: args.focusable,
-      semanticsLabel: args.semanticsLabel.build(context),
-      scrollFocusStyle: args.scrollFocusStyle.build(context),
-      findChildIndexCallback: args.findChildIndexCallback.build(context),
-      moveAnnouncement: args.moveAnnouncement.build(context),
-      atStartAnnouncement: args.atStartAnnouncement.build(context),
-      atEndAnnouncement: args.atEndAnnouncement.build(context),
+      builder: (context, count, dataIndex, onMove) =>
+          _playgroundList(context, args, count, dataIndex, onMove),
+    );
+    return LayoutStoryScope(
+      child: fillingPlaygroundSetup(
+        context,
+        args.reorderInput == ReorderInput.editMode
+            ? _EditModeScene(child: list)
+            : list,
+        args,
+      ),
     );
   },
+  builder: (context, args) =>
+      _playgroundList(context, args, args.itemCount, (row) => row, (_, _) {}),
 );
 
 /// A reorderable list of three keyed slots with the given props, each left at
@@ -354,10 +691,6 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       property: 'shrinkWrap',
       cell: (value) => _variantBox(_variantList(context, shrinkWrap: value)),
     ),
-    boolSection(
-      property: 'longPressDrag',
-      cell: (value) => _variantBox(_variantList(context, longPressDrag: value)),
-    ),
     enumSection(
       property: 'dragStartBehavior',
       values: DragStartBehavior.values,
@@ -378,6 +711,13 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     boolSection(
       property: 'focusable',
       cell: (value) => _variantBox(_variantList(context, focusable: value)),
+    ),
+    enumSection(
+      property: 'reorderInput',
+      values: ReorderInput.values,
+      cell: (value) => _variantBox(
+        _variantList(context, longPressDrag: value == ReorderInput.longPress),
+      ),
     ),
   ],
 );
@@ -419,69 +759,6 @@ const _sceneHeight = 360.0;
 
 const _titleStyle = TextStyle(fontWeight: FontWeight.w600);
 
-/// Tracks whether a drag runs that started on a drag handle, so the list
-/// shows the grabbing cursor for it and never for a long-press row drag.
-class _HandleDrag {
-  final dragging = ValueNotifier<bool>(false);
-  bool _pressedOnHandle = false;
-
-  void press() => _pressedOnHandle = true;
-
-  void release() => _pressedOnHandle = false;
-
-  void start(int index) => dragging.value = _pressedOnHandle;
-
-  void end(int index) {
-    dragging.value = false;
-    _pressedOnHandle = false;
-  }
-
-  void dispose() => dragging.dispose();
-}
-
-/// A drag handle for row [index]: the grab cursor on hover, and a mark on
-/// [drag] while a pointer is down on it.
-class _DragHandle extends StatelessWidget {
-  const _DragHandle({required this.index, required this.drag});
-
-  final int index;
-  final _HandleDrag drag;
-
-  @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: (_) => drag.press(),
-    onPointerUp: (_) => drag.release(),
-    onPointerCancel: (_) => drag.release(),
-    child: MouseRegion(
-      cursor: SystemMouseCursors.grab,
-      child: ReorderableDragStartListener(
-        index: index,
-        child: const Icon(PhosphorIconsRegular.dotsSixVertical),
-      ),
-    ),
-  );
-}
-
-/// Shows the grabbing cursor over [child], the list, while [drag] runs: the
-/// lifted row is a still image in the overlay, so only a region that stays
-/// under the pointer can hold the cursor.
-class _GrabbingRegion extends StatelessWidget {
-  const _GrabbingRegion({required this.drag, required this.child});
-
-  final _HandleDrag drag;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: drag.dragging,
-    child: child,
-    builder: (context, dragging, child) => MouseRegion(
-      cursor: dragging ? SystemMouseCursors.grabbing : MouseCursor.defer,
-      child: child,
-    ),
-  );
-}
-
 /// A reorderable list under [title] whose rows come from [itemBuilder], given
 /// each item and its row index. It holds the item order and applies each
 /// drop in `onReorderItem` with `insert(to, removeAt(from))`, so a dropped
@@ -504,13 +781,6 @@ class _ReorderableScene<T extends Object> extends StatefulWidget {
 class _ReorderableSceneState<T extends Object>
     extends State<_ReorderableScene<T>> {
   late final List<T> _order = [...widget.items];
-  final _drag = _HandleDrag();
-
-  @override
-  void dispose() {
-    _drag.dispose();
-    super.dispose();
-  }
 
   void _move(int from, int to) =>
       setState(() => _order.insert(to, _order.removeAt(from)));
@@ -525,31 +795,24 @@ class _ReorderableSceneState<T extends Object>
       children: [
         Text(widget.title.of(context), style: _titleStyle),
         Expanded(
-          child: _GrabbingRegion(
-            drag: _drag,
-            child: ReorderableListViewLayout.builder(
-              itemCount: _order.length,
-              itemBuilder: (context, index) => ContainerLayout(
-                key: ValueKey(_order[index]),
-                style: WidgetStyle(
-                  padding: EdgeInsets.symmetric(
-                    vertical: context.theme.space.sm,
-                  ),
-                ),
-                child: RowLayout(
-                  gap: context.theme.space.md,
-                  children: [
-                    _DragHandle(index: index, drag: _drag),
-                    Flexible(
-                      child: widget.itemBuilder(context, _order[index], index),
-                    ),
-                  ],
-                ),
+          child: ReorderableListViewLayout.builder(
+            itemCount: _order.length,
+            itemBuilder: (context, index) => ContainerLayout(
+              key: ValueKey(_order[index]),
+              style: WidgetStyle(
+                padding: EdgeInsets.symmetric(vertical: context.theme.space.sm),
               ),
-              onReorderStart: _drag.start,
-              onReorderEnd: _drag.end,
-              onReorderItem: _move,
+              child: RowLayout(
+                gap: context.theme.space.md,
+                children: [
+                  const StratumReorderHandle(),
+                  Flexible(
+                    child: widget.itemBuilder(context, _order[index], index),
+                  ),
+                ],
+              ),
             ),
+            onReorderItem: _move,
           ),
         ),
       ],
@@ -687,11 +950,9 @@ class _FarMoveSceneState extends State<_FarMoveScene> {
   final _order = List<int>.generate(_farMoveCount, (id) => id + 1);
   final _scroll = ScrollController();
   final _items = ReorderableItemsController();
-  final _drag = _HandleDrag();
 
   @override
   void dispose() {
-    _drag.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -768,35 +1029,30 @@ class _FarMoveSceneState extends State<_FarMoveScene> {
           ),
         ),
         Expanded(
-          child: _GrabbingRegion(
-            drag: _drag,
-            child: ReorderableListViewLayout.builder(
-              controller: _scroll,
-              itemsController: _items,
-              itemCount: _order.length,
-              itemBuilder: (context, index) => ContainerLayout(
-                key: ValueKey(_order[index]),
-                style: const WidgetStyle(
-                  height: _farMoveRowExtent,
-                  alignment: Alignment.centerLeft,
-                ),
-                child: RowLayout(
-                  gap: context.theme.space.md,
-                  children: [
-                    _DragHandle(index: index, drag: _drag),
-                    Flexible(
-                      child: Text(
-                        '${_farMoveTrack.of(context)} ${_order[index]}',
-                      ),
-                    ),
-                  ],
-                ),
+          child: ReorderableListViewLayout.builder(
+            controller: _scroll,
+            itemsController: _items,
+            itemCount: _order.length,
+            itemBuilder: (context, index) => ContainerLayout(
+              key: ValueKey(_order[index]),
+              style: const WidgetStyle(
+                height: _farMoveRowExtent,
+                alignment: Alignment.centerLeft,
               ),
-              onReorderStart: _drag.start,
-              onReorderEnd: _drag.end,
-              onReorderItem: (from, to) =>
-                  setState(() => _order.insert(to, _order.removeAt(from))),
+              child: RowLayout(
+                gap: context.theme.space.md,
+                children: [
+                  const StratumReorderHandle(),
+                  Flexible(
+                    child: Text(
+                      '${_farMoveTrack.of(context)} ${_order[index]}',
+                    ),
+                  ),
+                ],
+              ),
             ),
+            onReorderItem: (from, to) =>
+                setState(() => _order.insert(to, _order.removeAt(from))),
           ),
         ),
       ],

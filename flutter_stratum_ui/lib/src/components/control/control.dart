@@ -39,6 +39,7 @@ export 'radio/radio_tile.dart';
 export 'radio/right_radio.dart';
 export 'rating/emoji_rating.dart';
 export 'rating/rating.dart';
+export 'reorder_handle/reorder_handle.dart';
 export 'social_button/social_button.dart';
 export 'sort_button/sort_button.dart';
 export 'split_button/split_button.dart';

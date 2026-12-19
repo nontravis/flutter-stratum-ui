@@ -185,7 +185,10 @@ beside `style`, which draws the box.
   and a test through `find.byWidgetPredicate((widget) => widget is SliverReorderableList)`, not `find.byType`.
   A dragged item stays hidden in its slot, with its screen-reader node, while a still image of it follows the pointer: a
   spinner or caret in it stops until the drop, and a text field in it needs no app `Material`. A long press in a focused
-  text field stays the field's; a handle still drags.
+  text field stays the field's; a handle still drags. With `longPressDrag` (the default), a long press anywhere in an item's
+  slot lifts it, its empty space included, while the item's own children keep their taps. The lift follows a scaled
+  ancestor, not a rotated one. A mouse shows the grabbing cursor from the lift to the drop,
+  whatever started the drag. A `dragStyle` padding grows the lifted card around the item, which keeps its full size.
   A drag held near a viewport edge scrolls the list toward that edge; `autoScrollerVelocityScalar` scales its speed. A
   dragged item longer than the list scrolls it only once one of its edges shows, toward the side still sticking out; in
   an app `DragBoundary` it stays inside, or only the pointer does on an axis it outgrows.
@@ -216,28 +219,26 @@ beside `style`, which draws the box.
   focus goes to the first item that shows (the last, going backward), and with none showing it leaves the list that way;
   a focus that moves elsewhere lets it go. The newest input wins: a drag, or an EndUser or app scroll (even in the app's
   `moveItem` turn), ends the list's scroll toward a moved, dropped, or growing item; the list never scrolls against it.
-  Without dragging: dragging is the list's only pointer path, so the app adds one that needs no drag (WCAG 2.5.7),
-  such as Move up and Move down buttons or context-menu entries on each item, until a component in the package
-  provides it. They call the handler the app passes to `onReorderItem`, with the indexes the keys pass, and that
-  handler ignores a target past either end.
+  Without dragging: place a `StratumReorderHandle` (Control) in each item, the path that needs no drag (WCAG 2.5.7).
+  A drag on it past the touch slop lifts the item, so pass `longPressDrag: false` when the handle is the drag path, and
+  a tap on it opens a menu of the item's moves, named as the list's screen-reader actions; a pick moves the item as
+  that action does and reports it through `onReorderItem`. It needs no index. A long-press-only list with no handle
+  keeps the gap, and the app adds a path of its own, such as context-menu entries that call its `onReorderItem`
+  handler with the indexes the keys pass.
 
   ```dart
-  itemBuilder: (context, index) => RowLayout(
-    key: ValueKey(tasks[index].id),
-    children: [
-      Expanded(child: Text(tasks[index].title)),
-      ContainerLayout(
-        semantics: const SemanticsProperties(button: true, label: 'Move up'),
-        interaction: Interaction(onTap: () => moveTask(index, index - 1)),
-        child: const Icon(PhosphorIconsRegular.arrowUp),
-      ),
-      ContainerLayout(
-        semantics: const SemanticsProperties(button: true, label: 'Move down'),
-        interaction: Interaction(onTap: () => moveTask(index, index + 1)),
-        child: const Icon(PhosphorIconsRegular.arrowDown),
-      ),
-    ],
-  ),
+  ReorderableListViewLayout.builder(
+    itemCount: tasks.length,
+    longPressDrag: false,
+    onReorderItem: moveTask,
+    itemBuilder: (context, index) => RowLayout(
+      key: ValueKey(tasks[index].id),
+      children: [
+        Expanded(child: Text(tasks[index].title)),
+        const StratumReorderHandle(),
+      ],
+    ),
+  )
   ```
 
   Insert and remove: pass a `ReorderableItemsController` as `itemsController` (not the scroll `controller`) and call

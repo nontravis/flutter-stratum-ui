@@ -734,6 +734,40 @@ void main() {
           ),
         );
 
+    testWidgets('under a no-long-press scope a touch long press opens '
+        'nothing', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          NoLongPressTooltip(
+            child: _trigger(controller: controller, child: _target('trigger')),
+          ),
+        ),
+      );
+
+      await tester.longPress(find.byKey(const Key('trigger')));
+      await tester.pump(tooltipTouchHold + _tick);
+
+      expect(controller.isOpen, isFalse);
+      expect(_bubbleFinder, findsNothing);
+    });
+
+    testWidgets('under a no-long-press scope a pointer rest still opens '
+        'it', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          NoLongPressTooltip(
+            child: _trigger(controller: controller, child: _target('trigger')),
+          ),
+        ),
+      );
+      final mouse = await _mouse(tester);
+
+      await mouse.moveTo(_center(tester, 'trigger'));
+      await tester.pump(tooltipHoverDelay + _tick);
+
+      expect(controller.isOpen, isTrue);
+    });
+
     testWidgets("a long-press opens it and never runs the child's tap, while "
         'a tap still does', (tester) async {
       var childTaps = 0;

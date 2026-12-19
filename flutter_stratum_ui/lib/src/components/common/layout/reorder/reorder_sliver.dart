@@ -410,14 +410,14 @@ class _ReorderSliverState extends SliverReorderableListState {
         if (insert >= widget.itemCount) {
           slot = _shifted(
             _itemOffsetAt(widget.itemCount - 1),
-            -lift.slotExtent,
+            -lift.globalSlotExtent,
           );
         } else {
           slot = _shifted(_itemOffsetAt(insert), _itemExtentAt(insert));
         }
       } else {
         if (insert == 0) {
-          slot = _shifted(_itemOffsetAt(0), -lift.slotExtent);
+          slot = _shifted(_itemOffsetAt(0), -lift.globalSlotExtent);
         } else {
           final atIndex = insert - 1;
           slot = _shifted(_itemOffsetAt(atIndex), _itemExtentAt(atIndex));
@@ -567,7 +567,7 @@ class _ReorderSliverState extends SliverReorderableListState {
       lift.dragPosition - lift.dragOffset - lift.slotInset,
       _scrollDirection,
     );
-    final proxyItemEnd = proxyItemStart + gapExtent;
+    final proxyItemEnd = proxyItemStart + lift.globalSlotExtent;
     final dragIndex = lift.index;
 
     var newIndex = _insertIndex!;
@@ -631,7 +631,7 @@ class _ReorderSliverState extends SliverReorderableListState {
   /// list scrolls nothing, one whose edge shows scrolls as a shorter item.
   Rect get _dragTargetRect {
     final lift = _lift!;
-    final item = (lift.dragPosition - lift.dragOffset) & lift.itemSize;
+    final item = (lift.dragPosition - lift.dragOffset) & lift.dragSize;
     final view = _scrollable.context.findRenderObject();
     if (view is! RenderBox || !view.hasSize) return item;
     final list = view.localToGlobal(Offset.zero) & view.size;
@@ -1051,8 +1051,11 @@ class _ReorderItemState extends State<_ReorderItem> {
 
   Rect targetGeometry() {
     final box = context.findRenderObject()! as RenderBox;
-    final position = box.localToGlobal(Offset.zero) + _targetOffset;
-    return position & box.size;
+    // One walk to the root serves both the place and the scale.
+    final matrix = box.getTransformTo(null);
+    final scale = _axisScaleOf(matrix);
+    return MatrixUtils.transformPoint(matrix, _targetOffset) &
+        Size(box.size.width * scale.dx, box.size.height * scale.dy);
   }
 
   void rebuild() {
@@ -1141,13 +1144,14 @@ class _Lift extends Drag {
     listState = item._list;
     index = item.index;
     capturedThemes = item.widget.capturedThemes;
-    dragOffset = itemRenderBox.globalToLocal(initialPosition);
+    dragOffset = initialPosition - itemRenderBox.localToGlobal(Offset.zero);
     itemSize = itemRenderBox.size;
+    dragSize = _globalSize(itemRenderBox);
+    unitScale = _axisScale(itemRenderBox);
     measureSlot(item);
     _rawDragPosition = initialPosition;
     boundary = _dragBoundaryRect(listState.context);
     dragPosition = _adjustedDragOffset(initialPosition);
-    itemLayoutConstraints = itemRenderBox.constraints;
     image = item.snapshot(View.maybeOf(item.context)?.devicePixelRatio ?? 1);
   }
 
@@ -1163,22 +1167,38 @@ class _Lift extends Drag {
   late _ReorderSliverState listState;
   late int index;
   late Offset dragPosition;
+
+  /// Where the item was grabbed, from its top-left, in global pixels: the
+  /// same units as [dragPosition], so an ancestor that scales the list
+  /// moves both alike.
   late Offset dragOffset;
 
-  /// The raster's size: the item below its caller transition.
+  /// The raster's size in the proxy's own units: the item below its caller
+  /// transition.
   late Size itemSize;
 
+  /// [itemSize] in global pixels.
+  late Size dragSize;
+
+  /// How many global pixels one unit of the list's own is, as the lift
+  /// found it: an ancestor's scale holds for the whole drag. Read at the
+  /// lift, while the item shows, since a slot kept alive off screen has no
+  /// global place to measure.
+  late Offset unitScale;
+
   /// Where the raster sits inside the slot the item fills, which a caller
-  /// transition may pad, as the slot's last layout left it
-  /// ([measureSlot]).
+  /// transition may pad, in global pixels, as the slot's last layout left
+  /// it ([measureSlot]).
   Offset slotInset = Offset.zero;
-  late BoxConstraints itemLayoutConstraints;
 
   /// The extent along the scroll axis of the slot the item fills, its
   /// caller transition included: the gap the drag opens, as each neighbor
   /// measures its own slot, as the slot's last layout left it
-  /// ([measureSlot]).
+  /// ([measureSlot]). In the units a neighbor moves in.
   double slotExtent = 0;
+
+  /// [slotExtent] in global pixels.
+  double globalSlotExtent = 0;
   late CapturedThemes capturedThemes;
 
   /// Reads [slotExtent] and [slotInset] from [item]'s slot as its last
@@ -1191,9 +1211,15 @@ class _Lift extends Drag {
     if (slot is! RenderBox || !slot.hasSize) return;
     final raster = item.snapshotBoundary;
     slotExtent = _sizeExtent(slot.size, scrollDirection);
+    globalSlotExtent =
+        slotExtent *
+        (scrollDirection == Axis.vertical ? unitScale.dy : unitScale.dx);
     slotInset = raster == null
         ? Offset.zero
-        : MatrixUtils.transformPoint(raster.getTransformTo(slot), Offset.zero);
+        : MatrixUtils.transformPoint(
+            raster.getTransformTo(slot),
+            Offset.zero,
+          ).scale(unitScale.dx, unitScale.dy);
   }
 
   /// The raster the proxy shows; null when the item never painted.
@@ -1257,14 +1283,14 @@ class _Lift extends Drag {
       _boundaryPointer(
         offset.dx,
         dragOffset.dx,
-        itemSize.width,
+        dragSize.width,
         boundary.left,
         boundary.right,
       ),
       _boundaryPointer(
         offset.dy,
         dragOffset.dy,
-        itemSize.height,
+        dragSize.height,
         boundary.top,
         boundary.bottom,
       ),
@@ -1284,28 +1310,59 @@ class _Lift extends Drag {
         listState: listState,
         index: index,
         size: itemSize,
-        constraints: itemLayoutConstraints,
+        globalSize: dragSize,
         animation: _proxyAnimation!,
-        position: dragPosition - dragOffset - _overlayOrigin(context),
+        position: _toOverlay(context, dragPosition - dragOffset),
         proxyDecorator: proxyDecorator,
-        child: image == null
-            ? SizedBox.fromSize(size: itemSize)
-            : RawImage(
-                image: image,
-                width: itemSize.width,
-                height: itemSize.height,
-                fit: BoxFit.fill,
-              ),
+        child: _RasterAnchor(
+          child: image == null
+              ? SizedBox.fromSize(size: itemSize)
+              : RawImage(
+                  image: image,
+                  width: itemSize.width,
+                  height: itemSize.height,
+                  fit: BoxFit.fill,
+                ),
+        ),
       ),
     );
   }
 }
 
-Offset _overlayOrigin(BuildContext context) {
+/// [global] in the overlay the lifted item mounts in, in that overlay's own
+/// units: an ancestor that scales the overlay scales the proxy with it.
+Offset _toOverlay(BuildContext context, Offset global) =>
+    _overlayBox(context).globalToLocal(global);
+
+RenderBox _overlayBox(BuildContext context) {
   final overlay = Overlay.of(context, debugRequiredFor: context.widget);
-  final overlayBox = overlay.context.findRenderObject()! as RenderBox;
-  return overlayBox.localToGlobal(Offset.zero);
+  return overlay.context.findRenderObject()! as RenderBox;
 }
+
+/// How many global pixels one unit of [box] is along each of its own axes.
+///
+/// The lift follows a scale and a translation of an ancestor, as the SDK's
+/// reorderable list does, not a rotation: a rotated ancestor is outside
+/// what the lift's rects and drop targets measure.
+Offset _axisScale(RenderBox box) => _axisScaleOf(box.getTransformTo(null));
+
+/// [_axisScale] of a box whose transform to the root is [matrix].
+Offset _axisScaleOf(Matrix4 matrix) {
+  final origin = MatrixUtils.transformPoint(matrix, Offset.zero);
+  return Offset(
+    (MatrixUtils.transformPoint(matrix, const Offset(1, 0)) - origin).distance,
+    (MatrixUtils.transformPoint(matrix, const Offset(0, 1)) - origin).distance,
+  );
+}
+
+/// [box]'s size in global pixels, as an ancestor that scales it draws it.
+Size _globalSize(RenderBox box) {
+  final scale = _axisScale(box);
+  return Size(box.size.width * scale.dx, box.size.height * scale.dy);
+}
+
+/// [value] over [by], 1 over nothing.
+double _ratio(double value, double by) => by == 0 ? 1 : value / by;
 
 /// The app's [DragBoundary] ancestor of [context], as a global [Rect]; null
 /// with none. Read directly, not through the opaque [DragBoundaryDelegate]
@@ -1323,6 +1380,118 @@ Rect? _dragBoundaryRect(BuildContext context) {
   );
 }
 
+/// Marks the raster inside the proxy's decorated child, so
+/// [_RasterAnchored] can hold it still while the decoration grows around it.
+class _RasterAnchor extends SingleChildRenderObjectWidget {
+  const new({super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderRasterAnchor();
+}
+
+class _RenderRasterAnchor extends RenderProxyBox;
+
+/// Lays its child out with no constraint and sizes itself to the
+/// [_RasterAnchor] inside it, drawn at that anchor's place: a decoration
+/// that pads the raster (a card, a shadow) grows around it, and the raster
+/// keeps its own size and place, where a constraint passed through the
+/// decoration would stretch the picture.
+class _RasterAnchored extends SingleChildRenderObjectWidget {
+  const new({required this.size, required this.limit, super.child});
+
+  /// The anchor's size, which the box takes: a descendant's size is out of
+  /// reach of a layout that reads no size below its child.
+  final Size size;
+
+  /// The largest the decorated child may grow on each axis: a decorator
+  /// that fills its space gets a finite one.
+  final Size limit;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderRasterAnchored(size, limit);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderRasterAnchored renderObject,
+  ) {
+    renderObject
+      ..anchorSize = size
+      ..limit = limit;
+  }
+}
+
+class _RenderRasterAnchored extends RenderShiftedBox {
+  new(this._anchorSize, this._limit) : super(null);
+
+  Size _limit;
+  set limit(Size value) {
+    if (value == _limit) return;
+    _limit = value;
+    markNeedsLayout();
+  }
+
+  Size _anchorSize;
+  set anchorSize(Size value) {
+    if (value == _anchorSize) return;
+    _anchorSize = value;
+    markNeedsLayout();
+  }
+
+  _RenderRasterAnchor? _anchor(RenderObject root) {
+    _RenderRasterAnchor? found;
+    void visit(RenderObject node) {
+      if (found != null) return;
+      if (node is _RenderRasterAnchor) {
+        found = node;
+        return;
+      }
+      node.visitChildren(visit);
+    }
+
+    visit(root);
+    return found;
+  }
+
+  /// [anchor]'s offset inside [root], by each ancestor's own placement of
+  /// its child: a transform between them moves the anchor's paint, not its
+  /// place.
+  Offset _placeIn(RenderBox root, RenderBox anchor) {
+    var offset = Offset.zero;
+    for (
+      RenderObject? node = anchor;
+      node != null && node != root;
+      node = node.parent
+    ) {
+      final data = node.parentData;
+      if (data is BoxParentData) offset += data.offset;
+    }
+    return offset;
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(Size(_anchorSize.width, _anchorSize.height));
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(BoxConstraints.loose(_limit), parentUsesSize: true);
+    final anchor = _anchor(child);
+    // A copy: the size a render box reports remembers whose it is, and a
+    // layout may not adopt another box's.
+    size = constraints.constrain(Size(_anchorSize.width, _anchorSize.height));
+    final place = anchor == null ? Offset.zero : _placeIn(child, anchor);
+    (child.parentData! as BoxParentData).offset = -place;
+  }
+}
+
 /// The SDK's `_DragItemProxy` over a raster.
 class _LiftProxy extends StatelessWidget {
   const new({
@@ -1331,7 +1500,7 @@ class _LiftProxy extends StatelessWidget {
     required this.child,
     required this.position,
     required this.size,
-    required this.constraints,
+    required this.globalSize,
     required this.animation,
     required this.proxyDecorator,
   });
@@ -1340,8 +1509,11 @@ class _LiftProxy extends StatelessWidget {
   final int index;
   final Widget child;
   final Offset position;
+
+  /// [size] in the pixels of the screen, which the overlay may scale
+  /// otherwise than the list.
+  final Size globalSize;
   final Size size;
-  final BoxConstraints constraints;
   final AnimationController animation;
   final ReorderItemProxyDecorator? proxyDecorator;
 
@@ -1349,7 +1521,21 @@ class _LiftProxy extends StatelessWidget {
   Widget build(BuildContext context) {
     final proxyChild =
         proxyDecorator?.call(child, index, animation.view) ?? child;
-    final overlayOrigin = _overlayOrigin(context);
+    final overlay = _overlayBox(context);
+    final overlayScale = _axisScale(overlay);
+    // The raster's units drawn in the overlay's.
+    final factor = Offset(
+      _ratio(_ratio(globalSize.width, overlayScale.dx), size.width),
+      _ratio(_ratio(globalSize.height, overlayScale.dy), size.height),
+    );
+    final proxySize = Size(size.width * factor.dx, size.height * factor.dy);
+    final overlaySize = overlay.hasSize
+        ? overlay.size
+        : MediaQuery.sizeOf(context);
+    final limit = Size(
+      _ratio(overlaySize.width, factor.dx),
+      _ratio(overlaySize.height, factor.dy),
+    );
     return MediaQuery(
       data: MediaQuery.of(context).removePadding(removeTop: true),
       child: AnimatedBuilder(
@@ -1359,7 +1545,7 @@ class _LiftProxy extends StatelessWidget {
           final dropPosition = listState._finalDropPosition;
           if (dropPosition != null) {
             effectivePosition = Offset.lerp(
-              dropPosition - overlayOrigin,
+              _toOverlay(context, dropPosition),
               effectivePosition,
               listState._standardCurve.transform(animation.value),
             )!;
@@ -1368,17 +1554,23 @@ class _LiftProxy extends StatelessWidget {
             left: effectivePosition.dx,
             top: effectivePosition.dy,
             child: SizedBox(
-              width: size.width,
-              height: size.height,
+              width: proxySize.width,
+              height: proxySize.height,
               child: OverflowBox(
-                minWidth: constraints.minWidth,
-                minHeight: constraints.minHeight,
-                maxWidth: constraints.maxWidth,
-                maxHeight: constraints.maxHeight,
-                alignment: listState._scrollDirection == Axis.horizontal
-                    ? Alignment.centerLeft
-                    : Alignment.topCenter,
-                child: child,
+                alignment: Alignment.topLeft,
+                minWidth: 0,
+                minHeight: 0,
+                maxWidth: double.infinity,
+                maxHeight: double.infinity,
+                child: Transform(
+                  alignment: Alignment.topLeft,
+                  transform: Matrix4.diagonal3Values(factor.dx, factor.dy, 1),
+                  child: _RasterAnchored(
+                    size: size,
+                    limit: limit,
+                    child: child,
+                  ),
+                ),
               ),
             ),
           );

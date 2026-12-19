@@ -976,5 +976,9 @@
     "placeholders": {
       "label": {"type": "String"}
     }
+  },
+  "reorderHandleLabel": "Reorder",
+  "@reorderHandleLabel": {
+    "description": "Reorder handle label: the name of the button in a reorderable list item that drags the item or opens its menu of moves."
   }
 }

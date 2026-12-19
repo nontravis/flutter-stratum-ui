@@ -49,6 +49,7 @@ import 'package:stratum_ui_widgetbook/control/radio_card.stories.dart' as _strat
 import 'package:stratum_ui_widgetbook/control/radio_group.stories.dart' as _stratum_ui_widgetbook_control_radio_group_stories;
 import 'package:stratum_ui_widgetbook/control/radio_tile.stories.dart' as _stratum_ui_widgetbook_control_radio_tile_stories;
 import 'package:stratum_ui_widgetbook/control/rating.stories.dart' as _stratum_ui_widgetbook_control_rating_stories;
+import 'package:stratum_ui_widgetbook/control/reorder_handle.stories.dart' as _stratum_ui_widgetbook_control_reorder_handle_stories;
 import 'package:stratum_ui_widgetbook/control/right_checkbox.stories.dart' as _stratum_ui_widgetbook_control_right_checkbox_stories;
 import 'package:stratum_ui_widgetbook/control/right_radio.stories.dart' as _stratum_ui_widgetbook_control_right_radio_stories;
 import 'package:stratum_ui_widgetbook/control/right_toggle.stories.dart' as _stratum_ui_widgetbook_control_right_toggle_stories;
@@ -209,6 +210,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_radio_group_stories.StratumRadioGroupComponent,
   _stratum_ui_widgetbook_control_radio_tile_stories.StratumRadioTileComponent,
   _stratum_ui_widgetbook_control_rating_stories.StratumRatingComponent,
+  _stratum_ui_widgetbook_control_reorder_handle_stories.StratumReorderHandleComponent,
   _stratum_ui_widgetbook_control_right_checkbox_stories.StratumRightCheckboxComponent,
   _stratum_ui_widgetbook_control_right_radio_stories.StratumRightRadioComponent,
   _stratum_ui_widgetbook_control_right_toggle_stories.StratumRightToggleComponent,

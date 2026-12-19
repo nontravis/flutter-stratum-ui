@@ -52,10 +52,12 @@ class IconButtonFrame extends StatefulWidget {
     required this.content,
     this.badge,
     this.borderRadius,
+    this.width,
     this.tapTargetSize = TapTargetSize.platform,
     this.disabledNode = false,
     this.focusNode,
     this.canRequestFocus = true,
+    this.mouseCursor,
     this.loadingLabel,
     this.progress,
     this.busyForeground,
@@ -118,6 +120,9 @@ class IconButtonFrame extends StatefulWidget {
   /// The corner radius; null takes the step's.
   final BorderRadiusGeometry? borderRadius;
 
+  /// The box's width in logical px; null draws a square box.
+  final double? width;
+
   /// How far the tap surface grows toward the platform minimum.
   final TapTargetSize tapTargetSize;
 
@@ -131,6 +136,9 @@ class IconButtonFrame extends StatefulWidget {
   /// Whether the tap surface takes keyboard focus; false drops it from the
   /// Tab order and from the focusable semantics flag.
   final bool canRequestFocus;
+
+  /// The cursor the tap surface shows while enabled; null keeps its own.
+  final MouseCursor? mouseCursor;
 
   /// Runs on a tap, Enter, or Space.
   final VoidCallback? onPressed;
@@ -267,7 +275,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
             : (widget.restForeground ?? shown.foreground));
     final surface = ContainerLayout(
       style: WidgetStyle(
-        width: side,
+        width: widget.width ?? side,
         height: side,
         padding: custom?.padding ?? stepPadding,
         alignment: Alignment.center,
@@ -308,7 +316,9 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         // which would darken it twice, and a busy button shows neither.
         disabledPressAnimation: ownFill || loading,
         enableFeedback: !loading,
-        mouseCursor: loading ? SystemMouseCursors.basic : null,
+        mouseCursor: loading
+            ? SystemMouseCursors.basic
+            : (active ? widget.mouseCursor : null),
         onHover: (hovered) => trackPointer(hovered: hovered),
         onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
       ),

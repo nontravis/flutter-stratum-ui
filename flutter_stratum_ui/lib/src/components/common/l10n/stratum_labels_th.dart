@@ -785,4 +785,7 @@ class StratumLabelsTh extends StratumLabels {
   String selectedTagLabel(String label) {
     return '$label กด Backspace เพื่อลบ';
   }
+
+  @override
+  String get reorderHandleLabel => 'จัดลำดับ';
 }

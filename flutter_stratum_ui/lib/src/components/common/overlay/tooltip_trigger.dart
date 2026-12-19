@@ -196,6 +196,21 @@ class TooltipActionScope extends InheritedWidget {
       triggerLabel != oldWidget.triggerLabel;
 }
 
+/// Keeps each tooltip trigger below from opening on a touch long press, so a
+/// control whose press-and-hold then drags keeps that press; a pointer rest
+/// and keyboard focus still open the tooltip.
+@internal
+class NoLongPressTooltip extends InheritedWidget {
+  const new({super.key, required super.child});
+
+  /// Whether a [NoLongPressTooltip] sits above [context].
+  static bool isAbove(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NoLongPressTooltip>() != null;
+
+  @override
+  bool updateShouldNotify(NoLongPressTooltip oldWidget) => false;
+}
+
 /// Names [config]'s node [label], and describes it by [description] when
 /// given, in place of every label (and, with a description, tooltip) that
 /// merges up from below; a non-null [isExpanded] gives the node an expanded
@@ -566,6 +581,10 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   /// Whether a tooltip trigger above shows its tooltip, so this one yields.
   bool _isYielding = false;
 
+  /// Whether a [NoLongPressTooltip] above keeps a touch long press from
+  /// opening the tooltip.
+  bool _isLongPressOff = false;
+
   /// Back closes an open interactive tooltip before it pops the route, and
   /// focus that sat in the bubble returns to the trigger.
   late final OverlayBackGuard _backGuard = OverlayBackGuard(
@@ -591,6 +610,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     super.didChangeDependencies();
     _backGuard.attach(context);
     _isYielding = TriggerSemanticsScope.maybeOf(context)?.isTooltip ?? false;
+    _isLongPressOff = NoLongPressTooltip.isAbove(context);
     _stopWhenInactive();
   }
 
@@ -796,7 +816,9 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     _pressPointer = event.pointer;
     _pressOrigin = event.position;
     _isPressTap = true;
-    if (widget.touchTrigger != StratumTouchTrigger.longPress || !_isActive) {
+    if (widget.touchTrigger != StratumTouchTrigger.longPress ||
+        !_isActive ||
+        _isLongPressOff) {
       return;
     }
     (_longPress ??= LongPressGestureRecognizer(

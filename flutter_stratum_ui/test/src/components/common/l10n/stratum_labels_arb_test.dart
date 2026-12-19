@@ -334,6 +334,7 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.tagDuplicateLabel(_placeholders['label']! as String),
   'selectedTagLabel': (labels) =>
       labels.selectedTagLabel(_placeholders['label']! as String),
+  'reorderHandleLabel': (labels) => labels.reorderHandleLabel,
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -382,9 +383,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 196 built-in string kinds', () {
+  test('the table holds exactly the 197 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(196));
+    expect(_getters, hasLength(197));
   });
 
   test('the back label reads in English and Thai', () {

@@ -199,107 +199,72 @@ void _expectCloseOffset(
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('a screen-reader move announces through a 1x1 '
-      'live-region leaf beside the item-count node', (tester) async {
+  /// Pumps the demo list under a theme controller, with semantics on.
+  Future<SemanticsHandle> pumpAnnouncing(WidgetTester tester) async {
     final handle = tester.ensureSemantics();
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
     await tester.pumpWidget(_app(controller));
+    return handle;
+  }
 
-    final countNode = find.semantics
+  Finder liveRegion() => find.byWidgetPredicate(
+    (widget) => widget is Semantics && widget.properties.liveRegion == true,
+  );
+
+  testWidgets('a screen-reader move keeps the item-count node at the data '
+      'count, beside the live-region leaf', (tester) async {
+    final handle = await pumpAnnouncing(tester);
+    SemanticsNode countNode() => find.semantics
         .byFlag(SemanticsFlag.hasImplicitScrolling)
         .evaluate()
         .single;
-    expect(
-      countNode.scrollChildCount,
-      5,
-      reason:
-          'semanticChildCount '
-          'stays the data count, the node a screen reader reads as its '
-          'own "showing items" collection readout',
-    );
+    expect(countNode().scrollChildCount, 5);
 
     await _moveAction(tester, 0, 'Move down');
 
-    const firstText = 'moved 2 of 5';
-    final first = _leaf(firstText);
-    expect(
-      first,
-      isSemantics(isLiveRegion: true),
-      reason:
-          'the move speaks '
-          'through a live-region leaf when the platform does not take a '
-          'direct announcement',
-    );
+    expect(_leaf('moved 2 of 5'), isSemantics(isLiveRegion: true));
+    expect(countNode().scrollChildCount, 5);
+    handle.dispose();
+  });
 
-    final rect = tester.getRect(
-      find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.liveRegion == true,
-      ),
-    );
-    expect(
-      rect.size,
-      const Size(1, 1),
-      reason:
-          'a 1×1 px live-region leaf; '
-          'reorderable_list_view_layout.dart:3328-3330: a larger node '
-          'can take touch exploration over the items',
-    );
-
-    // The count node still reports the right count while the leaf
-    // shows: the leaf sits beside it, never in place of it.
-    expect(
-      find.semantics
-          .byFlag(SemanticsFlag.hasImplicitScrolling)
-          .evaluate()
-          .single
-          .scrollChildCount,
-      5,
-    );
+  testWidgets('a screen-reader move announces through a 1x1 live-region '
+      'leaf', (tester) async {
+    final handle = await pumpAnnouncing(tester);
 
     await _moveAction(tester, 0, 'Move down');
 
-    const secondText = 'moved 3 of 5';
-    final second = _leaf(secondText);
-    expect(
-      second,
-      isSemantics(isLiveRegion: true),
-      reason: 'a later swipe never reads a stale move',
-    );
-    expect(
-      second.id,
-      isNot(first.id),
-      reason:
-          'reorderable_list_view_layout.dart:3336: each announcement '
-          'keys a fresh Semantics node (`ValueKey(_liveCount)`), so the '
-          'first utterance is superseded by a new node, never cut off by '
-          'a change to the one it was reading',
-    );
-    expect(
-      find.semantics.byLabel(firstText),
-      findsNothing,
-      reason:
-          'the first announcement leaves the tree once a later one '
-          'replaces it',
-    );
+    expect(_leaf('moved 2 of 5'), isSemantics(isLiveRegion: true));
+    expect(tester.getRect(liveRegion()).size, const Size(1, 1));
+    handle.dispose();
+  });
+
+  testWidgets('a later move replaces the first announcement with a fresh '
+      'node', (tester) async {
+    final handle = await pumpAnnouncing(tester);
+    await _moveAction(tester, 0, 'Move down');
+    final first = _leaf('moved 2 of 5');
+
+    await _moveAction(tester, 0, 'Move down');
+
+    final second = _leaf('moved 3 of 5');
+    expect(second, isSemantics(isLiveRegion: true));
+    expect(second.id, isNot(first.id));
+    expect(find.semantics.byLabel('moved 2 of 5'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('the live-region leaf holds 4 s after the last move, then '
+      'leaves the tree', (tester) async {
+    final handle = await pumpAnnouncing(tester);
+    await _moveAction(tester, 0, 'Move down');
 
     await tester.pump(const Duration(seconds: 3));
-    expect(
-      find.semantics.byLabel(secondText),
-      findsOne,
-      reason:
-          'the leaf leaves the tree 4 s after '
-          'its last announcement; at 3 s it still holds',
-    );
+    expect(find.semantics.byLabel('moved 2 of 5'), findsOne);
 
     await tester.pump(const Duration(seconds: 2));
-    expect(
-      find.semantics.byLabel(secondText),
-      findsNothing,
-      reason: 'gone once the 4 s hold passes',
-    );
+    expect(find.semantics.byLabel('moved 2 of 5'), findsNothing);
     expect(tester.takeException(), isNull);
-
     handle.dispose();
   });
 

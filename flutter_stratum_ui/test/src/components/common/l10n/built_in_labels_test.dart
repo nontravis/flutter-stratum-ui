@@ -524,6 +524,20 @@ void main() {
       expect(ja.selectedTagLabel('a'), 'a, press Backspace to remove');
     });
   });
+
+  group('reorder handle strings', () {
+    test('the reorder handle label reads Thai under a Thai locale and '
+        'English otherwise', () {
+      expect(
+        builtInLabelsFor(const Locale('th')).reorderHandleLabel,
+        'จัดลำดับ',
+      );
+      expect(
+        builtInLabelsFor(const Locale('ja')).reorderHandleLabel,
+        'Reorder',
+      );
+    });
+  });
 }
 
 String _googlePlay(StratumLabels labels) => labels.googlePlayBadgeLabel;

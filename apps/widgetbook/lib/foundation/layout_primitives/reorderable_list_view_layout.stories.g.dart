@@ -25,11 +25,11 @@ final ReorderableListViewLayoutComponent =
       docComment: r'''A lazy list whose items the user reorders, inside a [WidgetStyle] box.
 
 Built on the widgets-level [SliverReorderableList]. Every item that
-[itemBuilder] returns carries a key. A long press anywhere on an item
-starts a drag when [longPressDrag] is true, on every platform; a handle
-that the item wraps in [ReorderableDragStartListener] starts one on
-pointer down and wins over the long press. [dragStyle] styles the lifted
-item.
+[itemBuilder] returns carries a key. A long press anywhere on an item's
+slot, its empty space included, starts a drag when [longPressDrag] is
+true, on every platform; a handle that the item wraps in
+[ReorderableDragStartListener] starts one on pointer down and wins over
+the long press. [dragStyle] styles the lifted item.
 
 While a node inside item `i` holds focus, Alt+Up and Alt+Down (Alt+Left
 and Alt+Right in a horizontal list, by screen direction) call
@@ -116,12 +116,11 @@ class ReorderableListViewLayoutKnobsArgs
     Arg<double?>? itemExtent,
     required Arg<Preset<double? Function(int, SliverLayoutDimensions)?>>
     itemExtentBuilder,
-    Arg<SlotPreset>? prototypeItem,
+    required Arg<Preset<Widget>> prototypeItem,
     Arg<int>? itemCount,
     required Arg<RequiredPreset<Widget Function(BuildContext, int)>>
     itemBuilder,
     required Arg<Preset<WidgetStyle>> dragStyle,
-    Arg<bool>? longPressDrag,
     required Arg<Preset<ReorderableItemsController>> itemsController,
     required Arg<
       Preset<Widget Function(BuildContext, Animation<double>, Widget)?>
@@ -141,6 +140,7 @@ class ReorderableListViewLayoutKnobsArgs
     required Arg<Preset<String>> atStartAnnouncement,
     required Arg<Preset<String>> atEndAnnouncement,
     required Arg<Preset<WidgetStyle>> style,
+    Arg<ReorderInput>? reorderInput,
   }) : this.scrollDirectionArg = $initArg(
          'scrollDirection',
          scrollDirection,
@@ -166,19 +166,10 @@ class ReorderableListViewLayoutKnobsArgs
          itemExtentBuilder,
          null,
        )!,
-       this.prototypeItemArg = $initArg(
-         'prototypeItem',
-         prototypeItem,
-         EnumArg<SlotPreset>(SlotPreset.none, values: SlotPreset.values),
-       )!,
+       this.prototypeItemArg = $initArg('prototypeItem', prototypeItem, null)!,
        this.itemCountArg = $initArg('itemCount', itemCount, IntArg(0))!,
        this.itemBuilderArg = $initArg('itemBuilder', itemBuilder, null)!,
        this.dragStyleArg = $initArg('dragStyle', dragStyle, null)!,
-       this.longPressDragArg = $initArg(
-         'longPressDrag',
-         longPressDrag,
-         BoolArg(true),
-       )!,
        this.itemsControllerArg = $initArg(
          'itemsController',
          itemsController,
@@ -260,7 +251,15 @@ class ReorderableListViewLayoutKnobsArgs
          atEndAnnouncement,
          null,
        )!,
-       this.styleArg = $initArg('style', style, null)!;
+       this.styleArg = $initArg('style', style, null)!,
+       this.reorderInputArg = $initArg(
+         'reorderInput',
+         reorderInput,
+         EnumArg<ReorderInput>(
+           ReorderInput.longPress,
+           values: ReorderInput.values,
+         ),
+       )!;
 
   ReorderableListViewLayoutKnobsArgs.fixed({
     Axis scrollDirection = Axis.vertical,
@@ -273,11 +272,10 @@ class ReorderableListViewLayoutKnobsArgs
     double? itemExtent = null,
     required Preset<double? Function(int, SliverLayoutDimensions)?>
     itemExtentBuilder,
-    SlotPreset prototypeItem = SlotPreset.none,
+    required Preset<Widget> prototypeItem,
     int itemCount = 0,
     required RequiredPreset<Widget Function(BuildContext, int)> itemBuilder,
     required Preset<WidgetStyle> dragStyle,
-    bool longPressDrag = true,
     required Preset<ReorderableItemsController> itemsController,
     required Preset<Widget Function(BuildContext, Animation<double>, Widget)?>
     itemTransitionBuilder,
@@ -295,6 +293,7 @@ class ReorderableListViewLayoutKnobsArgs
     required Preset<String> atStartAnnouncement,
     required Preset<String> atEndAnnouncement,
     required Preset<WidgetStyle> style,
+    ReorderInput reorderInput = ReorderInput.longPress,
   }) : this.scrollDirectionArg = $initArg(
          'scrollDirection',
          Arg.fixed(scrollDirection),
@@ -344,11 +343,6 @@ class ReorderableListViewLayoutKnobsArgs
          null,
        )!,
        this.dragStyleArg = $initArg('dragStyle', Arg.fixed(dragStyle), null)!,
-       this.longPressDragArg = $initArg(
-         'longPressDrag',
-         Arg.fixed(longPressDrag),
-         null,
-       )!,
        this.itemsControllerArg = $initArg(
          'itemsController',
          Arg.fixed(itemsController),
@@ -428,7 +422,12 @@ class ReorderableListViewLayoutKnobsArgs
          Arg.fixed(atEndAnnouncement),
          null,
        )!,
-       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.reorderInputArg = $initArg(
+         'reorderInput',
+         Arg.fixed(reorderInput),
+         null,
+       )!;
 
   final Arg<Axis> scrollDirectionArg;
 
@@ -449,15 +448,13 @@ class ReorderableListViewLayoutKnobsArgs
   final Arg<Preset<double? Function(int, SliverLayoutDimensions)?>>
   itemExtentBuilderArg;
 
-  final Arg<SlotPreset> prototypeItemArg;
+  final Arg<Preset<Widget>> prototypeItemArg;
 
   final Arg<int> itemCountArg;
 
   final Arg<RequiredPreset<Widget Function(BuildContext, int)>> itemBuilderArg;
 
   final Arg<Preset<WidgetStyle>> dragStyleArg;
-
-  final Arg<bool> longPressDragArg;
 
   final Arg<Preset<ReorderableItemsController>> itemsControllerArg;
 
@@ -492,6 +489,8 @@ class ReorderableListViewLayoutKnobsArgs
 
   final Arg<Preset<WidgetStyle>> styleArg;
 
+  final Arg<ReorderInput> reorderInputArg;
+
   Axis get scrollDirection => scrollDirectionArg.value;
 
   bool get reverse => reverseArg.value;
@@ -511,7 +510,7 @@ class ReorderableListViewLayoutKnobsArgs
   Preset<double? Function(int, SliverLayoutDimensions)?>
   get itemExtentBuilder => itemExtentBuilderArg.value;
 
-  SlotPreset get prototypeItem => prototypeItemArg.value;
+  Preset<Widget> get prototypeItem => prototypeItemArg.value;
 
   int get itemCount => itemCountArg.value;
 
@@ -519,8 +518,6 @@ class ReorderableListViewLayoutKnobsArgs
       itemBuilderArg.value;
 
   Preset<WidgetStyle> get dragStyle => dragStyleArg.value;
-
-  bool get longPressDrag => longPressDragArg.value;
 
   Preset<ReorderableItemsController> get itemsController =>
       itemsControllerArg.value;
@@ -560,6 +557,8 @@ class ReorderableListViewLayoutKnobsArgs
 
   Preset<WidgetStyle> get style => styleArg.value;
 
+  ReorderInput get reorderInput => reorderInputArg.value;
+
   @override
   List<Arg?> get list => [
     scrollDirectionArg,
@@ -575,7 +574,6 @@ class ReorderableListViewLayoutKnobsArgs
     itemCountArg,
     itemBuilderArg,
     dragStyleArg,
-    longPressDragArg,
     itemsControllerArg,
     itemTransitionBuilderArg,
     scrollCacheExtentArg,
@@ -592,5 +590,6 @@ class ReorderableListViewLayoutKnobsArgs
     atStartAnnouncementArg,
     atEndAnnouncementArg,
     styleArg,
+    reorderInputArg,
   ];
 }

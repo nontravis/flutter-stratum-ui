@@ -71,6 +71,36 @@ void main() {
       expect(harnessOf(tester).ids, [1, 2, 3, 0, 4]);
     });
 
+    testWidgets('a long press on the empty part of an item lifts it, though '
+        'its content takes hits only on a small label', (tester) async {
+      final starts = <int>[];
+      await tester.pumpWidget(
+        app(
+          ReorderableListViewLayout.builder(
+            itemCount: 3,
+            itemExtent: 48,
+            onReorderItem: (from, to) {},
+            onReorderStart: starts.add,
+            itemBuilder: (context, index) => Padding(
+              key: ValueKey(index),
+              padding: const EdgeInsets.symmetric(horizontal: 60),
+              child: Text('label $index'),
+            ),
+          ),
+        ),
+      );
+
+      final slot = tester.getTopLeft(find.byKey(const ValueKey(1)));
+      final gesture = await tester.startGesture(slot + const Offset(10, 24));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(0, 10));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(starts, [1]);
+    });
+
     testWidgets('longPressDrag: false builds no delayed listener', (
       tester,
     ) async {

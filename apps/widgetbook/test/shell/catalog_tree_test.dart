@@ -97,7 +97,7 @@ void main() {
   });
 
   test('the Buttons folder lists Button, Split button, Vertical button, Icon '
-      'button, Close button, Close drawer button, Modal close button, Delete '
+      'button, Reorder handle, Close button, Close drawer button, Modal close button, Delete '
       'button, Back button, Back forward button, Emoji button, Filter button, '
       'Sort button, Theme toggle button, Social button, Connect wallet button, '
       'App store button, then Bottom actions', () {
@@ -113,6 +113,7 @@ void main() {
         'Split button',
         'Vertical button',
         'Icon button',
+        'Reorder handle',
         'Close button',
         'Close drawer button',
         'Modal close button',

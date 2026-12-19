@@ -779,6 +779,53 @@ change jumps under reduced motion.
 
 **Catalog path:** Control / Buttons / Modal close button
 
+## Reorder handle
+
+**When to use and not:** Move an item of a `ReorderableListViewLayout` by a drag or by one tap, so the list needs no
+drag (WCAG 2.5.7). Place one in each item. Outside a list item it asserts in debug builds; a list of plain move
+buttons the app builds itself takes `StratumIconButton`.
+
+- **`StratumReorderHandle`** — add `const StratumReorderHandle()` in each item the list builds. It draws a
+  `StratumIconButton` on the `dotsSixVertical` glyph and reads the item's moves from the list, so it needs no index.
+  A press of any pointer, a mouse included, that moves past the touch slop lifts the item, closes its open menu, and
+  drags it as a long press does, firing `onReorderStart` and `onReorderEnd`; a touch press held first still drags, as
+  the handle shows its name as a tooltip only on a pointer rest or keyboard focus. A tap, Enter, or Space opens a
+  `StratumPopupMenu` of the item's valid moves among "Move to the start", the one-slot move toward the start and toward the end, and "Move to the end", named as the list's screen-reader
+  actions (up and down in a vertical list, flipped by `reverse`; left and right in a horizontal one, by the text
+  direction). A move past an end is hidden. A pick moves the item as the screen-reader action does, reports it through
+  `onReorderItem`, closes the menu, and returns focus to the handle; Esc or a tap outside closes it with no move. The
+  handle reads disabled, opens no menu, and starts no drag while `disabled` or while the list holds one item, and the
+  open menu closes when the list falls to one item. `semanticLabel` (a `String`; null takes the built-in reorder
+  label, "Reorder" or "จัดลำดับ"; empty asserts in debug builds), `style` (a `StratumButtonStyle`, default `ghost`),
+  `size`, `customSize`, `disabled`, `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`), and `metrics` (a
+  `StratumIconButtonMetrics`) forward to the icon button. By default it draws Figma's narrow box, the step's height and
+  the glyph plus 2 px each side (16 x 24 tiny, 20 x 32 small, 24 x 40 medium, 28 x 48 large, 32 x 56 huge), and takes
+  only that box in the item; a `customSize`, `customStyle` side, or `metrics` draws a square box instead. Its tap area
+  grows past the box to the platform minimum without taking layout room, so give the item that room beside the
+  handle.
+
+**Short example:** `const StratumReorderHandle()`
+
+**Key props:** `semanticLabel`, `style`, `size`, `customSize`, `disabled`, `themeMode`, `customStyle`, and `metrics`,
+each described above.
+
+**Variants:** `style` (six) at `size` small, medium, large, and huge; enabled and disabled.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** One button node inside the row reads `semanticLabel` or the built-in reorder label with its
+enabled or disabled state; it never joins the row's node. Tab reaches it in the row's reading order, Enter and Space
+open the menu, and the icon button's focus ring draws. A mouse on it shows the grab cursor on every platform, and the
+forbidden cursor while disabled. The tap area grows past the box to the platform minimum, the hover fill and focus ring
+hug the box, and the glyph keeps its side at any text scale. A pick jumps the item to its new slot and the list speaks the move.
+
+**Related:** `ReorderableListViewLayout` (Layout) moves the item; `StratumIconButton` draws it; `StratumPopupMenu`
+shows the moves.
+
+**Catalog path:** Control / Buttons / Reorder handle
+
 ## Social button
 
 **When to use and not:** Start a sign-in or sign-up with a social account the app supports, such as Google or Apple,

@@ -139,6 +139,7 @@ final _squarePagePaths = {
   '${CatalogFolder.radio}/Radio tile',
   '${CatalogFolder.toggle}/Tile toggle',
   '${CatalogFolder.buttons}/Icon button',
+  '${CatalogFolder.buttons}/Reorder handle',
   '${CatalogFolder.buttons}/Modal close button',
   '${CatalogFolder.buttons}/Emoji button',
   '${CatalogFolder.buttons}/Filter button',

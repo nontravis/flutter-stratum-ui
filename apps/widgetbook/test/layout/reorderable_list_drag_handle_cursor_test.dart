@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/components/control/reorder_handle/reorder_handle.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/foundation/layout_primitives/reorderable_list_view_layout.stories.dart'
     as reorder;
@@ -25,7 +25,7 @@ Future<TestGesture> _mouseAt(WidgetTester tester, Offset at) async {
   return mouse;
 }
 
-Finder get _handle => find.byIcon(PhosphorIconsRegular.dotsSixVertical);
+Finder get _handle => find.byType(StratumReorderHandle);
 
 void main() {
   const scenarios = {
@@ -71,13 +71,20 @@ void main() {
         await mouse.removePointer();
       });
 
-      testWidgets('a row body keeps the arrow, hovered or long-press '
-          'dragged', (tester) async {
+      testWidgets('a hovered row body keeps the arrow', (tester) async {
         await open(tester);
         final row = tester.getCenter(find.text(rowText).first);
         final mouse = await _mouseAt(tester, row);
 
         expect(_activeCursor(), SystemMouseCursors.basic);
+        await mouse.removePointer();
+      });
+
+      testWidgets('a long-press drag of a row shows the grabbing cursor '
+          'until the drop', (tester) async {
+        await open(tester);
+        final row = tester.getCenter(find.text(rowText).first);
+        final mouse = await _mouseAt(tester, row);
 
         await mouse.down(row);
         await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
@@ -85,10 +92,11 @@ void main() {
           await mouse.moveBy(const Offset(0, 12));
           await tester.pump(const Duration(milliseconds: 16));
         }
-        expect(_activeCursor(), SystemMouseCursors.basic);
+        expect(_activeCursor(), SystemMouseCursors.grabbing);
 
         await mouse.up();
         await tester.pumpAndSettle();
+        expect(_activeCursor(), isNot(SystemMouseCursors.grabbing));
         await mouse.removePointer();
       });
     });

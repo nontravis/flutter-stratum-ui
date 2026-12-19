@@ -9,6 +9,7 @@ const _folderPageOrder = <String, List<String>>{
     'Split button',
     'Vertical button',
     'Icon button',
+    'Reorder handle',
     'Close button',
     'Close drawer button',
     'Modal close button',

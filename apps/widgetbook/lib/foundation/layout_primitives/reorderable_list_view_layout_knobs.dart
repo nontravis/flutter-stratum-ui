@@ -7,11 +7,24 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../kit/preset.dart';
-import '../../kit/slot_preset.dart';
+
+/// How the Playground's list takes a reorder drag; it stands for the
+/// `longPressDrag` param and for the handles a row draws.
+enum ReorderInput {
+  /// A long press on a row lifts it; no handle shows.
+  longPress,
+
+  /// A handle in every row lifts it; a long press on the row does nothing.
+  handles,
+
+  /// An Edit button above the list shows the handles while it reads Done.
+  editMode,
+}
 
 /// One field per `ReorderableListViewLayout.builder` constructor param, the
-/// `argsType` of its stories; `itemCount` counts the slot placeholders the item
-/// builder builds.
+/// `argsType` of its stories, then the helper knob `reorderInput`, which
+/// stands for `longPressDrag`; `itemCount` counts the slot placeholders the
+/// item builder builds.
 class ReorderableListViewLayoutKnobs {
   const ReorderableListViewLayoutKnobs({
     this.scrollDirection = Axis.vertical,
@@ -23,11 +36,10 @@ class ReorderableListViewLayoutKnobs {
     this.shrinkWrap = false,
     this.itemExtent,
     required this.itemExtentBuilder,
-    this.prototypeItem = SlotPreset.none,
+    required this.prototypeItem,
     required this.itemCount,
     required this.itemBuilder,
     required this.dragStyle,
-    this.longPressDrag = true,
     required this.itemsController,
     required this.itemTransitionBuilder,
     required this.scrollCacheExtent,
@@ -44,6 +56,7 @@ class ReorderableListViewLayoutKnobs {
     required this.atStartAnnouncement,
     required this.atEndAnnouncement,
     required this.style,
+    this.reorderInput = ReorderInput.longPress,
   });
 
   final Axis scrollDirection;
@@ -55,12 +68,11 @@ class ReorderableListViewLayoutKnobs {
   final bool shrinkWrap;
   final double? itemExtent;
   final Preset<ItemExtentBuilder?> itemExtentBuilder;
-  final SlotPreset prototypeItem;
+  final Preset<Widget> prototypeItem;
   final int itemCount;
   final RequiredPreset<Widget Function(BuildContext context, int index)>
   itemBuilder;
   final Preset<WidgetStyle> dragStyle;
-  final bool longPressDrag;
   final Preset<ReorderableItemsController> itemsController;
   final Preset<
     Widget Function(
@@ -84,4 +96,5 @@ class ReorderableListViewLayoutKnobs {
   final Preset<String> atStartAnnouncement;
   final Preset<String> atEndAnnouncement;
   final Preset<WidgetStyle> style;
+  final ReorderInput reorderInput;
 }

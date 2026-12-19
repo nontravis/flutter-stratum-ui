@@ -807,4 +807,7 @@ class StratumLabelsEn extends StratumLabels {
   String selectedTagLabel(String label) {
     return '$label, press Backspace to remove';
   }
+
+  @override
+  String get reorderHandleLabel => 'Reorder';
 }

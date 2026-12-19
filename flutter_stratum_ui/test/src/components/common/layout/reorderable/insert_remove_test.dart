@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/control/reorder_handle/reorder_handle.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -2862,10 +2863,12 @@ void main() {
       expect(tester.takeException(), isNull);
     }, variant: edgeExits);
 
+    final costItems = ValueVariant<String>({'a plain item', 'a handle item'});
     testWidgets('an item at rest costs one layer, '
         'and the element and render-object counts the chain lands at', (
       tester,
     ) async {
+      final hasHandle = costItems.currentValue == 'a handle item';
       tester.view
         ..physicalSize = const Size(200, 2000)
         ..devicePixelRatio = 1;
@@ -2880,8 +2883,16 @@ void main() {
                 child: ReorderableListViewLayout.builder(
                   itemCount: 50,
                   onReorderItem: (from, to) {},
-                  itemBuilder: (context, index) =>
-                      SizedBox(key: ValueKey(index), height: 40),
+                  itemBuilder: (context, index) => SizedBox(
+                    key: ValueKey(index),
+                    height: 40,
+                    child: hasHandle
+                        ? const Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: StratumReorderHandle(),
+                          )
+                        : null,
+                  ),
                 ),
               ),
             ),
@@ -2918,13 +2929,21 @@ void main() {
         'COST per item: elements ${elements / children}, render objects '
         '${renders / children}, layers ${layers / children}',
       );
+      // The item root marker adds three elements and one render object,
+      // the item scope one element, and the hit target under the long-press
+      // listener one element and one render object, no layer. A handle and
+      // its Align add 180 elements, 74 render objects, and 6 layers: the
+      // handle's narrow box, its Center, and the redirect that grows its
+      // touch area past the glyph take 3 elements and 3 render objects
+      // over 177 and 71.
+      final (perItemElements, perItemRenders, perItemLayers) = hasHandle
+          ? (213, 90, 7)
+          : (33, 16, 1);
       expect(children, 50);
-      expect(layers / children, 1);
-      // The item root marker adds three
-      // elements and one render object, no layer.
-      expect(elements / children, 31);
-      expect(renders / children, 15);
-    });
+      expect(layers / children, perItemLayers);
+      expect(elements / children, perItemElements);
+      expect(renders / children, perItemRenders);
+    }, variant: costItems);
 
     testWidgets('with an itemExtent list, a '
         'scroll that, with the cache extent, lands on an exact extent '

@@ -32,3 +32,15 @@ final List<Preset<WidgetStyle>> widgetStylePresets = [
 /// The style preset of [widgetStylePresets] named [name], such as `Card`.
 Preset<WidgetStyle> stylePreset(String name) =>
     widgetStylePresets.firstWhere((preset) => preset.name == name);
+
+/// A raised style for a dragged item: a `shadow.level3` drop shadow over the
+/// floating-layer surface fill, with no padding.
+final Preset<WidgetStyle> liftedStylePreset = Preset(
+  'Lifted',
+  (context) => WidgetStyle(
+    backgroundColor: context.theme.color.background.control.popover,
+    borderRadius: BorderRadius.circular(context.theme.radius.lg),
+    padding: EdgeInsets.zero,
+    dropShadow: context.theme.shadow.level3,
+  ),
+);
