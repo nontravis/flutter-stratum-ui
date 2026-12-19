@@ -3,9 +3,5 @@
 part of 'divider.stories.dart';
 
 const _$usage = <CatalogUsage>[
-  ShowUsage(
-    code: 'const StratumDivider()',
-    caption: null,
-    build: _example,
-  ),
+  ShowUsage(code: 'const StratumDivider()', caption: null, build: _example),
 ];

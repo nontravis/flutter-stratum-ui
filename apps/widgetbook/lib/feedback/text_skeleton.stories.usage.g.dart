@@ -10,7 +10,8 @@ const _$usage = <CatalogUsage>[
   ),
   ShowUsage(
     code: 'StratumTextSkeleton(\n  fontSize: FontSize.s16,\n  lines: 3,\n  length: StratumTextSkeletonLength.random,\n  seed: 7,\n)',
-    caption: 'Several lines, the last one shorter, or each line picked by seed.',
+    caption:
+        'Several lines, the last one shorter, or each line picked by seed.',
     build: _seeded,
   ),
 ];

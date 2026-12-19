@@ -4,7 +4,8 @@ part of 'large_shortcut.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'const StratumLargeShortcut(keyboardKey: StratumKey.character(\'K\'))',
+    code:
+        'const StratumLargeShortcut(keyboardKey: StratumKey.character(\'K\'))',
     caption: 'One key of a keyboard map in your own layout.',
     build: _keyboardMap,
   ),
