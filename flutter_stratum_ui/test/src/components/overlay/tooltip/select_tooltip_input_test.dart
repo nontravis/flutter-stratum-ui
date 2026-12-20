@@ -1056,6 +1056,24 @@ void main() {
       expect(_tooltip, findsNothing);
     });
 
+    final instantClosers = <String, Future<void> Function(WidgetTester tester)>{
+      'typing': (tester) => tester.enterText(find.byType(TextField), 'x'),
+      'focus loss': (tester) async =>
+          FocusManager.instance.primaryFocus?.unfocus(),
+      'a tap outside': (tester) => tester.tapAt(const Offset(4, 4)),
+    };
+    for (final MapEntry(key: name, value: close) in instantClosers.entries) {
+      testWidgets('$name leaves no fade frames on a touch row', (tester) async {
+        _usePlatform(TargetPlatform.android);
+        await _pumpField(tester);
+        await _openRowByLongPress(tester);
+        expect(_tooltip, findsOneWidget);
+        await close(tester);
+        await tester.pump();
+        expect(_tooltip, findsNothing);
+      });
+    }
+
     testWidgets('Escape fades the list out, then returns focus to the field', (
       tester,
     ) async {
@@ -1102,6 +1120,36 @@ void main() {
       expect(_tooltip, findsOneWidget);
       expect(_focusInTooltip(), isTrue);
       expect(controller.text, _text);
+    });
+
+    testWidgets('each letter moves focus to the next row whose label starts '
+        'with it and the list stays open', (tester) async {
+      await openListByKey(tester);
+      bool focusIsOn(String label) {
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused == null) return false;
+        return find
+            .descendant(
+              of: find.byElementPredicate((element) => element == focused),
+              matching: find.text(label),
+            )
+            .evaluate()
+            .isNotEmpty;
+      }
+
+      Future<void> typeLetter(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 2));
+      }
+
+      await typeLetter(LogicalKeyboardKey.keyS);
+      expect(focusIsOn('Select all'), isTrue);
+      await typeLetter(LogicalKeyboardKey.keyC);
+      expect(focusIsOn('Cut'), isTrue);
+      await typeLetter(LogicalKeyboardKey.keyC);
+      expect(focusIsOn('Copy'), isTrue);
+      expect(_tooltip, findsOneWidget);
     });
 
     testWidgets('text that reaches the field while the list is open, such as '
