@@ -1,10 +1,13 @@
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_text_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 
 import '../kit/callback_report.dart';
 import '../kit/custom_size_presets.dart';
@@ -23,7 +26,8 @@ class TextDropdownKnobs {
     required this.value,
     this.semanticLabel = 'Sort by',
     required this.placeholder,
-    required this.icon,
+    required this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     required this.badgeCount,
     required this.shortcut,
     required this.emptyLabel,
@@ -39,7 +43,8 @@ class TextDropdownKnobs {
   final Preset<String> value;
   final String semanticLabel;
   final Preset<String> placeholder;
-  final Preset<IconData> icon;
+  final Preset<StratumIconContent> lead;
+  final StratumIconStyle leadStyle;
   final Preset<int> badgeCount;
   final Preset<StratumKeyboardShortcut> shortcut;
   final Preset<String> emptyLabel;
@@ -50,6 +55,34 @@ class TextDropdownKnobs {
   final Preset<double> customHeight;
   final bool disabled;
 }
+
+/// `None`, which draws no lead, then one content of each kind: a glyph, an
+/// emoji, a square avatar, and a circle avatar.
+final textDropdownLeadPresets = <Preset<StratumIconContent>>[
+  const Preset.none(),
+  Preset(
+    'Glyph',
+    (context) => const StratumIconContent.icon(
+      PhosphorIconsRegular.sortAscending,
+      filled: PhosphorIconsFill.sortAscending,
+    ),
+  ),
+  Preset('Emoji', (context) => const StratumIconContent.emoji('🔎')),
+  Preset(
+    'Square avatar',
+    (context) => const StratumIconContent.squareAvatar(
+      initials: 'TH',
+      color: StratumBadgeColor.blue,
+    ),
+  ),
+  Preset(
+    'Circle avatar',
+    (context) => const StratumIconContent.circleAvatar(
+      initials: 'JC',
+      color: StratumBadgeColor.blue,
+    ),
+  ),
+];
 
 /// `None`, then one shortcut; the Playground declares it in a scope above the
 /// trigger.

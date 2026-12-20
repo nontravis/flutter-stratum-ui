@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -22,7 +24,6 @@ import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
-import '../kit/slot_preset.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'combobox_knobs.dart';
@@ -107,6 +108,14 @@ const _successText = SampleText(
   en: 'Flights go to this city',
 );
 
+const _countries = [
+  SampleText(th: 'เยอรมนี', en: 'Germany'),
+  SampleText(th: 'สวิตเซอร์แลนด์', en: 'Switzerland'),
+  SampleText(th: 'ฝรั่งเศส', en: 'France'),
+  SampleText(th: 'ญี่ปุ่น', en: 'Japan'),
+  SampleText(th: 'ไทย', en: 'Thailand'),
+];
+
 const _cities = [
   SampleText(th: 'กรุงเทพมหานคร', en: 'Bangkok'),
   SampleText(th: 'เบอร์ลิน', en: 'Berlin'),
@@ -140,6 +149,15 @@ ComboboxOptions _fromList(BuildContext context) =>
       for (final city in _cities)
         if (city.of(context).toLowerCase().contains(query.toLowerCase()))
           city.of(context),
+    ];
+
+/// The countries whose name holds the typed text, in the language of
+/// [context].
+ComboboxOptions _fromCountries(BuildContext context) =>
+    (query) => [
+      for (final country in _countries)
+        if (country.of(context).toLowerCase().contains(query.toLowerCase()))
+          country.of(context),
     ];
 
 /// Every city, whatever the typed text, so the arrow always has a list.
@@ -201,12 +219,28 @@ class _PickerState extends State<_Picker> {
   );
 }
 
-/// A combobox that starts at [value], with its own label.
+/// The two-letter code of each country in [_countries], in the same order.
+const _countryCodes = ['DE', 'CH', 'FR', 'JP', 'TH'];
+
+/// The avatar lead of the country named [pick], or null when none is picked.
+StratumIconContent? _countryLead(BuildContext context, String? pick) {
+  final index = [for (final c in _countries) c.of(context)].indexOf(pick ?? '');
+  if (index < 0) return null;
+  return StratumIconContent.squareAvatar(initials: _countryCodes[index]);
+}
+
+const _glyphLead = StratumIconContent.icon(PhosphorIconsRegular.mapPin);
+
+/// A combobox that shows [value], or starts at [initial] and keeps the pick,
+/// with its own label.
 Widget _field({
   SampleText? value,
+  SampleText? initial,
   ComboboxOptions Function(BuildContext context)? options,
   bool clear = false,
-  bool icon = false,
+  StratumIconContent? lead,
+  StratumIconContent? Function(BuildContext context, String? pick)? leadOf,
+  StratumIconStyle leadStyle = StratumIconStyle.ghost,
   WidgetSize? size,
   StratumFieldStyle style = StratumFieldStyle.outline,
   bool disabled = false,
@@ -217,26 +251,30 @@ Widget _field({
   SampleText? label = _labelText,
   double? customWidth,
   double? customHeight,
-}) => _Picker(
-  initial: null,
-  builder: (context, current, onSelected, onCleared) => StratumCombobox<String>(
-    useRootNavigator: false,
-    optionsBuilder: (options ?? _everyCity)(context),
-    value: value?.of(context) ?? current,
-    onSelected: onSelected,
-    onCleared: clear ? onCleared : null,
-    icon: icon ? const Icon(PhosphorIconsRegular.mapPin) : null,
-    size: size,
-    placeholder: _placeholderText.of(context),
-    label: label?.of(context),
-    helperText: helper ? _helperText.of(context) : null,
-    errorText: error?.of(context),
-    warningText: warning?.of(context),
-    successText: success?.of(context),
-    style: style,
-    disabled: disabled,
-    customWidth: customWidth,
-    customHeight: customHeight,
+}) => Builder(
+  builder: (context) => _Picker(
+    initial: initial?.of(context),
+    builder: (context, current, onSelected, onCleared) =>
+        StratumCombobox<String>(
+          useRootNavigator: false,
+          optionsBuilder: (options ?? _everyCity)(context),
+          value: value?.of(context) ?? current,
+          onSelected: onSelected,
+          onCleared: clear ? onCleared : null,
+          lead: leadOf?.call(context, current) ?? lead,
+          leadStyle: leadStyle,
+          size: size,
+          placeholder: _placeholderText.of(context),
+          label: label?.of(context),
+          helperText: helper ? _helperText.of(context) : null,
+          errorText: error?.of(context),
+          warningText: warning?.of(context),
+          successText: success?.of(context),
+          style: style,
+          disabled: disabled,
+          customWidth: customWidth,
+          customHeight: customHeight,
+        ),
   ),
 );
 
@@ -245,6 +283,7 @@ Widget _field({
 ComboboxKnobsArgs<String> _knobs() => ComboboxKnobsArgs<String>(
   optionsBuilder: requiredPresetKnob('optionsBuilder', _optionsPresets),
   value: presetKnob('value', _values),
+  lead: presetKnob('lead', comboboxLeadPresets),
   placeholder: presetKnob('placeholder', _placeholders),
   label: presetKnob('label', _labels),
   helperText: presetKnob('helperText', _helpers),
@@ -267,6 +306,7 @@ ComboboxKnobsArgs<String> _knobs() => ComboboxKnobsArgs<String>(
 ComboboxKnobsArgs<String> _fixedKnobs() => ComboboxKnobsArgs<String>.fixed(
   optionsBuilder: _optionsPresets.first,
   value: _values.first,
+  lead: comboboxLeadPresets.first,
   placeholder: _placeholders.first,
   label: _labels.first,
   helperText: _helpers.first,
@@ -327,7 +367,7 @@ final _contrastStates = [
   ),
 ];
 
-/// Both styles in every state, with an icon, a clear button, and sizes.
+/// Both styles in every state, with a lead, a clear button, and sizes.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
     for (final style in StratumFieldStyle.values)
@@ -343,14 +383,47 @@ Widget _variantsGrid() => VariantsGrid(
             child: _field(style: style),
           ),
           VariantCell(
-            caption: 'filled with an icon and a clear button',
+            caption: 'filled with a glyph lead and a clear button',
             child: _field(
               style: style,
               value: const SampleText(th: 'เบอร์ลิน', en: 'Berlin'),
-              icon: true,
+              lead: _glyphLead,
               clear: true,
             ),
           ),
+          VariantCell(
+            caption: 'emoji lead',
+            child: _field(
+              style: style,
+              lead: const StratumIconContent.emoji('🌍'),
+            ),
+          ),
+          VariantCell(
+            caption: 'country code lead',
+            child: _field(
+              style: style,
+              lead: const StratumIconContent.squareAvatar(initials: 'DE'),
+            ),
+          ),
+          VariantCell(
+            caption: 'circle avatar lead',
+            child: _field(
+              style: style,
+              lead: const StratumIconContent.circleAvatar(initials: 'JC'),
+            ),
+          ),
+          for (final leadStyle in [
+            StratumIconStyle.subtle,
+            StratumIconStyle.filled,
+          ])
+            VariantCell(
+              caption: '${leadStyle.name} glyph lead',
+              child: _field(
+                style: style,
+                lead: _glyphLead,
+                leadStyle: leadStyle,
+              ),
+            ),
           VariantCell(
             caption: 'error',
             child: _field(style: style, error: _errorText),
@@ -366,6 +439,10 @@ Widget _variantsGrid() => VariantsGrid(
           VariantCell(
             caption: 'disabled',
             child: _field(style: style, disabled: true),
+          ),
+          VariantCell(
+            caption: 'disabled with a lead',
+            child: _field(style: style, lead: _glyphLead, disabled: true),
           ),
         ],
       ),
@@ -389,6 +466,7 @@ Widget _variantsGrid() => VariantsGrid(
 
 const _flightScenario = 'Travel: where are you flying to';
 const _checkoutScenario = 'Checkout: shipping city';
+const _countryScenario = 'Sign-up: pick your country';
 const _filterScenario = 'Toolbar: filter by city';
 
 const _flightTitle = SampleText(th: 'จองเที่ยวบิน', en: 'Book a flight');
@@ -403,6 +481,12 @@ const _checkoutLine = SampleText(
   en: 'We ship to every city in the list',
 );
 const _checkoutLabel = SampleText(th: 'เมืองจัดส่ง', en: 'Shipping city');
+const _countryTitle = SampleText(th: 'สร้างบัญชี', en: 'Create your account');
+const _countryLine = SampleText(
+  th: 'เลือกประเทศที่คุณอาศัยอยู่',
+  en: 'Choose where you live',
+);
+const _countryLabel = SampleText(th: 'กรอกประเทศ', en: 'Enter country');
 const _filterTitle = SampleText(th: 'รายการสั่งซื้อ', en: 'Orders');
 const _filterLine = SampleText(th: '128 รายการ', en: '128 orders');
 
@@ -433,7 +517,8 @@ StratumCombobox<String> _playgroundField(
   onSelected: onSelected,
   onChanged: reportValue<String>(context, 'onChanged'),
   onCleared: args.clearable ? onCleared : null,
-  icon: slotFor(context, args.icon, name: 'icon'),
+  lead: args.lead.build(context),
+  leadStyle: args.leadStyle,
   placeholder: args.placeholder.build(context),
   label: args.label.build(context),
   helperText: args.helperText.build(context),
@@ -518,7 +603,7 @@ final $Example = _Story<String>(
         field: _field(
           label: _flightLabel,
           options: _everyCity,
-          icon: true,
+          lead: _glyphLead,
           clear: true,
           size: WidgetSize.large,
         ),
@@ -536,6 +621,22 @@ final $Example = _Story<String>(
           style: StratumFieldStyle.shaded,
           size: WidgetSize.medium,
           error: _errorText,
+        ),
+      ),
+    ),
+    ExampleScenario(
+      name: _countryScenario,
+      scene: (context) => _scene(
+        context,
+        title: _countryTitle,
+        line: _countryLine,
+        field: _field(
+          label: _countryLabel,
+          options: _fromCountries,
+          initial: _countries.first,
+          leadOf: _countryLead,
+          clear: true,
+          size: WidgetSize.large,
         ),
       ),
     ),

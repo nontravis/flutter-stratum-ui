@@ -12,6 +12,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_text_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
@@ -24,7 +26,9 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_lead.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_ring.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/lead_clip.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_list.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -70,7 +74,8 @@ class StratumTextDropdown<T extends Object> extends StratumStatefulWidget {
     required this.semanticLabel,
     this.placeholder,
     this.focusNode,
-    this.icon,
+    this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     this.badgeCount,
     this.shortcut,
     this.emptyLabel,
@@ -104,8 +109,12 @@ class StratumTextDropdown<T extends Object> extends StratumStatefulWidget {
   /// The trigger's focus; null makes the trigger keep its own.
   final FocusNode? focusNode;
 
-  /// A decorative icon before the text; a screen reader skips it.
-  final IconData? icon;
+  /// An icon content drawn before the text as a decorative Icon; a screen
+  /// reader skips it, and it takes no focus, hover, or tap.
+  final StratumIconContent? lead;
+
+  /// How the [lead] draws its box: no fill, a brand tint, or a solid fill.
+  final StratumIconStyle leadStyle;
 
   /// A count shown in a small badge after the text; null shows none.
   final int? badgeCount;
@@ -280,13 +289,7 @@ class _StratumTextDropdownState<T extends Object>
             mainAxisSize: MainAxisSize.min,
             gap: look.gap,
             children: [
-              if (widget.icon != null)
-                Icon(
-                  widget.icon,
-                  size: look.iconSize,
-                  color: tokens.color.icon.defaults.secondary,
-                ),
-              Flexible(child: _buildText(look)),
+              Flexible(child: _buildLeadAndText(look, step)),
               if (widget.badgeCount != null)
                 StratumBadge(
                   label: '${widget.badgeCount}',
@@ -324,6 +327,24 @@ class _StratumTextDropdownState<T extends Object>
       id: hint.shownId,
       keyPhrase: hint.keyPhrase,
       child: trigger,
+    );
+  }
+
+  /// The label, behind the lead when one shows: the label gives way first,
+  /// and the lead clips only once the label has nothing left.
+  Widget _buildLeadAndText(TextDropdownLook look, WidgetSize step) {
+    final lead = widget.lead;
+    if (lead == null) return _buildText(look);
+    return LeadClip(
+      least: fieldLeadSide(step) + look.gap,
+      child: RowLayout(
+        mainAxisSize: MainAxisSize.min,
+        gap: look.gap,
+        children: [
+          FieldLead(content: lead, style: widget.leadStyle, fieldStep: step),
+          Flexible(child: _buildText(look)),
+        ],
+      ),
     );
   }
 

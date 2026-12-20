@@ -47,8 +47,8 @@ color that passes at that resting opacity.
 
 ## Accessibility
 
-- Reads the [label] in full; the [icon] and the [avatar] are decorative and
-  hidden from the screen reader
+- Reads the [label] in full; the [lead] is decorative and hidden from the
+  screen reader
 - The close button reads "Remove {label}", or [removeLabel] when set;
   activating it announces "Removed {label}" and then calls [onRemove]
 - Moving focus on after a removal is the app's or the field's job''',
@@ -78,8 +78,8 @@ class StratumTagStory extends Story<StratumTag, TagKnobsArgs> {
 class TagKnobsArgs extends StoryArgs<StratumTag> {
   TagKnobsArgs({
     required Arg<RequiredPreset<String>> label,
-    Arg<SlotPreset>? icon,
-    Arg<SlotPreset>? avatar,
+    required Arg<Preset<StratumIconContent>> lead,
+    Arg<StratumIconStyle>? leadStyle,
     Arg<int?>? maxLines,
     required Arg<Preset<String>> removeLabel,
     Arg<StratumTagVariant>? variant,
@@ -92,15 +92,14 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
     required Arg<Preset<StratumBadgeCloseButtonMetrics>> closeButtonMetrics,
     Arg<bool>? removable,
   }) : this.labelArg = $initArg('label', label, null)!,
-       this.iconArg = $initArg(
-         'icon',
-         icon,
-         EnumArg<SlotPreset>(SlotPreset.none, values: SlotPreset.values),
-       )!,
-       this.avatarArg = $initArg(
-         'avatar',
-         avatar,
-         EnumArg<SlotPreset>(SlotPreset.none, values: SlotPreset.values),
+       this.leadArg = $initArg('lead', lead, null)!,
+       this.leadStyleArg = $initArg(
+         'leadStyle',
+         leadStyle,
+         EnumArg<StratumIconStyle>(
+           StratumIconStyle.ghost,
+           values: StratumIconStyle.values,
+         ),
        )!,
        this.maxLinesArg = $initArg('maxLines', maxLines, NullableIntArg(null))!,
        this.removeLabelArg = $initArg('removeLabel', removeLabel, null)!,
@@ -131,8 +130,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
 
   TagKnobsArgs.fixed({
     required RequiredPreset<String> label,
-    SlotPreset icon = SlotPreset.none,
-    SlotPreset avatar = SlotPreset.none,
+    required Preset<StratumIconContent> lead,
+    StratumIconStyle leadStyle = StratumIconStyle.ghost,
     int? maxLines = null,
     required Preset<String> removeLabel,
     StratumTagVariant variant = StratumTagVariant.shaded,
@@ -145,8 +144,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
     required Preset<StratumBadgeCloseButtonMetrics> closeButtonMetrics,
     bool removable = false,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
-       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
-       this.avatarArg = $initArg('avatar', Arg.fixed(avatar), null)!,
+       this.leadArg = $initArg('lead', Arg.fixed(lead), null)!,
+       this.leadStyleArg = $initArg('leadStyle', Arg.fixed(leadStyle), null)!,
        this.maxLinesArg = $initArg(
          'maxLines',
          maxLines == null ? null : Arg.fixed(maxLines),
@@ -189,9 +188,9 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
 
   final Arg<RequiredPreset<String>> labelArg;
 
-  final Arg<SlotPreset> iconArg;
+  final Arg<Preset<StratumIconContent>> leadArg;
 
-  final Arg<SlotPreset> avatarArg;
+  final Arg<StratumIconStyle> leadStyleArg;
 
   final Arg<int?>? maxLinesArg;
 
@@ -217,9 +216,9 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
 
   RequiredPreset<String> get label => labelArg.value;
 
-  SlotPreset get icon => iconArg.value;
+  Preset<StratumIconContent> get lead => leadArg.value;
 
-  SlotPreset get avatar => avatarArg.value;
+  StratumIconStyle get leadStyle => leadStyleArg.value;
 
   int? get maxLines => maxLinesArg?.value;
 
@@ -247,8 +246,8 @@ class TagKnobsArgs extends StoryArgs<StratumTag> {
   @override
   List<Arg?> get list => [
     labelArg,
-    iconArg,
-    avatarArg,
+    leadArg,
+    leadStyleArg,
     maxLinesArg,
     removeLabelArg,
     variantArg,

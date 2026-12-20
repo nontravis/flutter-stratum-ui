@@ -11,12 +11,21 @@ Matcher _assertMentioning(String field) => throwsA(
 
 void main() {
   group('StratumIconContent', () {
-    test('an empty emoji or initials throws an AssertionError mentioning that '
-        'field', () {
+    test('an empty emoji throws an AssertionError mentioning that field', () {
       expect(() => StratumIconContent.emoji(''), _assertMentioning('emoji'));
+    });
+
+    test('an empty square avatar code fails its assert', () {
       expect(
-        () => StratumIconContent.avatar(initials: ''),
-        _assertMentioning('initials'),
+        () => StratumIconContent.squareAvatar(initials: ''),
+        _assertMentioning('squareAvatar'),
+      );
+    });
+
+    test('an empty circle avatar code fails its assert', () {
+      expect(
+        () => StratumIconContent.circleAvatar(initials: ''),
+        _assertMentioning('circleAvatar'),
       );
     });
   });

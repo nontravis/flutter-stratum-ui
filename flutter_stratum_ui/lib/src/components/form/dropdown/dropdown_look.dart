@@ -35,12 +35,6 @@ enum DropdownLookState {
   positive,
 }
 
-/// The design's spacer before the value at the small, medium, and larger
-/// steps.
-const double _smallLeadingSpacer = 8;
-const double _mediumLeadingSpacer = 6;
-const double _largeLeadingSpacer = 10;
-
 /// What a dropdown field's box draws for one style, size, and state.
 @internal
 final class DropdownLook {
@@ -51,23 +45,22 @@ final class DropdownLook {
     required this.inputPadding,
     required this.radius,
     required this.valueStyle,
-    required this.iconSize,
     required this.partOpacity,
   });
 
   /// Reads each value from the theme's tokens: the fill and border of the
-  /// style's state row, and the size's padding, radius, text, and icon.
+  /// style's state row, and the size's padding, radius, and text.
   ///
   /// [boxHeight] is the height of a box shorter than its size step; null
-  /// takes the step's own. [hasIcon] is whether a leading icon follows the
-  /// space the box keeps at its start.
+  /// takes the step's own. [hasLead] is whether a lead sits before the
+  /// value.
   static DropdownLook resolve(
     BuildContext context, {
     required StratumFieldStyle style,
     required WidgetSize size,
     required DropdownLookState state,
     required bool isFilled,
-    bool hasIcon = false,
+    bool hasLead = false,
     double? boxHeight,
   }) {
     final tokens = StratumTheme.of(context);
@@ -84,7 +77,7 @@ final class DropdownLook {
         context,
         metrics,
         boxHeight ?? metrics.height,
-        leadingSpace: _leadingSpace(size, metrics, hasIcon: hasIcon),
+        leadingSpace: _leadingSpace(metrics, hasLead: hasLead),
       ),
       radius: BorderRadius.circular(
         size <= WidgetSize.small ? tokens.radius.sm : tokens.radius.md,
@@ -94,7 +87,6 @@ final class DropdownLook {
           .copyWith(
             color: _ink(context, tokens, state: state, isFilled: isFilled),
           ),
-      iconSize: metrics.iconSize,
       partOpacity: state == DropdownLookState.disabled
           ? StratumThemeApplication.of(context).opacity.disabled
           : 1,
@@ -122,10 +114,7 @@ final class DropdownLook {
   /// The text style of the picked label and the placeholder, color included.
   final TextStyle valueStyle;
 
-  /// The side of the leading icon and of the caret.
-  final double iconSize;
-
-  /// The opacity of the icon, the loading arc, the shortcut keys, and the
+  /// The opacity of the lead, the loading arc, the shortcut keys, and the
   /// required mark; the field applies it only where no disabled component
   /// above already fades it.
   final double partOpacity;
@@ -202,16 +191,12 @@ final class DropdownLook {
   /// the icon follows, and else the whole slot, spacer and the space the icon
   /// leaves after it.
   static double _leadingSpace(
-    WidgetSize size,
     StratumDropdownMetrics metrics, {
-    required bool hasIcon,
+    required bool hasLead,
   }) {
-    final spacer = switch (size) {
-      <= WidgetSize.small => _smallLeadingSpacer,
-      WidgetSize.medium => _mediumLeadingSpacer,
-      _ => _largeLeadingSpacer,
-    };
-    return hasIcon ? spacer : spacer + metrics.iconEndPadding;
+    return hasLead
+        ? metrics.leadingSpacer
+        : metrics.leadingSpacer + metrics.iconEndPadding;
   }
 
   static EdgeInsetsDirectional _padding(

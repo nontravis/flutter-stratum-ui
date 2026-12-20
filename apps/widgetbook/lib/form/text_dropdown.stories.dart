@@ -2,6 +2,8 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_text_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -140,10 +142,6 @@ final _values = <Preset<String>>[
   const Preset.none(),
   for (final sort in _sorts) Preset(sort.name.en, (_) => sort.code),
 ];
-final _icons = <Preset<IconData>>[
-  const Preset.none(),
-  Preset('Sort', (context) => PhosphorIconsRegular.sortAscending),
-];
 final _badgeCounts = <Preset<int>>[
   const Preset.none(),
   Preset('3', (context) => 3),
@@ -216,11 +214,14 @@ Widget _inFindScope(Widget child, {required bool declared}) => declared
     ? StratumShortcutScope(shortcuts: [_findShortcut], child: child)
     : child;
 
+const _glyphLead = StratumIconContent.icon(PhosphorIconsRegular.sortAscending);
+
 /// A text dropdown that starts at [value].
 Widget _trigger({
   String? value = 'new',
   List<StratumDropdownOption<String>> Function(BuildContext context)? options,
-  bool icon = false,
+  StratumIconContent? lead,
+  StratumIconStyle leadStyle = StratumIconStyle.ghost,
   int? badgeCount,
   bool keys = false,
   WidgetSize? size,
@@ -238,7 +239,8 @@ Widget _trigger({
       value: current,
       onChanged: onChanged,
       placeholder: (placeholder ?? _placeholderText).of(context),
-      icon: icon ? PhosphorIconsRegular.sortAscending : null,
+      lead: lead,
+      leadStyle: leadStyle,
       badgeCount: badgeCount,
       shortcut: keys ? _findShortcut : null,
       size: size,
@@ -254,7 +256,7 @@ TextDropdownKnobsArgs<String> _knobs() => TextDropdownKnobsArgs<String>(
   options: requiredPresetKnob('options', _optionsPresets),
   value: presetKnob('value', _values),
   placeholder: presetKnob('placeholder', _placeholders),
-  icon: presetKnob('icon', _icons),
+  lead: presetKnob('lead', textDropdownLeadPresets),
   badgeCount: presetKnob('badgeCount', _badgeCounts),
   shortcut: presetKnob('shortcut', textDropdownShortcutPresets),
   emptyLabel: presetKnob('emptyLabel', _emptyLabels),
@@ -268,7 +270,7 @@ TextDropdownKnobsArgs<String> _fixedKnobs() =>
       options: _optionsPresets.first,
       value: _values.first,
       placeholder: _placeholders.first,
-      icon: _icons.first,
+      lead: textDropdownLeadPresets.first,
       badgeCount: _badgeCounts.first,
       shortcut: textDropdownShortcutPresets.first,
       emptyLabel: _emptyLabels.first,
@@ -325,9 +327,35 @@ Widget _variantsGrid() => VariantsGrid(
             child: _trigger(style: style, value: null),
           ),
           VariantCell(
-            caption: 'icon',
-            child: _trigger(style: style, icon: true),
+            caption: 'glyph lead',
+            child: _trigger(style: style, lead: _glyphLead),
           ),
+          VariantCell(
+            caption: 'emoji lead',
+            child: _trigger(
+              style: style,
+              lead: const StratumIconContent.emoji('🔎'),
+            ),
+          ),
+          VariantCell(
+            caption: 'avatar lead',
+            child: _trigger(
+              style: style,
+              lead: const StratumIconContent.circleAvatar(initials: 'JC'),
+            ),
+          ),
+          for (final leadStyle in [
+            StratumIconStyle.subtle,
+            StratumIconStyle.filled,
+          ])
+            VariantCell(
+              caption: '${leadStyle.name} glyph lead',
+              child: _trigger(
+                style: style,
+                lead: _glyphLead,
+                leadStyle: leadStyle,
+              ),
+            ),
           VariantCell(
             caption: 'badge',
             child: _trigger(style: style, badgeCount: 3),
@@ -340,7 +368,7 @@ Widget _variantsGrid() => VariantsGrid(
             caption: 'every part',
             child: _trigger(
               style: style,
-              icon: true,
+              lead: _glyphLead,
               badgeCount: 24,
               keys: true,
             ),
@@ -434,7 +462,8 @@ StratumTextDropdown<String> _playgroundField(
   onChanged: onChanged,
   semanticLabel: args.semanticLabel,
   placeholder: args.placeholder.build(context),
-  icon: args.icon.build(context),
+  lead: args.lead.build(context),
+  leadStyle: args.leadStyle,
   badgeCount: args.badgeCount.build(context),
   shortcut: args.shortcut.build(context),
   emptyLabel: args.emptyLabel.build(context),

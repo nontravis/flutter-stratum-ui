@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -112,7 +113,11 @@ class StratumIcon extends StratumStatelessWidget {
     final side = box.height ?? step.side;
     // The avatar paints its own look, so its box stays bare under every style.
     final isTile =
-        style != StratumIconStyle.ghost && content is! StratumIconAvatar;
+        style != StratumIconStyle.ghost &&
+        switch (content) {
+          StratumIconGlyph() || StratumIconEmoji() => true,
+          StratumIconSquareAvatar() || StratumIconCircleAvatar() => false,
+        };
     final tile = ContainerLayout(
       style: WidgetStyle(
         width: side,
@@ -151,18 +156,23 @@ class StratumIcon extends StratumStatelessWidget {
             ),
           ),
         ),
-        StratumIconAvatar(:final initials, :final color) =>
+        StratumIconSquareAvatar(:final initials, :final image, :final color) =>
           StratumSquaredAvatar.decorative(
-            initials: _isSmallStep(size)
-                ? smallStepInitials(initials)
-                : initials,
-            style: style == StratumIconStyle.filled
-                ? StratumAvatarStyle.filled
-                : StratumAvatarStyle.subtle,
+            initials: _avatarInitials(initials, size),
+            image: image,
+            style: _avatarStyle(image),
             color: color,
             size: _avatarStep(size),
-            metrics: StratumAvatarMetrics.of(_avatarStep(size))
-                .copyWith(side: side),
+            metrics: _avatarMetrics(size, side),
+          ),
+        StratumIconCircleAvatar(:final initials, :final image, :final color) =>
+          StratumCircleAvatar.decorative(
+            initials: _avatarInitials(initials, size),
+            image: image,
+            style: _avatarStyle(image),
+            color: color,
+            size: _avatarStep(size),
+            metrics: _avatarMetrics(size, side),
           ),
       },
     );
@@ -185,27 +195,45 @@ class StratumIcon extends StratumStatelessWidget {
 
   /// The avatar step whose initials style Figma draws at the tile step [size];
   /// the tile's side alone sets the box, so an avatar step never has to fit it.
-  WidgetSize _avatarStep(WidgetSize size) =>
-      switch (StratumIconMetrics.of(size)) {
-        final step when step == StratumIconMetrics.of(WidgetSize.small) =>
-          WidgetSize.tiny,
-        final step when step == StratumIconMetrics.of(WidgetSize.medium) =>
-          WidgetSize.small,
-        final step when step == StratumIconMetrics.of(WidgetSize.large) =>
-          WidgetSize.medium,
-        _ => WidgetSize.large,
-      };
+  WidgetSize _avatarStep(WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small => WidgetSize.tiny,
+    WidgetSize.medium => WidgetSize.small,
+    WidgetSize.large => WidgetSize.medium,
+    WidgetSize.huge => WidgetSize.large,
+    WidgetSize.extraHuge => WidgetSize.huge,
+  };
+
+  /// The initials an avatar draws at the tile step [size].
+  String _avatarInitials(String initials, WidgetSize size) =>
+      _cutsInitials(size) ? firstGrapheme(initials) : initials;
+
+  /// The picture when [image] is given, else the initials on the tile style's
+  /// fill: solid under filled, tinted under ghost and subtle.
+  StratumAvatarStyle _avatarStyle(ImageProvider? image) => switch (image) {
+    null when style == StratumIconStyle.filled => StratumAvatarStyle.filled,
+    null => StratumAvatarStyle.subtle,
+    _ => StratumAvatarStyle.image,
+  };
+
+  /// The avatar step's lengths with the tile's [side], which alone sets the
+  /// box.
+  StratumAvatarMetrics _avatarMetrics(WidgetSize size, double side) =>
+      StratumAvatarMetrics.of(_avatarStep(size)).copyWith(side: side);
 
   /// The first grapheme of [initials]; the empty string stays empty, so a
   /// release build, where the content's assert is stripped, keeps it as given.
   @visibleForTesting
-  static String smallStepInitials(String initials) =>
+  static String firstGrapheme(String initials) =>
       initials.characters.take(1).toString();
 
-  /// Whether [size] draws the small step, where an avatar's code is one
-  /// grapheme.
-  bool _isSmallStep(WidgetSize size) =>
-      StratumIconMetrics.of(size) == StratumIconMetrics.of(WidgetSize.small);
+  /// Whether [size] draws the tiny or small step, where an avatar's code is
+  /// one grapheme.
+  bool _cutsInitials(WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => true,
+    _ => false,
+  };
 
   /// The tile's fill; a ghost icon has none, whatever [customStyle] holds.
   Color? _background(StratumTheme theme) => switch (style) {
@@ -227,8 +255,9 @@ class StratumIcon extends StratumStatelessWidget {
   Color _borderColor(StratumTheme theme) =>
       customStyle?.borderColor ?? theme.color.border.control.shaded;
 
-  /// The theme's `radius.xs` at the small step, `radius.sm` at medium and
-  /// large, and `radius.md` at huge; undrawn steps take their drawn step's.
+  /// The theme's `radius.xs` at the tiny and small steps, `radius.sm` at
+  /// medium and large, `radius.lg` at huge, and `radius.2xl` at extra huge;
+  /// extra tiny takes the tiny step's.
   BorderRadiusGeometry _radius(StratumTheme theme, WidgetSize size) =>
       customStyle?.radius ??
       BorderRadius.circular(switch (size) {
@@ -236,6 +265,7 @@ class StratumIcon extends StratumStatelessWidget {
         WidgetSize.tiny ||
         WidgetSize.small => theme.radius.xs,
         WidgetSize.medium || WidgetSize.large => theme.radius.sm,
-        WidgetSize.huge || WidgetSize.extraHuge => theme.radius.md,
+        WidgetSize.huge => theme.radius.lg,
+        WidgetSize.extraHuge => theme.radius.xl2,
       });
 }

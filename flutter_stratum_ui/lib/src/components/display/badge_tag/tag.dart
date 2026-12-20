@@ -4,9 +4,12 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -15,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_style_of.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
@@ -45,8 +49,8 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 ///
 /// ## Accessibility
 ///
-/// - Reads the [label] in full; the [icon] and the [avatar] are decorative and
-///   hidden from the screen reader
+/// - Reads the [label] in full; the [lead] is decorative and hidden from the
+///   screen reader
 /// - The close button reads "Remove {label}", or [removeLabel] when set;
 ///   activating it announces "Removed {label}" and then calls [onRemove]
 /// - Moving focus on after a removal is the app's or the field's job
@@ -54,8 +58,8 @@ class StratumTag extends StratumStatelessWidget {
   const new({
     super.key,
     required this.label,
-    this.icon,
-    this.avatar,
+    this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     this.maxLines,
     this.removeLabel,
     @internal this.closeTrimmedTargetWidth,
@@ -77,13 +81,12 @@ class StratumTag extends StratumStatelessWidget {
   /// The look: an outlined, shaded, or text only box.
   final StratumTagVariant variant;
 
-  /// Shown at the start, before the [label], when there is no [avatar]; sized
-  /// by the tag and hidden from the screen reader.
-  final Widget? icon;
+  /// Shown at the start, before the [label], as a decorative icon at the step
+  /// the tag's size picks; hidden from the screen reader.
+  final StratumIconContent? lead;
 
-  /// Shown at the start, before the [label], in place of [icon]; sized by the
-  /// tag and hidden from the screen reader.
-  final Widget? avatar;
+  /// How the [lead] draws its box: no fill, a brand tint, or a solid fill.
+  final StratumIconStyle leadStyle;
 
   /// The label's line limit, with an ellipsis; null follows the text scale.
   final int? maxLines;
@@ -95,7 +98,7 @@ class StratumTag extends StratumStatelessWidget {
   final String? removeLabel;
 
   /// The lengths this tag draws in place of its step's, such as label
-  /// padding or icon side; null draws the step. A custom width or height sets
+  /// padding or lead step; null draws the step. A custom width or height sets
   /// the box and `metrics` the rest, and [customStyle] wins over both.
   final StratumTagMetrics? metrics;
 
@@ -144,13 +147,13 @@ class StratumTag extends StratumStatelessWidget {
       label: label,
       labelStyle: _labelStyleOf(size).medium,
       labelColor: foreground,
-      leading: _leadingSlot(step, color: custom?.iconColor ?? foreground),
+      leading: _leadingSlot(step, iconColor: custom?.iconColor),
       maxLines: maxLines,
       onRemove: onRemove == null ? null : () => _remove(context),
       removeLabel: removeLabel,
       closeButtonMetrics: closeButtonMetrics,
       closeTrimmedTargetWidth: closeTrimmedTargetWidth,
-      labelPaddingStart: _labelStartOf(theme, step, size),
+      labelPaddingStart: _labelStartOf(step),
       labelPaddingEnd: _labelEndOf(step),
       closeBox: step.closeBox,
       closeGlyphInset: SpaceDirectional.insetOnly(
@@ -209,11 +212,6 @@ class StratumTag extends StratumStatelessWidget {
         ),
       };
 
-  /// The gap between the avatar and the label frame: the theme's `space.4xs`
-  /// at the medium step, none at the others.
-  double _gapOf(StratumTheme theme, WidgetSize size) =>
-      size == WidgetSize.medium ? theme.space.xs4 : 0;
-
   /// The text style Figma binds: the 12 px body at the small step, 14 px at
   /// the others.
   StratumTextStyle _labelStyleOf(WidgetSize size) => switch (size) {
@@ -226,59 +224,44 @@ class StratumTag extends StratumStatelessWidget {
     WidgetSize.extraHuge => StratumTextStyle.body.s14,
   };
 
-  /// The space before the label: its frame's inset, plus the gap to the avatar
-  /// (the tag's own gap) or to the icon (the inner gap) when one shows.
-  double _labelStartOf(
-    StratumTheme theme,
-    StratumTagMetrics step,
-    WidgetSize size,
-  ) {
+  /// The space before the label: its frame's inset, plus the lead gap when a
+  /// lead shows.
+  double _labelStartOf(StratumTagMetrics step) {
     final start = step.labelPaddingStart;
-    if (avatar != null) return start + _gapOf(theme, size);
-    if (icon != null) return math.max(0, start + step.innerGap);
-    return start;
+    if (lead == null) return start;
+    return math.max(0, start + step.leadGap);
   }
 
-  /// The space after the label: its frame's inset, plus the inner gap to the
-  /// close button when one shows.
+  /// The space after the label: its frame's inset, plus the close gap when a
+  /// close button shows.
   double _labelEndOf(StratumTagMetrics step) {
     final end = step.labelPaddingEnd;
     if (onRemove == null) return end;
-    return math.max(0, end + step.innerGap);
+    return math.max(0, end + step.closeGap);
   }
 
-  /// The width of the avatar, else of the icon with its inset, as the leading
-  /// slot takes it.
+  /// The width of the lead, as the leading slot takes it.
   double _slotsWidthOf(StratumTagMetrics step) {
-    if (avatar != null) return step.avatar;
-    if (icon != null) return step.icon + step.iconPaddingStart;
-    return 0;
+    if (lead == null) return 0;
+    return StratumIconMetrics.of(step.leadStep).side;
   }
 
-  /// The avatar when there is one, else the icon, each in its step's side.
-  Widget? _leadingSlot(StratumTagMetrics step, {required Color color}) {
-    final avatar = this.avatar;
-    if (avatar != null) {
-      return ExcludeSemantics(
-        child: SizedBox.square(dimension: step.avatar, child: avatar),
-      );
-    }
-    final icon = this.icon;
-    if (icon == null) return null;
-    final side = step.icon;
-    return ContainerLayout(
-      style: WidgetStyle(
-        padding: SpaceDirectional.insetOnly(start: step.iconPaddingStart),
-      ),
-      child: ExcludeSemantics(
-        child: SizedBox.square(
-          dimension: side,
-          child: IconTheme.merge(
-            data: IconThemeData(color: color, size: side),
-            child: icon,
-          ),
-        ),
-      ),
+  /// The lead as a decorative icon at its step; [iconColor] tints it only when
+  /// it is a ghost glyph, the one lead that takes the chip style's icon color.
+  Widget? _leadingSlot(StratumTagMetrics step, {required Color? iconColor}) {
+    final content = lead;
+    if (content == null) return null;
+    final tinted =
+        iconColor != null &&
+        leadStyle == StratumIconStyle.ghost &&
+        content is StratumIconGlyph;
+    return StratumIcon.decorative(
+      content: content,
+      style: leadStyle,
+      size: step.leadStep,
+      customStyle: tinted
+          ? StratumIconCustomStyle(foreground: iconColor)
+          : null,
     );
   }
 

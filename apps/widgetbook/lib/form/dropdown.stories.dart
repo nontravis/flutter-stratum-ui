@@ -2,6 +2,8 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -168,10 +170,7 @@ final _values = <Preset<String>>[
   for (final country in _countries)
     Preset(country.name.en, (_) => country.code),
 ];
-final _icons = <Preset<IconData>>[
-  const Preset.none(),
-  Preset('Map pin', (context) => PhosphorIconsRegular.mapPin),
-];
+const _glyphLead = StratumIconContent.icon(PhosphorIconsRegular.mapPin);
 
 final _optionsPresets = <RequiredPreset<List<StratumDropdownOption<String>>>>[
   RequiredPreset('Countries', _countryOptions),
@@ -244,7 +243,8 @@ Widget _field({
   String? value,
   List<StratumDropdownOption<String>> Function(BuildContext context)? options,
   bool clear = false,
-  bool icon = false,
+  StratumIconContent? lead,
+  StratumIconStyle leadStyle = StratumIconStyle.ghost,
   bool keys = false,
   bool loading = false,
   bool required = false,
@@ -269,7 +269,8 @@ Widget _field({
       value: current,
       onChanged: onChanged,
       isClearable: clear,
-      icon: icon ? PhosphorIconsRegular.mapPin : null,
+      lead: lead,
+      leadStyle: leadStyle,
       shortcut: keys ? _findShortcut : null,
       loading: loading,
       isRequired: required,
@@ -301,7 +302,7 @@ DropdownKnobsArgs<String> _knobs() => DropdownKnobsArgs<String>(
   errorText: presetKnob('errorText', _errors),
   warningText: presetKnob('warningText', _warnings),
   successText: presetKnob('successText', _successes),
-  icon: presetKnob('icon', _icons),
+  lead: presetKnob('lead', dropdownLeadPresets),
   shortcut: presetKnob('shortcut', dropdownShortcutPresets),
   emptyLabel: presetKnob('emptyLabel', _emptyLabels),
   loadingLabel: presetKnob('loadingLabel', _loadingLabels),
@@ -321,7 +322,7 @@ DropdownKnobsArgs<String> _fixedKnobs() => DropdownKnobsArgs<String>.fixed(
   errorText: _errors.first,
   warningText: _warnings.first,
   successText: _successes.first,
-  icon: _icons.first,
+  lead: dropdownLeadPresets.first,
   shortcut: dropdownShortcutPresets.first,
   emptyLabel: _emptyLabels.first,
   loadingLabel: _loadingLabels.first,
@@ -388,7 +389,7 @@ final _contrastStates = [
   ),
 ];
 
-/// Both styles in every state, with an icon, a clear button, and sizes.
+/// Both styles in every state, with a lead, a clear button, and sizes.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
     for (final style in StratumFieldStyle.values)
@@ -408,9 +409,43 @@ Widget _variantsGrid() => VariantsGrid(
             child: _field(style: style),
           ),
           VariantCell(
-            caption: 'filled with an icon and a clear button',
-            child: _field(style: style, value: 'de', icon: true, clear: true),
+            caption: 'filled with a glyph lead and a clear button',
+            child: _field(
+              style: style,
+              value: 'de',
+              lead: _glyphLead,
+              clear: true,
+            ),
           ),
+          VariantCell(
+            caption: 'emoji lead',
+            child: _field(
+              style: style,
+              value: 'de',
+              lead: const StratumIconContent.emoji('🌍'),
+            ),
+          ),
+          VariantCell(
+            caption: 'avatar lead',
+            child: _field(
+              style: style,
+              value: 'de',
+              lead: const StratumIconContent.circleAvatar(initials: 'JC'),
+            ),
+          ),
+          for (final leadStyle in [
+            StratumIconStyle.subtle,
+            StratumIconStyle.filled,
+          ])
+            VariantCell(
+              caption: '${leadStyle.name} glyph lead',
+              child: _field(
+                style: style,
+                value: 'de',
+                lead: _glyphLead,
+                leadStyle: leadStyle,
+              ),
+            ),
           VariantCell(
             caption: 'shortcut hint',
             child: _field(style: style, keys: true),
@@ -469,7 +504,7 @@ Widget _variantsGrid() => VariantsGrid(
 );
 
 const _hintScenario = 'Form: country with a hint';
-const _categoryScenario = 'Booking: picked category with an icon';
+const _categoryScenario = 'Booking: picked category';
 const _sortScenario = 'Listing: sort order the user may clear';
 const _requiredScenario = 'Registration: required field left empty';
 const _loadingScenario = 'Settings: options still loading';
@@ -588,7 +623,8 @@ StratumDropdown<String> _playgroundField(
   warningText: args.warningText.build(context),
   successText: args.successText.build(context),
   isRequired: args.isRequired,
-  icon: args.icon.build(context),
+  lead: args.lead.build(context),
+  leadStyle: args.leadStyle,
   shortcut: args.shortcut.build(context),
   autofocus: args.autofocus,
   emptyLabel: args.emptyLabel.build(context),
@@ -687,7 +723,7 @@ final $Example = _Story<String>(
           label: _categoryLabel,
           options: _named(_categories),
           value: 'n1',
-          icon: true,
+          lead: _glyphLead,
           size: WidgetSize.large,
         ),
       ),
@@ -745,7 +781,7 @@ final $Example = _Story<String>(
         context,
         title: _signupTitle,
         line: _signupLine,
-        field: _field(icon: true, required: true, size: WidgetSize.large),
+        field: _field(lead: _glyphLead, required: true, size: WidgetSize.large),
       ),
     ),
     ExampleScenario(

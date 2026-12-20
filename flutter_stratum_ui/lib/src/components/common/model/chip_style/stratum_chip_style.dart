@@ -21,7 +21,9 @@ abstract class StratumChipStyle with _$StratumChipStyle {
     /// The label's text color.
     Color? labelColor,
 
-    /// The color of the icon and the close glyph.
+    /// The color of the close glyph, of a Badge's icon, and of an avatar's
+    /// person icon; on a Tag, of a ghost glyph lead too, while other leads
+    /// keep their own colors.
     Color? iconColor,
   }) = _StratumChipStyle;
 

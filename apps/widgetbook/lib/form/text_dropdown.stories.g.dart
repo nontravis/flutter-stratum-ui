@@ -85,7 +85,8 @@ class TextDropdownKnobsArgs<T extends Object>
     required Arg<Preset<String>> value,
     Arg<String>? semanticLabel,
     required Arg<Preset<String>> placeholder,
-    required Arg<Preset<IconData>> icon,
+    required Arg<Preset<StratumIconContent>> lead,
+    Arg<StratumIconStyle>? leadStyle,
     required Arg<Preset<int>> badgeCount,
     required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     required Arg<Preset<String>> emptyLabel,
@@ -103,7 +104,15 @@ class TextDropdownKnobsArgs<T extends Object>
          StringArg('Sort by'),
        )!,
        this.placeholderArg = $initArg('placeholder', placeholder, null)!,
-       this.iconArg = $initArg('icon', icon, null)!,
+       this.leadArg = $initArg('lead', lead, null)!,
+       this.leadStyleArg = $initArg(
+         'leadStyle',
+         leadStyle,
+         EnumArg<StratumIconStyle>(
+           StratumIconStyle.ghost,
+           values: StratumIconStyle.values,
+         ),
+       )!,
        this.badgeCountArg = $initArg('badgeCount', badgeCount, null)!,
        this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.emptyLabelArg = $initArg('emptyLabel', emptyLabel, null)!,
@@ -137,7 +146,8 @@ class TextDropdownKnobsArgs<T extends Object>
     required Preset<String> value,
     String semanticLabel = 'Sort by',
     required Preset<String> placeholder,
-    required Preset<IconData> icon,
+    required Preset<StratumIconContent> lead,
+    StratumIconStyle leadStyle = StratumIconStyle.ghost,
     required Preset<int> badgeCount,
     required Preset<StratumKeyboardShortcut> shortcut,
     required Preset<String> emptyLabel,
@@ -159,7 +169,8 @@ class TextDropdownKnobsArgs<T extends Object>
          Arg.fixed(placeholder),
          null,
        )!,
-       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
+       this.leadArg = $initArg('lead', Arg.fixed(lead), null)!,
+       this.leadStyleArg = $initArg('leadStyle', Arg.fixed(leadStyle), null)!,
        this.badgeCountArg = $initArg(
          'badgeCount',
          Arg.fixed(badgeCount),
@@ -202,7 +213,9 @@ class TextDropdownKnobsArgs<T extends Object>
 
   final Arg<Preset<String>> placeholderArg;
 
-  final Arg<Preset<IconData>> iconArg;
+  final Arg<Preset<StratumIconContent>> leadArg;
+
+  final Arg<StratumIconStyle> leadStyleArg;
 
   final Arg<Preset<int>> badgeCountArg;
 
@@ -231,7 +244,9 @@ class TextDropdownKnobsArgs<T extends Object>
 
   Preset<String> get placeholder => placeholderArg.value;
 
-  Preset<IconData> get icon => iconArg.value;
+  Preset<StratumIconContent> get lead => leadArg.value;
+
+  StratumIconStyle get leadStyle => leadStyleArg.value;
 
   Preset<int> get badgeCount => badgeCountArg.value;
 
@@ -257,7 +272,8 @@ class TextDropdownKnobsArgs<T extends Object>
     valueArg,
     semanticLabelArg,
     placeholderArg,
-    iconArg,
+    leadArg,
+    leadStyleArg,
     badgeCountArg,
     shortcutArg,
     emptyLabelArg,

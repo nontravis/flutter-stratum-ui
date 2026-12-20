@@ -78,6 +78,7 @@ class IconKnobsArgs extends StoryArgs<StratumIcon> {
     required Arg<Preset<IconData>> filledGlyph,
     required Arg<RequiredPreset<String>> emoji,
     required Arg<RequiredPreset<String>> initials,
+    required Arg<Preset<ImageProvider<Object>>> image,
     Arg<StratumBadgeColor>? avatarColor,
     Arg<bool>? decorative,
   }) : this.contentArg = $initArg(
@@ -109,6 +110,7 @@ class IconKnobsArgs extends StoryArgs<StratumIcon> {
        this.filledGlyphArg = $initArg('filledGlyph', filledGlyph, null)!,
        this.emojiArg = $initArg('emoji', emoji, null)!,
        this.initialsArg = $initArg('initials', initials, null)!,
+       this.imageArg = $initArg('image', image, null)!,
        this.avatarColorArg = $initArg(
          'avatarColor',
          avatarColor,
@@ -131,6 +133,7 @@ class IconKnobsArgs extends StoryArgs<StratumIcon> {
     required Preset<IconData> filledGlyph,
     required RequiredPreset<String> emoji,
     required RequiredPreset<String> initials,
+    required Preset<ImageProvider<Object>> image,
     StratumBadgeColor avatarColor = StratumBadgeColor.blue,
     bool decorative = false,
   }) : this.contentArg = $initArg('content', Arg.fixed(content), null)!,
@@ -160,6 +163,7 @@ class IconKnobsArgs extends StoryArgs<StratumIcon> {
        )!,
        this.emojiArg = $initArg('emoji', Arg.fixed(emoji), null)!,
        this.initialsArg = $initArg('initials', Arg.fixed(initials), null)!,
+       this.imageArg = $initArg('image', Arg.fixed(image), null)!,
        this.avatarColorArg = $initArg(
          'avatarColor',
          Arg.fixed(avatarColor),
@@ -193,6 +197,8 @@ class IconKnobsArgs extends StoryArgs<StratumIcon> {
 
   final Arg<RequiredPreset<String>> initialsArg;
 
+  final Arg<Preset<ImageProvider<Object>>> imageArg;
+
   final Arg<StratumBadgeColor> avatarColorArg;
 
   final Arg<bool> decorativeArg;
@@ -219,6 +225,8 @@ class IconKnobsArgs extends StoryArgs<StratumIcon> {
 
   RequiredPreset<String> get initials => initialsArg.value;
 
+  Preset<ImageProvider<Object>> get image => imageArg.value;
+
   StratumBadgeColor get avatarColor => avatarColorArg.value;
 
   bool get decorative => decorativeArg.value;
@@ -236,6 +244,7 @@ class IconKnobsArgs extends StoryArgs<StratumIcon> {
     filledGlyphArg,
     emojiArg,
     initialsArg,
+    imageArg,
     avatarColorArg,
     decorativeArg,
   ];

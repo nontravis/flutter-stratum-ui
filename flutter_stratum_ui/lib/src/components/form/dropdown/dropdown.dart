@@ -13,6 +13,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
@@ -24,8 +26,10 @@ import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_lead.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTargetHost, fieldBoxHeight, minFieldHeight;
+import 'package:flutter_stratum_ui/src/components/form/common/lead_clip.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_list.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_look.dart';
@@ -82,7 +86,8 @@ class StratumDropdown<T extends Object> extends StratumStatefulWidget {
     this.warningText,
     this.successText,
     this.isRequired = false,
-    this.icon,
+    this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     this.shortcut,
     this.autofocus = false,
     this.emptyLabel,
@@ -147,8 +152,12 @@ class StratumDropdown<T extends Object> extends StratumStatefulWidget {
   /// Whether the field asks for a value.
   final bool isRequired;
 
-  /// A decorative icon at the start of the box; a screen reader skips it.
-  final IconData? icon;
+  /// An icon content drawn at the start of the box as a decorative Icon; a
+  /// screen reader skips it, and it takes no focus, hover, or tap.
+  final StratumIconContent? lead;
+
+  /// How the [lead] draws its box: no fill, a brand tint, or a solid fill.
+  final StratumIconStyle leadStyle;
 
   /// The shortcut whose resolved keys draw before the caret while no value is
   /// picked and the field is not loading, and whose key names end the field's
@@ -420,7 +429,7 @@ class _StratumDropdownState<T extends Object>
       size: step,
       state: _lookState(state),
       isFilled: picked != null,
-      hasIcon: widget.icon != null,
+      hasLead: widget.lead != null,
       boxHeight: height,
     );
     return ContainerLayout(
@@ -441,8 +450,9 @@ class _StratumDropdownState<T extends Object>
       ),
       child: RowLayout(
         children: [
-          if (widget.icon != null) _buildIcon(context, look, metrics),
-          Expanded(child: _buildText(look, metrics, picked)),
+          Expanded(
+            child: _buildLeadAndText(context, look, metrics, step, picked),
+          ),
           if (widget.loading)
             _buildSpinner(context, look, metrics)
           else if (widget.isRequired && picked == null)
@@ -505,6 +515,29 @@ class _StratumDropdownState<T extends Object>
     return fades ? Opacity(opacity: look.partOpacity, child: child) : child;
   }
 
+  /// The value, behind the lead when one shows: the value gives way first,
+  /// and the lead clips only once the value has nothing left.
+  Widget _buildLeadAndText(
+    BuildContext context,
+    DropdownLook look,
+    StratumDropdownMetrics metrics,
+    WidgetSize step,
+    StratumDropdownOption<T>? picked,
+  ) {
+    final text = _buildText(look, metrics, picked);
+    final lead = widget.lead;
+    if (lead == null) return text;
+    return LeadClip(
+      least: fieldLeadSide(step) + metrics.iconEndPadding,
+      child: RowLayout(
+        children: [
+          _buildLead(context, look, metrics, step, lead),
+          Expanded(child: text),
+        ],
+      ),
+    );
+  }
+
   Widget _buildText(
     DropdownLook look,
     StratumDropdownMetrics metrics,
@@ -529,22 +562,24 @@ class _StratumDropdownState<T extends Object>
     );
   }
 
-  Widget _buildIcon(
+  Widget _buildLead(
     BuildContext context,
     DropdownLook look,
     StratumDropdownMetrics metrics,
+    WidgetSize step,
+    StratumIconContent lead,
   ) {
-    final icon = ExcludeSemantics(
+    final slot = ExcludeSemantics(
       child: Padding(
         padding: EdgeInsetsDirectional.only(end: metrics.iconEndPadding),
-        child: Icon(
-          widget.icon,
-          size: look.iconSize,
-          color: StratumTheme.of(context).color.icon.defaults.secondary,
+        child: FieldLead(
+          content: lead,
+          style: widget.leadStyle,
+          fieldStep: step,
         ),
       ),
     );
-    return _fadeWhenDisabled(context, look, icon);
+    return _fadeWhenDisabled(context, look, slot);
   }
 
   /// Whether the box leaves room for the caps: no value is picked and the

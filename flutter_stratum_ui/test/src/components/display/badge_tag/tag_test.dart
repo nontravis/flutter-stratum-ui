@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -14,9 +17,11 @@ import 'package:flutter_stratum_ui/src/components/common/utility/space_direction
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -26,6 +31,7 @@ import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Jane Cooper';
@@ -65,39 +71,9 @@ StratumThemeData _spaced(Map<String, double> tokens) => _light.copyWith(
   },
 );
 
-/// What a tag icon sees from the icon theme above it.
-class _IconProbe extends StatelessWidget {
-  const new();
+const _glyphLead = StratumIconContent.icon(PhosphorIconsRegular.gear);
 
-  static IconThemeData? seen;
-
-  @override
-  Widget build(BuildContext context) {
-    seen = IconTheme.of(context);
-    return const SizedBox.shrink();
-  }
-}
-
-/// An avatar that counts how many times its State starts.
-class _Avatar extends StatefulWidget {
-  const new();
-
-  static int starts = 0;
-
-  @override
-  State<_Avatar> createState() => _AvatarState();
-}
-
-class _AvatarState extends State<_Avatar> {
-  @override
-  void initState() {
-    super.initState();
-    _Avatar.starts++;
-  }
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
-}
+Finder get _lead => find.byType(StratumIcon);
 
 Widget _tag({
   String label = _label,
@@ -106,8 +82,8 @@ Widget _tag({
   double? customWidth,
   double? customHeight,
   bool disabled = false,
-  Widget? icon,
-  Widget? avatar,
+  StratumIconContent? lead,
+  StratumIconStyle leadStyle = StratumIconStyle.ghost,
   int? maxLines,
   VoidCallback? onRemove,
   String? removeLabel,
@@ -121,8 +97,8 @@ Widget _tag({
   customWidth: customWidth,
   customHeight: customHeight,
   disabled: disabled,
-  icon: icon,
-  avatar: avatar,
+  lead: lead,
+  leadStyle: leadStyle,
   maxLines: maxLines,
   onRemove: onRemove,
   removeLabel: removeLabel,
@@ -191,6 +167,24 @@ Widget _scaled(Widget child, {double scale = 2}) => MediaQuery(
   data: MediaQueryData(textScaler: TextScaler.linear(scale)),
   child: _pageHost(child),
 );
+
+/// The product of every opacity above [target].
+double _opacityAbove(WidgetTester tester, Finder target) {
+  var product = 1.0;
+  final layers = find.ancestor(
+    of: target,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Opacity || widget is FadeTransition,
+    ),
+  );
+  for (final element in layers.evaluate()) {
+    final widget = element.widget;
+    product *= widget is Opacity
+        ? widget.opacity
+        : (widget as FadeTransition).opacity.value;
+  }
+  return product;
+}
 
 /// Matches a list of painted colors that holds [color].
 Matcher _has(Color color) => anyElement(isSameColorAs(color));
@@ -279,13 +273,12 @@ void _recordAnnouncements(WidgetTester tester, List<String> events) {
 
 void main() {
   group('StratumTag onRemove toggle', () {
-    testWidgets('turning onRemove on or off keeps the avatar State and fades '
+    testWidgets('turning onRemove on or off keeps the lead State and fades '
         'the disabled dim', (tester) async {
-      _Avatar.starts = 0;
       Widget host({required bool removable, required bool disabled}) =>
           themedHost(
             _tag(
-              avatar: const _Avatar(),
+              lead: _glyphLead,
               disabled: disabled,
               onRemove: removable ? _noop : null,
             ),
@@ -293,9 +286,10 @@ void main() {
           );
 
       await tester.pumpWidget(host(removable: true, disabled: false));
+      final lead = tester.element(_lead);
       await tester.pumpWidget(host(removable: false, disabled: false));
       await tester.pumpWidget(host(removable: true, disabled: false));
-      expect(_Avatar.starts, 1);
+      expect(tester.element(_lead), same(lead));
 
       await tester.pumpWidget(host(removable: false, disabled: false));
       await tester.pumpWidget(host(removable: false, disabled: true));
@@ -308,8 +302,8 @@ void main() {
           .opacity
           .value;
       expect(shown, greaterThan(_light.opacity.disabled));
-      expect(find.byType(_Avatar), findsOneWidget);
-      expect(_Avatar.starts, 1);
+      expect(_lead, findsOneWidget);
+      expect(tester.element(_lead), same(lead));
     });
   });
 
@@ -524,6 +518,99 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('text scale: at twice the text size a custom width and a '
+        'custom height wrap the label, grow the tag past the height, and '
+        'clip nothing', (tester) async {
+      await tester.pumpWidget(
+        _scaled(
+          _tag(
+            label: 'Alpha beta',
+            customWidth: 140,
+            customHeight: 24,
+            onRemove: _noop,
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final box = tester.getRect(_subject);
+      final label = tester.getRect(find.text('Alpha beta'));
+      expect(box.width, 140);
+      expect(box.height, greaterThan(24));
+      expect(_paragraph(tester, 'Alpha beta').didExceedMaxLines, isFalse);
+      expect(_lineCount(tester, 'Alpha beta'), greaterThanOrEqualTo(2));
+      expect(label.top, greaterThanOrEqualTo(box.top));
+      expect(label.bottom, lessThanOrEqualTo(box.bottom));
+      expect(tester.getRect(_close).right, lessThanOrEqualTo(box.right));
+    });
+
+    testWidgets('text scale: at twice the text size a lead keeps its step and '
+        'the tag grows around it with the label wrapped and no overflow', (
+      tester,
+    ) async {
+      for (final size in const [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ]) {
+        await tester.pumpWidget(
+          _scaled(
+            SizedBox(
+              width: 160,
+              child: _tag(
+                size: size,
+                label: _longLabel,
+                lead: _glyphLead,
+                onRemove: _noop,
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull, reason: size.name);
+        final side = StratumIconMetrics.of(StratumTagMetrics.of(size).leadStep)
+            .side;
+        expect(tester.getSize(_lead), Size.square(side), reason: size.name);
+        final box = tester.getRect(_subject);
+        expect(
+          box.height,
+          greaterThan(StratumTagMetrics.of(size).height),
+          reason: size.name,
+        );
+        expect(
+          _paragraph(tester, _longLabel).didExceedMaxLines,
+          isFalse,
+          reason: size.name,
+        );
+        expect(
+          tester.getRect(_lead).left,
+          greaterThanOrEqualTo(box.left),
+          reason: size.name,
+        );
+        expect(
+          tester.getRect(_close).right,
+          lessThanOrEqualTo(box.right),
+          reason: size.name,
+        );
+      }
+    });
+
+    testWidgets('mouse cursor: the close button shows the plain ink well '
+        'cursor and the label keeps the cursor beneath the tag', (
+      tester,
+    ) async {
+      final plain = await plainInkWellCursor(tester, themedHost);
+      await tester.pumpWidget(
+        themedHost(withCursorSentinel(_tag(onRemove: _noop))),
+      );
+
+      expect(await cursorAt(tester, tester.getCenter(_close)), plain);
+      expect(
+        await cursorAt(tester, tester.getCenter(find.text(_label))),
+        sentinelCursor,
+      );
+    });
+
     testWidgets('target size: the close button hit area is 24 x 24 and a tap '
         'outside the tag edge inside it calls onRemove', (tester) async {
       final handle = tester.ensureSemantics();
@@ -604,40 +691,35 @@ void main() {
       expect(calls, 2);
     });
 
-    for (final (slot, icon, avatar) in <(String, Widget?, Widget?)>[
-      ('icon', const Icon(IconData(0xE000), semanticLabel: 'decorative'), null),
-      (
-        'avatar',
-        null,
-        const Icon(IconData(0xE000), semanticLabel: 'decorative'),
-      ),
-    ]) {
-      testWidgets('screen reader: reads the label, leaves the $slot out, and '
-          'names the close button with the label', (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          themedHost(
-            _tag(icon: icon, avatar: avatar, onRemove: _noop),
-            theme: _light,
+    testWidgets('screen reader: reads the label, leaves the lead out, and '
+        'names the close button with the label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _tag(
+            lead: const StratumIconContent.circleAvatar(initials: 'JC'),
+            onRemove: _noop,
           ),
-        );
-        expect(find.bySemanticsLabel(_label), findsOneWidget);
-        expect(find.bySemanticsLabel('decorative'), findsNothing);
-        expect(
-          tester.getSemantics(find.bySemanticsLabel('Remove $_label')),
-          matchesSemantics(
-            label: 'Remove $_label',
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            isFocusable: true,
-            hasTapAction: true,
-            hasFocusAction: true,
-          ),
-        );
-        handle.dispose();
-      });
-    }
+          theme: _light,
+        ),
+      );
+      expect(find.bySemanticsLabel(_label), findsOneWidget);
+      expect(find.bySemanticsLabel('JC'), findsNothing);
+      expect(tester.widget<StratumIcon>(_lead).label, isNull);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Remove $_label')),
+        matchesSemantics(
+          label: 'Remove $_label',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
 
     for (final (source, build) in <(String, Widget Function())>[
       (
@@ -878,75 +960,37 @@ void main() {
       }
     });
 
-    testWidgets('an avatar tag with a close button sits at the Figma px of '
-        'each size', (tester) async {
-      // Per size: start padding, avatar side, avatar to label, label to close
-      // box, close box side, end padding.
+    testWidgets('a lead tag with a close button sits at the Figma px of each '
+        'size', (tester) async {
+      // Per size: start padding, lead side, lead to label, label to close box,
+      // close box side, end padding.
       const px = <WidgetSize, (double, double, double, double, double, double)>{
         WidgetSize.small: (0, 16, 4, 0, 16, 4),
         WidgetSize.medium: (4, 16, 8, 4, 20, 4),
         WidgetSize.large: (4, 24, 8, 0, 24, 8),
       };
-      for (final MapEntry(
-            key: size,
-            value: (start, avatar, lead, trail, box, end),
-          )
+      for (final MapEntry(key: size, value: (start, side, gap, trail, box, end))
           in px.entries) {
         await tester.pumpWidget(
           themedHost(
             Align(
               alignment: Alignment.topLeft,
-              child: _tag(
-                size: size,
-                avatar: const SizedBox(key: Key('avatar')),
-                onRemove: _noop,
-              ),
+              child: _tag(size: size, lead: _glyphLead, onRemove: _noop),
             ),
             theme: _light,
           ),
         );
         final tag = tester.getRect(_subject);
-        final lead0 = tester.getRect(find.byKey(const Key('avatar')));
+        final lead = tester.getRect(_lead);
         final label = tester.getRect(find.text(_label));
         final close = tester.getRect(_close);
 
-        expect(lead0.left - tag.left, start, reason: '${size.name} start');
-        expect(lead0.width, avatar, reason: '${size.name} avatar');
-        expect(label.left - lead0.right, lead, reason: '${size.name} lead');
+        expect(lead.left - tag.left, start, reason: '${size.name} start');
+        expect(lead.width, side, reason: '${size.name} lead');
+        expect(label.left - lead.right, gap, reason: '${size.name} gap');
         expect(close.left - label.right, trail, reason: '${size.name} trail');
         expect(close.width, box, reason: '${size.name} close box');
         expect(tag.right - close.right, end, reason: '${size.name} end');
-      }
-    });
-
-    testWidgets('an icon tag with a close button sits at the Figma px of '
-        'each size', (tester) async {
-      // Per size: icon start from the edge, icon to label.
-      const px = <WidgetSize, (double, double)>{
-        WidgetSize.small: (4, 4),
-        WidgetSize.medium: (4, 4),
-        WidgetSize.large: (8, 4),
-      };
-      for (final MapEntry(key: size, value: (start, lead)) in px.entries) {
-        await tester.pumpWidget(
-          themedHost(
-            Align(
-              alignment: Alignment.topLeft,
-              child: _tag(
-                size: size,
-                icon: const SizedBox(key: Key('icon')),
-                onRemove: _noop,
-              ),
-            ),
-            theme: _light,
-          ),
-        );
-        final tag = tester.getRect(_subject);
-        final icon = tester.getRect(find.byKey(const Key('icon')));
-        final label = tester.getRect(find.text(_label));
-
-        expect(icon.left - tag.left, start, reason: '${size.name} start');
-        expect(label.left - icon.right, lead, reason: '${size.name} lead');
       }
     });
 
@@ -972,38 +1016,6 @@ void main() {
 
         expect(label.left - tag.left, px, reason: '${size.name} start');
         expect(tag.right - label.right, px, reason: '${size.name} end');
-      }
-    });
-
-    testWidgets('the default avatar and close tag is as wide as Figma draws '
-        'it', (tester) async {
-      // Figma widths 153, 141, and 114 hold the label at 85, 85, and 74 px.
-      const chrome = <WidgetSize, double>{
-        WidgetSize.small: 40,
-        WidgetSize.medium: 56,
-        WidgetSize.large: 68,
-      };
-      for (final MapEntry(key: size, value: extra) in chrome.entries) {
-        await tester.pumpWidget(
-          themedHost(
-            Align(
-              alignment: Alignment.topLeft,
-              child: _tag(
-                size: size,
-                avatar: const SizedBox(),
-                onRemove: _noop,
-              ),
-            ),
-            theme: _light,
-          ),
-        );
-
-        expect(
-          tester.getSize(_subject).width -
-              tester.getSize(find.text(_label)).width,
-          extra,
-          reason: size.name,
-        );
       }
     });
 
@@ -1043,6 +1055,32 @@ void main() {
           StratumTheme.of(tester.element(_subject)).radius.full,
         ),
       );
+    });
+
+    testWidgets('the focus ring follows the pill corner of the box at every '
+        'size and variant', (tester) async {
+      for (final size in const [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ]) {
+        for (final variant in StratumTagVariant.values) {
+          await tester.pumpWidget(
+            themedHost(
+              _tag(size: size, variant: variant),
+              theme: _light,
+            ),
+          );
+
+          expect(
+            tester.widget<StratumFocusBorder>(_ring).borderRadius,
+            BorderRadius.circular(
+              StratumTheme.of(tester.element(_subject)).radius.full,
+            ),
+            reason: '${size.name} ${variant.name}',
+          );
+        }
+      }
     });
 
     testWidgets('metrics replace the label padding of the step for this tag '
@@ -1090,21 +1128,105 @@ void main() {
       }
     });
 
-    testWidgets("the medium avatar gap takes the theme's space.4xs token and "
-        'the other steps draw none', (tester) async {
-      Future<double> labelStart(WidgetSize size) async {
+    testWidgets('the label start after a lead is its inset plus the lead gap, '
+        'never below zero', (tester) async {
+      Future<double> labelStart(WidgetSize size, {double? leadGap}) async {
+        final step = StratumTagMetrics.of(size);
         await tester.pumpWidget(
           themedHost(
-            _tag(size: size, avatar: const SizedBox()),
-            theme: _spaced({'4xs': 3}),
+            _tag(
+              size: size,
+              lead: _glyphLead,
+              metrics: leadGap == null ? null : step.copyWith(leadGap: leadGap),
+            ),
+            theme: _light,
           ),
         );
         return tester.widget<ChipRow>(_row).labelPaddingStart;
       }
 
-      expect(await labelStart(WidgetSize.medium), 4 + 3);
       expect(await labelStart(WidgetSize.small), 4);
+      expect(await labelStart(WidgetSize.medium), 8);
       expect(await labelStart(WidgetSize.large), 8);
+      expect(await labelStart(WidgetSize.large, leadGap: 3), 11);
+      expect(await labelStart(WidgetSize.large, leadGap: -20), 0);
+    });
+
+    testWidgets('the label end before a close button is its inset plus the '
+        'close gap, never below zero, and the lead gap does not move it', (
+      tester,
+    ) async {
+      Future<double> labelEnd(
+        WidgetSize size, {
+        double? closeGap,
+        double? leadGap,
+        bool lead = false,
+      }) async {
+        final step = StratumTagMetrics.of(size);
+        await tester.pumpWidget(
+          themedHost(
+            _tag(
+              size: size,
+              lead: lead ? _glyphLead : null,
+              onRemove: _noop,
+              metrics: step.copyWith(
+                closeGap: closeGap ?? step.closeGap,
+                leadGap: leadGap ?? step.leadGap,
+              ),
+            ),
+            theme: _light,
+          ),
+        );
+        return tester.widget<ChipRow>(_row).labelPaddingEnd;
+      }
+
+      expect(await labelEnd(WidgetSize.small), 0);
+      expect(await labelEnd(WidgetSize.medium), 4);
+      expect(await labelEnd(WidgetSize.large), 0);
+      expect(await labelEnd(WidgetSize.large, closeGap: 3), 7);
+      expect(await labelEnd(WidgetSize.large, closeGap: -20), 0);
+      expect(await labelEnd(WidgetSize.medium, leadGap: 9, lead: true), 4);
+    });
+
+    testWidgets('the tag is as wide as Figma draws it around the label at each '
+        'size, with and without a lead and a close button', (tester) async {
+      // Per size: the width the parts take beside the label, with neither,
+      // with a lead, with a close button, and with both.
+      const around = <WidgetSize, (double, double, double, double)>{
+        WidgetSize.small: (8, 24, 24, 40),
+        WidgetSize.medium: (16, 36, 36, 56),
+        WidgetSize.large: (24, 48, 44, 68),
+      };
+      for (final MapEntry(key: size, value: (bare, lead, close, both))
+          in around.entries) {
+        for (final (hasLead, hasClose, extra) in [
+          (false, false, bare),
+          (true, false, lead),
+          (false, true, close),
+          (true, true, both),
+        ]) {
+          await tester.pumpWidget(
+            themedHost(
+              Align(
+                alignment: Alignment.topLeft,
+                child: _tag(
+                  size: size,
+                  lead: hasLead ? _glyphLead : null,
+                  onRemove: hasClose ? _noop : null,
+                ),
+              ),
+              theme: _light,
+            ),
+          );
+
+          expect(
+            tester.getSize(_subject).width -
+                tester.getSize(find.text(_label)).width,
+            extra,
+            reason: '${size.name} lead $hasLead close $hasClose',
+          );
+        }
+      }
     });
 
     testWidgets('a custom height still wins over metrics', (tester) async {
@@ -1209,62 +1331,220 @@ void main() {
       },
     );
 
-    testWidgets('an avatar shows at the start, sized by the avatar step, '
-        'and wins over an icon', (tester) async {
+    testWidgets('a lead draws before the label at the Icon step of each tag '
+        'size', (tester) async {
+      const steps = <WidgetSize, (WidgetSize, double)>{
+        WidgetSize.small: (WidgetSize.tiny, 16),
+        WidgetSize.medium: (WidgetSize.tiny, 16),
+        WidgetSize.large: (WidgetSize.medium, 24),
+      };
+      for (final MapEntry(key: size, value: (step, side)) in steps.entries) {
+        await tester.pumpWidget(
+          themedHost(
+            _tag(size: size, lead: _glyphLead),
+            theme: _light,
+          ),
+        );
+
+        expect(tester.widget<StratumIcon>(_lead).size, step, reason: size.name);
+        expect(tester.getSize(_lead), Size.square(side), reason: size.name);
+        expect(
+          tester.getCenter(_lead).dx,
+          lessThan(tester.getCenter(find.text(_label)).dx),
+          reason: size.name,
+        );
+      }
+    });
+
+    testWidgets('the label starts after the lead by the lead gap and the label '
+        'inset at each size', (tester) async {
+      // From the tag's start edge: start padding, lead side, lead gap, label
+      // inset.
+      const start = <WidgetSize, double>{
+        WidgetSize.small: 0 + 16 + 0 + 4,
+        WidgetSize.medium: 4 + 16 + 4 + 4,
+        WidgetSize.large: 4 + 24 + 0 + 8,
+      };
+      for (final MapEntry(key: size, value: px) in start.entries) {
+        await tester.pumpWidget(
+          themedHost(
+            Align(
+              alignment: Alignment.topLeft,
+              child: _tag(size: size, lead: _glyphLead),
+            ),
+            theme: _light,
+          ),
+        );
+
+        expect(
+          tester.getRect(find.text(_label)).left -
+              tester.getRect(_subject).left,
+          px,
+          reason: size.name,
+        );
+      }
+    });
+
+    testWidgets('a tag with no lead leaves the label at its own inset', (
+      tester,
+    ) async {
+      for (final size in [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ]) {
+        await tester.pumpWidget(themedHost(_tag(size: size), theme: _light));
+
+        expect(_lead, findsNothing, reason: size.name);
+        expect(tester.widget<ChipRow>(_row).leading, isNull, reason: size.name);
+        expect(
+          tester.widget<ChipRow>(_row).labelPaddingStart,
+          StratumTagMetrics.of(size).labelPaddingStart,
+          reason: size.name,
+        );
+      }
+    });
+
+    testWidgets('a lead is silent and inert', (tester) async {
+      final handle = tester.ensureSemantics();
+      var removed = 0;
+      await tester.pumpWidget(
+        _keyboardHost(
+          _tag(
+            lead: const StratumIconContent.squareAvatar(initials: 'JC'),
+            onRemove: () => removed++,
+          ),
+        ),
+      );
+
+      expect(find.bySemanticsLabel('JC'), findsNothing);
+      expect(tester.widget<StratumIcon>(_lead).label, isNull);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      expect(
+        find.descendant(of: _close, matching: find.byWidget(focused.widget)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: _lead, matching: find.byWidget(focused.widget)),
+        findsNothing,
+      );
+
+      for (final region in tester.widgetList<MouseRegion>(
+        find.descendant(of: _lead, matching: find.byType(MouseRegion)),
+      )) {
+        expect(region.onEnter ?? region.onHover ?? region.onExit, isNull);
+      }
+      await tester.tap(_lead, warnIfMissed: false);
+      await tester.pump();
+      expect(removed, 0);
+      handle.dispose();
+    });
+
+    testWidgets('a disabled tag fades its lead', (tester) async {
+      await tester.pumpWidget(
+        themedHost(_tag(lead: _glyphLead, disabled: true), theme: _light),
+      );
+      await tester.pumpAndSettle();
+
+      final faded = find.byType(AnimatedOpacity).first;
+      expect(
+        tester.widget<AnimatedOpacity>(faded).opacity,
+        _light.opacity.disabled,
+      );
+      expect(find.descendant(of: faded, matching: _lead), findsOneWidget);
+    });
+
+    testWidgets('a disabled tag inside a fading disabled scope fades its lead '
+        'one time', (tester) async {
       await tester.pumpWidget(
         themedHost(
-          _tag(
-            size: WidgetSize.large,
-            avatar: const SizedBox.expand(key: Key('avatar')),
-            icon: const SizedBox(key: Key('icon')),
+          StratumDisabled(
+            disabled: true,
+            child: _tag(lead: _glyphLead, disabled: true),
           ),
           theme: _light,
         ),
       );
-      expect(find.byKey(const Key('icon')), findsNothing);
-      final avatar = find.byKey(const Key('avatar'));
-      expect(
-        tester.getSize(avatar),
-        Size.square(StratumTagMetrics.of(WidgetSize.large).avatar),
-      );
-      expect(
-        tester.getCenter(avatar).dx,
-        lessThan(tester.getCenter(find.text(_label)).dx),
-      );
+      await tester.pumpAndSettle();
+
+      expect(_opacityAbove(tester, _lead), _light.opacity.disabled);
     });
 
-    testWidgets('an icon shows at the start with no avatar, sized by the icon '
-        'step and colored like the label', (tester) async {
-      await tester.pumpWidget(
-        themedHost(
-          _tag(size: WidgetSize.large, icon: const _IconProbe()),
-          theme: _light,
-        ),
-      );
-      expect(
-        _IconProbe.seen!.size,
-        StratumTagMetrics.of(WidgetSize.large).icon,
-      );
-      expect(
-        _IconProbe.seen!.color,
-        isSameColorAs(_tokens.text.defaults.primary),
-      );
-      expect(_IconProbe.seen!.shadows ?? const [], isEmpty);
-    });
-
-    testWidgets('customStyle.iconColor replaces the icon color', (
+    testWidgets('a lead draws in its lead style, defaulting to ghost', (
       tester,
     ) async {
       await tester.pumpWidget(
         themedHost(
-          _tag(
-            icon: const _IconProbe(),
-            customStyle: const StratumChipStyle(iconColor: _accessible),
-          ),
+          const StratumTag(label: _label, lead: _glyphLead),
           theme: _light,
         ),
       );
-      expect(_IconProbe.seen!.color, isSameColorAs(_accessible));
+      expect(tester.widget<StratumIcon>(_lead).style, StratumIconStyle.ghost);
+
+      for (final style in StratumIconStyle.values) {
+        await tester.pumpWidget(
+          themedHost(
+            _tag(lead: _glyphLead, leadStyle: style),
+            theme: _light,
+          ),
+        );
+        expect(tester.widget<StratumIcon>(_lead).style, style);
+      }
+    });
+
+    testWidgets('a chip style icon color tints a ghost glyph lead only', (
+      tester,
+    ) async {
+      Future<StratumIcon> lead(
+        StratumIconContent content,
+        StratumIconStyle style,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            _tag(
+              lead: content,
+              leadStyle: style,
+              customStyle: const StratumChipStyle(iconColor: _accessible),
+            ),
+            theme: _light,
+          ),
+        );
+        return tester.widget<StratumIcon>(_lead);
+      }
+
+      final ghostGlyph = await lead(_glyphLead, StratumIconStyle.ghost);
+      expect(ghostGlyph.customStyle?.foreground, isSameColorAs(_accessible));
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(of: _lead, matching: find.byType(Icon)),
+            )
+            .color,
+        isSameColorAs(_accessible),
+      );
+
+      for (final (content, style) in <(StratumIconContent, StratumIconStyle)>[
+        (_glyphLead, StratumIconStyle.filled),
+        (_glyphLead, StratumIconStyle.subtle),
+        (const StratumIconContent.emoji('\u{1F600}'), StratumIconStyle.ghost),
+        (
+          const StratumIconContent.circleAvatar(initials: 'JC'),
+          StratumIconStyle.ghost,
+        ),
+        (
+          const StratumIconContent.squareAvatar(initials: 'JC'),
+          StratumIconStyle.filled,
+        ),
+      ]) {
+        expect(
+          (await lead(content, style)).customStyle,
+          isNull,
+          reason: '${content.runtimeType} ${style.name}',
+        );
+      }
     });
 
     for (final (source, build) in <(String, Widget Function(VoidCallback))>[
@@ -1315,86 +1595,53 @@ void main() {
       expect(find.text(_label), findsOneWidget);
     });
 
-    testWidgets('right to left puts the avatar at the right of the label and '
-        'the close button at the left', (tester) async {
+    testWidgets('a lead sits on the right under right-to-left text and the '
+        'close button at the left', (tester) async {
       await tester.pumpWidget(
         themedHost(
-          _tag(
-            avatar: const SizedBox.expand(key: Key('avatar')),
-            onRemove: _noop,
-          ),
+          _tag(lead: _glyphLead, onRemove: _noop),
           theme: _light,
           textDirection: TextDirection.rtl,
         ),
       );
       final label = tester.getCenter(find.text(_label)).dx;
-      expect(
-        tester.getCenter(find.byKey(const Key('avatar'))).dx,
-        greaterThan(label),
-      );
+      expect(tester.getCenter(_lead).dx, greaterThan(label));
       expect(tester.getCenter(_close).dx, lessThan(label));
     });
 
-    testWidgets('right to left mirrors every Figma px of the avatar, icon, '
-        'and close box of each size', (tester) async {
-      // Per size: start padding, avatar to label, label to close box, end
-      // padding, icon start, icon to label, glyph offset from the box start.
-      const px =
-          <
-            WidgetSize,
-            (double, double, double, double, double, double, double)
-          >{
-            WidgetSize.small: (0, 4, 0, 4, 4, 4, 4.5),
-            WidgetSize.medium: (4, 8, 4, 4, 4, 4, 4.5),
-            WidgetSize.large: (4, 8, 0, 8, 8, 4, 8.5),
-          };
-      for (final MapEntry(
-            key: size,
-            value: (start, lead, trail, end, iconStart, iconLead, glyph),
-          )
+    testWidgets('right to left mirrors every Figma px of the lead and close '
+        'box of each size', (tester) async {
+      // Per size: start padding, lead to label, label to close box, end
+      // padding, glyph offset from the box start.
+      const px = <WidgetSize, (double, double, double, double, double)>{
+        WidgetSize.small: (0, 4, 0, 4, 4.5),
+        WidgetSize.medium: (4, 8, 4, 4, 4.5),
+        WidgetSize.large: (4, 8, 0, 8, 8.5),
+      };
+      for (final MapEntry(key: size, value: (start, gap, trail, end, glyph))
           in px.entries) {
-        Future<void> pump({Widget? avatar, Widget? icon}) => tester.pumpWidget(
+        await tester.pumpWidget(
           themedHost(
             Align(
               alignment: Alignment.topRight,
-              child: _tag(
-                size: size,
-                avatar: avatar,
-                icon: icon,
-                onRemove: _noop,
-              ),
+              child: _tag(size: size, lead: _glyphLead, onRemove: _noop),
             ),
             theme: _light,
             textDirection: TextDirection.rtl,
           ),
         );
-
-        await pump(avatar: const SizedBox(key: Key('avatar')));
         final tag = tester.getRect(_subject);
-        final avatar = tester.getRect(find.byKey(const Key('avatar')));
+        final lead = tester.getRect(_lead);
         final label = tester.getRect(find.text(_label));
         final close = tester.getRect(_close);
-        expect(tag.right - avatar.right, start, reason: '${size.name} start');
-        expect(avatar.left - label.right, lead, reason: '${size.name} lead');
+        expect(tag.right - lead.right, start, reason: '${size.name} start');
+        expect(lead.left - label.right, gap, reason: '${size.name} gap');
         expect(label.left - close.right, trail, reason: '${size.name} trail');
         expect(close.left - tag.left, end, reason: '${size.name} end');
         expect(
           close.right - tester.getRect(_glyph).right,
           glyph,
           reason: '${size.name} glyph',
-        );
-
-        await pump(icon: const SizedBox(key: Key('icon')));
-        final icon = tester.getRect(find.byKey(const Key('icon')));
-        expect(
-          tester.getRect(_subject).right - icon.right,
-          iconStart,
-          reason: '${size.name} icon start',
-        );
-        expect(
-          icon.left - tester.getRect(find.text(_label)).right,
-          iconLead,
-          reason: '${size.name} icon lead',
         );
       }
     });
@@ -1612,36 +1859,25 @@ void main() {
       );
     });
 
-    testWidgets("custom width never clips the tag's avatar, icon, or close "
-        'button', (tester) async {
-      for (final withAvatar in [true, false]) {
-        const key = Key('leading');
-        await tester.pumpWidget(
-          themedHost(
-            _tag(
-              customWidth: 20,
-              avatar: withAvatar ? const SizedBox(key: key) : null,
-              icon: withAvatar ? null : const SizedBox(key: key),
-              onRemove: _noop,
-            ),
-            theme: _light,
-          ),
-        );
-        expect(tester.takeException(), isNull, reason: '$withAvatar');
-        final box = tester.getRect(_subject);
-        final leadingRect = tester.getRect(find.byKey(key));
-        final labelRect = tester.getRect(find.text(_label));
-        expect(box.width, greaterThan(20), reason: '$withAvatar');
-        expect(leadingRect.left, greaterThanOrEqualTo(box.left));
-        expect(leadingRect.right, lessThanOrEqualTo(labelRect.left));
-        expect(labelRect.width, greaterThan(0));
-        expect(
-          labelRect.right,
-          lessThanOrEqualTo(tester.getRect(_close).left),
-          reason: '$withAvatar',
-        );
-        expect(tester.getRect(_close).right, lessThanOrEqualTo(box.right));
-      }
+    testWidgets("custom width never clips the tag's lead or close button", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _tag(customWidth: 20, lead: _glyphLead, onRemove: _noop),
+          theme: _light,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final box = tester.getRect(_subject);
+      final leadRect = tester.getRect(_lead);
+      final labelRect = tester.getRect(find.text(_label));
+      expect(box.width, greaterThan(20));
+      expect(leadRect.left, greaterThanOrEqualTo(box.left));
+      expect(leadRect.right, lessThanOrEqualTo(labelRect.left));
+      expect(labelRect.width, greaterThan(0));
+      expect(labelRect.right, lessThanOrEqualTo(tester.getRect(_close).left));
+      expect(tester.getRect(_close).right, lessThanOrEqualTo(box.right));
     });
 
     testWidgets("an instance style's height bound picks the tag's step", (

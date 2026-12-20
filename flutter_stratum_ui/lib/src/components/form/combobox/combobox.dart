@@ -17,6 +17,8 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/combobox/stratum_combobox_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
@@ -40,7 +42,9 @@ import 'package:flutter_stratum_ui/src/components/form/combobox/combobox_hug.dar
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_lead.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/lead_clip.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
@@ -130,7 +134,8 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
     required this.optionsBuilder,
     this.displayStringForOption = _defaultString,
     this.value,
-    this.icon,
+    this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     this.placeholder,
     this.label,
     this.helperText,
@@ -177,8 +182,12 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
   /// button while the field holds text.
   final VoidCallback? onCleared;
 
-  /// A decorative glyph at the start of the box; a screen reader skips it.
-  final Widget? icon;
+  /// An icon content drawn at the start of the box as a decorative Icon; a
+  /// screen reader skips it, and it takes no focus, hover, or tap.
+  final StratumIconContent? lead;
+
+  /// How the [lead] draws its box: no fill, a brand tint, or a solid fill.
+  final StratumIconStyle leadStyle;
 
   /// A description of the expected input, shown while the text is empty;
   /// write it as a noun phrase such as "Search countries", never the label.
@@ -1176,16 +1185,13 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     );
   }
 
-  /// The space before the leading icon, which is the spacer of the design's
-  /// icon slot, and with no icon the slot's whole width: the spacer and the
-  /// space an icon leaves after it.
-  double _leadingSpace(WidgetSize step, StratumComboboxMetrics metrics) {
-    final spacer = switch (step) {
-      <= WidgetSize.small => _smallLeadingSpacer,
-      WidgetSize.medium => _mediumLeadingSpacer,
-      _ => _largeLeadingSpacer,
-    };
-    return widget.icon == null ? spacer + metrics.iconGap : spacer;
+  /// The space before the lead, which is the spacer of the design's icon
+  /// slot, and with no lead the slot's whole width: the spacer and the space
+  /// a lead leaves after it.
+  double _leadingSpace(StratumComboboxMetrics metrics) {
+    return widget.lead == null
+        ? metrics.leadingSpacer + metrics.iconGap
+        : metrics.leadingSpacer;
   }
 
   Widget _buildContent(
@@ -1297,7 +1303,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     );
   }
 
-  /// The icon, the text, and the clear button, over the input box.
+  /// The lead, the text, and the clear button, over the input box.
   Widget _buildInput(
     BuildContext context,
     StratumTheme theme,
@@ -1317,18 +1323,15 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                 height: double.infinity,
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(
-                    start: _leadingSpace(step, metrics),
+                    start: _leadingSpace(metrics),
                     end: metrics.gap,
                   ),
-                  child: RowLayout(
-                    gap: metrics.iconGap,
-                    children: [
-                      if (widget.icon != null)
-                        _buildIcon(context, theme, metrics),
-                      Expanded(
-                        child: _buildEditor(context, theme, step, onSubmitted),
-                      ),
-                    ],
+                  child: _buildLeadAndEditor(
+                    context,
+                    theme,
+                    metrics,
+                    step,
+                    onSubmitted,
                   ),
                 ),
               ),
@@ -1375,25 +1378,44 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
           child: child,
         );
 
-  Widget _buildIcon(
+  /// The lead and the editor beside it: the editor gives way first, and the
+  /// lead clips only once the editor has nothing left.
+  Widget _buildLeadAndEditor(
     BuildContext context,
     StratumTheme theme,
     StratumComboboxMetrics metrics,
+    WidgetSize step,
+    VoidCallback onSubmitted,
   ) {
-    final icon = ExcludeSemantics(
-      child: IconTheme(
-        data: IconThemeData(
-          size: metrics.iconSize,
-          color: theme.color.icon.defaults.secondary,
-        ),
-        child: SizedBox.square(
-          dimension: metrics.iconSize,
-          child: Center(child: widget.icon),
-        ),
+    final lead = widget.lead;
+    final editor = Expanded(
+      child: _buildEditor(context, theme, step, onSubmitted),
+    );
+    if (lead == null) {
+      return RowLayout(gap: metrics.iconGap, children: [editor]);
+    }
+    return LeadClip(
+      least: fieldLeadSide(step) + metrics.iconGap,
+      child: RowLayout(
+        gap: metrics.iconGap,
+        children: [_buildLead(context, theme, step, lead), editor],
       ),
     );
-    return _fadeWhenDisabled(context, theme, icon);
   }
+
+  Widget _buildLead(
+    BuildContext context,
+    StratumTheme theme,
+    WidgetSize step,
+    StratumIconContent lead,
+  ) => ExcludeSemantics(
+    child: FieldLead(
+      content: lead,
+      style: widget.leadStyle,
+      fieldStep: step,
+      opacity: _isDimmed(context) ? theme.data.opacity.disabled : 1,
+    ),
+  );
 
   Widget _buildEditor(
     BuildContext context,
@@ -1482,12 +1504,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
 
 /// How much shorter than the box the line before the arrow button is.
 const double _dividerShortfall = 16;
-
-/// The design's spacer before the leading icon at the small, medium, and
-/// larger steps.
-const double _smallLeadingSpacer = 6;
-const double _mediumLeadingSpacer = 8;
-const double _largeLeadingSpacer = 10;
 
 /// The fills an arrow button takes: at rest, under the pointer, and pressed.
 class _ButtonLooks {

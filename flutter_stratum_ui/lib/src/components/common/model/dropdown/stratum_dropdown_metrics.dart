@@ -31,11 +31,16 @@ abstract class StratumDropdownMetrics with _$StratumDropdownMetrics {
     /// The space between the clear button and the caret.
     required double clearInset,
 
-    /// The side of the leading icon and of the caret.
+    /// The side of an icon dropdown's glyph, and the content-height floor of a
+    /// text input's dropdown item; a lead takes its side from its icon step.
     required double iconSize,
 
     /// The space between the leading icon and the text.
     required double iconEndPadding,
+
+    /// The space at the box's start, before the lead;
+    /// with no lead, the value starts after it plus the lead's end gap.
+    required double leadingSpacer,
 
     /// The required mark's text style, before its color.
     required StratumTextStyle requiredMarkStyle,
@@ -77,6 +82,7 @@ abstract class StratumDropdownMetrics with _$StratumDropdownMetrics {
     clearInset: 4,
     iconSize: 16,
     iconEndPadding: 4,
+    leadingSpacer: 8,
     requiredMarkStyle: StratumTextStyle.body.s12.regular,
     requiredMarkEndPadding: 4,
     spinnerSize: 16,
@@ -95,6 +101,7 @@ abstract class StratumDropdownMetrics with _$StratumDropdownMetrics {
     clearInset: 4,
     iconSize: 20,
     iconEndPadding: 6,
+    leadingSpacer: 6,
     requiredMarkStyle: StratumTextStyle.body.s14.regular,
     requiredMarkEndPadding: 6,
     spinnerSize: 20,
@@ -113,6 +120,7 @@ abstract class StratumDropdownMetrics with _$StratumDropdownMetrics {
     clearInset: 4,
     iconSize: 24,
     iconEndPadding: 8,
+    leadingSpacer: 10,
     requiredMarkStyle: StratumTextStyle.body.s14.regular,
     requiredMarkEndPadding: 6,
     spinnerSize: 20,

@@ -2,12 +2,15 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/avatar_initials.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -26,7 +29,6 @@ import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
-import '../kit/slot_preset.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'tag_knobs.dart';
@@ -61,8 +63,8 @@ final _docs = CatalogDocs(
     'Show a number in a tag; the counter takes numbers.',
   ],
   accessibility: [
-    'A screen reader reads the label in full; the icon and the avatar are '
-        'decorative and hidden.',
+    'A screen reader reads the label in full; the lead is decorative and '
+        'hidden.',
     'The close button reads `Remove {label}` or your `removeLabel`; it is the '
         "tag's one Tab stop, and Enter, Space, Delete, and Backspace remove.",
     'The close button offers a 24 x 24 px target on chips up to 32 px tall '
@@ -119,6 +121,7 @@ final _styles = <Preset<StratumChipStyle>>[
 /// A fresh set of knobs: one per constructor param, in constructor order.
 TagKnobsArgs _knobs() => TagKnobsArgs(
   label: requiredPresetKnob('label', _labels),
+  lead: presetKnob('lead', tagLeadPresets),
   size: NullableEnumArg<WidgetSize>(
     null,
     values: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
@@ -137,6 +140,7 @@ TagKnobsArgs _knobs() => TagKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 TagKnobsArgs _fixedKnobs() => TagKnobsArgs.fixed(
   label: _labels.first,
+  lead: tagLeadPresets.first,
   customHeight: tagCustomHeightPresets.first,
   customWidth: tagCustomWidthPresets.first,
   removeLabel: _removeLabels.first,
@@ -160,8 +164,8 @@ Widget _removable(BuildContext context) => StratumTag(
 
 const _sizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 
-/// The tags of one variant: each size, then the close button, the icon, the
-/// avatar, and the disabled look.
+/// The tags of one variant: each size, then the close button, the leads, and
+/// the disabled look.
 List<VariantSection> _variantSections(
   BuildContext context,
   StratumTagVariant variant,
@@ -203,7 +207,7 @@ List<VariantSection> _variantSections(
       ],
     ),
     VariantSection(
-      title: '${variant.name} icon',
+      title: '${variant.name} glyph lead',
       cells: [
         for (final size in _sizes)
           VariantCell(
@@ -212,14 +216,14 @@ List<VariantSection> _variantSections(
               label: label,
               variant: variant,
               size: size,
-              icon: const Icon(PhosphorIconsRegular.star),
+              lead: const StratumIconContent.icon(PhosphorIconsRegular.star),
               onRemove: () {},
             ),
           ),
       ],
     ),
     VariantSection(
-      title: '${variant.name} avatar',
+      title: '${variant.name} avatar lead',
       cells: [
         for (final size in _sizes)
           VariantCell(
@@ -228,7 +232,7 @@ List<VariantSection> _variantSections(
               label: label,
               variant: variant,
               size: size,
-              avatar: const StratumSlot(name: 'avatar'),
+              lead: const StratumIconContent.circleAvatar(initials: 'JC'),
               onRemove: () {},
             ),
           ),
@@ -254,8 +258,8 @@ final $Playground = _Story(
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     disabled: args.disabled,
-    icon: slotFor(context, args.icon, name: 'icon'),
-    avatar: slotFor(context, args.avatar, name: 'avatar'),
+    lead: args.lead.build(context),
+    leadStyle: args.leadStyle,
     maxLines: args.maxLines,
     onRemove: args.removable ? reportCallback(context, 'onRemove') : null,
     removeLabel: args.removeLabel.build(context),
@@ -342,7 +346,7 @@ const _filters = [
 const _skillsTitle = SampleText(th: 'ทักษะของคุณ', en: 'Your skills');
 const _skills = [
   SampleText(th: 'การออกแบบ UX', en: 'UX design'),
-  SampleText(th: 'Flutter', en: 'Flutter'),
+  SampleText(th: 'การวางแผนโปรเจกต์', en: 'Project planning'),
   SampleText(th: 'การทดสอบซอฟต์แวร์', en: 'Software testing'),
 ];
 
@@ -402,7 +406,10 @@ Widget _mailScene(BuildContext context) => _card(
       items: _mailPeople,
       tagOf: (context, person, onRemove) => StratumTag(
         label: person.of(context),
-        avatar: const StratumSlot(name: 'avatar'),
+        lead: StratumIconContent.circleAvatar(
+          initials: avatarInitials(person.of(context), single: false),
+          color: StratumBadgeColor.fromSeed(person.en),
+        ),
         onRemove: onRemove,
       ),
     ),
@@ -435,7 +442,7 @@ Widget _jobsScene(BuildContext context) => _card(
       tagOf: (context, skill, onRemove) => StratumTag(
         label: skill.of(context),
         size: WidgetSize.large,
-        icon: const Icon(PhosphorIconsRegular.star),
+        lead: const StratumIconContent.icon(PhosphorIconsRegular.star),
         onRemove: onRemove,
       ),
     ),

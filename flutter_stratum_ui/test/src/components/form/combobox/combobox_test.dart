@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart'
     show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugDefaultTargetPlatformOverride;
+    show
+        TargetPlatform,
+        debugDefaultTargetPlatformOverride,
+        defaultTargetPlatform;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
@@ -18,6 +21,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -26,6 +31,8 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox_hug.dart'
     show ComboboxBoxMark;
@@ -85,7 +92,8 @@ Widget _combobox({
   ValueChanged<String>? onSelected,
   ValueChanged<String>? onChanged,
   VoidCallback? onCleared,
-  Widget? icon,
+  StratumIconContent? lead,
+  StratumIconStyle leadStyle = StratumIconStyle.ghost,
   WidgetSize? size,
   String? placeholder = _placeholder,
   String? label = _label,
@@ -103,7 +111,8 @@ Widget _combobox({
   onSelected: onSelected,
   onChanged: onChanged,
   onCleared: onCleared,
-  icon: icon,
+  lead: lead,
+  leadStyle: leadStyle,
   size: size,
   placeholder: placeholder,
   label: label,
@@ -247,6 +256,11 @@ double _opacityAbove(WidgetTester tester, Finder target) {
 }
 
 Finder get _subject => find.byType(StratumCombobox<String>);
+
+const _glyphLead = StratumIconContent.icon(PhosphorIconsRegular.mapPin);
+
+Finder get _lead =>
+    find.descendant(of: _subject, matching: find.byType(StratumIcon));
 Finder get _editable =>
     find.descendant(of: _subject, matching: find.byType(EditableText));
 
@@ -488,7 +502,7 @@ void main() {
 
         await tester.pumpWidget(
           _host(
-            _combobox(size: size, icon: const Icon(Icons.search)),
+            _combobox(size: size, lead: _glyphLead),
             textDirection: direction,
           ),
         );
@@ -514,10 +528,8 @@ void main() {
     });
 
     testWidgets('the text, the placeholder, and the arrow read in the '
-        'tertiary ink and the icon fades once', (tester) async {
-      await tester.pumpWidget(
-        _host(_combobox(disabled: true, icon: const Icon(Icons.search))),
-      );
+        'tertiary ink', (tester) async {
+      await tester.pumpWidget(_host(_combobox(disabled: true)));
       final tertiary = tokens.text.defaults.tertiary;
 
       expect(
@@ -529,10 +541,6 @@ void main() {
         tokens.icon.defaults.tertiary,
       );
       expect(_opacityAbove(tester, caret()), 1);
-      expect(
-        _opacityAbove(tester, find.byIcon(Icons.search)),
-        fakeTheme.opacity.disabled,
-      );
     });
 
     testWidgets('the typed text reads in the tertiary ink', (tester) async {
@@ -548,10 +556,7 @@ void main() {
         'ink of its own', (tester) async {
       await tester.pumpWidget(
         _host(
-          StratumDisabled(
-            disabled: true,
-            child: _combobox(icon: const Icon(Icons.search)),
-          ),
+          StratumDisabled(disabled: true, child: _combobox(lead: _glyphLead)),
         ),
       );
 
@@ -564,10 +569,7 @@ void main() {
         tokens.icon.defaults.secondary,
       );
       expect(_opacityAbove(tester, caret()), fakeTheme.opacity.disabled);
-      expect(
-        _opacityAbove(tester, find.byIcon(Icons.search)),
-        fakeTheme.opacity.disabled,
-      );
+      expect(_opacityAbove(tester, _lead), fakeTheme.opacity.disabled);
     });
   });
 
@@ -1637,37 +1639,235 @@ void main() {
       (WidgetSize.medium, 6.0),
       (WidgetSize.small, 4.0),
     ]) {
-      testWidgets('icon: a ${size.name} leading icon sits $gap px before the '
-          'text', (tester) async {
+      testWidgets('lead: a ${size.name} lead sits $gap px before the text', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(_combobox(size: size, lead: _glyphLead)));
+
+        final lead = tester.getRect(_lead);
+        expect(tester.getRect(_editable).left - lead.right, gap);
+      });
+    }
+
+    testWidgets('a lead draws before the value at the Icon step of each size', (
+      tester,
+    ) async {
+      const steps = <WidgetSize, (WidgetSize, double)>{
+        WidgetSize.large: (WidgetSize.medium, 24),
+        WidgetSize.medium: (WidgetSize.small, 20),
+        WidgetSize.small: (WidgetSize.tiny, 16),
+      };
+      for (final MapEntry(key: size, value: (step, side)) in steps.entries) {
+        await tester.pumpWidget(_host(_combobox(size: size, lead: _glyphLead)));
+
+        expect(_lead, findsOneWidget, reason: size.name);
+        expect(tester.widget<StratumIcon>(_lead).size, step);
+        expect(tester.getSize(_lead), Size.square(side), reason: size.name);
+        expect(
+          tester.getCenter(_lead).dx,
+          lessThan(tester.getCenter(_editable).dx),
+          reason: size.name,
+        );
+      }
+
+      await tester.pumpWidget(_host(_combobox(lead: _glyphLead)));
+      expect(tester.widget<StratumIcon>(_lead).style, StratumIconStyle.ghost);
+      for (final style in StratumIconStyle.values) {
+        await tester.pumpWidget(
+          _host(_combobox(lead: _glyphLead, leadStyle: style)),
+        );
+        expect(tester.widget<StratumIcon>(_lead).style, style);
+      }
+    });
+
+    testWidgets('a country code lead draws as an avatar content', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            lead: const StratumIconContent.circleAvatar(initials: 'TH'),
+          ),
+        ),
+      );
+
+      expect(
+        tester.widget<StratumIcon>(_lead).content,
+        isA<StratumIconCircleAvatar>(),
+      );
+      expect(
+        find.descendant(of: _lead, matching: find.byType(StratumCircleAvatar)),
+        findsOneWidget,
+      );
+    });
+
+    for (final size in const [
+      WidgetSize.small,
+      WidgetSize.medium,
+      WidgetSize.large,
+    ]) {
+      testWidgets('narrow width: a ${size.name} field with a lead shows no '
+          'overflow at 60 px and down to what its lead and arrow need', (
+        tester,
+      ) async {
+        for (final width in const [60.0, 70.0, 84.0, 120.0]) {
+          await tester.pumpWidget(
+            _host(
+              _combobox(
+                value: 'Bern',
+                size: size,
+                lead: _glyphLead,
+                customWidth: width,
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull, reason: '$width px');
+          expect(_lead, findsOneWidget, reason: '$width px');
+        }
+      });
+    }
+
+    testWidgets('narrow width: the lead keeps its step while the text gives '
+        'way', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(
+            value: 'Federal Republic of Germany and its states',
+            size: WidgetSize.large,
+            lead: _glyphLead,
+            customWidth: 140,
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_lead), const Size.square(24));
+    });
+
+    testWidgets('a two-letter country code shows its first letter in a medium '
+        'and a small field and both letters in a large one', (tester) async {
+      const shown = <WidgetSize, String>{
+        WidgetSize.small: 'T',
+        WidgetSize.medium: 'T',
+        WidgetSize.large: 'TH',
+      };
+      for (final MapEntry(key: size, value: text) in shown.entries) {
         await tester.pumpWidget(
           _host(
             _combobox(
               size: size,
-              icon: const Icon(PhosphorIconsRegular.mapPin),
+              lead: const StratumIconContent.circleAvatar(initials: 'TH'),
             ),
           ),
         );
 
-        final icon = tester.getRect(
-          find.descendant(
-            of: _subject,
-            matching: find.byIcon(PhosphorIconsRegular.mapPin),
-          ),
+        expect(
+          find.descendant(of: _lead, matching: find.text(text)),
+          findsOneWidget,
+          reason: size.name,
         );
-        expect(tester.getRect(_editable).left - icon.right, gap);
-      });
-    }
+      }
+    });
 
-    testWidgets('icon: a leading icon shows inside the box', (tester) async {
+    testWidgets('a ghost glyph lead takes the secondary icon token and a '
+        'filled lead keeps its colors', (tester) async {
+      final icons = defaultThemeSet.light.color.icon.defaults;
+      expect(icons.secondary, isNot(icons.primary));
       await tester.pumpWidget(
-        _host(_combobox(icon: const Icon(PhosphorIconsRegular.mapPin))),
+        _host(_combobox(lead: _glyphLead), theme: defaultThemeSet.light),
       );
       expect(
-        find.descendant(
-          of: _subject,
-          matching: find.byIcon(PhosphorIconsRegular.mapPin),
+        tester.widget<StratumIcon>(_lead).customStyle?.foreground,
+        icons.secondary,
+      );
+
+      for (final style in [StratumIconStyle.subtle, StratumIconStyle.filled]) {
+        await tester.pumpWidget(
+          _host(
+            _combobox(lead: _glyphLead, leadStyle: style),
+            theme: defaultThemeSet.light,
+          ),
+        );
+        expect(
+          tester.widget<StratumIcon>(_lead).customStyle,
+          isNull,
+          reason: style.name,
+        );
+      }
+      await tester.pumpWidget(
+        _host(
+          _combobox(lead: const StratumIconContent.emoji('\u{1F600}')),
+          theme: defaultThemeSet.light,
         ),
-        findsOneWidget,
+      );
+      expect(tester.widget<StratumIcon>(_lead).customStyle, isNull);
+    });
+
+    testWidgets('a disabled field fades its lead by the theme disabled '
+        'opacity', (tester) async {
+      await tester.pumpWidget(_host(_combobox(lead: _glyphLead)));
+      expect(_opacityAbove(tester, _lead), 1);
+
+      await tester.pumpWidget(
+        _host(_combobox(lead: _glyphLead, disabled: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(_opacityAbove(tester, _lead), fakeTheme.opacity.disabled);
+    });
+
+    testWidgets('a disabled field inside a fading disabled scope fades its '
+        'lead once', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: _combobox(lead: _glyphLead, disabled: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_opacityAbove(tester, _lead), fakeTheme.opacity.disabled);
+    });
+
+    testWidgets('a lead adds no screen-reader node and no Tab stop', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _keyboardHost(
+          _combobox(
+            lead: const StratumIconContent.squareAvatar(initials: 'JC'),
+          ),
+        ),
+      );
+
+      expect(find.bySemanticsLabel('JC'), findsNothing);
+      expect(tester.widget<StratumIcon>(_lead).label, isNull);
+
+      final editable = tester.widget<EditableText>(_editable).focusNode;
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(editable.hasFocus, isTrue);
+
+      final leadBox = tester.getRect(_lead);
+      for (final node in editable.nearestScope!.traversalDescendants) {
+        expect(leadBox.overlaps(node.rect), isFalse);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a lead sits on the right under right-to-left text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_combobox(lead: _glyphLead), textDirection: TextDirection.rtl),
+      );
+
+      expect(
+        tester.getCenter(_lead).dx,
+        greaterThan(tester.getCenter(_editable).dx),
       );
     });
 
@@ -2549,6 +2749,32 @@ void main() {
       });
     }
 
+    testWidgets('text scale: twice the text size with a lead and a custom '
+        'width shows no overflow and keeps the box width', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: _tablet,
+            textScaler: TextScaler.linear(2),
+          ),
+          child: _host(
+            _combobox(
+              value: 'Bern',
+              lead: _glyphLead,
+              customWidth: 220,
+              optionsBuilder: (_) => _cities,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_arrow);
+      await _frames(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_box).width, 220);
+      expect(_lead, findsOneWidget);
+    });
+
     testWidgets('text scale: a long option stays inside the list at twice '
         'the text size', (tester) async {
       await tester.pumpWidget(
@@ -2779,6 +3005,60 @@ void main() {
         );
       }
     });
+
+    for (final (name, step) in [
+      ('large', WidgetSize.large),
+      ('medium', WidgetSize.medium),
+      ('small', WidgetSize.small),
+    ]) {
+      final isLarge = step == WidgetSize.large;
+      testWidgets(
+        isLarge
+            ? 'target size: at large each platform takes its guideline around '
+                  'the typing field box'
+            : 'target size: at $name the typing field takes the 24 px '
+                  'guideline',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(_host(_combobox(size: step)));
+
+          if (isLarge) {
+            final minimum = TapTargetSize.minimumFor(defaultTargetPlatform);
+            final box = tester.getSize(_input);
+            expect(box.height, greaterThanOrEqualTo(minimum.height));
+            expect(box.width, greaterThanOrEqualTo(minimum.width));
+          }
+          await expectLater(
+            tester,
+            meetsGuideline(
+              isLarge
+                  ? switch (defaultTargetPlatform) {
+                      TargetPlatform.iOS => iOSTapTargetGuideline,
+                      TargetPlatform.android => androidTapTargetGuideline,
+                      _ => const MinimumTapTargetGuideline(
+                        size: Size(24, 24),
+                        link: '',
+                      ),
+                    }
+                  : const MinimumTapTargetGuideline(
+                      size: Size(24, 24),
+                      link: '',
+                    ),
+            ),
+          );
+          handle.dispose();
+        },
+        variant: isLarge
+            ? const TargetPlatformVariant({
+                TargetPlatform.iOS,
+                TargetPlatform.android,
+                TargetPlatform.macOS,
+                TargetPlatform.windows,
+                TargetPlatform.linux,
+              })
+            : const DefaultTestVariant(),
+      );
+    }
 
     testWidgets('screen reader: a text field with its label, value, and an '
         'expanded state that follows the list', (tester) async {
@@ -3201,6 +3481,33 @@ void main() {
       );
       expect(
         await cursorAt(tester, tester.getCenter(_clear)),
+        SystemMouseCursors.forbidden,
+      );
+    });
+
+    testWidgets('mouse cursor: the lead shows the text cursor, and a '
+        'disabled combobox the forbidden cursor', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          withCursorSentinel(
+            Overlay.wrap(
+              child: Center(child: _combobox(lead: _glyphLead)),
+            ),
+          ),
+        ),
+      );
+      expect(
+        await cursorAt(tester, tester.getCenter(_lead)),
+        SystemMouseCursors.text,
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _host(withCursorSentinel(_combobox(lead: _glyphLead, disabled: true))),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        await cursorAt(tester, tester.getCenter(_lead)),
         SystemMouseCursors.forbidden,
       );
     });

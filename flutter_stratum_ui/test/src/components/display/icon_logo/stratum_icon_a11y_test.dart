@@ -4,8 +4,10 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -13,6 +15,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/fake_picture.dart';
 
 const _glyph = StratumIconContent.icon(
   PhosphorIconsRegular.gear,
@@ -22,7 +25,8 @@ const _glyph = StratumIconContent.icon(
 const List<(String, StratumIconContent)> _contents = [
   ('glyph', _glyph),
   ('emoji', StratumIconContent.emoji('🎉')),
-  ('avatar', StratumIconContent.avatar(initials: 'TH')),
+  ('square avatar', StratumIconContent.squareAvatar(initials: 'TH')),
+  ('circle avatar', StratumIconContent.circleAvatar(initials: 'TH')),
 ];
 
 const _custom = Color(0xFF102030);
@@ -202,6 +206,40 @@ void main() {
       },
     );
 
+    testWidgets(
+      'screen reader: a circle avatar with a picture reads as one image named '
+      'by its label, and adds no node in the decorative form',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final picture = ReadyPicture(await pictureOf(tester));
+        final content = StratumIconContent.circleAvatar(
+          initials: 'TH',
+          image: picture,
+        );
+        await tester.pumpWidget(
+          themedHost(
+            StratumIcon(content: content, label: 'Settings'),
+            theme: _light,
+          ),
+        );
+        await tester.pump();
+
+        final node = tester.getSemantics(_tileBox);
+        expect(node, matchesSemantics(label: 'Settings', isImage: true));
+        expect(_descendants(node), 0);
+
+        await tester.pumpWidget(
+          themedHost(StratumIcon.decorative(content: content), theme: _light),
+        );
+        await tester.pump();
+
+        final root = tester.getSemantics(_tileBox);
+        expect(root.label, isEmpty);
+        expect(_descendants(root), 0);
+        handle.dispose();
+      },
+    );
+
     test('an empty label throws an AssertionError mentioning label', () {
       expect(
         () => StratumIcon(content: _glyph, label: ''),
@@ -252,7 +290,8 @@ void main() {
                   (widget) =>
                       widget is Icon ||
                       widget is Text ||
-                      widget is StratumSquaredAvatar,
+                      widget is StratumSquaredAvatar ||
+                      widget is StratumCircleAvatar,
                 ),
               );
               measured.add([
@@ -270,6 +309,45 @@ void main() {
         }
       },
     );
+
+    testWidgets('text scale: each step holds its size at twice the text size', (
+      tester,
+    ) async {
+      for (final (name, content) in _contents) {
+        for (final step in StratumIconMetrics.drawnSteps) {
+          for (final style in StratumIconStyle.values) {
+            final measured = <Size>[];
+            for (final scale in [1.0, 2.0]) {
+              await tester.pumpWidget(
+                themedHost(
+                  MediaQuery(
+                    data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                    child: StratumIcon.decorative(
+                      content: content,
+                      style: style,
+                      size: step,
+                    ),
+                  ),
+                ),
+              );
+              expect(
+                tester.takeException(),
+                isNull,
+                reason: '$name $style $step',
+              );
+              measured.add(tester.getSize(_subject));
+            }
+
+            expect(measured.last, measured.first, reason: '$name $style $step');
+            expect(
+              measured.first,
+              Size.square(StratumIconMetrics.of(step).side),
+              reason: '$name $style $step',
+            );
+          }
+        }
+      }
+    });
 
     testWidgets(
       'contrast and labels: text contrast and labeled tap targets pass',
@@ -407,63 +485,70 @@ void main() {
   });
 
   group('StratumIcon interaction', () {
-    testWidgets(
-      'the tile adds no tap target, focus stop, or hover look of its own',
-      (tester) async {
-        var taps = 0;
-        await tester.pumpWidget(
-          themedHost(
-            StratumInkWell(
-              onTap: () => taps++,
-              child: const StratumIcon.decorative(content: _glyph),
+    for (final (name, content) in _contents) {
+      testWidgets(
+        'the $name tile adds no tap target, focus stop, or hover look of its '
+        'own',
+        (tester) async {
+          var taps = 0;
+          await tester.pumpWidget(
+            themedHost(
+              StratumInkWell(
+                onTap: () => taps++,
+                child: StratumIcon.decorative(content: content),
+              ),
+              theme: _light,
             ),
-            theme: _light,
-          ),
-        );
+          );
 
-        expect(
-          find.descendant(of: _subject, matching: find.byType(StratumInkWell)),
-          findsNothing,
-        );
-        // The disabled guard around the tile keeps its subtree out of focus
-        // and holds no hover callback.
-        final focus = find.descendant(
-          of: _subject,
-          matching: find.byType(Focus),
-        );
-        for (final widget in tester.widgetList<Focus>(focus)) {
-          expect(widget.canRequestFocus, isFalse);
-        }
-        final regions = find.descendant(
-          of: _subject,
-          matching: find.byType(MouseRegion),
-        );
-        for (final region in tester.widgetList<MouseRegion>(regions)) {
-          expect(region.onEnter ?? region.onHover ?? region.onExit, isNull);
-        }
+          expect(
+            find.descendant(
+              of: _subject,
+              matching: find.byType(StratumInkWell),
+            ),
+            findsNothing,
+          );
+          // The disabled guard around the tile keeps its subtree out of focus
+          // and holds no hover callback.
+          final focus = find.descendant(
+            of: _subject,
+            matching: find.byType(Focus),
+          );
+          for (final widget in tester.widgetList<Focus>(focus)) {
+            expect(widget.canRequestFocus, isFalse);
+          }
+          final regions = find.descendant(
+            of: _subject,
+            matching: find.byType(MouseRegion),
+          );
+          for (final region in tester.widgetList<MouseRegion>(regions)) {
+            expect(region.onEnter ?? region.onHover ?? region.onExit, isNull);
+          }
 
-        final stops = FocusScope.of(tester.element(_subject))
-            .traversalDescendants
-            .map((node) => node.context!)
-            .toList();
-        expect(
-          stops.where(
-            (stop) => stop.findAncestorWidgetOfExactType<StratumIcon>() != null,
-          ),
-          isEmpty,
-        );
-        expect(
-          stops.where(
-            (stop) =>
-                stop.findAncestorWidgetOfExactType<StratumInkWell>() != null,
-          ),
-          isNotEmpty,
-        );
+          final stops = FocusScope.of(tester.element(_subject))
+              .traversalDescendants
+              .map((node) => node.context!)
+              .toList();
+          expect(
+            stops.where(
+              (stop) =>
+                  stop.findAncestorWidgetOfExactType<StratumIcon>() != null,
+            ),
+            isEmpty,
+          );
+          expect(
+            stops.where(
+              (stop) =>
+                  stop.findAncestorWidgetOfExactType<StratumInkWell>() != null,
+            ),
+            isNotEmpty,
+          );
 
-        await tester.tap(_subject);
-        await tester.pump();
-        expect(taps, 1);
-      },
-    );
+          await tester.tap(_subject);
+          await tester.pump();
+          expect(taps, 1);
+        },
+      );
+    }
   });
 }

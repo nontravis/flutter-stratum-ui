@@ -15,7 +15,6 @@ final class TextDropdownLook {
     required this.radius,
     required this.textStyle,
     required this.gap,
-    required this.iconSize,
     required this.caretSize,
     required this.caretWidth,
   });
@@ -55,7 +54,6 @@ final class TextDropdownLook {
           .build(context)
           .copyWith(color: tokens.color.text.defaults.primary),
       gap: size == WidgetSize.large ? tokens.space.xs2 : tokens.space.xs3,
-      iconSize: metrics.iconSize,
       caretSize: _caretSize,
       caretWidth: _caretWidth,
     );
@@ -76,12 +74,9 @@ final class TextDropdownLook {
   /// The text style of the label, color included.
   final TextStyle textStyle;
 
-  /// The space between the icon, the label, the badge, the shortcut keys,
+  /// The space between the lead, the label, the badge, the shortcut keys,
   /// and the caret.
   final double gap;
-
-  /// The side of the leading icon.
-  final double iconSize;
 
   /// The side the caret glyph is drawn at, the same at every size.
   final double caretSize;

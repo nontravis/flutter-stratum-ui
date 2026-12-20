@@ -19,8 +19,6 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar_group/avatar_overflow_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar_group/stratum_avatar_group.dart';
-import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
-import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -2743,28 +2741,6 @@ void main() {
       await tester.tap(_avatars.at(1));
       expect(memberPressed, 0);
       expect(pressed, 1);
-    });
-
-    testWidgets("a pressable group in a tag's avatar slot leaves a tap past "
-        "the tag's edge to its close button", (tester) async {
-      var removed = 0;
-      await tester.pumpWidget(
-        _host(
-          StratumTag(
-            label: 'Team',
-            size: WidgetSize.small,
-            avatar: _group(_members(8), onPressed: () {}),
-            onRemove: () => removed++,
-          ),
-        ),
-      );
-      final tag = tester.getRect(find.byType(StratumTag));
-      final x = tester.getCenter(find.byType(StratumBadgeCloseButton)).dx;
-
-      await tester.tapAt(Offset(x, tag.bottom + 3));
-      await tester.pump();
-
-      expect(removed, 1);
     });
 
     for (final (name, metrics, customHeight) in [

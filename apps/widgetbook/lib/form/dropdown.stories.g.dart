@@ -92,7 +92,8 @@ class DropdownKnobsArgs<T extends Object>
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
     Arg<bool>? isRequired,
-    required Arg<Preset<IconData>> icon,
+    required Arg<Preset<StratumIconContent>> lead,
+    Arg<StratumIconStyle>? leadStyle,
     required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     Arg<bool>? autofocus,
     required Arg<Preset<String>> emptyLabel,
@@ -116,7 +117,15 @@ class DropdownKnobsArgs<T extends Object>
        this.warningTextArg = $initArg('warningText', warningText, null)!,
        this.successTextArg = $initArg('successText', successText, null)!,
        this.isRequiredArg = $initArg('isRequired', isRequired, BoolArg(false))!,
-       this.iconArg = $initArg('icon', icon, null)!,
+       this.leadArg = $initArg('lead', lead, null)!,
+       this.leadStyleArg = $initArg(
+         'leadStyle',
+         leadStyle,
+         EnumArg<StratumIconStyle>(
+           StratumIconStyle.ghost,
+           values: StratumIconStyle.values,
+         ),
+       )!,
        this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.autofocusArg = $initArg('autofocus', autofocus, BoolArg(false))!,
        this.emptyLabelArg = $initArg('emptyLabel', emptyLabel, null)!,
@@ -168,7 +177,8 @@ class DropdownKnobsArgs<T extends Object>
     required Preset<String> warningText,
     required Preset<String> successText,
     bool isRequired = false,
-    required Preset<IconData> icon,
+    required Preset<StratumIconContent> lead,
+    StratumIconStyle leadStyle = StratumIconStyle.ghost,
     required Preset<StratumKeyboardShortcut> shortcut,
     bool autofocus = false,
     required Preset<String> emptyLabel,
@@ -216,7 +226,8 @@ class DropdownKnobsArgs<T extends Object>
          Arg.fixed(isRequired),
          null,
        )!,
-       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
+       this.leadArg = $initArg('lead', Arg.fixed(lead), null)!,
+       this.leadStyleArg = $initArg('leadStyle', Arg.fixed(leadStyle), null)!,
        this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.autofocusArg = $initArg('autofocus', Arg.fixed(autofocus), null)!,
        this.emptyLabelArg = $initArg(
@@ -283,7 +294,9 @@ class DropdownKnobsArgs<T extends Object>
 
   final Arg<bool> isRequiredArg;
 
-  final Arg<Preset<IconData>> iconArg;
+  final Arg<Preset<StratumIconContent>> leadArg;
+
+  final Arg<StratumIconStyle> leadStyleArg;
 
   final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
@@ -332,7 +345,9 @@ class DropdownKnobsArgs<T extends Object>
 
   bool get isRequired => isRequiredArg.value;
 
-  Preset<IconData> get icon => iconArg.value;
+  Preset<StratumIconContent> get lead => leadArg.value;
+
+  StratumIconStyle get leadStyle => leadStyleArg.value;
 
   Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
@@ -372,7 +387,8 @@ class DropdownKnobsArgs<T extends Object>
     warningTextArg,
     successTextArg,
     isRequiredArg,
-    iconArg,
+    leadArg,
+    leadStyleArg,
     shortcutArg,
     autofocusArg,
     emptyLabelArg,

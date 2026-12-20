@@ -8,10 +8,14 @@ import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_av
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/counter/stratum_counter_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/avatar_initials.dart'
+    as initials;
 import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -499,12 +503,14 @@ Widget _projectScene(BuildContext context) => _card(
         for (final team in _teams)
           StratumTag(
             label: team.of(context),
-            avatar: StratumSquaredAvatar.decorative(
-              name: team.of(context),
-              style: StratumAvatarStyle.filled,
+            lead: StratumIconContent.squareAvatar(
+              initials: initials.avatarInitials(
+                team.of(context),
+                single: false,
+              ),
               color: StratumBadgeColor.fromSeed(team.en),
-              size: WidgetSize.tiny,
             ),
+            leadStyle: StratumIconStyle.filled,
             onRemove: () {},
           ),
       ],

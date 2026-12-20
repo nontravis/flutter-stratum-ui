@@ -10,22 +10,27 @@ import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_look.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/focus_ring_probe.dart';
+
+const _globeLead = StratumIconContent.icon(PhosphorIconsRegular.globe);
 
 late StratumTheme _tokens;
 late BuildContext _context;
@@ -280,7 +285,7 @@ void main() {
         expect(metrics.height, height);
         final line = text.build(_context);
         expect(look.valueStyle.fontSize, line.fontSize);
-        expect(look.iconSize, icon);
+        expect(metrics.iconSize, icon);
         expect(metrics.spinnerSize + metrics.spinnerEndPadding, spinner);
         expect(metrics.clearSide, clear);
         expect(metrics.shortcutEndPadding, shortcutEnd);
@@ -392,7 +397,7 @@ void main() {
               shortcut: shortcut,
               focusNode: focusNode,
               customHeight: customHeight,
-              icon: showIcon ? Icons.public : null,
+              lead: showIcon ? _globeLead : null,
               isRequired: true,
             ),
           ),
@@ -413,7 +418,7 @@ void main() {
         expect(StratumDropdownMetrics.of(size).iconEndPadding, end);
         expect(
           tester.getTopLeft(find.text('Germany')).dx -
-              tester.getTopRight(find.byIcon(Icons.public)).dx,
+              tester.getTopRight(find.byType(StratumIcon)).dx,
           closeTo(end, 0.5),
         );
       });
@@ -645,7 +650,7 @@ void main() {
       await tester.pump();
       final fade = fakeTheme.opacity.disabled;
 
-      expect(_fadeAbove(tester, find.byIcon(Icons.public)), fade);
+      expect(_fadeAbove(tester, find.byType(StratumIcon)), fade);
       expect(_fadeAbove(tester, find.text('✱')), fade);
       expect(
         StratumDisabled.fadesOf(

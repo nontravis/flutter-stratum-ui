@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_variant.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
@@ -61,7 +62,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Variants story draws every variant, size, and slot', (
+  testWidgets('the Variants story draws every variant, size, and lead', (
     tester,
   ) async {
     final set = await loadDefaultThemeSet();
@@ -102,12 +103,12 @@ void main() {
         reason: variant.name,
       );
       expect(
-        ofVariant.where((item) => item.avatar != null),
+        ofVariant.where((item) => item.lead is StratumIconCircleAvatar),
         isNotEmpty,
         reason: variant.name,
       );
       expect(
-        ofVariant.where((item) => item.icon != null),
+        ofVariant.where((item) => item.lead is StratumIconGlyph),
         isNotEmpty,
         reason: variant.name,
       );

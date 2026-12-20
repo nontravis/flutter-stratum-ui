@@ -121,7 +121,8 @@ class ComboboxKnobsArgs<T extends Object>
     required Arg<RequiredPreset<FutureOr<Iterable<String>> Function(String)>>
     optionsBuilder,
     required Arg<Preset<String>> value,
-    Arg<SlotPreset>? icon,
+    required Arg<Preset<StratumIconContent>> lead,
+    Arg<StratumIconStyle>? leadStyle,
     required Arg<Preset<String>> placeholder,
     required Arg<Preset<String>> label,
     required Arg<Preset<String>> helperText,
@@ -152,10 +153,14 @@ class ComboboxKnobsArgs<T extends Object>
          null,
        )!,
        this.valueArg = $initArg('value', value, null)!,
-       this.iconArg = $initArg(
-         'icon',
-         icon,
-         EnumArg<SlotPreset>(SlotPreset.none, values: SlotPreset.values),
+       this.leadArg = $initArg('lead', lead, null)!,
+       this.leadStyleArg = $initArg(
+         'leadStyle',
+         leadStyle,
+         EnumArg<StratumIconStyle>(
+           StratumIconStyle.ghost,
+           values: StratumIconStyle.values,
+         ),
        )!,
        this.placeholderArg = $initArg('placeholder', placeholder, null)!,
        this.labelArg = $initArg('label', label, null)!,
@@ -203,7 +208,8 @@ class ComboboxKnobsArgs<T extends Object>
     required RequiredPreset<FutureOr<Iterable<String>> Function(String)>
     optionsBuilder,
     required Preset<String> value,
-    SlotPreset icon = SlotPreset.none,
+    required Preset<StratumIconContent> lead,
+    StratumIconStyle leadStyle = StratumIconStyle.ghost,
     required Preset<String> placeholder,
     required Preset<String> label,
     required Preset<String> helperText,
@@ -232,7 +238,8 @@ class ComboboxKnobsArgs<T extends Object>
          null,
        )!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
-       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
+       this.leadArg = $initArg('lead', Arg.fixed(lead), null)!,
+       this.leadStyleArg = $initArg('leadStyle', Arg.fixed(leadStyle), null)!,
        this.placeholderArg = $initArg(
          'placeholder',
          Arg.fixed(placeholder),
@@ -294,7 +301,9 @@ class ComboboxKnobsArgs<T extends Object>
 
   final Arg<Preset<String>> valueArg;
 
-  final Arg<SlotPreset> iconArg;
+  final Arg<Preset<StratumIconContent>> leadArg;
+
+  final Arg<StratumIconStyle> leadStyleArg;
 
   final Arg<Preset<String>> placeholderArg;
 
@@ -340,7 +349,9 @@ class ComboboxKnobsArgs<T extends Object>
 
   Preset<String> get value => valueArg.value;
 
-  SlotPreset get icon => iconArg.value;
+  Preset<StratumIconContent> get lead => leadArg.value;
+
+  StratumIconStyle get leadStyle => leadStyleArg.value;
 
   Preset<String> get placeholder => placeholderArg.value;
 
@@ -383,7 +394,8 @@ class ComboboxKnobsArgs<T extends Object>
   List<Arg?> get list => [
     optionsBuilderArg,
     valueArg,
-    iconArg,
+    leadArg,
+    leadStyleArg,
     placeholderArg,
     labelArg,
     helperTextArg,

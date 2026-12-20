@@ -8,16 +8,18 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
+import 'avatar_knobs.dart' show avatarFailingPicture;
+import 'image_knobs.dart' show samplePicturePath;
 
 /// The part of `StratumIconContent` the Playground draws.
-enum IconContentKind { glyph, emoji, avatar }
+enum IconContentKind { glyph, emoji, squareAvatar, circleAvatar }
 
 /// One field per `StratumIcon` constructor param, then the helper knobs, the
 /// `argsType` of its stories.
 ///
 /// `content` picks the kind of the content; the helper knobs `glyph`,
-/// `filledGlyph`, `emoji`, `initials`, and `avatarColor` fill the part that
-/// kind draws, and `decorative` builds `StratumIcon.decorative`.
+/// `filledGlyph`, `emoji`, `initials`, `image`, and `avatarColor` fill the part
+/// that kind draws, and `decorative` builds `StratumIcon.decorative`.
 class IconKnobs {
   const IconKnobs({
     this.content = IconContentKind.glyph,
@@ -31,6 +33,7 @@ class IconKnobs {
     required this.filledGlyph,
     required this.emoji,
     required this.initials,
+    required this.image,
     this.avatarColor = StratumBadgeColor.blue,
     this.decorative = false,
   });
@@ -46,6 +49,7 @@ class IconKnobs {
   final Preset<IconData> filledGlyph;
   final RequiredPreset<String> emoji;
   final RequiredPreset<String> initials;
+  final Preset<ImageProvider> image;
   final StratumBadgeColor avatarColor;
   final bool decorative;
 }
@@ -79,10 +83,18 @@ final iconInitialsPresets = <RequiredPreset<String>>[
   RequiredPreset('Two letters', (context) => 'AB'),
 ];
 
-/// The `customSize` presets of the icon: `None`, then 20, 28, 36, 56 px.
+/// `None`, which draws the initials, then the sample picture, and a picture
+/// that fails to load, whose avatar falls back to the initials.
+final iconImagePresets = <Preset<ImageProvider>>[
+  const Preset.none(),
+  Preset('Picture', (context) => const AssetImage(samplePicturePath)),
+  Preset('Fails', (context) => avatarFailingPicture),
+];
+
+/// The `customSize` presets of the icon: `None`, then 18, 28, 40, 72 px.
 ///
 /// Three sit between steps and one above the largest.
-final iconCustomSizePresets = customSizePresets(const [20.0, 28.0, 36.0, 56.0]);
+final iconCustomSizePresets = customSizePresets(const [18.0, 28.0, 40.0, 72.0]);
 
 /// `None`, which leaves the icon on the theme's look, then a warm tile and a
 /// square tile with a dark glyph.

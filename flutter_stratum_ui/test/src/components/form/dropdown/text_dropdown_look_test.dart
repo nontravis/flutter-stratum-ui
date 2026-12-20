@@ -1,9 +1,12 @@
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_text_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown_look.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -120,13 +123,13 @@ void main() {
       expect(shaded.border.width, _tokens.data.border.md);
     });
 
-    for (final (size, isLarge, isSmall, icon) in [
-      (WidgetSize.large, true, false, 24.0),
-      (WidgetSize.medium, false, false, 20.0),
-      (WidgetSize.small, false, true, 16.0),
+    for (final (size, isLarge, isSmall) in [
+      (WidgetSize.large, true, false),
+      (WidgetSize.medium, false, false),
+      (WidgetSize.small, false, true),
     ]) {
       testWidgets('size: ${size.name} resolves its padding, radius, text, '
-          'icon, gap, and caret', (tester) async {
+          'gap, and caret', (tester) async {
         final look = await _resolve(tester, size: size);
         final side = isLarge ? _tokens.space.md : _tokens.space.xs;
         final radius = isSmall ? _tokens.radius.sm : _tokens.radius.md;
@@ -138,7 +141,6 @@ void main() {
         expect(look.padding.bottom, vertical);
         expect(look.radius, BorderRadius.circular(radius));
         expect(look.textStyle.color, _tokens.color.text.defaults.primary);
-        expect(look.iconSize, icon);
         expect(look.gap, isLarge ? _tokens.space.xs2 : _tokens.space.xs3);
         expect(look.caretSize, 16);
         expect(look.caretWidth, 12);
@@ -156,7 +158,7 @@ void main() {
       expect(medium.textStyle.fontSize, greaterThan(small.textStyle.fontSize!));
     });
 
-    testWidgets('right to left: the icon sits at the start and the caret at '
+    testWidgets('right to left: the lead sits at the start and the caret at '
         'the end', (tester) async {
       await tester.pumpWidget(
         themedHost(
@@ -165,7 +167,7 @@ void main() {
             width: 300,
             child: StratumTextDropdown<int>(
               semanticLabel: 'Sort by',
-              icon: Icons.settings,
+              lead: StratumIconContent.icon(PhosphorIconsRegular.gear),
               value: 0,
               options: [StratumDropdownOption(value: 0, label: 'Newest first')],
             ),
@@ -173,11 +175,11 @@ void main() {
         ),
       );
 
-      final icon = tester.getCenter(find.byIcon(Icons.settings));
+      final lead = tester.getCenter(find.byType(StratumIcon));
       final label = tester.getCenter(find.text('Newest first'));
       final caret = tester.getCenter(find.byType(StratumCaret));
 
-      expect(icon.dx, greaterThan(label.dx));
+      expect(lead.dx, greaterThan(label.dx));
       expect(caret.dx, lessThan(label.dx));
     });
   });

@@ -88,8 +88,8 @@ one sets its tap target and role.
 
 **When to use and not:** Lead a list or menu row with a glyph in a sized tile, or tint or fill the tile so a glyph
 stands out, such as a settings category: `StratumIcon`. Not a bare glyph beside text (draw `Icon` alone), a real flag
-(use `StratumArtworkImage`), or a picture of a person or organization (use an avatar). Glyph, emoji, and avatar
-(short code, such as a country code) content.
+(use `StratumArtworkImage`), or a person or organization shown on its own (use an avatar). Glyph, emoji, and square or
+circle avatar (short code, such as a country code, or a person's picture as a lead) content.
 
 **Short example:** `StratumIcon(content: StratumIconContent.icon(PhosphorIconsRegular.gear, filled: PhosphorIconsFill.gear), label: 'Settings', style: StratumIconStyle.subtle, size: WidgetSize.large)`;
 beside a row's own label, `StratumIcon.decorative(content: StratumIconContent.icon(PhosphorIconsRegular.bell))`.
@@ -100,18 +100,20 @@ beside a row's own label, `StratumIcon.decorative(content: StratumIconContent.ic
   its optional fill-weight twin. A tile style draws `filled`, and the regular glyph when `filled` is null.
   `StratumIconContent.emoji('😀')` takes one emoji, drawn as text in the platform's emoji font at the step's
   `ghostEmoji` size, or `tileEmoji` on a subtle or filled tile; the text scale never resizes it.
-  `StratumIconContent.avatar(initials: 'TH', color: StratumBadgeColor.blue)` nests a decorative `StratumSquaredAvatar`
-  (color default blue) sized to the box side: a subtle avatar under ghost and subtle, a filled one under filled. The
-  box itself is bare under every style (no fill, border, or padding), since the avatar paints its own look. At the
-  small step (also `tiny` and `extraTiny`) only the first grapheme of `initials` shows.
+  `StratumIconContent.squareAvatar(initials: 'TH', color: StratumBadgeColor.blue)` nests a decorative
+  `StratumSquaredAvatar`, and `StratumIconContent.circleAvatar(...)` a decorative `StratumCircleAvatar` (color default
+  blue), sized to the box side: a subtle avatar under ghost and subtle, a filled one under filled. A given `image`
+  (an `ImageProvider`) replaces the initials, which show while it loads and when it fails to load. The box itself is
+  bare under every style (no fill, border, or padding), since the avatar paints its own look. At the `tiny` and `small`
+  steps (also `extraTiny`) only the first grapheme of `initials` shows.
 - **`label`** — the icon's screen-reader name, required in the main form; `.decorative` takes none. An empty `label`, emoji, or
   avatar `initials` fails an assert in a debug build.
 - **`style`** — `StratumIconStyle.ghost` (default, the glyph alone in the primary icon color), `subtle` (a brand tint
   with a hairline border), or `filled` (a solid brand fill with a hairline border).
-- **`size`** — `small` 16, `medium` 24, `large` 32, or `huge` 40 px square (null takes the theme default); `tiny` and
-  `extraTiny` draw the small step, `extraHuge` the huge step. The box never fills its parent.
+- **`size`** — `tiny` 16, `small` 20, `medium` 24, `large` 32, `huge` 48, or `extraHuge` 64 px square (null takes the
+  theme default); `extraTiny` draws the tiny step. The box never fills its parent.
 - **`customSize`** — a side in px for both axes (null draws the step); the box, a ghost glyph, and an avatar take it, and
-  the content takes the largest step that fits it (the small step below 16 px). The text scale never resizes the box. A
+  the content takes the largest step that fits it (the tiny step below 16 px). The text scale never resizes the box. A
   `customSize` wins over a `metrics` `side`.
 - **`customStyle`** — a `StratumIconCustomStyle` with `background`, `foreground`, `borderColor`, and `radius`; each
   non-null field replaces the theme value. A ghost icon takes `foreground` only; avatar content ignores it, since the
@@ -120,7 +122,7 @@ beside a row's own label, `StratumIcon.decorative(content: StratumIconContent.ic
   `side`, `tileGlyph`, `ghostEmoji`, `tileEmoji`, and `padding` over its step's; null draws the step. The corner radius
   follows the theme's `radius` token of the step. A `customSize` wins over its `side`.
 
-**Variants:** `style` ghost, subtle, and filled; `size` the four steps above.
+**Variants:** `style` ghost, subtle, and filled; `size` the six steps above.
 
 **Slots:** —
 
@@ -697,7 +699,7 @@ add `onRemove: () => setState(() => removed = true)`.
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default). **`disabled`** — reports disabled.
 - **`customWidth`** — the width in logical px, finite and above 0, with the label centered. A narrower width wraps the
   label and grows the chip taller; `maxLines` wraps up to its limit and then ends in an ellipsis. The chip never draws
-  narrower than its icon or avatar, padding, gaps, and close button plus the label's widest grapheme. It keeps the
+  narrower than its lead, padding, gaps, and close button plus the label's widest grapheme. It keeps the
   `size` step: only `customHeight` picks the inner step. A `customStyle` box width wins over it.
 - **`customHeight`** — the least height in logical px, finite and above 0; wins over `size`. The chip grows past it with its
   text, and every other part keeps the largest step that fits it (the smallest step below it). The close button keeps its
@@ -782,15 +784,19 @@ a color that passes.
 **When to use and not:** Show one value the user picked, often a person, ready to be removed: inside a multi-select field
 or a filter bar; not a status or category on a record (use `StratumBadge`), nor a number (use `StratumCounter`).
 
-**Short example:** `StratumTag(label: 'Jane Cooper', onRemove: () => setState(() => removed = true))`.
+**Short example:** `StratumTag(label: 'Jane Cooper', onRemove: () => setState(() => removed = true))`; with a lead,
+`StratumTag(label: 'Design', lead: StratumIconContent.icon(PhosphorIconsRegular.star))`.
 
 **Key props:**
 
 - **`label`** — the picked value as the user knows it; empty asserts in debug builds. A label that does not fit ends in
   an ellipsis on one line, and wraps once the platform enlarges text.
 - **`variant`** — `StratumTagVariant.shaded` (default), `outline`, or `ghost`.
-- **`icon`** — a widget before the label, shown when there is no `avatar`. **`avatar`** — a widget before the label in
-  place of `icon`. The tag sizes both and hides both from the screen reader.
+- **`lead`** — a `StratumIconContent` before the label: a glyph, an emoji, or a square or circle avatar. The tag draws it
+  as a decorative `StratumIcon` at the Icon step its size picks (24 px on a large tag, 16 px on a medium or small one)
+  and hides it from the screen reader. **`leadStyle`** — `StratumIconStyle.ghost` (default), `subtle`, or `filled`. A
+  chip style's `iconColor` tints a ghost glyph lead only; an avatar, an emoji, and a subtle or filled lead keep the
+  Icon's own colors.
 - **`maxLines`** — the label's line limit, with an ellipsis; null follows the text scale.
 - **`onRemove`** — shows a close button, one Tab stop; the app removes the item. Activating it announces "Removed
   {label}", then calls `onRemove`.
@@ -798,15 +804,15 @@ or a filter bar; not a status or category on a record (use `StratumBadge`), nor 
 - **`size`** — `small`, `medium`, or `large` (null takes the theme default). **`disabled`** — reports disabled.
 - **`customWidth`** — the width in logical px, finite and above 0, with the label centered. A narrower width wraps the
   label and grows the chip taller; `maxLines` wraps up to its limit and then ends in an ellipsis. The chip never draws
-  narrower than its icon or avatar, padding, gaps, and close button plus the label's widest grapheme. It keeps the
+  narrower than its lead, padding, gaps, and close button plus the label's widest grapheme. It keeps the
   `size` step: only `customHeight` picks the inner step. A `customStyle` box width wins over it.
 - **`customHeight`** — the least height in logical px, finite and above 0; wins over `size`. The chip grows past it with its
   text, and every other part keeps the largest step that fits it (the smallest step below it). The close button keeps its
   area. A `customStyle` box height wins over it.
-- **`metrics`** — a `StratumTagMetrics` (`height`, `innerGap`, `labelPaddingStart`, `labelPaddingEnd`,
-  `iconPaddingStart`, `icon`, `avatar`, `closeBox`, `closePaddingStart`, `closePaddingEnd`) this tag draws in place of
-  its step's; null draws the step. A custom width or height sets the box and `metrics` the rest; a `customStyle` wins
-  over both. The padding and the avatar gap follow the theme's `space` tokens and the label size its body type scale.
+- **`metrics`** — a `StratumTagMetrics` (`height`, `leadGap`, `closeGap`, `labelPaddingStart`, `labelPaddingEnd`,
+  `leadStep`, `closeBox`, `closePaddingStart`, `closePaddingEnd`) this tag draws in place of its step's; null draws the
+  step. A custom width or height sets the box and `metrics` the rest; a `customStyle` wins over both. The padding
+  follows the theme's `space` tokens and the label size its body type scale.
 - **`closeButtonMetrics`** — a `StratumBadgeCloseButtonMetrics` for the close glyph; null draws the step. Its `box` has no
   effect on a tag, which draws the `closeBox` of `metrics`. The tap area is a 24 px square, or the drawn box when larger,
   centered on the glyph, which sits off the box center where the tag's close paddings differ, at every chip height.
@@ -816,11 +822,11 @@ or a filter bar; not a status or category on a record (use `StratumBadge`), nor 
 
 **Variants:** `variant` outline, shaded, and ghost; `size` small, medium, and large.
 
-**Slots:** `icon`, `avatar`.
+**Slots:** —
 
 **Responsive props:** —
 
-**Accessibility:** One node that reads the label; the icon and avatar are hidden. The close button reads "Remove
+**Accessibility:** One node that reads the label; the lead is hidden. The close button reads "Remove
 {label}". Moving focus on after a removal is the app's or the field's job.
 
 **Related:** `StratumBadge` labels a record; `StratumCounter` shows a number.

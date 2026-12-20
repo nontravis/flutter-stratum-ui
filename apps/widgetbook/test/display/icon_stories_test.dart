@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/icon.stories.dart' as stories;
@@ -38,10 +39,25 @@ void main() {
     final icons = tester.widgetList<StratumIcon>(find.byType(StratumIcon));
     expect(
       icons.map((icon) => icon.content.runtimeType).toSet(),
-      containsAll([StratumIconGlyph, StratumIconEmoji, StratumIconAvatar]),
+      containsAll([
+        StratumIconGlyph,
+        StratumIconEmoji,
+        StratumIconSquareAvatar,
+        StratumIconCircleAvatar,
+      ]),
     );
     expect(icons.map((icon) => icon.style).toSet().length, 3);
-    expect(icons.map((icon) => icon.size).toSet().length, greaterThan(3));
+    expect(
+      icons.map((icon) => icon.size),
+      containsAll(const [
+        WidgetSize.tiny,
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+        WidgetSize.huge,
+        WidgetSize.extraHuge,
+      ]),
+    );
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -63,17 +79,27 @@ void main() {
   testWidgets('the Playground content knob picks the part the icon draws', (
     tester,
   ) async {
-    await openStory<StratumIcon>(
-      tester,
-      '${_page.fullPath}/${StoryNames.playground}',
-      knobs: {'content': 'emoji'},
-      catalog: _catalog,
-    );
+    for (final (name, type) in [
+      ('emoji', StratumIconEmoji),
+      ('squareAvatar', StratumIconSquareAvatar),
+      ('circleAvatar', StratumIconCircleAvatar),
+    ]) {
+      await openStory<StratumIcon>(
+        tester,
+        '${_page.fullPath}/${StoryNames.playground}',
+        knobs: {'content': name},
+        catalog: _catalog,
+      );
 
-    expect(
-      tester.widget<StratumIcon>(find.byType(StratumIcon)).content,
-      isA<StratumIconEmoji>(),
-    );
+      expect(
+        tester
+            .widget<StratumIcon>(find.byType(StratumIcon))
+            .content
+            .runtimeType,
+        type,
+        reason: name,
+      );
+    }
     await tester.pumpWidget(const SizedBox());
   });
 

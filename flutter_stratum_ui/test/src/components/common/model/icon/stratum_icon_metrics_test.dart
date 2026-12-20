@@ -4,90 +4,43 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('StratumIconMetrics', () {
-    void expectStep(
-      WidgetSize size, {
-      required double side,
-      required double tileGlyph,
-      required double ghostEmoji,
-      required double tileEmoji,
-      required double padding,
-    }) {
-      final metrics = StratumIconMetrics.of(size);
-      expect(metrics.side, side);
-      expect(metrics.tileGlyph, tileGlyph);
-      expect(metrics.ghostEmoji, ghostEmoji);
-      expect(metrics.tileEmoji, tileEmoji);
-      expect(metrics.padding, padding);
-    }
+    // side, tileGlyph, ghostEmoji, tileEmoji, padding
+    const steps = <WidgetSize, (double, double, double, double, double)>{
+      WidgetSize.extraTiny: (16, 12, 14, 12, 2),
+      WidgetSize.tiny: (16, 12, 14, 12, 2),
+      WidgetSize.small: (20, 16, 16, 16, 2),
+      WidgetSize.medium: (24, 16, 20, 16, 4),
+      WidgetSize.large: (32, 24, 28, 24, 4),
+      WidgetSize.huge: (48, 32, 40, 32, 8),
+      WidgetSize.extraHuge: (64, 40, 52, 40, 12),
+    };
 
-    test('the huge step holds the Figma lengths', () {
-      expectStep(
-        WidgetSize.huge,
-        side: 40,
-        tileGlyph: 24,
-        ghostEmoji: 32,
-        tileEmoji: 24,
-        padding: 8,
+    test('each widget size takes its Figma step', () {
+      for (final MapEntry(key: size, value: step) in steps.entries) {
+        final metrics = StratumIconMetrics.of(size);
+        expect(metrics.side, step.$1, reason: '$size side');
+        expect(metrics.tileGlyph, step.$2, reason: '$size tileGlyph');
+        expect(metrics.ghostEmoji, step.$3, reason: '$size ghostEmoji');
+        expect(metrics.tileEmoji, step.$4, reason: '$size tileEmoji');
+        expect(metrics.padding, step.$5, reason: '$size padding');
+      }
+    });
+
+    test('extra tiny takes the tiny step', () {
+      expect(
+        StratumIconMetrics.of(WidgetSize.extraTiny),
+        StratumIconMetrics.of(WidgetSize.tiny),
       );
     });
 
-    test('the large step holds the Figma lengths', () {
-      expectStep(
-        WidgetSize.large,
-        side: 32,
-        tileGlyph: 24,
-        ghostEmoji: 28,
-        tileEmoji: 24,
-        padding: 4,
-      );
-    });
-
-    test('the medium step holds the Figma lengths', () {
-      expectStep(
-        WidgetSize.medium,
-        side: 24,
-        tileGlyph: 16,
-        ghostEmoji: 20,
-        tileEmoji: 16,
-        padding: 4,
-      );
-    });
-
-    test('the small step holds the Figma lengths', () {
-      expectStep(
-        WidgetSize.small,
-        side: 16,
-        tileGlyph: 12,
-        ghostEmoji: 14,
-        tileEmoji: 12,
-        padding: 2,
-      );
-    });
-
-    test(
-      'extraTiny and tiny take the small step and extraHuge the huge step',
-      () {
-        expect(
-          StratumIconMetrics.of(WidgetSize.extraTiny),
-          StratumIconMetrics.of(WidgetSize.small),
-        );
-        expect(
-          StratumIconMetrics.of(WidgetSize.tiny),
-          StratumIconMetrics.of(WidgetSize.small),
-        );
-        expect(
-          StratumIconMetrics.of(WidgetSize.extraHuge),
-          StratumIconMetrics.of(WidgetSize.huge),
-        );
-      },
-    );
-
-    test('the drawn steps run from small to huge', () {
+    test('draws six steps in ascending order', () {
       expect(StratumIconMetrics.drawnSteps, [
+        WidgetSize.tiny,
         WidgetSize.small,
         WidgetSize.medium,
         WidgetSize.large,
         WidgetSize.huge,
+        WidgetSize.extraHuge,
       ]);
     });
   });

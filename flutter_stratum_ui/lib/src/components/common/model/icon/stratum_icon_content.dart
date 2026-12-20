@@ -5,7 +5,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/stratum_icon_content.freezed.dart';
 
-/// What an icon tile shows: a glyph, an emoji, or an avatar's initials.
+/// What an icon tile shows: a glyph, an emoji, or a squared or circle
+/// avatar's initials.
 ///
 /// Read it with a Dart `switch`; each arm carries the one part its content
 /// draws, so no call compiles that draws nothing.
@@ -23,12 +24,31 @@ sealed class StratumIconContent with _$StratumIconContent {
 
   /// The [initials] of a squared avatar tinted [color], such as a country
   /// code.
+  ///
+  /// A given [image] replaces the initials; while it loads and when it fails,
+  /// the initials show.
   @Assert(
     "initials != ''",
-    'StratumIconContent.avatar initials must not be empty.',
+    'StratumIconContent.squareAvatar initials must not be empty.',
   )
-  const factory avatar({
+  const factory squareAvatar({
     required String initials,
+    ImageProvider? image,
     @Default(StratumBadgeColor.blue) StratumBadgeColor color,
-  }) = StratumIconAvatar;
+  }) = StratumIconSquareAvatar;
+
+  /// The [initials] of a circle avatar tinted [color], such as a person's
+  /// letter.
+  ///
+  /// A given [image] replaces the initials; while it loads and when it fails,
+  /// the initials show.
+  @Assert(
+    "initials != ''",
+    'StratumIconContent.circleAvatar initials must not be empty.',
+  )
+  const factory circleAvatar({
+    required String initials,
+    ImageProvider? image,
+    @Default(StratumBadgeColor.blue) StratumBadgeColor color,
+  }) = StratumIconCircleAvatar;
 }

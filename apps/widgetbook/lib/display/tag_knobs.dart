@@ -1,12 +1,15 @@
 import 'package:flutter_stratum_ui/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_variant.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
-import '../kit/slot_preset.dart';
 
 /// One field per `StratumTag` constructor param, the `argsType` of its
 /// stories.
@@ -16,8 +19,8 @@ import '../kit/slot_preset.dart';
 class TagKnobs {
   const TagKnobs({
     required this.label,
-    this.icon = SlotPreset.none,
-    this.avatar = SlotPreset.none,
+    required this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     this.maxLines,
     required this.removeLabel,
     this.variant = StratumTagVariant.shaded,
@@ -32,10 +35,8 @@ class TagKnobs {
   });
 
   final RequiredPreset<String> label;
-  final SlotPreset icon;
-
-  /// A `StratumSlot` placeholder stands in for the caller's avatar.
-  final SlotPreset avatar;
+  final Preset<StratumIconContent> lead;
+  final StratumIconStyle leadStyle;
   final int? maxLines;
   final Preset<String> removeLabel;
   final StratumTagVariant variant;
@@ -49,6 +50,34 @@ class TagKnobs {
   final Preset<StratumBadgeCloseButtonMetrics> closeButtonMetrics;
   final bool removable;
 }
+
+/// `None`, which draws no lead, then one content of each kind: a glyph, an
+/// emoji, a square avatar, and a circle avatar.
+final tagLeadPresets = <Preset<StratumIconContent>>[
+  const Preset.none(),
+  Preset(
+    'Glyph',
+    (context) => const StratumIconContent.icon(
+      PhosphorIconsRegular.star,
+      filled: PhosphorIconsFill.star,
+    ),
+  ),
+  Preset('Emoji', (context) => const StratumIconContent.emoji('🎉')),
+  Preset(
+    'Square avatar',
+    (context) => const StratumIconContent.squareAvatar(
+      initials: 'TH',
+      color: StratumBadgeColor.blue,
+    ),
+  ),
+  Preset(
+    'Circle avatar',
+    (context) => const StratumIconContent.circleAvatar(
+      initials: 'JC',
+      color: StratumBadgeColor.blue,
+    ),
+  ),
+];
 
 /// The `customHeight` presets of the tag: `None`, then 14, 20, 28, 40 px.
 ///

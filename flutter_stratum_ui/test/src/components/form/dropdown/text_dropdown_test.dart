@@ -18,6 +18,8 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_text_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -29,9 +31,11 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dar
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -129,6 +133,8 @@ class _Holder extends StatefulWidget {
     this.customHeight,
     this.style = StratumTextDropdownStyle.ghost,
     this.placeholder,
+    this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     this.badgeCount,
     this.shortcut,
     this.emptyLabel,
@@ -144,6 +150,8 @@ class _Holder extends StatefulWidget {
   final double? customHeight;
   final StratumTextDropdownStyle style;
   final String? placeholder;
+  final StratumIconContent? lead;
+  final StratumIconStyle leadStyle;
   final int? badgeCount;
   final StratumKeyboardShortcut? shortcut;
   final String? emptyLabel;
@@ -173,6 +181,8 @@ class _HolderState extends State<_Holder> {
     customHeight: widget.customHeight,
     style: widget.style,
     placeholder: widget.placeholder,
+    lead: widget.lead,
+    leadStyle: widget.leadStyle,
     badgeCount: widget.badgeCount,
     shortcut: widget.shortcut,
     emptyLabel: widget.emptyLabel,
@@ -185,6 +195,13 @@ class _HolderState extends State<_Holder> {
 }
 
 Finder get _subject => find.byType(StratumTextDropdown<int>);
+
+const _glyphLead = StratumIconContent.icon(PhosphorIconsRegular.gear);
+
+StratumThemeData get _light => defaultThemeSet.light;
+
+Finder get _lead =>
+    find.descendant(of: _subject, matching: find.byType(StratumIcon));
 
 /// The box the trigger draws: the first container under it.
 Finder get _box =>
@@ -369,23 +386,196 @@ void main() {
         expect(find.text('Oldest first'), findsOneWidget);
       });
 
-      testWidgets('value: a leading icon draws before the text', (
+      testWidgets(
+        'a lead draws before the text at the Icon step of each size',
+        (tester) async {
+          const steps = <WidgetSize, (WidgetSize, double)>{
+            WidgetSize.large: (WidgetSize.medium, 24),
+            WidgetSize.medium: (WidgetSize.small, 20),
+            WidgetSize.small: (WidgetSize.tiny, 16),
+          };
+          for (final MapEntry(key: size, value: (step, side))
+              in steps.entries) {
+            await tester.pumpWidget(
+              _host(
+                _Holder(log: const [], value: 0, size: size, lead: _glyphLead),
+              ),
+            );
+
+            expect(_lead, findsOneWidget, reason: size.name);
+            expect(
+              tester.widget<StratumIcon>(_lead).size,
+              step,
+              reason: size.name,
+            );
+            expect(tester.getSize(_lead), Size.square(side), reason: size.name);
+            expect(
+              tester.getCenter(_lead).dx,
+              lessThan(tester.getCenter(find.text('Newest first')).dx),
+              reason: size.name,
+            );
+          }
+        },
+      );
+
+      testWidgets('a lead draws in its lead style, defaulting to ghost', (
         tester,
       ) async {
         await tester.pumpWidget(
-          _host(
-            const StratumTextDropdown<int>(
-              semanticLabel: _name,
-              options: _options,
-              icon: Icons.sort,
+          _host(const _Holder(log: [], value: 0, lead: _glyphLead)),
+        );
+        expect(tester.widget<StratumIcon>(_lead).style, StratumIconStyle.ghost);
+
+        for (final style in StratumIconStyle.values) {
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                log: const [],
+                value: 0,
+                lead: _glyphLead,
+                leadStyle: style,
+              ),
             ),
+          );
+          expect(tester.widget<StratumIcon>(_lead).style, style);
+        }
+      });
+
+      testWidgets('a ghost glyph lead takes the secondary icon token', (
+        tester,
+      ) async {
+        final icons = _light.color.icon.defaults;
+        expect(icons.secondary, isNot(icons.primary));
+        await tester.pumpWidget(
+          _host(
+            const _Holder(log: [], value: 0, lead: _glyphLead),
+            theme: _light,
           ),
         );
 
         expect(
-          find.descendant(of: _subject, matching: find.byIcon(Icons.sort)),
-          findsOneWidget,
+          tester.widget<StratumIcon>(_lead).customStyle?.foreground,
+          icons.secondary,
         );
+        expect(
+          tester
+              .widget<Icon>(
+                find.descendant(of: _lead, matching: find.byType(Icon)),
+              )
+              .color,
+          icons.secondary,
+        );
+      });
+
+      testWidgets('a subtle or filled lead keeps its Icon colors', (
+        tester,
+      ) async {
+        for (final style in [
+          StratumIconStyle.subtle,
+          StratumIconStyle.filled,
+        ]) {
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                log: const [],
+                value: 0,
+                lead: _glyphLead,
+                leadStyle: style,
+              ),
+              theme: _light,
+            ),
+          );
+          expect(
+            tester.widget<StratumIcon>(_lead).customStyle,
+            isNull,
+            reason: style.name,
+          );
+        }
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              lead: StratumIconContent.emoji('\u{1F600}'),
+            ),
+            theme: _light,
+          ),
+        );
+        expect(tester.widget<StratumIcon>(_lead).customStyle, isNull);
+      });
+
+      testWidgets('a lead is silent and inert', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _keyboardHost(
+            const _Holder(
+              log: [],
+              value: 0,
+              lead: StratumIconContent.squareAvatar(initials: 'JC'),
+            ),
+          ),
+        );
+
+        expect(find.bySemanticsLabel('JC'), findsNothing);
+        expect(tester.widget<StratumIcon>(_lead).label, isNull);
+
+        await _tabToTrigger(tester);
+        final focused = FocusManager.instance.primaryFocus!.context!;
+        expect(_hasFocusIn(_subject), isTrue);
+        expect(
+          find.descendant(of: _lead, matching: find.byWidget(focused.widget)),
+          findsNothing,
+        );
+        for (final region in tester.widgetList<MouseRegion>(
+          find.descendant(of: _lead, matching: find.byType(MouseRegion)),
+        )) {
+          expect(region.onEnter ?? region.onHover ?? region.onExit, isNull);
+        }
+        expect(
+          find.descendant(of: _lead, matching: find.byType(GestureDetector)),
+          findsNothing,
+        );
+        for (final focus in tester.widgetList<Focus>(
+          find.descendant(of: _lead, matching: find.byType(Focus)),
+        )) {
+          expect(focus.canRequestFocus, isFalse);
+        }
+        handle.dispose();
+      });
+
+      testWidgets('a disabled trigger fades its lead one time', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(log: [], value: 0, lead: _glyphLead, disabled: true),
+            theme: _light,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final trigger = _opacityAbove(tester, find.text('Newest first'));
+        expect(trigger, _light.opacity.disabled);
+        expect(_opacityAbove(tester, _lead), trigger);
+      });
+
+      testWidgets('a disabled trigger inside a fading disabled scope fades '
+          'its lead one time', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumDisabled(
+              disabled: true,
+              child: _Holder(
+                log: [],
+                value: 0,
+                lead: _glyphLead,
+                disabled: true,
+              ),
+            ),
+            theme: _light,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_opacityAbove(tester, _lead), _light.opacity.disabled);
       });
     });
 
@@ -1219,6 +1409,86 @@ void main() {
         });
       }
 
+      testWidgets('text scale: twice the text size with a lead and a custom '
+          'width shows no overflow, closed or open', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              lead: _glyphLead,
+              customWidth: 200,
+            ),
+            scale: 2,
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(StratumIcon), findsOneWidget);
+      });
+
+      for (final size in const [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ]) {
+        testWidgets('narrow width: a ${size.name} trigger with a lead shows no '
+            'overflow at 60 px and down to what its lead and caret need', (
+          tester,
+        ) async {
+          for (final width in const [60.0, 70.0, 84.0, 120.0]) {
+            await tester.pumpWidget(
+              _host(
+                _Holder(
+                  log: const [],
+                  value: 0,
+                  lead: _glyphLead,
+                  size: size,
+                  customWidth: width,
+                ),
+              ),
+            );
+
+            expect(tester.takeException(), isNull, reason: '$width px');
+            expect(_lead, findsOneWidget, reason: '$width px');
+          }
+        });
+      }
+
+      testWidgets('narrow width: a long label gives way before the lead, which '
+          'keeps its step, and ends in an ellipsis', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              log: [],
+              value: 0,
+              lead: _glyphLead,
+              size: WidgetSize.large,
+              customWidth: 120,
+              options: [
+                StratumDropdownOption(
+                  value: 0,
+                  label: 'Newest first of every list the app keeps',
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_lead), const Size.square(24));
+        expect(
+          tester
+              .renderObject<RenderParagraph>(
+                find.text('Newest first of every list the app keeps'),
+              )
+              .didExceedMaxLines,
+          isTrue,
+        );
+      });
+
       testWidgets('text scale: twice the text size shows no overflow, '
           'closed or open', (tester) async {
         await tester.pumpWidget(
@@ -1393,6 +1663,37 @@ void main() {
         );
       });
 
+      testWidgets('mouse cursor: the lead shows the trigger cursor, and a '
+          'disabled trigger the forbidden cursor', (tester) async {
+        final plain = await plainInkWellCursor(tester, _host);
+        await tester.pumpWidget(
+          _host(
+            withCursorSentinel(
+              const _Holder(log: [], value: 0, lead: _glyphLead),
+            ),
+          ),
+        );
+        expect(await cursorAt(tester, tester.getCenter(_lead)), plain);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(
+            withCursorSentinel(
+              const _Holder(
+                log: [],
+                value: 0,
+                lead: _glyphLead,
+                disabled: true,
+              ),
+            ),
+          ),
+        );
+        expect(
+          await cursorAt(tester, tester.getCenter(_lead)),
+          SystemMouseCursors.forbidden,
+        );
+      });
+
       testWidgets('theme look: the shaded fill follows the theme with no '
           'custom style', (tester) async {
         Widget shaded(StratumThemeData theme) => pageHost(
@@ -1493,6 +1794,23 @@ void main() {
           StratumCaretDirection.down,
           reason: 'the caret glyph does not flip',
         );
+      });
+
+      testWidgets('a lead sits on the right under right-to-left text', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            textDirection: TextDirection.rtl,
+            const SizedBox(
+              width: _parentWidth,
+              child: _Holder(log: [], value: 0, lead: _glyphLead),
+            ),
+          ),
+        );
+
+        final label = tester.getCenter(find.text('Newest first'));
+        expect(tester.getCenter(_lead).dx, greaterThan(label.dx));
       });
     });
   });

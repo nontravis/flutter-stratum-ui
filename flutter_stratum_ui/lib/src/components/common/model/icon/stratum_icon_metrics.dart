@@ -32,29 +32,38 @@ abstract class StratumIconMetrics with _$StratumIconMetrics {
 
   /// The steps the icon draws, ascending.
   static const List<WidgetSize> drawnSteps = [
+    WidgetSize.tiny,
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
     WidgetSize.huge,
+    WidgetSize.extraHuge,
   ];
 
-  /// The step of [size]; the undrawn extra tiny and tiny sizes take the small
-  /// step and the undrawn extra huge size takes the huge step.
+  /// The step of [size]; the undrawn extra tiny size takes the tiny step.
   static StratumIconMetrics of(WidgetSize size) => switch (size) {
-    WidgetSize.extraTiny => _small,
-    WidgetSize.tiny => _small,
+    WidgetSize.extraTiny => _tiny,
+    WidgetSize.tiny => _tiny,
     WidgetSize.small => _small,
     WidgetSize.medium => _medium,
     WidgetSize.large => _large,
     WidgetSize.huge => _huge,
-    WidgetSize.extraHuge => _huge,
+    WidgetSize.extraHuge => _extraHuge,
   };
 
-  static const _small = StratumIconMetrics(
+  static const _tiny = StratumIconMetrics(
     side: 16,
     tileGlyph: 12,
     ghostEmoji: 14,
     tileEmoji: 12,
+    padding: 2,
+  );
+
+  static const _small = StratumIconMetrics(
+    side: 20,
+    tileGlyph: 16,
+    ghostEmoji: 16,
+    tileEmoji: 16,
     padding: 2,
   );
 
@@ -75,10 +84,18 @@ abstract class StratumIconMetrics with _$StratumIconMetrics {
   );
 
   static const _huge = StratumIconMetrics(
-    side: 40,
-    tileGlyph: 24,
-    ghostEmoji: 32,
-    tileEmoji: 24,
+    side: 48,
+    tileGlyph: 32,
+    ghostEmoji: 40,
+    tileEmoji: 32,
     padding: 8,
+  );
+
+  static const _extraHuge = StratumIconMetrics(
+    side: 64,
+    tileGlyph: 40,
+    ghostEmoji: 52,
+    tileEmoji: 40,
+    padding: 12,
   );
 }

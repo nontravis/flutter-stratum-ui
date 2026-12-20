@@ -17,7 +17,9 @@ mixin _$StratumChipStyle {
 
 /// The chip's box: fill, border, radius, padding, and size.
  WidgetStyle? get box;/// The label's text color.
- Color? get labelColor;/// The color of the icon and the close glyph.
+ Color? get labelColor;/// The color of the close glyph, of a Badge's icon, and of an avatar's
+/// person icon; on a Tag, of a ghost glyph lead too, while other leads
+/// keep their own colors.
  Color? get iconColor;
 /// Create a copy of StratumChipStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -107,7 +109,9 @@ class _StratumChipStyle extends StratumChipStyle {
 @override final  WidgetStyle? box;
 /// The label's text color.
 @override final  Color? labelColor;
-/// The color of the icon and the close glyph.
+/// The color of the close glyph, of a Badge's icon, and of an avatar's
+/// person icon; on a Tag, of a ghost glyph lead too, while other leads
+/// keep their own colors.
 @override final  Color? iconColor;
 
 /// Create a copy of StratumChipStyle

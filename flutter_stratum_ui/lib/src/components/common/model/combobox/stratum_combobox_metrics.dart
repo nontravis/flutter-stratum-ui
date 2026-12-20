@@ -19,7 +19,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     /// The width of the arrow button at the end of the box.
     required double buttonWidth,
 
-    /// The side of the leading icon.
+    /// The side of the arrow and the sheet's search glyph.
     required double iconSize,
 
     /// The side of the spinner shown while options load.
@@ -47,6 +47,10 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     /// The space between the leading icon and the text.
     required double iconGap,
 
+    /// The space at the box's start, before the lead;
+    /// with no lead, the value starts after it plus the lead's end gap.
+    required double leadingSpacer,
+
     /// The space between the box and its popup.
     @Default(4.0) double popupOffset,
 
@@ -68,6 +72,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     buttonWidth: 28,
     iconSize: 16,
     iconGap: 4,
+    leadingSpacer: 6,
     spinnerSize: 16,
     clearSide: 24,
     clearGlyphSize: 16,
@@ -79,6 +84,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     buttonWidth: 36,
     iconSize: 20,
     iconGap: 6,
+    leadingSpacer: 8,
     spinnerSize: 20,
     clearSide: 32,
     clearGlyphSize: 20,
@@ -90,6 +96,7 @@ abstract class StratumComboboxMetrics with _$StratumComboboxMetrics {
     buttonWidth: 44,
     iconSize: 24,
     iconGap: 8,
+    leadingSpacer: 10,
     spinnerSize: 20,
     clearSide: 36,
     clearGlyphSize: 24,

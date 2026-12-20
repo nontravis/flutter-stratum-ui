@@ -1,13 +1,18 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugDefaultTargetPlatformOverride;
+    show
+        TargetPlatform,
+        debugDefaultTargetPlatformOverride,
+        defaultTargetPlatform;
 import 'package:flutter/rendering.dart'
     show RenderBox, RenderObject, RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
@@ -17,6 +22,8 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -25,6 +32,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
@@ -32,6 +40,7 @@ import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -75,6 +84,11 @@ Widget _host(Widget child, {double scale = 1, StratumThemeData? theme}) =>
 
 Finder get _subject =>
     find.byWidgetPredicate((widget) => widget is StratumDropdown);
+
+const _glyphLead = StratumIconContent.icon(PhosphorIconsRegular.gear);
+
+Finder get _lead =>
+    find.descendant(of: _subject, matching: find.byType(StratumIcon));
 
 /// The box the field draws: the first container under it.
 Finder get _box =>
@@ -2152,6 +2166,67 @@ void main() {
         handle.dispose();
       });
 
+      for (final (name, size) in [
+        ('large', WidgetSize.large),
+        ('medium', WidgetSize.medium),
+        ('small', WidgetSize.small),
+      ]) {
+        final isLarge = size == WidgetSize.large;
+        testWidgets(
+          isLarge
+              ? 'target size: at large each platform takes its guideline '
+                    'around the field box'
+              : 'target size: at $name the field takes the 24 px guideline',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            await tester.pumpWidget(
+              _host(
+                StratumDropdown<int>(
+                  label: _label,
+                  options: _numbered(3),
+                  size: size,
+                ),
+              ),
+            );
+
+            if (isLarge) {
+              final minimum = TapTargetSize.minimumFor(defaultTargetPlatform);
+              final box = tester.getSize(_box);
+              expect(box.height, greaterThanOrEqualTo(minimum.height));
+              expect(box.width, greaterThanOrEqualTo(minimum.width));
+            }
+            await expectLater(
+              tester,
+              meetsGuideline(
+                isLarge
+                    ? switch (defaultTargetPlatform) {
+                        TargetPlatform.iOS => iOSTapTargetGuideline,
+                        TargetPlatform.android => androidTapTargetGuideline,
+                        _ => const MinimumTapTargetGuideline(
+                          size: Size(24, 24),
+                          link: '',
+                        ),
+                      }
+                    : const MinimumTapTargetGuideline(
+                        size: Size(24, 24),
+                        link: '',
+                      ),
+              ),
+            );
+            handle.dispose();
+          },
+          variant: isLarge
+              ? const TargetPlatformVariant({
+                  TargetPlatform.iOS,
+                  TargetPlatform.android,
+                  TargetPlatform.macOS,
+                  TargetPlatform.windows,
+                  TargetPlatform.linux,
+                })
+              : const DefaultTestVariant(),
+        );
+      }
+
       for (final (source, app, platform, reduced) in [
         ('the app setting', true, false, true),
         ('the platform setting', false, true, true),
@@ -2204,6 +2279,26 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.byType(ClearButton), findsOneWidget);
+      });
+
+      testWidgets('text scale: twice the text size with a lead and a custom '
+          'width shows no overflow, closed or open', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            StratumDropdown<int>(
+              label: _label,
+              options: _numbered(3),
+              lead: _glyphLead,
+              customWidth: 200,
+            ),
+            scale: 2,
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(_lead, findsOneWidget);
       });
 
       testWidgets('text scale: twice the text size while the field loads '
@@ -2453,6 +2548,43 @@ void main() {
         );
       });
 
+      testWidgets('mouse cursor: the lead shows the box cursor, and a '
+          'disabled field the forbidden cursor', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            withCursorSentinel(
+              StratumDropdown<int>(
+                label: _label,
+                options: _numbered(3),
+                lead: _glyphLead,
+              ),
+            ),
+          ),
+        );
+        expect(
+          await cursorAt(tester, tester.getCenter(_lead)),
+          WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),
+        );
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(
+            withCursorSentinel(
+              StratumDropdown<int>(
+                label: _label,
+                options: _numbered(3),
+                lead: _glyphLead,
+                disabled: true,
+              ),
+            ),
+          ),
+        );
+        expect(
+          await cursorAt(tester, tester.getCenter(_lead)),
+          SystemMouseCursors.forbidden,
+        );
+      });
+
       testWidgets('theme look: the fill follows the theme with no custom '
           'style', (tester) async {
         await tester.pumpWidget(
@@ -2613,8 +2745,196 @@ void main() {
       });
     });
 
+    group('lead:', () {
+      Widget field({
+        WidgetSize? size,
+        StratumIconContent? lead = _glyphLead,
+        StratumIconStyle leadStyle = StratumIconStyle.ghost,
+        bool disabled = false,
+      }) => StratumDropdown<String>(
+        semanticLabel: _label,
+        options: _options,
+        value: 'de',
+        size: size,
+        lead: lead,
+        leadStyle: leadStyle,
+        disabled: disabled,
+      );
+
+      testWidgets('a lead draws before the value at the Icon step of each '
+          'size', (tester) async {
+        const steps = <WidgetSize, (WidgetSize, double)>{
+          WidgetSize.large: (WidgetSize.medium, 24),
+          WidgetSize.medium: (WidgetSize.small, 20),
+          WidgetSize.small: (WidgetSize.tiny, 16),
+        };
+        for (final MapEntry(key: size, value: (step, side)) in steps.entries) {
+          await tester.pumpWidget(_host(field(size: size)));
+
+          expect(_lead, findsOneWidget, reason: size.name);
+          expect(tester.widget<StratumIcon>(_lead).size, step);
+          expect(tester.getSize(_lead), Size.square(side), reason: size.name);
+          expect(
+            tester.getCenter(_lead).dx,
+            lessThan(tester.getCenter(find.text('Germany')).dx),
+            reason: size.name,
+          );
+        }
+      });
+
+      for (final size in const [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ]) {
+        testWidgets('narrow width: a ${size.name} field with a lead shows no '
+            'overflow at 60 px and down to what its lead and caret need', (
+          tester,
+        ) async {
+          for (final width in const [60.0, 70.0, 84.0, 120.0]) {
+            await tester.pumpWidget(
+              _host(
+                StratumDropdown<String>(
+                  semanticLabel: _label,
+                  options: _options,
+                  value: 'de',
+                  size: size,
+                  lead: _glyphLead,
+                  customWidth: width,
+                ),
+              ),
+            );
+
+            expect(tester.takeException(), isNull, reason: '$width px');
+            expect(_lead, findsOneWidget, reason: '$width px');
+          }
+        });
+      }
+
+      testWidgets('narrow width: a long value gives way before the lead, which '
+          'keeps its step, and ends in an ellipsis', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumDropdown<String>(
+              semanticLabel: _label,
+              options: [
+                StratumDropdownOption(
+                  value: 'de',
+                  label: 'Federal Republic of Germany and its states',
+                ),
+              ],
+              value: 'de',
+              size: WidgetSize.large,
+              lead: _glyphLead,
+              customWidth: 140,
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_lead), const Size.square(24));
+        expect(
+          tester
+              .renderObject<RenderParagraph>(
+                find.text('Federal Republic of Germany and its states'),
+              )
+              .didExceedMaxLines,
+          isTrue,
+        );
+      });
+
+      testWidgets('a lead draws in its lead style, ghost when unset', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(field()));
+        expect(tester.widget<StratumIcon>(_lead).style, StratumIconStyle.ghost);
+
+        for (final style in StratumIconStyle.values) {
+          await tester.pumpWidget(_host(field(leadStyle: style)));
+          expect(tester.widget<StratumIcon>(_lead).style, style);
+        }
+      });
+
+      testWidgets('a ghost glyph lead takes the secondary icon token and a '
+          'filled lead keeps its colors', (tester) async {
+        final icons = defaultThemeSet.light.color.icon.defaults;
+        expect(icons.secondary, isNot(icons.primary));
+        await tester.pumpWidget(_host(field(), theme: defaultThemeSet.light));
+        expect(
+          tester.widget<StratumIcon>(_lead).customStyle?.foreground,
+          icons.secondary,
+        );
+
+        for (final style in [
+          StratumIconStyle.subtle,
+          StratumIconStyle.filled,
+        ]) {
+          await tester.pumpWidget(
+            _host(field(leadStyle: style), theme: defaultThemeSet.light),
+          );
+          expect(
+            tester.widget<StratumIcon>(_lead).customStyle,
+            isNull,
+            reason: style.name,
+          );
+        }
+        await tester.pumpWidget(
+          _host(
+            field(lead: const StratumIconContent.emoji('\u{1F600}')),
+            theme: defaultThemeSet.light,
+          ),
+        );
+        expect(tester.widget<StratumIcon>(_lead).customStyle, isNull);
+      });
+
+      testWidgets('a disabled field fades its lead once', (tester) async {
+        await tester.pumpWidget(_host(field(disabled: true)));
+        await tester.pumpAndSettle();
+
+        expect(_opacityAbove(tester, _lead), fakeTheme.opacity.disabled);
+      });
+
+      testWidgets('a disabled field inside a fading disabled scope fades its '
+          'lead once', (tester) async {
+        await tester.pumpWidget(
+          _host(StratumDisabled(disabled: true, child: field(disabled: true))),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_opacityAbove(tester, _lead), fakeTheme.opacity.disabled);
+      });
+
+      testWidgets('a lead adds no screen-reader node and no Tab stop', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _keyboardHost(
+            field(lead: const StratumIconContent.squareAvatar(initials: 'JC')),
+          ),
+        );
+
+        expect(find.bySemanticsLabel('JC'), findsNothing);
+        expect(tester.widget<StratumIcon>(_lead).label, isNull);
+
+        await _tabToField(tester);
+        final focused = FocusManager.instance.primaryFocus!.context!;
+        expect(_hasFocusIn(_subject), isTrue);
+        expect(
+          find.descendant(of: _lead, matching: find.byWidget(focused.widget)),
+          findsNothing,
+        );
+        for (final focus in tester.widgetList<Focus>(
+          find.descendant(of: _lead, matching: find.byType(Focus)),
+        )) {
+          expect(focus.canRequestFocus, isFalse);
+        }
+        handle.dispose();
+      });
+    });
+
     group('right to left:', () {
-      testWidgets('the icon sits at the right, the caret and the clear button '
+      testWidgets('the lead sits at the right, the caret and the clear button '
           'at the left', (tester) async {
         await tester.pumpWidget(
           themedHost(
@@ -2625,7 +2945,7 @@ void main() {
                 options: _options,
                 value: 'de',
                 label: _label,
-                icon: Icons.public,
+                lead: _glyphLead,
                 isClearable: true,
                 onChanged: (_) {},
               ),
@@ -2634,9 +2954,7 @@ void main() {
         );
 
         final box = tester.getRect(_box);
-        final icon = tester.getCenter(
-          find.descendant(of: _subject, matching: find.byIcon(Icons.public)),
-        );
+        final icon = tester.getCenter(_lead);
         final clear = tester.getCenter(find.byType(ClearButton));
         final caret = tester.getCenter(
           find.descendant(of: _subject, matching: find.byType(StratumCaret)),

@@ -65,7 +65,7 @@ final _docs = CatalogDocs(
   donts: [
     'Place a bare glyph next to text in a tile; place the glyph alone.',
     'Stand in for a real flag; the flags take those.',
-    'Show a picture of a person or an organization; the avatars take those.',
+    'Show a person or an organization on its own; the avatars take those.',
     'Make the icon the tap target; the row that holds it owns the tap.',
   ],
   accessibility: [
@@ -106,12 +106,7 @@ IconKnobsArgs _knobs() => IconKnobsArgs(
   label: requiredPresetKnob('label', _labels),
   size: NullableEnumArg<WidgetSize>(
     null,
-    values: const [
-      WidgetSize.small,
-      WidgetSize.medium,
-      WidgetSize.large,
-      WidgetSize.huge,
-    ],
+    values: StratumIconMetrics.drawnSteps,
   ),
   customSize: presetKnob('customSize', iconCustomSizePresets),
   customStyle: presetKnob('customStyle', iconStylePresets),
@@ -120,6 +115,7 @@ IconKnobsArgs _knobs() => IconKnobsArgs(
   filledGlyph: presetKnob('filledGlyph', iconFilledGlyphPresets),
   emoji: requiredPresetKnob('emoji', iconEmojiPresets),
   initials: requiredPresetKnob('initials', iconInitialsPresets),
+  image: presetKnob('image', iconImagePresets),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -132,6 +128,7 @@ IconKnobsArgs _fixedKnobs() => IconKnobsArgs.fixed(
   filledGlyph: iconFilledGlyphPresets.first,
   emoji: iconEmojiPresets.first,
   initials: iconInitialsPresets.first,
+  image: iconImagePresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -152,8 +149,14 @@ StratumIconContent _content(BuildContext context, IconKnobsArgs args) =>
       IconContentKind.emoji => StratumIconContent.emoji(
         args.emoji.valueOf(context),
       ),
-      IconContentKind.avatar => StratumIconContent.avatar(
+      IconContentKind.squareAvatar => StratumIconContent.squareAvatar(
         initials: args.initials.valueOf(context),
+        image: args.image.build(context),
+        color: args.avatarColor,
+      ),
+      IconContentKind.circleAvatar => StratumIconContent.circleAvatar(
+        initials: args.initials.valueOf(context),
+        image: args.image.build(context),
         color: args.avatarColor,
       ),
     };
@@ -199,12 +202,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'size',
       cells: [
-        for (final size in const [
-          WidgetSize.small,
-          WidgetSize.medium,
-          WidgetSize.large,
-          WidgetSize.huge,
-        ])
+        for (final size in StratumIconMetrics.drawnSteps)
           VariantCell(
             caption: size.name,
             child: _tile(context, size: size),
@@ -237,10 +235,17 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
           child: _tile(context, content: StratumIconContent.emoji('🎉')),
         ),
         VariantCell(
-          caption: 'avatar',
+          caption: 'square avatar',
           child: _tile(
             context,
-            content: StratumIconContent.avatar(initials: 'TH'),
+            content: StratumIconContent.squareAvatar(initials: 'TH'),
+          ),
+        ),
+        VariantCell(
+          caption: 'circle avatar',
+          child: _tile(
+            context,
+            content: StratumIconContent.circleAvatar(initials: 'TH'),
           ),
         ),
       ],
@@ -253,7 +258,10 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
             caption: color.name,
             child: _tile(
               context,
-              content: StratumIconContent.avatar(initials: 'TH', color: color),
+              content: StratumIconContent.squareAvatar(
+                initials: 'TH',
+                color: color,
+              ),
             ),
           ),
       ],
@@ -388,7 +396,7 @@ Widget _travelScene(BuildContext context) => _card(
       _row(
         context,
         StratumIcon(
-          content: StratumIconContent.avatar(initials: code),
+          content: StratumIconContent.squareAvatar(initials: code),
           label: '${_countryCode.of(context)} $code',
           style: StratumIconStyle.subtle,
           size: WidgetSize.medium,

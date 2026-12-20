@@ -74,8 +74,14 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   its `value` gets its text back in
   the next frame. Esc closes the list while it is open and, with it closed, reaches the enclosing dialog or sheet. A
   change of `value` from outside, or a pick you refuse, never opens the list.
-- **Icon and placeholder** — `icon` draws a decorative glyph at the start of the box. `placeholder` shows while the text
-  is empty, as the expected input such as "Search cities", never the label.
+- **Lead and placeholder** — `lead` is a `StratumIconContent` (a glyph, an emoji, or a square or circle avatar, such as
+  a country code in an avatar) drawn at the start of the box as a decorative Icon at 24, 20, or 16 px by size; a screen
+  reader skips it and it takes no focus, hover, or tap. `leadStyle` is `StratumIconStyle.ghost` (default), `subtle`, or
+  `filled`; a ghost glyph takes the secondary icon color, and every other lead keeps its Icon colors. A disabled field
+  fades its lead with the rest, once. A country code, like any avatar's initials, shows whole only in a large field; a
+  medium or small field cuts it to the first letter. In a box too narrow for it, the text gives way first and the lead
+  clips last. `placeholder` shows while the text is empty, as the expected input such as "Search cities", never the
+  label.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px tall), and the theme's default applies
   when null. `customWidth` (logical px, finite and above 0) pins the width of the whole field; with it null the box
   hugs its content (the text, the clear button, and the arrow button), and a parent that forces a width keeps the box
@@ -84,7 +90,7 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   picks the step that fits it.
 - **`StratumComboboxMetrics`** — `StratumComboboxMetrics.of(size)` holds the sizes the field draws: `height`,
   `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`, `clearInset`,
-  `dividerThickness`, `horizontalPadding`, `gap` (the space after the text), `iconGap`,
+  `dividerThickness`, `horizontalPadding`, `gap` (the space after the text), `iconGap`, `leadingSpacer` (the space at the box's start, before the lead),
   `popupOffset`, and `popupMaxHeight`.
 - **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the arrow
   and clear buttons included; the mouse shows the forbidden cursor over the box.
@@ -107,15 +113,15 @@ query.isEmpty ? const [] : cities.where((c) => c.contains(query)), value: city, 
 
 **Select tooltip:** `selectionActionsBuilder` (a `SelectTooltipActionsBuilder?`) rewrites the actions of the select tooltip this field opens over a selection, after the app-wide `StratumSelectTooltipDefaults.actionsBuilder`; null opens them as they are. `contextMenuBuilder` (an `EditableTextContextMenuBuilder?`) replaces the whole toolbar; null opens the select tooltip. A touch long-press opens its row, a secondary click, the menu key, or Shift+F10 opens its list.
 
-**Key props:** `optionsBuilder`, `displayStringForOption`, `value`, `onSelected`, `onChanged`, `onCleared`, `icon`,
-`size`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`, `successText`, `style`, `disabled`,
+**Key props:** `optionsBuilder`, `displayStringForOption`, `value`, `onSelected`, `onChanged`, `onCleared`, `lead`,
+`leadStyle`, `size`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`, `successText`, `style`, `disabled`,
 `customWidth`, `customHeight`, `menuStyle`, `selectionActionsBuilder`, `contextMenuBuilder`, and `useRootNavigator` (default true; false opens the sheet on the nearest navigator
 instead of the root one, as in Popup menu), each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), the clear
-button, the leading `icon`, the loading spinner, and `disabled`.
+button, the `lead`, the loading spinner, and `disabled`.
 
-**Slots:** `icon`.
+**Slots:** —
 
 **Responsive props:** —
 
@@ -173,16 +179,22 @@ a status message. A list the user filters by typing takes Combobox, and a list o
 - **`StratumDropdownOption<T>`** — the value model of one option; two options with the same fields are equal. `label`
   must not be empty (an assert fails). When options share a value, the first one is the picked option.
 - **`StratumDropdownMetrics`** — `StratumDropdownMetrics.of(size)` holds the sizes the field draws: `height`,
-  `textStyle`, `horizontalPadding`, `itemGap`, `endPadding`, `clearInset`, `iconSize`, `iconEndPadding`,
-  `requiredMarkStyle`, `requiredMarkEndPadding`, `spinnerSize`, `spinnerEndPadding`, `clearSide`, `clearGlyphSize`, and
-  `shortcutEndPadding`.
+  `textStyle`, `horizontalPadding`, `itemGap`, `endPadding`, `clearInset`, `iconSize` (the side of an icon
+  dropdown's glyph and a text input dropdown item's glyph), `iconEndPadding`, `leadingSpacer` (the space at the
+  box's start, before the lead), `requiredMarkStyle`, `requiredMarkEndPadding`, `spinnerSize`, `spinnerEndPadding`,
+  `clearSide`, `clearGlyphSize`, and `shortcutEndPadding`.
 - **Screen reader** — the field reads as one menu button: its name, the picked option's label as the value, and whether
   the list is open; the helper text or status message reads as its hint. The name is `label`, else `semanticLabel`, and
   the field needs one of them, else it does not build. The open list reads as a menu whose rows are menu item radios,
   the picked row checked.
 - **Required** — `isRequired: true` draws a ✱ at the end of the box while no option is picked, and not while it loads;
   a screen reader reads the field as required either way.
-- **Icon** — `icon` (an `IconData`) draws a decorative glyph at the start of the box; a screen reader skips it.
+- **Lead** — `lead` is a `StratumIconContent` (a glyph, an emoji, or a square or circle avatar) drawn at the start of
+  the box as a decorative Icon at 24, 20, or 16 px by size; a screen reader skips it and it takes no focus, hover, or
+  tap. `leadStyle` is `StratumIconStyle.ghost` (default), `subtle`, or `filled`; a ghost glyph takes the secondary icon
+  color, and every other lead keeps its Icon colors. A disabled field fades its lead with the rest, once. A country code,
+  like any avatar's initials, shows whole only in a large field; a medium or small field cuts it to the first letter. In
+  a box too narrow for it, the value gives way first and the lead clips last.
 - **Shortcut** — `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares) draws the shortcut's
   resolved key caps before the caret while no option is picked and the field is not loading. The field binds no key, a
   tap opens the list and never runs the shortcut, and the screen reader name of the field ends with the key names while
@@ -203,7 +215,7 @@ a status message. A list the user filters by typing takes Combobox, and a list o
 value: country, errorText: countryError, onChanged: (next) => setState(() => country = next))`
 
 **Key props:** `options`, `value`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
-`successText`, `isRequired`, `icon`, `shortcut`, `style`, `size`, `customWidth`, `customHeight`, `focusNode`, `autofocus`,
+`successText`, `isRequired`, `lead`, `leadStyle`, `shortcut`, `style`, `size`, `customWidth`, `customHeight`, `focusNode`, `autofocus`,
 `semanticLabel`, `emptyLabel`, `menuStyle`, `useRootNavigator` (as in Popup menu), `loadingLabel`, `loading`, `isClearable`, `clearButtonLabel`, `onCleared`, and `disabled`, each
 described above.
 
@@ -234,8 +246,13 @@ takes a list of actions rather than a value.
   screen reader reads one menu button with that name, the picked option's label as the value, and whether the list is
   open.
 - **Look** — `style` is `StratumTextDropdownStyle.ghost` (no fill until hovered or open) or `shaded` (a shaded fill and a
-  faint border). The trigger hugs its text and caret and stands 48, 40, or 32 px high by `size`; `icon`, `badgeCount`,
-  and `shortcut` add a leading glyph, a small count, and the shortcut's resolved key caps. `shortcut` is a
+  faint border). The trigger hugs its text and caret and stands 48, 40, or 32 px high by `size`; `lead`, `badgeCount`,
+  and `shortcut` add a leading icon, a small count, and the shortcut's resolved key caps. `lead` is a
+  `StratumIconContent` (a glyph, an emoji, or a square or circle avatar) drawn before the text as a decorative Icon at
+  24, 20, or 16 px by size; a screen reader skips it and it takes no focus, hover, or tap. `leadStyle` is
+  `StratumIconStyle.ghost` (default), `subtle`, or `filled`; a ghost glyph takes the secondary icon color, and every
+  other lead keeps its Icon colors. A disabled trigger fades its lead with the rest, once. In a box too narrow for it,
+  the label gives way first and the lead clips last. `shortcut` is a
   `StratumKeyboardShortcut` a `StratumShortcutScope` above declares; the trigger binds no key, a tap opens the list
   and never runs it, and a screen reader reads the key names after the name, a comma apart, while the caps show. The caret glyph
   is 16 px in a box 12 px wide at every size, and the gap between parts is 8 px at the large step and 6 px below it. The theme's
@@ -258,7 +275,7 @@ takes a list of actions rather than a value.
 **Short example:** `StratumTextDropdown<String>(semanticLabel: 'Sort by', options: sorts, value: sort, badgeCount: 3,
 onChanged: (next) => setState(() => sort = next))`
 
-**Key props:** `options`, `value`, `semanticLabel`, `placeholder`, `focusNode`, `icon`, `badgeCount`, `shortcut`,
+**Key props:** `options`, `value`, `semanticLabel`, `placeholder`, `focusNode`, `lead`, `leadStyle`, `badgeCount`, `shortcut`,
 `emptyLabel`, `menuStyle`, `useRootNavigator` (as in Popup menu), `style`, `size`, `customWidth`, `customHeight`, `disabled`, and `onChanged`, each described above.
 
 **Variants:** `style` (`ghost` or `shaded`) and `size`.

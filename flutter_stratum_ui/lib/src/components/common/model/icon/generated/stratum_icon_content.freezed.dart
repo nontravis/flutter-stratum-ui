@@ -184,46 +184,47 @@ as String,
 /// @nodoc
 
 
-class StratumIconAvatar implements StratumIconContent {
-  const StratumIconAvatar({required this.initials, this.color = StratumBadgeColor.blue}): assert(initials != '', 'StratumIconContent.avatar initials must not be empty.');
+class StratumIconSquareAvatar implements StratumIconContent {
+  const StratumIconSquareAvatar({required this.initials, this.image, this.color = StratumBadgeColor.blue}): assert(initials != '', 'StratumIconContent.squareAvatar initials must not be empty.');
   
 
  final  String initials;
+ final  ImageProvider<Object>? image;
 @JsonKey() final  StratumBadgeColor color;
 
 /// Create a copy of StratumIconContent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$StratumIconAvatarCopyWith<StratumIconAvatar> get copyWith => _$StratumIconAvatarCopyWithImpl<StratumIconAvatar>(this, _$identity);
+$StratumIconSquareAvatarCopyWith<StratumIconSquareAvatar> get copyWith => _$StratumIconSquareAvatarCopyWithImpl<StratumIconSquareAvatar>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumIconAvatar&&(identical(other.initials, initials) || other.initials == initials)&&(identical(other.color, color) || other.color == color));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumIconSquareAvatar&&(identical(other.initials, initials) || other.initials == initials)&&(identical(other.image, image) || other.image == image)&&(identical(other.color, color) || other.color == color));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,initials,color);
+    return Object.hash(runtimeType,initials,image,color);
 }
 
 @override
 String toString() {
-    return 'StratumIconContent.avatar(initials: $initials, color: $color)';
+    return 'StratumIconContent.squareAvatar(initials: $initials, image: $image, color: $color)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $StratumIconAvatarCopyWith<$Res> implements $StratumIconContentCopyWith<$Res> {
-  factory $StratumIconAvatarCopyWith(StratumIconAvatar value, $Res Function(StratumIconAvatar) _then) = _$StratumIconAvatarCopyWithImpl;
+abstract mixin class $StratumIconSquareAvatarCopyWith<$Res> implements $StratumIconContentCopyWith<$Res> {
+  factory $StratumIconSquareAvatarCopyWith(StratumIconSquareAvatar value, $Res Function(StratumIconSquareAvatar) _then) = _$StratumIconSquareAvatarCopyWithImpl;
 @useResult
 $Res call({
- String initials, StratumBadgeColor color
+ String initials, ImageProvider<Object>? image, StratumBadgeColor color
 });
 
 
@@ -231,19 +232,92 @@ $Res call({
 
 }
 /// @nodoc
-class _$StratumIconAvatarCopyWithImpl<$Res>
-    implements $StratumIconAvatarCopyWith<$Res> {
-  _$StratumIconAvatarCopyWithImpl(this._self, this._then);
+class _$StratumIconSquareAvatarCopyWithImpl<$Res>
+    implements $StratumIconSquareAvatarCopyWith<$Res> {
+  _$StratumIconSquareAvatarCopyWithImpl(this._self, this._then);
 
-  final StratumIconAvatar _self;
-  final $Res Function(StratumIconAvatar) _then;
+  final StratumIconSquareAvatar _self;
+  final $Res Function(StratumIconSquareAvatar) _then;
 
 /// Create a copy of StratumIconContent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? initials = null,Object? color = null,}) {
-  return _then(StratumIconAvatar(
+@pragma('vm:prefer-inline') $Res call({Object? initials = null,Object? image = freezed,Object? color = null,}) {
+  return _then(StratumIconSquareAvatar(
 initials: null == initials ? _self.initials : initials // ignore: cast_nullable_to_non_nullable
-as String,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as String,image: freezed == image ? _self.image : image // ignore: cast_nullable_to_non_nullable
+as ImageProvider<Object>?,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as StratumBadgeColor,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class StratumIconCircleAvatar implements StratumIconContent {
+  const StratumIconCircleAvatar({required this.initials, this.image, this.color = StratumBadgeColor.blue}): assert(initials != '', 'StratumIconContent.circleAvatar initials must not be empty.');
+  
+
+ final  String initials;
+ final  ImageProvider<Object>? image;
+@JsonKey() final  StratumBadgeColor color;
+
+/// Create a copy of StratumIconContent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$StratumIconCircleAvatarCopyWith<StratumIconCircleAvatar> get copyWith => _$StratumIconCircleAvatarCopyWithImpl<StratumIconCircleAvatar>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumIconCircleAvatar&&(identical(other.initials, initials) || other.initials == initials)&&(identical(other.image, image) || other.image == image)&&(identical(other.color, color) || other.color == color));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,initials,image,color);
+}
+
+@override
+String toString() {
+    return 'StratumIconContent.circleAvatar(initials: $initials, image: $image, color: $color)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $StratumIconCircleAvatarCopyWith<$Res> implements $StratumIconContentCopyWith<$Res> {
+  factory $StratumIconCircleAvatarCopyWith(StratumIconCircleAvatar value, $Res Function(StratumIconCircleAvatar) _then) = _$StratumIconCircleAvatarCopyWithImpl;
+@useResult
+$Res call({
+ String initials, ImageProvider<Object>? image, StratumBadgeColor color
+});
+
+
+
+
+}
+/// @nodoc
+class _$StratumIconCircleAvatarCopyWithImpl<$Res>
+    implements $StratumIconCircleAvatarCopyWith<$Res> {
+  _$StratumIconCircleAvatarCopyWithImpl(this._self, this._then);
+
+  final StratumIconCircleAvatar _self;
+  final $Res Function(StratumIconCircleAvatar) _then;
+
+/// Create a copy of StratumIconContent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? initials = null,Object? image = freezed,Object? color = null,}) {
+  return _then(StratumIconCircleAvatar(
+initials: null == initials ? _self.initials : initials // ignore: cast_nullable_to_non_nullable
+as String,image: freezed == image ? _self.image : image // ignore: cast_nullable_to_non_nullable
+as ImageProvider<Object>?,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
 as StratumBadgeColor,
   ));
 }
