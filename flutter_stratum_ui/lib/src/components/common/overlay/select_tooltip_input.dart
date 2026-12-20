@@ -18,7 +18,7 @@ sealed class SelectTooltipInput {
   /// A primary mouse press; it opens nothing.
   const factory primaryMouse() = SelectTooltipPrimaryMouse;
 
-  /// The menu key or Shift+F10; it opens the list at the caret.
+  /// The menu key or Shift+F10; it opens the list below the caret's line.
   const factory key() = SelectTooltipKey;
 
   /// The input of [event]: a mouse or trackpad gives a secondary click or a

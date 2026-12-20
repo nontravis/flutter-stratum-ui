@@ -22,12 +22,12 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 /// Builds the select tooltip of an editable field's selection.
 ///
 /// Pass it from `EditableText.contextMenuBuilder`. A touch opens a row above
-/// the selection and a secondary click a list at the pointer; a primary mouse
-/// press opens nothing. Inside a Stratum field the menu key and Shift+F10
-/// open a list at the caret; a field of the app's own binds neither. It lists
-/// the
-/// working actions, passes them through the app-wide callback and then
-/// [actionsBuilder], and opens nothing when none is left.
+/// the selection and a secondary click a list below the text line under the
+/// pointer; a primary mouse press opens nothing. Inside a Stratum field the
+/// menu key and Shift+F10 open a list below the caret's line; a field of the
+/// app's own binds neither. It lists the working actions, passes them through
+/// the app-wide callback and then [actionsBuilder], and opens nothing when
+/// none is left.
 Widget selectTooltipForEditableText(
   BuildContext context,
   EditableTextState state, {
@@ -644,7 +644,7 @@ class _SelectTooltipOpenState extends State<_SelectTooltipOpen> {
         safeArea: safeArea,
         preferred: StratumOverlaySide.bottom,
         direction: Directionality.of(widget.target.context),
-        // The 3xs space clears the row's tail height, so the list and the row
+        // The xs3 space clears the row's tail height, so the list and the row
         // sit about the same distance off the text.
         gap: StratumTheme.of(widget.target.context).space.xs3,
         alignStart: true,

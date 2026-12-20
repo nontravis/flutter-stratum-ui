@@ -217,8 +217,8 @@ const _gestureAlternatives = [
       en: 'Long-press to open the row',
     ),
     alternative: SampleText(
-      th: 'กดปุ่มเมนูหรือ Shift+F10 เพื่อเปิดรายการที่เคอร์เซอร์',
-      en: 'Press the Menu key or Shift+F10 to open the list at the caret',
+      th: 'กดปุ่มเมนูหรือ Shift+F10 เพื่อเปิดรายการใต้บรรทัดของเคอร์เซอร์',
+      en: 'Press the Menu key or Shift+F10 to open the list below the caret line',
     ),
   ),
   GestureAlternative(

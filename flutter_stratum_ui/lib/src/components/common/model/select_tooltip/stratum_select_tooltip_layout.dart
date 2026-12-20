@@ -3,6 +3,6 @@ enum StratumSelectTooltipLayout {
   /// One row of buttons beside the selection.
   horizontal,
 
-  /// A list of rows at the pointer.
+  /// A list of rows below the text line under the pointer or caret.
   vertical,
 }

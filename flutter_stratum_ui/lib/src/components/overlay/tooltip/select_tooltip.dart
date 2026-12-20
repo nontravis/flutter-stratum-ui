@@ -46,7 +46,7 @@ const double _listWidth = 140;
 const double _touchTarget = 48;
 
 /// Draws the edit actions of selected text: a row of buttons beside the
-/// selection, or a list at the pointer.
+/// selection, or a list below the text line under the pointer.
 ///
 /// Also called: Text Toolbar, Selection Toolbar. Every Stratum text field and
 /// selectable text opens it by itself; place it directly only in an own
