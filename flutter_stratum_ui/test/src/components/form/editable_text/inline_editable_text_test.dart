@@ -1135,16 +1135,39 @@ void main() {
       expect(_ringState(tester), FullWidgetState.focused);
     });
 
-    testWidgets('focus ring: it shows on hover in the normal state and on '
-        'focus from Tab', (tester) async {
-      await tester.pumpWidget(_keyboardHost(_controlled()));
-      expect(_ringState(tester), FullWidgetState.normal);
-      await _hover(tester);
-      expect(_ringState(tester), FullWidgetState.hovered);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      expect(_ringState(tester), FullWidgetState.focused);
-    });
+    for (final style in StratumFieldStyle.values) {
+      testWidgets('a resting mouse draws the hover look and no focus ring with '
+          'the $style style, and Tab draws the ring', (tester) async {
+        await tester.pumpWidget(
+          _pageHost(_keyboardHost(_controlled(style: style))),
+        );
+        await tester.pumpAndSettle();
+        final idleRing = _ringColor(tester);
+        expect(_borderColor(tester), isNull);
+        expect(_fill(tester), isNull);
+
+        await _hover(tester);
+        await tester.pumpAndSettle();
+        expect(_ringState(tester), FullWidgetState.normal);
+        expect(_ringColor(tester), isSameColorAs(idleRing));
+        if (style == StratumFieldStyle.shaded) {
+          expect(
+            _fill(tester),
+            isSameColorAs(fakeTheme.color.background.control.inputShaded),
+          );
+        } else {
+          expect(
+            _borderColor(tester),
+            isSameColorAs(fakeTheme.color.border.defaults.normal),
+          );
+        }
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(_ringState(tester), FullWidgetState.focused);
+        expect(_ringColor(tester), isNot(isSameColorAs(idleRing)));
+      });
+    }
 
     for (final style in StratumFieldStyle.values) {
       for (final direction in TextDirection.values) {

@@ -370,7 +370,6 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
   Widget _buildBox(BuildContext context, StratumFieldFrameState state) {
     final theme = StratumTheme.of(context);
     final radius = BorderRadius.circular(theme.radius.sm);
-    final hasStatus = state.status != null;
     final ringShows = state.isFocused && !_isPointerFocus;
     Widget cell(Widget child) => ContainerLayout(
       style: WidgetStyle(
@@ -399,9 +398,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
               child: StratumFocusBorder(
                 state: ringShows
                     ? FullWidgetState.focused
-                    : state.isDisabled || hasStatus || state.isFocused
-                    ? FullWidgetState.normal
-                    : state.ringState,
+                    : FullWidgetState.normal,
                 borderRadius: radius,
                 customStyle: state.ringStyle,
                 child: ContainerLayout(style: _lookStyle(theme, state, radius)),
