@@ -16,9 +16,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPage, ModalPages;
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show ScrollAxisMediaConsumed, scrollAxisMediaPadding;
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
@@ -182,9 +185,9 @@ class MenuList extends StatefulWidget {
   /// and its overlay submenu.
   final bool isInSheet;
 
-  /// The padding a bare lazy list holds inside its scroll view, which a sheet
-  /// hands it in place of padding its body, so the rows at the edges keep
-  /// their outside focus ring.
+  /// The padding a list in a sheet holds inside its scroll view, which the
+  /// sheet hands it in place of padding its body, so the rows at the edges
+  /// keep their outside focus ring.
   final EdgeInsets listPadding;
 
   @override
@@ -612,6 +615,7 @@ class _MenuListState extends State<MenuList> {
 
   Widget _surface(StratumTheme theme, WidgetSize step, bool isFixedWidth) {
     if (widget.isLazy) return _lazySurface(theme, step);
+    if (widget.isInSheet) return _sheetSurface(step);
     if (widget.isBare) return _bareSurface(step);
     return ContainerLayout(
       scroll: const Scroll(),
@@ -639,6 +643,35 @@ class _MenuListState extends State<MenuList> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: _rows(context, step),
+    ),
+  );
+
+  /// The rows of a built list in a sheet, scrolled inside the padding the sheet
+  /// hands the list, in a scroll view that is no Tab stop, so the list stays
+  /// the sheet's one stop on web and desktop, as for a lazy list.
+  Widget _sheetSurface(WidgetSize step) => _scoped(
+    ScrollAxisMediaConsumed(
+      axis: Axis.vertical,
+      child: CustomScrollViewLayout(
+        controller: _scrollController,
+        shrinkWrap: true,
+        focusable: false,
+        semanticChildCount: widget.items.length,
+        slivers: [
+          SliverPadding(
+            padding: widget.listPadding.add(
+              scrollAxisMediaPadding(context, Axis.vertical),
+            ),
+            sliver: SliverToBoxAdapter(
+              child: ColumnLayout(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _rows(context, step),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -1292,7 +1325,7 @@ class _SubmenuRowState extends State<_SubmenuRow> {
         pages,
         (leave) => ModalPage(
           title: widget.item.label,
-          scrollBody: !widget.isLazy,
+          scrollBody: false,
           body: _SubmenuPage(
             items: _pageItems,
             size: widget.size,

@@ -3,12 +3,16 @@ import 'dart:async';
 import 'package:flutter/services.dart'
     show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPage, ModalPages;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/stratum_popover_scope.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart'
+    show MenuSheetScope;
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -155,16 +159,20 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
     FocusManager.instance.applyFocusChangesIfNeeded();
     _pageContent.value = widget.popover;
     _isPageOpen = true;
+    final padding = MenuSheetScope.maybeOf(context)?.bodyPadding;
     unawaited(
       pushPopOnce(
         pages,
         (leave) => ModalPage(
           title: widget.pageTitle ?? widget.semanticLabel,
-          body: StratumPopoverScope(
-            onClose: leave,
-            child: ValueListenableBuilder<Widget>(
-              valueListenable: _pageContent,
-              builder: (context, content, _) => content,
+          body: ContainerLayout(
+            style: padding == null ? null : WidgetStyle(padding: padding),
+            child: StratumPopoverScope(
+              onClose: leave,
+              child: ValueListenableBuilder<Widget>(
+                valueListenable: _pageContent,
+                builder: (context, content, _) => content,
+              ),
             ),
           ),
         ),

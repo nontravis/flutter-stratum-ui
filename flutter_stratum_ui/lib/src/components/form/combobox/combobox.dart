@@ -541,7 +541,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       useRootNavigator: widget.useRootNavigator,
       title: label,
       semanticsLabel: label == null || label.isEmpty ? null : label,
-      isLazy: true,
       builder: (_, listPadding) => _ComboboxSheet<T>(
         owner: this,
         sheet: sheet,

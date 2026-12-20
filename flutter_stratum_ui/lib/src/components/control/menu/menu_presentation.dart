@@ -80,10 +80,18 @@ WidgetStyle _titleRowStyle(StratumTheme theme) => WidgetStyle(
 ///
 /// Internal: no barrel exports this file.
 class MenuSheetScope extends InheritedWidget {
-  const new({super.key, required super.child, required VoidCallback onClose})
-    : _onClose = onClose;
+  const new({
+    super.key,
+    required super.child,
+    required this.bodyPadding,
+    required VoidCallback onClose,
+  }) : _onClose = onClose;
 
   final VoidCallback _onClose;
+
+  /// The padding around the content of a page the sheet's list does not pad
+  /// itself, so the outside focus ring of a control at the edge stays whole.
+  final EdgeInsets bodyPadding;
 
   /// The scope above [context], else null; registers no dependency, since a
   /// press handler reads it.
@@ -98,11 +106,12 @@ class MenuSheetScope extends InheritedWidget {
 }
 
 /// Shows the menu rows [builder] builds in a sheet, and completes when the
-/// sheet closes; a lazy list scrolls itself, so the sheet's body does not.
+/// sheet closes; the list scrolls itself, so the sheet's body does not.
 ///
-/// The body padding goes around a list the body scrolls. A lazy list takes it
-/// as [builder]'s `listPadding` instead, to hold inside its own scroll view, so
-/// the outside focus ring of a row at the edge is not cut by the viewport.
+/// The body padding goes to the list as [builder]'s `listPadding`, to hold
+/// inside its own scroll view, so the outside focus ring of a row at the edge
+/// is not cut by the viewport. The list's scroll view takes no Tab stop of its
+/// own, so a Tab from a row leaves the list.
 ///
 /// A non-empty [title] shows above the rows as a heading in the header style.
 /// A page a row pushes shows its header in the same title row style, with or
@@ -125,7 +134,6 @@ Future<void> showMenuSheet(
   String? title,
   String? semanticsLabel,
   ThemeMode? themeMode,
-  bool isLazy = false,
   bool useRootNavigator = true,
 }) {
   final givenMode =
@@ -143,25 +151,26 @@ Future<void> showMenuSheet(
       child: givenSubtree(
         windowSize: null,
         themeMode: givenMode,
-        child: MenuSheetScope(
-          onClose: () => _closeSheetOf(sheetContext),
-          child: Builder(
-            builder: (context) {
-              final type =
-                  ModalLayoutScope.maybeOf(context)?.type ??
-                  resolveModalLayoutType(
-                    null,
-                    context.deviceWindow.windowSize,
-                    screen: context.deviceWindow.radius,
-                  );
-              final padding = menuSheetBodyPadding(
-                StratumTheme.of(context),
-                type,
-                ringReach: focusBorderOutsideReach(context),
-              );
-              final shownTitle = title == null || title.isEmpty ? null : title;
-              return ModalLayout(
-                scrollBody: !isLazy,
+        child: Builder(
+          builder: (context) {
+            final type =
+                ModalLayoutScope.maybeOf(context)?.type ??
+                resolveModalLayoutType(
+                  null,
+                  context.deviceWindow.windowSize,
+                  screen: context.deviceWindow.radius,
+                );
+            final padding = menuSheetBodyPadding(
+              StratumTheme.of(context),
+              type,
+              ringReach: focusBorderOutsideReach(context),
+            );
+            final shownTitle = title == null || title.isEmpty ? null : title;
+            return MenuSheetScope(
+              onClose: () => _closeSheetOf(sheetContext),
+              bodyPadding: padding,
+              child: ModalLayout(
+                scrollBody: false,
                 top: shownTitle == null
                     ? null
                     : Semantics(
@@ -186,12 +195,11 @@ Future<void> showMenuSheet(
                       ? null
                       : _titleRowStyle(StratumTheme.of(context)),
                   pageTop: _titleRowStyle(StratumTheme.of(context)),
-                  body: isLazy ? null : WidgetStyle(padding: padding),
                 ),
-                body: builder(context, isLazy ? padding : EdgeInsets.zero),
-              );
-            },
-          ),
+                body: builder(context, padding),
+              ),
+            );
+          },
         ),
       ),
     ),

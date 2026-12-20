@@ -15,6 +15,8 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
+    show ModalPageHeaderScope;
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -31,6 +33,8 @@ import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_b
 import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart'
+    show buildModalPageHeader;
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -1409,6 +1413,101 @@ void main() {
     }
   });
 
+  group('PopupMenu sheet list media padding', () {
+    testWidgets('a built list in a sheet pads its rows by the system insets '
+        'its surface leaves to its content', (tester) async {
+      final node = FocusScopeNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(padding: const EdgeInsets.only(top: 12, bottom: 40)),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: MenuList(
+                  items: const [
+                    StratumMenuItem.action(label: 'Copy'),
+                    StratumMenuItem.action(label: 'Paste'),
+                  ],
+                  size: WidgetSize.medium,
+                  scopeNode: node,
+                  semanticLabel: 'Edit',
+                  onClose: () {},
+                  isBare: true,
+                  isInSheet: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final list = tester.getRect(find.byType(MenuList));
+
+      expect(tester.getRect(_rowNamed('Copy')).top - list.top, 12);
+      expect(list.bottom - tester.getRect(_rowNamed('Paste')).bottom, 40);
+    });
+  });
+
+  group('PopupMenu sheet more page body padding', () {
+    for (final (type, menuStyle, edge) in <(String, StratumMenuStyle, double)>[
+      ('floating sheet', StratumMenuStyle.floating, 8),
+      ('bottom sheet', StratumMenuStyle.bottomSheet, 0),
+    ]) {
+      testWidgets('a $type insets the content of a more button page from the '
+          'surface by the body padding', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        const content = Key('more-content');
+        final live = ValueNotifier<List<StratumMenuItem>>([
+          const StratumMenuItem.action(
+            label: 'Item',
+            morePopover: SizedBox(key: content, height: 40),
+            moreButtonLabel: 'More about Item',
+          ),
+        ]);
+        addTearDown(live.dispose);
+        await tester.pumpWidget(
+          ModalPageHeaderScope(
+            builder: buildModalPageHeader,
+            child: _app(controller, menuStyle: menuStyle, liveItems: live),
+          ),
+        );
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(MenuMoreButton));
+        await tester.pumpAndSettle();
+
+        final theme = StratumTheme.of(tester.element(find.byKey(content)));
+        final layout = tester.getRect(find.byType(ModalLayout));
+        final surface = Rect.fromLTRB(
+          layout.left + edge,
+          layout.top + edge,
+          layout.right - edge,
+          layout.bottom - edge,
+        );
+        final shown = tester.getRect(find.byKey(content));
+        final isFloating = menuStyle == StratumMenuStyle.floating;
+        final side = focusBorderOutsideReach(
+          tester.element(find.byKey(content)),
+        );
+        final bottomPadding = isFloating ? theme.space.xl2 : side;
+        expect(shown.left - surface.left, side);
+        expect(surface.right - shown.right, side);
+        expect(surface.bottom - shown.bottom, theme.space.lg + bottomPadding);
+      });
+    }
+  });
+
   group('PopupMenu sheet accessibility gate', () {
     List<StratumMenuItem> rows() => [
       const StratumMenuItem.action(label: 'Cut', disabled: true),
@@ -1457,6 +1556,21 @@ void main() {
       await tester.pumpAndSettle();
       return controller;
     }
+
+    testWidgets('screen reader: the scroll area of a built list reads one '
+        'child for each row', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+
+      final area = _findNode(
+        tester,
+        (node) => node.getSemanticsData().scrollChildCount != null,
+      );
+
+      expect(area, isNotNull);
+      expect(area!.getSemanticsData().scrollChildCount, rows().length);
+      semantics.dispose();
+    });
 
     Finder row(String label) => find.widgetWithText(MenuItemRow, label);
 
@@ -2689,6 +2803,97 @@ void main() {
       expect(controller.isOpen, isFalse);
       expect(pressed, isEmpty);
       expect(_hasFocusIn(find.byKey(_afterKey)), isTrue);
+    });
+  });
+
+  group('PopupMenu sheet Tab stops on a desktop platform', () {
+    for (final useRoot in [true, false]) {
+      for (final isLazy in [false, true]) {
+        final host =
+            'a ${isLazy ? 'lazy' : 'built'} list in a sheet opened '
+            'with useRootNavigator $useRoot';
+
+        Future<void> open(WidgetTester tester) async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          _phone(tester);
+          final controller = StratumOverlayController();
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            _nestedApp(controller, useRoot: useRoot, isLazy: isLazy),
+          );
+          await tester.pumpAndSettle();
+          controller.open();
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsOneWidget);
+        }
+
+        testWidgets('keyboard and focus: Tab from the drag handle lands on the '
+            'row that last held focus with no stop around the list, on a '
+            'desktop platform, with $host', (tester) async {
+          await open(tester);
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+          expect(_hasFocusIn(_rowNamed('Paste')), isTrue);
+
+          await _pressTab(tester);
+          expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+          await _pressTab(tester);
+
+          expect(_hasFocusIn(_rowNamed('Paste')), isTrue);
+        });
+
+        testWidgets('keyboard and focus: Shift+Tab from the row that last held '
+            'focus lands on the drag handle with no stop around the list, on '
+            'a desktop platform, with $host', (tester) async {
+          await open(tester);
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+
+          await _pressTab(tester, isBackward: true);
+
+          expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+        });
+      }
+    }
+
+    testWidgets('keyboard and focus: a long built list in a sheet scrolls a '
+        'focused far row into view, on a desktop platform', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _nestedApp(
+          controller,
+          useRoot: true,
+          items: [
+            for (var i = 0; i < 40; i++)
+              StratumMenuItem.action(label: 'Row $i'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      final scrollable = Scrollable.of(tester.element(_rowNamed('Row 0')));
+      expect(scrollable.position.pixels, 0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pumpAndSettle();
+
+      expect(_hasFocusIn(_rowNamed('Row 39')), isTrue);
+      expect(scrollable.position.pixels, greaterThan(0));
+      expect(
+        tester.getRect(_rowNamed('Row 39')).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(ModalLayout)).bottom),
+      );
+
+      await tester.drag(_rowNamed('Row 39'), const Offset(0, 4000));
+      await tester.pumpAndSettle();
+
+      expect(scrollable.position.pixels, 0);
     });
   });
 }

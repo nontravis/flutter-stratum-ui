@@ -312,7 +312,6 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
       useRootNavigator: widget.useRootNavigator,
       semanticsLabel: widget.listLabel ?? widget.triggerLabel,
       themeMode: widget.themeMode,
-      isLazy: _isLazy,
       builder: (_, listPadding) => _MenuSheetRows(
         sheet: sheet,
         listPadding: listPadding,

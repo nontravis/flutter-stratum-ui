@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -470,14 +472,17 @@ void main() {
       );
     });
 
-    testWidgets('a menu that is not lazy scrolls the page body', (
-      tester,
-    ) async {
+    testWidgets('a menu that is not lazy scrolls the page list itself and '
+        'the page body has no scroll wrapper', (tester) async {
       await _open(tester);
       await _openSharePage(tester);
       expect(
-        find.ancestor(of: _shownList, matching: find.byType(Scrollable)),
+        find.descendant(of: _shownList, matching: find.byType(Scrollable)),
         findsOneWidget,
+      );
+      expect(
+        find.ancestor(of: _shownList, matching: find.byType(Scrollable)),
+        findsNothing,
       );
     });
 
@@ -651,6 +656,26 @@ void main() {
         await _pressTab(tester, isBackward: true);
 
         expect(_hasFocusIn(_row('More')), isTrue);
+      });
+
+      testWidgets('keyboard and focus: a page row list takes one Tab stop with '
+          'no stop around the list, on a desktop platform, with $host', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await openPage(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        expect(_hasFocusIn(_row('More')), isTrue);
+
+        await _pressTab(tester);
+        expect(_hasFocusIn(_handle), isTrue);
+        await _pressTab(tester, isBackward: true);
+        expect(_hasFocusIn(_row('More')), isTrue);
+
+        await _pressTab(tester, isBackward: true);
+        expect(_hasFocusIn(_backButton), isTrue);
       });
 
       testWidgets('keyboard and focus: after a page pops, Tab back into the '
