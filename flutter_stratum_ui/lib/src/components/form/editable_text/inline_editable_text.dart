@@ -1,6 +1,7 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/form/text_area/text_area.dart';
 library;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
@@ -46,16 +47,18 @@ const double _minHeight = 30;
 /// The Developer holds the text: the field shows [text], and [onSubmitted]
 /// hears the text the user commits, which is the new [text] to show next. A
 /// parent that refuses the change keeps showing its own text. A null
-/// [onSubmitted] makes the text read only: a tap starts no edit and Tab
-/// skips it. While the text is empty the [placeholder] shows in a lighter
+/// [onSubmitted] makes the text read only: no gesture starts an edit and
+/// Tab skips it. While the text is empty the [placeholder] shows in a lighter
 /// look.
 ///
-/// A tap, or Enter on the focused text, starts editing in one line. Enter or
-/// moving focus away commits the edit, and Esc cancels it and restores the
-/// text from before. A commit that leaves the text empty, or changes
-/// nothing, reports nothing and keeps the text from before. Until editing
-/// starts the field builds no text controller or editor, so a long list of
-/// names costs almost nothing.
+/// A double click, a double tap, or a long press, or Enter or Space on the
+/// focused text, starts editing in one line; a single click or tap only
+/// focuses the text without a focus ring, and no hint names the gesture.
+/// Enter or moving focus away commits the edit, and Esc cancels it and
+/// restores the text from before. A commit that leaves the text empty, or
+/// changes nothing, reports nothing and keeps the text from before. Until
+/// editing starts the field builds no text controller or editor, so a long
+/// list of names costs almost nothing.
 ///
 /// The fill, border, and ring sit 8 px out from each side of the text and 1 px
 /// above and below, inside the box, so the text sits 8 px in from the box
@@ -82,9 +85,16 @@ const double _minHeight = 30;
 /// - A screen reader reads the [semanticLabel], the text, and a hint that
 ///   the text can be edited; give a label that names what the text edits,
 ///   such as "Board name"
-/// - Tab reaches the text and Enter starts editing; the focus ring shows on
-///   any focus, from a click or from Tab, and a disabled value or one in a
-///   feedback state draws it only while focused
+/// - Tab reaches the text and Enter or Space starts editing, as does the
+///   screen reader's activate action; the focus ring shows on any focus but a
+///   click or tap, and while editing, and a key pressed after a click turns it
+///   on; a disabled value or one in a feedback state draws it only while
+///   focused
+/// - A double click, a double tap, or a long press starts the edit from a
+///   mouse, a finger, or a stylus; a single click or tap only focuses and
+///   draws no ring
+/// - The mouse cursor over an editable value is the text cursor; a read only
+///   value shows the basic cursor and a disabled value the forbidden cursor
 /// - Esc cancels the edit and stops at the field, so an enclosing dialog or
 ///   sheet stays open
 /// - The box is 30 px tall at rest, which meets 24 x 24 px but not the 44 and
@@ -203,6 +213,12 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
   /// cancel by key.
   bool _refocusView = false;
 
+  /// Whether the view's focus came from a click or tap and no key has been
+  /// pressed since, so the ring stays off. Cleared when the view loses focus
+  /// or a key goes to it, so a focus from Tab, the app, or the screen reader
+  /// never sets it.
+  bool _isPointerFocus = false;
+
   /// The view's focus, which its node reports to a screen reader.
   final FocusNode _viewNode = FocusNode(
     debugLabel: 'StratumInlineEditableText view',
@@ -233,6 +249,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
       hideSelectionHandles();
       _isEditing = false;
     }
+    if (_isReadOnly || widget.disabled) _touchDowns.clear();
   }
 
   @override
@@ -261,6 +278,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
   }
 
   void _startEditing() {
+    if (_isEditing) return;
     final text = widget.text;
     (_controller ??= TextEditingController()).value = TextEditingValue(
       text: text,
@@ -271,6 +289,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     setState(() {
       hideSelectionHandles();
       _isEditing = true;
+      _isPointerFocus = false;
       _hasHadFocus = false;
       _refocusView = false;
     });
@@ -281,8 +300,45 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     });
   }
 
+  /// Where each touch that may become a tap went down, by pointer.
+  final Map<int, Offset> _touchDowns = {};
+
+  /// A mouse focuses on the press of its primary button; a touch or a stylus
+  /// waits for its release, so a drag that scrolls a parent takes no focus.
+  void _handlePointerDown(PointerDownEvent event) {
+    if (!mounted || _isEditing) return;
+    if (event.kind == PointerDeviceKind.mouse) {
+      if (event.buttons & kPrimaryButton != 0) _focusViewByPointer();
+    } else {
+      _touchDowns[event.pointer] = event.position;
+    }
+  }
+
+  void _handlePointerUp(PointerUpEvent event) {
+    final down = _touchDowns.remove(event.pointer);
+    if (!mounted || _isEditing) return;
+    if (down != null && (event.position - down).distance < kTouchSlop) {
+      _focusViewByPointer();
+    }
+  }
+
+  /// Focuses the view for a click or tap; a view that already holds focus
+  /// keeps the ring it has.
+  void _focusViewByPointer() {
+    if (!_viewNode.hasFocus) _isPointerFocus = true;
+    _viewNode.requestFocus();
+  }
+
+  KeyEventResult _handleViewKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (_isPointerFocus) setState(() => _isPointerFocus = false);
+    return KeyEventResult.ignored;
+  }
+
   void _handleViewFocusChange() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (!_viewNode.hasFocus) _isPointerFocus = false;
+    setState(() {});
   }
 
   void _handleFocusChange() {
@@ -315,6 +371,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     final theme = StratumTheme.of(context);
     final radius = BorderRadius.circular(theme.radius.sm);
     final hasStatus = state.status != null;
+    final ringShows = state.isFocused && !_isPointerFocus;
     Widget cell(Widget child) => ContainerLayout(
       style: WidgetStyle(
         // A transparent fill makes the whole cell take a pointer, so a click
@@ -340,9 +397,9 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
             bottom: 0,
             child: IgnorePointer(
               child: StratumFocusBorder(
-                state: state.isFocused
+                state: ringShows
                     ? FullWidgetState.focused
-                    : state.isDisabled || hasStatus
+                    : state.isDisabled || hasStatus || state.isFocused
                     ? FullWidgetState.normal
                     : state.ringState,
                 borderRadius: radius,
@@ -419,14 +476,21 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     );
     // No surface node (excludeFromSemantics): the caller's properties are the
     // field's one node, so the frame's status hint and enabled state join it.
-    return StratumInkWell(
-      onTap: _isReadOnly || isDisabled ? null : _startEditing,
+    final canEdit = !_isReadOnly && !isDisabled;
+    // onTap stays null: with a double tap set, the ink well falls back to it
+    // as its key and screen reader primary action, and a single tap only
+    // focuses (the Listener below).
+    final view = StratumInkWell(
+      mouseCursor: isDisabled
+          ? null
+          : (_isReadOnly ? SystemMouseCursors.basic : SystemMouseCursors.text),
+      onDoubleTap: canEdit ? _startEditing : null,
+      onLongPress: canEdit ? _startEditing : null,
       autofocus: _refocusView,
       focusNode: _viewNode,
       focusType: FocusType.invisible,
       disabledPressAnimation: true,
       tapTargetSize: TapTargetSize.shrinkWrap,
-      mouseCursor: SystemMouseCursors.text,
       enableFeedback: false,
       excludeFromSemantics: true,
       semantics: SemanticsProperties(
@@ -445,6 +509,20 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
         isEmpty && placeholder != null
             ? Semantics(hint: placeholder, child: text)
             : text,
+      ),
+    );
+    return Listener(
+      onPointerDown: canEdit ? _handlePointerDown : null,
+      onPointerUp: canEdit ? _handlePointerUp : null,
+      onPointerCancel: canEdit
+          ? (event) => _touchDowns.remove(event.pointer)
+          : null,
+      child: Focus(
+        includeSemantics: false,
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _handleViewKey,
+        child: view,
       ),
     );
   }

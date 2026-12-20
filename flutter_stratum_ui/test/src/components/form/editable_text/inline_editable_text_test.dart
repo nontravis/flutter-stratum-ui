@@ -32,6 +32,8 @@ const _error = 'Error words';
 const _warning = 'Warning words';
 const _success = 'Success words';
 
+const _viewFocusLabel = 'StratumInlineEditableText view';
+
 final StratumLabels _en = lookupStratumLabels(const Locale('en'));
 final StratumLabels _th = lookupStratumLabels(const Locale('th'));
 
@@ -242,10 +244,61 @@ Future<void> _hover(WidgetTester tester) async {
   await tester.pump();
 }
 
-/// Starts editing with a tap and types [text] in place of the shown one.
-Future<void> _edit(WidgetTester tester, String text) async {
-  await tester.tap(_subject);
+/// Starts editing from the keyboard: focuses the view without a Tab key, so a
+/// host that binds none still works, then presses Enter.
+Future<void> startEditingByKeyboard(WidgetTester tester) async {
+  final view = find.descendant(
+    of: _subject,
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Focus && widget.focusNode?.debugLabel == _viewFocusLabel,
+    ),
+  );
+  tester.widget<Focus>(view).focusNode!.requestFocus();
   await tester.pump();
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  await tester.pumpAndSettle();
+}
+
+/// Double clicks or double taps the middle of the value with [kind].
+Future<void> _doubleTap(
+  WidgetTester tester, {
+  PointerDeviceKind kind = PointerDeviceKind.touch,
+}) async {
+  final at = tester.getCenter(_subject);
+  await tester.tapAt(at, kind: kind);
+  await tester.pump(kDoubleTapMinTime);
+  await tester.tapAt(at, kind: kind);
+  await tester.pumpAndSettle();
+}
+
+/// Presses the middle of the value with [kind] past the long press time.
+Future<void> _longPress(
+  WidgetTester tester, {
+  PointerDeviceKind kind = PointerDeviceKind.touch,
+}) async {
+  final press = await tester.startGesture(
+    tester.getCenter(_subject),
+    kind: kind,
+  );
+  await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+  await press.up();
+  await tester.pumpAndSettle();
+}
+
+/// Taps the middle of the value once with [kind] and waits out the double tap
+/// window, so the tap is over.
+Future<void> _singleTap(
+  WidgetTester tester, {
+  PointerDeviceKind kind = PointerDeviceKind.touch,
+}) async {
+  await tester.tapAt(tester.getCenter(_subject), kind: kind);
+  await tester.pump(kDoubleTapTimeout);
+}
+
+/// Starts editing from the keyboard and types [text] in place of the shown one.
+Future<void> _edit(WidgetTester tester, String text) async {
+  await startEditingByKeyboard(tester);
   await tester.enterText(_editable, text);
   await tester.pump();
 }
@@ -313,15 +366,268 @@ void main() {
       expect(_editable, findsNothing);
     });
 
-    testWidgets('edit: a tap starts editing in one editable text that holds '
-        'the text and has focus', (tester) async {
+    testWidgets('edit: a mouse double click starts editing in one editable '
+        'text that holds the text, has focus, and puts the caret after the '
+        'last character', (tester) async {
       await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
-      await tester.tap(_subject);
-      await tester.pump();
+      await _doubleTap(tester, kind: PointerDeviceKind.mouse);
       expect(_editable, findsOneWidget);
       final editable = tester.widget<EditableText>(_editable);
       expect(editable.controller.text, _name);
       expect(editable.focusNode.hasFocus, isTrue);
+      expect(
+        editable.controller.selection,
+        const TextSelection.collapsed(offset: _name.length),
+      );
+    });
+
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.stylus]) {
+      testWidgets('edit: a $kind double tap starts editing with the caret '
+          'after the last character', (tester) async {
+        await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+        await _doubleTap(tester, kind: kind);
+        expect(_editable, findsOneWidget);
+        expect(
+          tester.widget<EditableText>(_editable).controller.selection,
+          const TextSelection.collapsed(offset: _name.length),
+        );
+      });
+    }
+
+    for (final kind in [
+      PointerDeviceKind.touch,
+      PointerDeviceKind.mouse,
+      PointerDeviceKind.stylus,
+    ]) {
+      testWidgets('edit: a $kind long press starts editing with a collapsed '
+          'caret after the last character', (tester) async {
+        await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+        await _longPress(tester, kind: kind);
+        expect(_editable, findsOneWidget);
+        expect(
+          tester.widget<EditableText>(_editable).controller.selection,
+          const TextSelection.collapsed(offset: _name.length),
+        );
+      });
+    }
+
+    testWidgets('single click: a mouse press focuses the value with no ring '
+        'in the frame of the press, and starts no edit', (tester) async {
+      await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+      final press = await tester.startGesture(
+        tester.getCenter(_subject),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        _viewFocusLabel,
+      );
+      expect(_ringState(tester), FullWidgetState.normal);
+      await press.up();
+      await tester.pump(kDoubleTapTimeout);
+      expect(_editable, findsNothing);
+      expect(_ringState(tester), FullWidgetState.normal);
+    });
+
+    testWidgets('single tap: a touch focuses the value with no ring right '
+        'after the release with no wait, and starts no edit', (tester) async {
+      await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+      final press = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump();
+      await press.up();
+      await tester.pump();
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        _viewFocusLabel,
+      );
+      expect(_ringState(tester), FullWidgetState.normal);
+      await tester.pump(kDoubleTapTimeout);
+      expect(_editable, findsNothing);
+    });
+
+    testWidgets('single tap: a touch that drags past the slop takes no '
+        'focus and starts no edit', (tester) async {
+      await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+      final press = await tester.startGesture(tester.getCenter(_subject));
+      await press.moveBy(const Offset(0, kTouchSlop * 3));
+      await tester.pump();
+      await press.up();
+      await tester.pump(kDoubleTapTimeout);
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        isNot(_viewFocusLabel),
+      );
+      expect(_ringState(tester), FullWidgetState.normal);
+      expect(_editable, findsNothing);
+    });
+
+    testWidgets('single tap: a touch that is cancelled takes no focus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+      final press = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump();
+      await press.cancel();
+      await tester.pump(kDoubleTapTimeout);
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        isNot(_viewFocusLabel),
+      );
+    });
+
+    testWidgets('single tap: a second finger down elsewhere leaves the first '
+        "finger's tap focusing", (tester) async {
+      await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+      final first = await tester.startGesture(tester.getCenter(_subject));
+      final second = await tester.startGesture(
+        tester.getCenter(_subject) + const Offset(0, 300),
+      );
+      await first.up();
+      await tester.pump();
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        _viewFocusLabel,
+      );
+      await second.up();
+      await tester.pump(kDoubleTapTimeout);
+    });
+
+    testWidgets('single tap: a press of the secondary mouse button takes no '
+        'focus', (tester) async {
+      await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+      final press = await tester.startGesture(
+        tester.getCenter(_subject),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pump();
+      await press.up();
+      await tester.pump(kDoubleTapTimeout);
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        isNot(_viewFocusLabel),
+      );
+      expect(_editable, findsNothing);
+    });
+
+    testWidgets('single tap: a mouse click focuses the value and starts no '
+        'edit', (tester) async {
+      await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+      await _singleTap(tester, kind: PointerDeviceKind.mouse);
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        _viewFocusLabel,
+      );
+      expect(_editable, findsNothing);
+    });
+
+    testWidgets('single tap: a touch long press that opens the editor leaves '
+        'focus to the next field that takes it', (tester) async {
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _host(_controlled(other: other, log: <String>[])),
+      );
+      await _longPress(tester);
+      expect(_editable, findsOneWidget);
+      other.requestFocus();
+      await tester.pumpAndSettle();
+      expect(other.hasFocus, isTrue);
+    });
+
+    testWidgets('single tap: a stylus drag past the slop from the value takes '
+        'no focus and leaves another value editing', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StratumInlineEditableText(
+                text: 'First',
+                semanticLabel: 'First name',
+                onSubmitted: (_) {},
+              ),
+              StratumInlineEditableText(
+                text: 'Second',
+                semanticLabel: 'Second name',
+                onSubmitted: (_) {},
+              ),
+            ],
+          ),
+        ),
+      );
+      final first = find.byType(StratumInlineEditableText).first;
+      await tester.tapAt(tester.getCenter(first));
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(tester.getCenter(first));
+      await tester.pumpAndSettle();
+      expect(_editable, findsOneWidget);
+      final press = await tester.startGesture(
+        tester.getCenter(find.byType(StratumInlineEditableText).last),
+        kind: PointerDeviceKind.stylus,
+      );
+      await tester.pump();
+      expect(_editable, findsOneWidget);
+      await press.moveBy(const Offset(0, kTouchSlop * 3));
+      await press.up();
+      await tester.pump(kDoubleTapTimeout);
+      expect(_editable, findsOneWidget);
+    });
+
+    for (final kind in [
+      PointerDeviceKind.stylus,
+      PointerDeviceKind.invertedStylus,
+    ]) {
+      testWidgets('single tap: a $kind tap focuses the value on release', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(_field(onSubmitted: (_) {})));
+        final press = await tester.startGesture(
+          tester.getCenter(_subject),
+          kind: kind,
+        );
+        await tester.pump();
+        expect(
+          tester.binding.focusManager.primaryFocus?.debugLabel,
+          isNot(_viewFocusLabel),
+        );
+        await press.up();
+        await tester.pump();
+        expect(
+          tester.binding.focusManager.primaryFocus?.debugLabel,
+          _viewFocusLabel,
+        );
+        await tester.pump(kDoubleTapTimeout);
+      });
+    }
+
+    testWidgets('single tap: a value that turns read only while a touch is '
+        'down forgets that touch', (tester) async {
+      var onSubmitted = true;
+      late StateSetter update;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return _field(onSubmitted: onSubmitted ? (_) {} : null);
+            },
+          ),
+        ),
+      );
+      final press = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump();
+      update(() => onSubmitted = false);
+      await tester.pump();
+      update(() => onSubmitted = true);
+      await tester.pump();
+      await press.up();
+      await tester.pump(kDoubleTapTimeout);
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        isNot(_viewFocusLabel),
+      );
     });
 
     testWidgets('commit: Enter reports the edited text once and shows it in '
@@ -379,7 +685,7 @@ void main() {
       await tester.pumpWidget(_host(_controlled(log: log, other: other)));
       await _edit(tester, 'Launch plan');
       other.requestFocus();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(log, ['Launch plan']);
       expect(_editable, findsNothing);
       expect(other.hasFocus, isTrue);
@@ -431,8 +737,7 @@ void main() {
     ) async {
       final log = <String>[];
       await tester.pumpWidget(_host(_controlled(log: log)));
-      await tester.tap(_subject);
-      await tester.pump();
+      await startEditingByKeyboard(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       expect(log, isEmpty);
@@ -498,12 +803,16 @@ void main() {
       expect(find.text('Two'), findsOneWidget);
     });
 
-    testWidgets('read only: without onSubmitted a tap starts no edit', (
-      tester,
-    ) async {
+    testWidgets('read only: without onSubmitted no click, double click, '
+        'double tap, or long press starts an edit', (tester) async {
       await tester.pumpWidget(_host(_field()));
-      await tester.tap(_subject);
-      await tester.pump();
+      await _singleTap(tester, kind: PointerDeviceKind.mouse);
+      expect(_editable, findsNothing);
+      await _doubleTap(tester, kind: PointerDeviceKind.mouse);
+      expect(_editable, findsNothing);
+      await _doubleTap(tester);
+      expect(_editable, findsNothing);
+      await _longPress(tester);
       expect(_editable, findsNothing);
     });
 
@@ -564,8 +873,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(_subject);
-      await tester.pump();
+      await startEditingByKeyboard(tester);
       expect(find.text(_placeholder), findsOneWidget);
       await tester.enterText(_editable, 'A');
       await tester.pump();
@@ -573,11 +881,10 @@ void main() {
     });
 
     testWidgets('empty text: an empty text with no placeholder keeps the '
-        'least height and still takes a tap', (tester) async {
+        'least height and still takes a double tap', (tester) async {
       await tester.pumpWidget(_host(_controlled(initial: '')));
       expect(tester.getSize(_subject).height, greaterThanOrEqualTo(28));
-      await tester.tap(_subject);
-      await tester.pump();
+      await _doubleTap(tester);
       expect(_editable, findsOneWidget);
     });
 
@@ -604,6 +911,104 @@ void main() {
       await tester.pump();
       expect(_editable, findsOneWidget);
       expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
+    });
+
+    for (final key in [
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.numpadEnter,
+    ]) {
+      testWidgets('keyboard: ${key.keyLabel} starts the edit on key up, not '
+          'on key down', (tester) async {
+        await tester.pumpWidget(_keyboardHost(_controlled()));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyDownEvent(key);
+        await tester.pump();
+        expect(_editable, findsNothing);
+        await tester.sendKeyUpEvent(key);
+        await tester.pump();
+        expect(_editable, findsOneWidget);
+      });
+    }
+
+    testWidgets('keyboard: a held Enter keeps the editor shut through its '
+        'repeats, then opens it once on release and keeps it open', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(_editable, findsNothing);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(_editable, findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(_editable, findsOneWidget);
+    });
+
+    testWidgets('keyboard: a read only value takes no Tab stop, and Enter, '
+        'Space, and a semantic tap leave no editor', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_keyboardHost(_field()));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        isNot(_viewFocusLabel),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(_editable, findsNothing);
+      await tester.tap(find.bySemanticsLabel(_label), warnIfMissed: false);
+      await tester.pump();
+      expect(_editable, findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('keyboard: a disabled value takes no Tab stop and Space '
+        'starts no edit', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled(disabled: true)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        isNot(_viewFocusLabel),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(_editable, findsNothing);
+    });
+
+    testWidgets('keyboard: the screen reader activate action starts the '
+        'edit', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_controlled()));
+      tester.semantics.tap(find.semantics.byLabel(_label));
+      await tester.pump();
+      expect(_editable, findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('keyboard: Space starts the edit on key up and leaves the '
+        'draft equal to the text held before', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(_editable, findsNothing);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(_editable, findsOneWidget);
+      expect(tester.widget<EditableText>(_editable).controller.text, _name);
     });
 
     testWidgets('keyboard: Enter or Esc returns focus to the value so Tab '
@@ -651,14 +1056,92 @@ void main() {
       expect(find.byType(ModalLayout), findsOneWidget);
     });
 
-    testWidgets('focus ring: it shows on hover in the normal state and on any '
-        'focus, a tap included', (tester) async {
-      await tester.pumpWidget(_host(_controlled()));
+    testWidgets('focus ring: a mouse click then Tab away then Shift+Tab back '
+        'shows the ring', (tester) async {
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(_keyboardHost(_controlled(other: other)));
+      await _singleTap(tester, kind: PointerDeviceKind.mouse);
+      expect(_ringState(tester), FullWidgetState.normal);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(other.hasFocus, isTrue);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(_ringState(tester), FullWidgetState.focused);
+    });
+
+    testWidgets('focus ring: a modifier held across a click and released '
+        'turns no ring on until a key is pressed', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await _singleTap(tester, kind: PointerDeviceKind.mouse);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(_ringState(tester), FullWidgetState.normal);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(_ringState(tester), FullWidgetState.focused);
+    });
+
+    testWidgets('focus ring: a mouse click shows no ring until a key is '
+        'pressed, and the ring then stays until focus leaves', (tester) async {
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(_keyboardHost(_controlled(other: other)));
+      await _singleTap(tester, kind: PointerDeviceKind.mouse);
+      expect(_ringState(tester), FullWidgetState.normal);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(_ringState(tester), FullWidgetState.focused);
+      other.requestFocus();
+      await tester.pump();
+      expect(_ringState(tester), isNot(FullWidgetState.focused));
+    });
+
+    testWidgets('focus ring: focus moved by the app code shows the ring', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      final view = find.descendant(
+        of: _subject,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Focus &&
+              widget.focusNode?.debugLabel == _viewFocusLabel,
+        ),
+      );
+      tester.widget<Focus>(view).focusNode!.requestFocus();
+      await tester.pump();
+      expect(_ringState(tester), FullWidgetState.focused);
+    });
+
+    testWidgets('focus ring: editing shows the ring and Enter commit returns '
+        'focus to the value with the ring', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
+      await _doubleTap(tester, kind: PointerDeviceKind.mouse);
+      expect(_editable, findsOneWidget);
+      expect(_ringState(tester), FullWidgetState.focused);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump();
+      expect(_editable, findsNothing);
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        _viewFocusLabel,
+      );
+      expect(_ringState(tester), FullWidgetState.focused);
+    });
+
+    testWidgets('focus ring: it shows on hover in the normal state and on '
+        'focus from Tab', (tester) async {
+      await tester.pumpWidget(_keyboardHost(_controlled()));
       expect(_ringState(tester), FullWidgetState.normal);
       await _hover(tester);
       expect(_ringState(tester), FullWidgetState.hovered);
-      await tester.tap(_subject);
-      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       expect(_ringState(tester), FullWidgetState.focused);
     });
@@ -739,17 +1222,15 @@ void main() {
       );
     });
 
-    testWidgets('edit: a tap on the text while another field holds focus '
-        'moves the focus into the new editor', (tester) async {
+    testWidgets('edit: a double click on the text while another field holds '
+        'focus moves the focus into the new editor', (tester) async {
       final other = FocusNode();
       addTearDown(other.dispose);
       await tester.pumpWidget(_keyboardHost(_controlled(other: other)));
       other.requestFocus();
       await tester.pump();
       expect(other.hasFocus, isTrue);
-      await tester.tap(_subject);
-      await tester.pump();
-      await tester.pump();
+      await _doubleTap(tester, kind: PointerDeviceKind.mouse);
       expect(_editable, findsOneWidget);
       expect(tester.widget<EditableText>(_editable).focusNode.hasFocus, isTrue);
       expect(other.hasFocus, isFalse);
@@ -757,11 +1238,10 @@ void main() {
 
     testWidgets('focus ring: a feedback state draws no ring on hover and '
         'draws it with focus', (tester) async {
-      await tester.pumpWidget(_host(_controlled(error: _error)));
+      await tester.pumpWidget(_keyboardHost(_controlled(error: _error)));
       await _hover(tester);
       expect(_ringState(tester), FullWidgetState.normal);
-      await tester.tap(_subject);
-      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       expect(_ringState(tester), FullWidgetState.focused);
     });
@@ -800,9 +1280,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(_subject);
-      await tester.pump();
-      await tester.pump();
+      await startEditingByKeyboard(tester);
       final box = tester.getRect(_subject);
       await tester.tapAt(
         box.topLeft + const Offset(20, 3),
@@ -828,8 +1306,7 @@ void main() {
         ),
       );
       expect(tester.getSize(_subject).width, greaterThanOrEqualTo(28));
-      await tester.tap(_subject);
-      await tester.pump();
+      await _doubleTap(tester, kind: PointerDeviceKind.mouse);
       expect(_editable, findsOneWidget);
     });
 
@@ -854,7 +1331,6 @@ void main() {
       await tester.pump();
       await tester.pump();
       other.requestFocus();
-      await tester.pump();
       await tester.pump();
       expect(_editable, findsNothing);
       expect(
@@ -935,12 +1411,22 @@ void main() {
       expect(editable.offset.pixels, greaterThan(0));
     });
 
-    testWidgets('disabled: a tap starts no edit and Tab skips the value', (
+    testWidgets('disabled: no click, double tap, or long press focuses the '
+        'value, draws a ring, or starts an edit, and Tab skips it', (
       tester,
     ) async {
       await tester.pumpWidget(_keyboardHost(_controlled(disabled: true)));
-      await tester.tap(_subject);
-      await tester.pump();
+      await _singleTap(tester, kind: PointerDeviceKind.mouse);
+      await _singleTap(tester);
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        isNot(_viewFocusLabel),
+      );
+      expect(_ringState(tester), FullWidgetState.normal);
+      await _doubleTap(tester, kind: PointerDeviceKind.mouse);
+      await _doubleTap(tester);
+      await _longPress(tester);
+      expect(_editable, findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
@@ -1034,8 +1520,7 @@ void main() {
           textDirection: TextDirection.rtl,
         ),
       );
-      await tester.tap(_subject);
-      await tester.pump();
+      await startEditingByKeyboard(tester);
       expect(
         tester.allRenderObjects
             .whereType<RenderEditable>()
@@ -1143,8 +1628,7 @@ void main() {
           child: _host(_controlled()),
         ),
       );
-      await tester.tap(_subject);
-      await tester.pump();
+      await startEditingByKeyboard(tester);
       expect(tester.takeException(), isNull);
       expect(tester.getSize(_subject).height, greaterThan(28));
     });
@@ -1311,11 +1795,15 @@ void main() {
       }
     });
 
-    testWidgets('pointer and drag: a single tap starts editing, so no drag '
-        'is needed', (tester) async {
+    testWidgets('pointer and drag: a double tap or a long press starts '
+        'editing, so no drag is needed', (tester) async {
       await tester.pumpWidget(_host(_controlled()));
-      await tester.tap(_subject);
-      await tester.pump();
+      await _doubleTap(tester);
+      expect(_editable, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_editable, findsNothing);
+      await _longPress(tester);
       expect(_editable, findsOneWidget);
     });
 
@@ -1346,18 +1834,16 @@ void main() {
               )
               .first;
 
-    testWidgets('text cursor: the whole box shows it in view and edit '
-        'mode', (tester) async {
+    testWidgets('mouse cursor: an enabled value shows the text cursor at rest '
+        'and while editing', (tester) async {
       await tester.pumpWidget(
         _host(_field(onSubmitted: (_) {}, customHeight: 48)),
       );
       final view = tester.getRect(box());
-      expect(
-        await cursorAt(tester, view.topLeft + const Offset(3, 3)),
-        SystemMouseCursors.text,
-      );
-      await tester.tapAt(view.center);
-      await tester.pumpAndSettle();
+      for (final at in [view.topLeft + const Offset(3, 3), view.center]) {
+        expect(await cursorAt(tester, at), SystemMouseCursors.text);
+      }
+      await startEditingByKeyboard(tester);
       final edit = tester.getRect(box());
       for (final at in [
         edit.topLeft + const Offset(3, 3),
@@ -1368,14 +1854,36 @@ void main() {
       }
     });
 
+    testWidgets('mouse cursor: a read only value shows the basic cursor', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_field(customHeight: 48)));
+      final view = tester.getRect(box());
+      for (final at in [view.topLeft + const Offset(3, 3), view.center]) {
+        expect(await cursorAt(tester, at), SystemMouseCursors.basic);
+      }
+    });
+
+    testWidgets('double click in the box padding starts editing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_field(onSubmitted: (_) {}, customHeight: 48)),
+      );
+      final at = tester.getRect(box()).topLeft + const Offset(3, 3);
+      await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(_editable, findsOneWidget);
+    });
+
     testWidgets('click in the box padding while editing keeps the field '
         'focused', (tester) async {
       await tester.pumpWidget(
         _host(_field(onSubmitted: (_) {}, customHeight: 48)),
       );
-      final view = tester.getRect(box());
-      await tester.tapAt(view.center);
-      await tester.pumpAndSettle();
+      await _doubleTap(tester, kind: PointerDeviceKind.mouse);
       final edit = tester.getRect(box());
       await tester.tapAt(edit.topLeft + const Offset(3, 3));
       await tester.pump();
@@ -1424,8 +1932,7 @@ void main() {
           _keyboardHost(_field(text: 'hello world', onSubmitted: (_) {})),
         ),
       );
-      await tester.tap(_subject);
-      await tester.pumpAndSettle();
+      await _doubleTap(tester);
     }
 
     testWidgets('selection: a long press on the text draws the handles', (
@@ -1444,6 +1951,23 @@ void main() {
       await tester.tap(_editable);
       await tester.pumpAndSettle();
       expect(handlesShown(tester), isTrue);
+    }, variant: touch);
+
+    testWidgets('selection: a long press on the value opens the editor with '
+        'a collapsed caret and no handles', (tester) async {
+      await tester.pumpWidget(
+        _localized(
+          _keyboardHost(_field(text: 'hello world', onSubmitted: (_) {})),
+        ),
+      );
+      await _longPress(tester);
+      expect(_editable, findsOneWidget);
+      expect(
+        tester.widget<EditableText>(_editable).controller.selection,
+        const TextSelection.collapsed(offset: 11),
+      );
+      expect(showsHandles(tester), isFalse);
+      expect(handlesShown(tester), isFalse);
     }, variant: touch);
 
     testWidgets('selection: a keyboard selection after a long press hides '
@@ -1493,8 +2017,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(_editable, findsNothing);
-      await tester.tap(_subject);
-      await tester.pumpAndSettle();
+      await _doubleTap(tester);
       expect(showsHandles(tester), isFalse);
     }, variant: touch);
 
@@ -1518,8 +2041,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(_subject);
-      await tester.pumpAndSettle();
+      await _doubleTap(tester);
       await tester.longPress(_editable);
       await tester.pumpAndSettle();
       expect(showsHandles(tester), isTrue);

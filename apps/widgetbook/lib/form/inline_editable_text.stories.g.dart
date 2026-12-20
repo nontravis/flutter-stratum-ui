@@ -29,16 +29,18 @@ where it is read.
 The Developer holds the text: the field shows [text], and [onSubmitted]
 hears the text the user commits, which is the new [text] to show next. A
 parent that refuses the change keeps showing its own text. A null
-[onSubmitted] makes the text read only: a tap starts no edit and Tab
-skips it. While the text is empty the [placeholder] shows in a lighter
+[onSubmitted] makes the text read only: no gesture starts an edit and
+Tab skips it. While the text is empty the [placeholder] shows in a lighter
 look.
 
-A tap, or Enter on the focused text, starts editing in one line. Enter or
-moving focus away commits the edit, and Esc cancels it and restores the
-text from before. A commit that leaves the text empty, or changes
-nothing, reports nothing and keeps the text from before. Until editing
-starts the field builds no text controller or editor, so a long list of
-names costs almost nothing.
+A double click, a double tap, or a long press, or Enter or Space on the
+focused text, starts editing in one line; a single click or tap only
+focuses the text without a focus ring, and no hint names the gesture.
+Enter or moving focus away commits the edit, and Esc cancels it and
+restores the text from before. A commit that leaves the text empty, or
+changes nothing, reports nothing and keeps the text from before. Until
+editing starts the field builds no text controller or editor, so a long
+list of names costs almost nothing.
 
 The fill, border, and ring sit 8 px out from each side of the text and 1 px
 above and below, inside the box, so the text sits 8 px in from the box
@@ -65,9 +67,16 @@ under the text.
 - A screen reader reads the [semanticLabel], the text, and a hint that
   the text can be edited; give a label that names what the text edits,
   such as "Board name"
-- Tab reaches the text and Enter starts editing; the focus ring shows on
-  any focus, from a click or from Tab, and a disabled value or one in a
-  feedback state draws it only while focused
+- Tab reaches the text and Enter or Space starts editing, as does the
+  screen reader's activate action; the focus ring shows on any focus but a
+  click or tap, and while editing, and a key pressed after a click turns it
+  on; a disabled value or one in a feedback state draws it only while
+  focused
+- A double click, a double tap, or a long press starts the edit from a
+  mouse, a finger, or a stylus; a single click or tap only focuses and
+  draws no ring
+- The mouse cursor over an editable value is the text cursor; a read only
+  value shows the basic cursor and a disabled value the forbidden cursor
 - Esc cancels the edit and stops at the field, so an enclosing dialog or
   sheet stays open
 - The box is 30 px tall at rest, which meets 24 x 24 px but not the 44 and

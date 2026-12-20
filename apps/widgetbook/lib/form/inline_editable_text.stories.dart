@@ -300,10 +300,13 @@ final _contrastStates = [
   ),
 ];
 
-/// The text starts editing on a tap, which traces no path; Tab and Enter
-/// reach the same edit.
+/// The text starts editing on a double click, a double tap, or a long press,
+/// which trace no path; Tab and Enter reach the same edit.
 const _tapAlternative = GestureAlternative(
-  gesture: SampleText(th: 'แตะที่ข้อความ', en: 'Tap the text'),
+  gesture: SampleText(
+    th: 'ดับเบิลคลิก ดับเบิลแตะ หรือกดค้างที่ข้อความ',
+    en: 'Double click, double tap, or long press the text',
+  ),
   alternative: SampleText(
     th: 'กด Tab ไปที่ข้อความ แล้วกด Enter',
     en: 'Tab to the text, then press Enter',
@@ -337,7 +340,7 @@ Widget _variantsGrid() => VariantsGrid(
             ),
           ),
           VariantCell(
-            caption: 'editing: border, fill, and caret (tap the text)',
+            caption: 'editing: border, fill, and caret (double click the text)',
             child: SizedBox(
               key: ValueKey('editing-${style.name}'),
               width: 240,
@@ -413,8 +416,8 @@ const _chatScenario = 'Chat: naming a group';
 const _shopScenario = 'E-commerce: renaming a wish list';
 
 const _boardLine = SampleText(
-  th: 'คลิกชื่อบอร์ดเพื่อเปลี่ยนชื่อ แล้วกด Enter',
-  en: 'Click the board name to rename it, then press Enter',
+  th: 'ดับเบิลคลิกชื่อบอร์ดเพื่อเปลี่ยนชื่อ แล้วกด Enter',
+  en: 'Double click the board name to rename it, then press Enter',
 );
 const _boardName = SampleText(th: 'แผนงานไตรมาส 4', en: 'Q4 roadmap');
 const _chatLine = SampleText(

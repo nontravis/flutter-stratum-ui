@@ -1,5 +1,5 @@
 // Proves, on every engine, that under a real `MaterialApp`, whose root
-// shortcuts own Enter and Escape, a tap on the text hands the engine a
+// shortcuts own Enter and Escape, a double tap on the text hands the engine a
 // single-line text input client with a done action, Enter commits the typed
 // text, Esc cancels an edit and restores the text, and the engine accepts the
 // semantics tree with no error. What a screen reader then says is out of
@@ -45,47 +45,57 @@ List<Map<Object?, Object?>> _recordClients(WidgetTester tester) {
   return configs;
 }
 
+/// Double taps [target]: two taps inside the double tap window.
+Future<void> _doubleTap(WidgetTester tester, Finder target) async {
+  await tester.tap(target);
+  await tester.pump(kDoubleTapMinTime);
+  await tester.tap(target);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('a tap opens a single-line text input with a done action, Enter '
-      'commits the text, and Esc restores it', (tester) async {
-    final controller = await StratumThemeController.preload();
-    addTearDown(controller.dispose);
-    final configs = _recordClients(tester);
-    await tester.pumpWidget(_app(controller));
-    await tester.pump();
-    expect(configs, isEmpty);
+  testWidgets(
+    'a double tap opens a single-line text input with a done action, Enter '
+    'commits the text, and Esc restores it',
+    (tester) async {
+      final controller = await StratumThemeController.preload();
+      addTearDown(controller.dispose);
+      final configs = _recordClients(tester);
+      await tester.pumpWidget(_app(controller));
+      await tester.pump();
+      expect(configs, isEmpty);
 
-    await tester.tap(find.text(inlineEditableTextFixtureStart));
-    await tester.pump();
-    await tester.pump();
-    expect(configs, hasLength(1));
-    final inputType = configs.single['inputType']! as Map<Object?, Object?>;
-    expect(inputType['name'], 'TextInputType.text');
-    expect(configs.single['inputAction'], 'TextInputAction.done');
-    tester.binding.defaultBinaryMessenger.allMessagesHandler = null;
+      await _doubleTap(tester, find.text(inlineEditableTextFixtureStart));
+      await tester.pump();
+      await tester.pump();
+      expect(configs, hasLength(1));
+      final inputType = configs.single['inputType']! as Map<Object?, Object?>;
+      expect(inputType['name'], 'TextInputType.text');
+      expect(configs.single['inputAction'], 'TextInputAction.done');
+      tester.binding.defaultBinaryMessenger.allMessagesHandler = null;
 
-    await tester.enterText(find.byType(EditableText), 'Launch plan');
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
-    expect(
-      find.text('$inlineEditableTextFixtureEchoPrefix Launch plan'),
-      findsOneWidget,
-    );
-    expect(find.byType(EditableText), findsNothing);
+      await tester.enterText(find.byType(EditableText), 'Launch plan');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(
+        find.text('$inlineEditableTextFixtureEchoPrefix Launch plan'),
+        findsOneWidget,
+      );
+      expect(find.byType(EditableText), findsNothing);
 
-    await tester.tap(find.text('Launch plan'));
-    await tester.pump();
-    await tester.pump();
-    await tester.enterText(find.byType(EditableText), 'Other');
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    expect(find.byType(EditableText), findsNothing);
-    expect(
-      find.text('$inlineEditableTextFixtureEchoPrefix Launch plan'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      await _doubleTap(tester, find.text('Launch plan'));
+      await tester.pump();
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText), 'Other');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(EditableText), findsNothing);
+      expect(
+        find.text('$inlineEditableTextFixtureEchoPrefix Launch plan'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

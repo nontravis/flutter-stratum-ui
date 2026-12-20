@@ -415,19 +415,22 @@ lines takes Text area, and an edit that needs explicit save and cancel buttons h
 - **`StratumInlineEditableText`** — a single line that reads as plain text until the user activates it:
   `StratumInlineEditableText(text: name, semanticLabel: 'Board name', onSubmitted: (next) => setState(() => name =
   next))`. `text` is the text shown, as with a slider; `onSubmitted` hears the text the user commits, and a parent that
-  refuses it keeps showing its own `text`. A null `onSubmitted` makes the text read only: a tap starts no edit, Tab
-  skips it, and an edit under way ends with the shown text kept. `semanticLabel` is required and names what the text edits, since the field draws no label of its own.
-  `placeholder` shows in a lighter look while `text` is empty, as a noun phrase such as "Team name".
-- **Editing** — a tap, or Enter on the focused text, starts editing in one line; the shown text wraps. Enter or moving
-  focus away commits, but a focus loss from the app or window going inactive neither commits nor cancels: the edit
-  stays open and focus returns on resume. While an input method is composing text, Enter and Esc go to it and neither
-  commits nor cancels. Esc cancels and restores the text from before the edit, and stops at the field, so a dialog or
-  sheet that holds it stays open. A commit that leaves the text empty or unchanged reports nothing and keeps the text
-  from before. Until editing starts the field builds no text controller or editor.
+  refuses it keeps showing its own `text`. A null `onSubmitted` makes the text read only: a double click, double tap, or
+  long press starts no edit, Tab skips it, and an edit under way ends with the shown text kept. `semanticLabel` is
+  required and names what the text edits, since the field draws no label of its own. `placeholder` shows in a lighter
+  look while `text` is empty, as a noun phrase such as "Team name".
+- **Editing** — a double click, a double tap, or a long press, or Enter or Space on the focused text, starts editing in
+  one line; a single click or tap only focuses, with no ring; the shown text wraps. Enter or moving focus away commits,
+  but a focus loss from the app or window going inactive neither commits nor cancels: the edit stays open and focus
+  returns on resume. While an input method is composing text, Enter and Esc go to it and neither commits nor cancels. Esc cancels
+  and restores the text from before the edit, and stops at the field, so a dialog or sheet that holds it stays open. A
+  commit that leaves the text empty or unchanged reports nothing and keeps the text from before. Until editing starts
+  the field builds no text controller or editor.
 - **Status message** — `errorText`, `warningText`, and `successText` show in the status row under the text with a glyph
   (`⚠` or `✓`) beside it, never by color alone; the most severe of the set texts is the one shown.
-- **Look** — the text has no box at rest. The ring shows on hover and on any focus, and a disabled value or one with a
-  status message draws it only while focused. `style` (`outline` or `shaded`) picks how the fill and border show.
+- **Look** — the text has no box at rest. The ring shows on hover and on any focus but a click or tap (and a key pressed after a click turns
+  it on), and a disabled value or one with a status message draws it only while focused. The mouse shows the text
+  cursor over an enabled value. `style` (`outline` or `shaded`) picks how the fill and border show.
 - **Size** — the box is 30 px tall and fills its parent's width; `customWidth` (logical px, finite and above 0) sets the
   width and `customHeight` the least height, and the box grows with a wrapped text or a larger text scale.
 - **Bleed** — the fill, border, and ring sit 8 px out from each side of the text and 1 px above and below, inside the
@@ -457,10 +460,11 @@ placeholder, and `disabled`.
 
 **Accessibility:** A screen reader reads a text field with `semanticLabel` as the name, the text as the value, and the
 hint "Press to edit" (or its Thai form), followed by the status message when one shows; a status message is announced
-once when it appears. Tab reaches the text and Enter starts editing; while editing, Enter and moving focus away commit
-and Esc cancels. The text is 28 px tall at rest, which meets 24 x 24 px but not the 44 px iOS and 48 px Android
-minimum; Tab with Enter starts the same edit. Ring, fill, and status color changes jump under reduced motion.
-The placeholder keeps the theme's secondary text color, 3.98:1 on the light page.
+once when it appears. Tab reaches the text and Enter or Space starts editing, as does the screen reader's activate
+action; a double click, double tap, or long press starts it too; while editing, Enter and moving focus away commit and
+Esc cancels. The text is 28 px tall at rest, which meets 24 x 24 px but not the 44 px iOS and 48 px Android minimum; Tab
+with Enter starts the same edit. Ring, fill, and status color changes jump under reduced motion. The placeholder keeps
+the theme's secondary text color, 3.98:1 on the light page.
 
 **Related:** `StratumFieldFrame` draws the status message; `StratumTextArea` takes several lines.
 

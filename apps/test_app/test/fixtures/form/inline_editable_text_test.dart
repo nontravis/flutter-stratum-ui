@@ -6,8 +6,8 @@ import 'package:stratum_ui_test_app/fixture_app.dart';
 import 'package:stratum_ui_test_app/fixtures/form/inline_editable_text.dart';
 
 void main() {
-  testWidgets('a tap edits the name, a screen-reader tap starts the same '
-      'edit, and the commit reaches the echo line', (tester) async {
+  testWidgets('the screen reader activate action starts the edit of the '
+      'name, and the commit reaches the echo line', (tester) async {
     final handle = tester.ensureSemantics();
     final controller = await tester.runAsync(
       () => StratumThemeController.preload(googleFontsTimeout: Duration.zero),

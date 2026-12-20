@@ -49,6 +49,9 @@
 - Breaking: a remote theme zip's SVG file holding a self-closing `clipPath`, `symbol`, `mask`, or nested `svg` element
   is refused with `unsafe_svg`.
 - Breaking: a remote theme zip's SVG file holding an element after its root element is refused with `unsafe_svg`.
+- Breaking: `StratumInlineEditableText` now starts an edit on a double click, a double tap, or a long press; a single
+  click or tap only focuses it and draws no focus ring until a key is pressed, and the mouse cursor over an enabled
+  value is the text cursor. Enter, Space, and the screen reader's activate action still start it.
 - `showModalLayout` gains `dismissOnDrag` and `dismissOnTapOutside`, both default `true`.
 - A mouse now drags a `showModalLayout` sheet, on its handle and body, and drag-scrolls the scroll views in its body.
   A mouse press that moves 2 px or more on a control in the sheet becomes a drag, not a click, and a vertical mouse
