@@ -1,9 +1,10 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf;
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -13,7 +14,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_flight.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
@@ -34,9 +34,9 @@ const int _detailPixelBudget = 16 * 1000 * 1000;
 /// The picture shows the preview until it arrives, then crossfades to it on
 /// the theme's normal motion. The page reads as one image node named by the
 /// item's label, else [positionLabelBuilder]'s text, else the built-in
-/// position phrase. Morphs from and to the look of the opener's widget that
-/// shares the item's hero tag, unless motion is reduced; else it fades out
-/// with the viewer's close.
+/// position phrase. Flies from and to the opener's widget that shares the
+/// item's tag, as a shared element; else it fades out with the viewer's
+/// close.
 class MediaViewerPage extends StatelessWidget {
   const new({
     super.key,
@@ -112,12 +112,8 @@ class MediaViewerPage extends StatelessWidget {
     final theme = StratumTheme.of(context);
     final labels = builtInLabelsOf(context);
     final isVideo = item.isVideo;
-    final tag = item.heroTag;
-    final opener = tag == null
-        ? null
-        : MediaViewerRoute.openerPictureOf(context, tag);
-    final picture = _picture(context, theme, labels, isVideo, opener);
-    final curve = curveOf(theme.animation.normal);
+    final tag = item.tag;
+    final picture = _picture(context, theme, labels, isVideo);
     return Semantics(
       container: true,
       image: true,
@@ -133,15 +129,12 @@ class MediaViewerPage extends StatelessWidget {
                 _zoomed(
                   tag == null
                       ? picture
-                      : HeroMode(
-                          enabled: !context.reducesMotion,
-                          child: Hero(
-                            tag: tag,
-                            curve: curve,
-                            reverseCurve: curve,
-                            flightShuttleBuilder: MediaViewerFlight.shuttle,
-                            child: picture,
-                          ),
+                      : SharedElement(
+                          tag: tag,
+                          pictureSize: item.pictureSize,
+                          fit: BoxFit.contain,
+                          borderRadius: BorderRadius.zero,
+                          child: picture,
                         ),
                 ),
               ),
@@ -185,22 +178,13 @@ class MediaViewerPage extends StatelessWidget {
           ? labels.mediaVideoPhrase(position, count)
           : labels.mediaImagePhrase(position, count));
 
-  /// The window picture, drawn from [opener], the picture the opener's
-  /// widget already shows, while the route opens, and loaded only after.
+  /// The window picture, with the detail picture over it once the zoom asks.
   Widget _picture(
     BuildContext context,
     StratumTheme theme,
     StratumLabels labels,
     bool isVideo,
-    ui.Image? opener,
   ) {
-    final openerPicture = opener == null
-        ? null
-        : RawImage(
-            image: opener,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
-          );
     final preview = item.preview;
     final previewImage = preview == null
         ? null
@@ -209,6 +193,15 @@ class MediaViewerPage extends StatelessWidget {
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           );
+    final tag = item.tag;
+    // The flight draws the opener's decode, so the page loads its own once
+    // the route has opened; with no decode to fly, or motion reduced, it
+    // shows its preview and loads at once.
+    final isCarried =
+        !isScrubbing &&
+        tag != null &&
+        !context.reducesMotion &&
+        MediaViewerRoute.isCarriedOf(context, tag);
     final windowPicture = isScrubbing
         ? previewImage ?? _thumbnailPicture(context, theme)
         : CoverPicture(
@@ -216,33 +209,43 @@ class MediaViewerPage extends StatelessWidget {
             fit: BoxFit.contain,
             fadeDuration: loadingFillDuration(context, theme.animation),
             fadeCurve: curveOf(theme.animation.normal),
-            placeholderBuilder:
-                openerPicture == null && preview == null && !wasScrubbed
+            placeholderBuilder: preview == null && !wasScrubbed
                 ? null
-                : (_) =>
-                      openerPicture ??
-                      previewImage ??
-                      _thumbnailPicture(context, theme),
-            errorBuilder: (_, _, _) => MediaPlaceholder(
-              icon: isVideo
-                  ? PhosphorIconsFill.filmStrip
-                  : PhosphorIconsFill.image,
-              showIcon: true,
-              label: isVideo
-                  ? labels.videoUnavailableLabel
-                  : labels.imageUnavailableLabel,
+                : (_) => previewImage ?? _thumbnailPicture(context, theme),
+            // The flight's crossfade into the picture is the only fade at the
+            // hand-off, so a carried picture shows at once.
+            skipsFirstFade: (_) => isCarried,
+            pictureBuilder: (_, picture) => SharedElementLoadReport(
+              load: SharedElementLoad.loaded,
+              child: picture,
+            ),
+            errorBuilder: (_, _, _) => SharedElementLoadReport(
+              load: SharedElementLoad.failed,
+              child: MediaPlaceholder(
+                icon: isVideo
+                    ? PhosphorIconsFill.filmStrip
+                    : PhosphorIconsFill.image,
+                showIcon: true,
+                label: isVideo
+                    ? labels.videoUnavailableLabel
+                    : labels.imageUnavailableLabel,
+              ),
             ),
           );
-    final shown = openerPicture == null
-        ? windowPicture
-        : ValueListenableBuilder<bool>(
+    final shown = isCarried
+        ? ValueListenableBuilder<bool>(
             valueListenable: MediaViewerRoute.isOpenedOf(context),
             builder: (_, isOpened, _) =>
-                isOpened ? windowPicture : openerPicture,
-          );
-    return StackLayout(
-      fit: StackFit.expand,
-      children: [shown, if (isDetailed) _detail(context)],
+                isOpened ? windowPicture : const SizedBox.shrink(),
+          )
+        : windowPicture;
+    return SharedElementLook(
+      borderRadius: BorderRadius.zero,
+      fit: BoxFit.contain,
+      child: StackLayout(
+        fit: StackFit.expand,
+        children: [shown, if (isDetailed) _detail(context)],
+      ),
     );
   }
 

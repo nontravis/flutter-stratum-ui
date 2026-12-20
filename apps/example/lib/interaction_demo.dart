@@ -11,8 +11,12 @@ import 'package:stratum_ui_example/font_licenses.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerGoogleFontLicenses();
-  runApp(InteractionDemoApp(themes: await loadInteractionDemoTheme()));
+  runApp(await loadInteractionDemo());
 }
+
+/// The hover and focus demo, with the theme it loads.
+Future<Widget> loadInteractionDemo() async =>
+    InteractionDemoApp(themes: await loadInteractionDemoTheme());
 
 /// The package default theme, read from the flutter_stratum_ui package assets.
 Future<StratumThemeSet> loadInteractionDemoTheme() async {

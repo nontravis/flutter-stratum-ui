@@ -47,17 +47,21 @@ class _MediaViewerScrollBoxState extends State<MediaViewerScrollBox> {
 
   @override
   Widget build(BuildContext context) {
-    return Listener(
-      onPointerSignal: _onWheel,
-      child: MediaQuery.removePadding(
-        context: context,
-        removeTop: true,
-        removeBottom: true,
-        child: ListViewLayout.builder(
-          controller: _scroll,
-          shrinkWrap: true,
-          itemCount: 1,
-          itemBuilder: (_, _) => widget.child,
+    // The scroll stays here, so its overscroll never pulls the viewer's item.
+    return NotificationListener<ScrollNotification>(
+      onNotification: (_) => true,
+      child: Listener(
+        onPointerSignal: _onWheel,
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          removeBottom: true,
+          child: ListViewLayout.builder(
+            controller: _scroll,
+            shrinkWrap: true,
+            itemCount: 1,
+            itemBuilder: (_, _) => widget.child,
+          ),
         ),
       ),
     );

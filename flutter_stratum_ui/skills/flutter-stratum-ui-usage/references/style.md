@@ -83,3 +83,30 @@ the recipe resolves; use the fluent getters (`size`, `color*`) instead to change
 - **Own `MediaQuery`** — a subtree wrapped in its own `MediaQuery` must copy `reduceMotion` (for example
   `MediaQuery.of(context).copyWith(...)`), or it masks a `reduceMotion` the app set above it; the device's setting
   still counts.
+- **Fly one element between two pages** — wrap the element in `SharedElement(tag:, child:)` on both pages under one
+  tag (any `==`-comparable value, such as `'item-$id'`); params `borderRadius`, `fit`, `alignment`, `pictureSize` (the
+  decoded picture's size, when known, so the flight aims at it from its first frame), `flyDestinationAlone`, and
+  `motion` (an `AnimationStyle`, the theme's `normal` level by default). A Stratum picture component in `child` gives
+  the flight its radius and fit; any other child takes `borderRadius` and `fit` on the wrapper (a debug build prints
+  one line when either is missing). A page shows each tag once: two shown elements on one route under one tag fail
+  a debug assertion. The flight builds `child` again in the root overlay with only the themes above it, so `child`
+  holds no `GlobalKey` and reads no provider, `Directionality`, or `MediaQuery` placed below the navigator. It needs
+  no router setup and works under `Navigator.push`, go_router, and auto_route, nested navigators included; a tag with
+  no partner on the other page, or a source less than half shown in the window and its scroll view, leaves the
+  route's own transition. Pair it with a quiet page transition such as `ScreenTransitionType.fade`. With reduced
+  motion the element fades instead of flying.
+- **Grow a container into its page** (the container transform) — `ContainerTransformRoute(sourceTag:, builder:)` for
+  `Navigator.push` and auto_route's `RouteType.custom(customRouteBuilder: ...)` (pass `settings: page`), or
+  `ContainerTransformPage(key: state.pageKey, sourceTag:, child:)` in a go_router `pageBuilder` (a `ShellRoute` page
+  too) or a Navigator 2.0 page list; the `SharedElement` tagged `sourceTag` is the source, and the page grows out of it
+  over a scrim, on the theme's `slow` level by default (`motion:` overrides it), and shrinks back on a pop or back
+  swipe. Use it only when the new page is the same thing opened up: a card or list row to its detail page, a floating
+  action button to its create page, a search field to the full search page. Use none for a peer page, a page opened
+  from a plain button, or a dialog or sheet (`showAutoModal` and the other modal functions keep their own motion), and add no transition code of
+  your own. A missing or off-screen source fades the page in place, as does reduced motion. Copy a router's wiring from
+  the example app's shared transitions recipes (`apps/example/lib/shared_transitions/`).
+- **Drag a page closed** — `dragToClose: DragToCloseDirection.down` (or `up`, `both`) on `ContainerTransformRoute` or
+  `ContainerTransformPage`: the page follows the finger, a release past a sixth of the height or a fast fling along
+  the drag pops it along the flight it arrived by, and any other release settles back. A scroll view inside moves the page only for a
+  drag that starts at its scroll edge. On a plain page, wrap its whole content in `DragToClose(direction:, child:)`
+  instead; it fades no ground. Set one of the two, never both on a page. The page keeps its own back or close button.

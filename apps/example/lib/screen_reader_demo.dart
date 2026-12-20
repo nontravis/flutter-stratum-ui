@@ -10,8 +10,11 @@ import 'package:stratum_ui_example/font_licenses.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerGoogleFontLicenses();
-  runApp(const ScreenReaderDemoApp());
+  runApp(await loadScreenReaderDemo());
 }
+
+/// The screen reader demo.
+Future<Widget> loadScreenReaderDemo() async => const ScreenReaderDemoApp();
 
 /// How long the page-busy check holds, below.
 const pageLoadingHold = Duration(seconds: 5);

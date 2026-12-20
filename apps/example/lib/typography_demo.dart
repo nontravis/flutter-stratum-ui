@@ -11,8 +11,12 @@ import 'package:stratum_ui_example/font_licenses.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerGoogleFontLicenses();
-  runApp(TypographyDemoApp(themes: await loadDemoTheme()));
+  runApp(await loadTypographyDemo());
 }
+
+/// The typography demo, with the theme it loads.
+Future<Widget> loadTypographyDemo() async =>
+    TypographyDemoApp(themes: await loadDemoTheme());
 
 /// The package default theme, read from the flutter_stratum_ui package assets.
 Future<StratumThemeSet> loadDemoTheme() async {

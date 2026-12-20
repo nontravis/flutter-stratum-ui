@@ -8,8 +8,12 @@ import 'package:stratum_ui_example/font_licenses.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerGoogleFontLicenses();
-  runApp(FocusDemoApp(themes: await loadFocusDemoTheme()));
+  runApp(await loadFocusDemo());
 }
+
+/// The keyboard focus demo, with the theme it loads.
+Future<Widget> loadFocusDemo() async =>
+    FocusDemoApp(themes: await loadFocusDemoTheme());
 
 /// The package default theme, read from the flutter_stratum_ui package assets.
 Future<StratumThemeSet> loadFocusDemoTheme() async {

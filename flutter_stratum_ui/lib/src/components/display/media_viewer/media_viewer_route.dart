@@ -3,13 +3,16 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart'
     show OpacityLayer, PipelineOwner, RenderProxyBox;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_registry.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The viewer's route: a full-screen page that stays see-through, so the
 /// opener stays laid out behind it.
 ///
 /// It adds no layer over the page: the viewer fades its ground and controls
-/// by [fadeOf] and its item by [itemFadeOf], and a [Hero] flies beside them.
+/// by [fadeOf] and its item by [itemFadeOf], and a shared element flies beside
+/// them.
 class MediaViewerRoute extends PageRoute<void> {
   new({
     required this.builder,
@@ -17,11 +20,14 @@ class MediaViewerRoute extends PageRoute<void> {
     required this.reverseTransitionDuration,
     required this.curve,
     required this.carry,
-    this.openerTag,
-    this.openerPicture,
+    this.tags = const {},
   });
 
   final WidgetBuilder builder;
+
+  /// The tags of the viewer's items, whose flights keep the route counted as
+  /// opening or closing until they end.
+  final Set<Object> tags;
 
   /// The curve the fade runs on.
   final Curve curve;
@@ -29,19 +35,13 @@ class MediaViewerRoute extends PageRoute<void> {
   /// Wraps the page in the themes captured from the opener.
   final Widget Function(Widget) carry;
 
-  /// The hero tag of the opener's widget that [openerPicture] comes from.
-  final Object? openerTag;
-
-  /// The picture the opener's widget already draws, which the route owns and
-  /// disposes when it goes.
-  final ui.Image? openerPicture;
-
   @override
   final Duration transitionDuration;
 
   @override
   final Duration reverseTransitionDuration;
 
+  bool _isDisposed = false;
   final _isOpening = ValueNotifier<bool>(true);
   final _isOpened = ValueNotifier<bool>(false);
   late final Animation<double> _fade = animation!.drive(
@@ -51,6 +51,18 @@ class MediaViewerRoute extends PageRoute<void> {
 
   /// The viewer routes on this route's navigator that are opening or closing.
   Set<MediaViewerRoute>? _animatingPeers;
+
+  /// The view the route's navigator draws in, where its items' flights fly.
+  ui.FlutterView? _view;
+
+  final _carried = <Object, bool>{};
+
+  bool _isCarried(Object tag) => _carried.putIfAbsent(tag, () {
+    final source = SharedElementRegistry.instance.sourceFor(tag, this);
+    return source != null &&
+        !source.flyDestinationAlone &&
+        source.decodeSize != null;
+  });
 
   /// The route's progress on its curve, which the viewer's ground and
   /// controls follow; at its end outside this route.
@@ -69,12 +81,13 @@ class MediaViewerRoute extends PageRoute<void> {
   static ValueListenable<bool> isOpenedOf(BuildContext context) =>
       _scope(context)?.route._isOpened ?? _opened;
 
-  /// The picture the opener's widget tagged [tag] draws, or null when the
-  /// route has none for that tag.
-  static ui.Image? openerPictureOf(BuildContext context, Object tag) {
-    final route = _scope(context)?.route;
-    return route?.openerTag == tag ? route?.openerPicture : null;
-  }
+  /// Whether the flight of [tag] carries the opener's decoded picture, as it
+  /// does when a widget on the opener's screen shares the tag, has decoded its
+  /// picture when the route first asks, and does not fly the destination
+  /// alone; asked once per tag, so the answer
+  /// holds once the flight has started. False outside this route.
+  static bool isCarriedOf(BuildContext context, Object tag) =>
+      _scope(context)?.route._isCarried(tag) ?? false;
 
   /// Whether a viewer route on [navigator] is opening or closing, from the
   /// moment it is pushed.
@@ -103,6 +116,7 @@ class MediaViewerRoute extends PageRoute<void> {
   void install() {
     super.install();
     _animatingPeers = _animatingOn[navigator!] ??= {};
+    _view = View.maybeOf(navigator!.context);
     // The controller, not the animation, which reads complete while the
     // route lays out offstage for its heroes.
     controller!.addStatusListener(_onStatus);
@@ -110,19 +124,39 @@ class MediaViewerRoute extends PageRoute<void> {
 
   @override
   void dispose() {
-    _animatingPeers?.remove(this);
+    _isDisposed = true;
+    _releaseOnceFlightEnds();
     controller?.removeStatusListener(_onStatus);
     _isOpening.dispose();
     _isOpened.dispose();
-    openerPicture?.dispose();
     super.dispose();
+  }
+
+  /// Takes the route out of the opening or closing viewers once its
+  /// controller rests and the flight of any of its tags has ended; the flight
+  /// ends a frame after the route rests, or before it when it turned.
+  void _releaseOnceFlightEnds() {
+    final peers = _animatingPeers;
+    if (peers == null) return;
+    final isMoving = !_isDisposed && (controller?.isAnimating ?? false);
+    final isFlying = tags.any(
+      (tag) => SharedElementRegistry.instance.isInFlight(tag, _view),
+    );
+    if (!isMoving && !isFlying) {
+      peers.remove(this);
+      return;
+    }
+    peers.add(this);
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _releaseOnceFlightEnds(),
+    );
   }
 
   void _onStatus(AnimationStatus status) {
     if (status.isAnimating) {
       _animatingPeers?.add(this);
     } else {
-      _animatingPeers?.remove(this);
+      _releaseOnceFlightEnds();
     }
     if (status == AnimationStatus.reverse) _itemFade.closeFrom(_fade.value);
     if (status == AnimationStatus.completed ||

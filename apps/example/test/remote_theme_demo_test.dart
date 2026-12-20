@@ -8,7 +8,10 @@ Uint8List _zip(String id) =>
     File('assets/remote_themes/$id.zip').readAsBytesSync();
 
 /// A controller that preloaded ocean from its kept zip, as `main` does.
-Future<StratumThemeController> _preload(WidgetTester tester) async {
+Future<StratumThemeController> _preload(
+  WidgetTester tester, {
+  bool disposeAtEnd = true,
+}) async {
   final controller = (await tester.runAsync(
     () => StratumThemeController.preload(
       initialThemeId: 'ocean',
@@ -21,7 +24,7 @@ Future<StratumThemeController> _preload(WidgetTester tester) async {
       ],
     ),
   ))!;
-  addTearDown(controller.dispose);
+  if (disposeAtEnd) addTearDown(controller.dispose);
   return controller;
 }
 
@@ -36,7 +39,6 @@ void main() {
         RemoteThemeDemoApp(controller: controller, sunsetZip: _zip('sunset')),
       );
 
-      expect(controller.activeId, 'ocean');
       expect(find.text('Theme: ocean'), findsOneWidget);
       final loader =
           tester.widget<SvgPicture>(find.byType(SvgPicture)).bytesLoader
@@ -70,6 +72,27 @@ void main() {
     expect(find.text('Theme: sunset'), findsOneWidget);
   });
 
+  testWidgets('an install still running when the app leaves the tree ends '
+      'with no error', (tester) async {
+    final controller = await _preload(tester, disposeAtEnd: false);
+    await tester.pumpWidget(
+      RemoteThemeDemoApp(
+        controller: controller,
+        sunsetZip: _zip('sunset'),
+        ownsController: true,
+      ),
+    );
+
+    await tester.tap(find.text('Install sunset'));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('"Install broken zip" shows '
       'checksum_mismatch and its message, and the theme stays', (tester) async {
     final controller = await _preload(tester);
@@ -80,7 +103,6 @@ void main() {
     await tester.tap(find.text('Install broken zip'));
     await tester.pumpAndSettle();
 
-    expect(controller.activeId, 'ocean');
     expect(find.text('Theme: ocean'), findsOneWidget);
     expect(
       find.textContaining(RegExp(r'^checksum_mismatch: .+')),

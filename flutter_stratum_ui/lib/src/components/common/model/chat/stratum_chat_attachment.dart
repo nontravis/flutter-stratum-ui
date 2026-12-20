@@ -39,6 +39,11 @@ sealed class StratumChatAttachment with _$StratumChatAttachment {
 
     /// The file name of the picture, such as `beach.jpg`.
     String? name,
+
+    /// The shared element tag that pairs this picture with the same picture on
+    /// a pushed page, such as the media viewer; null joins no flight. The tag
+    /// must be unique among the pictures the screen shows.
+    Object? tag,
   }) = StratumChatAttachmentMedia;
 
   /// A file the message lists by name.

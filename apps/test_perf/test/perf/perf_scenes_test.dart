@@ -132,5 +132,39 @@ void main() {
     test('rejects an unknown scene', () {
       expect(() => perfScenesNamed('S2-plain,S9'), throwsArgumentError);
     });
+
+    const budget = [
+      'S10-flight',
+      'S11-crossfade',
+      'S12-container',
+      'S13-container-drag',
+    ];
+
+    test(
+      'resolves the budget scenes by name and keeps them out of the catalog',
+      () {
+        expect(keys(budget.join(',')), budget);
+        final catalog = [for (final scene in perfScenes) scene.key];
+        for (final name in budget) {
+          expect(catalog, isNot(contains(name)));
+        }
+      },
+    );
+
+    for (final name in budget) {
+      for (final kit in const <PerfKit>[CurrentKit(), BaselineKit()]) {
+        testWidgets('$name opens its page and closes it again with '
+            '${kit.runtimeType}', (tester) async {
+          final scene = perfScenesNamed(name).single;
+          await tester.pumpWidget(perfHost(scene.build(kit)));
+          await tester.pump(settleTime);
+
+          await scene.drive(tester);
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(SharedElement), findsWidgets);
+        });
+      }
+    }
   });
 }

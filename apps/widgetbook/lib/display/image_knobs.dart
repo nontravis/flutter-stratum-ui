@@ -82,7 +82,7 @@ final thumbHashPresets = <Preset<String>>[
   Preset('Sample hash', (context) => _sampleThumbHash),
 ];
 
-const _sampleThumbHash = '3OcRJYB4d3h/iIeHeEh3eIhw+j2w';
+const _sampleThumbHash = 'F2gOPYp3iHeJeIeAeId3eoh2gIgH';
 
 /// The 64 px picture of the catalog's assets.
 const samplePicturePath = 'assets/sample_image.png';

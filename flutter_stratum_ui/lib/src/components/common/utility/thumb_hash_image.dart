@@ -10,8 +10,9 @@ import 'package:flutter/painting.dart';
 ///
 /// The image cache keys each provider by its hash bytes, so one hash decodes
 /// once however many widgets show it. The decode runs on the calling isolate:
-/// it takes under a tenth of a millisecond, less than spawning an isolate. A
-/// hash that does not decode reports an error to the stream listener.
+/// it is cheaper than spawning an isolate, and
+/// the image is ready on the frame the provider is first resolved. A hash that
+/// does not decode reports an error to the stream listener.
 @immutable
 class ThumbHashImage extends ImageProvider<ThumbHashImage> {
   /// Creates a provider over the ThumbHash [hash] bytes, which stay unmodified.
@@ -85,49 +86,57 @@ class ThumbHashImage extends ImageProvider<ThumbHashImage> {
     ImageDecoderCallback decode,
   ) => _PreviewStreamCompleter(decodePreview());
 
-  /// Decodes the preview image of [hash]; a test overrides it to hold the
-  /// decode.
+  /// Builds the preview image of [hash] from its decoded pixels, so a stream
+  /// over it completes on the frame it mounts; a hash that does not decode
+  /// gives a failed future. A test overrides it to hold the decode.
   @visibleForTesting
-  Future<ImageInfo> decodePreview() async {
-    final decoded = _parsed ?? decodeHash(hash);
-    final buffer = await ui.ImmutableBuffer.fromUint8List(
-      _premultiply(decoded.rgba),
-    );
+  FutureOr<ImageInfo> decodePreview() {
+    final ThumbHashDecodeResult decoded;
     try {
-      final descriptor = ui.ImageDescriptor.raw(
-        buffer,
-        width: decoded.width,
-        height: decoded.height,
-        pixelFormat: ui.PixelFormat.rgba8888,
-      );
-      try {
-        final codec = await descriptor.instantiateCodec();
-        try {
-          final frame = await codec.getNextFrame();
-          return ImageInfo(image: frame.image);
-        } finally {
-          codec.dispose();
-        }
-      } finally {
-        descriptor.dispose();
-      }
-    } finally {
-      buffer.dispose();
+      decoded = _parsed ?? decodeHash(hash);
+      // The decoder reports a short or truncated hash, bad input and not a
+      // bug, only as an ArgumentError.
+      // ignore: avoid_catching_errors
+    } on ArgumentError catch (error, stackTrace) {
+      return Future<ImageInfo>.error(error, stackTrace);
     }
+    return ImageInfo(image: _paint(decoded));
   }
 
-  /// `PixelFormat.rgba8888` expects premultiplied alpha; ThumbHash decodes
-  /// straight alpha.
-  static Uint8List _premultiply(Uint8List straight) {
-    final out = Uint8List.fromList(straight);
-    for (var i = 0; i < out.length; i += 4) {
-      final alpha = out[i + 3];
-      if (alpha == 255) continue;
-      for (var c = 0; c < 3; c++) {
-        out[i + c] = (out[i + c] * alpha / 255).round();
+  /// Draws each pixel of [decoded] as a 1 by 1 rect that replaces what lies
+  /// under it, and turns the canvas into an image at once.
+  ///
+  /// `Picture.toImageSync` is the one synchronous way from pixels to an image
+  /// that every renderer supports; `decodeImageFromPixelsSync` is Impeller
+  /// only.
+  static ui.Image _paint(ThumbHashDecodeResult decoded) {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final paint = ui.Paint()
+      ..blendMode = ui.BlendMode.src
+      ..isAntiAlias = false;
+    final rgba = decoded.rgba;
+    for (var y = 0; y < decoded.height; y++) {
+      for (var x = 0; x < decoded.width; x++) {
+        final i = (y * decoded.width + x) * 4;
+        paint.color = ui.Color.fromARGB(
+          rgba[i + 3],
+          rgba[i],
+          rgba[i + 1],
+          rgba[i + 2],
+        );
+        canvas.drawRect(
+          ui.Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1),
+          paint,
+        );
       }
     }
-    return out;
+    final picture = recorder.endRecording();
+    try {
+      return picture.toImageSync(decoded.width, decoded.height);
+    } finally {
+      picture.dispose();
+    }
   }
 
   @override
@@ -140,12 +149,17 @@ class ThumbHashImage extends ImageProvider<ThumbHashImage> {
   int get hashCode => Object.hashAll(hash);
 }
 
-/// Completes with one decoded preview, like `OneFrameImageStreamCompleter`,
-/// but drops a preview that lands after the stream is disposed, as the image
-/// cache does when it evicts an entry or memory runs low mid-decode.
+/// Completes with one preview, like `OneFrameImageStreamCompleter`, at once
+/// when it is ready and else when it lands; drops a preview that lands after
+/// the stream is disposed, as the image cache does when it evicts an entry or
+/// memory runs low mid-decode.
 final class _PreviewStreamCompleter extends ImageStreamCompleter {
-  new(Future<ImageInfo> image) {
-    unawaited(image.then(_complete, onError: _fail));
+  new(FutureOr<ImageInfo> image) {
+    if (image is Future<ImageInfo>) {
+      unawaited(image.then(_complete, onError: _fail));
+    } else {
+      _complete(image);
+    }
   }
 
   bool _isDisposed = false;

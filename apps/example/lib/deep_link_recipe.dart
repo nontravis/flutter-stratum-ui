@@ -8,17 +8,21 @@ import 'package:go_router/go_router.dart'
     show GoRoute, GoRouter, GoRouterHelper, GoRouterState;
 import 'package:stratum_ui_example/font_licenses.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerGoogleFontLicenses();
+  runApp(await loadDeepLinkRecipe());
+}
+
+/// The deep link recipe, on a router built once, here: a router made inside
+/// the app builder would restart at its first page on every rebuild and lose
+/// the link it opened.
+Future<Widget> loadDeepLinkRecipe() async {
   final signedIn = ValueNotifier(false);
-  // Built once, here: a router made inside the app builder would restart
-  // at its first page on every rebuild and lose the link it opened.
-  runApp(
-    DeepLinkRecipeApp(
-      router: buildDeepLinkRouter(signedIn),
-      signedIn: signedIn,
-    ),
+  return DeepLinkRecipeApp(
+    router: buildDeepLinkRouter(signedIn),
+    signedIn: signedIn,
+    ownsRouter: true,
   );
 }
 
@@ -116,6 +120,7 @@ class DeepLinkRecipeApp extends StatefulWidget {
     super.key,
     required this.router,
     required this.signedIn,
+    this.ownsRouter = false,
   });
 
   /// Built by the caller, outside the Stratum app builder.
@@ -124,12 +129,25 @@ class DeepLinkRecipeApp extends StatefulWidget {
   /// Whether the user is signed in; the router listens to the same notifier.
   final ValueNotifier<bool> signedIn;
 
+  /// Whether the app disposes [router] and [signedIn] when it leaves the
+  /// tree; the recipe's own loader builds them, so it sets this.
+  final bool ownsRouter;
+
   @override
   State<DeepLinkRecipeApp> createState() => _DeepLinkRecipeAppState();
 }
 
 class _DeepLinkRecipeAppState extends State<DeepLinkRecipeApp> {
   ThemeMode _themeMode = ThemeMode.light;
+
+  @override
+  void dispose() {
+    if (widget.ownsRouter) {
+      widget.router.dispose();
+      widget.signedIn.dispose();
+    }
+    super.dispose();
+  }
 
   void _switchThemeMode() => setState(
     () => _themeMode = _themeMode == ThemeMode.light

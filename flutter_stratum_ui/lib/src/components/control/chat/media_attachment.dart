@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -167,7 +168,8 @@ class StratumMediaAttachment extends StratumStatelessWidget {
     final alt = _altOf(context, picture);
     final onPressed = onMediaPressed;
     final style = customStyle?.picture;
-    final image = StratumImage(
+    final tag = picture.tag;
+    final Widget image = StratumImage(
       image: picture.image,
       semanticLabel: alt,
       customStyle: style,
@@ -178,7 +180,7 @@ class StratumMediaAttachment extends StratumStatelessWidget {
       style: size == null
           ? null
           : WidgetStyle(width: size.width, height: size.height),
-      child: image,
+      child: tag == null ? image : SharedElement(tag: tag, child: image),
     );
     if (onPressed == null) return box;
     return MergeSemantics(

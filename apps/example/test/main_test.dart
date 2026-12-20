@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/web_view/platform/platf
 import 'package:flutter_stratum_ui/src/components/common/web_view/stratum_web_view_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:stratum_ui_example/main.dart';
+import 'package:stratum_ui_example/web_view_demo.dart';
 
 void main() {
   late List<_FakePlatformWebView> created;

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../widgets/animating_boxes.dart';
 import '../widgets/glass_cards.dart';
 import '../widgets/loading_indicators.dart';
+import 'budget_scenes.dart';
 import 'perf_host.dart';
 import 'perf_kit.dart';
 import 'perf_scene.dart';
@@ -356,19 +357,21 @@ PerfScene perfScene(String key) {
   return perfScenes.singleWhere((scene) => scene.key == key);
 }
 
-/// The catalog scenes named in [names], a comma-separated list such as
-/// `PERF_SCENES` holds, in catalog order; every scene when [names] is empty.
-/// Throws an [ArgumentError] for a name that is not in the catalog.
+/// The scenes named in [names], a comma-separated list such as
+/// `PERF_SCENES` holds, in catalog order and then budget order; the catalog
+/// alone when [names] is empty.
+/// Throws an [ArgumentError] for a name that is in neither list.
 List<PerfScene> perfScenesNamed(String names) {
   if (names.isEmpty) return perfScenes;
   final keys = names.split(',');
+  final all = [...perfScenes, ...budgetScenes];
   for (final key in keys) {
-    if (!perfScenes.any((scene) => scene.key == key)) {
+    if (!all.any((scene) => scene.key == key)) {
       throw ArgumentError.value(key, 'names', 'no such scene');
     }
   }
   return [
-    for (final scene in perfScenes)
+    for (final scene in all)
       if (keys.contains(scene.key)) scene,
   ];
 }

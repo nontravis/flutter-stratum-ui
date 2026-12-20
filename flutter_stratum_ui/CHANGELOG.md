@@ -123,12 +123,26 @@
 - The media viewer's enlarge now starts from the opener's own look: the picture leaves the opener's widget at its rect,
   with its crop and corner radius, and morphs both to the viewer's contained picture with square corners. The close
   runs the same morph back from the contained picture, at the drag's offset when a drag closes it, drawn from the
-  viewer's own decode rather than the thumbnail's. Both move on a straight line whatever rect tween the app's
-  `HeroController` gives, such as `MaterialApp`'s arc. A `flightShuttleBuilder` on the opener's own `Hero` still wins
-  over the viewer's on the close. The close now lasts as long as the open rather than the theme's shorter reverse
-  duration. While a viewer opens or closes, `showMediaViewer` on the same navigator opens nothing and completes at
-  once, so a tap during the close leaves the picture to land on the opener; a close during the open still shrinks the
-  picture back from where it is.
+  viewer's own decode rather than the thumbnail's. Both move on a straight line under any navigator, with no
+  `HeroController` needed. The close now lasts as long as the open rather than the theme's shorter reverse duration.
+  While a viewer opens or closes, `showMediaViewer` on the same navigator opens nothing and completes at once, so a tap
+  during the close leaves the picture to land on the opener; a close during the open still shrinks the picture back
+  from where it is.
+- `StratumChatAttachmentMedia` gains `tag`: a tagged picture of a `StratumMediaAttachment` draws inside a `SharedElement`
+  with that tag, so it flies into the media viewer item with the same `tag`; null joins no flight, and the "+N" tile
+  never does.
+- Breaking: the media viewer flies its items on `SharedElement` instead of Flutter's `Hero`. `MediaViewerItem.heroTag`
+  is renamed `tag`, and the opener's widget is wrapped in `SharedElement(tag:)` instead of a `Hero`. `MediaViewerItem`
+  gains `pictureSize`, the size in logical px of the item's picture when the app knows it, so the open aims at that
+  picture's rect from its first frame.
+- Shared element transitions: `SharedElement` flies a tagged widget between two pages under any navigator, go_router,
+  auto_route, and nested navigators included, with no router setup. A tag with no partner leaves the route's own
+  transition. `ContainerTransformRoute`, and `ContainerTransformPage` for a declarative router, grow a tagged card,
+  list row, floating action button, or search field into its page over a scrim and shrink it back on a pop or back
+  swipe. `DragToClose` lets a drag pull a page away and close it along the flight it arrived by, in the directions
+  `DragToCloseDirection` names; both routes take it as `dragToClose`. With reduced motion each fades in place. New
+  public surface: `SharedElement`, `ContainerTransformRoute`, `ContainerTransformPage`, `DragToClose`, and
+  `DragToCloseDirection`.
 - The media viewer's thumbnail strip now follows Telegram Android: the current thumbnail sits at the middle of the
   viewer whatever the item count, every other thumbnail is a 3:4 portrait crop with the theme's smallest corner radius,
   and the current one keeps the height and widens to its picture, at least 1.25 and at most 2 times the others' width.

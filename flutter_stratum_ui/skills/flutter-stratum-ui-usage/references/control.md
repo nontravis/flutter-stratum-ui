@@ -2682,7 +2682,8 @@ the file attachment, and a user who must browse images at full size opens an ima
   an image or as text, so no control is dead. `moreImagesLabel` (a `String Function(int hidden)`) replaces the words a
   screen reader reads for the tile, "2 more images" in English or Thai by default. `customStyle` (a
   `StratumMediaAttachmentCustomStyle` with `picture`, a `StratumMediaStyle`, and `badge`, a `StratumChipStyle` for the tile's box and label color,
-  each null field keeping the theme's look) restyles one attachment.
+  each null field keeping the theme's look) restyles one attachment. `StratumChatAttachmentMedia.tag` wraps a picture in
+  a `SharedElement` with that tag, so it flies into a `showMediaViewer` item with the same `tag`; null joins no flight. The tag must be unique among the pictures the screen shows.
 
 **Short example:** `StratumMediaAttachment(media: [StratumChatAttachmentMedia(id: 'a', image: photo, aspectRatio: 4 / 3,
 caption: 'Beach at dusk')], onMediaPressed: open)`

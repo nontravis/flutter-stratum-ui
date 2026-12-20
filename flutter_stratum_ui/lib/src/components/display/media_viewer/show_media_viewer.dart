@@ -1,10 +1,6 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_flight.dart'
-    show fillingImageIn;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -12,14 +8,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Opens the full-screen media viewer on [items] at [initialIndex], over the
 /// app.
 ///
-/// Enlarges from the opener's widget that shares the start item's hero tag,
-/// drawn from the picture that widget already shows, while the black ground
-/// and the controls fade in; with no such widget, or with motion reduced,
-/// the picture shows in place as they fade. The close shrinks back or fades
-/// out. Completes when the viewer closes. While a viewer on the same navigator
-/// opens or closes, opens nothing and completes at once. A debug build asserts
-/// on an empty [items] or an [initialIndex] outside it; a release build opens
-/// nothing for an empty list and opens at the nearest valid index otherwise.
+/// Enlarges from the opener's `SharedElement` that shares the start item's
+/// tag, drawn from the picture that widget already shows, while the black
+/// ground and the controls fade in; with no such widget, or with motion
+/// reduced, the picture shows in place as they fade. The close shrinks back
+/// or fades out. Completes when the viewer closes. While a viewer on the same
+/// navigator opens or closes, opens nothing and completes at once. A debug
+/// build asserts on an empty [items] or an [initialIndex] outside it; a
+/// release build opens nothing for an empty list and opens at the nearest
+/// valid index otherwise.
 ///
 /// [useRootNavigator], the default, pushes the route on the root navigator, so
 /// it also covers what sits outside a nested navigator, such as a tab bar;
@@ -50,7 +47,8 @@ Future<void> showMediaViewer(
   );
   if (items.isEmpty) return Future<void>.value();
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
-  // Another open would turn the flight Flutter keeps for the moving viewer.
+  // Another open would turn the flight the moving viewer already runs, which
+  // ends a frame after the route does.
   if (MediaViewerRoute.isAnimatingOn(navigator)) return Future<void>.value();
   final motion = context.theme.animation.normal;
   final duration = motion.duration ?? Duration.zero;
@@ -58,7 +56,6 @@ Future<void> showMediaViewer(
     from: context,
     to: navigator.context,
   ).wrap;
-  final openerTag = items[initialIndex.clamp(0, items.length - 1)].heroTag;
   return navigator.push(
     MediaViewerRoute(
       transitionDuration: duration,
@@ -67,10 +64,7 @@ Future<void> showMediaViewer(
       reverseTransitionDuration: duration,
       curve: motion.curve ?? Curves.easeInOutSine,
       carry: carry,
-      openerTag: openerTag,
-      openerPicture: openerTag == null
-          ? null
-          : _openerPicture(context, openerTag),
+      tags: {for (final item in items) ?item.tag},
       builder: (_) => MediaViewer(
         items: items,
         initialIndex: initialIndex,
@@ -86,24 +80,4 @@ Future<void> showMediaViewer(
       ),
     ),
   );
-}
-
-/// A copy of the picture that fills the opener's widget tagged [tag], found in
-/// the opener's route; null when no such widget draws one yet.
-ui.Image? _openerPicture(BuildContext context, Object tag) {
-  Element? hero;
-  void visit(Element element) {
-    if (hero != null) return;
-    final widget = element.widget;
-    if (widget is Hero && widget.tag == tag) {
-      hero = element;
-      return;
-    }
-    element.visitChildren(visit);
-  }
-
-  (ModalRoute.of(context)?.subtreeContext ?? context).visitChildElements(visit);
-  final box = hero?.renderObject;
-  if (box is! RenderBox || !box.hasSize) return null;
-  return fillingImageIn(box, box.size)?.image?.clone();
 }

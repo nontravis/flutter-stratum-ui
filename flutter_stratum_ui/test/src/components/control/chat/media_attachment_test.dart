@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
@@ -622,6 +623,34 @@ void main() {
       );
       expect(_surfaces, findsNWidgets(3));
       expect(find.ancestor(of: _tile, matching: _surfaces), findsNothing);
+    });
+  });
+
+  group('StratumMediaAttachment shared element', () {
+    testWidgets('a tagged picture draws inside a SharedElement with its tag, '
+        'and the overflow tile joins none', (tester) async {
+      final media = [
+        for (final picture in await _pictures(tester, count: 4))
+          picture.copyWith(tag: 'tag-${picture.id}'),
+      ];
+      await tester.pumpWidget(_host(_attachment(media)));
+      final tags = tester
+          .widgetList<SharedElement>(find.byType(SharedElement))
+          .map((element) => element.tag);
+      expect(tags, ['tag-p0', 'tag-p1', 'tag-p2']);
+      expect(
+        find.descendant(
+          of: find.byType(SharedElement).first,
+          matching: _thumbs,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a picture with no tag draws no SharedElement', (tester) async {
+      final media = await _pictures(tester);
+      await tester.pumpWidget(_host(_attachment(media)));
+      expect(find.byType(SharedElement), findsNothing);
     });
   });
 

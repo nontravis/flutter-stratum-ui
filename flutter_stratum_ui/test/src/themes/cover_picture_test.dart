@@ -185,6 +185,28 @@ void main() {
       expect(_opacityOf(tester, find.byType(RawImage)), 1);
     });
 
+    testWidgets('shows at once, with no fade, when the caller skips the first '
+        'fade as the picture arrives', (tester) async {
+      final arriving = PendingPicture();
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox.square(
+            dimension: 100,
+            child: CoverPicture(
+              image: arriving,
+              fadeDuration: fade,
+              placeholderBuilder: (_) => const SizedBox(key: Key('loading')),
+              skipsFirstFade: (_) => true,
+            ),
+          ),
+        ),
+      );
+      await land(tester, arriving);
+
+      expect(_opacityOf(tester, find.byType(RawImage)), 1);
+      expect(find.byKey(const Key('loading')), findsNothing);
+    });
+
     testWidgets('keeps one placeholder state from the load to the end of the '
         'fade', (tester) async {
       final arriving = PendingPicture();

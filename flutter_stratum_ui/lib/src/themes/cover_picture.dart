@@ -18,8 +18,8 @@ import 'package:octo_image/octo_image.dart' show OctoImage;
 /// keeps the picture shown before it until the new one is ready, then
 /// dissolves it away to the new one; with no picture shown yet,
 /// [placeholderBuilder] shows until it arrives, and the picture then fades in
-/// over it. A [decodeBox] fixes the decode at that box, whatever box the
-/// picture is laid out in.
+/// over it unless [skipsFirstFade] holds. A [decodeBox] fixes the decode at
+/// that box, whatever box the picture is laid out in.
 class CoverPicture extends StatefulWidget {
   const new({
     super.key,
@@ -27,6 +27,7 @@ class CoverPicture extends StatefulWidget {
     this.placeholderBuilder,
     this.errorBuilder,
     this.pictureBuilder,
+    this.skipsFirstFade,
     this.fit = BoxFit.cover,
     this.decodeBox,
     this.fadeDuration = Duration.zero,
@@ -48,6 +49,11 @@ class CoverPicture extends StatefulWidget {
   /// Wraps the drawn picture once it shows, never the placeholder or the
   /// failed look; null shows the picture as it is.
   final Widget Function(BuildContext context, Widget picture)? pictureBuilder;
+
+  /// Asked, with a context under this widget, when the first picture arrives
+  /// after [placeholderBuilder] showed; true shows it at once instead of
+  /// fading it in over the placeholder, and null fades it in.
+  final bool Function(BuildContext context)? skipsFirstFade;
 
   /// How the picture fills the box; null draws it as an `Image` with no fit
   /// does, and decodes it inside the box.
@@ -207,6 +213,7 @@ class _CoverPictureState extends State<CoverPicture> {
               : (context) => _FadeInOver(
                   key: layersKey,
                   placeholder: placeholder,
+                  skipsFade: widget.skipsFirstFade,
                   duration: fadeDuration,
                   curve: fadeCurve,
                 ),
@@ -220,6 +227,7 @@ class _CoverPictureState extends State<CoverPicture> {
               key: layersKey,
               placeholder: placeholder,
               picture: shown,
+              skipsFade: widget.skipsFirstFade,
               duration: fadeDuration,
               curve: fadeCurve,
             );
@@ -248,6 +256,7 @@ class _FadeInOver extends StatefulWidget {
     required this.placeholder,
     required this.duration,
     required this.curve,
+    this.skipsFade,
     this.picture,
   });
 
@@ -255,6 +264,9 @@ class _FadeInOver extends StatefulWidget {
 
   /// What fades in; null while the picture still loads.
   final Widget? picture;
+
+  /// Whether the picture shows at once when it arrives; asked then.
+  final bool Function(BuildContext context)? skipsFade;
   final Duration duration;
   final Curve curve;
 
@@ -289,7 +301,8 @@ class _FadeInOverState extends State<_FadeInOver>
     _opacity.curve = widget.curve;
     final arrived = oldWidget.picture == null && widget.picture != null;
     if (!_arrivesLate || !arrived) return;
-    if (widget.duration == Duration.zero) {
+    if (widget.duration == Duration.zero ||
+        (widget.skipsFade?.call(context) ?? false)) {
       _holdsPlaceholder = false;
       _controller.value = 1;
     } else {

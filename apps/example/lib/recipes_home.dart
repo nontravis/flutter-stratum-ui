@@ -1,0 +1,201 @@
+// The example app's default entry: a page that lists every recipe and opens
+// the one picked. Each recipe also runs alone from its own file:
+//
+//   flutter run -d <device> -t lib/<recipe>.dart
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
+    show PhosphorIconsRegular;
+import 'package:material_ui/material_ui.dart';
+import 'package:stratum_ui_example/deep_link_recipe.dart';
+import 'package:stratum_ui_example/focus_demo.dart';
+import 'package:stratum_ui_example/interaction_demo.dart';
+import 'package:stratum_ui_example/remote_theme_demo.dart';
+import 'package:stratum_ui_example/screen_reader_demo.dart';
+import 'package:stratum_ui_example/shared_transitions/auto_route_recipe.dart';
+import 'package:stratum_ui_example/shared_transitions/go_router_recipe.dart';
+import 'package:stratum_ui_example/shared_transitions/navigator_recipe.dart';
+import 'package:stratum_ui_example/transition_demo.dart';
+import 'package:stratum_ui_example/typography_demo.dart';
+import 'package:stratum_ui_example/web_view_demo.dart';
+
+/// Builds a recipe's app, loading whatever it needs first.
+typedef RecipeLoader = Future<Widget> Function();
+
+/// One recipe page: its [name] on the list and the [load] that builds it.
+class RecipeEntry {
+  const RecipeEntry({required this.name, required this.load});
+
+  final String name;
+  final RecipeLoader load;
+}
+
+/// Every recipe page, in list order.
+const List<RecipeEntry> recipeEntries = [
+  RecipeEntry(name: 'Web view demo', load: loadWebViewDemo),
+  RecipeEntry(name: 'Typography demo', load: loadTypographyDemo),
+  RecipeEntry(name: 'Keyboard focus demo', load: loadFocusDemo),
+  RecipeEntry(name: 'Hover and focus demo', load: loadInteractionDemo),
+  RecipeEntry(name: 'Screen reader demo', load: loadScreenReaderDemo),
+  RecipeEntry(name: 'Page transition demo', load: loadTransitionDemo),
+  RecipeEntry(name: 'Remote theme recipe', load: loadRemoteThemeDemo),
+  RecipeEntry(name: 'Deep link recipe', load: loadDeepLinkRecipe),
+  RecipeEntry(
+    name: 'Shared transitions with Navigator',
+    load: loadNavigatorSharedTransitions,
+  ),
+  RecipeEntry(
+    name: 'Shared transitions with go_router',
+    load: loadGoRouterSharedTransitions,
+  ),
+  RecipeEntry(
+    name: 'Shared transitions with auto_route',
+    load: loadAutoRouteSharedTransitions,
+  ),
+];
+
+/// Lists [entries] and opens the picked recipe full screen, on its own
+/// navigator, so the recipe keeps its own app and runs as it does alone.
+class RecipesHomeApp extends StatelessWidget {
+  const RecipesHomeApp({super.key, this.entries = recipeEntries});
+
+  final List<RecipeEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Stratum recipes',
+      debugShowCheckedModeBanner: false,
+      home: _RecipesPage(entries: entries),
+    );
+  }
+}
+
+class _RecipesPage extends StatefulWidget {
+  const _RecipesPage({required this.entries});
+
+  final List<RecipeEntry> entries;
+
+  @override
+  State<_RecipesPage> createState() => _RecipesPageState();
+}
+
+class _RecipesPageState extends State<_RecipesPage> {
+  /// The recipe still loading; it blocks a second pick.
+  RecipeEntry? _opening;
+
+  Future<void> _open(RecipeEntry entry) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _opening = entry);
+    final Widget recipe;
+    try {
+      recipe = await entry.load();
+    } on Object catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stackTrace),
+      );
+      if (!mounted) return;
+      setState(() => _opening = null);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not open ${entry.name}.')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _opening = null);
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => _RecipeRoute(name: entry.name, recipe: recipe),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Stratum recipes')),
+      body: ListView(
+        children: [
+          for (final entry in widget.entries)
+            ListTile(
+              title: Text(entry.name),
+              enabled: _opening == null,
+              trailing: _opening == entry
+                  ? const SizedBox.square(
+                      dimension: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Loading',
+                      ),
+                    )
+                  : null,
+              onTap: () => _open(entry),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Height of the top bar, the platform's minimum tap target.
+const _barHeight = kMinInteractiveDimension;
+
+/// A recipe app full screen under a top bar that goes back to the list; the
+/// Escape key does the same unless the recipe uses it first.
+class _RecipeRoute extends StatelessWidget {
+  const _RecipeRoute({required this.name, required this.recipe});
+
+  final String name;
+  final Widget recipe;
+
+  @override
+  Widget build(BuildContext context) {
+    void back() => Navigator.of(context).pop();
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): back},
+      child: Scaffold(
+        body: SafeArea(
+          // The recipe comes first in the children and sits below the bar
+          // (the column runs up), so the bar paints after it: a nested app's
+          // route blocks the semantics of whatever paints before it, which
+          // would hide the bar from a screen reader.
+          child: Column(
+            verticalDirection: VerticalDirection.up,
+            children: [
+              Expanded(child: recipe),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _barHeight),
+                child: Semantics(
+                  sortKey: const OrdinalSortKey(0),
+                  child: Row(
+                    children: [
+                      // The button takes three parts to the name's one, so
+                      // at a large text scale the name gives way first and
+                      // the label wraps instead of clipping.
+                      Flexible(
+                        flex: 3,
+                        child: TextButton.icon(
+                          onPressed: back,
+                          icon: const Icon(PhosphorIconsRegular.arrowLeft),
+                          label: const Text('Back to recipes'),
+                        ),
+                      ),
+                      Flexible(
+                        child: Text(
+                          name,
+                          style: Theme.of(context).textTheme.titleMedium,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

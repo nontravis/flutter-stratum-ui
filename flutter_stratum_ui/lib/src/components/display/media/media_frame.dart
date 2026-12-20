@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
@@ -144,13 +145,14 @@ class MediaFrame extends StatelessWidget {
     final preview = ThumbHashImage.tryParse(thumbHash);
     final spinnerAboveChild = child != null;
     final skeleton = SkeletonModeScope.isActive(context);
+    final borderRadius =
+        custom?.borderRadius ?? BorderRadius.circular(theme.radius.md);
     final box = StackLayout(
       ratio: ratio.aspectOf(portrait: portrait),
       style: WidgetStyle(
         backgroundColor:
             custom?.background ?? theme.color.background.defaults.surfaceLight,
-        borderRadius:
-            custom?.borderRadius ?? BorderRadius.circular(theme.radius.md),
+        borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
       ),
       fit: StackFit.expand,
@@ -180,23 +182,28 @@ class MediaFrame extends StatelessWidget {
     // always here, so a remove action arriving later keeps the box's state,
     // and it passes the parent's constraints through to the box unchanged.
     final inset = closeInset - _tapTargetGrowth;
-    return FocusTraversalGroup(
-      policy: OrderedTraversalPolicy(),
-      child: StackLayout(
-        fit: StackFit.passthrough,
-        clipBehavior: Clip.none,
-        children: [
-          box,
-          if (closeButton case final button?)
-            PositionedDirectional(
-              top: inset,
-              end: inset,
-              child: FocusTraversalOrder(
-                order: const NumericFocusOrder(0),
-                child: button,
+    return SharedElementLook(
+      borderRadius: borderRadius,
+      fit: BoxFit.cover,
+      showsPicture: picture != null && !skeleton,
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: StackLayout(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            box,
+            if (closeButton case final button?)
+              PositionedDirectional(
+                top: inset,
+                end: inset,
+                child: FocusTraversalOrder(
+                  order: const NumericFocusOrder(0),
+                  child: button,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -241,18 +248,27 @@ class MediaFrame extends StatelessWidget {
       fadeCurve: _fadeCurve(theme),
       placeholderBuilder: (_) =>
           ExcludeSemantics(child: _loadingLook(preview, spinnerAbove)),
-      errorBuilder: (_, _, _) => _failed(spinnerAbove),
+      errorBuilder: (_, _, _) => SharedElementLoadReport(
+        load: SharedElementLoad.failed,
+        child: _failed(spinnerAbove),
+      ),
+      // A flight's crossfade into the picture is the only fade at the
+      // hand-off, so the picture a flight carries shows at once.
+      skipsFirstFade: SharedElementLook.isCarriedAt,
       // An unset tile mode is the engine's to pick, and a decal edge would
       // fade the picture into the surface: clamp keeps it solid to the edge.
-      pictureBuilder: (_, picture) => ExcludeSemantics(
-        child: loading
-            ? ImageFiltered(
-                imageFilter: theme.blur.level4
-                    .copyWith(tileMode: TileMode.clamp)
-                    .blur,
-                child: picture,
-              )
-            : picture,
+      pictureBuilder: (_, picture) => SharedElementLoadReport(
+        load: SharedElementLoad.loaded,
+        child: ExcludeSemantics(
+          child: loading
+              ? ImageFiltered(
+                  imageFilter: theme.blur.level4
+                      .copyWith(tileMode: TileMode.clamp)
+                      .blur,
+                  child: picture,
+                )
+              : picture,
+        ),
       ),
     );
   }

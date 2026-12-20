@@ -66,7 +66,7 @@ Each entry: usage, key parameters, keyboard behavior.
   adds items the app did not pass as children to that count, so above 0 the "+N" child shows even when every child
   fits; alone it does not cut the wrap, which still needs a limit or `overflowBuilder`. Hidden children stay mounted
   with their `State` and take no paint, hits, focus, or semantics, their tickers stopped; their text stays out of a `SelectionArea`'s
-  select-all and copy, and a route push flies no `Hero` inside them. With `overflowBuilder` set, switching both limits
+  select-all and copy, and a route push flies no `SharedElement` inside them. With `overflowBuilder` set, switching both limits
   to null keeps the children's `State`; without it the switch remounts them. A limit or `overflowBuilder` with `scroll`
   fails an assertion.
   Keep a child's size the same shown or hidden: one that does not fit shown but fits hidden stays hidden, counted in

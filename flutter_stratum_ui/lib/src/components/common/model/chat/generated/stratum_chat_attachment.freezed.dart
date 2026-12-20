@@ -86,7 +86,7 @@ as String,
 
 
 class StratumChatAttachmentMedia extends StratumChatAttachment {
-  const StratumChatAttachmentMedia({required this.id, required this.image, required this.aspectRatio, this.caption, this.name}): assert(aspectRatio > 0 && aspectRatio < double.infinity, 'StratumChatAttachment.media aspectRatio must be finite and above 0.'),super._();
+  const StratumChatAttachmentMedia({required this.id, required this.image, required this.aspectRatio, this.caption, this.name, this.tag}): assert(aspectRatio > 0 && aspectRatio < double.infinity, 'StratumChatAttachment.media aspectRatio must be finite and above 0.'),super._();
   
 
 /// What tells this attachment from the others of the same message.
@@ -104,6 +104,10 @@ class StratumChatAttachmentMedia extends StratumChatAttachment {
  final  String? caption;
 /// The file name of the picture, such as `beach.jpg`.
 @override final  String? name;
+/// The shared element tag that pairs this picture with the same picture on
+/// a pushed page, such as the media viewer; null joins no flight. The tag
+/// must be unique among the pictures the screen shows.
+ final  Object? tag;
 
 /// Create a copy of StratumChatAttachment
 /// with the given fields replaced by the non-null parameter values.
@@ -115,18 +119,18 @@ $StratumChatAttachmentMediaCopyWith<StratumChatAttachmentMedia> get copyWith => 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumChatAttachmentMedia&&(identical(other.id, id) || other.id == id)&&(identical(other.image, image) || other.image == image)&&(identical(other.aspectRatio, aspectRatio) || other.aspectRatio == aspectRatio)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.name, name) || other.name == name));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumChatAttachmentMedia&&(identical(other.id, id) || other.id == id)&&(identical(other.image, image) || other.image == image)&&(identical(other.aspectRatio, aspectRatio) || other.aspectRatio == aspectRatio)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.tag, tag));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,image,aspectRatio,caption,name);
+    return Object.hash(runtimeType,id,image,aspectRatio,caption,name,const DeepCollectionEquality().hash(tag));
 }
 
 @override
 String toString() {
-    return 'StratumChatAttachment.media(id: $id, image: $image, aspectRatio: $aspectRatio, caption: $caption, name: $name)';
+    return 'StratumChatAttachment.media(id: $id, image: $image, aspectRatio: $aspectRatio, caption: $caption, name: $name, tag: $tag)';
 }
 
 
@@ -137,7 +141,7 @@ abstract mixin class $StratumChatAttachmentMediaCopyWith<$Res> implements $Strat
   factory $StratumChatAttachmentMediaCopyWith(StratumChatAttachmentMedia value, $Res Function(StratumChatAttachmentMedia) _then) = _$StratumChatAttachmentMediaCopyWithImpl;
 @override @useResult
 $Res call({
- String id, ImageProvider<Object> image, double aspectRatio, String? caption, String? name
+ String id, ImageProvider<Object> image, double aspectRatio, String? caption, String? name, Object? tag
 });
 
 
@@ -154,14 +158,14 @@ class _$StratumChatAttachmentMediaCopyWithImpl<$Res>
 
 /// Create a copy of StratumChatAttachment
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? image = null,Object? aspectRatio = null,Object? caption = freezed,Object? name = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? image = null,Object? aspectRatio = null,Object? caption = freezed,Object? name = freezed,Object? tag = freezed,}) {
   return _then(StratumChatAttachmentMedia(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,image: null == image ? _self.image : image // ignore: cast_nullable_to_non_nullable
 as ImageProvider<Object>,aspectRatio: null == aspectRatio ? _self.aspectRatio : aspectRatio // ignore: cast_nullable_to_non_nullable
 as double,caption: freezed == caption ? _self.caption : caption // ignore: cast_nullable_to_non_nullable
 as String?,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,tag: freezed == tag ? _self.tag : tag ,
   ));
 }
 

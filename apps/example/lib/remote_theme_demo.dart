@@ -27,6 +27,11 @@ const sunsetChecksum =
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerGoogleFontLicenses();
+  runApp(await loadRemoteThemeDemo());
+}
+
+/// The remote theme recipe, with ocean preloaded from its kept zip.
+Future<Widget> loadRemoteThemeDemo() async {
   final ocean = await rootBundle.load('assets/remote_themes/ocean.zip');
   final sunset = await rootBundle.load('assets/remote_themes/sunset.zip');
   // A kept zip installs at preload; one that fails is skipped and
@@ -46,28 +51,43 @@ Future<void> main() async {
     onRemoteThemeError: (id, error) =>
         debugPrint('kept zip $id refused: ${error.code.key}'),
   );
-  runApp(
-    RemoteThemeDemoApp(
-      controller: controller,
-      sunsetZip: sunset.buffer.asUint8List(
-        sunset.offsetInBytes,
-        sunset.lengthInBytes,
-      ),
+  return RemoteThemeDemoApp(
+    controller: controller,
+    sunsetZip: sunset.buffer.asUint8List(
+      sunset.offsetInBytes,
+      sunset.lengthInBytes,
     ),
+    ownsController: true,
   );
 }
 
 /// The recipe on [controller], which preloaded ocean; [sunsetZip] is the
 /// zip "Install sunset" hands over, as if the app had just downloaded it.
-class RemoteThemeDemoApp extends StatelessWidget {
+class RemoteThemeDemoApp extends StatefulWidget {
   const RemoteThemeDemoApp({
     super.key,
     required this.controller,
     required this.sunsetZip,
+    this.ownsController = false,
   });
 
   final StratumThemeController controller;
   final Uint8List sunsetZip;
+
+  /// Whether the app disposes [controller] when it leaves the tree; the
+  /// recipe's own loader builds the controller, so it sets this.
+  final bool ownsController;
+
+  @override
+  State<RemoteThemeDemoApp> createState() => _RemoteThemeDemoAppState();
+}
+
+class _RemoteThemeDemoAppState extends State<RemoteThemeDemoApp> {
+  @override
+  void dispose() {
+    if (widget.ownsController) widget.controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,9 +96,12 @@ class RemoteThemeDemoApp extends StatelessWidget {
       color: const Color(0xFF0E7490),
       debugShowCheckedModeBanner: false,
       builder: (context, child) => StratumThemeApplication.controlled(
-        controller: controller,
+        controller: widget.controller,
         themeMode: ThemeMode.light,
-        child: _RemoteThemePage(controller: controller, sunsetZip: sunsetZip),
+        child: _RemoteThemePage(
+          controller: widget.controller,
+          sunsetZip: widget.sunsetZip,
+        ),
       ),
     );
   }
@@ -108,6 +131,9 @@ class _RemoteThemePageState extends State<_RemoteThemePage> {
         checksum: sunsetChecksum,
       ),
     );
+    // The page left the tree during the install and the controller went with
+    // it; the install ended without registering sunset.
+    if (!mounted) return;
     await widget.controller.switchTo('sunset');
     if (mounted) setState(() => _refusal = null);
   }

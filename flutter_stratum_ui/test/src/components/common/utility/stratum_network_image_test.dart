@@ -8,6 +8,7 @@ import 'package:cached_network_image/cached_network_image.dart'
     show CachedNetworkImageProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/stratum_network_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
@@ -682,7 +683,7 @@ void main() {
         home: Center(
           child: SizedBox(
             width: 200,
-            child: Hero(
+            child: SharedElement(
               tag: 'pic',
               child: StratumImage(
                 image: StratumNetworkImage(_url),
@@ -702,7 +703,7 @@ void main() {
       showMediaViewer(
         tester.element(find.byType(StratumImage)),
         items: [
-          MediaViewerItem.image(StratumNetworkImage(_url), heroTag: 'pic'),
+          MediaViewerItem.image(StratumNetworkImage(_url), tag: 'pic'),
         ],
       ),
     );

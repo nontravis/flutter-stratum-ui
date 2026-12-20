@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
@@ -63,7 +65,7 @@ void main() {
     StratumHighContrastMode highContrast = StratumHighContrastMode.off,
     StratumThemeSet? themes,
     bool settle = true,
-    Object? heroTag,
+    Object? tag,
     String? nextLabel,
     String? previousLabel,
     String? zoomInLabel,
@@ -98,7 +100,7 @@ void main() {
             picture,
             title: title,
             subtitle: subtitle,
-            heroTag: i == 0 ? heroTag : null,
+            tag: i == 0 ? tag : null,
             caption: captions != null && i < captions.length
                 ? captions[i]
                 : null,
@@ -124,9 +126,14 @@ void main() {
           child: SizedBox.square(
             key: _openerKey,
             dimension: _thumbnail,
-            child: heroTag == null
+            child: tag == null
                 ? null
-                : Hero(tag: heroTag, child: const SizedBox.expand()),
+                : SharedElement(
+                    tag: tag,
+                    borderRadius: BorderRadius.zero,
+                    fit: BoxFit.cover,
+                    child: const SizedBox.expand(),
+                  ),
           ),
         ),
       ),
@@ -592,13 +599,29 @@ void main() {
     testWidgets('the enlarge from and shrink to a thumbnail run on a sine', (
       tester,
     ) async {
-      await open(tester, heroTag: 'thumbnail');
-      final hero = tester.widget<Hero>(
-        find.descendant(of: pageAt(1), matching: find.byType(Hero)),
+      await open(tester, tag: 'thumbnail', settle: false);
+      // The route's first frame, then the one that draws the flight.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(_quarter);
+      final opening = tester.widget<SharedElementFlightView>(
+        find.byType(SharedElementFlightView),
       );
 
-      expect(hero.curve, Curves.easeInOutSine);
-      expect(hero.reverseCurve, Curves.easeInOutSine);
+      // Material's easeInOut stands 0.017 off the sine here.
+      expect(opening.progress.value, closeTo(_sineQuarter, 0.005));
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(_quarter * 3);
+      final closing = tester.widget<SharedElementFlightView>(
+        find.byType(SharedElementFlightView),
+      );
+
+      expect(closing.progress.value, closeTo(_sineQuarter, 0.005));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the thumbnail strip follows the item on a sine', (

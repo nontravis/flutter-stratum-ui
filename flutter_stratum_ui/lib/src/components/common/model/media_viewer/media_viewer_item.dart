@@ -5,6 +5,11 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/media_viewer_item.freezed.dart';
 
 /// One picture or clip the media viewer shows.
+///
+/// A widget on the opener's screen wrapped in a `SharedElement` with the same
+/// [tag] is the one the viewer enlarges from. [pictureSize] is the real
+/// picture's size in logical px, which lets that flight aim at the picture's
+/// rect from its first frame.
 @valueModel
 sealed class MediaViewerItem with _$MediaViewerItem {
   /// An image item; [image] is its picture.
@@ -15,7 +20,8 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     String? title,
     String? subtitle,
     String? semanticLabel,
-    Object? heroTag,
+    Object? tag,
+    Size? pictureSize,
   }) = _MediaViewerImage;
 
   /// A video item; the viewer shows its [poster].
@@ -26,7 +32,8 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     String? title,
     String? subtitle,
     String? semanticLabel,
-    Object? heroTag,
+    Object? tag,
+    Size? pictureSize,
   }) = _MediaViewerVideo;
 
   const new _();

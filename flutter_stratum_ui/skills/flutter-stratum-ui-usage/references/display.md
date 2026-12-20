@@ -1296,7 +1296,7 @@ minimums.
 and your own actions; not for a picture inside a screen (use `StratumImage`) or to play a clip, since a video item shows
 its poster.
 
-**Short example:** `showMediaViewer(context, items: [MediaViewerItem.image(AssetImage(path), heroTag: 'a')],
+**Short example:** `showMediaViewer(context, items: [MediaViewerItem.image(AssetImage(path), tag: 'a')],
 actions: [MediaViewerAction(icon: icon, label: 'Share', onPressed: share)])` opens the viewer over the app and completes
 when it closes.
 
@@ -1311,15 +1311,17 @@ when it closes.
   opens or closes, the call opens nothing and completes at once.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
   optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
-  `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, and `heroTag`. Items take any
+  `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, `tag`, and `pictureSize`. Items take any
   `ImageProvider`; for a picture from a web address, pass `StratumNetworkImage(url)`, which keeps its own copy.
-- **`heroTag`** — a widget on the opener's screen wrapped in a `Hero` with the same tag makes the viewer enlarge from it,
-  on the picture that widget already draws, and shrink back to the item in view. The flight starts from that widget's
-  look, read from its `Image`'s fit and the `ClipRRect` that rounds it, and morphs to the contained picture with square
-  corners on a straight line; the close lasts as long as the open. The black ground and the controls
-  fade in and out around the item; with no tag, or no such widget, the item shows at once on open and fades on close.
-  The flight needs a `HeroController` on the navigator the viewer opens on: `MaterialApp`'s root navigator has one, a
-  nested `Navigator` needs a `HeroControllerScope` over it.
+- **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the
+  viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
+  starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the
+  `SharedElement`), and morphs to the contained picture with square corners on a straight line; the close lasts as
+  long as the open. The black ground and the controls fade in and out around the item; with no tag, or no such widget,
+  the item shows at once on open and fades on close. The viewer needs no router setup. The flight rules are in
+  [style.md](style.md) (Fly one element between two pages).
+- **`pictureSize`** — the real picture's size in logical px, so the flight aims at the picture's rect from its first
+  frame; left null, the flight reads the size once the picture has decoded.
 - **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)`; the first two actions draw as icon
   buttons on the top bar, after the zoom buttons in a wide window and after the back arrow and title in a compact one
   (window class mobile or watch, under 600 px on the short side). The others sit by icon and label in a More menu
@@ -1328,7 +1330,7 @@ when it closes.
   the menu opens as the popup menu's bottom sheet. `onPressed` receives the item in view. The viewer saves, shares,
   forwards, and deletes nothing itself.
 
-**Variants:** image or video item; with or without a preview, caption, title, subtitle, and hero tag.
+**Variants:** image or video item; with or without a preview, caption, title, subtitle, and tag.
 
 **Slots:** —
 

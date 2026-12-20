@@ -1,5 +1,6 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -175,10 +176,17 @@ class AvatarBody extends StatelessWidget {
           );
     // The Align loosens a tight parent, which would otherwise stretch the box
     // off its side, and shrinks to the box when the parent is loose.
-    return _node(
-      Align(widthFactor: 1, heightFactor: 1, child: box),
-      label: label,
-      isPressable: onPressed != null && !isSkeleton,
+    return SharedElementLook(
+      borderRadius: BorderRadius.circular(radius),
+      fit: BoxFit.cover,
+      showsPicture:
+          style == StratumAvatarStyle.image && image != null && !isSkeleton,
+      carriesNestedPicture: true,
+      child: _node(
+        Align(widthFactor: 1, heightFactor: 1, child: box),
+        label: label,
+        isPressable: onPressed != null && !isSkeleton,
+      ),
     );
   }
 

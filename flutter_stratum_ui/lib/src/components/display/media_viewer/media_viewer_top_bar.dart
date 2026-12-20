@@ -100,7 +100,10 @@ class MediaViewerTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = builtInLabelsOf(context);
-    final isCompact = context.windowSize <= WindowSize.mobile;
+    final isCompact = switch (context.windowSize) {
+      WindowSize.watch || WindowSize.mobile => true,
+      WindowSize.tablet || WindowSize.desktop || WindowSize.bigDesktop => false,
+    };
     final space = StratumTheme.of(context).space;
     final barActions = actions.take(_barActionCount);
     final extra = (math.max(_rowHeight, _target) - _rowHeight) / 2;

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -29,6 +30,8 @@ void main() {
     WidgetTester tester, {
     bool reduceMotion = false,
     bool canPop = true,
+    bool isSettled = true,
+    String? caption,
   }) async {
     tester.view.physicalSize = _window;
     tester.view.devicePixelRatio = 1;
@@ -58,7 +61,8 @@ void main() {
           builder: (context) => TextButton(
             onPressed: () {
               final items = [
-                for (final picture in pictures) MediaViewerItem.image(picture),
+                for (final picture in pictures)
+                  MediaViewerItem.image(picture, caption: caption),
               ];
               if (canPop) {
                 unawaited(showMediaViewer(context, items: items));
@@ -79,7 +83,12 @@ void main() {
       ),
     );
     await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
+    if (isSettled) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
   }
 
   Finder itemInView() => find.byWidgetPredicate(
@@ -157,6 +166,75 @@ void main() {
       );
       await gesture.up();
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('a drag keeps the controls in place and the picture at its '
+        'size', (tester) async {
+      await pumpViewer(tester);
+      final controls = find
+          .descendant(
+            of: find.byType(MediaViewerDismiss),
+            matching: find.byType(Opacity),
+          )
+          .first;
+      final picture = find
+          .descendant(of: itemInView(), matching: find.byType(RawImage))
+          .first;
+      final controlsTop = tester.getTopLeft(controls).dy;
+      final size = tester.getSize(picture);
+      final pictureTop = tester.getTopLeft(picture).dy;
+
+      final gesture = await dragBy(tester, 100);
+
+      expect(tester.getTopLeft(picture).dy, greaterThan(pictureTop + 50));
+      expect(tester.getTopLeft(controls).dy, controlsTop);
+      expect(tester.getSize(picture), size);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a drag in the frame after a short release is not pulled home '
+        'by the settle', (tester) async {
+      await pumpViewer(tester);
+      final gesture = await dragBy(tester, 100);
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      final dismiss = dismissOf(tester);
+      expect(dismiss.offset.value, greaterThan(0));
+
+      expect(dismiss.grab(), isTrue);
+      dismiss.dragBy(40);
+      final held = dismiss.offset.value;
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(dismiss.offset.value, held);
+      dismiss.cancel();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an overscroll of a long caption pulls nothing', (
+      tester,
+    ) async {
+      await pumpViewer(
+        tester,
+        caption: List.generate(
+          80,
+          (i) => 'Line $i of a long caption',
+        ).join('\n'),
+      );
+      final caption = find.byType(MediaViewerCaption);
+
+      final gesture = await tester.startGesture(tester.getCenter(caption));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(0, 20));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(dismissOf(tester).offset.value, 0);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaViewer), findsOneWidget);
     });
 
     testWidgets('a downward drag past a sixth of the height closes it too', (
@@ -240,6 +318,20 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 8));
       }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(dismissOf(tester).offset.value, 0);
+    });
+
+    testWidgets('a drag that starts while the viewer opens moves nothing', (
+      tester,
+    ) async {
+      await pumpViewer(tester, isSettled: false);
+
+      final gesture = await dragBy(tester, 240);
+      expect(dismissOf(tester).offset.value, 0);
       await gesture.up();
       await tester.pumpAndSettle();
 

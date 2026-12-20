@@ -62,7 +62,7 @@ class MediaSample {
     this.load = SampleLoad.instant,
   });
 
-  /// Tells this sample from the others of its set; also its hero tag's key.
+  /// Tells this sample from the others of its set; also its shared element tag's key.
   final String id;
 
   /// The thumbnail's alt text, and the item's screen-reader name when
@@ -109,9 +109,9 @@ class MediaSample {
     load: load,
   );
 
-  /// The viewer item of this sample, carrying [heroTag]; a slow one gets a new
+  /// The viewer item of this sample, carrying [tag]; a slow one gets a new
   /// load each time, so its preview shows on every open.
-  MediaViewerItem toItem(BuildContext context, Object? heroTag) {
+  MediaViewerItem toItem(BuildContext context, Object? tag) {
     final itemPicture = switch (load) {
       SampleLoad.slow => LoadingPicture(picture, load),
       SampleLoad.fails => thumbnail,
@@ -130,7 +130,7 @@ class MediaSample {
             title: titleText,
             subtitle: subtitleText,
             semanticLabel: label,
-            heroTag: heroTag,
+            tag: tag,
           )
         : MediaViewerItem.image(
             itemPicture,
@@ -139,7 +139,7 @@ class MediaSample {
             title: titleText,
             subtitle: subtitleText,
             semanticLabel: label,
-            heroTag: heroTag,
+            tag: tag,
           );
   }
 }
@@ -154,7 +154,7 @@ const _sunsetPath = 'assets/sample_sunset.png';
 const _oceanPath = 'assets/sample_ocean.png';
 
 /// The ThumbHash of the sunset picture.
-const _sunsetHash = '3OcRJYB4d3h/iIeHeEh3eIhw+j2w';
+const _sunsetHash = 'F2gOPYp3iHeJeIeAeId3eoh2gIgH';
 
 final _sunset = MediaSample(
   id: 'sunset',

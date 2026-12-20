@@ -13,7 +13,7 @@ void main() {
       preview: preview,
       caption: 'Caption',
       semanticLabel: 'Label',
-      heroTag: 'tag',
+      tag: 'tag',
     );
 
     expect(item.isVideo, isFalse);
@@ -21,7 +21,7 @@ void main() {
     expect(item.preview, same(preview));
     expect(item.caption, 'Caption');
     expect(item.semanticLabel, 'Label');
-    expect(item.heroTag, 'tag');
+    expect(item.tag, 'tag');
   });
 
   test('a video item reads its poster as the picture', () {
@@ -32,7 +32,20 @@ void main() {
     expect(item.preview, isNull);
     expect(item.caption, isNull);
     expect(item.semanticLabel, isNull);
-    expect(item.heroTag, isNull);
+    expect(item.tag, isNull);
+  });
+
+  test('carries a tag and a picture size on both kinds', () {
+    const size = Size(640, 480);
+    const image = MediaViewerItem.image(picture, tag: 'tag', pictureSize: size);
+    const video = MediaViewerItem.video(picture, tag: 'tag', pictureSize: size);
+
+    expect(image.tag, 'tag');
+    expect(image.pictureSize, size);
+    expect(video.tag, 'tag');
+    expect(video.pictureSize, size);
+    expect(const MediaViewerItem.image(picture).pictureSize, isNull);
+    expect(const MediaViewerItem.video(picture).pictureSize, isNull);
   });
 
   test('an image item carries its title and subtitle', () {

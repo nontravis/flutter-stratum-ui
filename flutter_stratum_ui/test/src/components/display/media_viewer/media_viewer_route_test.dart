@@ -4,13 +4,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_flight.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
@@ -81,14 +82,16 @@ void main() {
               ? app
               : MediaQuery(data: media(MediaQuery.of(context)), child: app);
         },
-        home: home == null ? _Home(thumbs: thumbs) : home(),
+        home: home == null
+            ? _Home(thumbs: thumbs, picture: pictures[0].image)
+            : home(),
       ),
     );
   }
 
   List<MediaViewerItem> items({String? tagOf0, String? tagOf1}) => [
-    MediaViewerItem.image(pictures[0], heroTag: tagOf0),
-    MediaViewerItem.image(pictures[1], heroTag: tagOf1),
+    MediaViewerItem.image(pictures[0], tag: tagOf0),
+    MediaViewerItem.image(pictures[1], tag: tagOf1),
     MediaViewerItem.video(pictures[2]),
     MediaViewerItem.image(pictures[3]),
   ];
@@ -108,6 +111,28 @@ void main() {
         semanticLabel: semanticLabel,
       ),
     );
+    // The route's first frame, then the one that draws the flight.
+    await tester.pump();
+    await tester.pump();
+  }
+
+  /// Calls the open again; whether the call completed at once.
+  Future<bool> reopen(WidgetTester tester) async {
+    var isDone = false;
+    unawaited(
+      showMediaViewer(
+        tester.element(find.byKey(_openerKey)),
+        items: items(tagOf0: 'a'),
+      ).then((_) => isDone = true),
+    );
+    await tester.pump();
+    return isDone;
+  }
+
+  Future<void> closeByEsc(WidgetTester tester) async {
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    // The pop's first frame, then the one that draws the flight.
+    await tester.pump();
     await tester.pump();
   }
 
@@ -121,7 +146,7 @@ void main() {
   );
 
   Finder flightPicture() => find.descendant(
-    of: find.byType(MediaViewerFlight),
+    of: find.byType(SharedElementFlightView),
     matching: find.byType(RawImage),
   );
 
@@ -353,7 +378,7 @@ void main() {
       final flying = SlowPicture(pictures[0].image);
       SlowPicture.loads = 0;
       await show(tester, [
-        MediaViewerItem.image(flying, heroTag: 'a'),
+        MediaViewerItem.image(flying, tag: 'a'),
         MediaViewerItem.image(pictures[1]),
       ]);
       for (var i = 0; i < 30; i++) {
@@ -386,18 +411,18 @@ void main() {
       SlowPicture.loads = 0;
 
       await show(tester, [
-        MediaViewerItem.image(shown, heroTag: 'a'),
+        MediaViewerItem.image(shown, tag: 'a'),
         MediaViewerItem.image(pictures[1]),
       ]);
       await tester.pump(_midFlight);
 
       expect(SlowPicture.loads, 0);
-      final flying = find.byWidgetPredicate(
-        (widget) =>
-            widget is RawImage &&
-            (widget.image?.isCloneOf(pictures[0].image) ?? false),
-      );
+      final flying = flightPicture();
       expect(flying, findsOneWidget);
+      expect(
+        tester.widget<RawImage>(flying).image!.isCloneOf(pictures[0].image),
+        isTrue,
+      );
       expect(tester.getRect(flying).width, greaterThan(_thumbSize.width));
 
       await tester.pumpAndSettle();
@@ -424,7 +449,7 @@ void main() {
       SlowPicture.loads = 0;
 
       await show(tester, [
-        MediaViewerItem.image(shown, heroTag: 'a'),
+        MediaViewerItem.image(shown, tag: 'a'),
         MediaViewerItem.image(pictures[1]),
       ]);
       await tester.pump(_midFlight);
@@ -440,6 +465,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
       expect(SlowPicture.loads, 0);
+    });
+
+    testWidgets('the viewer paints nothing of its own under its flight', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await show(tester, items(tagOf0: 'a'));
+      await tester.pump(_midFlight);
+
+      final element = find.descendant(
+        of: find.byType(MediaViewer),
+        matching: find.byType(SharedElement),
+      );
+      final fade = tester.widget<FadeTransition>(
+        find.descendant(
+          of: element,
+          matching: find.byType(FadeTransition),
+          matchRoot: true,
+        ),
+      );
+      expect(fade.opacity.value, 0);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the open draws no fade layer over the picture, only the '
@@ -500,8 +547,8 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('the copy of the opener picture is released when the viewer '
-        'closes', (tester) async {
+    testWidgets('the copy of the opener picture is released when the open '
+        'ends', (tester) async {
       await pumpApp(
         tester,
         home: () => _PictureHome(
@@ -510,14 +557,12 @@ void main() {
       );
       await tester.pump();
       await show(tester, items(tagOf0: 'a'));
-      await tester.pumpAndSettle();
-      final route =
-          ModalRoute.of(tester.element(find.byType(MediaViewer)))!
-              as MediaViewerRoute;
-      final copy = route.openerPicture!;
+      await tester.pump(_midFlight);
+      final copy = tester
+          .widget<SharedElementFlightView>(find.byType(SharedElementFlightView))
+          .picture!;
       expect(copy.debugDisposed, isFalse);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
 
       expect(copy.debugDisposed, isTrue);
@@ -547,11 +592,13 @@ void main() {
       ('no widget with the tag', 'missing'),
       ('no tag', null),
     ]) {
-      testWidgets('$name fades the viewer in and out', (tester) async {
+      testWidgets('$name: fades in with no thumbnail and fades its own '
+          'picture out on close', (tester) async {
         await pumpApp(tester);
         await show(tester, items(tagOf0: tag));
         await tester.pump(_midFlight);
 
+        expect(find.byType(SharedElementFlightView), findsNothing);
         expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
         expectFading(tester);
 
@@ -562,6 +609,7 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
         await tester.pump(_midFlight);
+        expect(find.byType(SharedElementFlightView), findsNothing);
         expectClosing(tester, 0);
         expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
 
@@ -569,6 +617,153 @@ void main() {
         expect(find.byType(MediaViewer), findsNothing);
       });
     }
+
+    testWidgets('opens from a SharedElement thumbnail and returns to the '
+        'closing item thumbnail', (tester) async {
+      await pumpApp(tester);
+      await show(tester, items(tagOf0: 'a', tagOf1: 'b'));
+      await tester.pump(_midFlight);
+
+      final opening = tester.getRect(flightPicture());
+      expect(opening.center.dx, lessThan(_window.width / 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(SharedElementFlightView), findsNothing);
+
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+      await tester.pump();
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+
+      final closing = tester.getRect(flightPicture());
+      expect(closing.center.dx, greaterThan(_window.width / 2));
+      await tester.pumpAndSettle();
+
+      expect(run.closed, isTrue);
+      expect(find.byType(SharedElementFlightView), findsNothing);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('thumb b'))),
+        _thumbBAt & _thumbSize,
+      );
+    });
+
+    testWidgets('opens on the flight in the frame after the call and aims at '
+        'the given picture size', (tester) async {
+      late ui.Image thumbDecode;
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          fit: BoxFit.cover,
+          picture: RawImage(image: thumbDecode, fit: BoxFit.cover),
+        ),
+        before: () async {
+          thumbDecode = (await tester.runAsync(
+            () => createTestImage(width: 32, height: 24, cache: false),
+          ))!;
+        },
+      );
+      // A 2:1 picture the viewer has not decoded yet, in a 4:3 window slot.
+      const pictureSize = Size(200, 100);
+      run.start(
+        showMediaViewer(
+          tester.element(find.byKey(_openerKey)),
+          items: [
+            MediaViewerItem.image(
+              PendingPicture(),
+              tag: 'a',
+              pictureSize: pictureSize,
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(SharedElementFlightView), findsNothing);
+      await tester.pump();
+
+      expect(find.byType(SharedElementFlightView), findsOneWidget);
+      final route =
+          ModalRoute.of(
+                tester.element(find.byType(MediaViewer, skipOffstage: false)),
+              )!
+              as MediaViewerRoute;
+      await tester.pump(
+        route.transitionDuration - const Duration(milliseconds: 2),
+      );
+
+      expect(
+        _drawnRect(tester, flightPicture().first),
+        rectMoreOrLessEquals(
+          Rect.fromCenter(
+            center: (Offset.zero & _window).center,
+            width: _window.width,
+            height: _window.width / 2,
+          ),
+          epsilon: 1,
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets("draws the opener's decoded picture on the open and the "
+        "viewer's own decode on the close", (tester) async {
+      late ui.Image thumbDecode;
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          fit: BoxFit.cover,
+          picture: RawImage(image: thumbDecode, fit: BoxFit.cover),
+        ),
+        before: () async {
+          thumbDecode = (await tester.runAsync(
+            () => createTestImage(width: 32, height: 24, cache: false),
+          ))!;
+        },
+      );
+      await show(tester, items(tagOf0: 'a'));
+      await tester.pump(_midFlight);
+
+      var drawn = tester.widget<RawImage>(flightPicture().first).image!;
+      expect(drawn.isCloneOf(thumbDecode), isTrue);
+      expect(drawn.isCloneOf(pictures[0].image), isFalse);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+
+      drawn = tester.widget<RawImage>(flightPicture().first).image!;
+      expect(drawn.isCloneOf(pictures[0].image), isTrue);
+      expect(drawn.isCloneOf(thumbDecode), isFalse);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an opener that flies the destination alone lets the open draw '
+        "the viewer's own picture", (tester) async {
+      late ui.Image thumbDecode;
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          fit: BoxFit.cover,
+          flyDestinationAlone: true,
+          picture: RawImage(image: thumbDecode, fit: BoxFit.cover),
+        ),
+        before: () async {
+          thumbDecode = (await tester.runAsync(
+            () => createTestImage(width: 32, height: 24, cache: false),
+          ))!;
+        },
+      );
+      await show(tester, items(tagOf0: 'a'));
+      await tester.pump(_midFlight);
+
+      expect(
+        find.descendant(
+          of: find.byType(SharedElementFlightView),
+          matching: pictureOf(0),
+        ),
+        findsWidgets,
+      );
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('after paging, the viewer shrinks to the widget of the '
         'item in view', (tester) async {
@@ -578,8 +773,7 @@ void main() {
       tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
       await tester.pump();
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
+      await closeByEsc(tester);
       await tester.pump(_midFlight);
 
       final flying = tester.getRect(flightPicture());
@@ -648,10 +842,9 @@ void main() {
     Future<void> pumpRounded(WidgetTester tester) => pumpApp(
       tester,
       home: () => _PictureHome(
-        picture: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: RawImage(image: thumbDecode, fit: BoxFit.cover),
-        ),
+        borderRadius: BorderRadius.circular(radius),
+        fit: BoxFit.cover,
+        picture: RawImage(image: thumbDecode, fit: BoxFit.cover),
       ),
       before: () async {
         thumbDecode = (await tester.runAsync(
@@ -665,13 +858,13 @@ void main() {
       ImageProvider? picture,
     }) async {
       await show(tester, [
-        MediaViewerItem.image(picture ?? pictures[0], heroTag: 'a'),
+        MediaViewerItem.image(picture ?? pictures[0], tag: 'a'),
       ]);
       final viewer = find.byType(MediaViewer, skipOffstage: false);
       return ModalRoute.of(tester.element(viewer))! as MediaViewerRoute;
     }
 
-    Finder flying() => find.byType(RawImage);
+    Finder flying() => flightPicture();
 
     Finder clipOf(Finder picture) =>
         find.ancestor(of: picture, matching: find.byType(ClipRRect)).first;
@@ -764,7 +957,10 @@ void main() {
         await gesture.moveBy(const Offset(0, 25));
         await tester.pump();
       }
-      final dragged = _drawnRect(tester, flying());
+      final dragged = _drawnRect(
+        tester,
+        find.descendant(of: pictureOf(0), matching: find.byType(RawImage)),
+      );
       expect(dragged.top, greaterThan(contained.top + 100));
       await gesture.up();
       await tester.pump();
@@ -783,9 +979,10 @@ void main() {
       WidgetTester tester,
       Widget Function() picture, {
       Rect rect = thumb,
+      BoxFit? fit,
     }) => pumpApp(
       tester,
-      home: () => _PictureHome(picture: picture(), rect: rect),
+      home: () => _PictureHome(picture: picture(), rect: rect, fit: fit),
       before: () async {
         thumbDecode = (await tester.runAsync(
           () => createTestImage(width: 32, height: 24, cache: false),
@@ -801,14 +998,14 @@ void main() {
       await open(tester);
       await tester.pump(const Duration(milliseconds: 1));
       final first = tester
-          .widget<MediaViewerFlight>(find.byType(MediaViewerFlight))
-          .image!;
+          .widget<SharedElementFlightView>(find.byType(SharedElementFlightView))
+          .picture!;
 
       var isDone = false;
       unawaited(
         showMediaViewer(
           tester.element(find.byKey(_openerKey)),
-          items: [MediaViewerItem.image(pictures[0], heroTag: 'a')],
+          items: [MediaViewerItem.image(pictures[0], tag: 'a')],
         ).then((_) => isDone = true),
       );
       await tester.pump(const Duration(milliseconds: 1));
@@ -823,7 +1020,11 @@ void main() {
 
     testWidgets('an opener image with no fit flies from its scaled-down look '
         'and lands back on it', (tester) async {
-      await pumpOpener(tester, () => RawImage(image: thumbDecode));
+      await pumpOpener(
+        tester,
+        () => RawImage(image: thumbDecode),
+        fit: BoxFit.scaleDown,
+      );
       final route = await open(tester);
       final scaledDown = Rect.fromCenter(
         center: thumb.center,
@@ -838,10 +1039,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
+      await closeByEsc(tester);
+      await tester.pump(const Duration(milliseconds: 1));
       await tester.pump(
-        route.reverseTransitionDuration - const Duration(milliseconds: 2),
+        route.reverseTransitionDuration - const Duration(milliseconds: 3),
       );
       expect(
         _drawnRect(tester, flightPicture()),
@@ -850,7 +1051,8 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('an opener of no size flies without an error', (tester) async {
+    testWidgets('an opener of no size starts no flight, and the viewer fades '
+        'in place with no error', (tester) async {
       await pumpOpener(
         tester,
         () => RawImage(image: thumbDecode, fit: BoxFit.cover),
@@ -861,22 +1063,34 @@ void main() {
       await tester.pump(const Duration(milliseconds: 40));
 
       expect(tester.takeException(), isNull);
+      expect(flying(), findsNothing);
+      expect(find.byType(SharedElementFlightView), findsNothing);
+      expect(tester.getRect(pictureOf(0)), Offset.zero & _window);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('an opener aligned to its start in a right-to-left app flies '
         'from its right-aligned crop', (tester) async {
-      await pumpOpener(
+      await pumpApp(
         tester,
-        () => Directionality(
+        home: () => Directionality(
           textDirection: TextDirection.rtl,
-          child: RawImage(
-            image: thumbDecode,
+          child: _PictureHome(
             fit: BoxFit.cover,
             alignment: AlignmentDirectional.centerStart,
+            picture: RawImage(
+              image: thumbDecode,
+              fit: BoxFit.cover,
+              alignment: AlignmentDirectional.centerStart,
+            ),
           ),
         ),
+        before: () async {
+          thumbDecode = (await tester.runAsync(
+            () => createTestImage(width: 32, height: 24, cache: false),
+          ))!;
+        },
       );
       await open(tester);
       await tester.pump(const Duration(milliseconds: 1));
@@ -893,12 +1107,15 @@ void main() {
 
     testWidgets('with no decoded picture yet the flight moves the viewer page '
         'from the opener rect to the window', (tester) async {
-      await pumpApp(tester);
+      await pumpOpener(
+        tester,
+        () => const ColoredBox(color: Color(0xFF808080)),
+      );
       final route = await open(tester, picture: PendingPicture());
       Finder page() => find
           .descendant(
-            of: find.byType(MediaViewerFlight),
-            matching: find.byType(FittedBox),
+            of: find.byType(SharedElementFlightView),
+            matching: find.byType(ClipRRect),
           )
           .first;
       await tester.pump(const Duration(milliseconds: 1));
@@ -907,7 +1124,7 @@ void main() {
         tester
             .widgetList<RawImage>(
               find.descendant(
-                of: find.byType(MediaViewerFlight),
+                of: find.byType(SharedElementFlightView),
                 matching: find.byType(RawImage),
               ),
             )
@@ -923,6 +1140,134 @@ void main() {
         tester.getRect(page()),
         rectMoreOrLessEquals(Offset.zero & _window, epsilon: 1),
       );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('with the opener thumbnail still loading the flight draws the '
+        "viewer's preview from the first frame", (tester) async {
+      await pumpOpener(tester, () => Image(image: PendingPicture()));
+      await show(tester, [
+        MediaViewerItem.image(PendingPicture(), tag: 'a', preview: pictures[2]),
+      ]);
+      await tester.pump(const Duration(milliseconds: 1));
+
+      final previews = find.descendant(
+        of: find.byType(SharedElementFlightView),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is RawImage &&
+              (widget.image?.isCloneOf(pictures[2].image) ?? false),
+        ),
+      );
+      expect(previews, findsOneWidget);
+      await tester.pump(_midFlight);
+      expect(previews, findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('with the viewer picture still pending the flight draws the '
+        'opener picture from the opener rect to the window', (tester) async {
+      await pumpApp(tester);
+      final route = await open(tester, picture: PendingPicture());
+      Finder clip() => find
+          .descendant(
+            of: find.byType(SharedElementFlightView),
+            matching: find.byType(ClipRRect),
+          )
+          .first;
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(
+        tester
+            .widget<RawImage>(flightPicture().first)
+            .image!
+            .isCloneOf(pictures[0].image),
+        isTrue,
+      );
+      expect(tester.getRect(clip()), rectMoreOrLessEquals(thumb, epsilon: 1));
+
+      await tester.pump(
+        route.transitionDuration - const Duration(milliseconds: 2),
+      );
+      expect(
+        tester.getRect(clip()),
+        rectMoreOrLessEquals(Offset.zero & _window, epsilon: 1),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a carried open never shows the preview between the opener '
+        'picture and the full picture', (tester) async {
+      late ui.Image preview;
+      late ui.Image full;
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          borderRadius: BorderRadius.circular(8),
+          fit: BoxFit.cover,
+          picture: RawImage(image: thumbDecode, fit: BoxFit.cover),
+        ),
+        before: () async {
+          await tester.runAsync(() async {
+            thumbDecode = await createTestImage(
+              width: 32,
+              height: 24,
+              cache: false,
+            );
+            preview = await createTestImage(
+              width: 16,
+              height: 12,
+              cache: false,
+            );
+            full = await createTestImage(width: 128, height: 96, cache: false);
+          });
+        },
+      );
+      final pending = PendingPicture();
+      await show(tester, [
+        MediaViewerItem.image(
+          pending,
+          tag: 'a',
+          preview: ReadyPicture(preview),
+        ),
+      ]);
+      final route =
+          ModalRoute.of(
+                tester.element(find.byType(MediaViewer, skipOffstage: false)),
+              )!
+              as MediaViewerRoute;
+      await tester.pump(
+        route.transitionDuration + const Duration(milliseconds: 32),
+      );
+      expect(_previewShare(tester, preview, [thumbDecode, full]), 0);
+
+      pending.arrive(full);
+      // The preview sits in the tree under the opener's picture until the
+      // full one lands, and leaves with it when it does.
+      for (var elapsed = 0; elapsed < 600; elapsed += 16) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (elapsed == 0) {
+          expect(
+            _opacityOver(
+              find
+                  .byWidgetPredicate(
+                    (widget) =>
+                        widget is RawImage &&
+                        (widget.image?.isCloneOf(full) ?? false),
+                  )
+                  .evaluate()
+                  .single,
+            ),
+            1,
+            reason: 'a carried open shows the full picture in full on landing',
+          );
+        }
+        expect(
+          _previewShare(tester, preview, [thumbDecode, full]),
+          lessThan(0.01),
+          reason: 'the preview shows $elapsed ms after the full picture lands',
+        );
+      }
       await tester.pumpAndSettle();
     });
 
@@ -959,8 +1304,9 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('under the app hero controller the open and the close move '
-        'on a straight line', (tester) async {
+    testWidgets('the open and the close move on a straight line', (
+      tester,
+    ) async {
       await pumpRounded(tester);
       final route = await open(tester);
       const tick = Duration(milliseconds: 16);
@@ -1035,6 +1381,80 @@ void main() {
       expect(run.closed, isFalse);
     });
 
+    testWidgets('an open in the frame the route rests opens nothing while its '
+        'flight still flies', (tester) async {
+      await pumpApp(tester);
+      run.start(
+        showMediaViewer(
+          tester.element(find.byKey(_openerKey)),
+          items: items(tagOf0: 'a'),
+        ),
+      );
+      await tester.pump();
+      final route =
+          ModalRoute.of(
+                tester.element(find.byType(MediaViewer, skipOffstage: false)),
+              )!
+              as MediaViewerRoute;
+      while (!route.animation!.isCompleted) {
+        await tester.pump(tick);
+      }
+      // The flight's clock starts a frame after the route's.
+      expect(find.byType(SharedElementFlightView), findsOneWidget);
+      var isDone = await reopen(tester);
+      expect(isDone, isTrue);
+      expect(find.byType(MediaViewer), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsOneWidget);
+
+      run.closed = false;
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      while (!route.animation!.isDismissed) {
+        await tester.pump(tick);
+      }
+      expect(find.byType(SharedElementFlightView), findsOneWidget);
+      isDone = await reopen(tester);
+      expect(isDone, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsNothing);
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('an open a frame after a close that began as the open ended '
+        'opens nothing while the route reverses', (tester) async {
+      await pumpApp(tester);
+      run.start(
+        showMediaViewer(
+          tester.element(find.byKey(_openerKey)),
+          items: items(tagOf0: 'a'),
+        ),
+      );
+      await tester.pump();
+      final route =
+          ModalRoute.of(
+                tester.element(find.byType(MediaViewer, skipOffstage: false)),
+              )!
+              as MediaViewerRoute;
+      while (!route.animation!.isCompleted) {
+        await tester.pump(tick);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      // The turned flight ends before the route's reverse does.
+      while (find.byType(SharedElementFlightView).evaluate().isNotEmpty) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      expect(route.animation!.status, AnimationStatus.reverse);
+
+      final isDone = await reopen(tester);
+
+      expect(isDone, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer, skipOffstage: false), findsNothing);
+      expect(run.closed, isTrue);
+    });
+
     Finder drawnImages(Finder of) => find.descendant(
       of: of,
       matching: find.byWidgetPredicate(
@@ -1043,24 +1463,55 @@ void main() {
     );
 
     _Look look(WidgetTester tester) {
-      final flight = find.byType(MediaViewerFlight);
+      final flight = find.byType(SharedElementFlightView);
       if (flight.evaluate().isNotEmpty) {
         final clip = tester.getRect(
           find.descendant(of: flight, matching: find.byType(ClipRRect)).first,
         );
         final images = drawnImages(flight);
-        final picture = images.evaluate().isEmpty
-            ? find.descendant(of: flight, matching: find.byType(FittedBox))
-            : images;
-        return _Look('flight', clip, tester.getRect(picture.first));
+        if (images.evaluate().isEmpty) return _Look('flight', clip, clip);
+        // The eye sees the part of the picture the clip lets through.
+        final picture = tester.getRect(images.first);
+        return _Look('flight', clip.intersect(picture), picture);
       }
       final viewer = find.byType(MediaViewer);
-      if (viewer.evaluate().isNotEmpty) {
+      final element = find.descendant(
+        of: viewer,
+        matching: find.byType(SharedElement),
+      );
+      // The viewer's element paints nothing until its flight lands, and its
+      // item paints nothing once the close has faded it out.
+      final isViewerShown =
+          viewer.evaluate().isNotEmpty &&
+          tester
+                  .widget<MediaViewerItemFade>(
+                    find
+                        .descendant(
+                          of: viewer,
+                          matching: find.byType(MediaViewerItemFade),
+                        )
+                        .first,
+                  )
+                  .opacity
+                  .value >
+              0 &&
+          tester
+                  .widget<FadeTransition>(
+                    find
+                        .descendant(
+                          of: element.first,
+                          matching: find.byType(FadeTransition),
+                          matchRoot: true,
+                        )
+                        .first,
+                  )
+                  .opacity
+                  .value >
+              0;
+      if (isViewerShown) {
         final images = drawnImages(viewer);
         final rect = images.evaluate().isEmpty
-            ? tester.getRect(
-                find.descendant(of: viewer, matching: find.byType(Hero)).first,
-              )
+            ? tester.getRect(element.first)
             : _drawnRect(tester, images.last);
         return _Look('viewer', rect, rect);
       }
@@ -1083,12 +1534,11 @@ void main() {
           await pumpApp(
             tester,
             home: () => _PictureHome(
-              picture: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: thumb == _Thumb.none
-                    ? const ColoredBox(color: Color(0xFF808080))
-                    : RawImage(image: thumbDecode, fit: BoxFit.cover),
-              ),
+              borderRadius: BorderRadius.circular(8),
+              fit: BoxFit.cover,
+              picture: thumb == _Thumb.none
+                  ? const ColoredBox(color: Color(0xFF808080))
+                  : RawImage(image: thumbDecode, fit: BoxFit.cover),
             ),
             before: () async {
               final isPortrait = thumb == _Thumb.portrait;
@@ -1105,7 +1555,7 @@ void main() {
               ? PendingPicture()
               : pictures[0] as ImageProvider;
           List<MediaViewerItem> list() => [
-            MediaViewerItem.image(picture, heroTag: 'a'),
+            MediaViewerItem.image(picture, tag: 'a'),
           ];
           MediaViewerRoute viewerRoute() =>
               ModalRoute.of(
@@ -1125,8 +1575,18 @@ void main() {
           for (final step in sequence.steps) {
             switch (step) {
               case _Open():
-                await show(tester, list());
+                run.start(
+                  showMediaViewer(
+                    tester.element(find.byKey(_openerKey)),
+                    items: list(),
+                  ),
+                );
+                // The route's first frame, then the one that draws the
+                // flight: each is a frame the eye sees.
+                await tester.pump();
                 route = viewerRoute();
+                frames.add(look(tester));
+                await tester.pump();
                 frames.add(look(tester));
               case _Reopen():
                 var isDone = false;
@@ -1260,7 +1720,11 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpApp(
         tester,
-        home: () => _Home(thumbs: thumbs, label: 'Page button'),
+        home: () => _Home(
+          thumbs: thumbs,
+          picture: pictures[0].image,
+          label: 'Page button',
+        ),
       );
       await show(tester, items());
       await tester.pumpAndSettle();
@@ -1526,12 +1990,50 @@ Rect _drawnRect(WidgetTester tester, Finder image) {
   return widget.alignment.resolve(TextDirection.ltr).inscribe(fitted, box);
 }
 
+bool _drawsPicture(Element element, ui.Image picture) =>
+    (element.widget as RawImage).image?.isCloneOf(picture) ?? false;
+
+/// The opacity the layers above [element] leave it, down to the product of
+/// every [Opacity] and [FadeTransition] over it.
+double _opacityOver(Element element) {
+  var opacity = 1.0;
+  element.visitAncestorElements((ancestor) {
+    final widget = ancestor.widget;
+    if (widget is Opacity) opacity *= widget.opacity;
+    if (widget is FadeTransition) opacity *= widget.opacity.value;
+    return true;
+  });
+  return opacity;
+}
+
+/// How much of [preview] shows through the [covering] pictures drawn after it:
+/// 1 when none covers it, 0 when they hide it whole.
+double _previewShare(
+  WidgetTester tester,
+  ui.Image preview,
+  List<ui.Image> covering,
+) {
+  final drawn = find.byType(RawImage).evaluate().toList();
+  final at = drawn.indexWhere((element) => _drawsPicture(element, preview));
+  if (at < 0) return 0;
+  var share = 1.0;
+  for (final above in drawn.skip(at + 1)) {
+    if (covering.any((picture) => _drawsPicture(above, picture))) {
+      share *= 1 - _opacityOver(above);
+    }
+  }
+  return share;
+}
+
 /// The app's home: a thumbnail for each tag in [thumbs], a focusable corner
 /// widget, and the box the tests open the viewer from.
 class _Home extends StatelessWidget {
-  const new({required this.thumbs, this.label});
+  const new({required this.thumbs, required this.picture, this.label});
 
   final ValueListenable<Set<String>> thumbs;
+
+  /// The decode each thumbnail draws.
+  final ui.Image picture;
   final String? label;
 
   @override
@@ -1551,17 +2053,29 @@ class _Home extends StatelessWidget {
           if (tags.contains('a'))
             Positioned.fromRect(
               rect: _thumbAAt & _thumbSize,
-              child: const Hero(
+              child: SharedElement(
                 tag: 'a',
-                child: SizedBox.expand(key: ValueKey('thumb a')),
+                borderRadius: BorderRadius.zero,
+                fit: BoxFit.cover,
+                child: RawImage(
+                  key: const ValueKey('thumb a'),
+                  image: picture,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           if (tags.contains('b'))
             Positioned.fromRect(
               rect: _thumbBAt & _thumbSize,
-              child: const Hero(
+              child: SharedElement(
                 tag: 'b',
-                child: SizedBox.expand(key: ValueKey('thumb b')),
+                borderRadius: BorderRadius.zero,
+                fit: BoxFit.cover,
+                child: RawImage(
+                  key: const ValueKey('thumb b'),
+                  image: picture,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
         ],
@@ -1572,12 +2086,28 @@ class _Home extends StatelessWidget {
 
 /// The app's home with one thumbnail tagged 'a' that draws [picture].
 class _PictureHome extends StatelessWidget {
-  const new({required this.picture, this.rect = _thumbARect});
+  const new({
+    required this.picture,
+    this.rect = _thumbARect,
+    this.borderRadius,
+    this.fit,
+    this.alignment,
+    this.flyDestinationAlone = false,
+  });
 
   final Widget picture;
 
+  /// Whether the thumbnail's flights draw only the viewer's own child.
+  final bool flyDestinationAlone;
+
   /// Where the thumbnail sits.
   final Rect rect;
+
+  /// The corners, the crop, and the alignment the flight starts from; null
+  /// leaves them to a Stratum picture component in [picture].
+  final BorderRadius? borderRadius;
+  final BoxFit? fit;
+  final AlignmentGeometry? alignment;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -1586,7 +2116,14 @@ class _PictureHome extends StatelessWidget {
       children: [
         Positioned.fromRect(
           rect: rect,
-          child: Hero(tag: 'a', child: picture),
+          child: SharedElement(
+            tag: 'a',
+            borderRadius: borderRadius,
+            fit: fit,
+            alignment: alignment,
+            flyDestinationAlone: flyDestinationAlone,
+            child: picture,
+          ),
         ),
       ],
     ),

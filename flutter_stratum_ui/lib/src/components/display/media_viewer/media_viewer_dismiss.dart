@@ -1,10 +1,9 @@
 import 'dart:async' show unawaited;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/gestures.dart'
-    show PointerEvent, VerticalDragGestureRecognizer;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/animations/shared_element/drag_to_close.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -14,19 +13,18 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Draws a black ground, [child] above it, and [overlay] above both, and lets
-/// a vertical drag pull [child] away.
+/// a vertical drag pull [child] away, in either direction, on [DragToClose].
 ///
 /// The ground and the overlay fade as [child] leaves. With the route the
 /// ground fades over the whole open and close and the overlay over the second
 /// half of the open and the first half of the close, so the screen under a
-/// non-opaque route shows through. A
-/// release past a sixth of the height, or a vertical fling, asks [onClose];
-/// any other release settles [child] back by the theme's motion, or at once
-/// when motion is reduced.
+/// non-opaque route shows through. [DragToClose] decides the release: past its
+/// limit it pops the route, and [child] keeps its place for the close flight to
+/// leave from; any other release settles [child] back.
 ///
 /// A drag that the item's own gesture wins, as a mouse drag or a touch drag
 /// with a long first move, reaches the state through
-/// [MediaViewerDismissState.dragBy].
+/// [MediaViewerDismissState.dragBy], and ends by the same rule.
 class MediaViewerDismiss extends StatefulWidget {
   const new({
     super.key,
@@ -35,12 +33,6 @@ class MediaViewerDismiss extends StatefulWidget {
     this.overlay,
     required this.onClose,
   });
-
-  /// The share of the height a drag must pass to close.
-  static const double closeFraction = 1 / 6;
-
-  /// The fling speed, in logical px per second, above which a fling closes.
-  static const double flingVelocity = 650;
 
   /// Whether a drag may start now; false while the item is zoomed.
   final ValueGetter<bool> isEnabled;
@@ -54,34 +46,20 @@ class MediaViewerDismiss extends StatefulWidget {
   /// The controls above [child]; they stay in place and fade.
   final Widget? overlay;
 
-  /// Whether a release at [offset] and [velocity] closes, in a window
-  /// [height] tall; a fling against the drag's own way does not.
-  static bool shouldClose({
-    required double offset,
-    required double velocity,
-    required double height,
-  }) {
-    if (offset.abs() > height * closeFraction) return true;
-    return velocity.abs() > flingVelocity && velocity * offset >= 0;
-  }
-
   @override
   State<MediaViewerDismiss> createState() => MediaViewerDismissState();
 }
 
 /// The state of [MediaViewerDismiss]: the drag's offset and its settle.
-class MediaViewerDismissState extends State<MediaViewerDismiss>
-    with SingleTickerProviderStateMixin {
-  final _offset = ValueNotifier<double>(0);
-  late final _ease = AnimationController(vsync: this)..addListener(_onEase);
+class MediaViewerDismissState extends State<MediaViewerDismiss> {
+  final _pose = _ViewerPose();
 
   Duration _duration = Duration.zero;
   Curve _curve = Curves.easeInOutSine;
-  double _settleFrom = 0;
   double _height = 1;
 
   /// How far [MediaViewerDismiss.child] sits from its place; positive is down.
-  ValueListenable<double> get offset => _offset;
+  ValueListenable<double> get offset => _pose;
 
   @override
   void didChangeDependencies() {
@@ -93,90 +71,76 @@ class MediaViewerDismissState extends State<MediaViewerDismiss>
 
   @override
   void dispose() {
-    _ease.dispose();
-    _offset.dispose();
+    _pose.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return RawGestureDetector(
-      behavior: HitTestBehavior.opaque,
-      gestures: {
-        _EnabledVerticalDrag:
-            GestureRecognizerFactoryWithHandlers<_EnabledVerticalDrag>(
-              () => _EnabledVerticalDrag(widget.isEnabled),
-              (recognizer) {
-                recognizer
-                  ..isEnabled = widget.isEnabled
-                  ..onStart = (_) {
-                    grab();
-                  }
-                  ..onUpdate = (details) {
-                    dragBy(details.primaryDelta ?? 0);
-                  }
-                  ..onEnd = (details) {
-                    release(details.primaryVelocity ?? 0);
-                  }
-                  ..onCancel = cancel;
-              },
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _height = constraints.maxHeight;
+        final fade = MediaViewerRoute.fadeOf(context);
+        return ListenableBuilder(
+          listenable: Listenable.merge([_pose, fade]),
+          builder: (context, _) {
+            final drag = _pose.ground;
+            final ground = drag * fade.value;
+            final chrome = drag * _chromeFade.transform(fade.value);
+            return ContainerLayout(
+              style: WidgetStyle(
+                backgroundColor: _groundColor.withValues(alpha: ground),
+              ),
+              // The drag covers the controls too, so a drag that starts on
+              // them closes as well; they sit still against it.
+              child: DragToCloseScope(
+                pose: _pose,
+                child: DragToClose(
+                  direction: DragToCloseDirection.both,
+                  isEnabled: widget.isEnabled,
+                  child: StackLayout(
+                    fit: StackFit.expand,
+                    children: [
+                      widget.child,
+                      // The boundary keeps the controls' raster, so a drag
+                      // frame changes only its alpha.
+                      if (widget.overlay case final overlay?)
+                        Transform.translate(
+                          offset: Offset(0, -_pose.offset),
+                          child: Opacity(
+                            opacity: chrome,
+                            child: RepaintBoundary(child: overlay),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
       },
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          _height = constraints.maxHeight;
-          final fade = MediaViewerRoute.fadeOf(context);
-          return ListenableBuilder(
-            listenable: Listenable.merge([_offset, fade]),
-            builder: (context, _) {
-              final offset = _offset.value;
-              final drag = 1 - (offset.abs() / _height).clamp(0.0, 1.0);
-              final ground = drag * fade.value;
-              final chrome = drag * _chromeFade.transform(fade.value);
-              return ContainerLayout(
-                style: WidgetStyle(
-                  backgroundColor: _groundColor.withValues(alpha: ground),
-                ),
-                child: StackLayout(
-                  fit: StackFit.expand,
-                  children: [
-                    Transform.translate(
-                      offset: Offset(0, offset),
-                      child: widget.child,
-                    ),
-                    // The boundary keeps the controls' raster, so a drag
-                    // frame changes only its alpha.
-                    if (widget.overlay case final overlay?)
-                      Opacity(
-                        opacity: chrome,
-                        child: RepaintBoundary(child: overlay),
-                      ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
-      ),
     );
   }
 
   /// Takes hold of the item for a drag the item's own gesture handed over;
-  /// false while [MediaViewerDismiss.isEnabled] says no.
+  /// false while [MediaViewerDismiss.isEnabled] says no or the route opens or
+  /// closes, as for a drag [DragToClose] takes.
   bool grab() {
-    if (!widget.isEnabled()) return false;
-    _ease.stop();
+    final isAtRest = ModalRoute.of(context)?.animation?.isCompleted ?? true;
+    if (!isAtRest || !widget.isEnabled()) return false;
+    _pose.stopSettle();
     return true;
   }
 
   /// Moves the item by [dy], the drag's vertical distance on the screen.
-  void dragBy(double dy) => _offset.value += dy;
+  void dragBy(double dy) => _moveTo(_pose.offset + dy);
 
   /// Closes or settles the item as the drag ends at [velocityY] logical px
   /// per second.
   void release(double velocityY) {
-    final shouldClose = MediaViewerDismiss.shouldClose(
-      offset: _offset.value,
+    final shouldClose = DragToClose.shouldClose(
+      offset: _pose.offset,
       velocity: velocityY,
       height: _height,
     );
@@ -197,32 +161,30 @@ class MediaViewerDismissState extends State<MediaViewerDismiss>
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _settle();
   }
 
-  void _settle() {
-    _settleFrom = _offset.value;
-    if (_settleFrom == 0) return;
-    if (_duration == Duration.zero) {
-      _offset.value = 0;
-      return;
-    }
-    _ease
-      ..duration = _duration
-      ..forward(from: 0);
-  }
+  void _settle() =>
+      _pose.settle(duration: _duration, curve: _curve, moveTo: _moveTo);
 
-  void _onEase() {
-    _offset.value = _settleFrom * (1 - _curve.transform(_ease.value));
+  void _moveTo(double offset) {
+    _pose.hold(
+      offset: offset,
+      scale: 1,
+      ground: 1 - dragShareOf(offset, _height),
+    );
   }
 }
 
-/// A vertical drag that joins the arena only while [isEnabled] says so.
-class _EnabledVerticalDrag extends VerticalDragGestureRecognizer {
-  new(this.isEnabled);
-
-  ValueGetter<bool> isEnabled;
+/// The pose the viewer's drag holds: the item only moves, never shrinks, and
+/// [value] is how far it sits from its place.
+class _ViewerPose extends DragToClosePose implements ValueListenable<double> {
+  @override
+  double get value => offset;
 
   @override
-  bool isPointerAllowed(PointerEvent event) =>
-      isEnabled() && super.isPointerAllowed(event);
+  void hold({
+    required double offset,
+    required double scale,
+    required double ground,
+  }) => super.hold(offset: offset, scale: 1, ground: ground);
 }
 
 // The overlay's bands are 75% black: fading with the ground they would stack

@@ -114,6 +114,23 @@ void main() {
       expect(image.height, expected.height);
     });
 
+    testWidgets('a ThumbHash preview draws on the frame it mounts', (
+      tester,
+    ) async {
+      final provider = ThumbHashImage.tryParse(
+        base64Encode(_hashOf(8, 8, (x, y) => 255)),
+      )!;
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Image(image: ResizeImage(provider, width: 64)),
+        ),
+      );
+
+      expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
+    });
+
     testWidgets('a hash with alpha reaches the image premultiplied', (
       tester,
     ) async {
