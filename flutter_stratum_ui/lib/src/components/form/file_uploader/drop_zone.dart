@@ -63,7 +63,11 @@ class StratumDropZone extends StratumStatefulWidget {
     super.disabled,
     this.onPressed,
     this.onFilesDropped,
-  });
+  }) : assert(
+         onFilesDropped == null || onPressed != null,
+         'StratumDropZone: onFilesDropped needs onPressed too, so a user who '
+         'cannot drag still reaches the file picker.',
+       );
 
   /// The line that tells the user what to do; null shows the built-in line,
   /// "Drop files here or click to upload" in English.
@@ -100,7 +104,8 @@ class StratumDropZone extends StratumStatefulWidget {
 
   /// Called with the files of a drop on the zone, or, for a [primary] zone,
   /// of a drop anywhere on the page. Null makes the zone take no drop: a
-  /// drag shows no dragged look.
+  /// drag shows no dragged look. Set, it needs [onPressed] too, so dragging
+  /// is never the only way in; a debug build asserts it.
   ///
   /// Read the files inside the callback and return the future of the reads:
   /// the operating system may release a dropped file once that future
@@ -216,7 +221,6 @@ class _StratumDropZoneState extends State<StratumDropZone> {
       context,
       style: widget.style,
       size: widget.resolveDefaultSize(context),
-      isDisabled: widget.disabled,
       isDragged: isDragged,
       isNegative: !isDragged && errorText != null,
       isHovered: isHovered,
@@ -431,14 +435,11 @@ class _StratumDropZoneState extends State<StratumDropZone> {
           child: Text(text, style: look.labelStyle, textAlign: look.textAlign),
         ),
         if (helper != null)
-          Opacity(
-            opacity: look.helperOpacity,
-            child: ExcludeSemantics(
-              child: Text(
-                helper,
-                style: look.helperStyle,
-                textAlign: look.textAlign,
-              ),
+          ExcludeSemantics(
+            child: Text(
+              helper,
+              style: look.helperStyle,
+              textAlign: look.textAlign,
             ),
           ),
         if (errorText != null) _buildError(look, errorText),

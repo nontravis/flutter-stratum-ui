@@ -78,6 +78,11 @@ Color _idleFill(StratumTheme tokens, StratumDropZoneStyle style) =>
     ? tokens.color.background.defaults.normal
     : tokens.color.background.defaults.surfaceLight;
 
+/// The fill a hovered zone of [style] shows: the hover tint over its idle
+/// fill.
+Color _hoveredFill(StratumTheme tokens, StratumDropZoneStyle style) =>
+    Color.alphaBlend(tokens.color.state.hoverLight, _idleFill(tokens, style));
+
 /// A mouse pointer resting over the center of the zone.
 Future<TestGesture> _hover(WidgetTester tester) async {
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -190,12 +195,6 @@ Icon _iconWidget(WidgetTester tester) => tester.widget<Icon>(_icon);
 
 TextStyle? _textStyle(WidgetTester tester, String text) =>
     tester.widget<Text>(_text(text)).style;
-
-double _helperOpacity(WidgetTester tester) => tester
-    .widgetList<Opacity>(
-      find.ancestor(of: _text(_helper), matching: find.byType(Opacity)),
-    )
-    .fold(1.0, (product, opacity) => product * opacity.opacity);
 
 /// The fade the disabled base lays over the whole box.
 double _boxFade(WidgetTester tester) => tester
@@ -364,11 +363,7 @@ void main() {
             expect(icon.size, iconSide);
             expect(
               icon.color,
-              isSameColorAs(
-                disabled
-                    ? tokens.color.icon.defaults.tertiary
-                    : tokens.color.icon.defaults.primary,
-              ),
+              isSameColorAs(tokens.color.icon.defaults.primary),
             );
 
             final iconRect = tester.getRect(_icon);
@@ -406,7 +401,10 @@ void main() {
               tester.widget<Text>(_text(_label)).textAlign,
               size == WidgetSize.large ? TextAlign.center : TextAlign.start,
             );
-            expect(_helperOpacity(tester), disabled ? 0.7 : 1);
+            expect(
+              find.ancestor(of: _text(_helper), matching: find.byType(Opacity)),
+              findsNothing,
+            );
             expect(
               _boxFade(tester),
               disabled ? closeTo(tokens.data.opacity.disabled, 0.001) : 1,
@@ -570,7 +568,6 @@ void main() {
           );
           await tester.pumpAndSettle();
           final tokens = _tokens(tester);
-          final isOutline = style == StratumDropZoneStyle.outline;
 
           void expectDraggedLook() {
             expect(tester.getSize(_subject).height, height);
@@ -584,11 +581,7 @@ void main() {
             expect(border.top.width, 2);
             expect(
               _decoration(tester).color,
-              isSameColorAs(
-                isOutline
-                    ? tokens.color.background.defaults.normal
-                    : const Color(0x0A000000),
-              ),
+              isSameColorAs(_hoveredFill(tokens, style)),
             );
           }
 
@@ -607,6 +600,40 @@ void main() {
           await mouse.removePointer();
         },
       );
+    }
+
+    for (final (themeName, theme) in [
+      ('light', defaultThemeSet.light),
+      ('dark', defaultThemeSet.dark!),
+    ]) {
+      for (final style in StratumDropZoneStyle.values) {
+        testWidgets(
+          'dragged ${style.name} zone fills like its hovered look in the '
+          '$themeName theme',
+          (tester) async {
+            await tester.pumpWidget(
+              _pageHost(
+                _widget(style: style, state: FullWidgetState.dragged),
+                theme: theme,
+              ),
+            );
+            await tester.pumpAndSettle();
+            final tokens = _tokens(tester);
+            final dragged = _decoration(tester).color;
+
+            await tester.pumpWidget(
+              _pageHost(
+                _widget(style: style, state: FullWidgetState.hovered),
+                theme: theme,
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            expect(dragged, isSameColorAs(_hoveredFill(tokens, style)));
+            expect(_decoration(tester).color, isSameColorAs(dragged!));
+          },
+        );
+      }
     }
 
     testWidgets('dragged small zone centers its icon and label on the row', (
@@ -1621,5 +1648,43 @@ void main() {
         );
       });
     }
+  });
+
+  group('StratumDropZone drop needs a press', () {
+    for (final disabled in [false, true]) {
+      test(
+        'a ${disabled ? 'disabled' : 'enabled'} zone that takes drops with no '
+        'onPressed fails an assertion naming both props',
+        () {
+          expect(
+            () =>
+                StratumDropZone(disabled: disabled, onFilesDropped: (files) {}),
+            throwsA(
+              isA<AssertionError>().having(
+                (error) => error.message.toString(),
+                'message',
+                allOf(contains('onFilesDropped'), contains('onPressed')),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    testWidgets('a zone with neither callback, and a zone with both, build', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_pageHost(_widget()));
+      expect(tester.takeException(), isNull);
+      expect(_subject, findsOneWidget);
+
+      await tester.pumpWidget(
+        _pageHost(
+          StratumDropZone(onPressed: () {}, onFilesDropped: (files) {}),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_subject, findsOneWidget);
+    });
   });
 }

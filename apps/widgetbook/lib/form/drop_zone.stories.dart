@@ -549,7 +549,9 @@ final $Playground = _Story(
     state: args.state,
     disabled: args.disabled,
     onPressed: args.pressable ? reportCallback(context, 'onPressed') : null,
-    onFilesDropped: reportValue<List<XFile>>(context, 'onFilesDropped'),
+    onFilesDropped: args.pressable
+        ? reportValue<List<XFile>>(context, 'onFilesDropped')
+        : null,
   ),
 );
 

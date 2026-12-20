@@ -77,6 +77,7 @@ void main() {
     style: style,
     size: size,
     disabled: disabled,
+    onPressed: onFilesDropped == null ? null : () {},
     onFilesDropped: onFilesDropped,
   );
 

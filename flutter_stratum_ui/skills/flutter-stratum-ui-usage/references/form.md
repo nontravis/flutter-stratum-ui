@@ -905,8 +905,9 @@ file and reads no file: the app opens its own picker from `onPressed` and handle
   nothing. The package barrel exports `XFile`, so an app adds no `cross_file` or `desktop_drop` dependency to name it.
   Every app needs the sha-pinned `cross_cache` override in `setup.md` Install.
 - **Press** — with `onPressed` the zone is one button: a tap, or Enter or Space with focus, calls it once, and Tab
-  reaches it. With `onPressed` null the zone is a passive drop area: no tap target, no Tab stop, and no hover or press
-  look; the app that wants a picker passes `onPressed`.
+  reaches it. A zone that sets `onFilesDropped` must set `onPressed` too, so dragging is never the only way in: a debug
+  build fails an assertion naming both props, enabled or disabled. With both null the zone is a look-only area: no tap
+  target, no Tab stop, no hover or press look, and no drop.
 - **Style and size** — `style: StratumDropZoneStyle.outline` (default) draws a dashed border on the page background;
   `.shaded` draws a solid hairline border on a shaded surface. `size: WidgetSize.large` (default) stacks the icon above
   the text; `.small` puts it before the text, and any other size draws the nearest of the two.

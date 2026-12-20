@@ -24,7 +24,6 @@ final class DropZoneLook {
     required this.textAlign,
     required this.labelStyle,
     required this.helperStyle,
-    required this.helperOpacity,
     required this.errorStyle,
     required this.errorGap,
   });
@@ -35,7 +34,6 @@ final class DropZoneLook {
     BuildContext context, {
     required StratumDropZoneStyle style,
     required WidgetSize size,
-    required bool isDisabled,
     required bool isDragged,
     required bool isNegative,
     required bool isHovered,
@@ -74,16 +72,13 @@ final class DropZoneLook {
       gap: isOutline ? step.outlineGap : step.shadedGap,
       textGap: _textGap,
       iconSize: step.iconSize,
-      iconColor: isDisabled
-          ? tokens.color.icon.defaults.tertiary
-          : tokens.color.icon.defaults.primary,
+      iconColor: tokens.color.icon.defaults.primary,
       isStacked: step.isStacked,
       textAlign: step.textAlign,
       labelStyle: step.labelStyle.colorPrimary.build(context),
       helperStyle: StratumTextStyle.body.s12.regular.colorSecondary.build(
         context,
       ),
-      helperOpacity: isDisabled ? _disabledHelperOpacity : 1,
       errorStyle: StratumTextStyle.body.s12.regular
           .color(tokens.color.text.color.negative)
           .build(context),
@@ -91,8 +86,8 @@ final class DropZoneLook {
     );
   }
 
-  /// The box fill: its idle color, with the hover or press tint laid over it
-  /// while the zone is not dragged.
+  /// The box fill: its idle color, with the hover tint laid over it while the
+  /// zone is dragged or hovered, or the press tint while it is pressed.
   static Color _fill(
     StratumTheme tokens, {
     required bool isOutline,
@@ -101,13 +96,13 @@ final class DropZoneLook {
     required bool isPressed,
   }) {
     final color = tokens.color;
-    if (isDragged && !isOutline) return color.state.hover;
     final idle = isOutline
         ? color.background.defaults.normal
         : color.background.defaults.surfaceLight;
-    if (isDragged) return idle;
     if (isPressed) return Color.alphaBlend(color.state.pressLight, idle);
-    if (isHovered) return Color.alphaBlend(color.state.hoverLight, idle);
+    if (isDragged || isHovered) {
+      return Color.alphaBlend(color.state.hoverLight, idle);
+    }
     return idle;
   }
 
@@ -158,9 +153,6 @@ final class DropZoneLook {
   /// The text style of the helper line, color included.
   final TextStyle helperStyle;
 
-  /// The opacity of the helper line, over the fade of the whole box.
-  final double helperOpacity;
-
   /// The text style of the error line and its warning mark.
   final TextStyle errorStyle;
 
@@ -168,7 +160,6 @@ final class DropZoneLook {
   final double errorGap;
 
   static const _textGap = 2.0;
-  static const _disabledHelperOpacity = 0.7;
   // Figma draws the dragged border 2 px wide, which no border token holds.
   static const _draggedBorderWidth = 2.0;
 

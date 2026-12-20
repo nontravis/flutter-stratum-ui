@@ -12,7 +12,8 @@ import '../kit/preset.dart';
 /// `onPressed called`, and `pressable` switches it on, since a zone with no
 /// tap callback is no tap target and shows no hover or press look.
 /// `onFilesDropped` has no field: the story passes a callback that reports
-/// `onFilesDropped called`.
+/// `onFilesDropped called`, together with `onPressed`, since a zone that takes
+/// drops must be pressable too; with `pressable` off the zone has neither.
 class DropZoneKnobs {
   const DropZoneKnobs({
     required this.label,
