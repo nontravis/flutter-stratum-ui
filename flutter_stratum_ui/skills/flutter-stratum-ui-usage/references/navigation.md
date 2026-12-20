@@ -229,7 +229,7 @@ StratumTopNavigation(
   language.
 - `showSubMenu` true draws a caret at the row's end; it only shows a sub menu exists and takes no press.
 - `primary` true, the default, draws the bar at the top of the screen; pass `false` for a bar inside a modal or sheet,
-  which trims the mobile look's top inset and height floor from 20 and 72 px to 12 and 64 px.
+  which trims the top inset and height floor of the mobile and right-side looks from 20 and 72 px to 12 and 64 px.
 - `fullWidth` false stops the row at the theme's content width and centres it; true fills the bar. A capped row draws
   `minimizeButton` at the bar's start, beside the row; when the room there is short, the row moves toward the end just
   enough to clear it. A resize keeps focus and slot state.
