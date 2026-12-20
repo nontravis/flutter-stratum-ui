@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -13,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../fakes/fake_stratum_theme.dart';
+import 'show_modal_by_type.dart';
 
 const _phone = Size(390, 844);
 const _desktop = Size(1400, 900);
@@ -104,9 +104,9 @@ Future<_Shown> _open(
   final opener = tester.element(find.byType(SizedBox));
   final shown = _Shown(opener)..willPop = willPop;
   unawaited(
-    showModalLayout<String>(
+    showModalByType<String>(
       opener,
-      type: type,
+      type,
       dismissOnTapOutside: dismissOnTapOutside,
       builder: (_) => ModalLayout(
         body: _First(shown: shown, guarded: guarded),
@@ -255,16 +255,14 @@ void main() {
         _expectFirstPageShown(shown);
       });
 
-      testWidgets('a second showModalLayout call shows the first page', (
-        tester,
-      ) async {
+      testWidgets('a second show call shows the first page', (tester) async {
         final shown = await _open(tester, type);
         await tester.tapAt(const Offset(5, 5));
         await tester.pumpAndSettle();
         unawaited(
-          showModalLayout<String>(
+          showModalByType<String>(
             shown.opener,
-            type: type,
+            type,
             builder: (_) =>
                 ModalLayout(body: _First(shown: shown, guarded: false)),
           ),

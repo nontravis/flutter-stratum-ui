@@ -1230,6 +1230,31 @@ void main() {
           expect(modal.width, lessThan(stage.width));
         }
       });
+
+      testWidgets('the ${knob ?? 'unset'} type opens a ${drawn.name} route on '
+          '${window.name}', (tester) async {
+        await modalLayout.open(
+          tester,
+          modalLayout.playground,
+          knobs: {'type': ?knob},
+          viewport: window.name,
+        );
+        await tester.tap(showModal());
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        if (drawn == ModalLayoutType.modal) {
+          // A centered modal route keeps no scope; it sits mid-stage.
+          expect(routeScope(), findsNothing);
+          expect(find.byType(ModalLayout), findsNWidgets(2));
+          expect(
+            tester.getCenter(find.byType(ModalLayout).last).dy,
+            closeTo(stageRect(tester).center.dy, 0.5),
+          );
+        } else {
+          expect(tester.widget<ModalLayoutScope>(routeScope()).type, drawn);
+        }
+      });
     }
   });
 

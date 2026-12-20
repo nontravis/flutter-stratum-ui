@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Breaking: `showModalLayout` is removed; no public function takes `ModalLayoutType` now. `showAutoModal` shows a
+  centered modal at tablet width and above, else a floating or bottom sheet by the screen's corner radius, as
+  `showModalLayout` did with no `type`; `showSheetModal`, `showFloatModal`, and `showCenterModal` show a bottom sheet, a
+  floating sheet, and a centered modal at every window size. Replace a call with a `type:` by the function of that look
+  and drop `type:`; `showCenterModal` has no `dismissOnDrag`.
 - New `StratumNetworkImage(url, {cacheKey, headers})`, an `ImageProvider` that keeps a picture from a web address on
   device platforms (at most 200 pictures; one unused for 30 days is dropped), shows a stored one first, and refreshes it
   in the background; on web the browser's cache serves it. Every component that takes an `ImageProvider` takes it. The

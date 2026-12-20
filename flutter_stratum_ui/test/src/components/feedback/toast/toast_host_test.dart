@@ -200,7 +200,7 @@ void main() {
       _app(
         _button(
           'open',
-          (c) => showModalLayout<void>(
+          (c) => showAutoModal<void>(
             c,
             builder: (m) => ModalLayout(
               body: _button(
@@ -286,9 +286,8 @@ void main() {
             _button('first', (c) => c.showToast(message: 'Earlier')),
             _button(
               'open',
-              (c) => showModalLayout<void>(
+              (c) => showCenterModal<void>(
                 c,
-                type: ModalLayoutType.modal,
                 builder: (m) => ModalLayout(
                   body: _button(
                     'notify',
@@ -329,9 +328,8 @@ void main() {
             builder: (_) => PageLayout(
               body: _button(
                 'open',
-                (c) => showModalLayout<void>(
+                (c) => showCenterModal<void>(
                   c,
-                  type: ModalLayoutType.modal,
                   builder: (m) => ModalLayout(
                     body: _button(
                       'notify',
@@ -367,10 +365,9 @@ void main() {
               builder: (_) => PageLayout(
                 body: _button(
                   'open',
-                  (c) => showModalLayout<void>(
+                  (c) => showCenterModal<void>(
                     c,
                     useRootNavigator: false,
-                    type: ModalLayoutType.modal,
                     builder: (m) => ModalLayout(
                       body: _button(
                         'notify',
@@ -407,9 +404,8 @@ void main() {
             builder: (_) => PageLayout(
               body: _button(
                 'open',
-                (c) => showModalLayout<void>(
+                (c) => showCenterModal<void>(
                   c,
-                  type: ModalLayoutType.modal,
                   builder: (m) => ModalLayout(
                     body: Column(
                       children: [
@@ -467,9 +463,8 @@ void main() {
                   }),
                   _button(
                     'open',
-                    (c) => showModalLayout<void>(
+                    (c) => showCenterModal<void>(
                       c,
-                      type: ModalLayoutType.modal,
                       builder: (m) => ModalLayout(
                         body: _button('close', (b) => Navigator.of(b).pop()),
                       ),
@@ -525,9 +520,8 @@ void main() {
                       ),
                       _button(
                         'open',
-                        (c) => showModalLayout<void>(
+                        (c) => showCenterModal<void>(
                           c,
-                          type: ModalLayoutType.modal,
                           builder: (m) => ModalLayout(
                             body: _button(
                               'close',
@@ -571,9 +565,8 @@ void main() {
       _app(
         _button(
           'open',
-          (c) => showModalLayout<void>(
+          (c) => showCenterModal<void>(
             c,
-            type: ModalLayoutType.modal,
             builder: (m) => ModalLayout(
               body: _button(
                 'push',
@@ -614,15 +607,13 @@ void main() {
       _app(
         _button(
           'open',
-          (c) => showModalLayout<void>(
+          (c) => showCenterModal<void>(
             c,
-            type: ModalLayoutType.modal,
             builder: (m) => ModalLayout(
               body: _button(
                 'open upper',
-                (b) => showModalLayout<void>(
+                (b) => showCenterModal<void>(
                   b,
-                  type: ModalLayoutType.modal,
                   builder: (u) => ModalLayout(
                     body: SizedBox(
                       height: 200,
@@ -668,9 +659,8 @@ void main() {
             builder: (_) => PageLayout(
               body: _button(
                 'open',
-                (c) => showModalLayout<void>(
+                (c) => showCenterModal<void>(
                   c,
-                  type: ModalLayoutType.modal,
                   builder: (m) => ModalLayout(
                     body: _button(
                       'dialog',
@@ -715,9 +705,8 @@ void main() {
             builder: (_) => PageLayout(
               body: _button(
                 'open',
-                (c) => showModalLayout<void>(
+                (c) => showCenterModal<void>(
                   c,
-                  type: ModalLayoutType.modal,
                   builder: (m) => ModalLayout(
                     body: Column(
                       children: [
@@ -779,9 +768,8 @@ void main() {
         _button('open', (c) {
           areas = PageAreasRegistry.controllerOf(c)!;
           unawaited(
-            showModalLayout<void>(
+            showSheetModal<void>(
               c,
-              type: ModalLayoutType.bottomSheet,
               builder: (m) => ModalLayout(
                 body: _button('close', (b) => Navigator.of(b).pop()),
               ),

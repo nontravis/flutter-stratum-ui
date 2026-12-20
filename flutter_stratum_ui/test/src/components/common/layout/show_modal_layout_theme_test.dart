@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../../../themes/system/system_style_fakes.dart';
 import '../fakes/fake_stratum_theme.dart';
+import 'show_modal_by_type.dart';
 
 /// A page whose theme application sits below the navigator the route lands
 /// on, as in an app that places the application inside its home page.
@@ -57,9 +58,9 @@ void main() {
           theme,
           Builder(
             builder: (context) => StratumInkWell(
-              onTap: () => showModalLayout<void>(
+              onTap: () => showModalByType<void>(
                 context,
-                type: type,
+                type,
                 builder: (context) {
                   seen = StratumThemeApplication.of(context);
                   return const ModalLayout(body: Text('Sheet body'));
@@ -140,9 +141,8 @@ void main() {
             textDirection: TextDirection.ltr,
             child: Builder(
               builder: (context) => StratumInkWell(
-                onTap: () => showModalLayout<void>(
+                onTap: () => showSheetModal<void>(
                   context,
-                  type: ModalLayoutType.bottomSheet,
                   builder: (context) {
                     seen = StratumThemeApplication.of(context);
                     return const ModalLayout(body: Text('Sheet body'));
@@ -173,9 +173,8 @@ void main() {
         fakeStratumTheme(),
         Builder(
           builder: (context) => StratumInkWell(
-            onTap: () => showModalLayout<void>(
+            onTap: () => showSheetModal<void>(
               context,
-              type: ModalLayoutType.bottomSheet,
               builder: (_) => const ModalLayout(body: Text('Sheet body')),
             ),
             child: const Text('Open'),
@@ -223,9 +222,8 @@ void main() {
               textDirection: TextDirection.ltr,
               child: Builder(
                 builder: (context) => StratumInkWell(
-                  onTap: () => showModalLayout<void>(
+                  onTap: () => showSheetModal<void>(
                     context,
-                    type: ModalLayoutType.bottomSheet,
                     builder: (context) {
                       seen = StratumThemeApplication.of(context);
                       return const ModalLayout(body: Text('Sheet body'));
@@ -272,9 +270,8 @@ void main() {
               textDirection: TextDirection.ltr,
               child: Builder(
                 builder: (context) => StratumInkWell(
-                  onTap: () => showModalLayout<void>(
+                  onTap: () => showSheetModal<void>(
                     context,
-                    type: ModalLayoutType.bottomSheet,
                     builder: (_) => const ModalLayout(body: Text('Sheet body')),
                   ),
                   child: const Text('Open'),
@@ -329,9 +326,8 @@ void main() {
               textDirection: TextDirection.ltr,
               child: Builder(
                 builder: (context) => StratumInkWell(
-                  onTap: () => showModalLayout<void>(
+                  onTap: () => showSheetModal<void>(
                     context,
-                    type: ModalLayoutType.bottomSheet,
                     builder: (_) => const ModalLayout(body: Text('Sheet body')),
                   ),
                   child: const Text('Open'),

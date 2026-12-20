@@ -35,7 +35,7 @@ while some scrim is left to tap: a pointer tap on the handle does nothing
 there, while Enter or Space on the focused handle and the
 screen reader's dismiss action still close it.
 Place it inline in a page, where it draws no scrim and no route, or show
-it through `showModalLayout`, whose route state it reads where its own
+it through a show function, whose route state it reads where its own
 fields are null. Inline with no [onClose], nothing closes: no close
 button shows and the handle is decoration that screen readers and Tab
 skip. With a bounded height the [body] takes the height left under the

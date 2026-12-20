@@ -367,9 +367,8 @@ void main() {
       await tester.pumpWidget(app());
       late ModalPages pages;
       unawaited(
-        showModalLayout<void>(
+        showSheetModal<void>(
           tester.element(find.byType(SizedBox)),
-          type: ModalLayoutType.bottomSheet,
           builder: (_) => ModalLayout(
             body: Builder(
               builder: (context) {

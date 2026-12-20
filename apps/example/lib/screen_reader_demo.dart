@@ -370,7 +370,7 @@ class _ScreenReaderDemoPage extends StatelessWidget {
             OutlinedButton(
               onPressed: () async {
                 checks.record('Modal opened');
-                await showModalLayout<void>(
+                await showAutoModal<void>(
                   context,
                   builder: (context) => const ModalLayout(
                     body: Text('A modal opened with no label passed.'),

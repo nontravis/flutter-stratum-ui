@@ -2861,8 +2861,8 @@ dropdown.
   In a sheet a row's more button opens its `morePopover` content as a page titled with the row's label, in place of the popover;
   the popover's own close (`StratumPopoverScope.maybeOf(context)?.close()`, as the Popover's buttons call it) leaves that one
   page with focus back on the more button, and a row pick in a menu list inside the content closes the whole sheet.
-  `useRootNavigator` (default true) opens the sheet on the root navigator; false opens it on the nearest one, as `showModalLayout`
-  does, for a menu inside a nested navigator such as a tab.
+  `useRootNavigator` (default true) opens the sheet on the root navigator; false opens it on the nearest one, as the show functions
+  do, for a menu inside a nested navigator such as a tab.
 - **`StratumPopupMenu.atPoint`** — `StratumPopupMenu.atPoint(label: 'Message actions', items: <rows>, controller:
   pointController)` opens the same menu at a window point with no trigger, for a long press or a right click. Place it
   anywhere in the tree (it takes no room) and call `pointController.openAt(details.globalPosition)`, a

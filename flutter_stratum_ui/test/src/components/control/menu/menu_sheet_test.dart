@@ -40,6 +40,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dar
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
     show MenuMoreButton;
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
@@ -56,6 +57,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp, ThemeMode;
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/rendered_pixels.dart';
@@ -863,6 +865,23 @@ void main() {
       expect(menu.isOpen, isFalse);
       expect(popover.isOpen, isTrue);
       expect(_trigger, findsOneWidget);
+    });
+
+    testWidgets('showMenuSheet with an empty semanticsLabel asserts in debug '
+        'builds', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+
+      expect(
+        () => showMenuSheet(
+          tester.element(_trigger),
+          semanticsLabel: '',
+          builder: (_, _) => const SizedBox(),
+        ),
+        throwsAssertionNaming('showMenuSheet semanticsLabel'),
+      );
     });
 
     testWidgets('screen reader: the open sheet reads as a route named by the '

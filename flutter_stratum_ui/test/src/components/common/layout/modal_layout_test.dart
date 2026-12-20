@@ -36,10 +36,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fakes/assertion_matchers.dart';
 import '../fakes/fake_stratum_theme.dart';
 import '../fakes/rendered_pixels.dart';
+import 'show_modal_by_type.dart';
 
 // The reduced-motion row has no test in the `ModalLayout` group: the modal
 // layout itself moves and resizes nothing. The route's enter, exit, and snap
-// motion tests sit in the `showModalLayout` group.
+// motion tests sit in the `show functions` group.
 
 void _noop() {}
 
@@ -71,7 +72,7 @@ Widget _modal({
   customStyle: style,
 );
 
-/// [child] under the route scope `showModalLayout` publishes.
+/// [child] under the route scope the show functions publish.
 Widget _scoped(
   Widget child, {
   ModalLayoutType type = ModalLayoutType.floating,
@@ -463,9 +464,9 @@ class _OpenerState extends State<_Opener> {
   int pageTaps = 0;
 
   Future<void> _open() async {
-    final value = await showModalLayout<String>(
+    final value = await showModalByType<String>(
       context,
-      type: widget.type,
+      widget.type,
       showBackground: widget.showBackground,
       inverseBackground: widget.inverseBackground,
       dismissOnDrag: widget.dismissOnDrag,
@@ -556,7 +557,7 @@ Future<void> _open(WidgetTester tester) async {
 double _top(WidgetTester tester) =>
     tester.getTopLeft(find.byType(ModalLayout)).dy;
 
-/// The scrim box `showModalLayout` draws beside the route's barrier.
+/// The scrim box the show functions draw beside the route's barrier.
 Finder get _scrim => find.descendant(
   of: find.ancestor(
     of: find.byType(ModalBarrier),
@@ -2835,7 +2836,7 @@ void main() {
     });
   });
 
-  group('showModalLayout', () {
+  group('show functions', () {
     for (final (name, height, reachesTop) in [
       ('a short sheet', 200.0, false),
       ('a sheet that reaches the top', 2000.0, true),
@@ -4259,9 +4260,9 @@ void main() {
           _app(
             Builder(
               builder: (context) => TextButton(
-                onPressed: () => showModalLayout<String>(
+                onPressed: () => showModalByType<String>(
                   context,
-                  type: type,
+                  type,
                   dismissOnDrag: false,
                   builder: (_) => ModalLayout(
                     onClose: onClose,
@@ -4521,30 +4522,63 @@ void main() {
       expect(_opener(tester).result, isNull);
     });
 
-    testWidgets('an empty semanticsLabel asserts in debug builds', (
-      tester,
-    ) async {
-      var label = 'Dialog';
-      await _pumpApp(
-        tester,
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showModalLayout<void>(
-              context,
-              semanticsLabel: label,
-              builder: (_) => const ModalLayout(body: Text('Body')),
-            ),
-            child: const Text('Open'),
+    final shows =
+        <(String, Future<void> Function(BuildContext, String, WidgetBuilder))>[
+          (
+            'showAutoModal',
+            (c, label, builder) =>
+                showAutoModal<void>(c, semanticsLabel: label, builder: builder),
           ),
-        ),
-      );
-      label = '';
-      await tester.tap(find.text('Open'));
-      expect(
-        tester.takeException(),
-        isAssertionNaming('showModalLayout semanticsLabel'),
-      );
-    });
+          (
+            'showSheetModal',
+            (c, label, builder) => showSheetModal<void>(
+              c,
+              semanticsLabel: label,
+              builder: builder,
+            ),
+          ),
+          (
+            'showFloatModal',
+            (c, label, builder) => showFloatModal<void>(
+              c,
+              semanticsLabel: label,
+              builder: builder,
+            ),
+          ),
+          (
+            'showCenterModal',
+            (c, label, builder) => showCenterModal<void>(
+              c,
+              semanticsLabel: label,
+              builder: builder,
+            ),
+          ),
+        ];
+    for (final (name, show) in shows) {
+      testWidgets('an empty semanticsLabel asserts in debug builds for '
+          '$name', (tester) async {
+        var label = 'Dialog';
+        await _pumpApp(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => show(
+                context,
+                label,
+                (_) => const ModalLayout(body: Text('Body')),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        );
+        label = '';
+        await tester.tap(find.text('Open'));
+        expect(
+          tester.takeException(),
+          isAssertionNaming('$name semanticsLabel'),
+        );
+      });
+    }
 
     testWidgets('an SDK ListTile in a sheet builds and takes '
         'taps', (tester) async {
@@ -4553,9 +4587,8 @@ void main() {
         tester,
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => showModalLayout<void>(
+            onPressed: () => showSheetModal<void>(
               context,
-              type: ModalLayoutType.bottomSheet,
               builder: (_) => ModalLayout(
                 body: ListTile(title: const Text('Tile'), onTap: () => taps++),
               ),

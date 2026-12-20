@@ -311,7 +311,7 @@ class _DialogOpener extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-    onPressed: () => showModalLayout<void>(
+    onPressed: () => showAutoModal<void>(
       context,
       builder: (context) => ModalLayout(body: field),
     ),

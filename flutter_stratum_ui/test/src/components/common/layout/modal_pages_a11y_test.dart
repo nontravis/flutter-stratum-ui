@@ -223,9 +223,8 @@ void main() {
       final opener = tester.element(find.byType(SizedBox));
       late ModalPages pages;
       unawaited(
-        showModalLayout<String>(
+        showCenterModal<String>(
           opener,
-          type: ModalLayoutType.modal,
           builder: (_) => ModalLayout(
             body: Builder(
               builder: (context) {

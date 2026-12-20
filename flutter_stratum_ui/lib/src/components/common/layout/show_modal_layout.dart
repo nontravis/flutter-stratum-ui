@@ -27,55 +27,133 @@ import 'package:smooth_sheets/smooth_sheets.dart'
         SheetScrollConfiguration,
         SheetSnapGrid;
 
-/// Shows the [ModalLayout] that [builder] builds above the current page
-/// and completes with the value it pops with, else with null when the
+/// Shows the [ModalLayout] that [builder] builds as a centered modal at
+/// [WindowSize.tablet] and above, else as a floating sheet on a screen whose
+/// smaller bottom corner radius is 32 px or more, else as a bottom sheet;
+/// completes with the value it pops with, else null when the EndUser
+/// dismisses it.
+///
+/// With [showBackground] false no scrim draws, while the page behind still
+/// refuses every tap; [inverseBackground] draws the scrim in the theme's
+/// `background/default/normal` color instead of its inverse.
+///
+/// With [dismissOnTapOutside] false a tap on the scrim or beside a narrower
+/// sheet does nothing; with [showBackground] false that tap lands on the page
+/// behind. Esc, back, and the close button still dismiss it.
+/// With [dismissOnDrag] false a sheet settles at half height instead of
+/// hidden, so a drag never dismisses it; a centered modal ignores it.
+///
+/// [semanticsLabel] null gives the built-in dialog or sheet label; an empty
+/// string asserts in debug builds.
+///
+/// [useRootNavigator] false pushes the route on the nearest navigator, not
+/// the root one.
+Future<T?> showAutoModal<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  String? semanticsLabel,
+  bool showBackground = true,
+  bool inverseBackground = false,
+  bool dismissOnDrag = true,
+  bool dismissOnTapOutside = true,
+  bool useRootNavigator = true,
+}) => pushModalLayoutRoute<T>(
+  context,
+  builder: builder,
+  semanticsLabel: semanticsLabel,
+  showBackground: showBackground,
+  inverseBackground: inverseBackground,
+  dismissOnDrag: dismissOnDrag,
+  dismissOnTapOutside: dismissOnTapOutside,
+  useRootNavigator: useRootNavigator,
+  caller: 'showAutoModal',
+);
+
+/// Shows the [ModalLayout] that [builder] builds as a bottom sheet at every
+/// window size; completes with the value it pops with, else null when the
 /// EndUser dismisses it.
 ///
-/// A null [type] shows a centered modal at [WindowSize.tablet] and above, and
-/// below it a floating sheet when the screen's smaller bottom corner radius is
-/// 32 px or more, else a bottom sheet. The route sits over a
-/// scrim of the theme's `background/default/normal-inverse` color at its
-/// `opacity.scrim` opacity, blurred by `blur/1`, or of `background/default/normal`
-/// with [inverseBackground]; with [showBackground]
-/// false no scrim draws, while the page behind still refuses every tap and
-/// a tap on it dismisses.
+/// See [showAutoModal] for the params.
+Future<T?> showSheetModal<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  String? semanticsLabel,
+  bool showBackground = true,
+  bool inverseBackground = false,
+  bool dismissOnDrag = true,
+  bool dismissOnTapOutside = true,
+  bool useRootNavigator = true,
+}) => pushModalLayoutRoute<T>(
+  context,
+  type: ModalLayoutType.bottomSheet,
+  builder: builder,
+  semanticsLabel: semanticsLabel,
+  showBackground: showBackground,
+  inverseBackground: inverseBackground,
+  dismissOnDrag: dismissOnDrag,
+  dismissOnTapOutside: dismissOnTapOutside,
+  useRootNavigator: useRootNavigator,
+  caller: 'showSheetModal',
+);
+
+/// Shows the [ModalLayout] that [builder] builds as a floating sheet at every
+/// window size; completes with the value it pops with, else null when the
+/// EndUser dismisses it.
 ///
-/// The route blocks the page behind for screen readers, reads as a named
-/// screen labeled [semanticsLabel], else the built-in dialog or sheet
-/// label in the current language; an empty [semanticsLabel] asserts in
-/// debug builds, so pass null for the built-in label. The route keeps Tab
-/// inside it, and gives focus back to the opener when it closes. Esc, a tap
-/// outside, back, the close button on a centered modal, and a tap on the
-/// handle or a drag down on a sheet dismiss it, unless a switch below turns
-/// one off. While a page that `ModalPages.push` showed is on top, Esc and back
-/// leave that page first, and a tap outside, the close button, the handle, and
-/// a drag close the whole route. It
-/// enters and leaves over the theme's `normal` level, a sheet sliding and
-/// a modal fading, and fades with no slide under reduced motion.
+/// See [showAutoModal] for the params.
+Future<T?> showFloatModal<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  String? semanticsLabel,
+  bool showBackground = true,
+  bool inverseBackground = false,
+  bool dismissOnDrag = true,
+  bool dismissOnTapOutside = true,
+  bool useRootNavigator = true,
+}) => pushModalLayoutRoute<T>(
+  context,
+  type: ModalLayoutType.floating,
+  builder: builder,
+  semanticsLabel: semanticsLabel,
+  showBackground: showBackground,
+  inverseBackground: inverseBackground,
+  dismissOnDrag: dismissOnDrag,
+  dismissOnTapOutside: dismissOnTapOutside,
+  useRootNavigator: useRootNavigator,
+  caller: 'showFloatModal',
+);
+
+/// Shows the [ModalLayout] that [builder] builds as a centered modal at every
+/// window size; completes with the value it pops with, else null when the
+/// EndUser dismisses it.
 ///
-/// With [dismissOnDrag] false, a sheet still follows the drag between half
-/// and full height, but a release or fling that would settle it hidden
-/// settles it at half instead, over the theme's `fast` level and at once under
-/// reduced motion, so a drag never dismisses it, and the handle is
-/// decoration that takes no tap. A centered modal ignores it.
+/// See [showAutoModal] for the params.
+Future<T?> showCenterModal<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  String? semanticsLabel,
+  bool showBackground = true,
+  bool inverseBackground = false,
+  bool dismissOnTapOutside = true,
+  bool useRootNavigator = true,
+}) => pushModalLayoutRoute<T>(
+  context,
+  type: ModalLayoutType.modal,
+  builder: builder,
+  semanticsLabel: semanticsLabel,
+  showBackground: showBackground,
+  inverseBackground: inverseBackground,
+  dismissOnTapOutside: dismissOnTapOutside,
+  useRootNavigator: useRootNavigator,
+  caller: 'showCenterModal',
+);
+
+/// The route behind every show function: pushes the [ModalLayout] that
+/// [builder] builds and shows [type], else the type the window and screen give.
 ///
-/// With [dismissOnTapOutside] false, a tap on the scrim, on the page behind
-/// with no background, or beside a narrower sheet does nothing and adds no
-/// dismiss node; Esc, back, and the close button still dismiss it.
-///
-/// [useRootNavigator], the default, pushes the route on the root
-/// navigator, so it also covers what sits outside a nested navigator,
-/// such as a tab bar; false pushes it on the nearest navigator.
-///
-/// A sheet follows the drag and, after every release, settles on its
-/// nearest resting height, hidden, half, or full, over the theme's `fast`
-/// level, at once under reduced motion; settling hidden dismisses it,
-/// unless [dismissOnDrag] is false. It
-/// rises by the keyboard height, and a modal moves clear of the keyboard.
-/// A modal keeps the theme's `4xl` space above and below it, inside the
-/// system insets, so a tall one scrolls its body instead of reaching the
-/// window edge.
-Future<T?> showModalLayout<T>(
+/// Internal: the layout barrel hides it. [caller] names the public function in
+/// the empty-label assert.
+Future<T?> pushModalLayoutRoute<T>(
   BuildContext context, {
   ModalLayoutType? type,
   required WidgetBuilder builder,
@@ -85,10 +163,11 @@ Future<T?> showModalLayout<T>(
   bool dismissOnDrag = true,
   bool dismissOnTapOutside = true,
   bool useRootNavigator = true,
+  required String caller,
 }) {
   assert(
     semanticsLabel != '',
-    'showModalLayout semanticsLabel must not be empty; pass null for the '
+    '$caller semanticsLabel must not be empty; pass null for the '
     'built-in dialog or sheet label.',
   );
   final shown = resolveModalLayoutType(

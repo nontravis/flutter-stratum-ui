@@ -7,7 +7,7 @@ const _chooseA = 'Choose A';
 const _chooseB = 'Choose B';
 
 /// Modal fixture for the page-behind block and the result of a
-/// `ModalLayout` shown by `showModalLayout`.
+/// `ModalLayout` shown by `showCenterModal`.
 ///
 /// A page with button `Page control` that counts in text `page taps: <n>`
 /// (id `modal_layout.page_taps`), button `Open modal`, and text `result: none`,
@@ -59,9 +59,8 @@ class _ModalLayoutFixtureState extends State<ModalLayoutFixture> {
   void _tapPage() => setState(() => _pageTaps++);
 
   Future<void> _openModal() async {
-    final value = await showModalLayout<String>(
+    final value = await showCenterModal<String>(
       context,
-      type: ModalLayoutType.modal,
       builder: (modalContext) => ModalLayout(
         body: ColumnLayout(
           children: [

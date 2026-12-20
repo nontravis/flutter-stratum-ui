@@ -145,9 +145,10 @@ Future<void> showMenuSheet(
       themeMode ??
       context.getInheritedWidgetOfExactType<GivenThemeMode>()?.mode;
   final openerShortcuts = ShortcutLinkScope.read(context);
-  return showModalLayout<void>(
+  return pushModalLayoutRoute<void>(
     context,
     type: type,
+    caller: 'showMenuSheet',
     semanticsLabel: semanticsLabel,
     useRootNavigator: useRootNavigator,
     builder: (sheetContext) => ShortcutScopeBridge(

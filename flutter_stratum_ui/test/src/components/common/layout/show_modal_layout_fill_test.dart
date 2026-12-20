@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../fakes/fake_stratum_theme.dart';
+import 'show_modal_by_type.dart';
 
 void main() {
   for (final (mode, set) in [
@@ -42,9 +42,9 @@ void main() {
         );
         final opener = tester.element(find.byType(SizedBox));
         unawaited(
-          showModalLayout<void>(
+          showModalByType<void>(
             opener,
-            type: type,
+            type,
             builder: (_) => const ModalLayout(body: Text('Body')),
           ),
         );

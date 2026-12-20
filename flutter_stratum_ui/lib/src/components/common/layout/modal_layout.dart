@@ -71,7 +71,7 @@ enum ModalLayoutSize {
 /// sheet.
 ///
 /// A null [screen] means the radius is unknown. Internal: `layout.dart` hides
-/// it; `showModalLayout` imports this file.
+/// it; the show functions import this file.
 ModalLayoutType resolveModalLayoutType(
   ModalLayoutType? type,
   WindowSize window, {
@@ -215,7 +215,7 @@ BorderRadius modalCorners({
 /// The state a modal route hands the [ModalLayout] it shows: a [ModalLayout]
 /// reads each value where its own field is null.
 ///
-/// Internal: `layout.dart` hides it; `showModalLayout` publishes it.
+/// Internal: `layout.dart` hides it; the show functions publish it.
 class ModalLayoutScope extends InheritedWidget {
   const new({
     super.key,
@@ -318,7 +318,7 @@ class ModalLayoutScope extends InheritedWidget {
 /// there, while Enter or Space on the focused handle and the
 /// screen reader's dismiss action still close it.
 /// Place it inline in a page, where it draws no scrim and no route, or show
-/// it through `showModalLayout`, whose route state it reads where its own
+/// it through a show function, whose route state it reads where its own
 /// fields are null. Inline with no [onClose], nothing closes: no close
 /// button shows and the handle is decoration that screen readers and Tab
 /// skip. With a bounded height the [body] takes the height left under the
@@ -392,7 +392,7 @@ class ModalLayout extends StatelessWidget {
 
   /// Whether the content keeps clear of the system insets: the home
   /// indicator for a sheet, and the status bar once its top edge
-  /// [reachesTop]; every inset for a modal, though under `showModalLayout`
+  /// [reachesTop]; every inset for a modal, though under a show function
   /// the route already keeps a modal clear of the top and bottom ones. Null
   /// is true for a sheet and false for a modal. The slots read no inset the
   /// surface pads by, so a scrolling body pads none twice.
@@ -407,7 +407,7 @@ class ModalLayout extends StatelessWidget {
   /// left scrolls, as at large text. Pass false for a body that scrolls
   /// itself, such as a list view: it then gets that height unwrapped.
   /// The wrapper takes the route's primary scroll
-  /// controller under `showModalLayout`, and never inline, where it would
+  /// controller under a show function, and never inline, where it would
   /// take the host page's.
   final bool scrollBody;
 

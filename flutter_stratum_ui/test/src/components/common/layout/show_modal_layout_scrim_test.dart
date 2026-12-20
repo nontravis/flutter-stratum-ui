@@ -53,9 +53,8 @@ void main() {
       firstFrame = _scrimOpacity(tester);
     });
     unawaited(
-      showModalLayout<void>(
+      showSheetModal<void>(
         opener,
-        type: ModalLayoutType.bottomSheet,
         builder: (_) => const ModalLayout(body: Text('Sheet body')),
       ),
     );

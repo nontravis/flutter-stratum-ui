@@ -40,7 +40,7 @@ part 'modal_layout.stories.g.dart';
 part 'modal_layout.stories.usage.g.dart';
 
 @UsageExample.run()
-void _example(BuildContext context) => showModalLayout(
+void _example(BuildContext context) => showAutoModal(
   context,
   builder: (context) => ModalLayout(top: Text('Title'), body: Text('Message')),
   useRootNavigator: false,
@@ -50,12 +50,14 @@ const _docs = CatalogDocs(
   figma: null,
   usage: _$usage,
   dos: [
-    'Show it through showModalLayout in an app; the Playground also draws it '
-        'in place so the toolbar window size reaches it, and its Show modal '
-        'button opens the real route with the same knobs.',
-    'Leave type null so the window picks: a modal at the tablet window size '
+    'Show it through showAutoModal in an app, or through showSheetModal, '
+        'showFloatModal, or showCenterModal for one fixed look; the Playground '
+        'also draws it in place so the toolbar window size reaches it, and its '
+        'Show modal button opens the real route with the same knobs.',
+    'Call showAutoModal so the window picks: a modal at the tablet window size '
         'and above, below it a floating sheet when the screen corners are 32 px '
-        'round or more, else a bottom sheet.',
+        'round or more, else a bottom sheet; leave the Playground type null to '
+        'try it.',
     'Pass scrollBody false for a body that scrolls itself, such as a list.',
     'Give a sheet shown with both dismissOnDrag and dismissOnTapOutside '
         'false its own closing action in the body: an iPhone has no back '
@@ -226,26 +228,60 @@ Widget _playgroundPreview(
   );
 }
 
-final $Playground = _Story(
-  args: _knobs(),
-  setup: (context, child, args) => _RouteStage<void>(
-    open: (stage) => showModalLayout<void>(
+/// Opens the real route through the show function of the look the type knob
+/// picks; null lets the window size pick.
+Future<void> _showPlayground(BuildContext stage, ModalLayoutKnobsArgs args) {
+  Widget builder(BuildContext route) => _playgroundModal(
+    route,
+    args,
+    onClose: null,
+    // The route closes itself, so the closable knob decides whether its
+    // close button shows.
+    showClose: args.showClose && args.closable,
+  );
+  return switch (args.type) {
+    null => showAutoModal<void>(
       stage,
       useRootNavigator: false,
-      type: args.type,
       showBackground: true,
       inverseBackground: args.inverseBackground,
       dismissOnDrag: args.dismissOnDrag,
       dismissOnTapOutside: args.dismissOnTapOutside,
-      // The route closes itself, so the closable knob decides whether its
-      // close button shows.
-      builder: (route) => _playgroundModal(
-        route,
-        args,
-        onClose: null,
-        showClose: args.showClose && args.closable,
-      ),
+      builder: builder,
     ),
+    ModalLayoutType.bottomSheet => showSheetModal<void>(
+      stage,
+      useRootNavigator: false,
+      showBackground: true,
+      inverseBackground: args.inverseBackground,
+      dismissOnDrag: args.dismissOnDrag,
+      dismissOnTapOutside: args.dismissOnTapOutside,
+      builder: builder,
+    ),
+    ModalLayoutType.floating => showFloatModal<void>(
+      stage,
+      useRootNavigator: false,
+      showBackground: true,
+      inverseBackground: args.inverseBackground,
+      dismissOnDrag: args.dismissOnDrag,
+      dismissOnTapOutside: args.dismissOnTapOutside,
+      builder: builder,
+    ),
+    ModalLayoutType.modal => showCenterModal<void>(
+      stage,
+      useRootNavigator: false,
+      showBackground: true,
+      inverseBackground: args.inverseBackground,
+      dismissOnTapOutside: args.dismissOnTapOutside,
+      builder: builder,
+    ),
+  };
+}
+
+final $Playground = _Story(
+  args: _knobs(),
+  setup: (context, child, args) => _RouteStage<void>(
+    open: (stage) => _showPlayground(stage, args),
     // The preview's scrim blocks the semantics of every sibling painted
     // before it, so the column runs upward: the preview comes first in
     // paint order and the button, drawn at the top, stays readable.
@@ -340,9 +376,8 @@ class _SheetStageState extends State<_SheetStage> {
         _sheetOpen = false;
         return;
       }
-      showModalLayout<void>(
+      showSheetModal<void>(
         navigator,
-        type: ModalLayoutType.bottomSheet,
         useRootNavigator: false,
         builder: (_) => _sampleModal,
       ).whenComplete(() => _sheetOpen = false);
@@ -581,10 +616,9 @@ const _keepAction = SampleText(th: 'เก็บไว้', en: 'Keep');
 
 Widget _cartScene(BuildContext context) => _frame(
   _RouteStage<bool>(
-    open: (stage) => showModalLayout<bool>(
+    open: (stage) => showCenterModal<bool>(
       stage,
       useRootNavigator: false,
-      type: ModalLayoutType.modal,
       builder: _cartLayout,
     ),
     screen: (context, open, result) => _appScreen(
@@ -635,10 +669,9 @@ const _rideChosen = SampleText(th: 'คุณเลือก', en: 'You chose');
 
 Widget _rideScene(BuildContext context) => _frame(
   _RouteStage<_Ride>(
-    open: (stage) => showModalLayout<_Ride>(
+    open: (stage) => showSheetModal<_Ride>(
       stage,
       useRootNavigator: false,
-      type: ModalLayoutType.bottomSheet,
       builder: _rideLayout,
     ),
     screen: (context, open, result) => _appScreen(
@@ -706,10 +739,9 @@ const _otpCode = '482913';
 
 Widget _otpScene(BuildContext context) => _frame(
   _RouteStage<String>(
-    open: (stage) => showModalLayout<String>(
+    open: (stage) => showFloatModal<String>(
       stage,
       useRootNavigator: false,
-      type: ModalLayoutType.floating,
       builder: _otpLayout,
     ),
     screen: (context, open, result) => _appScreen(

@@ -258,6 +258,24 @@ named by it), and `popover` are required; `side` (`StratumOverlaySide.bottom`), 
   flag opens nothing. A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector`
   or a second Stratum tap surface, runs that control and leaves the popover as it was.
 - A popover that sets `tailSide` or `tailOffset` asserts in a debug build.
+- **Open it from code:** give the container a `StratumOverlayController` you own and dispose, then call
+  `controller.open()` (or `close()`); `controller.isOpen` reads the state. The popover stays tied to its trigger, which
+  reads the expanded state; focus returns to the trigger on close only when it sat inside the popover. One controller serves one container. No `showPopover` and no
+  `showTooltip` exist: a tooltip opens only from its trigger's hover, focus, or long-press. To open a menu at a point
+  from code, use `StratumPopupMenu.atPoint` with `StratumPointMenuController.openAt(Offset)` (control.md).
+
+```dart
+final controller = StratumOverlayController(); // dispose it in State.dispose
+
+StratumPopoverContainer(
+  triggerLabel: 'Filters',
+  controller: controller,
+  popover: StratumPopover(title: 'Filters'),
+  child: StratumButton(label: 'Filters', onPressed: () {}),
+);
+
+controller.open();
+```
 
 **Catalog path:** Overlay / Popover container
 

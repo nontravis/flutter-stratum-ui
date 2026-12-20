@@ -3,7 +3,7 @@
 Sections: Box layouts; `ContainerLayout`; `FlexLayout`; `ColumnLayout`; `StackLayout`; `IndexedStackLayout`;
 `WrapLayout`; Scroll views; `ListViewLayout`; `PageViewLayout`; `ReorderableListViewLayout`; `NestedScrollViewLayout`;
 Spacing; `Space`; `SpaceDirectional`; Focus ring; `StratumFocusBorder`; `StratumInkWell`;
-Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Swap; `Swap`; Modal layout; `showModalLayout`; `ModalLayout`;
+Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Swap; `Swap`; Modal layout; `showAutoModal`; `showSheetModal`; `showFloatModal`; `showCenterModal`; `ModalLayout`;
 List body; Type and size; Corners; Close and handle; Insets; Style; Split layout; `SplitLayout`; Resize; Divider look;
 Keep widths; Page layout; `PageLayout`; Rebuild scope; Keyboard; Loading; Drawers; Side panes; Controller;
 File drop; `FileDropTarget`; `FileDropScope`; Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
@@ -435,9 +435,15 @@ beside `style`, which draws the box.
 
 ## Modal layout
 
-- **`showModalLayout`** — `final value = await showModalLayout<T>(context, builder: (c) => ModalLayout(top: ...,
-  body: ...))` shows a bottom sheet on a phone and a centered modal on a tablet and up; pass `type:` to fix one. It
-  completes with the value `Navigator.pop(c, value)` closes it with, or null when the user dismisses it by Esc, a tap
+- **`showAutoModal`, `showSheetModal`, `showFloatModal`, `showCenterModal`** — `final value = await showAutoModal<T>(context,
+  builder: (c) => ModalLayout(top: ..., body: ...))` shows the modal layout; one function per look, so a param a look
+  ignores is a compile error. Pick `showAutoModal` when the window should decide: a centered modal at tablet width and
+  up, else a floating sheet on a screen with both bottom corners, the smaller one included, 32 px or more, else a bottom sheet. Pick
+  `showSheetModal` (bottom sheet), `showFloatModal` (floating sheet), or `showCenterModal` (centered modal) to fix the
+  look at every window size. All four take `builder` (required), `semanticsLabel`, `showBackground`,
+  `inverseBackground`, `dismissOnTapOutside`, and `useRootNavigator`; every one but `showCenterModal` also takes
+  `dismissOnDrag`. None takes a `ModalLayoutType`: a caller that holds one at run time picks the function at its call
+  site. Each completes with the value `Navigator.pop(c, value)` closes it with, or null when the user dismisses it by Esc, a tap
   outside, back, a drag down, the handle, or the close button. The route dims and blurs the page with the theme's
   scrim (`opacity.scrim`, `blur.level1`); `showBackground: false` drops the scrim, while the page still refuses taps
   and a tap on it closes the modal; `inverseBackground: true` paints the scrim in the light `normal` background in
@@ -475,7 +481,7 @@ beside `style`, which draws the box.
   slot in `ModalLayoutStyle.pageTop`, else the theme's top style, never the first page's `top` style. A page below the
   shown one stays mounted, so its scroll offset and field input survive a pop. An inline `ModalLayout` keeps its stack
   across a parent rebuild and drops it with a new key; Esc with focus inside pops a page, and the system back is left
-  to the page around it. Under `showModalLayout`, Esc, the header's Back button, and the system back leave the shown page before the
+  to the page around it. Under a show function's route, Esc, the header's Back button, and the system back leave the shown page before the
   route, a `PopScope` with `canPop: false` in the layout keeps the page, and a tap outside, the close button, the handle, and a
   drag close the whole route with null, while `Navigator.pop(context, value)` from inside a page closes it with
   `value`. `StratumApplication` provides the header for every app, so push pages under it; a debug build
@@ -508,8 +514,8 @@ beside `style`, which draws the box.
   (`showClose`, default true); a bottom sheet and a floating sheet show a drag handle instead and ignore `showClose`.
   The handle's tap target is the platform's minimum tap size (48 on Android, 44 on iOS) centered on the pill and
   above the slots, so it takes a tap on the top center of the first slot; keep a first-slot control clear of it. In
-  the `showModalLayout` route a sheet closes by a drag down, a tap outside, Esc, or back; inline only the handle
-  closes it. The handle's action calls `onClose`, else dismisses the route of `showModalLayout`, as the modal's close
+  a show function's route a sheet closes by a drag down, a tap outside, Esc, or back; inline only the handle
+  closes it. The handle's action calls `onClose`, else dismisses the route of the show function, as the modal's close
   button does. In the route the handle is for dragging while a tap outside can close the sheet: a pointer tap on it
   does nothing, and Enter or Space on the focused handle, or the screen reader's dismiss action, closes it; with
   `dismissOnTapOutside: false`, or when no scrim is left to tap (the strip above the sheet and the strips beside it
@@ -518,9 +524,9 @@ beside `style`, which draws the box.
   strip narrower than a tap target counts as no scrim, a floating sheet's 8 px margins included. Inline with no `onClose`, the modal shows no close button and a sheet's handle draws as
   decoration that screen readers and Tab skip, so pass `onClose` to let the EndUser close an inline layout. Tab visits
   `top`, `tab`, and `body`, then the handle on a sheet or the close button on the modal.
-  With `dismissOnDrag: false` in `showModalLayout` the handle takes no tap, and screen readers and Tab skip it, even
+  With `dismissOnDrag: false` in a show function the handle takes no tap, and screen readers and Tab skip it, even
   with `onClose`; with `dismissOnTapOutside: false` a tap outside the sheet does nothing. A mouse drags a
-  `showModalLayout` sheet as touch does, on the handle and the body alike, and scrolls a scroll view in the body.
+  shown sheet as touch does, on the handle and the body alike, and scrolls a scroll view in the body.
   The costs: a mouse press that moves 2 px or more on a control in the sheet becomes a drag, not a click; a vertical
   mouse drag over a `SelectableText` or a multiline `TextField` in the body moves the sheet instead of selecting
   text; wrap the body in a `SelectionArea` to let a mouse select its text, though a slow, purely vertical drag still
@@ -531,8 +537,8 @@ beside `style`, which draws the box.
   surface color under it, so no gap shows, but only for a solid one-color surface (a gradient or image surface fills
   no band); a floating sheet lifts off the edge as before.
 - **Insets** — `safeArea` (null: true for a sheet, false for a modal) keeps a sheet's content above the home
-  indicator, and below the status bar once `reachesTop`; on a modal it keeps clear of every inset, though in the
-  `showModalLayout` route the route already keeps the modal clear of the top and bottom ones. The slots read none of
+  indicator, and below the status bar once `reachesTop`; on a modal it keeps clear of every inset, though in a
+  show function's route the route already keeps the modal clear of the top and bottom ones. The slots read none of
   the insets the surface pads by, nor a sheet's status-bar inset below the top, so a scrolling body pads none twice.
 - **Style** — `customStyle: ModalLayoutStyle(surface:, top:, tab:, body:, handle:, close:)`, one `WidgetStyle` per
   part, each merged over the theme defaults (the default background with `shadow.level4`, a 40 x 4 handle pill in

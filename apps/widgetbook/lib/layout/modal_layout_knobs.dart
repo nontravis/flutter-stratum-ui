@@ -37,7 +37,8 @@ class ModalLayoutKnobs {
   final bool? reachesTop;
   final bool scrollBody;
 
-  /// Null lets the window size pick the type.
+  /// Null opens through `showAutoModal`, which lets the window size pick the
+  /// look; each value opens through its own show function.
   final ModalLayoutType? type;
   final ModalLayoutSize size;
   final Preset<ModalLayoutStyle> customStyle;
@@ -45,15 +46,15 @@ class ModalLayoutKnobs {
   /// Whether the layout reports each close.
   final bool closable;
 
-  /// The `showModalLayout` knob of the same name: the scrim behind the
+  /// The show functions' knob of the same name: the scrim behind the
   /// Playground's modal is light with it.
   final bool inverseBackground;
 
-  /// The `showModalLayout` knob of the same name: with it false a sheet's
+  /// The show functions' knob of the same name: with it false a sheet's
   /// handle takes no tap in the Playground.
   final bool dismissOnDrag;
 
-  /// The `showModalLayout` knob of the same name: with it false a tap on the
+  /// The show functions' knob of the same name: with it false a tap on the
   /// Playground's scrim does nothing.
   final bool dismissOnTapOutside;
 }

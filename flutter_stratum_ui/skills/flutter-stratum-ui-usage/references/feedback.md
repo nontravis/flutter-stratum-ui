@@ -92,7 +92,7 @@ the app's own.
   higher, with `bottom`'s gap under it on a tablet or larger window. It moves above `bottom` once `bottom`'s show
   motion ends and back down once its hide motion ends; a `bottom` that changes height moves it with no page rebuild.
   A page nested in another's body places it above the highest of its own and the outer pages' `footer` and `bottom`.
-  While a `showModalLayout` route covers the page, a notice sits against the screen edges, not the page's areas; a
+  While a route of a modal show function covers the page, a notice sits against the screen edges, not the page's areas; a
   route opened with `useRootNavigator: false` covers only the pages inside its navigator.
 - The Figma look draws every value from theme tokens, each kind with its own icon as well as color, and a notice draws
   its icon and its close button unless the call sets `showIcon` or `showCloseable` false; a float notice's corner next

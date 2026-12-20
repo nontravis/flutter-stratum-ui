@@ -429,9 +429,8 @@ void main() {
     expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
 
     unawaited(
-      showModalLayout<void>(
+      showCenterModal<void>(
         navigator.currentContext!,
-        type: ModalLayoutType.modal,
         builder: (context) => const ModalLayout(body: SizedBox()),
       ),
     );
@@ -465,9 +464,8 @@ void main() {
       ),
     );
     unawaited(
-      showModalLayout<void>(
+      showCenterModal<void>(
         navigator.currentContext!,
-        type: ModalLayoutType.modal,
         builder: (context) => const ModalLayout(body: SizedBox()),
       ),
     );
@@ -757,9 +755,8 @@ void main() {
     );
 
     unawaited(
-      showModalLayout<void>(
+      showCenterModal<void>(
         navigator.currentContext!,
-        type: ModalLayoutType.modal,
         showBackground: false,
         builder: (context) => const ModalLayout(body: SizedBox()),
       ),
@@ -791,9 +788,8 @@ void main() {
       );
 
       unawaited(
-        showModalLayout<void>(
+        showSheetModal<void>(
           navigator.currentContext!,
-          type: ModalLayoutType.bottomSheet,
           builder: (context) => const ModalLayout(body: SizedBox()),
         ),
       );
@@ -817,9 +813,8 @@ void main() {
     );
 
     unawaited(
-      showModalLayout<void>(
+      showSheetModal<void>(
         navigator.currentContext!,
-        type: ModalLayoutType.bottomSheet,
         builder: (context) => const ModalLayout(
           body: SizedBox(height: 600),
           customStyle: ModalLayoutStyle(
