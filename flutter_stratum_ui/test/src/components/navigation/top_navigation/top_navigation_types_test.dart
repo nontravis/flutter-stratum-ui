@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -14,9 +15,11 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -64,6 +67,9 @@ const _crumbs = StratumBreadcrumb(
 
 /// The gap between the cells of a desktop row.
 const double _desktopGap = 12;
+
+/// The width in px a center slot keeps before the start cell takes room.
+const double _centerFloor = 200;
 
 /// How far two layout positions may differ and still count as equal.
 const double _tolerance = 0.01;
@@ -234,6 +240,48 @@ Future<void> _pump(
 }
 
 final Finder _barFinder = find.byType(StratumTopNavigation);
+
+/// A breadcrumb trail of [count] sections, each about 110 px wide at the
+/// default text scale.
+StratumBreadcrumb _trail(int count) => StratumBreadcrumb(
+  items: [
+    for (var index = 0; index < count; index++)
+      StratumBreadcrumbItem(label: 'Section number $index', onPressed: _noop),
+  ],
+);
+
+/// A long enough title to be cut in a narrow row.
+const _longTitle = 'A very long page title for the settings area of the app';
+
+/// A desktop title bar at the normal position with [title] and [breadcrumbs]
+/// and the title parts passed.
+StratumTopNavigation _titleBar({
+  String title = _title,
+  StratumBreadcrumb? breadcrumbs,
+  Widget? icon,
+  StratumBadge? badge,
+  Widget? infoButton,
+  WindowSize window = WindowSize.desktop,
+}) => StratumTopNavigation(
+  windowSize: window,
+  type: StratumTopNavigationType.title,
+  fullWidth: true,
+  title: title,
+  icon: icon,
+  badge: badge,
+  infoButton: infoButton,
+  breadcrumbs: breadcrumbs,
+);
+
+RenderTopNavigationTitleSplit _split(WidgetTester tester) =>
+    tester.renderObject<RenderTopNavigationTitleSplit>(
+      _in(find.byType(TopNavigationTitleSplit)),
+    );
+
+Rect _rectOf(RenderBox box) => box.localToGlobal(Offset.zero) & box.size;
+
+RenderBreadcrumbFitRow _fitRow(WidgetTester tester) => tester
+    .renderObject<RenderBreadcrumbFitRow>(_in(find.byType(BreadcrumbFitRow)));
 
 Finder _in(Finder finder) => find.descendant(of: _barFinder, matching: finder);
 
@@ -1611,6 +1659,594 @@ void main() {
         expect(tester.element(minimize), same(element));
         expect(FocusManager.instance.primaryFocus, same(node));
         expect(_in(find.text('kept')), findsOneWidget);
+      },
+    );
+  });
+
+  group('the title keeps its room before the breadcrumbs', () {
+    testWidgets(
+      'a short title leaves the breadcrumbs all the room it does not use',
+      (tester) async {
+        await _pump(
+          tester,
+          _titleBar(breadcrumbs: _trail(6)),
+          view: const Size(700, 800),
+        );
+
+        final split = _split(tester);
+        final group = split.firstChild!;
+        final trail = split.lastChild!;
+        final room = split.constraints.maxWidth;
+        expect(tester.takeException(), isNull);
+        expect(
+          trail.size.width,
+          lessThan(trail.getMaxIntrinsicWidth(double.infinity)),
+        );
+        expect(
+          group.size.width,
+          closeTo(group.getMaxIntrinsicWidth(double.infinity), _tolerance),
+        );
+        final gap = _rectOf(trail).left - _rectOf(group).right;
+        expect(gap, greaterThan(0));
+        expect(
+          group.size.width + gap + trail.size.width,
+          closeTo(room, _tolerance),
+        );
+        expect(split.size.width, closeTo(room, _tolerance));
+        expect(_rectOf(trail).right, closeTo(_rectOf(split).right, _tolerance));
+      },
+    );
+
+    testWidgets(
+      'the breadcrumbs shrink to their least width before the title cuts',
+      (tester) async {
+        await _pump(
+          tester,
+          _titleBar(title: _longTitle, breadcrumbs: _trail(6)),
+          view: const Size(560, 800),
+        );
+
+        final split = _split(tester);
+        final trail = split.lastChild!;
+        expect(tester.takeException(), isNull);
+        expect(
+          trail.size.width,
+          closeTo(trail.getMinIntrinsicWidth(double.infinity), _tolerance),
+        );
+        expect(
+          tester
+              .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
+              .didExceedMaxLines,
+          isTrue,
+        );
+        expect(_fitRow(tester).scrolls, isFalse);
+      },
+    );
+
+    testWidgets('a title and breadcrumbs that fit both keep their own widths', (
+      tester,
+    ) async {
+      await _pump(tester, _titleBar(breadcrumbs: _crumbs), view: _wide);
+
+      final split = _split(tester);
+      final group = split.firstChild!;
+      final trail = split.lastChild!;
+      expect(
+        group.size.width,
+        closeTo(group.getMaxIntrinsicWidth(double.infinity), _tolerance),
+      );
+      expect(
+        trail.size.width,
+        closeTo(trail.getMaxIntrinsicWidth(double.infinity), _tolerance),
+      );
+      expect(split.size.width, lessThan(split.constraints.maxWidth));
+      expect(split.size.width, closeTo(split.getMaxIntrinsicWidth(0), 1));
+    });
+
+    testWidgets(
+      'a row narrower than the breadcrumbs least width scrolls the trail '
+      'inside the row',
+      (tester) async {
+        final bar = _titleBar(title: _longTitle, breadcrumbs: _trail(6));
+        await _pump(tester, bar, view: _wide);
+        final least = _split(tester).getMinIntrinsicWidth(double.infinity);
+
+        await _pump(tester, bar, view: Size(least - 40, 800));
+
+        final split = _split(tester);
+        expect(tester.takeException(), isNull);
+        expect(split.size.width, lessThanOrEqualTo(split.constraints.maxWidth));
+        expect(_fitRow(tester).scrolls, isTrue);
+        expect(
+          split.firstChild!.size.width,
+          closeTo(split.firstChild!.getMinIntrinsicWidth(double.infinity), 1),
+        );
+      },
+    );
+
+    testWidgets(
+      'the title group keeps its icon, badge, and info control at its floor',
+      (tester) async {
+        await _pump(
+          tester,
+          _titleBar(
+            title: _longTitle,
+            icon: const Icon(Icons.home, key: Key('icon')),
+            badge: _badge,
+            infoButton: _stub('info'),
+            breadcrumbs: _trail(6),
+          ),
+          view: const Size(430, 800),
+        );
+
+        final group = _split(tester).firstChild!;
+        expect(tester.takeException(), isNull);
+        expect(
+          group.size.width,
+          closeTo(group.getMinIntrinsicWidth(double.infinity), 1),
+        );
+        expect(tester.getSize(_byKey('icon')), const Size(_iconBox, _iconBox));
+        expect(tester.getSize(_byKey('info')), const Size(40, 40));
+        expect(_in(find.byType(StratumBadge)), findsOneWidget);
+        final titleText = _in(find.text(_longTitle));
+        final ellipsis = breadcrumbEllipsisWidth(
+          tester.element(titleText),
+          tester.widget<Text>(titleText).style!,
+        );
+        expect(
+          tester.getSize(titleText).width,
+          closeTo(ellipsis, 1),
+          reason: 'the title shrinks to an ellipsis and no further',
+        );
+        expect(
+          tester
+              .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
+              .didExceedMaxLines,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'a caller part in the title group that answers no intrinsic size lays '
+      'out beside the breadcrumbs and the title keeps its room first',
+      (tester) async {
+        final builder = LayoutBuilder(
+          builder: (context, constraints) =>
+              const SizedBox(key: Key('part'), width: 40, height: 40),
+        );
+        final bars = {
+          'info button': _titleBar(
+            title: _longTitle,
+            infoButton: builder,
+            breadcrumbs: _trail(6),
+          ),
+          'badge icon': _titleBar(
+            title: _longTitle,
+            badge: StratumBadge(label: 'Beta', icon: builder),
+            breadcrumbs: _trail(6),
+          ),
+          'icon': _titleBar(
+            title: _longTitle,
+            icon: builder,
+            breadcrumbs: _trail(6),
+          ),
+        };
+
+        for (final entry in bars.entries) {
+          await _pump(tester, entry.value, view: const Size(720, 800));
+
+          final split = _split(tester);
+          final trail = split.lastChild!;
+          expect(tester.takeException(), isNull, reason: entry.key);
+          expect(_byKey('part'), findsOneWidget, reason: entry.key);
+          expect(
+            trail.size.width,
+            closeTo(trail.getMinIntrinsicWidth(double.infinity), _tolerance),
+            reason: entry.key,
+          );
+          expect(
+            _rectOf(split.firstChild!).right,
+            lessThanOrEqualTo(_rectOf(trail).left),
+            reason: entry.key,
+          );
+          expect(
+            tester
+                .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
+                .didExceedMaxLines,
+            isTrue,
+            reason: entry.key,
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'a caller part that answers no intrinsic size lays out beside the '
+      'breadcrumbs and a center field, which keeps 200 px',
+      (tester) async {
+        final builder = LayoutBuilder(
+          builder: (context, constraints) =>
+              const SizedBox(key: Key('part'), width: 40, height: 40),
+        );
+        for (final width in [900.0, 1200.0]) {
+          await _pump(
+            tester,
+            StratumTopNavigation(
+              windowSize: WindowSize.desktop,
+              type: StratumTopNavigationType.title,
+              fullWidth: true,
+              title: _longTitle,
+              infoButton: builder,
+              breadcrumbs: _trail(6),
+              center: _field,
+            ),
+            view: Size(width, 800),
+          );
+
+          expect(tester.takeException(), isNull, reason: '$width');
+          expect(_byKey('part'), findsOneWidget, reason: '$width');
+          expect(
+            _slotRow(tester, TextDirection.ltr).center.width,
+            greaterThanOrEqualTo(_centerFloor - _tolerance),
+            reason: '$width',
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'the title group draws its icon, title, badge, and info control in '
+      'that order from the start edge, a gap after the icon and a smaller one '
+      'between the others',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          await _pump(
+            tester,
+            _titleBar(
+              icon: const Icon(Icons.home, key: Key('icon')),
+              badge: _badge,
+              infoButton: _stub('info'),
+              breadcrumbs: _trail(2),
+            ),
+            view: _wide,
+            textDirection: direction,
+          );
+
+          final space = StratumTheme.of(tester.element(_barFinder)).space;
+          final parts = [
+            _rectOf(tester.renderObject(_byKey('icon'))),
+            _rectOf(tester.renderObject(_in(find.text(_title)))),
+            _rectOf(tester.renderObject(_in(find.byType(StratumBadge)))),
+            _rectOf(tester.renderObject(_byKey('info'))),
+          ];
+          double gapBetween(int before) => direction == TextDirection.ltr
+              ? parts[before + 1].left - parts[before].right
+              : parts[before].left - parts[before + 1].right;
+          expect(tester.takeException(), isNull, reason: direction.name);
+          expect(gapBetween(0), closeTo(space.xs4, _tolerance));
+          expect(gapBetween(1), closeTo(space.xs2, _tolerance));
+          expect(gapBetween(2), closeTo(space.xs2, _tolerance));
+        }
+      },
+    );
+
+    testWidgets(
+      'with a center field the breadcrumbs stay at their least width and the '
+      'center takes the rest of the row',
+      (tester) async {
+        await _pump(
+          tester,
+          StratumTopNavigation(
+            windowSize: WindowSize.desktop,
+            type: StratumTopNavigationType.title,
+            fullWidth: true,
+            title: _title,
+            breadcrumbs: _trail(6),
+            center: _field,
+          ),
+          view: const Size(1400, 800),
+        );
+
+        final split = _split(tester);
+        final trail = split.lastChild!;
+        final slots = _slotRow(tester, TextDirection.ltr);
+        expect(tester.takeException(), isNull);
+        expect(
+          trail.size.width,
+          closeTo(trail.getMinIntrinsicWidth(double.infinity), _tolerance),
+        );
+        expect(
+          split.firstChild!.size.width,
+          closeTo(
+            split.firstChild!.getMaxIntrinsicWidth(double.infinity),
+            _tolerance,
+          ),
+        );
+        expect(slots.center.width, greaterThan(trail.size.width));
+        _expectCenterFills(slots, gap: _desktopGap);
+      },
+    );
+
+    testWidgets(
+      'with a center field a long title is cut and the trail stays at its '
+      'least width before the center drops under 200 px',
+      (tester) async {
+        for (final width in [900.0, 1200.0]) {
+          await _pump(
+            tester,
+            StratumTopNavigation(
+              windowSize: WindowSize.desktop,
+              type: StratumTopNavigationType.title,
+              fullWidth: true,
+              title: _longTitle,
+              breadcrumbs: _trail(6),
+              center: _field,
+            ),
+            view: Size(width, 800),
+          );
+
+          final split = _split(tester);
+          final slots = _slotRow(tester, TextDirection.ltr);
+          expect(tester.takeException(), isNull, reason: '$width');
+          expect(
+            slots.center.width,
+            greaterThanOrEqualTo(_centerFloor - _tolerance),
+            reason: '$width',
+          );
+          expect(
+            split.lastChild!.size.width,
+            closeTo(
+              split.lastChild!.getMinIntrinsicWidth(double.infinity),
+              _tolerance,
+            ),
+            reason: '$width',
+          );
+          expect(
+            tester
+                .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
+                .didExceedMaxLines,
+            isTrue,
+            reason: '$width',
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'with a center field a row the title floor and the breadcrumbs least '
+      'width already fill still leaves the center 200 px',
+      (tester) async {
+        final bar = StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          type: StratumTopNavigationType.title,
+          fullWidth: true,
+          title: _longTitle,
+          breadcrumbs: _trail(6),
+          center: _field,
+        );
+        await _pump(tester, bar, view: _wide);
+        final least = _split(tester).getMinIntrinsicWidth(double.infinity);
+
+        await _pump(tester, bar, view: Size(least - 40, 800));
+
+        expect(tester.takeException(), isNull);
+        expect(_slotRow(tester, TextDirection.ltr).center.width, _centerFloor);
+      },
+    );
+
+    testWidgets(
+      'a row the end cell leaves less than 200 px gives the center all of it',
+      (tester) async {
+        await _pump(
+          tester,
+          _bar(
+            window: WindowSize.desktop,
+            type: StratumTopNavigationType.base,
+            left: _stub('left'),
+            center: _field,
+            right: const SizedBox(key: Key('right'), width: 120, height: 40),
+          ),
+          view: const Size(300, 800),
+        );
+
+        final slots = _slotRow(tester, TextDirection.ltr);
+        expect(tester.takeException(), isNull);
+        expect(slots.start.width, 0);
+        expect(
+          slots.center.width,
+          closeTo(
+            slots.row.width - slots.end.width - 2 * _desktopGap,
+            _tolerance,
+          ),
+        );
+      },
+    );
+
+    testWidgets(
+      'a base look with a wide left slot and a center keeps the center 200 px',
+      (tester) async {
+        await _pump(
+          tester,
+          _bar(
+            window: WindowSize.desktop,
+            type: StratumTopNavigationType.base,
+            left: const SizedBox(key: Key('left'), width: 2000, height: 40),
+            center: _field,
+            right: _stub('right'),
+          ),
+          view: const Size(900, 800),
+        );
+
+        final slots = _slotRow(tester, TextDirection.ltr);
+        expect(tester.takeException(), isNull);
+        expect(slots.center.width, greaterThanOrEqualTo(_centerFloor));
+        expect(slots.start.width, lessThan(2000));
+        expect(slots.center.left, greaterThanOrEqualTo(slots.start.right));
+      },
+    );
+
+    testWidgets(
+      'a mobile base bar with a left slot and a center keeps its floor height '
+      'with no center floor',
+      (tester) async {
+        await _pump(
+          tester,
+          _bar(
+            window: WindowSize.mobile,
+            type: StratumTopNavigationType.base,
+            left: const SizedBox(key: Key('left'), width: 160, height: 40),
+            center: _field,
+            right: _stub('right'),
+          ),
+          view: _phone,
+        );
+
+        final slots = _slotRow(tester, TextDirection.ltr);
+        expect(tester.takeException(), isNull);
+        expect(slots.start.width, 160);
+        expect(tester.getSize(_barFinder).height, 72);
+      },
+    );
+
+    testWidgets('a Thai title with breadcrumbs lays out clear of the trail', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _titleBar(
+          title: 'การตั้งค่าบัญชีผู้ใช้งานและความปลอดภัยของระบบทั้งหมด',
+          breadcrumbs: _trail(6),
+        ),
+        view: const Size(560, 800),
+      );
+
+      final split = _split(tester);
+      expect(tester.takeException(), isNull);
+      expect(split.size.width, lessThanOrEqualTo(split.constraints.maxWidth));
+      expect(
+        _rectOf(split.firstChild!).right,
+        lessThanOrEqualTo(_rectOf(split.lastChild!).left),
+      );
+    });
+
+    testWidgets(
+      'right to left with a center slot mirrors the split and keeps the '
+      'center 200 px',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          await _pump(
+            tester,
+            StratumTopNavigation(
+              windowSize: WindowSize.desktop,
+              type: StratumTopNavigationType.title,
+              fullWidth: true,
+              title: _longTitle,
+              breadcrumbs: _trail(6),
+              center: _field,
+            ),
+            view: const Size(900, 800),
+            textDirection: direction,
+          );
+
+          final split = _split(tester);
+          final slots = _slotRow(tester, direction);
+          final group = _rectOf(split.firstChild!);
+          final trail = _rectOf(split.lastChild!);
+          expect(tester.takeException(), isNull, reason: direction.name);
+          expect(
+            slots.center.width,
+            greaterThanOrEqualTo(_centerFloor - _tolerance),
+            reason: direction.name,
+          );
+          if (direction == TextDirection.ltr) {
+            expect(group.right, lessThan(trail.left));
+            expect(trail.right, lessThanOrEqualTo(slots.center.left));
+          } else {
+            expect(trail.right, lessThan(group.left));
+            expect(slots.center.right, lessThanOrEqualTo(trail.left));
+          }
+        }
+      },
+    );
+
+    testWidgets('a trail of one, two, or no sections lays out without error', (
+      tester,
+    ) async {
+      for (final count in [0, 1, 2]) {
+        await _pump(
+          tester,
+          _titleBar(breadcrumbs: _trail(count)),
+          view: const Size(500, 800),
+        );
+
+        final split = _split(tester);
+        expect(tester.takeException(), isNull, reason: '$count');
+        expect(split.size.width, lessThanOrEqualTo(split.constraints.maxWidth));
+        expect(
+          _rectOf(split.firstChild!).right,
+          lessThanOrEqualTo(_rectOf(split.lastChild!).left),
+          reason: '$count',
+        );
+      }
+    });
+
+    testWidgets('right to left mirrors the split', (tester) async {
+      for (final direction in TextDirection.values) {
+        await _pump(
+          tester,
+          _titleBar(breadcrumbs: _trail(6)),
+          view: const Size(700, 800),
+          textDirection: direction,
+        );
+
+        final split = _split(tester);
+        final group = _rectOf(split.firstChild!);
+        final trail = _rectOf(split.lastChild!);
+        final whole = _rectOf(split);
+        expect(tester.takeException(), isNull, reason: direction.name);
+        if (direction == TextDirection.ltr) {
+          expect(group.left, closeTo(whole.left, _tolerance));
+          expect(trail.right, closeTo(whole.right, _tolerance));
+          expect(group.right, lessThan(trail.left));
+        } else {
+          expect(group.right, closeTo(whole.right, _tolerance));
+          expect(trail.left, closeTo(whole.left, _tolerance));
+          expect(trail.right, lessThan(group.left));
+        }
+      }
+    });
+
+    testWidgets(
+      'the mobile title look is unchanged and a bar with only the title or '
+      'only the breadcrumbs keeps a plain row',
+      (tester) async {
+        await _pump(
+          tester,
+          _titleBar(
+            window: WindowSize.mobile,
+            icon: const Icon(Icons.home),
+            badge: _badge,
+          ),
+          view: _phone,
+        );
+        expect(_in(find.byType(TopNavigationTitleSplit)), findsNothing);
+
+        await _pump(tester, _titleBar(), view: _wide);
+        expect(_in(find.byType(TopNavigationTitleSplit)), findsNothing);
+
+        await _pump(
+          tester,
+          StratumTopNavigation(
+            windowSize: WindowSize.desktop,
+            type: StratumTopNavigationType.title,
+            fullWidth: true,
+            breadcrumbs: _trail(3),
+          ),
+          view: _wide,
+        );
+        expect(_in(find.byType(TopNavigationTitleSplit)), findsNothing);
+        expect(_in(find.byType(StratumBreadcrumb)), findsOneWidget);
       },
     );
   });

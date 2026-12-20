@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/rendering.dart' show SemanticsNode;
+import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/close_drawer_button/stratum_drawer_edge.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_forward_button/back_forward_button.dart';
@@ -11,8 +12,12 @@ import 'package:flutter_stratum_ui/src/components/control/close_drawer_button/cl
 import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -244,6 +249,63 @@ SemanticsNode _named(WidgetTester tester, String label) =>
 
 bool _isButton(SemanticsNode node) =>
     node.getSemanticsData().flagsCollection.isButton;
+
+/// A title long enough to be cut in a narrow row.
+const _longTitle = 'A very long page title for the settings area of the app';
+
+/// The number of sections in the trail the split tests use.
+const _sections = 6;
+
+/// A desktop title bar at the normal position with a long title and
+/// [_sections] sections; each linked section reports its index to [onPressed].
+StratumTopNavigation _crumbBar({
+  String title = _longTitle,
+  Widget? icon,
+  StratumBadge? badge,
+  Widget? infoButton,
+  void Function(int index)? onPressed,
+}) => StratumTopNavigation(
+  windowSize: WindowSize.desktop,
+  type: StratumTopNavigationType.title,
+  fullWidth: true,
+  title: title,
+  icon: icon,
+  badge: badge,
+  infoButton: infoButton,
+  breadcrumbs: StratumBreadcrumb(
+    items: [
+      for (var index = 0; index < _sections; index++)
+        StratumBreadcrumbItem(
+          label: 'Section number $index',
+          onPressed: () => onPressed?.call(index),
+        ),
+    ],
+  ),
+);
+
+/// [host] under a text scale of [scale].
+Widget _scaled(Widget host, double scale) => MediaQuery(
+  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+  child: host,
+);
+
+RenderTopNavigationTitleSplit _split(WidgetTester tester) =>
+    tester.renderObject<RenderTopNavigationTitleSplit>(
+      find.descendant(
+        of: _barFinder,
+        matching: find.byType(TopNavigationTitleSplit),
+      ),
+    );
+
+RenderBreadcrumbFitRow _fitRow(WidgetTester tester) =>
+    tester.renderObject<RenderBreadcrumbFitRow>(
+      find.descendant(of: _barFinder, matching: find.byType(BreadcrumbFitRow)),
+    );
+
+RenderParagraph _titleParagraph(WidgetTester tester) =>
+    tester.renderObject<RenderParagraph>(
+      find.descendant(of: _barFinder, matching: find.text(_longTitle)),
+    );
 
 void main() {
   group('StratumTopNavigation back control', () {
@@ -782,5 +844,151 @@ void main() {
       expect(text.overflow, TextOverflow.ellipsis);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('StratumTopNavigation title and breadcrumbs gate', () {
+    testWidgets(
+      'text scale: at 200 percent the breadcrumbs reach their least width '
+      'before the title cuts, and the title stays one line',
+      (tester) async {
+        await _pump(
+          tester,
+          _scaled(_host(_crumbBar()), 2),
+          view: const Size(1600, 800),
+        );
+
+        final split = _split(tester);
+        final trail = split.lastChild!;
+        expect(tester.takeException(), isNull);
+        expect(
+          trail.size.width,
+          closeTo(trail.getMinIntrinsicWidth(double.infinity), 0.01),
+        );
+        expect(_titleParagraph(tester).didExceedMaxLines, isTrue);
+        expect(
+          tester
+              .widget<Text>(
+                find.descendant(
+                  of: _barFinder,
+                  matching: find.text(_longTitle),
+                ),
+              )
+              .maxLines,
+          1,
+        );
+      },
+    );
+
+    testWidgets(
+      'text scale: at 300 percent the bar with breadcrumbs grows past its '
+      'floor with no overflow',
+      (tester) async {
+        await _pump(
+          tester,
+          _scaled(_host(_crumbBar()), 1),
+          view: const Size(1600, 800),
+        );
+        final normalHeight = tester.getSize(_barFinder).height;
+
+        // The bar holds a tap-sized floor, so a larger scale pushes it past.
+        await _pump(
+          tester,
+          _scaled(_host(_crumbBar()), 3),
+          view: const Size(1600, 800),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_barFinder).height, greaterThan(normalHeight));
+      },
+    );
+
+    testWidgets(
+      'text scale: at 200 percent an icon, a badge, and an info control '
+      'beside a long title and a long trail show no overflow',
+      (tester) async {
+        await _pump(
+          tester,
+          _scaled(
+            _host(
+              _crumbBar(
+                icon: const Icon(Icons.home),
+                badge: const StratumBadge(label: 'Beta'),
+                infoButton: const SizedBox(width: 40, height: 40),
+              ),
+            ),
+            2,
+          ),
+          view: const Size(640, 800),
+        );
+
+        final group = _split(tester).firstChild!;
+        expect(tester.takeException(), isNull);
+        expect(
+          group.size.width,
+          closeTo(group.getMinIntrinsicWidth(double.infinity), 1),
+        );
+        expect(_fitRow(tester).scrolls, isTrue);
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: with the trail cut and scrolling, Tab still '
+      'reaches each section link from start to end, after the title '
+      "group's controls",
+      (tester) async {
+        final info = FocusNode(debugLabel: 'info');
+        addTearDown(info.dispose);
+        final pressed = <int>[];
+        await _pump(
+          tester,
+          _keyboardHost(
+            _crumbBar(infoButton: _stop(info), onPressed: pressed.add),
+          ),
+          view: const Size(520, 800),
+        );
+        expect(_fitRow(tester).scrolls, isTrue);
+
+        expect((await _tabLabels(tester, 1)).single, 'info');
+        for (var step = 0; step < _sections - 1; step++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump();
+        }
+
+        expect(pressed, [
+          for (var index = 0; index < _sections - 1; index++) index,
+        ]);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'screen reader: the bar with breadcrumbs still reads as one container '
+      'node, the title a header, each section link named',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(tester, _host(_crumbBar()), view: const Size(900, 800));
+
+        final title = _named(tester, _longTitle);
+        final barSize = tester.getSize(_barFinder);
+        var bar = title.parent!;
+        while (bar.rect.size != barSize && bar.parent != null) {
+          bar = bar.parent!;
+        }
+        expect(title.getSemanticsData().flagsCollection.isHeader, isTrue);
+        expect(bar.rect.size, barSize);
+        expect(bar.label, isEmpty);
+        for (var index = 0; index < _sections; index++) {
+          expect(
+            _nodesUnder(bar)
+                .where((node) => node.label.contains('Section number $index')),
+            isNotEmpty,
+            reason: 'section $index',
+          );
+        }
+        handle.dispose();
+      },
+    );
   });
 }

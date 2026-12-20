@@ -1,5 +1,13 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
 
 List<double> _split(
   List<double> natural,
@@ -14,6 +22,61 @@ List<double> _split(
 );
 
 double _sum(List<double> widths) => widths.fold(0, (sum, width) => sum + width);
+
+const _labels = [
+  'Home',
+  'Go',
+  'Products catalog',
+  'Running shoes',
+  'Up',
+  'Mountain trail runner',
+];
+
+Widget _bar({double? width}) => themedHost(
+  SizedBox(
+    width: width,
+    child: StratumBreadcrumb(
+      items: [
+        for (final label in _labels)
+          StratumBreadcrumbItem(label: label, onPressed: () {}),
+      ],
+    ),
+  ),
+);
+
+RenderBreadcrumbFitRow _row(WidgetTester tester) =>
+    tester.renderObject<RenderBreadcrumbFitRow>(find.byType(BreadcrumbFitRow));
+
+RenderBox _outermost(WidgetTester tester) =>
+    tester.renderObject<RenderBox>(find.byType(BreadcrumbFitBox));
+
+/// The width the row has with every label at its floor, summed from the
+/// widths the row was built with.
+double _expectedLeast(WidgetTester tester) {
+  final row = tester.widget<BreadcrumbFitRow>(find.byType(BreadcrumbFitRow));
+  final lifts = [
+    for (var n = 0; n < row.minWidths.length; n++)
+      math.max(0.0, row.minWidths[n] - row.fixedWidths[n]),
+  ];
+  final floors = breadcrumbLabelFloors(
+    natural: row.labelWidths,
+    minMiddle: row.minMiddle,
+    minEnds: row.minEnds,
+    floorAtLeast: lifts,
+  );
+  final children = <RenderBox>[];
+  _row(tester).visitChildren((child) => children.add(child as RenderBox));
+  var sum = 0.0;
+  for (final (index, child) in children.indexed) {
+    if (index.isOdd) {
+      sum += child.getMaxIntrinsicWidth(double.infinity);
+      continue;
+    }
+    final n = index ~/ 2;
+    sum += math.max(row.fixedWidths[n] + floors[n], row.minWidths[n]);
+  }
+  return sum;
+}
 
 void main() {
   group('breadcrumbLabelWidths', () {
@@ -68,6 +131,98 @@ void main() {
 
     test('no labels give no widths', () {
       expect(_split([], 100), isEmpty);
+    });
+  });
+
+  group('breadcrumbLabelFloors', () {
+    List<double> floors(List<double> natural, {List<double>? floorAtLeast}) =>
+        breadcrumbLabelFloors(
+          natural: natural,
+          minMiddle: 20,
+          minEnds: 40,
+          floorAtLeast: floorAtLeast,
+        );
+
+    test('middle labels floor at the middle minimum and the ends at the end '
+        'minimum', () {
+      expect(floors([100, 80, 80, 100]), [40, 20, 20, 40]);
+    });
+
+    test('a label below its floor keeps its natural width', () {
+      expect(floors([30, 10, 30]), [30, 10, 30]);
+    });
+
+    test('a lift raises a floor but never above the natural width', () {
+      expect(floors([100, 80, 100], floorAtLeast: [0, 50, 200]), [40, 50, 100]);
+    });
+
+    test('no labels give no floors', () {
+      expect(floors([]), isEmpty);
+    });
+  });
+
+  group('the breadcrumb widget', () {
+    testWidgets('the least width is every label at its floor', (tester) async {
+      await tester.pumpWidget(_bar());
+
+      final least = _outermost(tester).getMinIntrinsicWidth(double.infinity);
+
+      expect(least, closeTo(_expectedLeast(tester), 0.01));
+      expect(
+        least,
+        lessThan(_outermost(tester).getMaxIntrinsicWidth(double.infinity)),
+      );
+    });
+
+    testWidgets('the row scrolls only below its least width', (tester) async {
+      await tester.pumpWidget(_bar());
+      final least = _outermost(tester).getMinIntrinsicWidth(double.infinity);
+
+      await tester.pumpWidget(_bar(width: least));
+      expect(_row(tester).scrolls, isFalse);
+
+      await tester.pumpWidget(_bar(width: least - 1));
+      expect(_row(tester).scrolls, isTrue);
+    });
+
+    testWidgets('tap-target lifts count in the least width', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        await tester.pumpWidget(_bar());
+        final least = _outermost(tester).getMinIntrinsicWidth(double.infinity);
+        expect(least, closeTo(_expectedLeast(tester), 0.01));
+
+        await tester.pumpWidget(_bar(width: least));
+        expect(_row(tester).scrolls, isFalse);
+
+        await tester.pumpWidget(_bar(width: least - 1));
+        expect(_row(tester).scrolls, isTrue);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('the most width stays the natural width', (tester) async {
+      tester.view.physicalSize = const Size(1600, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_bar());
+      final row = _row(tester);
+      final children = <RenderBox>[];
+      row.visitChildren((child) => children.add(child as RenderBox));
+      final natural = children.fold(
+        0.0,
+        (sum, child) => sum + child.getMaxIntrinsicWidth(double.infinity),
+      );
+
+      expect(
+        _outermost(tester).getMaxIntrinsicWidth(double.infinity),
+        closeTo(natural, 0.01),
+      );
+
+      await tester.pumpWidget(_bar(width: natural));
+      expect(_row(tester).scrolls, isFalse);
+      expect(_row(tester).size.width, closeTo(natural, 0.01));
     });
   });
 }

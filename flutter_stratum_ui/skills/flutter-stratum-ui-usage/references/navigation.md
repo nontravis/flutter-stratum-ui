@@ -27,6 +27,8 @@ StratumBreadcrumb(
 - In a parent narrower than the row, the middle labels shrink first, each to at least an ellipsis, then the first
   and last labels shrink to a minimum; past that the row scrolls sideways, so every section stays reachable.
   `customWidth` sets the width in px; without it the breadcrumb fills the width its parent gives.
+- Its min intrinsic width is the width below which the row scrolls, and its max intrinsic width is its natural width,
+  so a `Row`, `IntrinsicWidth`, or `Table` around it reads both.
 - A cut label shows its full text in a tooltip on a pointer rest, on a link's keyboard focus, or on a long press; the
   page shown and a plain section open on a rest or a long press only. A long press never follows the link. The tooltip
   needs an `Overlay` above the breadcrumb, as an app's `MaterialApp` or `WidgetsApp` gives.
@@ -217,6 +219,9 @@ StratumTopNavigation(
 **Key props:** `type`, `position`, `title`, `icon`, `brand`, `searchField`, `badge`, `breadcrumbs`, `sortButton`,
 `filterButton`, `closeButton`, `minimizeButton`, `searchButton`, `infoButton`, `moreButton`, `showSubMenu`, `left`,
 `center`, `right`, `onBack`, `onForward`, `backLabel`, `forwardLabel`, `fullWidth`, `primary`, and `windowSize`.
+With `breadcrumbs`, the title keeps its own width and the breadcrumbs shrink and scroll first; with a `center`
+slot, the breadcrumbs stay at their least width and scroll, and on the desktop looks the center keeps at least
+200 px (or all the room the end cell leaves, when that is less) before the title or the left slot takes room.
 
 - A window of watch or mobile size draws the mobile look and a larger window the desktop look, from `windowSize`
   or the nearest window size scope.
@@ -234,9 +239,13 @@ StratumTopNavigation(
   `minimizeButton` at the bar's start, beside the row; when the room there is short, the row moves toward the end just
   enough to clear it. A resize keeps focus and slot state.
 - Pass the bar in the page's top slot; it spans the width its parent gives, which must be bounded (inside a `Row`,
-  wrap it in `Expanded`), and is at least as high as its look draws it.
+  wrap it in `Expanded`), and is at least as high as its look draws it. The drawn bar follows its content in any
+  parent, with no wrapping: a slot child that fills its height does not stretch the bar, and one that forces an
+  infinite height raises a layout error. A tight parent (`Expanded`, `Positioned.fill`) gives the box the parent's
+  height, with the bar drawn at its top.
 - With a `center` slot, the row lays out the end cell at its own width, then the start cell at its own width in the
-  room the end leaves, then the center in the room both leave; the center sits on the bar's middle when it fits
+  room the end leaves less 200 px on the desktop looks (all that room when it is below 200), which the center
+  keeps at least; the mobile and right-side looks keep no floor; then the center in the room both leave; the center sits on the bar's middle when it fits
   between them, else right after the start cell. Each cell takes the width its widget takes, so a scroll
   view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a width)
   for the center to show; no slot needs to answer an intrinsic size, so `left` may hold a `LayoutBuilder`.

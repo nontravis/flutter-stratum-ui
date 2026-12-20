@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_height.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -42,12 +43,19 @@ const double _desktopRowInset = 12;
 /// The gap between the slots of the row on a desktop page.
 const double _desktopRowGap = 12;
 
+/// The width in px a center slot keeps before the start cell takes room, on
+/// the desktop looks.
+const double _centerFloor = 200;
+
 /// The top bar of a page, holding page-level controls in a start, a center,
 /// and an end slot.
 ///
 /// Also called: Navbar, App Bar. The bar spans the width of its parent, which
 /// must be bounded (inside a `Row`, wrap it in `Expanded`), and is at least
-/// as high as its look draws it; it grows with its content.
+/// as high as its look draws it. The drawn bar follows its content in any
+/// parent, bounded or not; a tight parent (`Expanded`, `Positioned.fill`) gives
+/// the box the parent's height, with the bar drawn at its top. A slot child
+/// that forces an infinite height raises a layout error.
 ///
 /// A window of watch or mobile size draws the mobile look and a larger window
 /// draws the desktop look, from [windowSize] or the nearest window size
@@ -229,28 +237,30 @@ class StratumTopNavigation extends StratumStatelessWidget {
       isRightSide: isRightSide,
       minimize: fullWidth ? parts.minimizeCell() : null,
     );
-    return Semantics(
-      container: true,
-      child: ContainerLayout(
-        style: WidgetStyle(
-          backgroundColor: theme.color.background.defaults.normal,
-          minHeight: _floorOf(isTall),
-          padding: _barPadding(theme, isTall: isTall, isMobile: isMobile),
-          border: _hasHairline(isMobile: isMobile, isRightSide: isRightSide)
-              ? Border(
-                  bottom: BorderSide(
-                    color: theme.color.border.defaults.normal,
-                    width: _hairlineWidth,
-                  ),
+    return TopNavigationHeight(
+      child: Semantics(
+        container: true,
+        child: ContainerLayout(
+          style: WidgetStyle(
+            backgroundColor: theme.color.background.defaults.normal,
+            minHeight: _floorOf(isTall),
+            padding: _barPadding(theme, isTall: isTall, isMobile: isMobile),
+            border: _hasHairline(isMobile: isMobile, isRightSide: isRightSide)
+                ? Border(
+                    bottom: BorderSide(
+                      color: theme.color.border.defaults.normal,
+                      width: _hairlineWidth,
+                    ),
+                  )
+                : null,
+          ),
+          child: minimizeBeside == null
+              ? RowLayout(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [Flexible(child: row)],
                 )
-              : null,
+              : _besideMinimize(minimizeBeside, row),
         ),
-        child: minimizeBeside == null
-            ? RowLayout(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [Flexible(child: row)],
-              )
-            : _besideMinimize(minimizeBeside, row),
       ),
     );
   }
@@ -312,6 +322,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       child: field == null && center != null
           ? TopNavigationSlots(
               gap: gap,
+              centerFloor: isTall ? 0 : _centerFloor,
               start: start ?? const SizedBox.shrink(),
               center: center,
               end: end ?? const SizedBox.shrink(),
@@ -420,17 +431,16 @@ class StratumTopNavigation extends StratumStatelessWidget {
         ? parts.searchBack(backControl)
         : backControl;
     final title = parts.title;
+    final isDesktopTitle =
+        platform == TopNavigationPlatform.desktop && !isRightSide;
+    final titleStyle = title == null
+        ? null
+        : _titleStyle(context, isDesktopTitle: isDesktopTitle);
     final cluster = parts.titleCluster(
       theme,
       plan,
-      title: title == null
-          ? null
-          : _title(
-              context,
-              title,
-              isDesktopTitle:
-                  platform == TopNavigationPlatform.desktop && !isRightSide,
-            ),
+      title: title == null ? null : _title(title, titleStyle!),
+      titleStyle: titleStyle,
     );
     final leftPart = parts.brandSpot(theme, plan) ?? parts.left;
     if (back == null && minimize == null && cluster == null) return leftPart;
@@ -481,27 +491,25 @@ class StratumTopNavigation extends StratumStatelessWidget {
     );
   }
 
-  Widget _title(
-    BuildContext context,
-    String title, {
-    required bool isDesktopTitle,
-  }) {
+  TextStyle _titleStyle(BuildContext context, {required bool isDesktopTitle}) {
     final size = isDesktopTitle
         ? StratumTextStyle.header.s18
         : StratumTextStyle.header.s20;
     final mode = themeMode;
     final style = mode == null ? size : size.themeMode(mode);
-    return Semantics(
-      container: true,
-      header: true,
-      child: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: style.colorPrimary.build(context),
-      ),
-    );
+    return style.colorPrimary.build(context);
   }
+
+  Widget _title(String title, TextStyle style) => Semantics(
+    container: true,
+    header: true,
+    child: Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    ),
+  );
 }
 
 /// The forward half's inputs that survive the look's drops.

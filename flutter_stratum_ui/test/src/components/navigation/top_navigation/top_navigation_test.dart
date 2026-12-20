@@ -8,8 +8,11 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_forward_button/back_forward_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -40,6 +43,78 @@ Widget _bar({
   right: right,
 );
 
+void _noop() {}
+
+typedef _Slot = Widget Function(WindowSize window, Widget slot);
+
+/// One layout path of the bar: `bar` puts a slot child in the slot that path
+/// draws, and `floor` is the height the look floors the bar at.
+typedef _Path = ({String name, double floor, Widget Function(Widget) bar});
+
+final List<_Path> _paths = [
+  for (final (slotName, build) in <(String, _Slot)>[
+    ('left', (window, slot) => _bar(windowSize: window, left: slot)),
+    ('center', (window, slot) => _bar(windowSize: window, center: slot)),
+    ('right', (window, slot) => _bar(windowSize: window, right: slot)),
+  ])
+    for (final (window, floor) in <(WindowSize, double)>[
+      (WindowSize.desktop, 64),
+      (WindowSize.mobile, 72),
+    ])
+      (
+        name: 'base $slotName on ${window.name}',
+        floor: floor,
+        bar: (slot) => build(window, slot),
+      ),
+  (
+    name: 'desktop title center',
+    floor: 64,
+    bar: (slot) => _bar(
+      windowSize: WindowSize.desktop,
+      type: StratumTopNavigationType.title,
+      center: slot,
+    ),
+  ),
+  (
+    name: 'mobile search right',
+    floor: 72,
+    bar: (slot) => StratumTopNavigation(
+      windowSize: WindowSize.mobile,
+      type: StratumTopNavigationType.search,
+      searchField: const StratumTextInput(
+        placeholder: 'Search',
+        size: WidgetSize.medium,
+      ),
+      right: slot,
+    ),
+  ),
+  (
+    name: 'capped base with minimizeButton left',
+    floor: 64,
+    bar: (slot) => StratumTopNavigation(
+      windowSize: WindowSize.desktop,
+      minimizeButton: const StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        onPressed: _noop,
+      ),
+      left: slot,
+    ),
+  ),
+];
+
+const _filling = Center(child: SizedBox(width: 40, height: 40));
+const _unboundedHeight = SizedBox(width: 40, height: double.infinity);
+const _boundedHeight = 400.0;
+
+Widget _inBoundedParent(Widget bar) => SizedBox(
+  height: _boundedHeight,
+  child: Align(alignment: Alignment.topCenter, child: bar),
+);
+
+Widget _inColumn(Widget bar) =>
+    Column(mainAxisSize: MainAxisSize.min, children: [bar]);
+
 final Finder _barFinder = find.byType(StratumTopNavigation);
 
 Finder _boxes() =>
@@ -69,6 +144,19 @@ Future<void> _pump(
   await tester.pumpWidget(
     themedHost(bar, textDirection: textDirection, theme: theme),
   );
+}
+
+/// Every exception the framework reports while [bar] builds and lays out.
+Future<List<Object>> _reportedBy(WidgetTester tester, Widget bar) async {
+  final reported = <Object>[];
+  final original = FlutterError.onError;
+  FlutterError.onError = (details) => reported.add(details.exception);
+  try {
+    await _pump(tester, bar);
+  } finally {
+    FlutterError.onError = original;
+  }
+  return reported;
 }
 
 void main() {
@@ -494,4 +582,146 @@ void main() {
     expect(decorations(), decorationsBefore);
     expect(tester.binding.transientCallbackCount, 0);
   });
+
+  testWidgets(
+    'a filling slot child leaves the bar at its floor in a bounded parent',
+    (tester) async {
+      for (final path in _paths) {
+        await _pump(tester, _inBoundedParent(path.bar(_filling)));
+        expect(
+          tester.getSize(_barFinder).height,
+          path.floor,
+          reason: path.name,
+        );
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets('the bar is as high in a Column as in a bounded parent', (
+    tester,
+  ) async {
+    for (final path in _paths) {
+      await _pump(tester, _inColumn(path.bar(_filling)));
+      final inColumn = tester.getSize(_barFinder).height;
+      await _pump(tester, _inBoundedParent(path.bar(_filling)));
+      expect(tester.getSize(_barFinder).height, inColumn, reason: path.name);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('content that wraps still grows the bar in a bounded parent', (
+    tester,
+  ) async {
+    const twoLines = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(width: 40, height: 50),
+        SizedBox(width: 40, height: 50),
+      ],
+    );
+    for (final path in _paths) {
+      await _pump(tester, _inColumn(path.bar(twoLines)));
+      final inColumn = tester.getSize(_barFinder).height;
+      await _pump(tester, _inBoundedParent(path.bar(twoLines)));
+      final bounded = tester.getSize(_barFinder).height;
+      expect(bounded, greaterThan(path.floor), reason: path.name);
+      expect(bounded, inColumn, reason: path.name);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('a slot child that forces infinite height errors on every path', (
+    tester,
+  ) async {
+    for (final path in _paths) {
+      for (final parent in [_inColumn, _inBoundedParent]) {
+        final reported = await _reportedBy(
+          tester,
+          parent(path.bar(_unboundedHeight)),
+        );
+        expect(
+          reported.firstOrNull,
+          isA<FlutterError>().having(
+            (error) => error.toString(),
+            'message',
+            contains('infinite size'),
+          ),
+          reason: path.name,
+        );
+      }
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets(
+    'a tight parent below the content gets an overflow report and no clip',
+    (tester) async {
+      await _pump(
+        tester,
+        SizedBox(height: 40, child: _bar(windowSize: WindowSize.desktop)),
+      );
+      expect(tester.getSize(_barFinder).height, 40);
+      expect(tester.getSize(_boxes().first).height, 64);
+      expect(
+        tester.takeException(),
+        isA<FlutterError>().having(
+          (error) => error.toString(),
+          'message',
+          contains('overflowed'),
+        ),
+      );
+      expect(
+        find.descendant(of: _barFinder, matching: find.byType(ClipRect)),
+        findsNothing,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
+    'a tight parent taller than the content keeps the bar at its floor at the '
+    'top',
+    (tester) async {
+      await _pump(
+        tester,
+        SizedBox(height: 100, child: _bar(windowSize: WindowSize.desktop)),
+      );
+      final drawn = _boxes().first;
+      expect(tester.getSize(drawn).height, 64);
+      expect(tester.getTopLeft(drawn).dy, tester.getTopLeft(_barFinder).dy);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
+    'a tight parent taller than the content gives the container node the '
+    'drawn bar height',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        SizedBox(height: 100, child: _bar(windowSize: WindowSize.desktop)),
+      );
+      final node = tester.getSemantics(
+        find.descendant(of: _barFinder, matching: find.byType(Semantics)).first,
+      );
+      expect(node.rect.height, tester.getSize(_boxes().first).height);
+      expect(tester.getSize(_barFinder).height, 100);
+      handle.dispose();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
+    'the empty state of the UX states row holds alike in a Column and in a '
+    'bounded parent',
+    (tester) async {
+      for (final window in [WindowSize.desktop, WindowSize.mobile]) {
+        final floor = window == WindowSize.desktop ? 64.0 : 72.0;
+        await _pump(tester, _inColumn(_bar(windowSize: window)));
+        expect(tester.getSize(_barFinder).height, floor);
+        await _pump(tester, _inBoundedParent(_bar(windowSize: window)));
+        expect(tester.getSize(_barFinder).height, floor);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 }

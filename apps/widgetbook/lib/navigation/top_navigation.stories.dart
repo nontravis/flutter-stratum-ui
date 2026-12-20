@@ -100,6 +100,9 @@ const _betaLabel = SampleText(th: 'เบต้า', en: 'Beta');
 const _homeLabel = SampleText(th: 'หน้าแรก', en: 'Home');
 const _projectsLabel = SampleText(th: 'โปรเจกต์', en: 'Projects');
 const _editorLabel = SampleText(th: 'ตัวแก้ไข', en: 'Editor');
+const _workspaceLabel = SampleText(th: 'พื้นที่ทำงาน', en: 'Workspace');
+const _designSystemLabel = SampleText(th: 'ระบบดีไซน์', en: 'Design system');
+const _componentsLabel = SampleText(th: 'คอมโพเนนต์', en: 'Components');
 
 /// The names of the placeholders the Example scenes and Variants draw, one for
 /// each group of parts an app puts in a cell.
@@ -171,6 +174,10 @@ final _breadcrumbs = <Preset<StratumBreadcrumb>>[
     'Breadcrumb trail',
     (context) => StratumBreadcrumb(items: _trail(context)),
   ),
+  Preset(
+    'Long breadcrumb trail',
+    (context) => StratumBreadcrumb(items: _longTrail(context)),
+  ),
 ];
 
 final _sortButtons = <Preset<StratumSortButton>>[
@@ -222,6 +229,19 @@ final _minimizeButtons = <Preset<StratumIconButton>>[
 List<StratumBreadcrumbItem> _trail(BuildContext context) => [
   StratumBreadcrumbItem(label: _homeLabel.of(context), onPressed: () {}),
   StratumBreadcrumbItem(label: _projectsLabel.of(context), onPressed: () {}),
+  StratumBreadcrumbItem(label: _editorLabel.of(context)),
+];
+
+/// A trail six sections deep, long enough to shrink beside a title.
+List<StratumBreadcrumbItem> _longTrail(BuildContext context) => [
+  StratumBreadcrumbItem(label: _homeLabel.of(context), onPressed: () {}),
+  StratumBreadcrumbItem(label: _workspaceLabel.of(context), onPressed: () {}),
+  StratumBreadcrumbItem(label: _projectsLabel.of(context), onPressed: () {}),
+  StratumBreadcrumbItem(
+    label: _designSystemLabel.of(context),
+    onPressed: () {},
+  ),
+  StratumBreadcrumbItem(label: _componentsLabel.of(context), onPressed: () {}),
   StratumBreadcrumbItem(label: _editorLabel.of(context)),
 ];
 
@@ -372,20 +392,24 @@ Widget _desktop(Widget bar) => _frame(bar, width: _desktopWidth);
 const _slotPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
 
 /// [part] at the size of its content in both axes, since a placeholder fills
-/// the room a cell gives it, and the bar gives a cell the stage's height.
+/// the room a cell gives it.
 Widget _hug(Widget part) => IntrinsicWidth(child: IntrinsicHeight(child: part));
 
 /// A placeholder called [name], hugging its label.
 Widget _placeholder(String name) =>
     _hug(StratumSlot(name: name, padding: _slotPadding));
 
-/// The widget the slot knob [preset] names, hugging its content.
+/// The widget the slot knob [preset] names; a placeholder hugs its width only,
+/// so it fills the height its cell gives it and shows the bar keeps its own
+/// height in the stage.
 Widget? _slotOf(
   BuildContext context,
   SlotPreset preset, {
   required String name,
 }) => switch (preset) {
-  SlotPreset.slot => _placeholder(name),
+  SlotPreset.slot => IntrinsicWidth(
+    child: StratumSlot(name: name, padding: _slotPadding),
+  ),
   _ => slotFor(context, preset, name: name),
 };
 

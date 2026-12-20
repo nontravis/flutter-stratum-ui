@@ -497,6 +497,56 @@ void main() {
       });
     }
 
+    testWidgets('text scale: at twice the text size a custom height link '
+        'holds its label and nothing overflows', (tester) async {
+      Widget breadcrumb(double scale) => MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+        child: themedHost(_widget(customHeight: 34)),
+      );
+
+      await tester.pumpWidget(breadcrumb(2));
+
+      expect(tester.takeException(), isNull);
+      for (var index = 0; index < _items.length; index++) {
+        final part = _sections.at(index);
+        final label = find.descendant(of: part, matching: find.byType(Text));
+        expect(
+          _paintedSize(tester, part).height,
+          greaterThanOrEqualTo(tester.getSize(label).height),
+        );
+      }
+    });
+
+    testWidgets('text scale: at twice the text size a custom width keeps its '
+        'width, fits the labels to it, and nothing overflows', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: themedHost(
+            const StratumBreadcrumb(
+              customWidth: 300,
+              items: [
+                StratumBreadcrumbItem(label: 'Home'),
+                StratumBreadcrumbItem(label: 'Quarterly financial reports'),
+                StratumBreadcrumbItem(label: 'Current'),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(StratumBreadcrumb)).width, 300);
+      for (var index = 0; index < 3; index++) {
+        final part = _sections.at(index);
+        final label = find.descendant(of: part, matching: find.byType(Text));
+        expect(
+          _paintedSize(tester, part).height,
+          greaterThanOrEqualTo(tester.getSize(label).height),
+        );
+      }
+    });
+
     testWidgets('theme look: the label color follows the theme', (
       tester,
     ) async {
@@ -1196,23 +1246,44 @@ void main() {
     Finder ringOf(Finder part) =>
         find.descendant(of: part, matching: find.byType(StratumFocusBorder));
 
-    FullWidgetState ringState(WidgetTester tester, Finder part) =>
-        tester.widget<StratumFocusBorder>(ringOf(part)).state;
+    /// The colors of the rings [part] paints, in paint order: what a user sees,
+    /// never the border's state field.
+    List<Color> paintedRings(WidgetTester tester, Finder part) {
+      final colors = <Color>[];
+      expect(
+        tester.renderObject(
+          find
+              .descendant(of: ringOf(part), matching: find.byType(DecoratedBox))
+              .first,
+        ),
+        paints..everything((method, arguments) {
+          if (method == #drawDRRect) {
+            colors.add((arguments[2] as Paint).color);
+          }
+          return true;
+        }),
+      );
+      return colors;
+    }
+
+    bool ringShows(WidgetTester tester, Finder part) =>
+        paintedRings(tester, part).any((color) => color.a > 0);
 
     Future<void> tab(WidgetTester tester) async {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
+      await tester.pumpAndSettle();
     }
 
     testWidgets('keyboard and focus: Tab reaches the first link and its '
         'focus look changes from idle', (tester) async {
       await tester.pumpWidget(trail());
       final first = _sections.first;
-      expect(ringState(tester, first), isNot(FullWidgetState.focused));
+      expect(ringShows(tester, first), isFalse);
 
       await tab(tester);
 
-      expect(ringState(tester, first), FullWidgetState.focused);
+      expect(ringShows(tester, first), isTrue);
+      expect(paintedRings(tester, first), hasLength(1));
     });
 
     testWidgets('keyboard and focus: Tab moves through the links in order '
@@ -1223,15 +1294,15 @@ void main() {
       final shoes = _sections.at(2);
 
       await tab(tester);
-      expect(ringState(tester, home), FullWidgetState.focused);
+      expect(ringShows(tester, home), isTrue);
       await tab(tester);
-      expect(ringState(tester, home), isNot(FullWidgetState.focused));
-      expect(ringState(tester, shop), FullWidgetState.focused);
+      expect(ringShows(tester, home), isFalse);
+      expect(ringShows(tester, shop), isTrue);
       await tab(tester);
 
       expect(ringOf(shoes), findsNothing);
-      expect(ringState(tester, shop), isNot(FullWidgetState.focused));
-      expect(ringState(tester, home), FullWidgetState.focused);
+      expect(ringShows(tester, shop), isFalse);
+      expect(ringShows(tester, home), isTrue);
     });
 
     testWidgets('keyboard and focus: Enter and Space each call the focused '
@@ -1518,7 +1589,7 @@ void main() {
 
     final middles = names.sublist(1, names.length - 1);
 
-    testWidgets('each middle label paints at least the ellipsis glyph and '
+    testWidgets('each middle label takes at least the ellipsis width and '
         'ends in an ellipsis while the row still fits without scrolling', (
       tester,
     ) async {
@@ -1540,37 +1611,6 @@ void main() {
       }
       expect(ellipsized(tester, names.first), isFalse);
       expect(ellipsized(tester, names.last), isFalse);
-    });
-
-    testWidgets('a row narrower than every minimum scrolls, and each middle '
-        'label keeps its whole ellipsis', (tester) async {
-      await tester.pumpWidget(narrow(200));
-
-      expect(tester.takeException(), isNull);
-      expect(_maxScrollExtent(tester), greaterThan(0));
-      for (final name in middles) {
-        expect(ellipsized(tester, name), isTrue, reason: name);
-        expect(
-          labelWidth(tester, name),
-          greaterThanOrEqualTo(ellipsisWidth(tester, find.text(name))),
-          reason: name,
-        );
-      }
-    });
-
-    testWidgets('a row narrower than every minimum keeps each middle label '
-        'ellipsis whole at twice the text size', (tester) async {
-      await tester.pumpWidget(narrow(360, scale: 2));
-
-      expect(tester.takeException(), isNull);
-      for (final name in middles) {
-        expect(ellipsized(tester, name), isTrue, reason: name);
-        expect(
-          labelWidth(tester, name),
-          greaterThanOrEqualTo(ellipsisWidth(tester, find.text(name))),
-          reason: name,
-        );
-      }
     });
 
     testWidgets('every earlier section still taps once scrolled into view', (

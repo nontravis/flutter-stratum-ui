@@ -39,14 +39,12 @@ List<double> breadcrumbLabelWidths({
     return widths;
   }
   final last = natural.length - 1;
-  bool isEnd(int index) => index == 0 || index == last;
-  final floors = [
-    for (final (index, width) in natural.indexed)
-      math.min(
-        width,
-        math.max(isEnd(index) ? minEnds : minMiddle, floorAtLeast?[index] ?? 0),
-      ),
-  ];
+  final floors = breadcrumbLabelFloors(
+    natural: natural,
+    minMiddle: minMiddle,
+    minEnds: minEnds,
+    floorAtLeast: floorAtLeast,
+  );
   var excess = total - available;
   excess = _shrink(widths, floors, [
     for (var index = 1; index < last; index++) index,
@@ -55,6 +53,29 @@ List<double> breadcrumbLabelWidths({
     _shrink(widths, floors, {0, last}.toList(), excess);
   }
   return widths;
+}
+
+/// Each label's floor: the least width it gives up to before the row scrolls.
+///
+/// A middle label's floor is [minMiddle], an end label's [minEnds], and none
+/// rises above the label's natural width, so a label already narrower keeps
+/// it. A label never has a floor below its entry of [floorAtLeast], when
+/// given, but still never above its natural width.
+List<double> breadcrumbLabelFloors({
+  required List<double> natural,
+  required double minMiddle,
+  required double minEnds,
+  List<double>? floorAtLeast,
+}) {
+  final last = natural.length - 1;
+  bool isEnd(int index) => index == 0 || index == last;
+  return [
+    for (final (index, width) in natural.indexed)
+      math.min(
+        width,
+        math.max(isEnd(index) ? minEnds : minMiddle, floorAtLeast?[index] ?? 0),
+      ),
+  ];
 }
 
 /// Takes up to [excess] from [widths] at [indices], each in proportion to the
@@ -82,6 +103,14 @@ double _shrink(
 double breadcrumbEllipsisWidth(BuildContext context, TextStyle style) =>
     _textWidth(context, '…', style).ceilToDouble();
 
+/// The width of the first character of [label] and an ellipsis in [style]: the
+/// least box in which the text engine paints an ellipsis after [label].
+double breadcrumbClusterEllipsisWidth(
+  BuildContext context,
+  String label,
+  TextStyle style,
+) => _textWidth(context, '${label.characters.take(1)}…', style);
+
 /// The width the text [label] paints in [style], at the text scale and
 /// direction of [context].
 double breadcrumbLabelWidth(
@@ -90,16 +119,19 @@ double breadcrumbLabelWidth(
   TextStyle style,
 ) => _textWidth(context, label, style);
 
-/// Measures [text] as the [Text] of a section draws it: [style] over the
-/// ambient default style, bold under the platform's Bold Text, in the locale
-/// of [context].
+/// The style a section's [Text] paints [style] in: over the ambient default
+/// style, bold under the platform's Bold Text.
+TextStyle breadcrumbPaintedStyle(BuildContext context, TextStyle style) {
+  final painted = DefaultTextStyle.of(context).style.merge(style);
+  if (!MediaQuery.boldTextOf(context)) return painted;
+  return painted.merge(const TextStyle(fontWeight: FontWeight.bold));
+}
+
+/// Measures [text] as the [Text] of a section draws it, in the text scale,
+/// direction, and locale of [context].
 double _textWidth(BuildContext context, String text, TextStyle style) {
-  var painted = DefaultTextStyle.of(context).style.merge(style);
-  if (MediaQuery.boldTextOf(context)) {
-    painted = painted.merge(const TextStyle(fontWeight: FontWeight.bold));
-  }
   final painter = TextPainter(
-    text: TextSpan(text: text, style: painted),
+    text: TextSpan(text: text, style: breadcrumbPaintedStyle(context, style)),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling,
     locale: Localizations.maybeLocaleOf(context),
@@ -374,6 +406,12 @@ class RenderBreadcrumbFitRow extends RenderBox
     return children;
   }
 
+  /// Per section, what the tap size adds beyond the section's outside width.
+  List<double> get _lifts => [
+    for (var n = 0; n < _fixedWidths.length; n++)
+      math.max(0.0, _minWidths[n] - _fixedWidths[n]),
+  ];
+
   _RowFit _fit(
     BoxConstraints constraints,
     Size Function(RenderBox child, BoxConstraints constraints) measure, {
@@ -394,10 +432,7 @@ class RenderBreadcrumbFitRow extends RenderBox
     // What the tap size adds beyond the section's own width is space no label
     // can give back, so it counts as fixed and the label's floor rises to
     // what keeps the section at its least width.
-    final lifts = [
-      for (var n = 0; n < sections.length; n++)
-        math.max(0.0, _minWidths[n] - _fixedWidths[n]),
-    ];
+    final lifts = _lifts;
     var fixed = 0.0;
     for (final (i, size) in sizes.indexed) {
       if (i.isOdd) {
@@ -485,8 +520,27 @@ class RenderBreadcrumbFitRow extends RenderBox
         math.max(tallest, child.getMaxIntrinsicHeight(double.infinity)),
   );
 
+  /// The width below which the row scrolls: every label at its floor, and
+  /// each section no narrower than its tap size.
   @override
-  double computeMinIntrinsicWidth(double height) => _naturalWidth(height);
+  double computeMinIntrinsicWidth(double height) {
+    final floors = breadcrumbLabelFloors(
+      natural: _labelWidths,
+      minMiddle: _minMiddle,
+      minEnds: _minEnds,
+      floorAtLeast: _lifts,
+    );
+    var width = 0.0;
+    for (final (i, child) in _children.indexed) {
+      if (i.isOdd) {
+        width += child.getMaxIntrinsicWidth(height);
+        continue;
+      }
+      final n = i ~/ 2;
+      width += math.max(_fixedWidths[n] + floors[n], _minWidths[n]);
+    }
+    return width;
+  }
 
   @override
   double computeMaxIntrinsicWidth(double height) => _naturalWidth(height);

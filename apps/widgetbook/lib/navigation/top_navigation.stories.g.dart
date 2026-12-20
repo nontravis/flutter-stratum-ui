@@ -27,7 +27,10 @@ and an end slot.
 
 Also called: Navbar, App Bar. The bar spans the width of its parent, which
 must be bounded (inside a `Row`, wrap it in `Expanded`), and is at least
-as high as its look draws it; it grows with its content.
+as high as its look draws it. The drawn bar follows its content in any
+parent, bounded or not; a tight parent (`Expanded`, `Positioned.fill`) gives
+the box the parent's height, with the bar drawn at its top. A slot child
+that forces an infinite height raises a layout error.
 
 A window of watch or mobile size draws the mobile look and a larger window
 draws the desktop look, from [windowSize] or the nearest window size

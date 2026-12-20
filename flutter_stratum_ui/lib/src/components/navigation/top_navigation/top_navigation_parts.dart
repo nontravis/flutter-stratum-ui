@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -469,48 +470,59 @@ class TopNavigationParts {
     StratumTheme theme,
     TopNavigationPartPlan plan, {
     required Widget? title,
+    required TextStyle? titleStyle,
   }) {
     final icon = this.icon;
     final logo = plan.brandLogo ? brand : null;
-    final label = <Widget>[
-      if (title != null) Flexible(child: title),
-      ...[?badge, ?infoButton],
-    ];
-    final children = <Widget>[
+    final crumbs = breadcrumbs;
+    final lead = <Widget>[
       if (icon != null) _iconBox(theme, icon),
       if (logo != null) _logoBox(logo),
-      if (label.isNotEmpty)
-        Flexible(
-          child: RowLayout(
-            mainAxisSize: MainAxisSize.min,
-            gap: theme.space.xs2,
-            children: label,
-          ),
-        ),
     ];
-    final crumbs = breadcrumbs;
+    final children = <Widget>[
+      ...lead,
+      if (title != null && crumbs == null) title,
+      if (title != null && crumbs != null)
+        TopNavigationTitleFloor(style: titleStyle!, child: title),
+      ...[?badge, ?infoButton],
+    ];
     if (children.isEmpty && crumbs == null) return null;
+    final group = children.isEmpty
+        ? null
+        : TopNavigationTitleGroup(
+            gaps: [
+              for (var index = 0; index < children.length; index++)
+                if (index == 0)
+                  0
+                else if (index <= lead.length)
+                  theme.space.xs4
+                else
+                  theme.space.xs2,
+            ],
+            titleIndex: title == null ? null : lead.length,
+            children: children,
+          );
     return ContainerLayout(
       style: WidgetStyle(
         padding: plan.titleInset
             ? EdgeInsetsDirectional.symmetric(horizontal: theme.space.xs)
             : null,
       ),
-      child: RowLayout(
-        mainAxisSize: MainAxisSize.min,
-        gap: theme.space.xs4,
-        children: [
-          if (children.isNotEmpty)
-            Flexible(
-              child: RowLayout(
-                mainAxisSize: MainAxisSize.min,
-                gap: theme.space.xs4,
-                children: children,
-              ),
+      child: crumbs != null && group != null
+          ? TopNavigationTitleSplit(
+              gap: theme.space.xs4,
+              fillsRow: !(plan.center && center != null),
+              title: group,
+              breadcrumbs: crumbs,
+            )
+          : RowLayout(
+              mainAxisSize: MainAxisSize.min,
+              gap: theme.space.xs4,
+              children: [
+                if (group != null) Flexible(child: group),
+                if (crumbs != null) Flexible(child: crumbs),
+              ],
             ),
-          if (crumbs != null) Flexible(child: crumbs),
-        ],
-      ),
     );
   }
 
@@ -605,9 +617,9 @@ class TopNavigationParts {
 
 /// Lays out the start, center, and end cells of a bar row the way Flutter's
 /// navigation toolbar does: the end cell at its own width, the start cell at
-/// its own width in the room the end leaves, then the center in the room
-/// left, on the row's middle when it fits between the two, else right after
-/// the start cell.
+/// its own width in the room the end leaves less the [centerFloor], then the
+/// center in the room left, on the row's middle when it fits between the two,
+/// else right after the start cell.
 ///
 /// Needs a bounded width; the row is as high as its highest cell.
 class TopNavigationSlots extends MultiChildRenderObjectWidget {
@@ -615,6 +627,7 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
   new({
     super.key,
     required this.gap,
+    this.centerFloor = 0,
     required Widget start,
     required Widget center,
     required Widget end,
@@ -623,10 +636,15 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
   /// The least space in px between two neighbor cells.
   final double gap;
 
+  /// The width in px the start cell leaves the center, or all the room the end
+  /// cell leaves when that is less.
+  final double centerFloor;
+
   @override
   RenderTopNavigationSlots createRenderObject(BuildContext context) =>
       RenderTopNavigationSlots(
         gap: gap,
+        centerFloor: centerFloor,
         textDirection: Directionality.of(context),
       );
 
@@ -637,6 +655,7 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
   ) {
     renderObject
       ..gap = gap
+      ..centerFloor = centerFloor
       ..textDirection = Directionality.of(context);
   }
 }
@@ -661,14 +680,25 @@ class RenderTopNavigationSlots extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SlotParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData> {
-  new({required double gap, required TextDirection textDirection})
-    : _gap = gap,
-      _textDirection = textDirection;
+  new({
+    required double gap,
+    required double centerFloor,
+    required TextDirection textDirection,
+  }) : _gap = gap,
+       _centerFloor = centerFloor,
+       _textDirection = textDirection;
 
   double _gap;
   set gap(double value) {
     if (_gap == value) return;
     _gap = value;
+    markNeedsLayout();
+  }
+
+  double _centerFloor;
+  set centerFloor(double value) {
+    if (_centerFloor == value) return;
+    _centerFloor = value;
     markNeedsLayout();
   }
 
@@ -691,15 +721,20 @@ class RenderTopNavigationSlots extends RenderBox
   }
 
   /// Lays out the end cell at its own width, then the start cell in the room
-  /// the end leaves, then the center in the room both leave; no cell is asked
-  /// for an intrinsic size, so a cell may hold a layout builder or a viewport.
+  /// the end leaves less the center floor, then the center in the room both
+  /// leave; no cell is asked for an intrinsic size, so a cell may hold a layout
+  /// builder or a viewport.
   _SlotSizes _plan(BoxConstraints constraints, ChildLayouter layoutChild) {
     final loose = BoxConstraints(
       maxWidth: constraints.maxWidth,
       maxHeight: constraints.maxHeight,
     );
     final end = layoutChild(_end, loose);
-    final start = layoutChild(_start, _within(loose, end.width));
+    final room = math.max(0.0, _within(loose, end.width).maxWidth);
+    final start = layoutChild(
+      _start,
+      loose.copyWith(maxWidth: room - math.min(_centerFloor, room)),
+    );
     final center = layoutChild(
       _center,
       _within(loose, end.width + start.width),

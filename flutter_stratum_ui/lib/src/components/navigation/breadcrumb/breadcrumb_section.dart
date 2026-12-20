@@ -5,8 +5,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_label.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
-import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -241,12 +241,8 @@ class BreadcrumbSection extends StatelessWidget {
   /// ends in an ellipsis, with its full text in a tooltip, where it is
   /// narrower.
   Widget _label(BuildContext context, Color foreground) => Flexible(
-    child: StratumText(
-      label,
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.ellipsis,
-      tooltipOnOverflow: true,
+    child: BreadcrumbLabel(
+      label: label,
       style: _textOf(step).color(foreground).build(context),
     ),
   );
