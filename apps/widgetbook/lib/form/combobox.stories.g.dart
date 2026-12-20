@@ -79,8 +79,10 @@ status message or the [helperText].
 - There the field itself is read-only, so it never raises the soft
   keyboard: a tap, Enter, Down Arrow, Backspace, or a typed character opens
   the sheet, and the character or deletion lands in the sheet's text field
-- Tab in the sheet's text field closes the sheet and moves focus on from
-  the field, and Shift+Tab closes it and focuses the field
+- Tab and Shift+Tab in the sheet move focus between its text field and its
+  drag handle and never close it or reach the page behind; the rows take
+  no Tab stop, so the arrow keys move the highlight while focus stays in
+  the field
 - Ring, fill, status color, and list fade changes jump when motion is
   reduced''',
       stories: [

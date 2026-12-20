@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -53,4 +54,46 @@ void main() {
     expect(find.text('Monthly report'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('a menu sheet on a phone takes focus on its first row and moves '
+      'it by Down Arrow', (tester) async {
+    await openStory<StratumPopupMenu>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      toolbar: const {
+        'viewport': {'name': 'mobile'},
+      },
+      catalog: _catalog,
+    );
+
+    await tester.tap(find.byType(StratumPopupMenu));
+    await _settle(tester);
+
+    expect(find.byType(ModalLayout), findsOneWidget);
+    final rows = find.descendant(
+      of: find.byType(ModalLayout),
+      matching: find.byType(MenuItemRow),
+    );
+    expect(_hasFocusIn(rows.at(0)), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+
+    expect(_hasFocusIn(rows.at(1)), isTrue);
+    expect(_hasFocusIn(rows.at(0)), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+/// Whether primary focus sits on or inside the one widget [target] finds.
+bool _hasFocusIn(Finder target) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return false;
+  final element = target.evaluate().single;
+  var found = identical(focused, element);
+  focused.visitAncestorElements((ancestor) {
+    found = found || identical(ancestor, element);
+    return !found;
+  });
+  return found;
 }

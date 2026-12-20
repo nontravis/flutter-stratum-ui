@@ -92,8 +92,9 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   beside the field. Its top holds a text field that shares the field's text, so typing there filters the same list; the
   same keys work in it, Esc or Alt+Up closes the sheet and keeps the text, and focus returns to the field. There the
   field itself is read-only: a tap, Enter, Down Arrow, or a typed character opens the sheet, a typed character lands in
-  the sheet's text field, and the soft keyboard rises only for that field. Tab in the sheet's text field closes
-  the sheet and moves focus on from the field, and Shift+Tab closes it and focuses the field. `menuStyle`
+  the sheet's text field, and the soft keyboard rises only for that field. Tab and Shift+Tab in the sheet cycle focus
+  between its text field and its drag handle: they never close the sheet and never reach the page behind it, and the
+  rows take no Tab stop, so the arrow keys move the highlight while focus stays in the text field. `menuStyle`
   (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null takes the default. From the tablet
   size up it does nothing. The sheet shows the field's `label` as its title, and none without a `label`.
 - **Needs an `Overlay`** — the list and a text selection menu open on one, which a `MaterialApp`, a `WidgetsApp`, or a
@@ -146,8 +147,8 @@ a status message. A list the user filters by typing takes Combobox, and a list o
   shows `placeholder` in the box in place of a label; write it as a prompt, never as a real option.
 - **The list** — a tap, Enter, Space, or Down Arrow opens it, as wide as the field and no taller than the window, and
   scrolls inside past that. It opens on the picked row, else on the first row that is not disabled, with focus on that
-  row. Rows are built as they scroll into view, so a list of hundreds of options opens at once. Esc, a tap outside, or Tab
-  closes it with no change.
+  row. Rows are built as they scroll into view, so a list of hundreds of options opens at once. Esc or a tap outside
+  closes it with no change, and so does Tab in the list beside the field; in the list sheet Tab never closes it.
 - **Picking** — a pick closes the list, puts focus back on the field, and calls `onChanged` with the option's value
   once; picking the value the field already holds sends nothing. You hold the pick: the field shows `value`.
 - **Empty** — an empty `options` list opens with one disabled row reading `emptyLabel`, else the built-in "No
@@ -193,7 +194,8 @@ a status message. A list the user filters by typing takes Combobox, and a list o
 - **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
   of beside the field; `menuStyle` (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null
   takes the default. From the tablet size up it does nothing. The sheet shows the field's `label` as its title, and none
-  without a `label`.
+  without a `label`. In the sheet the rows are one Tab stop: Tab and Shift+Tab move focus between them and the
+  sheet's drag handle, never close it, and a Tab back lands on the row that last held focus.
 
 **Short example:** `StratumDropdown<String>(label: 'Country', placeholder: 'Select a country', options: countries,
 value: country, errorText: countryError, onChanged: (next) => setState(() => country = next))`
@@ -248,7 +250,8 @@ takes a list of actions rather than a value.
 - **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
 - **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
   of beside the field; `menuStyle` (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null
-  takes the default. From the tablet size up it does nothing. The sheet shows no title.
+  takes the default. From the tablet size up it does nothing. The sheet shows no title. In the sheet the rows are one Tab stop: Tab and Shift+Tab move focus between them and the
+  sheet's drag handle, never close it, and a Tab back lands on the row that last held focus.
 
 **Short example:** `StratumTextDropdown<String>(semanticLabel: 'Sort by', options: sorts, value: sort, badgeCount: 3,
 onChanged: (next) => setState(() => sort = next))`
@@ -300,7 +303,8 @@ table row, where the icon is clear in context. When the icon alone may not tell 
 - **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
 - **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
   of beside the field; `menuStyle` (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null
-  takes the default. From the tablet size up it does nothing. The sheet shows no title.
+  takes the default. From the tablet size up it does nothing. The sheet shows no title. In the sheet the rows are one Tab stop: Tab and Shift+Tab move focus between them and the
+  sheet's drag handle, never close it, and a Tab back lands on the row that last held focus.
 
 **Short example:** `StratumIconDropdown<String>(icon: PhosphorIconsRegular.funnel, semanticLabel: 'Filter by', options:
 filters, value: filter, badgeCount: 3, onChanged: (next) => setState(() => filter = next))`
@@ -374,7 +378,8 @@ removable tag in the field. One value takes `StratumDropdown`; a list the user f
 - **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead
   of beside the field; `menuStyle` (`StratumMenuStyle.floating`) sits it 8 px in from the screen edges, at most 400 wide with those margins, centred, and null
   takes the default. From the tablet size up it does nothing. The sheet shows the field's `label` as its title, and none
-  without a `label`.
+  without a `label`. In the sheet the rows are one Tab stop: Tab and Shift+Tab move focus between them and the
+  sheet's drag handle, never close it, and a Tab back lands on the row that last held focus.
 
 **Short example:** `StratumTagDropdown<String>(label: 'Skills', placeholder: 'Select skills', options: skillOptions,
 value: skills, onChanged: (next) => setState(() => skills = next))`

@@ -108,9 +108,6 @@ class MenuSheetScope extends InheritedWidget {
 /// A page a row pushes shows its header in the same title row style, with or
 /// without a [title].
 ///
-/// [onKeyEvent] sees each key event from anywhere in the sheet, its drag
-/// handle included, before the sheet's own focus trap does.
-///
 /// The sheet reads the shortcut scopes above [context] as an anchored menu
 /// does: a key it leaves unhandled runs their shortcut, and the sheet closes.
 ///
@@ -124,7 +121,6 @@ Future<void> showMenuSheet(
   BuildContext context, {
   required Widget Function(BuildContext context, EdgeInsets listPadding)
   builder,
-  required KeyEventResult Function(KeyEvent event) onKeyEvent,
   ModalLayoutType? type,
   String? title,
   String? semanticsLabel,
@@ -149,58 +145,52 @@ Future<void> showMenuSheet(
         themeMode: givenMode,
         child: MenuSheetScope(
           onClose: () => _closeSheetOf(sheetContext),
-          child: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onKeyEvent: (_, event) => onKeyEvent(event),
-            child: Builder(
-              builder: (context) {
-                final type =
-                    ModalLayoutScope.maybeOf(context)?.type ??
-                    resolveModalLayoutType(
-                      null,
-                      context.deviceWindow.windowSize,
-                      screen: context.deviceWindow.radius,
-                    );
-                final padding = menuSheetBodyPadding(
-                  StratumTheme.of(context),
-                  type,
-                  ringReach: focusBorderOutsideReach(context),
-                );
-                final shownTitle = title == null || title.isEmpty
+          child: Builder(
+            builder: (context) {
+              final type =
+                  ModalLayoutScope.maybeOf(context)?.type ??
+                  resolveModalLayoutType(
+                    null,
+                    context.deviceWindow.windowSize,
+                    screen: context.deviceWindow.radius,
+                  );
+              final padding = menuSheetBodyPadding(
+                StratumTheme.of(context),
+                type,
+                ringReach: focusBorderOutsideReach(context),
+              );
+              final shownTitle = title == null || title.isEmpty ? null : title;
+              return ModalLayout(
+                scrollBody: !isLazy,
+                top: shownTitle == null
                     ? null
-                    : title;
-                return ModalLayout(
-                  scrollBody: !isLazy,
-                  top: shownTitle == null
-                      ? null
-                      : Semantics(
-                          container: true,
-                          header: true,
-                          child: StratumText(
-                            shownTitle,
-                            style: StratumTextStyle.header.s20.colorPrimary
-                                .build(context),
+                    : Semantics(
+                        container: true,
+                        header: true,
+                        child: StratumText(
+                          shownTitle,
+                          style: StratumTextStyle.header.s20.colorPrimary.build(
+                            context,
                           ),
                         ),
-                  customStyle: ModalLayoutStyle(
-                    surface: WidgetStyle(
-                      backgroundColor: StratumTheme.of(context)
-                          .color
-                          .background
-                          .control
-                          .popover,
-                    ),
-                    top: shownTitle == null
-                        ? null
-                        : _titleRowStyle(StratumTheme.of(context)),
-                    pageTop: _titleRowStyle(StratumTheme.of(context)),
-                    body: isLazy ? null : WidgetStyle(padding: padding),
+                      ),
+                customStyle: ModalLayoutStyle(
+                  surface: WidgetStyle(
+                    backgroundColor: StratumTheme.of(context)
+                        .color
+                        .background
+                        .control
+                        .popover,
                   ),
-                  body: builder(context, isLazy ? padding : EdgeInsets.zero),
-                );
-              },
-            ),
+                  top: shownTitle == null
+                      ? null
+                      : _titleRowStyle(StratumTheme.of(context)),
+                  pageTop: _titleRowStyle(StratumTheme.of(context)),
+                  body: isLazy ? null : WidgetStyle(padding: padding),
+                ),
+                body: builder(context, isLazy ? padding : EdgeInsets.zero),
+              );
+            },
           ),
         ),
       ),

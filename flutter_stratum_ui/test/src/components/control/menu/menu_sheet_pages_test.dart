@@ -104,6 +104,7 @@ Widget _app(
   _Menu menu, {
   String? sheetTitle,
   bool isLazy = false,
+  bool useRootNavigator = true,
   List<StratumMenuItem> Function(_Menu menu) itemsOf = _items,
 }) => StratumThemeApplication(
   themes: StratumThemeSet(light: fakeStratumTheme()),
@@ -121,37 +122,52 @@ Widget _app(
         textDirection: menu.isRtl ? TextDirection.rtl : TextDirection.ltr,
         child: child!,
       ),
-      home: Align(
-        alignment: AlignmentDirectional.topStart,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ValueListenableBuilder<bool>(
-              valueListenable: menu.isEmailDisabled,
-              builder: (context, _, _) => StratumPopupMenu(
-                triggerLabel: 'Edit',
-                sheetTitle: sheetTitle,
-                matchesTriggerWidth: isLazy,
-                controller: menu.controller,
-                items: itemsOf(menu),
-                child: StratumInkWell(
-                  key: _triggerKey,
-                  onTap: () {},
-                  child: const SizedBox.square(dimension: 48),
+      home: _nested(
+        useRootNavigator: useRootNavigator,
+        child: Align(
+          alignment: AlignmentDirectional.topStart,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ValueListenableBuilder<bool>(
+                valueListenable: menu.isEmailDisabled,
+                builder: (context, _, _) => StratumPopupMenu(
+                  triggerLabel: 'Edit',
+                  sheetTitle: sheetTitle,
+                  matchesTriggerWidth: isLazy,
+                  useRootNavigator: useRootNavigator,
+                  controller: menu.controller,
+                  items: itemsOf(menu),
+                  child: StratumInkWell(
+                    key: _triggerKey,
+                    onTap: () {},
+                    child: const SizedBox.square(dimension: 48),
+                  ),
                 ),
               ),
-            ),
-            StratumInkWell(
-              key: _afterKey,
-              onTap: () {},
-              child: const SizedBox.square(dimension: 48),
-            ),
-          ],
+              StratumInkWell(
+                key: _afterKey,
+                onTap: () {},
+                child: const SizedBox.square(dimension: 48),
+              ),
+            ],
+          ),
         ),
       ),
     ),
   ),
 );
+
+/// Wraps [child] in a nested navigator unless the sheet opens on the root one.
+Widget _nested({required bool useRootNavigator, required Widget child}) =>
+    useRootNavigator
+    ? child
+    : Navigator(
+        onGenerateRoute: (settings) => PageRouteBuilder<void>(
+          settings: settings,
+          pageBuilder: (_, _, _) => child,
+        ),
+      );
 
 /// Opens the menu in a sheet on a phone-sized window; focus lands on 'Share'.
 Future<_Menu> _open(
@@ -159,6 +175,7 @@ Future<_Menu> _open(
   bool isRtl = false,
   String? sheetTitle,
   bool isLazy = false,
+  bool useRootNavigator = true,
   List<StratumMenuItem> Function(_Menu menu) itemsOf = _items,
 }) async {
   tester.view
@@ -168,7 +185,13 @@ Future<_Menu> _open(
   final menu = _Menu(isRtl: isRtl);
   addTearDown(menu.controller.dispose);
   await tester.pumpWidget(
-    _app(menu, sheetTitle: sheetTitle, isLazy: isLazy, itemsOf: itemsOf),
+    _app(
+      menu,
+      sheetTitle: sheetTitle,
+      isLazy: isLazy,
+      useRootNavigator: useRootNavigator,
+      itemsOf: itemsOf,
+    ),
   );
   await tester.tap(find.byKey(_triggerKey));
   await tester.pumpAndSettle();
@@ -207,6 +230,20 @@ bool _hasFocusIn(Finder target) {
   });
   return found;
 }
+
+/// Presses Tab, with Shift held when [isBackward].
+Future<void> _pressTab(WidgetTester tester, {bool isBackward = false}) async {
+  if (isBackward) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  if (isBackward) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.pump();
+}
+
+Finder get _handle => find.byWidgetPredicate(
+  (widget) => widget is ContainerLayout && widget.semantics?.label == 'Dismiss',
+);
+
+Finder get _backButton => find.byType(StratumBackButton);
 
 /// Opens the 'Share' page by a tap and waits for it to settle.
 Future<void> _openSharePage(WidgetTester tester) async {
@@ -528,15 +565,6 @@ void main() {
         },
       ),
       ('a scrim tap', (tester) => tester.tapAt(const Offset(5, 5))),
-      ('Tab', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.tab)),
-      (
-        'Shift+Tab',
-        (tester) async {
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        },
-      ),
     ];
     for (final (name, close) in closers) {
       testWidgets('$name on a page closes the whole sheet with no row run and '
@@ -560,6 +588,132 @@ void main() {
         final fromFirst = await focusAfter(onPage: false);
         final fromPage = await focusAfter(onPage: true);
         expect(fromPage, fromFirst);
+      });
+    }
+
+    for (final useRoot in [true, false]) {
+      final host = 'a sheet opened with useRootNavigator $useRoot';
+
+      Future<_Menu> openPage(WidgetTester tester, {bool isRtl = false}) async {
+        final menu = await _open(
+          tester,
+          isRtl: isRtl,
+          useRootNavigator: useRoot,
+        );
+        await _openSharePage(tester);
+        return menu;
+      }
+
+      testWidgets('keyboard and focus: Shift+Tab from a page row reaches the '
+          'Back button and the sheet stays open, with $host', (tester) async {
+        final menu = await openPage(tester);
+
+        await _pressTab(tester, isBackward: true);
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_backButton), isTrue);
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(menu.pressed, isEmpty);
+      });
+
+      for (final isRtl in [false, true]) {
+        final mode = isRtl ? 'right-to-left text' : 'left-to-right text';
+
+        testWidgets('keyboard and focus: Tab on a page under $mode goes Back '
+            'button, list, handle, then wraps, with $host', (tester) async {
+          await openPage(tester, isRtl: isRtl);
+          await _pressTab(tester, isBackward: true);
+          expect(_hasFocusIn(_backButton), isTrue);
+
+          await _pressTab(tester);
+          expect(_hasFocusIn(_shownList), isTrue);
+          expect(_hasFocusIn(_row('Email')), isTrue);
+          await _pressTab(tester);
+          expect(_hasFocusIn(_handle), isTrue);
+          await _pressTab(tester);
+          expect(_hasFocusIn(_backButton), isTrue);
+          await tester.pumpAndSettle();
+
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(_hasFocusIn(find.byKey(_afterKey)), isFalse);
+        });
+      }
+
+      testWidgets('keyboard and focus: a page row list takes one Tab stop, '
+          'with $host', (tester) async {
+        await openPage(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        expect(_hasFocusIn(_row('More')), isTrue);
+
+        await _pressTab(tester);
+        expect(_hasFocusIn(_handle), isTrue);
+        await _pressTab(tester, isBackward: true);
+
+        expect(_hasFocusIn(_row('More')), isTrue);
+      });
+
+      testWidgets('keyboard and focus: after a page pops, Tab back into the '
+          'list lands on the row that opened it, with $host', (tester) async {
+        await _open(
+          tester,
+          useRootNavigator: useRoot,
+          itemsOf: (menu) => [
+            const StratumMenuItem.action(label: 'Copy'),
+            ..._items(menu).take(1),
+          ],
+        );
+        await tester.tap(_row('Share'));
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pumpAndSettle();
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_row('Email'), findsNothing);
+        expect(_hasFocusIn(_row('Share')), isTrue);
+
+        await _pressTab(tester);
+        expect(_hasFocusIn(_handle), isTrue);
+        await _pressTab(tester, isBackward: true);
+        expect(_hasFocusIn(_row('Share')), isTrue);
+
+        await _pressTab(tester);
+        expect(_hasFocusIn(_handle), isTrue);
+        await _pressTab(tester);
+        expect(_hasFocusIn(_row('Share')), isTrue);
+      });
+
+      testWidgets('keyboard and focus: rows that arrive on a page leave focus '
+          'on the Back button when the user moved there, with $host', (
+        tester,
+      ) async {
+        final menu = await _open(
+          tester,
+          useRootNavigator: useRoot,
+          itemsOf: (menu) => [
+            StratumMenuItem.action(
+              label: 'Share',
+              submenu: [
+                StratumMenuItem.action(
+                  label: 'Email',
+                  disabled: menu.isEmailDisabled.value,
+                ),
+              ],
+            ),
+          ],
+        );
+        await _openSharePage(tester);
+        expect(_hasFocusIn(_row('Email')), isTrue);
+        menu.isEmailDisabled.value = true;
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(_handle), isTrue);
+        await _pressTab(tester, isBackward: true);
+        expect(_hasFocusIn(_backButton), isTrue);
+
+        menu.isEmailDisabled.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_backButton), isTrue);
+        expect(_hasFocusIn(_row('Email')), isFalse);
       });
     }
   });

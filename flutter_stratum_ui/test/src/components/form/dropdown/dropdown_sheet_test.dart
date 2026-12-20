@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
@@ -57,6 +58,77 @@ Future<void> _openOnPhone(
   );
   await tester.tap(find.byWidget(dropdown));
   await tester.pumpAndSettle();
+}
+
+const _afterKey = Key('after');
+
+/// [child] in an app whose home holds a focusable stop beside a nested
+/// navigator; the page of that navigator holds [child].
+Widget _nestedApp(Widget child) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  builder: (context, home) => StratumThemeApplication(
+    themes: StratumThemeSet(light: fakeTheme),
+    themeMode: ThemeMode.light,
+    child: Directionality(textDirection: TextDirection.ltr, child: home!),
+  ),
+  home: Column(
+    children: [
+      StratumInkWell(
+        key: _afterKey,
+        onTap: () {},
+        child: const SizedBox.square(dimension: 48),
+      ),
+      Expanded(
+        child: Navigator(
+          onGenerateRoute: (settings) => PageRouteBuilder<void>(
+            settings: settings,
+            pageBuilder: (_, _, _) =>
+                Align(alignment: Alignment.topLeft, child: child),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+/// Presses Tab, with Shift held when [isBackward].
+Future<void> _pressTab(WidgetTester tester, {bool isBackward = false}) async {
+  if (isBackward) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  if (isBackward) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.pump();
+}
+
+/// Whether primary focus sits on or inside [target].
+bool _hasFocusIn(Finder target) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return false;
+  final element = target.evaluate().single;
+  var found = identical(focused, element);
+  focused.visitAncestorElements((ancestor) {
+    found = found || identical(ancestor, element);
+    return !found;
+  });
+  return found;
+}
+
+/// The focus node of the open sheet's drag handle.
+FocusNode _handleNode(WidgetTester tester) {
+  final handle = find.byWidgetPredicate(
+    (widget) =>
+        widget is ContainerLayout && widget.semantics?.label == 'Dismiss',
+  );
+  return tester
+      .widgetList<Focus>(
+        find.descendant(of: handle, matching: find.byType(Focus)),
+      )
+      .map((focus) => focus.focusNode)
+      .whereType<FocusNode>()
+      .firstWhere((node) => node.canRequestFocus);
 }
 
 ModalLayoutType _openedType(WidgetTester tester) =>
@@ -341,5 +413,139 @@ void main() {
       expect(headings(), 0);
       semantics.dispose();
     });
+  });
+
+  group('dropdown sheet Tab stops', () {
+    final pickers =
+        <(String, Widget Function({required bool useRoot, int? picked}))>[
+          (
+            'StratumDropdown',
+            ({required useRoot, picked}) => StratumDropdown<int>(
+              options: _options,
+              value: picked,
+              semanticLabel: 'Sort by',
+              useRootNavigator: useRoot,
+            ),
+          ),
+          (
+            'StratumTagDropdown',
+            ({required useRoot, picked}) => StratumTagDropdown<int>(
+              options: _options,
+              semanticLabel: 'Sort by',
+              useRootNavigator: useRoot,
+            ),
+          ),
+          (
+            'StratumTextDropdown',
+            ({required useRoot, picked}) => StratumTextDropdown<int>(
+              options: _options,
+              semanticLabel: 'Sort by',
+              useRootNavigator: useRoot,
+            ),
+          ),
+          (
+            'StratumIconDropdown',
+            ({required useRoot, picked}) => StratumIconDropdown<int>(
+              options: _options,
+              value: picked,
+              icon: Icons.sort,
+              semanticLabel: 'Sort by',
+              useRootNavigator: useRoot,
+            ),
+          ),
+        ];
+
+    for (final (name, build) in pickers) {
+      for (final useRoot in [true, false]) {
+        final host = 'useRootNavigator $useRoot';
+
+        Future<void> open(WidgetTester tester, {int? picked}) async {
+          tester.view.physicalSize = const Size(390, 844);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final dropdown = build(useRoot: useRoot, picked: picked);
+          await tester.pumpWidget(_nestedApp(dropdown));
+          await tester.tap(find.byWidget(dropdown));
+          await tester.pumpAndSettle();
+          expect(find.byType(ModalLayout), findsOneWidget);
+        }
+
+        testWidgets('keyboard and focus: $name sheet keeps Tab inside: Tab '
+            'from a row moves to the drag handle and the sheet stays open, '
+            'with $host', (tester) async {
+          await open(tester);
+
+          await _pressTab(tester);
+          await tester.pumpAndSettle();
+
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+          expect(_hasFocusIn(find.byKey(_afterKey)), isFalse);
+        });
+
+        testWidgets('keyboard and focus: $name sheet: Shift+Tab from the '
+            'handle lands on the row that last held focus, with $host', (
+          tester,
+        ) async {
+          await open(tester);
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+          final second = find.widgetWithText(MenuItemRow, 'Oldest first');
+          expect(_hasFocusIn(second), isTrue);
+
+          await _pressTab(tester);
+          await _pressTab(tester, isBackward: true);
+          await tester.pumpAndSettle();
+
+          expect(_hasFocusIn(second), isTrue);
+        });
+
+        if (name == 'StratumDropdown' || name == 'StratumIconDropdown') {
+          testWidgets('keyboard and focus: $name sheet opened on its picked '
+              'row lands Tab back on that row, with $host', (tester) async {
+            await open(tester, picked: 1);
+            final picked = find.widgetWithText(MenuItemRow, 'Oldest first');
+            expect(_hasFocusIn(picked), isTrue);
+
+            await _pressTab(tester);
+            await _pressTab(tester);
+            await tester.pumpAndSettle();
+
+            expect(_hasFocusIn(picked), isTrue);
+            expect(find.byType(ModalLayout), findsOneWidget);
+          });
+        }
+      }
+    }
+
+    for (final useRoot in [true, false]) {
+      testWidgets('keyboard and focus: a loading StratumDropdown sheet focuses '
+          'the drag handle, and Tab and Shift+Tab keep it there, with '
+          'useRootNavigator $useRoot', (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final dropdown = StratumDropdown<int>(
+          options: _options,
+          semanticLabel: 'Sort by',
+          loading: true,
+          useRootNavigator: useRoot,
+        );
+        await tester.pumpWidget(_nestedApp(dropdown));
+        await tester.tap(find.byWidget(dropdown));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+
+        for (final isBackward in [false, true, false]) {
+          await _pressTab(tester, isBackward: isBackward);
+          await tester.pump(const Duration(seconds: 1));
+
+          expect(find.byType(ModalLayout), findsOneWidget);
+          expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+          expect(_hasFocusIn(find.byKey(_afterKey)), isFalse);
+        }
+      });
+    }
   });
 }

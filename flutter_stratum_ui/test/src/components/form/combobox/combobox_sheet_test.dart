@@ -65,6 +65,53 @@ void _phone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// The page the combobox sits on, with the optional stops [afterNode] and
+/// [secondAfterNode] below it.
+Widget _page({
+  StratumMenuStyle? menuStyle,
+  WidgetSize? size,
+  String? label = _label,
+  ValueChanged<String>? onSelected,
+  FutureOr<Iterable<String>> Function(String query)? optionsBuilder,
+  FocusNode? afterNode,
+  FocusNode? secondAfterNode,
+  bool disabled = false,
+  WindowSize? givenWindowSize,
+  bool useRootNavigator = true,
+}) => Align(
+  alignment: Alignment.topCenter,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _GivenWindow(
+        windowSize: givenWindowSize,
+        child: StratumCombobox<String>(
+          optionsBuilder: optionsBuilder ?? _matching,
+          label: label,
+          menuStyle: menuStyle,
+          size: size,
+          disabled: disabled,
+          useRootNavigator: useRootNavigator,
+          onSelected: onSelected,
+        ),
+      ),
+      if (afterNode != null)
+        Focus(
+          focusNode: afterNode,
+          child: const SizedBox.square(dimension: 20),
+        ),
+      if (secondAfterNode != null)
+        Focus(
+          focusNode: secondAfterNode,
+          child: const SizedBox.square(dimension: 20),
+        ),
+    ],
+  ),
+);
+
+/// The app. A given [nestedUseRoot] puts the page in a nested navigator beside
+/// [outsideNode], a stop of the root page, and opens the sheet on the root
+/// navigator or on the nested one by its value.
 Widget _app({
   StratumMenuStyle? menuStyle,
   WidgetSize? size,
@@ -78,6 +125,8 @@ Widget _app({
   StratumHighContrastMode highContrast = StratumHighContrastMode.system,
   FocusNode? afterNode,
   FocusNode? secondAfterNode,
+  FocusNode? outsideNode,
+  bool? nestedUseRoot,
   bool disabled = false,
   WindowSize? givenWindowSize,
 }) => WidgetsApp(
@@ -103,37 +152,40 @@ Widget _app({
   ),
   home: ValueListenableBuilder<bool>(
     valueListenable: isShown ?? ValueNotifier(true),
-    builder: (context, shown, _) => !shown
-        ? const SizedBox()
-        : Align(
-            alignment: Alignment.topCenter,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _GivenWindow(
-                  windowSize: givenWindowSize,
-                  child: StratumCombobox<String>(
-                    optionsBuilder: optionsBuilder ?? _matching,
-                    label: label,
-                    menuStyle: menuStyle,
-                    size: size,
-                    disabled: disabled,
-                    onSelected: onSelected,
-                  ),
-                ),
-                if (afterNode != null)
-                  Focus(
-                    focusNode: afterNode,
-                    child: const SizedBox.square(dimension: 20),
-                  ),
-                if (secondAfterNode != null)
-                  Focus(
-                    focusNode: secondAfterNode,
-                    child: const SizedBox.square(dimension: 20),
-                  ),
-              ],
+    builder: (context, shown, _) {
+      if (!shown) return const SizedBox();
+      Widget page(bool useRootNavigator) => _page(
+        menuStyle: menuStyle,
+        size: size,
+        label: label,
+        onSelected: onSelected,
+        optionsBuilder: optionsBuilder,
+        afterNode: afterNode,
+        secondAfterNode: secondAfterNode,
+        disabled: disabled,
+        givenWindowSize: givenWindowSize,
+        useRootNavigator: useRootNavigator,
+      );
+      final useRoot = nestedUseRoot;
+      if (useRoot == null) return page(true);
+      return Column(
+        children: [
+          if (outsideNode != null)
+            Focus(
+              focusNode: outsideNode,
+              child: const SizedBox.square(dimension: 20),
+            ),
+          Expanded(
+            child: Navigator(
+              onGenerateRoute: (settings) => PageRouteBuilder<void>(
+                settings: settings,
+                pageBuilder: (_, _, _) => page(useRoot),
+              ),
             ),
           ),
+        ],
+      );
+    },
   ),
 );
 
@@ -220,6 +272,45 @@ Future<void> _pressCharacter(
 ) async {
   await tester.sendKeyEvent(key, character: character);
   await tester.pumpAndSettle();
+}
+
+/// Presses Tab, with Shift held when [isBackward].
+Future<void> _pressTab(WidgetTester tester, {bool isBackward = false}) async {
+  if (isBackward) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  if (isBackward) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.pump();
+}
+
+/// The stops behind a sheet: one on the nested page, one outside its
+/// navigator.
+class _Stops {
+  new() {
+    addTearDown(after.dispose);
+    addTearDown(outside.dispose);
+  }
+
+  final after = FocusNode();
+  final outside = FocusNode();
+
+  bool get hasFocus => after.hasFocus || outside.hasFocus;
+}
+
+/// Opens the sheet on a phone window, under a nested navigator and on the
+/// root or nested navigator by [useRoot], with `ger` typed in its field.
+Future<_Stops> _openNested(WidgetTester tester, {required bool useRoot}) async {
+  _phone(tester);
+  final stops = _Stops();
+  await tester.pumpWidget(
+    _app(
+      afterNode: stops.after,
+      outsideNode: stops.outside,
+      nestedUseRoot: useRoot,
+    ),
+  );
+  await _openAndType(tester, 'ger');
+  expect(_isFocused(tester, _sheetField), isTrue);
+  return stops;
 }
 
 Future<void> _pressAltUp(WidgetTester tester) async {
@@ -586,24 +677,6 @@ void main() {
       expect(sheetField.controller.selection.baseOffset, 1);
     });
 
-    testWidgets('a second Tab while the sheet slides out moves focus no '
-        'further', (tester) async {
-      _phone(tester);
-      final first = FocusNode();
-      final second = FocusNode();
-      addTearDown(first.dispose);
-      addTearDown(second.dispose);
-      await tester.pumpWidget(_app(afterNode: first, secondAfterNode: second));
-      await _openAndType(tester, 'ger');
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-
-      expect(first.hasFocus, isTrue);
-      expect(second.hasFocus, isFalse);
-    });
-
     testWidgets('Ctrl+G on the page field opens nothing', (tester) async {
       _phone(tester);
       await tester.pumpWidget(_app());
@@ -820,67 +893,111 @@ void main() {
       });
     }
 
-    testWidgets('keyboard and focus: Tab in the sheet field closes the sheet, '
-        'keeps the text and moves focus to the next stop', (tester) async {
-      _phone(tester);
-      final after = FocusNode();
-      addTearDown(after.dispose);
-      await tester.pumpWidget(_app(afterNode: after));
-      await _openAndType(tester, 'ger');
+    for (final useRoot in [true, false]) {
+      final host = 'with useRootNavigator $useRoot';
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
+      testWidgets('keyboard and focus: Tab in the sheet field moves to the '
+          'drag handle, keeps the text, and the sheet stays open $host', (
+        tester,
+      ) async {
+        final stops = await _openNested(tester, useRoot: useRoot);
 
-      expect(_sheet, findsNothing);
-      expect(_pageText(tester), 'ger');
-      expect(after.hasFocus, isTrue);
-    });
+        await _pressTab(tester);
 
-    testWidgets('keyboard and focus: Shift+Tab in the sheet field closes the '
-        'sheet, keeps the text and focuses the page field', (tester) async {
-      _phone(tester);
-      final after = FocusNode();
-      addTearDown(after.dispose);
-      await tester.pumpWidget(_app(afterNode: after));
-      await _openAndType(tester, 'ger');
+        expect(_sheet, findsOneWidget);
+        expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+        expect(tester.widget<EditableText>(_sheetField).controller.text, 'ger');
+        expect(stops.hasFocus, isFalse);
+      });
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.pumpAndSettle();
+      testWidgets('keyboard and focus: Shift+Tab in the sheet field wraps to '
+          'the drag handle and the sheet stays open $host', (tester) async {
+        final stops = await _openNested(tester, useRoot: useRoot);
 
-      expect(_sheet, findsNothing);
-      expect(_pageText(tester), 'ger');
-      expect(_isFocused(tester, _pageField), isTrue);
-      expect(after.hasFocus, isFalse);
-    });
+        await _pressTab(tester, isBackward: true);
 
-    for (final (name, isBackward) in [('Tab', false), ('Shift+Tab', true)]) {
-      testWidgets('keyboard and focus: $name on the focused drag handle closes '
-          'the sheet, keeps the text and leaves for the '
-          '${isBackward ? 'page field' : 'next stop'}', (tester) async {
-        _phone(tester);
-        final after = FocusNode();
-        addTearDown(after.dispose);
-        await tester.pumpWidget(_app(afterNode: after));
-        await _openAndType(tester, 'ger');
-        final handle = _handleNode(tester)..requestFocus();
-        await tester.pump();
-        expect(handle.hasPrimaryFocus, isTrue);
+        expect(_sheet, findsOneWidget);
+        expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+        expect(stops.hasFocus, isFalse);
+        expect(_isFocused(tester, _pageField), isFalse);
+      });
 
-        if (isBackward) {
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        }
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        if (isBackward) {
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        }
+      for (final isBackward in [false, true]) {
+        testWidgets('keyboard and focus: ${isBackward ? 'Shift+Tab' : 'Tab'} '
+            'on the drag handle returns to the sheet field and never reaches '
+            'the page $host', (tester) async {
+          final stops = await _openNested(tester, useRoot: useRoot);
+          _handleNode(tester).requestFocus();
+          await tester.pump();
+
+          await _pressTab(tester, isBackward: isBackward);
+
+          expect(_sheet, findsOneWidget);
+          expect(_isFocused(tester, _sheetField), isTrue);
+          expect(stops.hasFocus, isFalse);
+          expect(_isFocused(tester, _pageField), isFalse);
+        });
+      }
+
+      testWidgets('keyboard and focus: Tab twice from the sheet field never '
+          'reaches the page $host', (tester) async {
+        final stops = await _openNested(tester, useRoot: useRoot);
+
+        await _pressTab(tester);
+        await _pressTab(tester);
         await tester.pumpAndSettle();
 
-        expect(_sheet, findsNothing);
-        expect(_pageText(tester), 'ger');
-        expect(_isFocused(tester, _pageField), isBackward);
-        expect(after.hasFocus, !isBackward);
+        expect(_sheet, findsOneWidget);
+        expect(stops.hasFocus, isFalse);
+        expect(_isFocused(tester, _pageField), isFalse);
+      });
+
+      testWidgets('keyboard and focus: Down Arrow after a Tab round trip '
+          'still moves the highlight while focus stays in the field $host', (
+        tester,
+      ) async {
+        await _openNested(tester, useRoot: useRoot);
+        await _pressTab(tester);
+        await _pressTab(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+
+        expect(_highlighted(tester), 1);
+        expect(_isFocused(tester, _sheetField), isTrue);
+      });
+
+      testWidgets('keyboard and focus: typing after a Tab round trip still '
+          'filters the sheet list $host', (tester) async {
+        await _openNested(tester, useRoot: useRoot);
+        await _pressTab(tester);
+        await _pressTab(tester);
+
+        tester.testTextInput.enterText('germ');
+        await tester.pumpAndSettle();
+
+        expect(_rowLabels(tester), ['Germany']);
+        expect(_sheet, findsOneWidget);
+      });
+
+      testWidgets('keyboard and focus: focus stays in the sheet field while '
+          'typing and arrows move the highlight, and returns to it from the '
+          'handle by Tab $host', (tester) async {
+        await _openNested(tester, useRoot: useRoot);
+
+        tester.testTextInput.enterText('ger');
+        await tester.pumpAndSettle();
+        expect(_isFocused(tester, _sheetField), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        expect(_highlighted(tester), 2);
+        expect(_isFocused(tester, _sheetField), isTrue);
+
+        await _pressTab(tester);
+        await _pressTab(tester);
+
+        expect(_isFocused(tester, _sheetField), isTrue);
       });
     }
 

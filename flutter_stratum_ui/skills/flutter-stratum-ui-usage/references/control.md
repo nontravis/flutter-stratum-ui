@@ -2840,13 +2840,16 @@ dropdown.
   onPressed: <run it>)], child: <the trigger>)` wraps `child`, the control that opens the menu, and names it for a screen
   reader with `triggerLabel` (required); the trigger reads as expanded while the menu is open. A tap, a click, Enter,
   Space, or Down Arrow opens it and moves focus to the first enabled row, passing over a disabled first row. Esc, a tap
-  outside, or a back press closes it with no change and returns focus to the trigger; Tab closes it with no change and
-  moves focus to the next stop after the trigger, and Shift+Tab closes it and returns focus to the trigger. A route pushed
-  over the menu closes it too. A press on a control inside `child` that takes the tap itself, such as a plain
-  `GestureDetector` or a second Stratum tap surface, runs that control and leaves the menu as it was; only the first
-  Stratum tap surface in `child`, the one that names the trigger and takes a tap, or a child with no tap of its own
-  opens it, and `controller` (a `StratumOverlayController`) opens and closes it from
-  code, `size` takes a `WidgetSize` (default the theme's), `customWidth` sets its width in logical px, `customHeight` caps its height so the rows scroll past it, `disabled` leaves
+  outside, or a back press closes it with no change and returns focus to the trigger; in the anchored menu Tab closes it
+  with no change and moves focus to the next stop after the trigger, and Shift+Tab closes it and returns focus to the
+  trigger. In a sheet Tab and Shift+Tab never close it: the rows are one Tab stop, so Tab moves focus on to the sheet's
+  next stop (its drag handle) and Shift+Tab to the previous one, wrapping at either end, and a Tab back into the rows
+  lands on the row that last held focus; on a submenu page the page's Back button is the first stop, before the rows, and
+  a sheet whose rows all take no focus opens with focus on its drag handle. A route pushed over the menu closes it too.
+  A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector` or a second Stratum
+  tap surface, runs that control and leaves the menu as it was; only the first Stratum tap surface in `child`, the one
+  that names the trigger and takes a tap, or a child with no tap of its own opens it, and `controller` (a
+  `StratumOverlayController`) opens and closes it from code, `size` takes a `WidgetSize` (default the theme's), `customWidth` sets its width in logical px, `customHeight` caps its height so the rows scroll past it, `disabled` leaves
   it closed on a press, and `themeMode` is its other parameter. Below the tablet window size the rows open in a modal
   layout (a bottom sheet) instead of beside the trigger, and `menuStyle` (`StratumMenuStyle.bottomSheet` or
   `.floating`) picks which; the choice is made when the menu opens, and `customWidth` and `customHeight` apply to the

@@ -89,6 +89,15 @@ LogicalKeyboardKey _arrowTowardStart(BuildContext context) =>
 /// key toward the end of the text moves focus to the button and the one toward
 /// the start moves it back.
 ///
+/// A list [isInSheet] is one Tab stop of its sheet: Tab or Shift+Tab on a row
+/// moves focus to the sheet's next or previous stop, and a Tab back into the
+/// list lands on the row that last held focus, else the first row that takes
+/// it, scrolled into view; a text field of the list counts as a row there. Its
+/// rows and fields take no Tab stop of their own; its [scopeNode] is the stop,
+/// so it must not skip traversal, and the list takes none while no row or field
+/// takes focus; focus then moves on to the sheet's next stop, and back into the
+/// list once a row takes it.
+///
 /// A [isLazy] list builds only the rows near the viewport and measures none,
 /// so a long list opens at once; it takes its width from the constraints it is
 /// given, never from its rows, and a key that moves focus to a row not built
@@ -194,6 +203,10 @@ class MenuList extends StatefulWidget {
 class _MenuListState extends State<MenuList> {
   final List<FocusNode> _rowNodes = [];
 
+  /// The row that last held focus, or whose more button did; a Tab back into a
+  /// list in a sheet lands on it.
+  FocusNode? _lastHeld;
+
   /// The node of the more button of the row that holds [_rowNodes]' node, made
   /// when the row first draws the button and living as long as the row's node.
   final Map<FocusNode, FocusNode> _moreNodes = {};
@@ -210,6 +223,7 @@ class _MenuListState extends State<MenuList> {
   void initState() {
     super.initState();
     _syncRowNodes(const [], widget.items);
+    if (widget.isInSheet) FocusManager.instance.addListener(_trackLastHeld);
     final initial = widget.initialFocusIndex;
     if (initial != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -226,21 +240,34 @@ class _MenuListState extends State<MenuList> {
       widget.scopeNode,
     );
     _syncRowNodes(oldWidget.items, widget.items);
-    if (!hadFocus) return;
+    final isRefilled = _isWaitingForStop && _hasStop;
+    final handedTo = isRefilled ? _handedTo : null;
+    if (isRefilled) {
+      _isWaitingForStop = false;
+      _handedTo = null;
+    }
+    if (!hadFocus && !isRefilled) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _recoverFocus();
+      if (mounted) _recoverFocus(handedTo: handedTo);
     });
   }
 
   /// Gives focus back to a row when it fell to the scope itself: the focused
   /// row left the items, or rows first arrived in a list that had none to
-  /// focus. The picked row takes it, else the first row that takes focus.
-  void _recoverFocus() {
+  /// focus. The picked row takes it, else the first row that takes focus; a
+  /// list with none in a sheet hands it on to the sheet's next stop, and takes
+  /// it back from there once a row takes focus again, while focus still sits
+  /// on [handedTo], the stop it was handed to.
+  void _recoverFocus({FocusNode? handedTo}) {
     final primary = FocusManager.instance.primaryFocus;
-    if (primary != null && !identical(primary, widget.scopeNode)) return;
+    final isLost = primary == null || identical(primary, widget.scopeNode);
+    final isHandedOn = handedTo != null && identical(primary, handedTo);
+    if (!isLost && !isHandedOn) return;
     final initial = widget.initialFocusIndex;
     if (initial != null && _focusable.contains(initial)) {
       _focusRow(initial, alignment: _middle);
+    } else if (widget.isInSheet) {
+      _focusEntry();
     } else {
       _focusFirstRow();
     }
@@ -248,6 +275,7 @@ class _MenuListState extends State<MenuList> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_trackLastHeld);
     _typedTimer?.cancel();
     _restTimer?.cancel();
     _scrollController.dispose();
@@ -420,6 +448,128 @@ class _MenuListState extends State<MenuList> {
     });
   }
 
+  /// The row that holds primary focus, or whose more button does; null when
+  /// [node] is neither.
+  FocusNode? _rowHolding(FocusNode? node) {
+    if (node == null) return null;
+    for (final row in _rowNodes) {
+      if (identical(row, node) || identical(_moreNodes[row], node)) return row;
+    }
+    return null;
+  }
+
+  /// Whether primary focus was in the list at the last change.
+  bool _isFocusInside = false;
+
+  /// Whether the list handed focus on to the sheet's next stop because no row
+  /// or field took it, and takes it back once one does.
+  bool _isWaitingForStop = false;
+
+  /// The stop the list handed focus on to while [_isWaitingForStop]; null until
+  /// focus settles there.
+  FocusNode? _handedTo;
+
+  /// Remembers the node in the list that holds primary focus, a row, whose more
+  /// button counts as it, or a text field. A Tab that enters the list sends
+  /// focus on to the row that last held it.
+  void _trackLastHeld() {
+    final primary = FocusManager.instance.primaryFocus;
+    final wasInside = _isFocusInside;
+    _isFocusInside = isFocusWithin(primary, widget.scopeNode);
+    if (_isWaitingForStop && _handedTo == null && !_isFocusInside) {
+      _handedTo = primary;
+    }
+    if (primary == null ||
+        identical(primary, widget.scopeNode) ||
+        !_isFocusInside) {
+      return;
+    }
+    final row = _rowHolding(primary);
+    if (!wasInside && _isTabHeld && _returnsToHeldRow(row)) return;
+    _lastHeld = row ?? primary;
+  }
+
+  bool get _isTabHeld => HardwareKeyboard.instance.logicalKeysPressed.contains(
+    LogicalKeyboardKey.tab,
+  );
+
+  /// Moves focus to the row that last held it when a Tab entered the list on
+  /// [entered] instead and that row is not built, as the scope follows the rows
+  /// still built; whether it did. A held row that no longer takes focus is
+  /// forgotten.
+  bool _returnsToHeldRow(FocusNode? entered) {
+    final held = _lastHeld;
+    final index = held == null ? -1 : _rowNodes.indexOf(held);
+    if (index < 0 || identical(held, entered)) return false;
+    if (!_focusable.contains(index)) {
+      _lastHeld = null;
+      return false;
+    }
+    if (held!.context?.mounted ?? false) return false;
+    _focusRow(index);
+    return true;
+  }
+
+  /// Moves focus off the scope itself once it takes it, as a Tab into the list
+  /// reaches the scope first, and so does a page that focuses its first stop.
+  void _focusStopWhenScopeFocused(bool hasFocus) {
+    if (hasFocus && widget.scopeNode.hasPrimaryFocus) _focusEntry();
+  }
+
+  /// Moves focus from the scope itself to the node that last held it, a row or
+  /// a text field, else the first row that takes it, else the text field, else
+  /// on to the sheet's next stop, since the scope draws nothing and never holds
+  /// focus. A row not built yet is scrolled to.
+  void _focusEntry() {
+    final held = _lastHeld;
+    if (held != null &&
+        !_rowNodes.contains(held) &&
+        (held.context?.mounted ?? false) &&
+        isFocusWithin(held, widget.scopeNode)) {
+      held.requestFocus();
+      return;
+    }
+    final rows = _focusable;
+    if (rows.isEmpty) {
+      final field = _textFieldNode();
+      if (field != null) {
+        field.requestFocus();
+      } else {
+        _isWaitingForStop = true;
+        _handedTo = null;
+        _leaveList(isForward: true);
+      }
+      return;
+    }
+    final heldRow = held == null ? -1 : _rowNodes.indexOf(held);
+    _focusRow(rows.contains(heldRow) ? heldRow : rows.first);
+  }
+
+  /// The focus node of the list's text field, or null with none built.
+  FocusNode? _textFieldNode() {
+    FocusNode? found;
+    void visit(Element element) {
+      if (found != null) return;
+      final field = element.widget;
+      if (field is EditableText) {
+        found = field.focusNode;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    widget.scopeNode.context?.visitChildElements(visit);
+    return found;
+  }
+
+  /// Moves focus on from the list to the sheet's next stop, or the previous
+  /// one when not [isForward], so the rows count as one stop.
+  void _leaveList({required bool isForward}) {
+    final sheet = widget.scopeNode.enclosingScope;
+    if (sheet == null) return;
+    isForward ? sheet.nextFocus() : sheet.previousFocus();
+  }
+
   /// The indexes of the rows that take focus, top to bottom.
   List<int> get _focusable => [
     for (var i = 0; i < widget.items.length; i++)
@@ -430,6 +580,7 @@ class _MenuListState extends State<MenuList> {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     final step = menuStepFor(widget.size);
+    if (widget.isInSheet) widget.scopeNode.skipTraversal = !_hasStop;
     final isFixedWidth = !widget.isBare && widget.customWidth != null;
     return Semantics(
       container: true,
@@ -439,6 +590,13 @@ class _MenuListState extends State<MenuList> {
       child: _surface(theme, step, isFixedWidth),
     );
   }
+
+  /// Whether the list has a node that takes focus, a row or a text field.
+  bool get _hasStop => widget.items.any(
+    (item) =>
+        item is StratumMenuItemTextField ||
+        MenuItemRow.takesFocus(item, context),
+  );
 
   /// Whether a screen reader finds a row in the list: a divider is drawn only,
   /// a slot with no press and no name has nothing to read, and a menu with no
@@ -464,37 +622,51 @@ class _MenuListState extends State<MenuList> {
         maxHeight: widget.customHeight,
         minWidth: isFixedWidth ? null : menuMinWidth,
       ),
-      child: FocusScope(
-        node: widget.scopeNode,
-        child: Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          onKeyEvent: _onKeyEvent,
-          child: ColumnLayout(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            crossAxisIntrinsic: !isFixedWidth,
-            children: _rows(context, step),
-          ),
+      child: _scoped(
+        ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisIntrinsic: !isFixedWidth,
+          children: _rows(context, step),
         ),
       ),
     );
   }
 
   /// The rows with no surface, stretched to the parent's width.
-  Widget _bareSurface(WidgetSize step) => FocusScope(
-    node: widget.scopeNode,
-    child: Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _onKeyEvent,
-      child: ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: _rows(context, step),
-      ),
+  Widget _bareSurface(WidgetSize step) => _scoped(
+    ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: _rows(context, step),
     ),
   );
+
+  /// [rows] in the list's focus scope with its key handling; a list in a sheet
+  /// also takes none of its nodes as a Tab stop and leaves on Tab from any of
+  /// them.
+  Widget _scoped(Widget rows) {
+    final keyed = Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      descendantsAreTraversable: !widget.isInSheet,
+      onKeyEvent: _onKeyEvent,
+      child: rows,
+    );
+    return FocusScope(
+      node: widget.scopeNode,
+      onFocusChange: widget.isInSheet ? _focusStopWhenScopeFocused : null,
+      child: widget.isInSheet
+          ? Actions(
+              actions: {
+                NextFocusIntent: _LeaveListAction(this, isForward: true),
+                PreviousFocusIntent: _LeaveListAction(this, isForward: false),
+              },
+              child: keyed,
+            )
+          : keyed,
+    );
+  }
 
   /// The surface of a lazy list: rows built on demand inside the box, which
   /// takes its width from the constraints, so no row is measured by layout.
@@ -518,44 +690,38 @@ class _MenuListState extends State<MenuList> {
     final padding = isBare
         ? widget.listPadding.top
         : menuSurfacePadding(theme, step);
-    return FocusScope(
-      node: widget.scopeNode,
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onKeyEvent: _onKeyEvent,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final inset = isBare
-                ? widget.listPadding.horizontal
-                : 2 * (padding + theme.border.sm);
-            _extentPadding = padding;
-            final width = customWidth ?? fitWidth;
-            final isMeasuredAgain = _refreshExtents(
-              context,
-              step,
-              (width == null
-                      ? constraints.maxWidth
-                      : math.min(width, constraints.maxWidth)) -
-                  inset,
-            );
-            final built = _builtList;
-            if (built != null && !isMeasuredAgain) return built;
-            final extents = _extents;
-            return _builtList = ListViewLayout.builder(
-              controller: _scrollController,
-              shrinkWrap: true,
-              focusable: false,
-              itemExtentBuilder: extents == null
-                  ? null
-                  : (index, dimensions) => extents[index],
-              itemCount: widget.items.length,
-              itemBuilder: (context, index) =>
-                  _row(context, widget.items[index], index, step),
-              style: style,
-            );
-          },
-        ),
+    return _scoped(
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final inset = isBare
+              ? widget.listPadding.horizontal
+              : 2 * (padding + theme.border.sm);
+          _extentPadding = padding;
+          final width = customWidth ?? fitWidth;
+          final isMeasuredAgain = _refreshExtents(
+            context,
+            step,
+            (width == null
+                    ? constraints.maxWidth
+                    : math.min(width, constraints.maxWidth)) -
+                inset,
+          );
+          final built = _builtList;
+          if (built != null && !isMeasuredAgain) return built;
+          final extents = _extents;
+          return _builtList = ListViewLayout.builder(
+            controller: _scrollController,
+            shrinkWrap: true,
+            focusable: false,
+            itemExtentBuilder: extents == null
+                ? null
+                : (index, dimensions) => extents[index],
+            itemCount: widget.items.length,
+            itemBuilder: (context, index) =>
+                _row(context, widget.items[index], index, step),
+            style: style,
+          );
+        },
       ),
     );
   }
@@ -936,6 +1102,25 @@ class _MenuListState extends State<MenuList> {
   };
 }
 
+/// Tab or Shift+Tab on a node of a list in a sheet, a row, its more button, or
+/// a text field, which leaves the list for the sheet's next or previous stop.
+class _LeaveListAction extends Action<Intent> {
+  new(this._list, {required this.isForward});
+
+  final _MenuListState _list;
+  final bool isForward;
+
+  @override
+  bool isEnabled(Intent intent) =>
+      isFocusWithin(FocusManager.instance.primaryFocus, _list.widget.scopeNode);
+
+  @override
+  Object? invoke(Intent intent) {
+    _list._leaveList(isForward: isForward);
+    return null;
+  }
+}
+
 /// A submenu row and the submenu it opens beside itself.
 ///
 /// The submenu is an overlay of its own, so the parent menu stays drawn and
@@ -1229,7 +1414,6 @@ class _SubmenuPage extends StatefulWidget {
 class _SubmenuPageState extends State<_SubmenuPage> {
   final FocusScopeNode _scopeNode = FocusScopeNode(
     debugLabel: 'MenuList submenu page',
-    skipTraversal: true,
   );
 
   @override

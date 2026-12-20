@@ -31,15 +31,18 @@ Space, or Down Arrow, and names [child] for a screen reader.
 - Opening moves focus to the first enabled row, passing over a disabled
   first row
 - Esc, an outside tap, or a route pop closes the menu with no change and
-  returns focus to the trigger; Tab closes it with no change and moves
-  focus to the next stop after the trigger, and Shift+Tab returns it to
-  the trigger
+  returns focus to the trigger; in the anchored menu Tab also closes it
+  with no change and moves focus to the next stop after the trigger, and
+  Shift+Tab returns it to the trigger
 - While [disabled] is true a press leaves the menu closed
 
 Below the tablet window size the rows open in a modal layout instead of
 beside the trigger; [menuStyle] picks which. A menu with a submenu or
 more-button row opens there too, its nested rows as pages of the same
-sheet.''',
+sheet. In the sheet Tab and Shift+Tab never close the menu: the rows are one
+Tab stop, so Tab moves focus on to the sheet's next stop and Shift+Tab to
+the previous one, and a Tab back into the rows lands on the row that last
+held focus.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

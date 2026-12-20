@@ -2,10 +2,10 @@
 // plain text input client the engine accepts with no error, and that under a
 // real `MaterialApp`, whose root text editing shortcuts own the arrow keys,
 // the Down key still opens the list, and that on a phone window the Tab key
-// still closes the sheet from its text field and from its drag handle, and
-// the arrow keys, Enter, and Esc still work in the sheet's text field. What a
-// person's key press then types is out of reach of Dart, so the e2e leg owns
-// that.
+// moves focus between the sheet's text field and its drag handle and never
+// closes the sheet, and the arrow keys, Enter, and Esc still work in the
+// sheet's text field. What a person's key press then types is out of reach of
+// Dart, so the e2e leg owns that.
 //
 //   flutter test integration_test/form/combobox_test.dart -d <device>
 //   flutter drive --driver=test_driver/integration_test.dart \
@@ -162,29 +162,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('on a phone window under a real MaterialApp the Tab key closes '
-      'the sheet from its text field and from its drag handle', (tester) async {
+  testWidgets('on a phone window under a real MaterialApp the Tab key cycles '
+      'the sheet text field and its drag handle and keeps the sheet open', (
+    tester,
+  ) async {
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
     _window(tester, _phone);
     await tester.pumpWidget(_app(controller));
     await tester.pump();
+    await tester.tap(find.byType(EditableText));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditableText), findsNWidgets(2));
+    expect(_focusedFields(tester), hasLength(1));
 
-    for (final onHandle in [false, true]) {
-      await tester.tap(find.byType(EditableText));
-      await tester.pumpAndSettle();
-      expect(find.byType(EditableText), findsNWidgets(2));
-      if (onHandle) {
-        _handleNode(tester).requestFocus();
-        await tester.pump();
-      }
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
+    expect(find.byType(EditableText), findsNWidgets(2));
+    expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+    expect(_focusedFields(tester), isEmpty);
 
-      expect(find.byType(EditableText), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditableText), findsNWidgets(2));
+    expect(_focusedFields(tester), hasLength(1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('on a phone window under a real MaterialApp Down moves the '

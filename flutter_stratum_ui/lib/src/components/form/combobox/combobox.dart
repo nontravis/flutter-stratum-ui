@@ -22,8 +22,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
-import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.dart'
-    show moveFocusAfterFrame;
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -110,8 +108,10 @@ String _defaultString(Object option) => option.toString();
 /// - There the field itself is read-only, so it never raises the soft
 ///   keyboard: a tap, Enter, Down Arrow, Backspace, or a typed character opens
 ///   the sheet, and the character or deletion lands in the sheet's text field
-/// - Tab in the sheet's text field closes the sheet and moves focus on from
-///   the field, and Shift+Tab closes it and focuses the field
+/// - Tab and Shift+Tab in the sheet move focus between its text field and its
+///   drag handle and never close it or reach the page behind; the rows take
+///   no Tab stop, so the arrow keys move the highlight while focus stays in
+///   the field
 /// - Ring, fill, status color, and list fade changes jump when motion is
 ///   reduced
 class StratumCombobox<T extends Object> extends StratumStatefulWidget {
@@ -542,7 +542,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       title: label,
       semanticsLabel: label == null || label.isEmpty ? null : label,
       isLazy: true,
-      onKeyEvent: (event) => _leaveSheetByTab(event, sheet),
       builder: (_, listPadding) => _ComboboxSheet<T>(
         owner: this,
         sheet: sheet,
@@ -555,31 +554,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     sheet.watchRoute(context, useRootNavigator: widget.useRootNavigator);
     unawaited(shown.whenComplete(() => _onSheetClosed(sheet)));
     if (_currentQuery == _controller.text) _announceResults();
-  }
-
-  /// Closes [sheet] on Tab and keeps the text: Tab moves focus on from the
-  /// field, Shift+Tab returns it to the field. It takes Tab from the sheet's
-  /// field, rows, and drag handle alike.
-  KeyEventResult _leaveSheetByTab(KeyEvent event, _ListSheet sheet) {
-    final keyboard = HardwareKeyboard.instance;
-    final isPlainTab =
-        event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.tab &&
-        !keyboard.isControlPressed &&
-        !keyboard.isAltPressed &&
-        !keyboard.isMetaPressed;
-    if (!isPlainTab) return KeyEventResult.ignored;
-    if (!keyboard.isShiftPressed) {
-      unawaited(
-        sheet.ended.whenComplete(() {
-          if (!mounted) return;
-          moveFocusAfterFrame(_focusNode, isForward: true);
-          WidgetsBinding.instance.ensureVisualUpdate();
-        }),
-      );
-    }
-    sheet.close();
-    return KeyEventResult.handled;
   }
 
   /// The rows of the answer held for the text now, or null when the held
