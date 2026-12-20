@@ -132,6 +132,9 @@ final List<_Host> _hosts = [
     prepare: (tester) async {
       await tester.tap(find.text(_text));
       await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byType(StratumSelectTooltip), findsNothing);
     },
   ),
   _Host(
