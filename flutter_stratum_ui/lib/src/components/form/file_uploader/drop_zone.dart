@@ -105,12 +105,23 @@ class StratumDropZone extends StratumStatefulWidget {
   /// Called with the files of a drop on the zone, or, for a [primary] zone,
   /// of a drop anywhere on the page. Null makes the zone take no drop: a
   /// drag shows no dragged look. Set, it needs [onPressed] too, so dragging
-  /// is never the only way in; a debug build asserts it.
+  /// is never the only way in; a debug build asserts it and a release build
+  /// takes no drop.
   ///
   /// Read the files inside the callback and return the future of the reads:
   /// the operating system may release a dropped file once that future
   /// completes. The zone announces the files once it completes.
   final FutureOr<void> Function(List<XFile> files)? onFilesDropped;
+
+  /// Whether a zone with these callbacks takes a drop.
+  ///
+  /// A release build skips the constructor assert, so a zone with drops and
+  /// no tap takes none, and a user who cannot drag is never left out.
+  @visibleForTesting
+  static bool takesDrops({
+    required bool hasDropCallback,
+    required bool hasTapCallback,
+  }) => hasDropCallback && hasTapCallback;
 
   @override
   State<StratumDropZone> createState() => _StratumDropZoneState();
@@ -143,7 +154,13 @@ class _StratumDropZoneState extends State<StratumDropZone> {
       primary: widget.primary,
       disabled: widget.disabled,
       borderRadius: DropZoneLook.radiusOf(context),
-      onFilesDropped: widget.onFilesDropped == null ? null : _handleDrop,
+      onFilesDropped:
+          StratumDropZone.takesDrops(
+            hasDropCallback: widget.onFilesDropped != null,
+            hasTapCallback: widget.onPressed != null,
+          )
+          ? _handleDrop
+          : null,
       builder: (context, dragged) => FocusBuilder(
         builder: (context, hasFocus, _) => ListenableBuilder(
           listenable: FocusVisibility.instance,

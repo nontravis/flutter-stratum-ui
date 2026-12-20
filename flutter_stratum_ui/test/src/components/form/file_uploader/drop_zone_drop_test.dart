@@ -188,6 +188,22 @@ void main() {
     expect(announced, isEmpty);
   });
 
+  test('a release build takes a drop only on a zone with both a drop and a '
+      'tap callback', () {
+    expect(
+      StratumDropZone.takesDrops(hasDropCallback: true, hasTapCallback: true),
+      isTrue,
+    );
+    expect(
+      StratumDropZone.takesDrops(hasDropCallback: true, hasTapCallback: false),
+      isFalse,
+    );
+    expect(
+      StratumDropZone.takesDrops(hasDropCallback: false, hasTapCallback: true),
+      isFalse,
+    );
+  });
+
   testWidgets('scope primary: a drag over the scope shows the primary zone '
       'dragged and a drop gives it every file', (tester) async {
     await tester.pumpWidget(page());
