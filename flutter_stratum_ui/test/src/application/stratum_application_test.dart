@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/app_config.dart';
+import 'package:flutter_stratum_ui/src/application/browser_context_menu.dart';
 import 'package:flutter_stratum_ui/src/application/stratum_application.dart';
 import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -414,6 +415,28 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the app turns the browser menu off once at start', (
+    tester,
+  ) async {
+    final original = disableBrowserContextMenu;
+    addTearDown(() => disableBrowserContextMenu = original);
+    var calls = 0;
+    disableBrowserContextMenu = () async => calls++;
+    final controller = await _controller();
+    Widget app(String home) => StratumApplication(
+      controller: controller,
+      appBuilder: (c, s) => MaterialApp(builder: s.builder, home: Text(home)),
+    );
+    await tester.pumpWidget(app('one'));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+
+    // A rebuild does not call it again.
+    await tester.pumpWidget(app('two'));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
   });
 
   testWidgets('an unchanged builder puts the layers '

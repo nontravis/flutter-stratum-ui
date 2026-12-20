@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart' show TextInputType;
+import 'package:flutter/widgets.dart' show EditableTextContextMenuBuilder;
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -35,6 +37,8 @@ class TagInputKnobs {
     required this.keyboardType,
     this.autofocus = false,
     this.readOnly = false,
+    required this.selectionActionsBuilder,
+    required this.contextMenuBuilder,
     required this.loadingLabel,
     required this.removeLabel,
     required this.addedLabel,
@@ -64,6 +68,8 @@ class TagInputKnobs {
   final Preset<TextInputType> keyboardType;
   final bool autofocus;
   final bool readOnly;
+  final Preset<SelectTooltipActionsBuilder> selectionActionsBuilder;
+  final Preset<EditableTextContextMenuBuilder> contextMenuBuilder;
   final Preset<String> loadingLabel;
   final Preset<String> removeLabel;
   final Preset<String Function(String value)> addedLabel;

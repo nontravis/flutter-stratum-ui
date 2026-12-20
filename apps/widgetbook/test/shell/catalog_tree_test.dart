@@ -279,6 +279,7 @@ void main() {
         'Simple tooltip',
         'Rich tooltip container',
         'Simple tooltip container',
+        'Select tooltip',
       ],
     ),
   ]) {

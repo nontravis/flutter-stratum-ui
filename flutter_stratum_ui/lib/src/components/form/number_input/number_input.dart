@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_input/stratum_number_input_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
@@ -85,6 +86,8 @@ class StratumNumberInput extends StratumStatefulWidget {
     this.errorText,
     this.warningText,
     this.successText,
+    this.selectionActionsBuilder,
+    this.contextMenuBuilder,
     this.style = StratumFieldStyle.outline,
     super.size,
     super.customWidth,
@@ -138,6 +141,14 @@ class StratumNumberInput extends StratumStatefulWidget {
 
   /// The success message.
   final String? successText;
+
+  /// Rewrites the actions of the select tooltip after the app-wide callback;
+  /// null opens them as they are.
+  final SelectTooltipActionsBuilder? selectionActionsBuilder;
+
+  /// Builds the whole toolbar over a selection; null opens the select
+  /// tooltip.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
@@ -300,6 +311,8 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
       min: widget.min,
       max: widget.max,
       step: widget.step,
+      selectionActionsBuilder: widget.selectionActionsBuilder,
+      contextMenuBuilder: widget.contextMenuBuilder,
       style: _dimmed(context)
           ? style.colorTertiary.build(context)
           : style.build(context),

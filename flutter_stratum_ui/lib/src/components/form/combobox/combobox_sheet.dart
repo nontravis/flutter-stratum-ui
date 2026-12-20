@@ -335,30 +335,33 @@ class _ComboboxSheetState<T extends Object> extends State<_ComboboxSheet<T>>
             fit: StackFit.expand,
             children: [
               ContainerLayout(style: state.boxStyle),
-              selectionGestures.buildGestureDetector(
-                behavior: HitTestBehavior.translucent,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.text,
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: metrics.horizontalPadding,
-                    ),
-                    child: RowLayout(
-                      gap: metrics.iconGap,
-                      children: [
-                        ExcludeSemantics(
-                          child: Icon(
-                            PhosphorIconsRegular.magnifyingGlass,
-                            size: metrics.iconSize,
-                            color: theme.color.icon.defaults.secondary,
+              SelectTooltipEditorScope(
+                editableTextKey: editableTextKey,
+                child: selectionGestures.buildGestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.text,
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.symmetric(
+                        horizontal: metrics.horizontalPadding,
+                      ),
+                      child: RowLayout(
+                        gap: metrics.iconGap,
+                        children: [
+                          ExcludeSemantics(
+                            child: Icon(
+                              PhosphorIconsRegular.magnifyingGlass,
+                              size: metrics.iconSize,
+                              color: theme.color.icon.defaults.secondary,
+                            ),
                           ),
-                        ),
-                        Expanded(child: _buildEditor(context, onSubmitted)),
-                        if (owner._isLoading)
-                          StratumSpinnerIndeterminate(
-                            customSize: metrics.spinnerSize,
-                          ),
-                      ],
+                          Expanded(child: _buildEditor(context, onSubmitted)),
+                          if (owner._isLoading)
+                            StratumSpinnerIndeterminate(
+                              customSize: metrics.spinnerSize,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -401,10 +404,10 @@ class _ComboboxSheetState<T extends Object> extends State<_ComboboxSheet<T>>
             selectionControls: textSelectionHandlesOf(
               Theme.of(context).platform,
             ),
-            contextMenuBuilder: (context, editableTextState) =>
-                AdaptiveTextSelectionToolbar.editableText(
-                  editableTextState: editableTextState,
-                ),
+            contextMenuBuilder: selectTooltipMenuOf(
+              custom: owner.widget.contextMenuBuilder,
+              actionsBuilder: owner.widget.selectionActionsBuilder,
+            ),
             textInputAction: TextInputAction.done,
             rendererIgnoresPointer: true,
             showSelectionHandles: showsSelectionHandles,

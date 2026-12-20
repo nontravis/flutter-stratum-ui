@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -25,6 +26,7 @@ import '../kit/slot_preset.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'combobox_knobs.dart';
+import 'select_tooltip_editor_knobs.dart';
 
 part 'combobox.stories.g.dart';
 part 'combobox.stories.usage.g.dart';
@@ -249,6 +251,14 @@ ComboboxKnobsArgs<String> _knobs() => ComboboxKnobsArgs<String>(
   errorText: presetKnob('errorText', _errors),
   warningText: presetKnob('warningText', _warnings),
   successText: presetKnob('successText', _successes),
+  selectionActionsBuilder: presetKnob(
+    'selectionActionsBuilder',
+    selectionActionsBuilderPresets,
+  ),
+  contextMenuBuilder: presetKnob(
+    'contextMenuBuilder',
+    contextMenuBuilderPresets,
+  ),
   customWidth: presetKnob('customWidth', comboboxCustomWidthPresets),
   customHeight: presetKnob('customHeight', comboboxCustomHeightPresets),
 );
@@ -263,6 +273,8 @@ ComboboxKnobsArgs<String> _fixedKnobs() => ComboboxKnobsArgs<String>.fixed(
   errorText: _errors.first,
   warningText: _warnings.first,
   successText: _successes.first,
+  selectionActionsBuilder: selectionActionsBuilderPresets.first,
+  contextMenuBuilder: contextMenuBuilderPresets.first,
   customWidth: comboboxCustomWidthPresets.first,
   customHeight: comboboxCustomHeightPresets.first,
 );
@@ -428,6 +440,8 @@ StratumCombobox<String> _playgroundField(
   errorText: args.errorText.build(context),
   warningText: args.warningText.build(context),
   successText: args.successText.build(context),
+  selectionActionsBuilder: args.selectionActionsBuilder.build(context),
+  contextMenuBuilder: args.contextMenuBuilder.build(context),
   menuStyle: args.menuStyle,
   style: args.style,
   size: args.size,

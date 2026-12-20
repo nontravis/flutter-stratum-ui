@@ -9,6 +9,7 @@ import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
@@ -311,7 +312,8 @@ class _StratumButtonState extends State<StratumButton>
         backgroundBlur:
             style == StratumButtonStyle.ghost &&
                 !(hovered && ownFill) &&
-                ghostBlursBehind(background)
+                ghostBlursBehind(background) &&
+                ButtonBarScope.ghostBlursOf(context)
             ? ghostBlur(theme.blur)
             : null,
         dropShadow: hovered ? look.hoverBevel : const [],
@@ -331,6 +333,7 @@ class _StratumButtonState extends State<StratumButton>
         statesController: states,
         themeMode: resolved.mode,
         focusNode: ButtonFocusNode.maybeOf(context),
+        tapTargetSize: ButtonBarScope.tapTargetSizeOf(context),
         // A style that paints its own hover and press fill needs no overlay,
         // which would darken it twice, and a busy button shows neither.
         disabledPressAnimation: ownFill || loading,

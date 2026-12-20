@@ -14,12 +14,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
@@ -98,6 +100,8 @@ class StratumInlineEditableText extends StratumStatefulWidget {
     this.errorText,
     this.warningText,
     this.successText,
+    this.selectionActionsBuilder,
+    this.contextMenuBuilder,
     this.style = StratumFieldStyle.outline,
     super.customWidth,
     super.customHeight,
@@ -129,6 +133,14 @@ class StratumInlineEditableText extends StratumStatefulWidget {
 
   /// The success message.
   final String? successText;
+
+  /// Rewrites the actions of the select tooltip after the app-wide callback;
+  /// null opens them as they are.
+  final SelectTooltipActionsBuilder? selectionActionsBuilder;
+
+  /// Builds the whole toolbar over a selection; null opens the select
+  /// tooltip.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// How the look layer is filled and bordered.
   final StratumFieldStyle style;
@@ -443,7 +455,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     final colors = StratumTheme.of(context).color;
     final style = StratumTextStyle.paragraph.s14;
     final placeholder = widget.placeholder;
-    return Shortcuts(
+    final editor = Shortcuts(
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.enter): _CommitIntent(),
         SingleActivator(LogicalKeyboardKey.numpadEnter): _CommitIntent(),
@@ -485,10 +497,10 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
                           selectionControls: textSelectionHandlesOf(
                             Theme.of(context).platform,
                           ),
-                          contextMenuBuilder: (context, editableTextState) =>
-                              AdaptiveTextSelectionToolbar.editableText(
-                                editableTextState: editableTextState,
-                              ),
+                          contextMenuBuilder: selectTooltipMenuOf(
+                            custom: widget.contextMenuBuilder,
+                            actionsBuilder: widget.selectionActionsBuilder,
+                          ),
                           keyboardType: TextInputType.text,
                           textInputAction: TextInputAction.done,
                           maxLines: 1,
@@ -509,6 +521,10 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
           ),
         ),
       ),
+    );
+    return SelectTooltipEditorScope(
+      editableTextKey: editableTextKey,
+      child: editor,
     );
   }
 

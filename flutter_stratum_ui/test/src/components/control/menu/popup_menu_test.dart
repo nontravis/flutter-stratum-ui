@@ -1033,6 +1033,33 @@ void main() {
       }
     }
 
+    testWidgets('on android a list lifts a small row to the 48 px step, and '
+        'one that holds its step keeps the small row', (tester) async {
+      _platform(TargetPlatform.android);
+      final scope = FocusScopeNode();
+      addTearDown(scope.dispose);
+      Widget list({required bool holdsStep}) => themedHost(
+        SizedBox(
+          width: 320,
+          child: MenuList(
+            items: const [StratumMenuItem.action(label: 'Plain')],
+            size: WidgetSize.small,
+            scopeNode: scope,
+            semanticLabel: 'Edit',
+            holdsStep: holdsStep,
+            onClose: () {},
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(list(holdsStep: false));
+      expect(tester.getSize(_row('Plain')).height, 48);
+
+      await tester.pumpWidget(list(holdsStep: true));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(_row('Plain')).height, 32);
+    });
+
     for (final size in [
       WidgetSize.small,
       WidgetSize.medium,

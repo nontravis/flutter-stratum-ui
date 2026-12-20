@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -27,6 +28,7 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'select_tooltip_editor_knobs.dart';
 import 'text_input_knobs.dart';
 
 part 'text_input.stories.g.dart';
@@ -286,6 +288,14 @@ TextInputKnobsArgs _knobs() => TextInputKnobsArgs(
   errorText: presetKnob('errorText', _errors),
   warningText: presetKnob('warningText', _warnings),
   successText: presetKnob('successText', _successes),
+  selectionActionsBuilder: presetKnob(
+    'selectionActionsBuilder',
+    selectionActionsBuilderPresets,
+  ),
+  contextMenuBuilder: presetKnob(
+    'contextMenuBuilder',
+    contextMenuBuilderPresets,
+  ),
   leftItem: presetKnob('leftItem', textInputLeftItemPresets),
   rightItem: presetKnob('rightItem', textInputRightItemPresets),
   shortcut: presetKnob('shortcut', textInputShortcutPresets),
@@ -308,6 +318,8 @@ TextInputKnobsArgs _fixedKnobs() => TextInputKnobsArgs.fixed(
   errorText: _errors.first,
   warningText: _warnings.first,
   successText: _successes.first,
+  selectionActionsBuilder: selectionActionsBuilderPresets.first,
+  contextMenuBuilder: contextMenuBuilderPresets.first,
   leftItem: textInputLeftItemPresets.first,
   rightItem: textInputRightItemPresets.first,
   shortcut: textInputShortcutPresets.first,
@@ -613,6 +625,8 @@ final $Playground = _Story(
     errorText: args.errorText.build(context),
     warningText: args.warningText.build(context),
     successText: args.successText.build(context),
+    selectionActionsBuilder: args.selectionActionsBuilder.build(context),
+    contextMenuBuilder: args.contextMenuBuilder.build(context),
     isRequired: args.isRequired,
     isClearable: args.isClearable,
     leftItem: args.leftItem.build(context),

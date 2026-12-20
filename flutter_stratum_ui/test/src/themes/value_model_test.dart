@@ -190,6 +190,8 @@ const _valueModelFiles = [
   'lib/src/components/common/model/media_attachment/stratum_media_attachment_custom_style.dart',
   'lib/src/components/common/model/media_viewer/media_viewer_action.dart',
   'lib/src/components/common/model/media_viewer/media_viewer_item.dart',
+  'lib/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart',
+  'lib/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart',
 ];
 
 /// The generated file of [source]: `generated/<name>.freezed.dart` beside

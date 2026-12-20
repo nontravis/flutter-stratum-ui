@@ -2,9 +2,11 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -36,6 +38,8 @@ class NumberEditor extends StatefulWidget {
     this.unit,
     this.forceLine = true,
     this.customSemanticsActions,
+    this.selectionActionsBuilder,
+    this.contextMenuBuilder,
     required this.style,
     required this.onChanged,
     this.onDeleteWhenEmpty,
@@ -79,6 +83,14 @@ class NumberEditor extends StatefulWidget {
   final VoidCallback? onDeleteWhenEmpty;
 
   final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
+
+  /// Rewrites the actions of the select tooltip after the app-wide callback;
+  /// null opens them as they are.
+  final SelectTooltipActionsBuilder? selectionActionsBuilder;
+
+  /// Builds the whole toolbar over a selection; null opens the select
+  /// tooltip.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   @override
   State<NumberEditor> createState() => NumberEditorState();
@@ -152,11 +164,14 @@ class NumberEditorState extends State<NumberEditor>
 
   @override
   Widget build(BuildContext context) {
-    return selectionGestures.buildGestureDetector(
-      behavior: HitTestBehavior.translucent,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.text,
-        child: widget.builder(context, _buildKeys(context)),
+    return SelectTooltipEditorScope(
+      editableTextKey: editableTextKey,
+      child: selectionGestures.buildGestureDetector(
+        behavior: HitTestBehavior.translucent,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.text,
+          child: widget.builder(context, _buildKeys(context)),
+        ),
       ),
     );
   }
@@ -259,10 +274,10 @@ class NumberEditorState extends State<NumberEditor>
         colors.border.color.brand.withValues(alpha: 0.3),
       ),
       selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
-      contextMenuBuilder: (context, editableTextState) =>
-          AdaptiveTextSelectionToolbar.editableText(
-            editableTextState: editableTextState,
-          ),
+      contextMenuBuilder: selectTooltipMenuOf(
+        custom: widget.contextMenuBuilder,
+        actionsBuilder: widget.selectionActionsBuilder,
+      ),
       keyboardType: TextInputType.numberWithOptions(
         decimal: _isDecimalField,
         signed: _hasNegatives,

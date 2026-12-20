@@ -105,9 +105,11 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
 query.isEmpty ? const [] : cities.where((c) => c.contains(query)), value: city, errorText: cityError, onSelected: (next)
 => setState(() => city = next), onCleared: () => setState(() => city = null))`
 
+**Select tooltip:** `selectionActionsBuilder` (a `SelectTooltipActionsBuilder?`) rewrites the actions of the select tooltip this field opens over a selection, after the app-wide `StratumSelectTooltipDefaults.actionsBuilder`; null opens them as they are. `contextMenuBuilder` (an `EditableTextContextMenuBuilder?`) replaces the whole toolbar; null opens the select tooltip. A touch long-press opens its row, a secondary click, the menu key, or Shift+F10 opens its list.
+
 **Key props:** `optionsBuilder`, `displayStringForOption`, `value`, `onSelected`, `onChanged`, `onCleared`, `icon`,
 `size`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`, `successText`, `style`, `disabled`,
-`customWidth`, `customHeight`, `menuStyle`, and `useRootNavigator` (default true; false opens the sheet on the nearest navigator
+`customWidth`, `customHeight`, `menuStyle`, `selectionActionsBuilder`, `contextMenuBuilder`, and `useRootNavigator` (default true; false opens the sheet on the nearest navigator
 instead of the root one, as in Popup menu), each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), the clear
@@ -441,8 +443,10 @@ lines takes Text area, and an edit that needs explicit save and cancel buttons h
 **Short example:** `StratumInlineEditableText(text: name, placeholder: 'Team name', semanticLabel: 'Board name',
 errorText: nameError, onSubmitted: (next) => setState(() => name = next))`
 
+**Select tooltip:** `selectionActionsBuilder` (a `SelectTooltipActionsBuilder?`) rewrites the actions of the select tooltip this field opens over a selection, after the app-wide `StratumSelectTooltipDefaults.actionsBuilder`; null opens them as they are. `contextMenuBuilder` (an `EditableTextContextMenuBuilder?`) replaces the whole toolbar; null opens the select tooltip. A touch long-press opens its row, a secondary click, the menu key, or Shift+F10 opens its list.
+
 **Key props:** `text`, `onSubmitted`, `placeholder`, `semanticLabel`, `errorText`, `warningText`, `successText`,
-`style`, `disabled`, `customWidth`, and `customHeight`, each described above.
+`style`, `disabled`, `customWidth`, `selectionActionsBuilder`, `contextMenuBuilder`, and `customHeight`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), the status message (error, warning, or success), an empty text with a
 placeholder, and `disabled`.
@@ -505,8 +509,10 @@ input, and a value that only steps within a narrow fixed range and is never type
 **Short example:** `StratumNumberInput(label: 'Seats', value: seats, min: 1, max: 100, helperText: 'Up to 100',
 errorText: seatsError, onChanged: (next) => setState(() => seats = next))`
 
+**Select tooltip:** `selectionActionsBuilder` (a `SelectTooltipActionsBuilder?`) rewrites the actions of the select tooltip this field opens over a selection, after the app-wide `StratumSelectTooltipDefaults.actionsBuilder`; null opens them as they are. `contextMenuBuilder` (an `EditableTextContextMenuBuilder?`) replaces the whole toolbar; null opens the select tooltip. A touch long-press opens its row, a secondary click, the menu key, or Shift+F10 opens its list.
+
 **Key props:** `value`, `onChanged`, `min`, `max`, `step`, `isLoading`, `size`, `label`, `helperText`, `errorText`,
-`warningText`, `successText`, `style`, `disabled`, `customWidth`, and `customHeight`, each described above.
+`warningText`, `successText`, `style`, `disabled`, `customWidth`, `selectionActionsBuilder`, `contextMenuBuilder`, and `customHeight`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), `isLoading`,
 and `disabled`.
@@ -578,8 +584,10 @@ wide range, or a number the user mostly types, takes Number input.
 **Short example:** `StratumStepper(unit: 'guests', value: guests, min: 1, max: 10, errorText: guestsError, onChanged:
 (next) => setState(() => guests = next))`; in a cart row, add `onRemovePressed: () => removeLine(line)`.
 
+**Select tooltip:** `selectionActionsBuilder` (a `SelectTooltipActionsBuilder?`) rewrites the actions of the select tooltip this field opens over a selection, after the app-wide `StratumSelectTooltipDefaults.actionsBuilder`; null opens them as they are. `contextMenuBuilder` (an `EditableTextContextMenuBuilder?`) replaces the whole toolbar; null opens the select tooltip. A touch long-press opens its row, a secondary click, the menu key, or Shift+F10 opens its list.
+
 **Key props:** `value`, `onChanged`, `min`, `max`, `step`, `unit`, `label`, `onRemovePressed`, `size`, `errorText`,
-`warningText`, `successText`, `style`, `disabled`, `customWidth`, and `customHeight`, each described above.
+`warningText`, `successText`, `style`, `disabled`, `customWidth`, `selectionActionsBuilder`, `contextMenuBuilder`, and `customHeight`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), delete mode,
 and `disabled`.
@@ -637,8 +645,10 @@ planned Rich text editor.
 **Short example:** `StratumTextArea(label: 'Message', placeholder: 'Your message', helperText: 'Share what you have
 tried', errorText: messageError, onChanged: (text) => draft = text)`
 
+**Select tooltip:** `selectionActionsBuilder` (a `SelectTooltipActionsBuilder?`) rewrites the actions of the select tooltip this field opens over a selection, after the app-wide `StratumSelectTooltipDefaults.actionsBuilder`; null opens them as they are. `contextMenuBuilder` (an `EditableTextContextMenuBuilder?`) replaces the whole toolbar; null opens the select tooltip. A touch long-press opens its row, a secondary click, the menu key, or Shift+F10 opens its list.
+
 **Key props:** `controller`, `focusNode`, `onChanged`, `placeholder`, `label`, `helperText`, `errorText`, `warningText`,
-`successText`, `semanticLabel`, `minLines`, `maxLines`, `readOnly`, `style`, `isResizable`, `disabled`, `customWidth`, and `customHeight`, each described above.
+`successText`, `semanticLabel`, `minLines`, `maxLines`, `readOnly`, `style`, `isResizable`, `selectionActionsBuilder`, `contextMenuBuilder`, `disabled`, `customWidth`, and `customHeight`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), the status message (error, warning, or success), `isResizable`, and
 `disabled`.
@@ -731,9 +741,11 @@ Number input.
 **Short example:** `StratumTextInput(label: 'Email address', keyboardType: TextInputType.emailAddress, autofillHints:
 const [AutofillHints.email], errorText: emailError, onChanged: (text) => email = text)`
 
+**Select tooltip:** `selectionActionsBuilder` (a `SelectTooltipActionsBuilder?`) rewrites the actions of the select tooltip this field opens over a selection, after the app-wide `StratumSelectTooltipDefaults.actionsBuilder`; null opens them as they are. `contextMenuBuilder` (an `EditableTextContextMenuBuilder?`) replaces the whole toolbar; null opens the select tooltip. A touch long-press opens its row, a secondary click, the menu key, or Shift+F10 opens its list.
+
 **Key props:** `controller`, `focusNode`, `onChanged`, `onSubmitted`, `label`, `helperText`, `errorText`,
 `warningText`, `successText`, `style`, `size`, `disabled`, `customWidth`, `customHeight`, `isClearable`,
-`clearButtonLabel`, `loading`, `loadingLabel`, `onCleared`, `leftItem`, `rightItem`, and `shortcut`, each
+`clearButtonLabel`, `loading`, `loadingLabel`, `onCleared`, `leftItem`, `rightItem`, `selectionActionsBuilder`, `contextMenuBuilder`, and `shortcut`, each
 described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), `disabled`, and
@@ -848,10 +860,12 @@ removable tag in the field. One value takes `StratumTextInput`; values picked fr
 **Short example:** `StratumTagInput(label: 'Invite by email', placeholder: 'Add emails', value: emails, onChanged: (next)
 => setState(() => emails = next))`
 
+**Select tooltip:** `selectionActionsBuilder` (a `SelectTooltipActionsBuilder?`) rewrites the actions of the select tooltip this field opens over a selection, after the app-wide `StratumSelectTooltipDefaults.actionsBuilder`; null opens them as they are. `contextMenuBuilder` (an `EditableTextContextMenuBuilder?`) replaces the whole toolbar; null opens the select tooltip. A touch long-press opens its row, a secondary click, the menu key, or Shift+F10 opens its list.
+
 **Key props:** `value`, `onChanged`, `placeholder`, `label`, `semanticLabel`, `helperText`, `errorText`, `warningText`,
 `successText`, `isRequired`, `leftItem`, `rightItem`, `shortcut`, `removeLabel`, `addedLabel`, `duplicateLabel`,
 `selectedTagLabel`, `loadingLabel`, `keyboardType`, `maxLines`, `style`, `size`, `customWidth`, `customHeight`,
-`focusNode`, `autofocus`, `readOnly`, `loading`, and `disabled`, each described above.
+`focusNode`, `autofocus`, `readOnly`, `selectionActionsBuilder`, `contextMenuBuilder`, `loading`, and `disabled`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `size`, the status message (error, warning, or success), and `loading`.
 

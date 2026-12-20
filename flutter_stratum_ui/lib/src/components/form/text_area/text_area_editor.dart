@@ -2,11 +2,13 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -36,6 +38,8 @@ class StratumTextAreaEditor extends StatefulWidget {
     this.placeholderStyle,
     this.scrollbarHeight,
     this.corner,
+    this.selectionActionsBuilder,
+    this.contextMenuBuilder,
     this.onChanged,
   });
 
@@ -86,6 +90,14 @@ class StratumTextAreaEditor extends StatefulWidget {
   /// A widget drawn over the editor, such as a resize corner.
   final Widget? corner;
 
+  /// Rewrites the actions of the select tooltip after the app-wide callback;
+  /// null opens them as they are.
+  final SelectTooltipActionsBuilder? selectionActionsBuilder;
+
+  /// Builds the whole toolbar over a selection; null opens the select
+  /// tooltip.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
+
   /// Called with the whole text each time the user changes it.
   final ValueChanged<String>? onChanged;
 
@@ -132,35 +144,38 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
           horizontal: _metrics.horizontalPadding,
           vertical: _metrics.verticalPadding,
         );
-    return selectionGestures.buildGestureDetector(
-      behavior: HitTestBehavior.translucent,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.text,
-        child: StackLayout(
-          alignment: widget.contentAlignment,
-          fit: widget.expands ? StackFit.expand : StackFit.loose,
-          children: [
-            StratumScrollbar(
-              controller: _scroll,
-              customHeight: widget.scrollbarHeight,
-              // A disabled area takes no pointer input and has no scrollbar
-              // look of its own, so the thumb stays hidden.
-              customStyle: isSelectionDisabled
-                  ? const StratumScrollbarStyle(thumbColor: Color(0x00000000))
-                  : null,
-              // The text paints unclipped inside the padding and this clip
-              // cuts it at the editor's own edge, so the padding scrolls away
-              // with the text instead of leaving a fixed band.
-              child: ClipRect(
-                child: Padding(
-                  padding: textPadding,
-                  child: _buildEditor(context),
+    return SelectTooltipEditorScope(
+      editableTextKey: editableTextKey,
+      child: selectionGestures.buildGestureDetector(
+        behavior: HitTestBehavior.translucent,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.text,
+          child: StackLayout(
+            alignment: widget.contentAlignment,
+            fit: widget.expands ? StackFit.expand : StackFit.loose,
+            children: [
+              StratumScrollbar(
+                controller: _scroll,
+                customHeight: widget.scrollbarHeight,
+                // A disabled area takes no pointer input and has no scrollbar
+                // look of its own, so the thumb stays hidden.
+                customStyle: isSelectionDisabled
+                    ? const StratumScrollbarStyle(thumbColor: Color(0x00000000))
+                    : null,
+                // The text paints unclipped inside the padding and this clip
+                // cuts it at the editor's own edge, so the padding scrolls
+                // away with the text instead of leaving a fixed band.
+                child: ClipRect(
+                  child: Padding(
+                    padding: textPadding,
+                    child: _buildEditor(context),
+                  ),
                 ),
               ),
-            ),
-            _buildPlaceholder(context, textPadding),
-            ?widget.corner,
-          ],
+              _buildPlaceholder(context, textPadding),
+              ?widget.corner,
+            ],
+          ),
         ),
       ),
     );
@@ -198,10 +213,10 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
         colors.border.color.brand.withValues(alpha: 0.3),
       ),
       selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
-      contextMenuBuilder: (context, editableTextState) =>
-          AdaptiveTextSelectionToolbar.editableText(
-            editableTextState: editableTextState,
-          ),
+      contextMenuBuilder: selectTooltipMenuOf(
+        custom: widget.contextMenuBuilder,
+        actionsBuilder: widget.selectionActionsBuilder,
+      ),
       keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
       readOnly: widget.readOnly,

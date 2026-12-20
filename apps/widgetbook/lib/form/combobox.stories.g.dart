@@ -128,6 +128,17 @@ class ComboboxKnobsArgs<T extends Object>
     required Arg<Preset<String>> errorText,
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
+    required Arg<
+      Preset<
+        List<StratumSelectTooltipItem> Function(
+          BuildContext,
+          List<StratumSelectTooltipItem>,
+        )
+      >
+    >
+    selectionActionsBuilder,
+    required Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+    contextMenuBuilder,
     Arg<StratumMenuStyle?>? menuStyle,
     Arg<StratumFieldStyle>? style,
     Arg<WidgetSize?>? size,
@@ -152,6 +163,16 @@ class ComboboxKnobsArgs<T extends Object>
        this.errorTextArg = $initArg('errorText', errorText, null)!,
        this.warningTextArg = $initArg('warningText', warningText, null)!,
        this.successTextArg = $initArg('successText', successText, null)!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         selectionActionsBuilder,
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         contextMenuBuilder,
+         null,
+       )!,
        this.menuStyleArg = $initArg(
          'menuStyle',
          menuStyle,
@@ -189,6 +210,15 @@ class ComboboxKnobsArgs<T extends Object>
     required Preset<String> errorText,
     required Preset<String> warningText,
     required Preset<String> successText,
+    required Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+    selectionActionsBuilder,
+    required Preset<Widget Function(BuildContext, EditableTextState)>
+    contextMenuBuilder,
     StratumMenuStyle? menuStyle = null,
     StratumFieldStyle style = StratumFieldStyle.outline,
     WidgetSize? size = null,
@@ -223,6 +253,16 @@ class ComboboxKnobsArgs<T extends Object>
        this.successTextArg = $initArg(
          'successText',
          Arg.fixed(successText),
+         null,
+       )!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         Arg.fixed(selectionActionsBuilder),
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         Arg.fixed(contextMenuBuilder),
          null,
        )!,
        this.menuStyleArg = $initArg(
@@ -268,6 +308,19 @@ class ComboboxKnobsArgs<T extends Object>
 
   final Arg<Preset<String>> successTextArg;
 
+  final Arg<
+    Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+  >
+  selectionActionsBuilderArg;
+
+  final Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+  contextMenuBuilderArg;
+
   final Arg<StratumMenuStyle?>? menuStyleArg;
 
   final Arg<StratumFieldStyle> styleArg;
@@ -301,6 +354,17 @@ class ComboboxKnobsArgs<T extends Object>
 
   Preset<String> get successText => successTextArg.value;
 
+  Preset<
+    List<StratumSelectTooltipItem> Function(
+      BuildContext,
+      List<StratumSelectTooltipItem>,
+    )
+  >
+  get selectionActionsBuilder => selectionActionsBuilderArg.value;
+
+  Preset<Widget Function(BuildContext, EditableTextState)>
+  get contextMenuBuilder => contextMenuBuilderArg.value;
+
   StratumMenuStyle? get menuStyle => menuStyleArg?.value;
 
   StratumFieldStyle get style => styleArg.value;
@@ -326,6 +390,8 @@ class ComboboxKnobsArgs<T extends Object>
     errorTextArg,
     warningTextArg,
     successTextArg,
+    selectionActionsBuilderArg,
+    contextMenuBuilderArg,
     menuStyleArg,
     styleArg,
     sizeArg,

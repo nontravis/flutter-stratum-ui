@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -2415,6 +2416,29 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(surfaceEscapes, 1);
+    });
+
+    testWidgets('a button keeps the platform tap area unless a scope above '
+        'shrink-wraps it', (tester) async {
+      await tester.pumpWidget(
+        themedHost(Center(child: _widget(size: WidgetSize.small))),
+      );
+      final padded = tester.getSize(_subject);
+      await tester.pumpWidget(
+        themedHost(
+          Center(
+            child: ButtonBarScope(
+              tapTargetSize: TapTargetSize.shrinkWrap,
+              child: _widget(size: WidgetSize.small),
+            ),
+          ),
+        ),
+      );
+      expect(padded.shortestSide, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSize(_subject).shortestSide,
+        lessThan(padded.shortestSide),
+      );
     });
 
     testWidgets('mouse cursor: the basic cursor on a native desktop, the '

@@ -103,6 +103,17 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     Arg<int?>? maxLines,
     Arg<bool>? readOnly,
     Arg<bool>? isResizable,
+    required Arg<
+      Preset<
+        List<StratumSelectTooltipItem> Function(
+          BuildContext,
+          List<StratumSelectTooltipItem>,
+        )
+      >
+    >
+    selectionActionsBuilder,
+    required Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+    contextMenuBuilder,
     Arg<StratumFieldStyle>? style,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
@@ -125,6 +136,16 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
          'isResizable',
          isResizable,
          BoolArg(true),
+       )!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         selectionActionsBuilder,
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         contextMenuBuilder,
+         null,
        )!,
        this.styleArg = $initArg(
          'style',
@@ -150,6 +171,15 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     int? maxLines = null,
     bool readOnly = false,
     bool isResizable = true,
+    required Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+    selectionActionsBuilder,
+    required Preset<Widget Function(BuildContext, EditableTextState)>
+    contextMenuBuilder,
     StratumFieldStyle style = StratumFieldStyle.outline,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
@@ -197,6 +227,16 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
          Arg.fixed(isResizable),
          null,
        )!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         Arg.fixed(selectionActionsBuilder),
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         Arg.fixed(contextMenuBuilder),
+         null,
+       )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.customWidthArg = $initArg(
          'customWidth',
@@ -232,6 +272,19 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
 
   final Arg<bool> isResizableArg;
 
+  final Arg<
+    Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+  >
+  selectionActionsBuilderArg;
+
+  final Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+  contextMenuBuilderArg;
+
   final Arg<StratumFieldStyle> styleArg;
 
   final Arg<Preset<double>> customWidthArg;
@@ -262,6 +315,17 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
 
   bool get isResizable => isResizableArg.value;
 
+  Preset<
+    List<StratumSelectTooltipItem> Function(
+      BuildContext,
+      List<StratumSelectTooltipItem>,
+    )
+  >
+  get selectionActionsBuilder => selectionActionsBuilderArg.value;
+
+  Preset<Widget Function(BuildContext, EditableTextState)>
+  get contextMenuBuilder => contextMenuBuilderArg.value;
+
   StratumFieldStyle get style => styleArg.value;
 
   Preset<double> get customWidth => customWidthArg.value;
@@ -283,6 +347,8 @@ class TextAreaKnobsArgs extends StoryArgs<StratumTextArea> {
     maxLinesArg,
     readOnlyArg,
     isResizableArg,
+    selectionActionsBuilderArg,
+    contextMenuBuilderArg,
     styleArg,
     customWidthArg,
     customHeightArg,

@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' show EditableTextContextMenuBuilder;
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
@@ -22,6 +24,8 @@ class TextAreaKnobs {
     this.maxLines,
     this.readOnly = false,
     this.isResizable = true,
+    required this.selectionActionsBuilder,
+    required this.contextMenuBuilder,
     this.style = StratumFieldStyle.outline,
     required this.customWidth,
     required this.customHeight,
@@ -39,6 +43,8 @@ class TextAreaKnobs {
   final int? maxLines;
   final bool readOnly;
   final bool isResizable;
+  final Preset<SelectTooltipActionsBuilder> selectionActionsBuilder;
+  final Preset<EditableTextContextMenuBuilder> contextMenuBuilder;
   final StratumFieldStyle style;
   final Preset<double> customWidth;
   final Preset<double> customHeight;

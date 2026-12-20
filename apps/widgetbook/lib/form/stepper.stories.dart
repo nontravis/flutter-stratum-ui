@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/stepper/stepper.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -19,6 +20,7 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'select_tooltip_editor_knobs.dart';
 import 'stepper_knobs.dart';
 
 part 'stepper.stories.g.dart';
@@ -190,6 +192,14 @@ StepperKnobsArgs _knobs() => StepperKnobsArgs(
   errorText: presetKnob('errorText', _errors),
   warningText: presetKnob('warningText', _warnings),
   successText: presetKnob('successText', _successes),
+  selectionActionsBuilder: presetKnob(
+    'selectionActionsBuilder',
+    selectionActionsBuilderPresets,
+  ),
+  contextMenuBuilder: presetKnob(
+    'contextMenuBuilder',
+    contextMenuBuilderPresets,
+  ),
   customWidth: presetKnob('customWidth', stepperCustomWidthPresets),
   customHeight: presetKnob('customHeight', stepperCustomHeightPresets),
 );
@@ -204,6 +214,8 @@ StepperKnobsArgs _fixedKnobs() => StepperKnobsArgs.fixed(
   errorText: _errors.first,
   warningText: _warnings.first,
   successText: _successes.first,
+  selectionActionsBuilder: selectionActionsBuilderPresets.first,
+  contextMenuBuilder: contextMenuBuilderPresets.first,
   customWidth: stepperCustomWidthPresets.first,
   customHeight: stepperCustomHeightPresets.first,
 );
@@ -416,6 +428,8 @@ StratumStepper _playgroundField(
   errorText: args.errorText.build(context),
   warningText: args.warningText.build(context),
   successText: args.successText.build(context),
+  selectionActionsBuilder: args.selectionActionsBuilder.build(context),
+  contextMenuBuilder: args.contextMenuBuilder.build(context),
   style: args.style,
   disabled: args.disabled,
   customWidth: args.customWidth.build(context),

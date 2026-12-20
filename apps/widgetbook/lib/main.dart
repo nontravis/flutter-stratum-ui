@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show BrowserContextMenu;
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -19,5 +21,8 @@ Future<void> main() async {
   FocusVisibility.instance;
   final themes = await loadCatalogThemes();
   CatalogFocusMode.install();
+  // The catalog runs outside the app wrapper, so it turns the browser's own
+  // menu off itself; a secondary click then reaches the select tooltip.
+  if (kIsWeb) await BrowserContextMenu.disableContextMenu();
   runWidgetbook(catalogConfig(components: components, themes: themes));
 }

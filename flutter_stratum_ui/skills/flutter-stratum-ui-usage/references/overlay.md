@@ -261,6 +261,25 @@ named by it), and `popover` are required; `side` (`StratumOverlaySide.bottom`), 
 
 **Catalog path:** Overlay / Popover container
 
+## StratumSelectTooltip
+
+**When to use and not:** Show the actions for a text selection (Cut, Copy, Paste, Select all, plus your own) in place
+of Flutter's toolbar; a Stratum text field already opens it, so pass a builder below only for a field or selection
+area you build yourself. Touch opens the row, which pages behind `More` when it does not fit; a pointer or the
+keyboard opens the list.
+- `selectTooltipForEditableText` and `selectTooltipForSelectableRegion` build the toolbar from a text selection; pass
+  one from `contextMenuBuilder`. They list only the actions that work (Cut, Copy, Paste, Select all), pass them
+  through the app-wide `StratumSelectTooltipDefaults.actionsBuilder` (registered under `StratumSelectTooltip` in
+  `componentPartDefaults`), then through their own `actionsBuilder`, and close the toolbar after an action. They
+  place the row above the selection's start, and the list below the text line at the pointer (at the caret's line
+  from the menu key), above that line when there is no room below, so the list never covers the text. Each Stratum
+  text field opens it by itself and takes `selectionActionsBuilder` and `contextMenuBuilder` (see form.md).
+- On the web, `StratumApplication` turns the browser's context menu off for the app's life, so a secondary click
+  reaches these builders. An app that does not use `StratumApplication` calls `BrowserContextMenu.disableContextMenu()`
+  itself on the web, once, before its first frame.
+
+**Catalog path:** Overlay / Select tooltip
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

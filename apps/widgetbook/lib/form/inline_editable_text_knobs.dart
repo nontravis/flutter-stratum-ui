@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' show EditableTextContextMenuBuilder;
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
@@ -18,6 +20,8 @@ class InlineEditableTextKnobs {
     required this.errorText,
     required this.warningText,
     required this.successText,
+    required this.selectionActionsBuilder,
+    required this.contextMenuBuilder,
     this.style = StratumFieldStyle.outline,
     required this.customWidth,
     required this.customHeight,
@@ -30,6 +34,8 @@ class InlineEditableTextKnobs {
   final Preset<String> errorText;
   final Preset<String> warningText;
   final Preset<String> successText;
+  final Preset<SelectTooltipActionsBuilder> selectionActionsBuilder;
+  final Preset<EditableTextContextMenuBuilder> contextMenuBuilder;
   final StratumFieldStyle style;
   final Preset<double> customWidth;
   final Preset<double> customHeight;

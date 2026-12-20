@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
@@ -80,6 +81,8 @@ class StratumTextArea extends StratumStatefulWidget {
     this.maxLines,
     this.readOnly = false,
     this.isResizable = true,
+    this.selectionActionsBuilder,
+    this.contextMenuBuilder,
     this.style = StratumFieldStyle.outline,
     super.customWidth,
     super.customHeight,
@@ -155,6 +158,14 @@ class StratumTextArea extends StratumStatefulWidget {
   /// a box that grows with its text, through [minLines] or [maxLines], never
   /// shows the corner.
   final bool isResizable;
+
+  /// Rewrites the actions of the select tooltip after the app-wide callback;
+  /// null opens them as they are.
+  final SelectTooltipActionsBuilder? selectionActionsBuilder;
+
+  /// Builds the whole toolbar over a selection; null opens the select
+  /// tooltip.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   @override
   State<StratumTextArea> createState() => _StratumTextAreaState();
@@ -281,6 +292,8 @@ class _StratumTextAreaState extends State<StratumTextArea> {
       maxLines: _grows ? widget.maxLines : null,
       expands: !_grows,
       readOnly: widget.readOnly,
+      selectionActionsBuilder: widget.selectionActionsBuilder,
+      contextMenuBuilder: widget.contextMenuBuilder,
       scrollbarHeight: hasCorner
           ? math.max(1, viewportHeight - _metrics.cornerHitSize)
           : null,

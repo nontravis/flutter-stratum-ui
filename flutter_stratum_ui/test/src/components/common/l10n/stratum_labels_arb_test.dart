@@ -274,6 +274,10 @@ final _getters = <String, String Function(StratumLabels)>{
   'replyLabel': (labels) => labels.replyLabel,
   'stopLabel': (labels) => labels.stopLabel,
   'copyLabel': (labels) => labels.copyLabel,
+  'cutLabel': (labels) => labels.cutLabel,
+  'pasteLabel': (labels) => labels.pasteLabel,
+  'selectAllLabel': (labels) => labels.selectAllLabel,
+  'textActionsLabel': (labels) => labels.textActionsLabel,
   'regenerateLabel': (labels) => labels.regenerateLabel,
   'alertNoteLabel': (labels) => labels.alertNoteLabel,
   'alertTipLabel': (labels) => labels.alertTipLabel,
@@ -387,9 +391,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 200 built-in string kinds', () {
+  test('the table holds exactly the 204 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(200));
+    expect(_getters, hasLength(204));
   });
 
   test('the back label reads in English and Thai', () {

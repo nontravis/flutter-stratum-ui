@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
@@ -40,6 +41,7 @@ import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart'
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -135,6 +137,8 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
     this.errorText,
     this.warningText,
     this.successText,
+    this.selectionActionsBuilder,
+    this.contextMenuBuilder,
     this.menuStyle,
     this.useRootNavigator = true,
     this.style = StratumFieldStyle.outline,
@@ -196,6 +200,14 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
 
   /// The success message.
   final String? successText;
+
+  /// Rewrites the actions of the select tooltip after the app-wide callback;
+  /// null opens them as they are.
+  final SelectTooltipActionsBuilder? selectionActionsBuilder;
+
+  /// Builds the whole toolbar over a selection; null opens the select
+  /// tooltip.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// How the list sits in a sheet below the tablet window size; null takes the
   /// window's default, a bottom sheet. From tablet up the list stays beside
@@ -953,25 +965,28 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     final metrics = StratumComboboxMetrics.of(fit.step);
     // A parent that forces the width keeps the box as wide as the parent
     // gives; otherwise the box takes the width of its content.
-    return SizedBox(
-      width: fit.width,
-      child: ComboboxHug(
-        ref: _boxRef,
-        child: StratumFieldFrame(
-          label: widget.label,
-          helperText: widget.helperText,
-          errorText: widget.errorText,
-          warningText: widget.warningText,
-          successText: widget.successText,
-          style: widget.style,
-          size: fit.step,
-          drawsFocusRing: false,
-          builder: (context, state) => _buildAutocomplete(
-            context,
-            state,
-            metrics,
-            fieldBoxHeight(fit.height, metrics.height),
-            fit.step,
+    return SelectTooltipEditorScope(
+      editableTextKey: editableTextKey,
+      child: SizedBox(
+        width: fit.width,
+        child: ComboboxHug(
+          ref: _boxRef,
+          child: StratumFieldFrame(
+            label: widget.label,
+            helperText: widget.helperText,
+            errorText: widget.errorText,
+            warningText: widget.warningText,
+            successText: widget.successText,
+            style: widget.style,
+            size: fit.step,
+            drawsFocusRing: false,
+            builder: (context, state) => _buildAutocomplete(
+              context,
+              state,
+              metrics,
+              fieldBoxHeight(fit.height, metrics.height),
+              fit.step,
+            ),
           ),
         ),
       ),
@@ -1426,10 +1441,10 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             selectionControls: textSelectionHandlesOf(
               Theme.of(context).platform,
             ),
-            contextMenuBuilder: (context, editableTextState) =>
-                AdaptiveTextSelectionToolbar.editableText(
-                  editableTextState: editableTextState,
-                ),
+            contextMenuBuilder: selectTooltipMenuOf(
+              custom: widget.contextMenuBuilder,
+              actionsBuilder: widget.selectionActionsBuilder,
+            ),
             textInputAction: TextInputAction.done,
             rendererIgnoresPointer: true,
             showSelectionHandles: showsSelectionHandles,

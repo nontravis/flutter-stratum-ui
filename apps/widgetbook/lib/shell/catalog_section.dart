@@ -98,8 +98,8 @@ abstract final class CatalogFolder {
   static const popover = '$_overlayLabel/Popover';
 
   /// The Overlay folder holding the Rich tooltip, Simple tooltip, Rich tooltip
-  /// container, and Simple tooltip container pages, as the Figma file groups
-  /// them on its Tooltip page.
+  /// container, Simple tooltip container, and Select tooltip pages, as the
+  /// Figma file groups them on its Tooltip page.
   static const tooltip = '$_overlayLabel/Tooltip';
 
   /// The Feedback folder holding the Alert and Inline alert pages, as the

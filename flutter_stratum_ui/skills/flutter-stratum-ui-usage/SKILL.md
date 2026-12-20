@@ -239,6 +239,7 @@ Open only the reference your task needs.
 | `StratumBasePopover`            | BasePopover            | built   |
 | `StratumPopover`                | Popover                | built   |
 | `StratumPopoverContainer`       | PopoverContainer       | built   |
+| `StratumSelectTooltip`          | SelectTooltip          | built |
 | `StratumBaseTutorialPopOver`    | BaseTutorialPopOver    | planned |
 | `StratumTutorial`               | Tutorial               | planned |
 | `StratumTutorialContainer`      | TutorialContainer      | planned |

@@ -510,6 +510,27 @@ void main() {
     });
   });
 
+  group('text toolbar strings', () {
+    test('text toolbar labels read in English and Thai', () {
+      final en = builtInLabelsFor(const Locale('en'));
+      final th = builtInLabelsFor(const Locale('th'));
+      final ja = builtInLabelsFor(const Locale('ja'));
+
+      expect(en.cutLabel, 'Cut');
+      expect(en.pasteLabel, 'Paste');
+      expect(en.selectAllLabel, 'Select all');
+      expect(en.textActionsLabel, 'Text actions');
+      expect(th.cutLabel, 'ตัด');
+      expect(th.pasteLabel, 'วาง');
+      expect(th.selectAllLabel, 'เลือกทั้งหมด');
+      expect(th.textActionsLabel, 'การทำงานกับข้อความที่เลือก');
+      expect(ja.cutLabel, 'Cut');
+      expect(ja.pasteLabel, 'Paste');
+      expect(ja.selectAllLabel, 'Select all');
+      expect(ja.textActionsLabel, 'Text actions');
+    });
+  });
+
   group('tag input strings', () {
     test('tag input strings read Thai under a Thai locale and English '
         'otherwise', () {

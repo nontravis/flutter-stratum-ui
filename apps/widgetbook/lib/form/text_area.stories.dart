@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -18,6 +19,7 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'select_tooltip_editor_knobs.dart';
 import 'text_area_knobs.dart';
 
 part 'text_area.stories.g.dart';
@@ -187,6 +189,14 @@ TextAreaKnobsArgs _knobs() => TextAreaKnobsArgs(
   errorText: presetKnob('errorText', _errors),
   warningText: presetKnob('warningText', _warnings),
   successText: presetKnob('successText', _successes),
+  selectionActionsBuilder: presetKnob(
+    'selectionActionsBuilder',
+    selectionActionsBuilderPresets,
+  ),
+  contextMenuBuilder: presetKnob(
+    'contextMenuBuilder',
+    contextMenuBuilderPresets,
+  ),
   customWidth: presetKnob('customWidth', textAreaCustomWidthPresets),
   customHeight: presetKnob('customHeight', textAreaCustomHeightPresets),
 );
@@ -199,6 +209,8 @@ TextAreaKnobsArgs _fixedKnobs() => TextAreaKnobsArgs.fixed(
   errorText: _errors.first,
   warningText: _warnings.first,
   successText: _successes.first,
+  selectionActionsBuilder: selectionActionsBuilderPresets.first,
+  contextMenuBuilder: contextMenuBuilderPresets.first,
   customWidth: textAreaCustomWidthPresets.first,
   customHeight: textAreaCustomHeightPresets.first,
 );
@@ -409,6 +421,8 @@ final $Playground = _Story(
     errorText: args.errorText.build(context),
     warningText: args.warningText.build(context),
     successText: args.successText.build(context),
+    selectionActionsBuilder: args.selectionActionsBuilder.build(context),
+    contextMenuBuilder: args.contextMenuBuilder.build(context),
     semanticLabel: args.semanticLabel,
     minLines: args.minLines,
     maxLines: args.maxLines,

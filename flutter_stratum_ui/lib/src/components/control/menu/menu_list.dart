@@ -119,6 +119,7 @@ class MenuList extends StatefulWidget {
     @internal this.busyLabel,
     @internal this.isBare = false,
     @internal this.isInSheet = false,
+    @internal this.holdsStep = false,
     @internal this.listPadding = EdgeInsets.zero,
     required this.size,
     this.customWidth,
@@ -184,6 +185,11 @@ class MenuList extends StatefulWidget {
   /// A Developer's anchored menu inside their own modal layout keeps it false
   /// and its overlay submenu.
   final bool isInSheet;
+
+  /// Whether the rows keep [size] on a touch platform, where the list would
+  /// otherwise lift it to the large step; for a list whose design draws small
+  /// rows on every platform.
+  final bool holdsStep;
 
   /// The padding a list in a sheet holds inside its scroll view, which the
   /// sheet hands it in place of padding its body, so the rows at the edges
@@ -582,7 +588,7 @@ class _MenuListState extends State<MenuList> {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final step = menuStepFor(widget.size);
+    final step = widget.holdsStep ? widget.size : menuStepFor(widget.size);
     if (widget.isInSheet) widget.scopeNode.skipTraversal = !_hasStop;
     final isFixedWidth = !widget.isBare && widget.customWidth != null;
     return Semantics(

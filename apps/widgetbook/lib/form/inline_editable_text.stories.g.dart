@@ -108,6 +108,17 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
     required Arg<Preset<String>> errorText,
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
+    required Arg<
+      Preset<
+        List<StratumSelectTooltipItem> Function(
+          BuildContext,
+          List<StratumSelectTooltipItem>,
+        )
+      >
+    >
+    selectionActionsBuilder,
+    required Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+    contextMenuBuilder,
     Arg<StratumFieldStyle>? style,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
@@ -118,6 +129,16 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
        this.errorTextArg = $initArg('errorText', errorText, null)!,
        this.warningTextArg = $initArg('warningText', warningText, null)!,
        this.successTextArg = $initArg('successText', successText, null)!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         selectionActionsBuilder,
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         contextMenuBuilder,
+         null,
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -137,6 +158,15 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
     required Preset<String> errorText,
     required Preset<String> warningText,
     required Preset<String> successText,
+    required Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+    selectionActionsBuilder,
+    required Preset<Widget Function(BuildContext, EditableTextState)>
+    contextMenuBuilder,
     StratumFieldStyle style = StratumFieldStyle.outline,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
@@ -161,6 +191,16 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
        this.successTextArg = $initArg(
          'successText',
          Arg.fixed(successText),
+         null,
+       )!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         Arg.fixed(selectionActionsBuilder),
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         Arg.fixed(contextMenuBuilder),
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -188,6 +228,19 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
 
   final Arg<Preset<String>> successTextArg;
 
+  final Arg<
+    Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+  >
+  selectionActionsBuilderArg;
+
+  final Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+  contextMenuBuilderArg;
+
   final Arg<StratumFieldStyle> styleArg;
 
   final Arg<Preset<double>> customWidthArg;
@@ -208,6 +261,17 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
 
   Preset<String> get successText => successTextArg.value;
 
+  Preset<
+    List<StratumSelectTooltipItem> Function(
+      BuildContext,
+      List<StratumSelectTooltipItem>,
+    )
+  >
+  get selectionActionsBuilder => selectionActionsBuilderArg.value;
+
+  Preset<Widget Function(BuildContext, EditableTextState)>
+  get contextMenuBuilder => contextMenuBuilderArg.value;
+
   StratumFieldStyle get style => styleArg.value;
 
   Preset<double> get customWidth => customWidthArg.value;
@@ -224,6 +288,8 @@ class InlineEditableTextKnobsArgs extends StoryArgs<StratumInlineEditableText> {
     errorTextArg,
     warningTextArg,
     successTextArg,
+    selectionActionsBuilderArg,
+    contextMenuBuilderArg,
     styleArg,
     customWidthArg,
     customHeightArg,

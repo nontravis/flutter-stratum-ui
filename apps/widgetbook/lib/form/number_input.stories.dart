@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/number_input/number_input.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -20,6 +21,7 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'number_input_knobs.dart';
+import 'select_tooltip_editor_knobs.dart';
 
 part 'number_input.stories.g.dart';
 part 'number_input.stories.usage.g.dart';
@@ -191,6 +193,14 @@ NumberInputKnobsArgs _knobs() => NumberInputKnobsArgs(
   errorText: presetKnob('errorText', _errors),
   warningText: presetKnob('warningText', _warnings),
   successText: presetKnob('successText', _successes),
+  selectionActionsBuilder: presetKnob(
+    'selectionActionsBuilder',
+    selectionActionsBuilderPresets,
+  ),
+  contextMenuBuilder: presetKnob(
+    'contextMenuBuilder',
+    contextMenuBuilderPresets,
+  ),
   customWidth: presetKnob('customWidth', numberInputCustomWidthPresets),
   customHeight: presetKnob('customHeight', numberInputCustomHeightPresets),
 );
@@ -205,6 +215,8 @@ NumberInputKnobsArgs _fixedKnobs() => NumberInputKnobsArgs.fixed(
   errorText: _errors.first,
   warningText: _warnings.first,
   successText: _successes.first,
+  selectionActionsBuilder: selectionActionsBuilderPresets.first,
+  contextMenuBuilder: contextMenuBuilderPresets.first,
   customWidth: numberInputCustomWidthPresets.first,
   customHeight: numberInputCustomHeightPresets.first,
 );
@@ -410,6 +422,8 @@ StratumNumberInput _playgroundField(
   errorText: args.errorText.build(context),
   warningText: args.warningText.build(context),
   successText: args.successText.build(context),
+  selectionActionsBuilder: args.selectionActionsBuilder.build(context),
+  contextMenuBuilder: args.contextMenuBuilder.build(context),
   style: args.style,
   disabled: args.disabled,
   customWidth: args.customWidth.build(context),

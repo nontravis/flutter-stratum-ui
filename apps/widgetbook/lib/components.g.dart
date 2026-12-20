@@ -161,6 +161,7 @@ import 'package:stratum_ui_widgetbook/overlay/popover.stories.dart' as _stratum_
 import 'package:stratum_ui_widgetbook/overlay/popover_container.stories.dart' as _stratum_ui_widgetbook_overlay_popover_container_stories;
 import 'package:stratum_ui_widgetbook/overlay/rich_tooltip.stories.dart' as _stratum_ui_widgetbook_overlay_rich_tooltip_stories;
 import 'package:stratum_ui_widgetbook/overlay/rich_tooltip_container.stories.dart' as _stratum_ui_widgetbook_overlay_rich_tooltip_container_stories;
+import 'package:stratum_ui_widgetbook/overlay/select_tooltip.stories.dart' as _stratum_ui_widgetbook_overlay_select_tooltip_stories;
 import 'package:stratum_ui_widgetbook/overlay/simple_tooltip.stories.dart' as _stratum_ui_widgetbook_overlay_simple_tooltip_stories;
 import 'package:stratum_ui_widgetbook/overlay/simple_tooltip_container.stories.dart' as _stratum_ui_widgetbook_overlay_simple_tooltip_container_stories;
 import 'package:stratum_ui_widgetbook/utility/caret.stories.dart' as _stratum_ui_widgetbook_utility_caret_stories;
@@ -324,6 +325,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_overlay_popover_container_stories.StratumPopoverContainerComponent,
   _stratum_ui_widgetbook_overlay_rich_tooltip_stories.StratumRichTooltipComponent,
   _stratum_ui_widgetbook_overlay_rich_tooltip_container_stories.StratumRichTooltipContainerComponent,
+  _stratum_ui_widgetbook_overlay_select_tooltip_stories.StratumSelectTooltipComponent,
   _stratum_ui_widgetbook_overlay_simple_tooltip_stories.StratumSimpleTooltipComponent,
   _stratum_ui_widgetbook_overlay_simple_tooltip_container_stories.StratumSimpleTooltipContainerComponent,
   _stratum_ui_widgetbook_utility_caret_stories.StratumCaretComponent,

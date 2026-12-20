@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' show EditableTextContextMenuBuilder;
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 import '../kit/custom_size_presets.dart';
@@ -23,6 +25,8 @@ class NumberInputKnobs {
     required this.errorText,
     required this.warningText,
     required this.successText,
+    required this.selectionActionsBuilder,
+    required this.contextMenuBuilder,
     this.style = StratumFieldStyle.outline,
     this.size,
     required this.customWidth,
@@ -40,6 +44,8 @@ class NumberInputKnobs {
   final Preset<String> errorText;
   final Preset<String> warningText;
   final Preset<String> successText;
+  final Preset<SelectTooltipActionsBuilder> selectionActionsBuilder;
+  final Preset<EditableTextContextMenuBuilder> contextMenuBuilder;
   final StratumFieldStyle style;
   final WidgetSize? size;
   final Preset<double> customWidth;

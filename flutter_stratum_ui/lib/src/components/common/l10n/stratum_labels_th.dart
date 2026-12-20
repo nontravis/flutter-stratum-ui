@@ -616,6 +616,18 @@ class StratumLabelsTh extends StratumLabels {
   String get copyLabel => 'คัดลอก';
 
   @override
+  String get cutLabel => 'ตัด';
+
+  @override
+  String get pasteLabel => 'วาง';
+
+  @override
+  String get selectAllLabel => 'เลือกทั้งหมด';
+
+  @override
+  String get textActionsLabel => 'การทำงานกับข้อความที่เลือก';
+
+  @override
   String get regenerateLabel => 'สร้างใหม่';
 
   @override

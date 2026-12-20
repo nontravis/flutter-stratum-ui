@@ -30,6 +30,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
@@ -49,6 +50,7 @@ import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTargetHost, fieldBoxHeight, minFieldHeight;
+import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_entry.dart';
@@ -177,6 +179,8 @@ class StratumTagInput extends StratumStatefulWidget {
     this.keyboardType,
     this.autofocus = false,
     this.readOnly = false,
+    this.selectionActionsBuilder,
+    this.contextMenuBuilder,
     this.loadingLabel,
     this.removeLabel,
     this.addedLabel,
@@ -272,6 +276,14 @@ class StratumTagInput extends StratumStatefulWidget {
   /// no remove button, typing, paste, commits, and removal keys do nothing,
   /// and the field keeps its one Tab stop.
   final bool readOnly;
+
+  /// Rewrites the actions of the select tooltip after the app-wide callback;
+  /// null opens them as they are.
+  final SelectTooltipActionsBuilder? selectionActionsBuilder;
+
+  /// Builds the whole toolbar over a selection; null opens the select
+  /// tooltip.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// The word a screen reader reads after the label while the field is
   /// [loading]; null reads the built-in "Loading".
@@ -524,10 +536,13 @@ class _StratumTagInputState extends State<StratumTagInput>
       ),
     );
     // The field names no key phrase for a tap surface inside it to keep.
-    return ShownShortcutReporter(
-      id: hint.shownId,
-      keyPhrase: null,
-      child: field,
+    return SelectTooltipEditorScope(
+      editableTextKey: editableTextKey,
+      child: ShownShortcutReporter(
+        id: hint.shownId,
+        keyPhrase: null,
+        child: field,
+      ),
     );
   }
 
@@ -1405,10 +1420,10 @@ class _StratumTagInputState extends State<StratumTagInput>
           colors.border.color.brand.withValues(alpha: 0.3),
         ),
         selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
-        contextMenuBuilder: (context, editableTextState) =>
-            AdaptiveTextSelectionToolbar.editableText(
-              editableTextState: editableTextState,
-            ),
+        contextMenuBuilder: selectTooltipMenuOf(
+          custom: widget.contextMenuBuilder,
+          actionsBuilder: widget.selectionActionsBuilder,
+        ),
         maxLines: null,
         keyboardType: widget.keyboardType ?? TextInputType.text,
         textInputAction: TextInputAction.done,

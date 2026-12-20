@@ -1035,6 +1035,30 @@ abstract class StratumLabels {
   /// **'Copy'**
   String get copyLabel;
 
+  /// Cut label: the name of the text toolbar's Cut action.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get cutLabel;
+
+  /// Paste label: the name of the text toolbar's Paste action.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get pasteLabel;
+
+  /// Select all label: the name of the text toolbar's Select all action.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAllLabel;
+
+  /// Text actions label: the name a screen reader reads for the text toolbar's row of actions, read when the app gives none.
+  ///
+  /// In en, this message translates to:
+  /// **'Text actions'**
+  String get textActionsLabel;
+
   /// Regenerate label: the name of an assistant message's regenerate button.
   ///
   /// In en, this message translates to:

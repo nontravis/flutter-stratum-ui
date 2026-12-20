@@ -101,6 +101,17 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
     required Arg<Preset<String>> errorText,
     required Arg<Preset<String>> warningText,
     required Arg<Preset<String>> successText,
+    required Arg<
+      Preset<
+        List<StratumSelectTooltipItem> Function(
+          BuildContext,
+          List<StratumSelectTooltipItem>,
+        )
+      >
+    >
+    selectionActionsBuilder,
+    required Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+    contextMenuBuilder,
     Arg<StratumFieldStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -116,6 +127,16 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
        this.errorTextArg = $initArg('errorText', errorText, null)!,
        this.warningTextArg = $initArg('warningText', warningText, null)!,
        this.successTextArg = $initArg('successText', successText, null)!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         selectionActionsBuilder,
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         contextMenuBuilder,
+         null,
+       )!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -144,6 +165,15 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
     required Preset<String> errorText,
     required Preset<String> warningText,
     required Preset<String> successText,
+    required Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+    selectionActionsBuilder,
+    required Preset<Widget Function(BuildContext, EditableTextState)>
+    contextMenuBuilder,
     StratumFieldStyle style = StratumFieldStyle.outline,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -165,6 +195,16 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
        this.successTextArg = $initArg(
          'successText',
          Arg.fixed(successText),
+         null,
+       )!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         Arg.fixed(selectionActionsBuilder),
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         Arg.fixed(contextMenuBuilder),
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -204,6 +244,19 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
 
   final Arg<Preset<String>> successTextArg;
 
+  final Arg<
+    Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+  >
+  selectionActionsBuilderArg;
+
+  final Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+  contextMenuBuilderArg;
+
   final Arg<StratumFieldStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -234,6 +287,17 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
 
   Preset<String> get successText => successTextArg.value;
 
+  Preset<
+    List<StratumSelectTooltipItem> Function(
+      BuildContext,
+      List<StratumSelectTooltipItem>,
+    )
+  >
+  get selectionActionsBuilder => selectionActionsBuilderArg.value;
+
+  Preset<Widget Function(BuildContext, EditableTextState)>
+  get contextMenuBuilder => contextMenuBuilderArg.value;
+
   StratumFieldStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -257,6 +321,8 @@ class StepperKnobsArgs extends StoryArgs<StratumStepper> {
     errorTextArg,
     warningTextArg,
     successTextArg,
+    selectionActionsBuilderArg,
+    contextMenuBuilderArg,
     styleArg,
     sizeArg,
     customWidthArg,

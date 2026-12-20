@@ -41,6 +41,7 @@ import 'form/text_area.dart';
 import 'form/text_input.dart';
 import 'navigation/tabs.dart';
 import 'navigation/tree_view.dart';
+import 'overlay/select_tooltip_fixture.dart';
 import 'smoke/semantics_id.dart';
 import 'themes/system_style.dart';
 
@@ -201,6 +202,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'navigation/tabs': FixtureEntry(builder: (context) => const TabsFixture()),
   'navigation/tree_view': FixtureEntry(
     builder: (context) => const TreeViewFixture(),
+  ),
+  'overlay/select_tooltip': FixtureEntry(
+    builder: (context) => const SelectTooltipFixture(),
   ),
   'smoke/semantics_id': FixtureEntry(
     builder: (context) => const SmokeSemanticsIdFixture(),

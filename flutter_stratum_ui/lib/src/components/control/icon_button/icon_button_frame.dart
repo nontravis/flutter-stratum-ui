@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -53,7 +54,7 @@ class IconButtonFrame extends StatefulWidget {
     this.badge,
     this.borderRadius,
     this.width,
-    this.tapTargetSize = TapTargetSize.platform,
+    this.tapTargetSize,
     this.disabledNode = false,
     this.focusNode,
     this.canRequestFocus = true,
@@ -123,8 +124,9 @@ class IconButtonFrame extends StatefulWidget {
   /// The box's width in logical px; null draws a square box.
   final double? width;
 
-  /// How far the tap surface grows toward the platform minimum.
-  final TapTargetSize tapTargetSize;
+  /// How far the tap surface grows toward the platform minimum; null takes
+  /// the rule of the [ButtonBarScope] above, else the platform's.
+  final TapTargetSize? tapTargetSize;
 
   /// Whether a null [onPressed] reads as a disabled button: drawn at the
   /// theme's disabled opacity, with one disabled button node and no input.
@@ -287,7 +289,8 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         backgroundBlur:
             widget.look.fill == null &&
                 widget.look.border == null &&
-                ghostBlursBehind(background)
+                ghostBlursBehind(background) &&
+                ButtonBarScope.ghostBlursOf(context)
             ? ghostBlur(theme.blur)
             : null,
         dropShadow: hovered ? tiers.hoverBevel : const [],
@@ -309,7 +312,8 @@ class _IconButtonFrameState extends State<IconButtonFrame>
             host.disabled || (widget.disabledNode && widget.onPressed == null),
         statesController: states,
         themeMode: host.themeMode,
-        tapTargetSize: widget.tapTargetSize,
+        tapTargetSize:
+            widget.tapTargetSize ?? ButtonBarScope.tapTargetSizeOf(context),
         focusNode: widget.focusNode,
         canRequestFocus: widget.canRequestFocus,
         // A style that paints its own hover and press fill needs no overlay,

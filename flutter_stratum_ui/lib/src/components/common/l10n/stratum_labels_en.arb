@@ -769,6 +769,22 @@
   "@copyLabel": {
     "description": "Copy label: the name of an assistant message's copy button and of a code block's copy button."
   },
+  "cutLabel": "Cut",
+  "@cutLabel": {
+    "description": "Cut label: the name of the text toolbar's Cut action."
+  },
+  "pasteLabel": "Paste",
+  "@pasteLabel": {
+    "description": "Paste label: the name of the text toolbar's Paste action."
+  },
+  "selectAllLabel": "Select all",
+  "@selectAllLabel": {
+    "description": "Select all label: the name of the text toolbar's Select all action."
+  },
+  "textActionsLabel": "Text actions",
+  "@textActionsLabel": {
+    "description": "Text actions label: the name a screen reader reads for the text toolbar's row of actions, read when the app gives none."
+  },
   "regenerateLabel": "Regenerate",
   "@regenerateLabel": {
     "description": "Regenerate label: the name of an assistant message's regenerate button."

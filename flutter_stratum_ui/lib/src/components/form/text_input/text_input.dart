@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
@@ -29,6 +30,7 @@ import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart'
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
@@ -90,6 +92,8 @@ class StratumTextInput extends StratumStatefulWidget {
     this.inputFormatters,
     this.autofocus = false,
     this.readOnly = false,
+    this.selectionActionsBuilder,
+    this.contextMenuBuilder,
     this.clearButtonLabel,
     this.loadingLabel,
     this.style = StratumFieldStyle.outline,
@@ -177,6 +181,14 @@ class StratumTextInput extends StratumStatefulWidget {
 
   /// Whether the value can be selected and copied but not edited.
   final bool readOnly;
+
+  /// Rewrites the actions of the select tooltip after the app-wide callback;
+  /// null opens them as they are.
+  final SelectTooltipActionsBuilder? selectionActionsBuilder;
+
+  /// Builds the whole toolbar over a selection; null opens the select
+  /// tooltip.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// The clear button's name for a screen reader; null takes the built-in
   /// "Clear".
@@ -374,10 +386,13 @@ class _StratumTextInputState extends State<StratumTextInput>
       ),
     );
     // The field names no key phrase for a tap surface inside it to keep.
-    return ShownShortcutReporter(
-      id: hint.shownId,
-      keyPhrase: null,
-      child: field,
+    return SelectTooltipEditorScope(
+      editableTextKey: editableTextKey,
+      child: ShownShortcutReporter(
+        id: hint.shownId,
+        keyPhrase: null,
+        child: field,
+      ),
     );
   }
 
@@ -778,10 +793,10 @@ class _StratumTextInputState extends State<StratumTextInput>
         colors.border.color.brand.withValues(alpha: 0.3),
       ),
       selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
-      contextMenuBuilder: (context, editableTextState) =>
-          AdaptiveTextSelectionToolbar.editableText(
-            editableTextState: editableTextState,
-          ),
+      contextMenuBuilder: selectTooltipMenuOf(
+        custom: widget.contextMenuBuilder,
+        actionsBuilder: widget.selectionActionsBuilder,
+      ),
       maxLines: widget.obscureText ? 1 : widget.maxLines,
       // An unfocused multi-line value leaves a vertical drag to the page.
       scrollPhysics: _isMultiLine && !_hasFocus

@@ -636,6 +636,18 @@ class StratumLabelsEn extends StratumLabels {
   String get copyLabel => 'Copy';
 
   @override
+  String get cutLabel => 'Cut';
+
+  @override
+  String get pasteLabel => 'Paste';
+
+  @override
+  String get selectAllLabel => 'Select all';
+
+  @override
+  String get textActionsLabel => 'Text actions';
+
+  @override
   String get regenerateLabel => 'Regenerate';
 
   @override

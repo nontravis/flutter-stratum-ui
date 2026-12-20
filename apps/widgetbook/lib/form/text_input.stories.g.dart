@@ -98,6 +98,17 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
     required Arg<Preset<List<TextInputFormatter>>> inputFormatters,
     Arg<bool>? autofocus,
     Arg<bool>? readOnly,
+    required Arg<
+      Preset<
+        List<StratumSelectTooltipItem> Function(
+          BuildContext,
+          List<StratumSelectTooltipItem>,
+        )
+      >
+    >
+    selectionActionsBuilder,
+    required Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+    contextMenuBuilder,
     required Arg<Preset<String>> clearButtonLabel,
     required Arg<Preset<String>> loadingLabel,
     Arg<StratumFieldStyle>? style,
@@ -141,6 +152,16 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
        )!,
        this.autofocusArg = $initArg('autofocus', autofocus, BoolArg(false))!,
        this.readOnlyArg = $initArg('readOnly', readOnly, BoolArg(false))!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         selectionActionsBuilder,
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         contextMenuBuilder,
+         null,
+       )!,
        this.clearButtonLabelArg = $initArg(
          'clearButtonLabel',
          clearButtonLabel,
@@ -185,6 +206,15 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
     required Preset<List<TextInputFormatter>> inputFormatters,
     bool autofocus = false,
     bool readOnly = false,
+    required Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+    selectionActionsBuilder,
+    required Preset<Widget Function(BuildContext, EditableTextState)>
+    contextMenuBuilder,
     required Preset<String> clearButtonLabel,
     required Preset<String> loadingLabel,
     StratumFieldStyle style = StratumFieldStyle.outline,
@@ -256,6 +286,16 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
        )!,
        this.autofocusArg = $initArg('autofocus', Arg.fixed(autofocus), null)!,
        this.readOnlyArg = $initArg('readOnly', Arg.fixed(readOnly), null)!,
+       this.selectionActionsBuilderArg = $initArg(
+         'selectionActionsBuilder',
+         Arg.fixed(selectionActionsBuilder),
+         null,
+       )!,
+       this.contextMenuBuilderArg = $initArg(
+         'contextMenuBuilder',
+         Arg.fixed(contextMenuBuilder),
+         null,
+       )!,
        this.clearButtonLabelArg = $initArg(
          'clearButtonLabel',
          Arg.fixed(clearButtonLabel),
@@ -323,6 +363,19 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
 
   final Arg<bool> readOnlyArg;
 
+  final Arg<
+    Preset<
+      List<StratumSelectTooltipItem> Function(
+        BuildContext,
+        List<StratumSelectTooltipItem>,
+      )
+    >
+  >
+  selectionActionsBuilderArg;
+
+  final Arg<Preset<Widget Function(BuildContext, EditableTextState)>>
+  contextMenuBuilderArg;
+
   final Arg<Preset<String>> clearButtonLabelArg;
 
   final Arg<Preset<String>> loadingLabelArg;
@@ -378,6 +431,17 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
 
   bool get readOnly => readOnlyArg.value;
 
+  Preset<
+    List<StratumSelectTooltipItem> Function(
+      BuildContext,
+      List<StratumSelectTooltipItem>,
+    )
+  >
+  get selectionActionsBuilder => selectionActionsBuilderArg.value;
+
+  Preset<Widget Function(BuildContext, EditableTextState)>
+  get contextMenuBuilder => contextMenuBuilderArg.value;
+
   Preset<String> get clearButtonLabel => clearButtonLabelArg.value;
 
   Preset<String> get loadingLabel => loadingLabelArg.value;
@@ -415,6 +479,8 @@ class TextInputKnobsArgs extends StoryArgs<StratumTextInput> {
     inputFormattersArg,
     autofocusArg,
     readOnlyArg,
+    selectionActionsBuilderArg,
+    contextMenuBuilderArg,
     clearButtonLabelArg,
     loadingLabelArg,
     styleArg,

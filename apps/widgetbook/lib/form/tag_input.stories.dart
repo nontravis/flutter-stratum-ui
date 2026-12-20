@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -26,6 +27,7 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'select_tooltip_editor_knobs.dart';
 import 'tag_input_knobs.dart';
 import 'text_input_knobs.dart';
 
@@ -308,6 +310,14 @@ TagInputKnobsArgs _knobs() => TagInputKnobsArgs(
   errorText: presetKnob('errorText', _errors),
   warningText: presetKnob('warningText', _warnings),
   successText: presetKnob('successText', _successes),
+  selectionActionsBuilder: presetKnob(
+    'selectionActionsBuilder',
+    selectionActionsBuilderPresets,
+  ),
+  contextMenuBuilder: presetKnob(
+    'contextMenuBuilder',
+    contextMenuBuilderPresets,
+  ),
   leftItem: presetKnob('leftItem', textInputLeftItemPresets),
   rightItem: presetKnob('rightItem', textInputRightItemPresets),
   shortcut: presetKnob('shortcut', textInputShortcutPresets),
@@ -332,6 +342,8 @@ TagInputKnobsArgs _fixedKnobs() => TagInputKnobsArgs.fixed(
   errorText: _errors.first,
   warningText: _warnings.first,
   successText: _successes.first,
+  selectionActionsBuilder: selectionActionsBuilderPresets.first,
+  contextMenuBuilder: contextMenuBuilderPresets.first,
   leftItem: textInputLeftItemPresets.first,
   rightItem: textInputRightItemPresets.first,
   shortcut: textInputShortcutPresets.first,
@@ -569,6 +581,8 @@ StratumTagInput _playgroundField(
   errorText: args.errorText.build(context),
   warningText: args.warningText.build(context),
   successText: args.successText.build(context),
+  selectionActionsBuilder: args.selectionActionsBuilder.build(context),
+  contextMenuBuilder: args.contextMenuBuilder.build(context),
   isRequired: args.isRequired,
   leftItem: args.leftItem.build(context),
   rightItem: args.rightItem.build(context),

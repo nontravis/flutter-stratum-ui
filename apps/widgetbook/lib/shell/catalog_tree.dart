@@ -89,6 +89,7 @@ const _folderPageOrder = <String, List<String>>{
     'Simple tooltip',
     'Rich tooltip container',
     'Simple tooltip container',
+    'Select tooltip',
   ],
   CatalogFolder.chartAndGraphs: [
     'Line chart',

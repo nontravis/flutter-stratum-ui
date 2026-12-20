@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/app_config.dart';
+import 'package:flutter_stratum_ui/src/application/browser_context_menu.dart';
 import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
@@ -249,6 +250,8 @@ class _StratumApplicationState extends State<StratumApplication> {
   @override
   void initState() {
     super.initState();
+    // On the web, Flutter builds no context menu while the browser's is on.
+    unawaited(disableBrowserContextMenu());
     // Hooks the focus ring rule now, so it sees a press that comes before
     // the first focusable component mounts.
     FocusVisibility.instance;
