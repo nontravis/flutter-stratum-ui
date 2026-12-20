@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart'
     show
         BoxConstraints,
         BoxHitTestResult,
+        MatrixUtils,
         PaintingContext,
         RenderBox,
         RenderObjectVisitor,
@@ -44,6 +45,8 @@ import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart'
+    show BandCenter, BoxRow, FirstRowReporter, RowPart, RowSlot;
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTargetHost, fieldBoxHeight, minFieldHeight;
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_caret.dart';
@@ -51,6 +54,8 @@ import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_list.da
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_trigger_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/tag_dropdown_look.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/tag_rows.dart'
+    show ClipBelow;
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -253,6 +258,7 @@ class _StratumTagDropdownState<T extends Object>
   static const _leftOrder = NumericFocusOrder(0);
   static const _fieldOrder = NumericFocusOrder(1);
   static const _rightOrder = NumericFocusOrder(2);
+
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -472,7 +478,14 @@ class _StratumTagDropdownState<T extends Object>
             Positioned.fill(
               child: FocusTraversalOrder(order: _fieldOrder, child: trigger),
             ),
-            _buildContent(context, look, step, metrics, height, hint),
+            _buildContent(
+              context,
+              look,
+              metrics,
+              height,
+              state.borderInset,
+              hint,
+            ),
           ],
         ),
       ),
@@ -539,129 +552,130 @@ class _StratumTagDropdownState<T extends Object>
       ? Opacity(opacity: look.partOpacity, child: child)
       : child;
 
+  /// The field's row: the tags or the placeholder, then the spinner or the
+  /// required mark, the caps, and the caret, with an item at either end. The
+  /// parts beside the tags span every tag row, and their content keeps the
+  /// place it has in a box of one row: the band of the first tag row.
   Widget _buildContent(
     BuildContext context,
     TagDropdownLook look,
-    WidgetSize step,
     StratumDropdownMetrics metrics,
     double height,
+    double borderInset,
     ShortcutHint hint,
   ) {
     final left = widget.leftItem;
     final right = widget.rightItem;
-    // A prefix or a suffix fills the box's height, so the row stretches its
-    // parts to the tallest one.
-    final stretches =
-        left is StratumTextInputLeftPrefix ||
-        right is StratumTextInputRightSuffix;
-    final align = stretches
-        ? CrossAxisAlignment.stretch
-        : CrossAxisAlignment.center;
     final itemMetrics = StratumTextInputMetrics.of(look.itemSize);
-    final row = RowLayout(
-      crossAxisAlignment: align,
-      children: [
-        if (left != null)
-          FocusTraversalOrder(
-            order: _leftOrder,
-            child: TextInputItem.left(
-              left,
-              step: look.itemSize,
-              metrics: itemMetrics,
-              boxHeight: height,
-            ),
-          ),
-        Expanded(
-          child: _buildValueRow(
-            context,
-            look,
-            step,
-            metrics,
-            height,
-            hint,
-            align,
-            hasLeftItem: left != null,
-          ),
-        ),
-        if (right != null)
-          FocusTraversalOrder(
-            order: _rightOrder,
-            child: TextInputItem.right(
-              right,
-              step: look.itemSize,
-              metrics: itemMetrics,
-              boxHeight: height,
-            ),
-          ),
-      ],
-    );
+    final valueStart = left == null ? metrics.horizontalPadding : 0.0;
+    final leftItem = left == null
+        ? null
+        : TextInputItem.left(
+            left,
+            step: look.itemSize,
+            boxHeight: height,
+            isBanded: true,
+            isNarrowable: true,
+            metrics: itemMetrics,
+          );
+    final rightItem = right == null
+        ? null
+        : TextInputItem.right(
+            right,
+            step: look.itemSize,
+            boxHeight: height,
+            isBanded: true,
+            isNarrowable: true,
+            metrics: itemMetrics,
+          );
     return HitThrough(
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
-        child: _ClipToWidth(
-          child: stretches ? IntrinsicHeight(child: row) : row,
+        child: BoxRow(
+          fieldName: 'StratumTagDropdown',
+          borderInset: borderInset,
+          valueReserve: valueStart + metrics.itemGap + _leastTagWidth(look),
+          bandMinHeight: height,
+          children: [
+            if (leftItem != null)
+              RowSlot(
+                part: leftItem.rowPart,
+                child: FocusTraversalOrder(order: _leftOrder, child: leftItem),
+              ),
+            RowSlot(
+              part: RowPart.value,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: valueStart,
+                      end: metrics.itemGap,
+                    ),
+                    child: _picked.isEmpty
+                        ? _buildPlaceholder(context, look, metrics, height)
+                        : _buildTags(context, look, _picked, metrics, height),
+                  ),
+                ),
+              ),
+            ),
+            RowSlot(
+              part: RowPart.fixed,
+              child: BandCenter(
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(end: look.endPadding),
+                  child: _buildEnd(context, look, metrics, hint),
+                ),
+              ),
+            ),
+            if (rightItem != null)
+              RowSlot(
+                part: rightItem.rowPart,
+                child: FocusTraversalOrder(
+                  order: _rightOrder,
+                  child: rightItem,
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 
-  /// The tags or the placeholder, the spinner or the required mark, and the
-  /// caret, with the box's padding at the sides that hold no item.
-  Widget _buildValueRow(
+  /// The spinner or the required mark, the caps, and the caret.
+  Widget _buildEnd(
     BuildContext context,
     TagDropdownLook look,
-    WidgetSize step,
     StratumDropdownMetrics metrics,
-    double height,
     ShortcutHint hint,
-    CrossAxisAlignment align, {
-    required bool hasLeftItem,
-  }) {
+  ) {
     final theme = StratumTheme.of(context);
     final picked = _picked;
-    return Padding(
-      padding: EdgeInsetsDirectional.only(
-        start: hasLeftItem ? 0 : metrics.horizontalPadding,
-        end: look.endPadding,
-      ),
-      child: RowLayout(
-        crossAxisAlignment: align,
-        children: [
-          Expanded(
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(end: metrics.itemGap),
-              child: picked.isEmpty
-                  ? _buildPlaceholder(context, look, metrics, height)
-                  : _buildTags(context, look, picked, metrics, height),
+    return RowLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (widget.loading)
+          _buildSpinner(context, look, metrics)
+        else if (widget.isRequired && picked.isEmpty)
+          _buildRequiredMark(context, look),
+        if (_showsShortcut(hint)) _buildShortcut(hint, metrics),
+        // The last part the field reads, so the count follows the tags.
+        Semantics(
+          label: picked.isEmpty ? null : _countLabel(context),
+          child: _fadeWhenDisabled(
+            context,
+            look,
+            StratumCaret(
+              customSize: dropdownCaretBox,
+              customColor: theme.color.icon.defaults.secondary,
             ),
           ),
-          if (widget.loading)
-            _centered(_buildSpinner(context, look, metrics))
-          else if (widget.isRequired && picked.isEmpty)
-            _centered(_buildRequiredMark(context, look)),
-          if (_showsShortcut(hint)) _centered(_buildShortcut(hint, metrics)),
-          // The last part the field reads, so the count follows the tags.
-          _centered(
-            Semantics(
-              label: picked.isEmpty ? null : _countLabel(context),
-              child: _fadeWhenDisabled(
-                context,
-                look,
-                StratumCaret(
-                  customSize: dropdownCaretBox,
-                  customColor: theme.color.icon.defaults.secondary,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
-
-  /// [child] at its own size, centered on the row's height.
-  Widget _centered(Widget child) =>
-      Center(widthFactor: 1, heightFactor: 1, child: child);
 
   /// Whether the box leaves room for the caps: no tag shows and the field
   /// is not loading.
@@ -723,9 +737,8 @@ class _StratumTagDropdownState<T extends Object>
       excludeSemantics: true,
       child: StratumTag(label: '+$hidden', size: look.tagSize, maxLines: 1),
     );
-    Widget cell(Widget tag, {Key? key}) => isOneLine
-        ? _asTall(height, inset, tag, key: key)
-        : _insideTag(tag, key: key);
+    Widget cell(Widget tag) =>
+        isOneLine ? _asTall(height, inset, tag) : _insideTag(tag);
     final tags = WrapLayout(
       maxRuns: widget.maxLines,
       gap: gap,
@@ -734,29 +747,34 @@ class _StratumTagDropdownState<T extends Object>
       overflowBuilder: (context, hiddenCount) => cell(countTag(hiddenCount)),
       children: [
         for (final (index, option) in picked.indexed)
-          cell(
-            _ReserveEnd(
-              gap: gap,
-              probeCount: picked.length - 1,
-              probe: isOneLine && index == 0 && picked.length > 1
-                  ? Offstage(
-                      child: ExcludeFocus(child: countTag(picked.length - 1)),
-                    )
-                  : null,
-              child: ExcludeFocus(
-                child: StratumTag(
-                  label: option.label,
-                  size: look.tagSize,
-                  maxLines: 1,
-                  removeLabel: removeWord == null
-                      ? null
-                      : '$removeWord ${option.label}',
-                  closeTrimmedTargetWidth: _minimumRemoveWidth,
-                  onRemove: () => _setTicked(option.value, isTicked: false),
+          _FirstRowMark(
+            key: ValueKey(option.value),
+            child: cell(
+              _ReserveEnd(
+                gap: gap,
+                probeCount: picked.length - 1,
+                probe: isOneLine && index == 0 && picked.length > 1
+                    ? Offstage(
+                        child: ExcludeFocus(child: countTag(picked.length - 1)),
+                      )
+                    : null,
+                child: ExcludeFocus(
+                  child: ClipBelow(
+                    leastWidth: _leastTagWidth(look),
+                    child: StratumTag(
+                      label: option.label,
+                      size: look.tagSize,
+                      maxLines: 1,
+                      removeLabel: removeWord == null
+                          ? null
+                          : '$removeWord ${option.label}',
+                      closeTrimmedTargetWidth: _minimumRemoveWidth,
+                      onRemove: () => _setTicked(option.value, isTicked: false),
+                    ),
+                  ),
                 ),
               ),
             ),
-            key: ValueKey(option.value),
           ),
       ],
     );
@@ -770,25 +788,27 @@ class _StratumTagDropdownState<T extends Object>
     return _fadeWhenDisabled(context, look, shown);
   }
 
+  /// The least width a tag shows at: its height plus its remove button, so
+  /// the value's reserve keeps the first tag and its remove button whole.
+  double _leastTagWidth(TagDropdownLook look) =>
+      StratumTagMetrics.of(look.tagSize).height + _minimumRemoveWidth;
+
   /// [tag] with its remove button's tap area cut to the tag's own box, so it
   /// never reaches the next tag or the row below.
-  Widget _insideTag(Widget tag, {Key? key}) =>
-      CloseReachBox(key: key, maxReach: 0, child: tag);
+  Widget _insideTag(Widget tag) => CloseReachBox(maxReach: 0, child: tag);
 
   /// [child] centered in a box at least [height] high, with [inset] above
   /// and below it; the remove button's tap area stays inside [child].
-  Widget _asTall(double height, double inset, Widget child, {Key? key}) =>
-      ConstrainedBox(
-        key: key,
-        constraints: BoxConstraints(minHeight: height),
-        child: Center(
-          widthFactor: 1,
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: inset),
-            child: _insideTag(child),
-          ),
-        ),
-      );
+  Widget _asTall(double height, double inset, Widget child) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: height),
+    child: Center(
+      widthFactor: 1,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: inset),
+        child: _insideTag(child),
+      ),
+    ),
+  );
 
   Widget _buildPlaceholder(
     BuildContext context,
@@ -805,7 +825,7 @@ class _StratumTagDropdownState<T extends Object>
         padding: EdgeInsets.symmetric(
           vertical: _verticalPadding(context, metrics, height),
         ),
-        child: _NoMinWidth(
+        child: MinWidthFloor(
           child: Text(
             text,
             maxLines: 1,
@@ -980,57 +1000,31 @@ class _RenderReserveEnd extends RenderBox
       visitor(_child);
 }
 
-/// Reports no narrowest width for [child], so a one-line text that ends in an
-/// ellipsis can shrink to the room it is given instead of holding its whole
-/// line, which a one-line paragraph reports as its narrowest.
-class _NoMinWidth extends SingleChildRenderObjectWidget {
-  const new({required super.child});
+/// Reports its [child]'s rect as the first row of the value above it. Every
+/// tag cell wears one, so a tag keeps its state when it becomes the first;
+/// the box row reads the first mark in child order, the first tag's.
+class _FirstRowMark extends SingleChildRenderObjectWidget {
+  const new({super.key, required super.child});
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderNoMinWidth();
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFirstRowMark();
 }
 
-class _RenderNoMinWidth extends RenderProxyBox {
-  @override
-  double computeMinIntrinsicWidth(double height) => 0;
-}
-
-/// Lays [child] out at least as wide as its narrowest width and clips it to
-/// the width it is given, so a field too narrow for its parts cuts them at the
-/// edge, as a text field does, instead of overflowing.
-class _ClipToWidth extends SingleChildRenderObjectWidget {
-  const new({required super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderClipToWidth();
-}
-
-class _RenderClipToWidth extends RenderProxyBox {
-  BoxConstraints _childConstraints(BoxConstraints constraints) {
-    if (!constraints.hasBoundedWidth) return constraints;
-    final narrowest = child!.getMinIntrinsicWidth(double.infinity);
-    final width = max(constraints.maxWidth, narrowest);
-    return constraints.copyWith(minWidth: width, maxWidth: width);
-  }
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
-    child!.getDryLayout(_childConstraints(constraints)),
-  );
+class _RenderFirstRowMark extends RenderProxyBox implements FirstRowReporter {
+  /// The child's size at the last layout; the row reads it during its own
+  /// layout, when this box's size is not open to it.
+  Size _childSize = Size.zero;
 
   @override
   void performLayout() {
-    child!.layout(_childConstraints(constraints), parentUsesSize: true);
-    size = constraints.constrain(child!.size);
+    super.performLayout();
+    _childSize = size;
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) {
-    context.pushClipRect(
-      needsCompositing,
-      offset,
-      Offset.zero & size,
-      super.paint,
-    );
-  }
+  Rect firstRowIn(RenderBox ancestor) => MatrixUtils.transformRect(
+    getTransformTo(ancestor),
+    Offset.zero & _childSize,
+  );
 }

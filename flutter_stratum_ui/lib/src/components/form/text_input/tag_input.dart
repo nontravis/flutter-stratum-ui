@@ -6,9 +6,6 @@ import 'package:flutter/rendering.dart'
     show
         BoxConstraints,
         ChildSemanticsConfigurationsResultBuilder,
-        ClipRectLayer,
-        LayerHandle,
-        PaintingContext,
         RenderObject,
         RenderProxyBox,
         SemanticsConfiguration;
@@ -1056,6 +1053,26 @@ class _StratumTagInputState extends State<StratumTagInput>
     final left = widget.leftItem;
     final right = widget.rightItem;
     final itemMetrics = StratumTextInputMetrics.of(look.itemSize);
+    final leftItem = left == null
+        ? null
+        : TextInputItem.left(
+            left,
+            step: look.itemSize,
+            boxHeight: height,
+            isBanded: true,
+            isNarrowable: true,
+            metrics: itemMetrics,
+          );
+    final rightItem = right == null
+        ? null
+        : TextInputItem.right(
+            right,
+            step: look.itemSize,
+            boxHeight: height,
+            isBanded: true,
+            isNarrowable: true,
+            metrics: itemMetrics,
+          );
     final valuePadding = look.inputPadding.copyWith(
       start: left == null ? metrics.horizontalPadding : 0,
       top: inset,
@@ -1101,21 +1118,12 @@ class _StratumTagInputState extends State<StratumTagInput>
               valueReserve: valuePadding.horizontal + look.minInputWidth,
               bandMinHeight: height,
               children: [
-                if (left != null)
+                if (left != null && leftItem != null)
                   RowSlot(
-                    part: TextInputItem.rowPartOf(left),
+                    part: leftItem.rowPart,
                     child: FocusTraversalOrder(
                       order: _leftOrder,
-                      child: _selectableUnlessActs(
-                        left,
-                        TextInputItem.left(
-                          left,
-                          step: look.itemSize,
-                          boxHeight: height,
-                          isBanded: true,
-                          metrics: itemMetrics,
-                        ),
-                      ),
+                      child: _selectableUnlessActs(left, leftItem),
                     ),
                   ),
                 RowSlot(
@@ -1161,21 +1169,12 @@ class _StratumTagInputState extends State<StratumTagInput>
                     ),
                   ),
                 ),
-                if (right != null)
+                if (right != null && rightItem != null)
                   RowSlot(
-                    part: TextInputItem.rowPartOf(right),
+                    part: rightItem.rowPart,
                     child: FocusTraversalOrder(
                       order: _rightOrder,
-                      child: _selectableUnlessActs(
-                        right,
-                        TextInputItem.right(
-                          right,
-                          step: look.itemSize,
-                          boxHeight: height,
-                          isBanded: true,
-                          metrics: itemMetrics,
-                        ),
-                      ),
+                      child: _selectableUnlessActs(right, rightItem),
                     ),
                   ),
               ],
@@ -1301,7 +1300,7 @@ class _StratumTagInputState extends State<StratumTagInput>
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final (index, value) in widget.value.indexed)
-          _ClipBelow(
+          ClipBelow(
             key: ValueKey((index, value)),
             leastWidth: tagHeight + _minimumRemoveWidth,
             child: CloseReachBox(
@@ -1438,82 +1437,6 @@ class _StratumTagInputState extends State<StratumTagInput>
         onSelectionChanged: _onSelectionChanged,
       ),
     );
-  }
-}
-
-/// Lays [child] out at no less than [leastWidth], so a tag has the room its
-/// own row needs, and clips what passes the width it is given.
-class _ClipBelow extends SingleChildRenderObjectWidget {
-  const new({super.key, required this.leastWidth, required super.child});
-
-  final double leastWidth;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderClipBelow(leastWidth);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderClipBelow renderObject) {
-    renderObject.leastWidth = leastWidth;
-  }
-}
-
-class _RenderClipBelow extends RenderProxyBox {
-  new(this._leastWidth);
-
-  final _clipLayer = LayerHandle<ClipRectLayer>();
-  double _leastWidth;
-  bool _isClipped = false;
-
-  set leastWidth(double value) {
-    if (_leastWidth == value) return;
-    _leastWidth = value;
-    markNeedsLayout();
-  }
-
-  BoxConstraints _roomed(BoxConstraints constraints) => constraints.copyWith(
-    maxWidth: max(constraints.maxWidth, _leastWidth),
-    minWidth: min(constraints.minWidth, max(constraints.maxWidth, _leastWidth)),
-  );
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) {
-    final child = this.child;
-    if (child == null) return constraints.smallest;
-    return constraints.constrain(child.getDryLayout(_roomed(constraints)));
-  }
-
-  @override
-  void performLayout() {
-    final child = this.child;
-    if (child == null) {
-      size = constraints.smallest;
-      return;
-    }
-    child.layout(_roomed(constraints), parentUsesSize: true);
-    size = constraints.constrain(child.size);
-    _isClipped = child.size.width > size.width;
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (!_isClipped) {
-      super.paint(context, offset);
-      return;
-    }
-    _clipLayer.layer = context.pushClipRect(
-      needsCompositing,
-      offset,
-      Offset.zero & size,
-      super.paint,
-      oldLayer: _clipLayer.layer,
-    );
-  }
-
-  @override
-  void dispose() {
-    _clipLayer.layer = null;
-    super.dispose();
   }
 }
 

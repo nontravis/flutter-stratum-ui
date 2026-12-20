@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
+    show debugDefaultTargetPlatformOverride, defaultTargetPlatform;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
@@ -18,12 +19,13 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
-    show FieldTarget, FieldTargetHost, RenderFieldTarget;
+    show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_input_look.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_rows.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -188,6 +190,15 @@ Widget _itemField({
     focusNode: focusNode,
     onChanged: (_) {},
   ),
+);
+
+/// The look of a large tag field, for its reserve.
+TagInputLook _largeLook(WidgetTester tester) => TagInputLook.resolve(
+  tester.element(find.byType(StratumTagInput)),
+  style: StratumFieldStyle.outline,
+  size: WidgetSize.large,
+  state: TagInputLookState.normal,
+  isFilled: true,
 );
 
 /// A "find" shortcut that runs [onInvoked] when its [keys] are pressed.
@@ -1054,8 +1065,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('in a narrow field a long suffix is cut to the box and '
-        'overflows nothing', (tester) async {
+    testWidgets('in a narrow field a long suffix is cut short and the tags '
+        'keep their reserve', (tester) async {
       await tester.pumpWidget(
         _host(
           _itemField(
@@ -1067,13 +1078,294 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
+      final box = tester.getRect(_box);
       expect(
         tester.getRect(find.byType(TextInputItem)).right,
-        lessThanOrEqualTo(tester.getRect(_box).right),
+        lessThanOrEqualTo(box.right),
       );
-      // As in a text field, the suffix keeps its width until the value has
-      // none left, so the tags get no room beside one this long.
-      expect(tester.getRect(find.byType(TagRows)).width, 0);
+      final look = _largeLook(tester);
+      final rows = tester.widget<TagRows>(find.byType(TagRows));
+      expect(
+        tester.getRect(find.byType(TagRows)).width -
+            rows.padding.resolve(TextDirection.ltr).horizontal,
+        closeTo(look.minInputWidth, 0.01),
+      );
+      final tag = tester.getRect(find.byType(StratumTag).first);
+      expect(tag.width, greaterThan(0));
+      expect(tag.left, greaterThanOrEqualTo(box.left));
+      expect(tag.right, lessThanOrEqualTo(box.right));
+    });
+
+    for (final size in [
+      WidgetSize.small,
+      WidgetSize.medium,
+      WidgetSize.large,
+    ]) {
+      testWidgets('in a narrow field beside a long suffix the first tag and '
+          'its remove button show whole at the ${size.name} step', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            _itemField(
+              right: StratumTextInputRightItem.suffix('x' * 40),
+              value: const ['alpha', 'bravo'],
+              size: size,
+              width: 140,
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        final tag = find.byType(StratumTag).first;
+        final shown = tester.getRect(
+          find.ancestor(of: tag, matching: find.byType(ClipBelow)).first,
+        );
+        expect(
+          shown.width,
+          greaterThanOrEqualTo(tester.getSize(tag).height + 24),
+        );
+        final remove = tester.getRect(
+          find.descendant(
+            of: tag,
+            matching: find.byType(StratumBadgeCloseButton),
+          ),
+        );
+        expect(remove.right, lessThanOrEqualTo(shown.right));
+      });
+    }
+
+    testWidgets('right to left: in a narrow field a long prefix is cut at the '
+        'start and the tags keep their reserve', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: _itemField(
+              left: StratumTextInputLeftItem.prefix('x' * 40),
+              value: const ['alpha', 'bravo'],
+              width: 140,
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final box = tester.getRect(_box);
+      expect(
+        tester.getRect(find.byType(TextInputItem)).left,
+        greaterThanOrEqualTo(box.left),
+      );
+      final look = _largeLook(tester);
+      final rows = tester.widget<TagRows>(find.byType(TagRows));
+      expect(
+        tester.getRect(find.byType(TagRows)).width -
+            rows.padding.resolve(TextDirection.rtl).horizontal,
+        closeTo(look.minInputWidth, 0.01),
+      );
+      final tag = tester.getRect(find.byType(StratumTag).first);
+      expect(tag.width, greaterThan(0));
+      expect(tag.right, lessThanOrEqualTo(box.right));
+    });
+
+    testWidgets('a narrowed suffix and prefix still read their whole text', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final suffix = 's' * 40;
+      final prefix = 'p' * 40;
+      await tester.pumpWidget(
+        _host(
+          _itemField(
+            left: StratumTextInputLeftItem.prefix(prefix),
+            right: StratumTextInputRightItem.suffix(suffix),
+            value: const ['alpha', 'bravo'],
+            width: 140,
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final items = find.byType(TextInputItem);
+      expect(tester.getSize(items.first).width, greaterThan(0));
+      expect(
+        tester.getSize(items.first).width,
+        moreOrLessEquals(tester.getSize(items.last).width, epsilon: 0.5),
+      );
+      expect(find.bySemanticsLabel(RegExp(suffix)), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp(prefix)), findsWidgets);
+      handle.dispose();
+    });
+
+    group('a long button label', () {
+      const label = 'Add one more skill to this list';
+
+      Widget field({
+        String text = label,
+        VoidCallback? onPressed,
+        WidgetSize? size,
+        double width = 140,
+      }) => _host(
+        _itemField(
+          right: StratumTextInputRightItem.button(
+            label: text,
+            onPressed: onPressed ?? () {},
+          ),
+          value: const ['alpha', 'bravo'],
+          size: size,
+          width: width,
+        ),
+      );
+
+      testWidgets('in a narrow field a long button label wraps, the box '
+          'grows, and a tag stays inside it', (tester) async {
+        await tester.pumpWidget(field(text: 'Add'));
+        final oneLineBox = tester.getRect(_box);
+        final oneLine = tester
+            .renderObject<RenderParagraph>(find.text('Add'))
+            .size
+            .height;
+
+        await tester.pumpWidget(field());
+
+        expect(tester.takeException(), isNull);
+        final box = tester.getRect(_box);
+        expect(
+          tester.getRect(find.byType(StratumButton)).right,
+          lessThanOrEqualTo(box.right),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(label),
+        );
+        expect(paragraph.size.height, greaterThan(oneLine));
+        expect(box.height, greaterThan(oneLineBox.height));
+        final button = tester.getRect(find.byType(StratumButton));
+        expect(button.top, greaterThanOrEqualTo(box.top));
+        expect(button.bottom, lessThanOrEqualTo(box.bottom));
+        final tag = tester.getRect(find.byType(StratumTag).first);
+        expect(tag.width, greaterThan(0));
+        expect(tag.left, greaterThanOrEqualTo(box.left));
+        expect(tag.right, lessThanOrEqualTo(box.right));
+      });
+
+      testWidgets('in a narrow field one long word breaks inside the word, '
+          'overflows nothing, and the first tag row still paints', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          field(text: 'Supercalifragilisticexpialidocious'),
+        );
+
+        expect(tester.takeException(), isNull);
+        final box = tester.getRect(_box);
+        expect(
+          tester.getRect(find.byType(StratumButton)).right,
+          lessThanOrEqualTo(box.right),
+        );
+        final tag = tester.getRect(find.byType(StratumTag).first);
+        expect(tag.width, greaterThan(0));
+        expect(tag.right, lessThanOrEqualTo(box.right));
+      });
+
+      testWidgets('a one-line button keeps its capped height in a wide field '
+          'at double text scale', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _itemField(
+              right: StratumTextInputRightItem.button(
+                label: 'Add',
+                onPressed: () {},
+              ),
+              width: 600,
+            ),
+            scale: 2,
+          ),
+        );
+        final inTagField = tester.getSize(find.byType(StratumButton)).height;
+
+        await tester.pumpWidget(
+          _host(
+            SizedBox(
+              width: 600,
+              child: StratumTextInput(
+                rightItem: StratumTextInputRightItem.button(
+                  label: 'Add',
+                  onPressed: () {},
+                ),
+              ),
+            ),
+            scale: 2,
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(
+          inTagField,
+          moreOrLessEquals(tester.getSize(find.byType(StratumButton)).height),
+        );
+      });
+
+      for (final size in [WidgetSize.medium, WidgetSize.large]) {
+        for (final width in [100.0, 140.0]) {
+          testWidgets('target size: a narrowed button in a $width px field at '
+              'the ${size.name} step stays at least its tap target wide and '
+              'acts', (tester) async {
+            var presses = 0;
+            await tester.pumpWidget(
+              field(
+                text: 'Add new tag',
+                size: size,
+                width: width,
+                onPressed: () => presses++,
+              ),
+            );
+
+            expect(tester.takeException(), isNull);
+            final box = tester.getRect(_box);
+            final button = tester.getRect(find.byType(StratumButton));
+            expect(
+              button.width,
+              greaterThanOrEqualTo(
+                fieldTargetExtent(
+                  step: size,
+                  platform: defaultTargetPlatform,
+                  boxHeight: StratumTextInputMetrics.of(size).height,
+                ),
+              ),
+            );
+            expect(button.right, lessThanOrEqualTo(box.right));
+            await tester.tapAt(button.center);
+            expect(presses, 1);
+          });
+        }
+      }
+
+      testWidgets('screen reader: a wrapped button item still reads its '
+          'whole label', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(field());
+
+        expect(tester.takeException(), isNull);
+        expect(find.bySemanticsLabel(RegExp('^$label\$')), findsWidgets);
+        handle.dispose();
+      });
+
+      testWidgets('target size: a wrapped button item still acts across its '
+          'in-field tap area', (tester) async {
+        var presses = 0;
+        await tester.pumpWidget(
+          field(size: WidgetSize.small, onPressed: () => presses++),
+        );
+
+        expect(tester.takeException(), isNull);
+        final center = tester.getCenter(find.byType(StratumButton));
+        await tester.tapAt(center);
+        expect(presses, 1);
+        await tester.tapAt(center + const Offset(12, 12));
+        expect(presses, 2);
+        await tester.tapAt(center - const Offset(12, 12));
+        expect(presses, 3);
+      });
     });
 
     testWidgets('in a narrow field a dropdown item with a long value is cut '

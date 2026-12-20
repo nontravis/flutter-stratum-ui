@@ -4,7 +4,10 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
     show
         BoxConstraints,
+        ClipRectLayer,
+        LayerHandle,
         MatrixUtils,
+        PaintingContext,
         RenderBox,
         RenderObject,
         RenderProxyBox,
@@ -275,4 +278,85 @@ RenderBox? tagRowChildAt(RenderObject root, int index) {
     child = (child.parentData! as WrapParentData).nextSibling;
   }
   return child;
+}
+
+/// Lays [child] out at no less than [leastWidth], so a tag has the room its
+/// own row needs, and clips what passes the width it is given.
+///
+/// Internal: no barrel exports this file.
+@internal
+class ClipBelow extends SingleChildRenderObjectWidget {
+  const new({super.key, required this.leastWidth, required super.child});
+
+  final double leastWidth;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderClipBelow(leastWidth);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderClipBelow renderObject) {
+    renderObject.leastWidth = leastWidth;
+  }
+}
+
+/// The render object of [ClipBelow].
+@internal
+class RenderClipBelow extends RenderProxyBox {
+  new(this._leastWidth);
+
+  final _clipLayer = LayerHandle<ClipRectLayer>();
+  double _leastWidth;
+  bool _isClipped = false;
+
+  set leastWidth(double value) {
+    if (_leastWidth == value) return;
+    _leastWidth = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _roomed(BoxConstraints constraints) => constraints.copyWith(
+    maxWidth: max(constraints.maxWidth, _leastWidth),
+    minWidth: min(constraints.minWidth, max(constraints.maxWidth, _leastWidth)),
+  );
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    return constraints.constrain(child.getDryLayout(_roomed(constraints)));
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(_roomed(constraints), parentUsesSize: true);
+    size = constraints.constrain(child.size);
+    _isClipped = child.size.width > size.width;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_isClipped) {
+      super.paint(context, offset);
+      return;
+    }
+    _clipLayer.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      super.paint,
+      oldLayer: _clipLayer.layer,
+    );
+  }
+
+  @override
+  void dispose() {
+    _clipLayer.layer = null;
+    super.dispose();
+  }
 }

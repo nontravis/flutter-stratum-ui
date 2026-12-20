@@ -24,6 +24,10 @@ enum RowPart {
   /// shrinks, so the value keeps room to type.
   bounded,
 
+  /// Shrinks as a bounded part does, but before every bounded part, and
+  /// shares the cut with the other yielding parts, the widest first.
+  yielding,
+
   /// Keeps its natural width and draws nothing the value must stay off, so
   /// the value paints under it.
   space,
@@ -63,9 +67,10 @@ class BoxRowParentData extends ContainerBoxParentData<RenderBox> {
 }
 
 /// The box row: its parts in reading order, each stretched to the row
-/// height. The value narrows first, down to [valueReserve]; the bounded parts
-/// give up width beyond that, the start one first, down to the least each
-/// reports; once the value has no width
+/// height. The value narrows first, down to [valueReserve]; the yielding
+/// parts give up width beyond that, the widest first, then the bounded parts,
+/// the start one first, each down to the least it reports; once the value has
+/// no width
 /// left, the shrinkable parts give up width, the start one first. Parts that
 /// still do not fit clip at the row edge, marked in debug as a flex row marks
 /// them.
@@ -329,7 +334,7 @@ class RenderBoxRow extends RenderBox
       final part = _partOf(child);
       parts.add(part);
       floors.add(
-        part == RowPart.bounded
+        part == RowPart.bounded || part == RowPart.yielding
             ? child.getMinIntrinsicWidth(double.infinity)
             : 0,
       );
@@ -341,6 +346,11 @@ class RenderBoxRow extends RenderBox
     var taken = widths.fold<double>(0, (sum, width) => sum + width);
     final valueIndex = parts.indexOf(RowPart.value);
     var squeeze = taken - (available - _valueReserve);
+    if (squeeze > 0) {
+      final yielded = _cutWidestFirst(widths, parts, floors, squeeze);
+      squeeze -= yielded;
+      taken -= yielded;
+    }
     for (var i = 0; i < widths.length && squeeze > 0; i++) {
       if (parts[i] != RowPart.bounded) continue;
       final cut = min(squeeze, max(0, widths[i] - floors[i]));
@@ -360,6 +370,68 @@ class RenderBoxRow extends RenderBox
       excess -= cut;
     }
     return widths;
+  }
+
+  /// Cuts up to [squeeze] from the yielding parts down to one shared width,
+  /// so the widest gives up width first, each kept at its floor; returns the
+  /// width cut.
+  static double _cutWidestFirst(
+    List<double> widths,
+    List<RowPart> parts,
+    List<double> floors,
+    double squeeze,
+  ) {
+    final yielding = [
+      for (var i = 0; i < widths.length; i++)
+        if (parts[i] == RowPart.yielding) i,
+    ];
+    if (yielding.isEmpty) return 0;
+    final level = _sharedWidth(
+      [for (final i in yielding) widths[i]],
+      [for (final i in yielding) floors[i]],
+      squeeze,
+    );
+    var cut = 0.0;
+    for (final i in yielding) {
+      final kept = max(floors[i], min(widths[i], level));
+      cut += widths[i] - kept;
+      widths[i] = kept;
+    }
+    return cut;
+  }
+
+  /// The width that cutting every one of [widths] down to, but no part below
+  /// its floor, cuts [squeeze] in all; 0 when even every floor cuts less.
+  ///
+  /// The cut falls in straight lines between the widths and floors, so the
+  /// width is found on the line that crosses [squeeze].
+  static double _sharedWidth(
+    List<double> widths,
+    List<double> floors,
+    double squeeze,
+  ) {
+    double cutAt(double level) {
+      var cut = 0.0;
+      for (var i = 0; i < widths.length; i++) {
+        cut += max(0.0, widths[i] - max(level, floors[i]));
+      }
+      return cut;
+    }
+
+    final breaks = {...widths, ...floors, 0.0}.toList()
+      ..sort((a, b) => b.compareTo(a));
+    var upper = breaks.first;
+    var upperCut = 0.0;
+    for (final lower in breaks.skip(1)) {
+      final lowerCut = cutAt(lower);
+      if (lowerCut >= squeeze) {
+        return upper -
+            (squeeze - upperCut) * (upper - lower) / (lowerCut - upperCut);
+      }
+      upper = lower;
+      upperCut = lowerCut;
+    }
+    return 0;
   }
 
   double _rowWidth(BoxConstraints constraints, List<double> widths) =>
@@ -622,14 +694,15 @@ class RenderBandCenter extends RenderShiftedBox {
   }
 
   /// Puts the child in the middle of the width and of the row's band, or of
-  /// the height when the row measures none.
+  /// the height when the row measures none; a child taller than the band
+  /// sits at the top, so it never paints above the box.
   void centerOnBand() {
     final child = this.child;
     if (child == null) return;
     final band = min(_row?.bandHeight ?? _boxSize.height, _boxSize.height);
     final offset = Offset(
       (_boxSize.width - _childSize.width) / 2,
-      (band - _childSize.height) / 2,
+      max(0, (band - _childSize.height) / 2),
     );
     final data = child.parentData! as BoxParentData;
     if (data.offset == offset) return;

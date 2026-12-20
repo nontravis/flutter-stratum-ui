@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/rendering.dart'
+    show RenderBox, RenderObject, RenderProxyBox;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
@@ -26,6 +29,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart';
 
 /// One item a text input draws beside its value, at the field's [step].
 ///
@@ -46,6 +50,7 @@ class TextInputItem extends StatelessWidget {
     required this.step,
     required this.boxHeight,
     this.isBanded = false,
+    this.isNarrowable = false,
     required this.metrics,
   }) : _right = null;
 
@@ -56,6 +61,7 @@ class TextInputItem extends StatelessWidget {
     required this.step,
     required this.boxHeight,
     this.isBanded = false,
+    this.isNarrowable = false,
     required this.metrics,
   }) : _left = null;
 
@@ -70,6 +76,12 @@ class TextInputItem extends StatelessWidget {
 
   /// Whether the content centers on the box row's band, not its height.
   final bool isBanded;
+
+  /// Whether a prefix, suffix, or button item lets the box row cut it to the
+  /// room the value leaves, a button no narrower than its tap target, and a
+  /// button label wraps over lines, growing the box, instead of holding one;
+  /// [rowPart] follows it.
+  final bool isNarrowable;
 
   /// Whether [item], a left or right item, runs an action of its own, whose
   /// presses never reach the field.
@@ -92,6 +104,21 @@ class TextInputItem extends StatelessWidget {
     StratumTextInputRightDropdown() => RowPart.bounded,
     _ => RowPart.fixed,
   };
+
+  /// How the box row gives width to this item: a narrowable item, every kind
+  /// but an icon, gives up width to the value's reserve, a prefix or suffix
+  /// before an item that acts.
+  RowPart get rowPart {
+    final item = _left ?? _right!;
+    if (!isNarrowable) return rowPartOf(item);
+    return switch (item) {
+      StratumTextInputLeftIcon() ||
+      StratumTextInputRightIcon() => RowPart.fixed,
+      StratumTextInputLeftPrefix() ||
+      StratumTextInputRightSuffix() => RowPart.yielding,
+      _ => RowPart.bounded,
+    };
+  }
 
   // MARK: - Build
 
@@ -131,9 +158,11 @@ class TextInputItem extends StatelessWidget {
             onPressed,
             metrics.leftIconPadding,
           ),
-        StratumTextInputLeftPrefix(:final text) => Padding(
-          padding: EdgeInsetsDirectional.only(end: metrics.affixPadding),
-          child: _buildAffix(context, text, isPrefix: true),
+        StratumTextInputLeftPrefix(:final text) => _narrowed(
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: metrics.affixPadding),
+            child: _buildAffix(context, text, isPrefix: true),
+          ),
         ),
         StratumTextInputLeftDropdown(:final dropdown) => _buildDropdown(
           context,
@@ -154,10 +183,8 @@ class TextInputItem extends StatelessWidget {
           onPressed,
           metrics.rightIconPadding,
         ),
-      StratumTextInputRightSuffix(:final text) => _buildAffix(
-        context,
-        text,
-        isPrefix: false,
+      StratumTextInputRightSuffix(:final text) => _narrowed(
+        _buildAffix(context, text, isPrefix: false),
       ),
       StratumTextInputRightButton(:final label, :final onPressed) =>
         _buildButton(context, label, onPressed),
@@ -169,6 +196,10 @@ class TextInputItem extends StatelessWidget {
   }
 
   // MARK: - Parts
+
+  /// [item], reporting no narrowest width when the item is narrowable.
+  Widget _narrowed(Widget item) =>
+      isNarrowable ? MinWidthFloor(child: item) : item;
 
   /// A decorative glyph, or a ghost icon button when [onPressed] is set; both
   /// draw the same glyph rect. The button shows [semanticLabel] as its tooltip.
@@ -378,32 +409,48 @@ class TextInputItem extends StatelessWidget {
       max(0.0, (boxHeight - minFieldHeight) / 2),
     );
     final buttonHeight = min(metrics.buttonHeight, boxHeight - 2 * inset);
+    final target = FieldTarget(
+      step: step,
+      boxHeight: boxHeight,
+      reaches: onPressed != null,
+      child: StratumButton(
+        label: label,
+        style: StratumButtonStyle.shaded,
+        size: metrics.buttonSize,
+        onPressed: onPressed,
+        customStyle: StratumButtonCustomStyle(
+          height: buttonHeight,
+          padding: metrics.buttonContentPadding,
+          borderRadius: BorderRadius.circular(
+            step == WidgetSize.large ? radius.sm : radius.xs,
+          ),
+        ),
+      ),
+    );
     return _centered(
       Padding(
         padding: EdgeInsets.all(inset),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: buttonHeight + _labelGrowth(context),
-          ),
-          child: FieldTarget(
-            step: step,
-            boxHeight: boxHeight,
-            reaches: onPressed != null,
-            child: StratumButton(
-              label: label,
-              style: StratumButtonStyle.shaded,
-              size: metrics.buttonSize,
-              onPressed: onPressed,
-              customStyle: StratumButtonCustomStyle(
-                height: buttonHeight,
-                padding: metrics.buttonContentPadding,
-                borderRadius: BorderRadius.circular(
-                  step == WidgetSize.large ? radius.sm : radius.xs,
+        // A narrowable button keeps the one-line cap and grows only by the
+        // lines its label wraps onto; it narrows no further than its tap
+        // target, so it stays one to press.
+        child: isNarrowable
+            ? _CapOneLine(
+                maxHeight: buttonHeight + _labelGrowth(context),
+                child: MinWidthFloor(
+                  floor: fieldTargetExtent(
+                    step: step,
+                    platform: defaultTargetPlatform,
+                    boxHeight: boxHeight,
+                  ),
+                  child: target,
                 ),
+              )
+            : ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: buttonHeight + _labelGrowth(context),
+                ),
+                child: target,
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -418,5 +465,108 @@ class TextInputItem extends StatelessWidget {
     final fontSize = label.fontSize!;
     final scaled = MediaQuery.textScalerOf(context).scale(fontSize);
     return max(0, (scaled - fontSize) * label.height!);
+  }
+}
+
+/// Reports [floor] as the narrowest width of [child], or the child's natural
+/// width when that is less, so a prefix, suffix, button, or one-line text
+/// that a box row cuts can shrink to the room it is given instead of holding
+/// its whole line, which a one-line paragraph reports as its narrowest.
+@internal
+class MinWidthFloor extends SingleChildRenderObjectWidget {
+  const new({super.key, this.floor = 0, required super.child});
+
+  final double floor;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderMinWidthFloor(floor);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderMinWidthFloor renderObject,
+  ) => renderObject.floor = floor;
+}
+
+/// The render object of [MinWidthFloor].
+@internal
+class RenderMinWidthFloor extends RenderProxyBox {
+  new(this._floor);
+
+  double _floor;
+
+  set floor(double value) {
+    if (value == _floor) return;
+    _floor = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      min(_floor, super.computeMaxIntrinsicWidth(height));
+}
+
+/// Caps [child] at [maxHeight] while its content holds one line, and lets it
+/// grow by the height of every further line its content wraps onto.
+class _CapOneLine extends SingleChildRenderObjectWidget {
+  const new({required this.maxHeight, required super.child});
+
+  final double maxHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCapOneLine(maxHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderCapOneLine renderObject,
+  ) => renderObject.maxHeight = maxHeight;
+}
+
+class _RenderCapOneLine extends RenderProxyBox {
+  new(this._maxHeight);
+
+  double _maxHeight;
+
+  set maxHeight(double value) {
+    if (value == _maxHeight) return;
+    _maxHeight = value;
+    markNeedsLayout();
+  }
+
+  /// The cap at [width]: [_maxHeight] plus the height the child gains over its
+  /// one-line height at that width.
+  double _capAt(RenderBox child, double width) {
+    final oneLine = child.getMaxIntrinsicHeight(double.infinity);
+    final wrapped = child.getMaxIntrinsicHeight(width);
+    return _maxHeight + max(0.0, wrapped - oneLine);
+  }
+
+  BoxConstraints _capped(
+    RenderBox child,
+    BoxConstraints constraints,
+  ) => constraints.copyWith(
+    maxHeight: min(constraints.maxHeight, _capAt(child, constraints.maxWidth)),
+    minHeight: min(constraints.minHeight, _capAt(child, constraints.maxWidth)),
+  );
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      min(super.computeMinIntrinsicHeight(width), _capAt(child!, width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      min(super.computeMaxIntrinsicHeight(width), _capAt(child!, width));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      child!.getDryLayout(_capped(child!, constraints));
+
+  @override
+  void performLayout() {
+    child!.layout(_capped(child!, constraints), parentUsesSize: true);
+    size = child!.size;
   }
 }
