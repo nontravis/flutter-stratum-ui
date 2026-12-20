@@ -1,12 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -15,7 +11,8 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
-import '../kit/example_scenario.dart';
+import '../kit/example_gallery.dart';
+import '../kit/example_scenario.dart' show exampleSetup;
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -198,96 +195,58 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _deleteScenario = 'Editor - an icon button names its action';
-const _boldScenario = 'Documents - a toolbar button shows its keys';
-const _menuScenario = 'Dashboard - a hint on a trigger at its right';
-const _savedScenario = 'Notes - a bubble with no pointer';
+const _undoText = SampleText(th: 'เลิกทำ', en: 'Undo');
+const _exportText = SampleText(
+  th: 'การส่งออกเป็น PDF ต้องเลือกเฟรมหรือบอร์ดก่อน',
+  en: 'PDF export needs a frame or board selection',
+);
+const _notificationText = SampleText(
+  th: 'มีการแจ้งเตือนใหม่ 1 รายการ',
+  en: '1 new notification',
+);
 
-const _trashButton = SampleText(th: 'ปุ่มถังขยะ', en: 'Trash button');
-const _boldButton = SampleText(th: 'ปุ่มตัวหนา', en: 'Bold button');
-const _menuButton = SampleText(th: 'ปุ่มเมนู', en: 'Menu button');
-const _noteTitle = SampleText(th: 'บันทึกประจำวัน', en: 'Daily note');
-const _bold = SampleText(th: 'ตัวหนา', en: 'Bold');
-const _saved = SampleText(th: 'บันทึกแล้ว', en: 'Saved');
+/// The shortcut the `Undo shortcut` example shows; its scope declares it.
+final _undoShortcut = StratumKeyboardShortcut(
+  id: 'undo',
+  keys: const [StratumKey.primary(), StratumKey.character('Z')],
+  onInvoked: () {},
+);
 
-/// The [trigger] text with the [bubble] beside it on [axis], the bubble first
-/// with [bubbleFirst], as an anchored overlay places it.
-Widget _stage(
-  BuildContext context, {
-  required SampleText trigger,
-  required Widget bubble,
-  Axis axis = Axis.vertical,
-  bool bubbleFirst = false,
-}) {
-  final padding = EdgeInsets.all(context.theme.space.md);
-  final gap = context.theme.space.xs2;
-  final label = Text(trigger.of(context));
-  final children = bubbleFirst ? [bubble, label] : [label, bubble];
-  return inSimpleTooltipShortcutScope(switch (axis) {
-    Axis.vertical => ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      style: WidgetStyle(padding: padding),
-      gap: gap,
-      children: children,
+/// The three Figma examples, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Undo shortcut',
+    build: (context) => StratumShortcutScope(
+      shortcuts: [_undoShortcut],
+      child: _bubble(
+        context,
+        text: _undoText,
+        shortcut: _undoShortcut,
+        tailSide: StratumOverlaySide.top,
+        tailOffset: 0.85,
+      ),
     ),
-    Axis.horizontal => RowLayout(
-      mainAxisSize: MainAxisSize.min,
-      style: WidgetStyle(padding: padding),
-      gap: gap,
-      children: [for (final child in children) Flexible(child: child)],
+  ),
+  (
+    caption: 'Export hint',
+    build: (context) => _bubble(
+      context,
+      text: _exportText,
+      tailSide: StratumOverlaySide.bottom,
     ),
-  });
-}
-
-Widget _deleteScene(BuildContext context) => _stage(
-  context,
-  trigger: _trashButton,
-  bubble: _bubble(
-    context,
-    tailSide: StratumOverlaySide.bottom,
-    tailOffset: 0.85,
   ),
-  bubbleFirst: true,
-);
-
-Widget _boldScene(BuildContext context) => _stage(
-  context,
-  trigger: _boldButton,
-  bubble: _bubble(
-    context,
-    text: _bold,
-    shortcut: simpleTooltipBoldShortcut,
-    tailSide: StratumOverlaySide.top,
-    tailOffset: 0.15,
+  (
+    caption: 'New notification',
+    build: (context) => _bubble(
+      context,
+      text: _notificationText,
+      tailSide: StratumOverlaySide.end,
+    ),
   ),
-);
-
-Widget _menuScene(BuildContext context) => _stage(
-  context,
-  trigger: _menuButton,
-  bubble: _bubble(
-    context,
-    text: SimpleTooltipTexts.hint,
-    tailSide: StratumOverlaySide.end,
-  ),
-  axis: Axis.horizontal,
-  bubbleFirst: true,
-);
-
-Widget _savedScene(BuildContext context) => _stage(
-  context,
-  trigger: _noteTitle,
-  bubble: _bubble(context, text: _saved),
-);
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _deleteScenario, scene: _deleteScene),
-    ExampleScenario(name: _boldScenario, scene: _boldScene),
-    ExampleScenario(name: _menuScenario, scene: _menuScene),
-    ExampleScenario(name: _savedScenario, scene: _savedScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

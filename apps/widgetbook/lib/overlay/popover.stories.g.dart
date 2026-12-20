@@ -28,10 +28,10 @@ a link, a slot of the caller's own, and up to four buttons, on a
 Also called: Panel, Flyout. The popover only draws; it places and opens
 nothing. A button closes the container popover it sits in, then runs its
 callback, unless its `...ClosesPopover` flag is false, and does no more on
-its own. Its width is the Figma width, or
-[customWidth] when set. The compact [type] draws the [content] slot alone
-and ignores every other part. A [tailSide] draws the pointing tail on that
-side; a container passes the side and offset its overlay reports.
+its own. Its width is the Figma width, or [customWidth] when set, the tail
+not counted. The compact [type] draws the [content] slot alone and ignores
+every other part. A [tailSide] draws the pointing tail on that side; a
+container passes the side and offset its overlay reports.
 
 ## Use when
 
@@ -47,8 +47,10 @@ side; a container passes the side and offset its overlay reports.
 
 - Write [title] in a short phrase of five words or fewer, in sentence case,
   and [description] in one to three sentences
-- Give it one primary button, and add a secondary one only for a real
-  alternative
+- Give it one main action: a primary button, or, when it confirms a
+  destructive action, the negative button beside a dismissive secondary
+  one and no primary; add a secondary button beside a primary one only for
+  a real alternative
 - A null or empty [title], [description], [primaryLabel], [secondaryLabel],
   [tertiaryLabel], or [negativeLabel] draws nothing for that part
 - Give [negativeLabel] to an action that deletes or discards, drawn in the

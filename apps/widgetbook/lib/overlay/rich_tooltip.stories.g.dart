@@ -27,7 +27,7 @@ shortcut, and up to two actions, with a pointing tail.
 
 Also called: Rich Hint, Feature Callout. The bubble only draws; it places,
 opens, and closes nothing. Its width is the Figma width, or [customWidth]
-when set, counting the tail's side when it points start or end. Taller
+when set, the tail not counted: a start or end tail sits outside it. Taller
 than its parent allows, it keeps that height and scrolls its content.
 
 ## Use when

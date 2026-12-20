@@ -32,13 +32,13 @@ tenth of the default border color, the theme's `radius.3xl` corners, and
 the level 3 shadow. The bubble and the tail are one shape, so the
 fill, the stroke, and the shadow follow the tail with no seam. It hugs its
 [child], which brings its own padding, text, and colors, and sets no
-height. A [customWidth] fixes the shell's width.
+height. A [customWidth] fixes the shell's width, the tail not counted.
 
 The tail is an input: [tailSide] names the side of the shell it points
 out of and [tailOffset] where it sits along that edge, so the shell keeps
 no positioning of its own; pass the side and offset an anchored overlay
-reports. The tail takes 8 px outside the [child]'s box on its side. A null
-[tailSide] draws the shell with no tail.
+reports. The tail takes 8 px outside the [child]'s box and the shell on
+its side. A null [tailSide] draws the shell with no tail.
 
 ## Use when
 

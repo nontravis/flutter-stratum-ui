@@ -38,7 +38,8 @@ StratumBasePopover(
 - **`tailOffset`** — where the tail sits along its edge, from 0 to 1 (0.5 by default). It counts from the edge's
   visual left on the top and bottom, and from its top on the start and end side; the tail stays clear of the
   rounded corners.
-- **`customWidth`** — fixes the shell's width; without it the shell hugs its child.
+- **`customWidth`** — fixes the shell's width, the tail not counted: a start or end tail adds its 8 px outside it;
+  without it the shell hugs its child.
 - The shell draws the popover background, a hairline border, the 3xl corner radius, and the level 3 shadow
   as one shape with the tail. The tail takes 8 px outside the child's box on its side.
 - It adds no padding, role, label, or focus stop: the child brings its own, and reads and focuses unchanged.
@@ -89,7 +90,8 @@ StratumPopover(
 - **`tailSide`, `tailOffset`** — the side the pointing tail leaves and where it sits along that edge, as on
   `StratumBasePopover`; a container passes both, so set them only when you place a popover yourself.
 - **`type`** — `StratumPopoverType.full` (default) draws every part; `compact` draws the `content` slot alone.
-- **`customWidth`** — without it the popover takes the Figma width, 340 px.
+- **`customWidth`** — the bubble's width, or the Figma 340 px without it; the tail is not counted, so a start or end
+  tail adds its 8 px outside that width.
 - It sits on `StratumBasePopover` and adds the Figma padding: the full look puts 16 px at the sides of the image, text,
   and buttons and 16 px above each, and 16 px below the last part; the compact look adds none. Each button keeps its own hit size.
 
@@ -164,6 +166,7 @@ StratumSimpleTooltipContainer(
 **Key props:** `title`, `description`, `image`, `shortcut`, `primaryActionLabel`, `secondaryActionLabel`,
 `tailSide`, `tailOffset` (0.5), `customWidth`, `themeMode`, `onPrimaryPressed`, `onSecondaryPressed`. A null or empty
 text draws nothing for that part. A container draws the tail, so leave `tailSide` and `tailOffset` unset there.
+`customWidth`, or the Figma 180 px without it, is the bubble's width; a start or end tail adds its 6 px outside it.
 `shortcut` is a `StratumKeyboardShortcut` a scope above declares; its keys draw in the bubble while the hint visibility
 shows them, and a tap on the bubble runs nothing.
 

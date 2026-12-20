@@ -34,7 +34,7 @@ const double _contentWidth = 156;
 ///
 /// Also called: Rich Hint, Feature Callout. The bubble only draws; it places,
 /// opens, and closes nothing. Its width is the Figma width, or [customWidth]
-/// when set, counting the tail's side when it points start or end. Taller
+/// when set, the tail not counted: a start or end tail sits outside it. Taller
 /// than its parent allows, it keeps that height and scrolls its content.
 ///
 /// ## Use when
@@ -158,8 +158,8 @@ class StratumRichTooltip extends StratumStatelessWidget {
         style: WidgetStyle(
           padding: inset,
           width:
-              customWidth ??
-              _contentWidth + padding.horizontal + inset.horizontal,
+              (customWidth ?? _contentWidth + padding.horizontal) +
+              inset.horizontal,
         ),
         // A bubble with no action is never interactive: its scroll takes no
         // focus.

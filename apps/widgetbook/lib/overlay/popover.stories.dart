@@ -1,20 +1,30 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_member.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_popover_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/left_radio.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio_group.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar_group/stratum_avatar_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/stepper/stepper.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../display/image_knobs.dart'
+    show sampleOceanPath, samplePicturePath, sampleSunsetPath;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
-import '../kit/example_scenario.dart';
+import '../kit/example_gallery.dart';
+import '../kit/example_scenario.dart' show exampleSetup;
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -47,8 +57,10 @@ final _docs = CatalogDocs(
         'form or a few options, and the user then returns to the page.',
     'Write the title in a short phrase of five words or fewer, in sentence '
         'case, and the description in one to three sentences.',
-    'Give it one primary button, and add a secondary one only for a real '
-        'alternative.',
+    'Give it one main action: a primary button, or, when it confirms a '
+        'destructive action, the negative button beside a dismissive '
+        'secondary one and no primary. Add a secondary button beside a '
+        'primary one only for a real alternative.',
   ],
   donts: [
     'Use it for a hint that closes on its own; that takes a tooltip.',
@@ -318,127 +330,197 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _filtersScenario = 'Shopping - a filter panel with two actions';
-const _rolesScenario = 'Team settings - a short explanation with a link';
-const _coverScenario = 'Blog editor - a quick task with an image';
-const _slotScenario = 'Dashboard - a panel with slot content only';
-const _confirmScenario = 'Documents - a confirm with three choices';
+const _surveyQuestion = SampleText(
+  th: 'กระบวนการสมัครง่ายหรือยากสำหรับคุณแค่ไหน?',
+  en: 'How easy or difficult was the application process for you?',
+);
+const _difficultLabel = SampleText(th: 'ยาก', en: 'Difficult');
+const _neutralLabel = SampleText(th: 'เฉย ๆ', en: 'Neutral');
+const _easyLabel = SampleText(th: 'ง่าย', en: 'Easy');
+const _submitLabel = SampleText(th: 'ส่ง', en: 'Submit');
+const _skipLabel = SampleText(th: 'ข้าม', en: 'Skip');
 
-const _filtersTrigger = SampleText(th: 'ปุ่มตัวกรอง', en: 'Filters button');
-const _rolesTrigger = SampleText(th: 'ปุ่มบทบาท', en: 'Roles button');
-const _coverTrigger = SampleText(th: 'ปุ่มภาพปก', en: 'Cover button');
-const _slotTrigger = SampleText(th: 'ปุ่มเพิ่มวิดเจ็ต', en: 'Widget button');
-const _confirmTrigger = SampleText(th: 'ปุ่มปิดเอกสาร', en: 'Close document');
+const _deleteTitle = SampleText(
+  th: 'ลบกิ่งตัวกรองนี้?',
+  en: 'Delete filter branch?',
+);
+const _deleteDescription = SampleText(
+  th: 'การลบกิ่งนี้จะลบตัวกรองที่คุณเพิ่มไว้ในกิ่งด้วย',
+  en: "Deleting this branch will also delete the filters you've added to it.",
+);
+const _deleteLabel = SampleText(th: 'ลบ', en: 'Delete');
+const _cancelLabel = SampleText(th: 'ยกเลิก', en: 'Cancel');
 
-const _rolesTitle = SampleText(th: 'เกี่ยวกับบทบาท', en: 'About roles');
-const _rolesBody = SampleText(
-  th: 'บทบาทกำหนดว่าสมาชิกแก้ไขอะไรได้บ้าง',
-  en: 'A role sets what a member can edit.',
+const _nightsTitle = SampleText(th: 'กี่คืน?', en: 'How many nights?');
+const _nightsDescription = SampleText(
+  th: 'โดยเฉลี่ยมีการจอง 22 คืน หากว่างตลอดทั้งเดือน',
+  en: '22 nights booked on average if available all month',
 );
-const _coverTitle = SampleText(th: 'เพิ่มภาพปก', en: 'Add a cover');
-const _coverBody = SampleText(
-  th: 'เลือกภาพที่แสดงเหนือบทความ',
-  en: 'Pick the picture shown above the post.',
-);
-const _coverPrimary = SampleText(th: 'เพิ่มภาพ', en: 'Add');
-const _confirmTitle = SampleText(
-  th: 'บันทึกการเปลี่ยนแปลง?',
-  en: 'Save changes?',
-);
-const _confirmBody = SampleText(
-  th: 'เอกสารนี้มีการแก้ไขที่ยังไม่ได้บันทึก',
-  en: 'This document has edits you have not saved.',
-);
-const _confirmPrimary = SampleText(th: 'บันทึก', en: 'Save');
-const _confirmSecondary = SampleText(th: 'ไม่บันทึก', en: 'Do not save');
+const _saveLabel = SampleText(th: 'บันทึก', en: 'Save');
 
-/// The [trigger] text with the [popover] under it, as an anchored overlay
-/// places it.
-Widget _stage(
-  BuildContext context, {
-  required SampleText trigger,
-  required Widget popover,
-}) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  gap: context.theme.space.xs2,
-  children: [Text(trigger.of(context)), popover],
+const _resourcesTitle = SampleText(
+  th: 'ต้องการแหล่งข้อมูล?',
+  en: 'Need resources?',
 );
+const _resourcesDescription = SampleText(
+  th: 'เว็บบินาร์ คู่มือ และชุมชนที่คึกคัก ช่วยให้คุณใช้ Stratum ได้คุ้มค่าที่สุด',
+  en:
+      'Webinars, guides, and an active community to help you get the most '
+      'out of Stratum',
+);
+const _exploreLabel = SampleText(th: 'สำรวจ', en: 'Explore');
+const _notNowLabel = SampleText(th: 'ไว้ก่อน', en: 'Not now');
 
-Widget _filtersScene(BuildContext context) => _stage(
-  context,
-  trigger: _filtersTrigger,
-  popover: _popover(
-    context,
-    primary: PopoverTexts.primary,
-    secondary: PopoverTexts.secondary,
-    onPrimary: reportCallback(context, 'onPrimaryPressed'),
-    onSecondary: reportCallback(context, 'onSecondaryPressed'),
+/// The three people of the `Need resources` avatar group, each with a
+/// picture.
+const _resourcePeople = [
+  (SampleText(th: 'สมชาย ใจดี', en: 'Jane Cooper'), samplePicturePath),
+  (SampleText(th: 'วิภา รัตนากร', en: 'Leslie Alexander'), sampleSunsetPath),
+  (SampleText(th: 'ธนา สุขสวัสดิ์', en: 'Kristin Watson'), sampleOceanPath),
+];
+
+/// The width the Figma popover examples draw, except `Need resources`.
+const _exampleWidth = 320.0;
+
+/// The width the Figma `Need resources` example draws.
+const _resourcesWidth = 300.0;
+
+/// The ease survey radio group; it holds its own pick, `Neutral` first.
+class _SurveyBody extends StatefulWidget {
+  const _SurveyBody();
+
+  @override
+  State<_SurveyBody> createState() => _SurveyBodyState();
+}
+
+class _SurveyBodyState extends State<_SurveyBody> {
+  int _picked = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final space = context.theme.space;
+    return ContainerLayout(
+      style: WidgetStyle(
+        padding: EdgeInsets.fromLTRB(space.md, space.sm, space.md, 0),
+      ),
+      child: StratumRadioGroup<int>(
+        groupValue: _picked,
+        groupLabel: _surveyQuestion.of(context),
+        style: StratumFieldStyle.outline,
+        size: WidgetSize.large,
+        onChanged: (value) => setState(() => _picked = value ?? _picked),
+        children: [
+          StratumLeftRadio<int>(value: 0, label: _difficultLabel.of(context)),
+          StratumLeftRadio<int>(value: 1, label: _neutralLabel.of(context)),
+          StratumLeftRadio<int>(value: 2, label: _easyLabel.of(context)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The nights stepper; it holds its own count, 7 first.
+class _NightsBody extends StatefulWidget {
+  const _NightsBody();
+
+  @override
+  State<_NightsBody> createState() => _NightsBodyState();
+}
+
+class _NightsBodyState extends State<_NightsBody> {
+  num _nights = 7;
+
+  @override
+  Widget build(BuildContext context) => ContainerLayout(
+    style: WidgetStyle(
+      padding: EdgeInsets.symmetric(horizontal: context.theme.space.md),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) => StratumStepper(
+        value: _nights,
+        min: 1,
+        style: StratumFieldStyle.shaded,
+        size: WidgetSize.large,
+        customWidth: constraints.maxWidth,
+        onChanged: (value) => setState(() => _nights = value),
+      ),
+    ),
+  );
+}
+
+/// The four Figma examples, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Ease survey',
+    build: (context) => StratumPopover(
+      content: const _SurveyBody(),
+      primaryLabel: _submitLabel.of(context),
+      secondaryLabel: _skipLabel.of(context),
+      reverse: true,
+      tailSide: StratumOverlaySide.start,
+      customWidth: _exampleWidth,
+      onPrimaryPressed: reportCallback(context, 'onPrimaryPressed'),
+      onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
+    ),
   ),
-);
-
-Widget _rolesScene(BuildContext context) => _stage(
-  context,
-  trigger: _rolesTrigger,
-  popover: _popover(
-    context,
-    title: _rolesTitle,
-    description: _rolesBody,
-    link: true,
-    onLink: reportCallback(context, 'link onPressed'),
+  (
+    caption: 'Delete filter branch',
+    build: (context) => StratumPopover(
+      title: _deleteTitle.of(context),
+      description: _deleteDescription.of(context),
+      negativeLabel: _deleteLabel.of(context),
+      secondaryLabel: _cancelLabel.of(context),
+      tailSide: StratumOverlaySide.bottom,
+      customWidth: _exampleWidth,
+      onNegativePressed: reportCallback(context, 'onNegativePressed'),
+      onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
+    ),
   ),
-);
-
-Widget _coverScene(BuildContext context) => _stage(
-  context,
-  trigger: _coverTrigger,
-  popover: _popover(
-    context,
-    title: _coverTitle,
-    description: _coverBody,
-    image: samplePopoverImage(context),
-    primary: _coverPrimary,
-    onPrimary: reportCallback(context, 'onPrimaryPressed'),
+  (
+    caption: 'Nights picker',
+    build: (context) => StratumPopover(
+      title: _nightsTitle.of(context),
+      description: _nightsDescription.of(context),
+      content: const _NightsBody(),
+      primaryLabel: _saveLabel.of(context),
+      secondaryLabel: _cancelLabel.of(context),
+      reverse: true,
+      tailSide: StratumOverlaySide.end,
+      tailOffset: 0.15,
+      customWidth: _exampleWidth,
+      onPrimaryPressed: reportCallback(context, 'onPrimaryPressed'),
+      onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
+    ),
   ),
-);
-
-Widget _slotScene(BuildContext context) => _stage(
-  context,
-  trigger: _slotTrigger,
-  popover: _popover(
-    context,
-    title: null,
-    description: null,
-    content: true,
-    type: StratumPopoverType.compact,
+  (
+    caption: 'Need resources',
+    build: (context) => StratumPopover(
+      title: _resourcesTitle.of(context),
+      description: _resourcesDescription.of(context),
+      image: StratumAvatarGroup(
+        members: [
+          for (final (name, picture) in _resourcePeople)
+            StratumAvatarGroupMember(
+              name: name.of(context),
+              image: AssetImage(picture),
+            ),
+        ],
+        size: WidgetSize.large,
+      ),
+      primaryLabel: _exploreLabel.of(context),
+      secondaryLabel: _notNowLabel.of(context),
+      reverse: true,
+      tailSide: StratumOverlaySide.top,
+      tailOffset: 0.15,
+      customWidth: _resourcesWidth,
+      onPrimaryPressed: reportCallback(context, 'onPrimaryPressed'),
+      onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
+    ),
   ),
-);
-
-Widget _confirmScene(BuildContext context) => _stage(
-  context,
-  trigger: _confirmTrigger,
-  popover: _popover(
-    context,
-    title: _confirmTitle,
-    description: _confirmBody,
-    primary: _confirmPrimary,
-    secondary: _confirmSecondary,
-    tertiary: PopoverTexts.tertiary,
-    onPrimary: reportCallback(context, 'onPrimaryPressed'),
-    onSecondary: reportCallback(context, 'onSecondaryPressed'),
-    onTertiary: reportCallback(context, 'onTertiaryPressed'),
-  ),
-);
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _filtersScenario, scene: _filtersScene),
-    ExampleScenario(name: _rolesScenario, scene: _rolesScene),
-    ExampleScenario(name: _coverScenario, scene: _coverScene),
-    ExampleScenario(name: _slotScenario, scene: _slotScene),
-    ExampleScenario(name: _confirmScenario, scene: _confirmScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

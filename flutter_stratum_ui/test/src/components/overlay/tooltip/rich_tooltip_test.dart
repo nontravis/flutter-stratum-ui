@@ -593,6 +593,36 @@ void main() {
       expect(tester.getSize(_subject).width, 260);
     });
 
+    for (final side in [StratumOverlaySide.start, StratumOverlaySide.end]) {
+      testWidgets('a custom width is the body width with the ${side.name} '
+          'tail outside it', (tester) async {
+        await tester.pumpWidget(
+          _themeHost(_widget(tailSide: side, customWidth: 240)),
+        );
+        final size = tester.getSize(_subject);
+        final path = _border(tester)
+            .getOuterPath(Offset.zero & size, textDirection: TextDirection.ltr);
+        final row = size.height / 4;
+        final body = [
+          for (var x = 0.0; x <= size.width; x += 0.25)
+            if (path.contains(Offset(x, row))) x,
+        ];
+        expect(size.width, 240 + 6);
+        expect(body.last - body.first, closeTo(240, 0.5));
+      });
+    }
+
+    testWidgets('a custom width with a top tail adds only height', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_themeHost(_widget(customWidth: 240)));
+      final bare = tester.getSize(_subject);
+      await tester.pumpWidget(
+        _themeHost(_widget(tailSide: StratumOverlaySide.top, customWidth: 240)),
+      );
+      expect(tester.getSize(_subject), Size(240, bare.height + 6));
+    });
+
     testWidgets('the action row keeps 12 px between buttons and 8 px '
         'between wrapped rows', (tester) async {
       await tester.pumpWidget(

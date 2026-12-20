@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart' show RendererBinding, SemanticsNode;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_member.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_popover_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -97,6 +98,7 @@ Widget _widget({
   String? negativeLabel,
   bool reverse = false,
   StratumPopoverType type = StratumPopoverType.full,
+  StratumOverlaySide? tailSide,
   double? customWidth,
   ThemeMode? themeMode,
   VoidCallback? onPrimaryPressed,
@@ -121,6 +123,7 @@ Widget _widget({
   negativeLabel: negativeLabel,
   reverse: reverse,
   type: type,
+  tailSide: tailSide,
   customWidth: customWidth,
   themeMode: themeMode,
   onPrimaryPressed: onPrimaryPressed ?? _noop,
@@ -556,6 +559,23 @@ void main() {
       await tester.pumpWidget(_themeHost(_widget(customWidth: 400)));
       expect(tester.getSize(_subject).width, 400);
     });
+
+    for (final side in [StratumOverlaySide.start, StratumOverlaySide.end]) {
+      _test('takes the Figma width as its body width with the ${side.name} '
+          'tail outside it', (tester) async {
+        await tester.pumpWidget(_themeHost(_widget(tailSide: side)));
+        final size = tester.getSize(_subject);
+        final path = (_decoration(tester).shape as OverlayBubbleBorder)
+            .getOuterPath(Offset.zero & size, textDirection: TextDirection.ltr);
+        final row = size.height / 4;
+        final body = [
+          for (var x = 0.0; x <= size.width; x += 0.25)
+            if (path.contains(Offset(x, row))) x,
+        ];
+        expect(size.width, _figmaWidth + popoverTailHeight);
+        expect(body.last - body.first, closeTo(_figmaWidth, 0.5));
+      });
+    }
 
     _test('takes the theme mode it is given over the ambient one', (
       tester,

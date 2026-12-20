@@ -66,8 +66,8 @@ class ImageKnobs {
 /// with no picture.
 final imagePresets = <Preset<ImageProvider>>[
   Preset('Checkerboard', (context) => const AssetImage(samplePicturePath)),
-  Preset('Sunset', (context) => const AssetImage(_sunsetPicturePath)),
-  Preset('Ocean', (context) => const AssetImage(_oceanPicturePath)),
+  Preset('Sunset', (context) => const AssetImage(sampleSunsetPath)),
+  Preset('Ocean', (context) => const AssetImage(sampleOceanPath)),
   Preset(
     'Web picture',
     (context) => StratumNetworkImage('https://picsum.photos/id/1015/800/600'),
@@ -88,10 +88,10 @@ const _sampleThumbHash = '3OcRJYB4d3h/iIeHeEh3eIhw+j2w';
 const samplePicturePath = 'assets/sample_image.png';
 
 /// The generated 480 by 360 px sunset gradient.
-const _sunsetPicturePath = 'assets/sample_sunset.png';
+const sampleSunsetPath = 'assets/sample_sunset.png';
 
 /// The generated 480 by 360 px ocean gradient.
-const _oceanPicturePath = 'assets/sample_ocean.png';
+const sampleOceanPath = 'assets/sample_ocean.png';
 
 /// `None`, which shows the icon alone until the picture fails, then a sample
 /// text.

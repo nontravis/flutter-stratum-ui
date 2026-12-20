@@ -1,10 +1,10 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -14,7 +14,8 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
-import '../kit/example_scenario.dart';
+import '../kit/example_gallery.dart';
+import '../kit/example_scenario.dart' show exampleSetup;
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -246,124 +247,82 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _sharingScenario = 'Sharing - a new feature with one action';
-const _filtersScenario = 'Data table - a feature with an image and two actions';
-const _autosaveScenario = 'Editor - a title and a body only';
-const _commandScenario = 'Command bar - a body with a shortcut';
-const _reorderScenario = 'Board - a tooltip with no pointer';
+const _premiumTitle = SampleText(th: 'ฟีเจอร์พรีเมียม', en: 'Premium feature');
+const _premiumDescription = SampleText(
+  th:
+      'คลิกที่นี่แล้วคุยกับผู้เชี่ยวชาญของ Stratum วันนี้ '
+      'เพื่ออัปเกรดและปลดล็อกฟีเจอร์นี้',
+  en:
+      'Click here and talk to a Stratum specialist today to upgrade and '
+      'unlock this feature.',
+);
+const _premiumImageLabel = SampleText(th: 'พรีเมียม', en: 'Premium');
+const _premiumImageAlt = SampleText(
+  th: 'ตัวอย่างฟีเจอร์พรีเมียม',
+  en: 'Premium feature preview',
+);
+const _upgradeLabel = SampleText(th: 'อัปเกรด', en: 'Upgrade');
 
-const _sharingTrigger = SampleText(th: 'ปุ่มแชร์', en: 'Share button');
-const _filtersTrigger = SampleText(th: 'ปุ่มตัวกรอง', en: 'Filters button');
-const _autosaveTrigger = SampleText(th: 'สถานะเอกสาร', en: 'Document status');
-const _commandTrigger = SampleText(th: 'ปุ่มค้นหา', en: 'Search button');
-const _reorderTrigger = SampleText(th: 'การ์ดงาน', en: 'Task card');
+const _searchTitle = SampleText(
+  th: 'เปิดการค้นหาด่วน',
+  en: 'Open quick search',
+);
+const _searchDescription = SampleText(
+  th: 'หากต้องการค้นหาจากที่ไหนก็ได้ คุณสามารถเรียกการค้นหาด้วยคีย์ลัดได้เช่นกัน',
+  en:
+      'To start the search from anywhere, you can also call the search with '
+      'an abbreviation.',
+);
+const _tryItLabel = SampleText(th: 'ลองเลย', en: 'Try it');
+const _dismissLabel = SampleText(th: 'ปิด', en: 'Dismiss');
 
-const _filtersTitle = SampleText(th: 'ตัวกรอง', en: 'Filters');
-const _filtersBody = SampleText(
-  th: 'บันทึกตัวกรองไว้ใช้ซ้ำ',
-  en: 'Save a filter.',
-);
-const _filtersSave = SampleText(th: 'บันทึกตัวกรอง', en: 'Save filter');
-const _filtersSkip = SampleText(th: 'ข้ามไปก่อน', en: 'Skip for now');
-const _autosaveTitle = SampleText(
-  th: 'เปิดบันทึกอัตโนมัติ',
-  en: 'Autosave is on',
-);
-const _autosaveBody = SampleText(
-  th: 'การเปลี่ยนแปลงจะบันทึกทันทีที่พิมพ์',
-  en: 'Changes save as you type.',
-);
-const _commandBody = SampleText(
-  th: 'เปิดแถบคำสั่ง',
-  en: 'Open the command bar.',
-);
-const _reorderTitle = SampleText(th: 'เคล็ดลับ', en: 'Tip');
-const _reorderBody = SampleText(
-  th: 'ลากเพื่อจัดลำดับใหม่',
-  en: 'Drag to reorder.',
-);
-
-/// The [trigger] text with the [bubble] under it, as an anchored overlay
-/// places it.
-Widget _stage(
-  BuildContext context, {
-  required SampleText trigger,
-  required Widget bubble,
-}) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  gap: context.theme.space.xs2,
-  children: [Text(trigger.of(context)), bubble],
+/// The shortcut the `Quick search` example shows; its scope declares it.
+final _searchShortcut = StratumKeyboardShortcut(
+  id: 'search',
+  keys: const [StratumKey.primary(), StratumKey.character('S')],
+  onInvoked: _noop,
 );
 
-Widget _sharingScene(BuildContext context) => _stage(
-  context,
-  trigger: _sharingTrigger,
-  bubble: _bubble(
-    context,
-    primary: RichTooltipTexts.primaryAction,
-    tailSide: StratumOverlaySide.top,
-    tailOffset: 0.15,
-    onPress: reportCallback(context, 'onPrimaryPressed'),
+/// The two Figma examples, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Premium feature',
+    build: (context) => StratumRichTooltip(
+      title: _premiumTitle.of(context),
+      description: _premiumDescription.of(context),
+      image: StratumImage(
+        image: null,
+        semanticLabel: _premiumImageAlt.of(context),
+        ratio: StratumMediaRatio.r16x10,
+        label: _premiumImageLabel.of(context),
+      ),
+      primaryActionLabel: _upgradeLabel.of(context),
+      secondaryActionLabel: _dismissLabel.of(context),
+      tailSide: StratumOverlaySide.start,
+      onPrimaryPressed: reportCallback(context, 'onPrimaryPressed'),
+      onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
+    ),
   ),
-);
-
-Widget _filtersScene(BuildContext context) => _stage(
-  context,
-  trigger: _filtersTrigger,
-  bubble: _bubble(
-    context,
-    title: _filtersTitle,
-    description: _filtersBody,
-    image: true,
-    primary: _filtersSave,
-    secondary: _filtersSkip,
-    tailSide: StratumOverlaySide.top,
-    tailOffset: 0.15,
-    onPress: reportCallback(context, 'onPrimaryPressed'),
+  (
+    caption: 'Quick search',
+    build: (context) => StratumShortcutScope(
+      shortcuts: [_searchShortcut],
+      child: StratumRichTooltip(
+        title: _searchTitle.of(context),
+        description: _searchDescription.of(context),
+        shortcut: _searchShortcut,
+        primaryActionLabel: _tryItLabel.of(context),
+        secondaryActionLabel: _dismissLabel.of(context),
+        tailSide: StratumOverlaySide.bottom,
+        onPrimaryPressed: reportCallback(context, 'onPrimaryPressed'),
+        onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
+      ),
+    ),
   ),
-);
-
-Widget _autosaveScene(BuildContext context) => _stage(
-  context,
-  trigger: _autosaveTrigger,
-  bubble: _bubble(
-    context,
-    title: _autosaveTitle,
-    description: _autosaveBody,
-    tailSide: StratumOverlaySide.top,
-    tailOffset: 0.15,
-  ),
-);
-
-Widget _commandScene(BuildContext context) => _stage(
-  context,
-  trigger: _commandTrigger,
-  bubble: _bubble(
-    context,
-    title: null,
-    description: _commandBody,
-    shortcut: richTooltipShareShortcut,
-    tailSide: StratumOverlaySide.top,
-    tailOffset: 0.15,
-  ),
-);
-
-Widget _reorderScene(BuildContext context) => _stage(
-  context,
-  trigger: _reorderTrigger,
-  bubble: _bubble(context, title: _reorderTitle, description: _reorderBody),
-);
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _sharingScenario, scene: _sharingScene),
-    ExampleScenario(name: _filtersScenario, scene: _filtersScene),
-    ExampleScenario(name: _autosaveScenario, scene: _autosaveScene),
-    ExampleScenario(name: _commandScenario, scene: _commandScene),
-    ExampleScenario(name: _reorderScenario, scene: _reorderScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

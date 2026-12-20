@@ -261,6 +261,40 @@ void main() {
       expect(tester.getSize(_subject).width, 320);
     });
 
+    for (final side in [StratumOverlaySide.start, StratumOverlaySide.end]) {
+      testWidgets('a custom width is the body width with the ${side.name} '
+          'tail outside it', (tester) async {
+        await tester.pumpWidget(
+          _themeHost(_widget(tailSide: side, customWidth: 320)),
+        );
+        final size = tester.getSize(_subject);
+        final path = _outline(tester, TextDirection.ltr);
+        final row = size.height / 4;
+        final body = [
+          for (var x = 0.0; x <= size.width; x += _scanStep)
+            if (path.contains(Offset(x, row))) x,
+        ];
+        expect(size.width, 320 + _tailHeight);
+        expect(body.last - body.first, closeTo(320, 0.5));
+        expect(
+          _tailCentre(path, size, _physicalEdge(side, TextDirection.ltr)),
+          isNotNull,
+        );
+      });
+    }
+
+    testWidgets('a custom width with a top tail adds only height', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _themeHost(_widget(tailSide: StratumOverlaySide.top, customWidth: 320)),
+      );
+      expect(
+        tester.getSize(_subject),
+        Size(320, _childSize.height + _tailHeight),
+      );
+    });
+
     testWidgets('the tail keeps clear of the rounded corners', (tester) async {
       await tester.pumpWidget(
         _themeHost(_widget(tailSide: StratumOverlaySide.top, tailOffset: 0)),
