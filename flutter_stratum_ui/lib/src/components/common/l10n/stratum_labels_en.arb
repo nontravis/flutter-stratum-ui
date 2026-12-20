@@ -977,6 +977,21 @@
       "label": {"type": "String"}
     }
   },
+  "dropZoneLabel": "Drop files here or click to upload",
+  "@dropZoneLabel": {
+    "description": "Drop zone label: the line a file drop zone shows to tell the user what to do, until the app passes its own."
+  },
+  "dropZoneDragLabel": "Drop to start uploading",
+  "@dropZoneDragLabel": {
+    "description": "Drop zone drag label: the line a file drop zone shows in place of its label while a drag is over it, until the app passes its own."
+  },
+  "dropZoneFilesAdded": "{count, plural, =1{1 file added} other{{count} files added}}",
+  "@dropZoneFilesAdded": {
+    "description": "Drop zone files added: what a screen reader announces when files are dropped on a file drop zone, naming how many.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "reorderHandleLabel": "Reorder",
   "@reorderHandleLabel": {
     "description": "Reorder handle label: the name of the button in a reorderable list item that drags the item or opens its menu of moves."

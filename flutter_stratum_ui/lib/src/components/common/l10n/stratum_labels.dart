@@ -1293,6 +1293,24 @@ abstract class StratumLabels {
   /// **'{label}, press Backspace to remove'**
   String selectedTagLabel(String label);
 
+  /// Drop zone label: the line a file drop zone shows to tell the user what to do, until the app passes its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop files here or click to upload'**
+  String get dropZoneLabel;
+
+  /// Drop zone drag label: the line a file drop zone shows in place of its label while a drag is over it, until the app passes its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to start uploading'**
+  String get dropZoneDragLabel;
+
+  /// Drop zone files added: what a screen reader announces when files are dropped on a file drop zone, naming how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file added} other{{count} files added}}'**
+  String dropZoneFilesAdded(int count);
+
   /// Reorder handle label: the name of the button in a reorderable list item that drags the item or opens its menu of moves.
   ///
   /// In en, this message translates to:

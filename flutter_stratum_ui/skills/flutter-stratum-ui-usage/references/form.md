@@ -867,6 +867,67 @@ adds a glyph beside its color.
 
 **Catalog path:** Form / Text input / Tag input
 
+## Drop zone
+
+**When to use and not:** Show a wide area that tells the user where to drop files, with the upload list shown
+elsewhere, such as a table of attachments. A page that takes a drop anywhere wraps itself in `FileDropScope` (in
+`layout.md`) and marks one zone `primary`; an area of your own design takes `FileDropTarget` instead. The zone picks no
+file and reads no file: the app opens its own picker from `onPressed` and handles the files in `onFilesDropped`.
+
+- **`StratumDropZone`** — `StratumDropZone(helperText: 'PNG or JPG, up to 5 MB', onPressed: openPicker, onFilesDropped:
+  addFiles)`. It fills the width of its parent unless `customWidth` sets one, and hugs its content in height; `customHeight` sets the least height and
+  centers the content in a taller zone. `label` and `dragLabel` are null by default and then show the built-in English or Thai lines; pass your own to
+  replace them. `showIcon: false` draws no arrow icon.
+- **Drop** — `onFilesDropped` gets the files of a drop on the zone as `List<XFile>`; a `primary` zone inside a
+  `FileDropScope` gets a drop anywhere on the page too. Read the files inside `onFilesDropped` and return the future
+  of the reads (an `async` callback that awaits them): the operating system may release a dropped file, such as an
+  image dragged from Photos or a file from an Android or iPad provider, once that future completes, so a read started
+  later fails. With `onFilesDropped` null the zone takes no drop: a drag shows no dragged look. A drop that carries
+  files makes a screen reader announce how many were added once the future completes; a drop of no file announces
+  nothing. The package barrel exports `XFile`, so an app adds no `cross_file` or `desktop_drop` dependency to name it.
+  Every app needs the sha-pinned `cross_cache` override in `setup.md` Install.
+- **Press** — with `onPressed` the zone is one button: a tap, or Enter or Space with focus, calls it once, and Tab
+  reaches it. With `onPressed` null the zone is a passive drop area: no tap target, no Tab stop, and no hover or press
+  look; the app that wants a picker passes `onPressed`.
+- **Style and size** — `style: StratumDropZoneStyle.outline` (default) draws a dashed border on the page background;
+  `.shaded` draws a solid hairline border on a shaded surface. `size: WidgetSize.large` (default) stacks the icon above
+  the text; `.small` puts it before the text, and any other size draws the nearest of the two.
+- **States** — `state` forces `FullWidgetState.dragged`, `.hovered`, `.pressed`, or `.focused` for a try-it page or a
+  screenshot. A zone dragged by the user shows its blue border, swaps `label` for `dragLabel`, and hides the helper
+  line and `errorText`.
+- **Error** — `errorText` set draws the negative look, a warning mark, and the text under the helper line; a screen
+  reader announces the text once when it appears.
+- **Disabled** — `disabled: true` dims the zone, takes it out of Tab order, takes no drop, shows no dragged look, and
+  shows the forbidden cursor.
+- **Test host** — the native drop bridge does not load on the host Dart VM, so a widget test that builds a zone throws
+  until the app calls `useInertFileDropBridge()` from `package:flutter_stratum_ui/testing.dart` once, such as in
+  `flutter_test_config.dart`; it lasts for the whole test process.
+
+**Short example:** `StratumDropZone(label: 'Drop your files here', helperText: 'PDF, up to 10 MB', errorText:
+uploadError, onPressed: openPicker, onFilesDropped: (files) async => upload(await files.first.readAsBytes()))`
+
+**Key props:** `label`, `dragLabel`, `showIcon`, `helperText`, `errorText`, `primary`, `style`, `size`, `customWidth`,
+`customHeight`, `state`, `disabled`, `onPressed`, and `onFilesDropped`, each described above.
+
+**Variants:** `style` (`outline` or `shaded`), `size` (large or small), the error, dragged, hovered, pressed, and
+focused looks, and `disabled`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** A screen reader reads one node: the zone as a button named by the label, with the helper text as its
+hint; a disabled zone reads as disabled and keeps its label readable. The error text is its own live region. The
+dragged look differs from the idle look by its border and its label as well as its color. Hover and press fades
+and the drag fade jump under reduced motion. The zone grows with the text scale, so a larger text size wraps the label
+instead of cutting it. In the light theme the helper text measures 3.94:1 to 3.98:1 on the zone's fill: that is
+the Figma look, and the zone has no prop for the helper color.
+
+**Related:** `FileDropScope` and `FileDropTarget` in `layout.md` route a page drop; `StratumFileAttachment` in
+`control.md` draws one attached file; `StratumFieldFrame` draws a field's label and message.
+
+**Catalog path:** Form / File uploader / Drop zone
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

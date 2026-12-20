@@ -120,6 +120,7 @@ import 'package:stratum_ui_widgetbook/feedback/text_skeleton.stories.dart' as _s
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart' as _stratum_ui_widgetbook_feedback_toast_stories;
 import 'package:stratum_ui_widgetbook/feedback/update_gate.stories.dart' as _stratum_ui_widgetbook_feedback_update_gate_stories;
 import 'package:stratum_ui_widgetbook/form/combobox.stories.dart' as _stratum_ui_widgetbook_form_combobox_stories;
+import 'package:stratum_ui_widgetbook/form/drop_zone.stories.dart' as _stratum_ui_widgetbook_form_drop_zone_stories;
 import 'package:stratum_ui_widgetbook/form/dropdown.stories.dart' as _stratum_ui_widgetbook_form_dropdown_stories;
 import 'package:stratum_ui_widgetbook/form/icon_dropdown.stories.dart' as _stratum_ui_widgetbook_form_icon_dropdown_stories;
 import 'package:stratum_ui_widgetbook/form/inline_editable_text.stories.dart' as _stratum_ui_widgetbook_form_inline_editable_text_stories;
@@ -281,6 +282,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_feedback_toast_stories.StratumToastHostComponent,
   _stratum_ui_widgetbook_feedback_update_gate_stories.StratumUpdateGateComponent,
   _stratum_ui_widgetbook_form_combobox_stories.StratumComboboxComponent,
+  _stratum_ui_widgetbook_form_drop_zone_stories.StratumDropZoneComponent,
   _stratum_ui_widgetbook_form_dropdown_stories.StratumDropdownComponent,
   _stratum_ui_widgetbook_form_icon_dropdown_stories.StratumIconDropdownComponent,
   _stratum_ui_widgetbook_form_inline_editable_text_stories.StratumInlineEditableTextComponent,

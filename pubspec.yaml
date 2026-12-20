@@ -9,3 +9,11 @@ workspace:
   - apps/example
   - apps/test_app
   - apps/test_perf
+
+dependency_overrides:
+  # WORKAROUND: cross_cache 1.1.1 requires cross_file ^0.3.5+1; fork nontravis/flutter_chat_ui@fix/cross-cache-drop-cross-file; upstream flyerhq/flutter_chat_ui#903; remove when a cross_cache release resolves without this override (fork)
+  cross_cache:
+    git:
+      url: https://github.com/nontravis/flutter_chat_ui
+      ref: 218b1bb4b015d0053c5b1ae2bd7427bda2bce71d
+      path: packages/cross_cache

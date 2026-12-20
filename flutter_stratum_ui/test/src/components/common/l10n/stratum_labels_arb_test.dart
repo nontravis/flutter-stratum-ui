@@ -334,6 +334,10 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.tagDuplicateLabel(_placeholders['label']! as String),
   'selectedTagLabel': (labels) =>
       labels.selectedTagLabel(_placeholders['label']! as String),
+  'dropZoneLabel': (labels) => labels.dropZoneLabel,
+  'dropZoneDragLabel': (labels) => labels.dropZoneDragLabel,
+  'dropZoneFilesAdded': (labels) =>
+      labels.dropZoneFilesAdded(_placeholders['count']! as int),
   'reorderHandleLabel': (labels) => labels.reorderHandleLabel,
 };
 
@@ -383,9 +387,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 197 built-in string kinds', () {
+  test('the table holds exactly the 200 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(197));
+    expect(_getters, hasLength(200));
   });
 
   test('the back label reads in English and Thai', () {

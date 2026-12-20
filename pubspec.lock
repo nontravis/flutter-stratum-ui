@@ -309,10 +309,10 @@ packages:
     dependency: transitive
     description:
       name: convertlib
-      sha256: ca27784a05075e104fa3dd228dcb544e399ebe9279895cd2beeffbe84ed01e86
+      sha256: b72174ed3c76de0899cf75a9a7160b0e161ca6222d05bf6a7c34cb273dc92313
       url: "https://pub.dev"
     source: hosted
-    version: "3.8.0"
+    version: "4.4.3"
   country_flags:
     dependency: transitive
     description:
@@ -322,21 +322,62 @@ packages:
     source: hosted
     version: "4.2.0"
   cross_cache:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: cross_cache
-      sha256: "35dacce2ffc46c2fd28154736a77eecc2ac5a71008f9be25c503a7128bf466a8"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/cross_cache"
+      ref: "218b1bb4b015d0053c5b1ae2bd7427bda2bce71d"
+      resolved-ref: "218b1bb4b015d0053c5b1ae2bd7427bda2bce71d"
+      url: "https://github.com/nontravis/flutter_chat_ui"
+    source: git
     version: "1.1.1"
   cross_file:
     dependency: transitive
     description:
       name: cross_file
-      sha256: f141ea4f277af142a0356955707f6556f37b03947d39d55585981a06ca437bd6
+      sha256: e7313bf1ca10a5ab41dea3bc634b9303c8b85324890a7f1987bb3f5883078282
       url: "https://pub.dev"
     source: hosted
-    version: "0.3.5+5"
+    version: "0.4.1"
+  cross_file_android:
+    dependency: transitive
+    description:
+      name: cross_file_android
+      sha256: "7143b2d4451b21aef10a20a651ba99e85b6f73c17c269a23a72fa4a8c2d543dd"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
+  cross_file_darwin:
+    dependency: transitive
+    description:
+      name: cross_file_darwin
+      sha256: "2fe9c5f07b860f7b547c26ecf77c7236772f25867ddbb3757db0565408c9abd3"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.0"
+  cross_file_io:
+    dependency: transitive
+    description:
+      name: cross_file_io
+      sha256: b8d6af657ed47860d603130e2908f76c062c13b4764fd0ae3190243c55c396bc
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
+  cross_file_platform_interface:
+    dependency: transitive
+    description:
+      name: cross_file_platform_interface
+      sha256: "315d738a0a96324fcb528f457f2df0c1cf7e67f12dbc8dad02ce37643c7db093"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.0"
+  cross_file_web:
+    dependency: transitive
+    description:
+      name: cross_file_web
+      sha256: d71791db6d587e7c4312831618fa30847ecf8415108c25fef1396bae27edc698
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.1"
   crypto:
     dependency: transitive
     description:
@@ -365,29 +406,29 @@ packages:
     dependency: transitive
     description:
       path: dart_falconnect
-      ref: "3.0.0"
-      resolved-ref: "7627885444012aa3457df442cc932bcd1f98c59c"
+      ref: "3.0.1"
+      resolved-ref: d33a7dea4ccb2c837f1e2187d5baf683de640008
       url: "https://github.com/Nextzy/dart-falconx"
     source: git
-    version: "3.0.0"
+    version: "3.0.1"
   dart_falmodel:
     dependency: transitive
     description:
       path: dart_falmodel
-      ref: "3.0.0"
-      resolved-ref: "7627885444012aa3457df442cc932bcd1f98c59c"
+      ref: "3.0.1"
+      resolved-ref: d33a7dea4ccb2c837f1e2187d5baf683de640008
       url: "https://github.com/Nextzy/dart-falconx"
     source: git
-    version: "3.0.0"
+    version: "3.0.1"
   dart_faltool:
     dependency: transitive
     description:
       path: dart_faltool
-      ref: "3.0.0"
-      resolved-ref: "7627885444012aa3457df442cc932bcd1f98c59c"
+      ref: "3.0.1"
+      resolved-ref: d33a7dea4ccb2c837f1e2187d5baf683de640008
       url: "https://github.com/Nextzy/dart-falconx"
     source: git
-    version: "3.0.0"
+    version: "3.0.1"
   dart_style:
     dependency: transitive
     description:
@@ -420,6 +461,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.8.1"
+  desktop_drop:
+    dependency: transitive
+    description:
+      name: desktop_drop
+      sha256: "1180229beb0342f7da0a407a33ea9dc9f7dafa5917458fe664c169f02ca63b50"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.2"
   device_info_plus:
     dependency: transitive
     description:
@@ -602,95 +651,47 @@ packages:
     dependency: transitive
     description:
       path: flutter_falconnect
-      ref: "6.0.0"
-      resolved-ref: "2ccc7f58844363310755e76204b2eda41e986796"
+      ref: "7.0.0"
+      resolved-ref: b9ccb38e7a68dab78bac8fe1b588ed7d13104755
       url: "https://github.com/Nextzy/flutter-falconx"
     source: git
-    version: "6.0.0"
+    version: "7.0.0"
   flutter_falconx:
     dependency: transitive
     description:
       path: flutter_falconx
-      ref: "6.0.0"
-      resolved-ref: "2ccc7f58844363310755e76204b2eda41e986796"
+      ref: "7.0.0"
+      resolved-ref: b9ccb38e7a68dab78bac8fe1b588ed7d13104755
       url: "https://github.com/Nextzy/flutter-falconx"
     source: git
-    version: "6.0.0"
+    version: "7.0.0"
   flutter_falmodel:
     dependency: transitive
     description:
       path: flutter_falmodel
-      ref: "6.0.0"
-      resolved-ref: "2ccc7f58844363310755e76204b2eda41e986796"
+      ref: "7.0.0"
+      resolved-ref: b9ccb38e7a68dab78bac8fe1b588ed7d13104755
       url: "https://github.com/Nextzy/flutter-falconx"
     source: git
-    version: "6.0.0"
+    version: "7.0.0"
   flutter_falstore:
     dependency: transitive
     description:
       path: flutter_falstore
-      ref: "6.0.0"
-      resolved-ref: "2ccc7f58844363310755e76204b2eda41e986796"
+      ref: "7.0.0"
+      resolved-ref: b9ccb38e7a68dab78bac8fe1b588ed7d13104755
       url: "https://github.com/Nextzy/flutter-falconx"
     source: git
-    version: "6.0.0"
+    version: "7.0.0"
   flutter_faltool:
     dependency: transitive
     description:
       path: flutter_faltool
-      ref: "6.0.0"
-      resolved-ref: "2ccc7f58844363310755e76204b2eda41e986796"
+      ref: "7.0.0"
+      resolved-ref: b9ccb38e7a68dab78bac8fe1b588ed7d13104755
       url: "https://github.com/Nextzy/flutter-falconx"
     source: git
-    version: "6.0.0"
-  flutter_image_compress:
-    dependency: transitive
-    description:
-      name: flutter_image_compress
-      sha256: "98a48c05a7add6869c6838270e862124a4d571f9dd5d0cf209ed03a71b20ea84"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.5.1"
-  flutter_image_compress_common:
-    dependency: transitive
-    description:
-      name: flutter_image_compress_common
-      sha256: "76869e4d5f3d65f3431e7edff0b2d8ad1eea68b49c6a37772fdb1ae6016da9ed"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.1"
-  flutter_image_compress_macos:
-    dependency: transitive
-    description:
-      name: flutter_image_compress_macos
-      sha256: "0d2a842d2e544828fb32bda16dcfccb3149107df568898a4936d78232e486847"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.0"
-  flutter_image_compress_ohos:
-    dependency: transitive
-    description:
-      name: flutter_image_compress_ohos
-      sha256: "1491bb7bcfdf59e3b127c263c116cfbf8ed3afade6e7fa691d9622e838ed7e48"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.3+1"
-  flutter_image_compress_platform_interface:
-    dependency: transitive
-    description:
-      name: flutter_image_compress_platform_interface
-      sha256: bbefb7967bda565004fdabdb3300dcbfb40c7ef8402675d23206e5bddc358178
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.0"
-  flutter_image_compress_web:
-    dependency: transitive
-    description:
-      name: flutter_image_compress_web
-      sha256: "91cc58e091a1e09c7683d216d579e2b964119a8527fc43b64dfdb00f1acc94ec"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.1.5+1"
+    version: "7.0.0"
   flutter_keyboard_visibility:
     dependency: transitive
     description:
@@ -955,10 +956,10 @@ packages:
     dependency: transitive
     description:
       name: hashlib
-      sha256: fa06cb0c656de26310dfd77f2916d17e44a8eea463a85fc5d921ed7d94709323
+      sha256: "84e3a9cd69190fd696105a4201028056f7ea0d5cdaeeb9e22bdbc3b9ef792069"
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.4"
+    version: "4.2.4"
   hooks:
     dependency: transitive
     description:
@@ -1007,14 +1008,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.11.5"
-  image:
-    dependency: transitive
-    description:
-      name: image
-      sha256: bc13f61f0f5cb77936e78ae5dae3800f442718dac5d2bc4654f03c239230ed0c
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.13.1"
   integration_test:
     dependency: transitive
     description: flutter
@@ -1524,22 +1517,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.10.3+1"
-  share_plus:
-    dependency: transitive
-    description:
-      name: share_plus
-      sha256: db40767f130189d53f3ae8a6393c217ff4a492da1baff718a9873679c0c00224
-      url: "https://pub.dev"
-    source: hosted
-    version: "13.3.1"
-  share_plus_platform_interface:
-    dependency: transitive
-    description:
-      name: share_plus_platform_interface
-      sha256: "365ef7379fc22507256adda3385152942ffce08935452bc972c2e52a0bebae41"
-      url: "https://pub.dev"
-    source: hosted
-    version: "7.2.0"
   shared_preferences:
     dependency: transitive
     description:
@@ -1809,38 +1786,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.1"
-  url_launcher_linux:
-    dependency: transitive
-    description:
-      name: url_launcher_linux
-      sha256: "10f86fef4c2c43563fa6c211ff9cf757adf4d3ab762c56bd430664a947d70cd0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.2.3"
-  url_launcher_platform_interface:
-    dependency: transitive
-    description:
-      name: url_launcher_platform_interface
-      sha256: "552f8a1e663569be95a8190206a38187b531910283c3e982193e4f2733f01029"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.3.2"
-  url_launcher_web:
-    dependency: transitive
-    description:
-      name: url_launcher_web
-      sha256: "85c81589622fbc87c1c683aaea164d3604a7777495a79d91e39ffcdec39ddb34"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.4.3"
-  url_launcher_windows:
-    dependency: transitive
-    description:
-      name: url_launcher_windows
-      sha256: "6c8c27735f7fe778dce3d6e534d3b480ca58ad82432514c9d8c43bf94290e665"
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.1.7"
   uuid:
     dependency: transitive
     description:

@@ -3,7 +3,10 @@
 ## Install
 
 - Add flutter_stratum_ui to the app's `pubspec.yaml` as a git dependency on the `flutter_stratum_ui` folder, then run
-  `flutter pub get`; it needs no `dependency_overrides`:
+  `flutter pub get`. Every app also adds the sha-pinned `cross_cache` override below, since an override in a git
+  dependency does not carry over to the app: Stratum depends on `flutter_chat_ui`, whose `cross_cache` 1.1.1 asks for
+  `cross_file ^0.3.5+1`, while Stratum's `desktop_drop` needs `cross_file ^0.4.0`, so `flutter pub get` fails to
+  resolve without it. Remove the override when a `cross_cache` release resolves without it:
 
   ```yaml
   dependencies:
@@ -11,6 +14,14 @@
       git:
         url: https://github.com/nontravis/flutter-stratum-ui.git
         path: flutter_stratum_ui
+
+  dependency_overrides:
+    # WORKAROUND: cross_cache 1.1.1 requires cross_file ^0.3.5+1; remove when a cross_cache release resolves without this override
+    cross_cache:
+      git:
+        url: https://github.com/nontravis/flutter_chat_ui
+        ref: 218b1bb4b015d0053c5b1ae2bd7427bda2bce71d
+        path: packages/cross_cache
   ```
 
 - An app that carries `dependency_overrides: equatable: ^3.0.0` for flutter_stratum_ui alone drops those two lines: Stratum's

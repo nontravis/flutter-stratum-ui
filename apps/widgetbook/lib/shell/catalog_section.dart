@@ -129,6 +129,11 @@ abstract final class CatalogFolder {
   /// The Form folder holding the Text input and Tag input pages, as the Figma
   /// file groups them on its Text input page.
   static const textInput = '$_formLabel/Text input';
+
+  /// The Form folder holding the Drop zone page, and later the File drop zone
+  /// and File uploader pages, as the Figma file groups them on its File
+  /// uploader page.
+  static const fileUploader = '$_formLabel/File uploader';
 }
 
 /// One top-level section of the catalog tree, in the fixed display order

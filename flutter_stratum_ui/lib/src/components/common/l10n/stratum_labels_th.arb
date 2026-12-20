@@ -196,5 +196,8 @@
   "tagAddedLabel": "เพิ่ม {label} แล้ว",
   "tagDuplicateLabel": "มี {label} อยู่แล้ว",
   "selectedTagLabel": "{label} กด Backspace เพื่อลบ",
+  "dropZoneLabel": "วางไฟล์ที่นี่ หรือคลิกเพื่ออัปโหลด",
+  "dropZoneDragLabel": "ปล่อยเพื่อเริ่มอัปโหลด",
+  "dropZoneFilesAdded": "{count, plural, other{เพิ่มแล้ว {count} ไฟล์}}",
   "reorderHandleLabel": "จัดลำดับ"
 }

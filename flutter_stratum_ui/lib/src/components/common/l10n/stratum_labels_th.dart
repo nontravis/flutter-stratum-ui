@@ -787,5 +787,21 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
+  String get dropZoneLabel => 'วางไฟล์ที่นี่ หรือคลิกเพื่ออัปโหลด';
+
+  @override
+  String get dropZoneDragLabel => 'ปล่อยเพื่อเริ่มอัปโหลด';
+
+  @override
+  String dropZoneFilesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เพิ่มแล้ว $count ไฟล์',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get reorderHandleLabel => 'จัดลำดับ';
 }

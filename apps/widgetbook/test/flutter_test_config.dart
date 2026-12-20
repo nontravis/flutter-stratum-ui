@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibilit
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/parse_values.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/testing.dart';
 import 'package:flutter_test/flutter_test.dart' show setUp, tearDown;
 import 'package:stratum_ui_widgetbook/shell/catalog_focus_mode.dart';
 
@@ -52,6 +53,7 @@ class _OfflineFiles extends FileService {
 /// through [_offlinePictureStore] too; each test file runs in its own isolate,
 /// so the swap needs no restore.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  useInertFileDropBridge();
   CachedNetworkImageProvider.defaultCacheManager = _offlinePictureStore();
   GoogleFontsLookup.family = (
     name, {

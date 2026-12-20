@@ -76,6 +76,7 @@ export 'counter/stratum_counter_variant.dart';
 export 'delete_button/stratum_delete_button_type.dart';
 export 'divider/stratum_divider_addon.dart';
 export 'divider/stratum_divider_caption_place.dart';
+export 'drop_zone/stratum_drop_zone_style.dart';
 export 'dropdown/stratum_dropdown_metrics.dart';
 export 'dropdown/stratum_dropdown_option.dart';
 export 'dropdown/stratum_icon_dropdown_style.dart';

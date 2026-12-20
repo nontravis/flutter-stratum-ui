@@ -6,7 +6,7 @@ Spacing; `Space`; `SpaceDirectional`; Focus ring; `StratumFocusBorder`; `Stratum
 Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Swap; `Swap`; Modal layout; `showModalLayout`; `ModalLayout`;
 List body; Type and size; Corners; Close and handle; Insets; Style; Split layout; `SplitLayout`; Resize; Divider look;
 Keep widths; Page layout; `PageLayout`; Rebuild scope; Keyboard; Loading; Drawers; Side panes; Controller;
-Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
+File drop; `FileDropTarget`; `FileDropScope`; Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
 
 ## Box layouts
 
@@ -746,6 +746,44 @@ beside `style`, which draws the box.
   `rightWidth` itself under the `StratumWidgetSettings` above (see Widget settings), judged each on its own; with
   no `setting:`, Stratum persists nothing. With a passed controller too, a stored width wins, and the controller's
   width becomes the default only where the store holds none.
+
+## File drop
+
+- **`FileDropTarget`** — `FileDropTarget(builder: (context, dragged) => ..., onFilesDropped: addFiles)` makes any area
+  take files dropped from the operating system: `builder` draws the area and `dragged` is true while a drag that
+  carries a file is over it. `onFilesDropped` gets an unmodifiable `List<XFile>` (the package barrel exports `XFile`);
+  read the files inside it and return the future of the reads, since the operating system may release a dropped file
+  once that future completes. `disabled: true` or a null `onFilesDropped` takes no drop and never shows `dragged`. It
+  draws nothing itself: pair every `dragged` look with
+  text, an icon, or a shape, since a color change alone is no cue, and give the area its own screen-reader label.
+  `StratumDropZone` in `form.md` is the drawn zone built on it.
+- **`FileDropScope`** — `FileDropScope(child: page)` makes a whole page take a drop. While a file drag is over the
+  page, it dims the page and leaves each enabled target undimmed. A drop over the page goes to the one target marked
+  `primary: true`; a target under the pointer takes a drop over itself and shows `dragged`, while a `primary` target
+  shows `dragged` for a drag anywhere on the page. A page with no `primary` target takes the drag and ignores the drop.
+  A second `primary` target in one scope fails an assertion in debug; a release build uses the last one registered.
+  Pass `borderRadius` to `FileDropTarget` so the page dim leaves the target's corners as its own look draws them.
+  A target hidden by an offstage route, a hidden `IndexedStack` child, or a hidden `Visibility` leaves the scope until
+  it shows again, so each tab may hold its own `primary`. Put one scope in each route, inside the route; a target kept
+  alive off screen in a `PageView` still counts as shown.
+- **No scope** — a `FileDropTarget` with no scope above takes a drop only over its own area and shows `dragged` only
+  while the drag is over it; `primary` has no effect.
+- **Pick as well** — a drag needs a pointer that carries files from another app, which a phone or tablet may not have,
+  so give every drop area a way to pick files too, such as `onPressed` on a `StratumDropZone`.
+- **Test host** — the native drop bridge does not load on the host Dart VM, so a widget test that builds a target,
+  a scope, or a `StratumDropZone` throws until the app calls `useInertFileDropBridge()` from
+  `package:flutter_stratum_ui/testing.dart` once, such as in `flutter_test_config.dart`. With the switch on, no area
+  takes an OS drag, so a test that drives a drop keeps its own fake bridge.
+
+```dart
+FileDropScope(
+  child: PageLayout(
+    body: StratumDropZone(primary: true, onPressed: openPicker, onFilesDropped: addFiles),
+  ),
+)
+```
+
+**Catalog path:** Form / File uploader / Drop zone
 
 ## Hover and focus observers
 

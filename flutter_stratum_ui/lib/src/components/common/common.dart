@@ -1,4 +1,5 @@
 export 'base/base.dart';
+export 'file_drop/file_drop.dart';
 export 'ink_well.dart'
     hide
         ItemRootPassSemantics,

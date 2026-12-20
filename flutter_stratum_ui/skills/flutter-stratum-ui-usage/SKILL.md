@@ -34,7 +34,7 @@ Open only the reference your task needs.
 | Deep links: router outside `appBuilder`, sign-in redirect with `from`, Android, iOS, and web link settings, `app_links` | [references/deep_links.md](references/deep_links.md) |
 | Values, Window-size style overrides, Page transitions | [references/style.md](references/style.md) |
 | Screen corner radius, Keyboard visibility, Responsive values | [references/responsive.md](references/responsive.md) |
-| Box layouts, Scroll views, Spacing, Focus ring, `StratumInkWell` tap surface with its ids and screen-reader actions, Show and hide, Swap, Modal layout, Card layout, Setting layout item, Split layout, Page layout, Hover and focus observers | [references/layout.md](references/layout.md) |
+| Box layouts, Scroll views, Spacing, Focus ring, `StratumInkWell` tap surface with its ids and screen-reader actions, Show and hide, Swap, Modal layout, Card layout, Setting layout item, Split layout, Page layout, File drop (`FileDropScope`, `FileDropTarget`), Hover and focus observers | [references/layout.md](references/layout.md) |
 | Utilities: Slot, Web view, Caret, Select background, Web zoom | [references/utility.md](references/utility.md) |
 | Built-in labels: Thai labels and supportedLocales | [references/accessibility.md](references/accessibility.md) |
 | Disabled components, Named colors | [references/customize.md](references/customize.md) |
@@ -204,6 +204,7 @@ Open only the reference your task needs.
 | `StratumCombobox`             | Combobox                | built   |
 | `StratumDateInputAndCalendar` | Date input and calendar | planned |
 | `StratumDropdown`             | Dropdown                | built   |
+| `StratumDropZone`             | Drop zone               | built   |
 | `StratumInlineEditableText`   | Editable text           | built   |
 | `StratumFileUploader`         | File uploader           | planned |
 | `StratumNumberInput`          | Number input            | built   |

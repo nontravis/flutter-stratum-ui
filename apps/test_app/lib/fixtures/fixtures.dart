@@ -30,6 +30,7 @@ import 'feedback/loading_spinner.dart';
 import 'feedback/toast_shortcut.dart';
 import 'feedback/update_gate.dart';
 import 'form/combobox.dart';
+import 'form/drop_zone.dart';
 import 'form/field_frame.dart';
 import 'form/inline_editable_text.dart';
 import 'form/number_input.dart';
@@ -178,6 +179,7 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const UpdateGateFixture(),
   ),
   'form/combobox': FixtureEntry(builder: (context) => const ComboboxFixture()),
+  'form/drop_zone': FixtureEntry(builder: (context) => const DropZoneFixture()),
   'form/field_frame': FixtureEntry(
     builder: (context) => const FieldFrameFixture(),
   ),

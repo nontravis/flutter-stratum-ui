@@ -809,5 +809,22 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String get dropZoneLabel => 'Drop files here or click to upload';
+
+  @override
+  String get dropZoneDragLabel => 'Drop to start uploading';
+
+  @override
+  String dropZoneFilesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files added',
+      one: '1 file added',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get reorderHandleLabel => 'Reorder';
 }

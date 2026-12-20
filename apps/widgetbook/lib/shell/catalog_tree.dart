@@ -65,6 +65,7 @@ const _folderPageOrder = <String, List<String>>{
     'Icon dropdown',
   ],
   CatalogFolder.textInput: ['Text input', 'Tag input'],
+  CatalogFolder.fileUploader: ['Drop zone'],
   CatalogFolder.file: ['File', 'File Icon'],
   CatalogFolder.rating: ['Rating', 'Emoji rating'],
   CatalogFolder.badgesAndTags: [
