@@ -75,6 +75,11 @@ WidgetStyle _titleRowStyle(StratumTheme theme) => WidgetStyle(
   backgroundColor: theme.color.background.defaults.normal,
 );
 
+/// The fill behind the header of a page past the first, with no padding: the
+/// header is a top navigation bar that brings its own insets.
+WidgetStyle _pageHeaderStyle(StratumTheme theme) =>
+    WidgetStyle(backgroundColor: theme.color.background.defaults.normal);
+
 /// Lets a menu list anywhere in a sheet, a page's content included, close the
 /// whole sheet.
 ///
@@ -194,7 +199,7 @@ Future<void> showMenuSheet(
                   top: shownTitle == null
                       ? null
                       : _titleRowStyle(StratumTheme.of(context)),
-                  pageTop: _titleRowStyle(StratumTheme.of(context)),
+                  pageTop: _pageHeaderStyle(StratumTheme.of(context)),
                 ),
                 body: builder(context, padding),
               ),

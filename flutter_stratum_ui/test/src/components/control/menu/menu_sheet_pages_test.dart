@@ -33,6 +33,9 @@ import '../../common/fakes/fake_stratum_theme.dart';
 const _triggerKey = Key('trigger');
 const _afterKey = Key('after');
 
+/// The side padding of the first page's title row.
+const _titleRowInset = 20.0;
+
 /// The home route and the one route the sheet shows in.
 const _routesWithSheet = 2;
 const _routesWithHomeOnly = 1;
@@ -451,10 +454,63 @@ void main() {
 
       final untitled = await headerBox(null);
       final titled = await headerBox('Actions');
-      expect(untitled.padding, isNotNull);
       expect(untitled.fill, isNotNull);
       expect(titled.padding, untitled.padding);
       expect(titled.fill, untitled.fill);
+    });
+
+    testWidgets('the page header sits edge to edge in the sheet, so only the '
+        "bar's own insets apply, and the first page's title row keeps its "
+        'padding', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await _open(tester, sheetTitle: 'Actions');
+      final sheetLeft = tester.getTopLeft(find.byType(ModalLayout)).dx;
+      final titleLeft = tester.getTopLeft(find.text('Actions')).dx;
+      expect(titleLeft - sheetLeft, _titleRowInset);
+
+      await _openSharePage(tester);
+      final headerRect = tester.getRect(find.byType(ModalPageHeader));
+      final backLeft = tester.getTopLeft(find.byType(StratumBackButton)).dx;
+      final pageTop = tester.getRect(
+        find
+            .ancestor(
+              of: find.byType(ModalPageHeader),
+              matching: find.byType(ContainerLayout),
+            )
+            .first,
+      );
+      final backOffset = backLeft - headerRect.left;
+      expect(headerRect.left, sheetLeft);
+      expect(headerRect.height, 64);
+      expect(headerRect.right, tester.getRect(find.byType(ModalLayout)).right);
+      expect(headerRect.top, pageTop.top);
+
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeStratumTheme()),
+          themeMode: ThemeMode.light,
+          child: WidgetsApp(
+            color: const Color(0xFF000000),
+            pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+              settings: settings,
+              pageBuilder: (context, _, _) => builder(context),
+            ),
+            home: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: SizedBox(
+                width: 390,
+                child: ModalPageHeader(title: 'Share', onBack: () {}),
+              ),
+            ),
+          ),
+        ),
+      );
+      final bareHeader = tester.getTopLeft(find.byType(ModalPageHeader)).dx;
+      expect(
+        tester.getTopLeft(find.byType(StratumBackButton)).dx - bareHeader,
+        backOffset,
+      );
     });
 
     testWidgets('a lazy menu scrolls the page list itself and the page body '

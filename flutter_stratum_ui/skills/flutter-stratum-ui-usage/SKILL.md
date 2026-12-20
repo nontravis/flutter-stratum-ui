@@ -222,7 +222,7 @@ Open only the reference your task needs.
 | `StratumBreadcrumb`             | Breadcrumb                | built   |
 | `StratumSideNavigation`         | Side navigation           | planned |
 | `StratumTopAndBottomNavigation` | Top and bottom navigation | planned |
-| `StratumTopNavigation`          | TopNavigation             | planned |
+| `StratumTopNavigation`          | TopNavigation             | built   |
 | `StratumPagination`             | Pagination                | planned |
 | `StratumTabs`                   | Tabs                      | built   |
 | `StratumTreeView`               | Tree view                 | built   |

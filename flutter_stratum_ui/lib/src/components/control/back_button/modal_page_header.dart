@@ -2,19 +2,13 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 library;
 
-import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
-import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
-import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// The height a page header takes at least.
-const double _minHeight = 64;
-
-/// The header of a [ModalPage] past the first: a ghost [StratumBackButton]
-/// with the arrow only, then [title] on one line.
+/// The header of a [ModalPage] past the first: a [StratumTopNavigation] of
+/// the title type at the mobile size, so one look holds on every window.
 ///
 /// It is at least 64 px high and grows with scaled text; a long title ends
 /// in an ellipsis. The Back button reads the built-in back label and the
@@ -33,28 +27,13 @@ class ModalPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ContainerLayout(
-      style: const WidgetStyle(minHeight: _minHeight),
-      child: RowLayout(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          StratumBackButton(
-            semanticLabel: builtInLabelsOf(context).backLabel,
-            onPressed: onBack,
-          ),
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: StratumTextStyle.header.s20.colorPrimary.build(context),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return StratumTopNavigation(
+      title: title,
+      fullWidth: true,
+      primary: false,
+      windowSize: WindowSize.mobile,
+      type: StratumTopNavigationType.title,
+      onBack: onBack,
     );
   }
 }

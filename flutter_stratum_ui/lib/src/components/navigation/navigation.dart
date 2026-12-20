@@ -2,4 +2,7 @@ export 'breadcrumb/breadcrumb.dart';
 export 'navigation/navigation.dart';
 export 'pagination/pagination.dart';
 export 'tabs/tabs.dart';
+export 'top_navigation/top_navigation.dart';
+export 'top_navigation/top_navigation_options.dart'
+    hide TopNavigationPlatform, topNavigationPlatformOf;
 export 'tree_view/tree_view.dart';

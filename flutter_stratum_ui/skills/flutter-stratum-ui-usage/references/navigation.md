@@ -192,11 +192,98 @@ close action on an enabled expandable row. `levelLabel`, `positionLabel`, `expan
 
 **Catalog path:** Navigation / Tree view
 
+## Top navigation
+
+**When to use and not:** Give every page one consistent top bar for its page-level controls; for the main
+navigation in a side panel, use the side navigation instead. The bar draws only itself and keeps its look while
+the content under it scrolls.
+
+**Short example:** A modal-header-like bar with a title, a back control, and a close button. It pins the mobile
+look with `windowSize`, since a desktop title bar at the normal position draws no close button.
+
+```dart
+StratumTopNavigation(
+  type: StratumTopNavigationType.title,
+  windowSize: WindowSize.mobile,
+  title: 'Settings',
+  onBack: () => Navigator.of(context).pop(),
+  closeButton: StratumCloseButton(
+    semanticLabel: 'Close settings',
+    onPressed: dismiss,
+  ),
+)
+```
+
+**Key props:** `type`, `position`, `title`, `icon`, `brand`, `searchField`, `badge`, `breadcrumbs`, `sortButton`,
+`filterButton`, `closeButton`, `minimizeButton`, `searchButton`, `infoButton`, `moreButton`, `showSubMenu`, `left`,
+`center`, `right`, `onBack`, `onForward`, `backLabel`, `forwardLabel`, `fullWidth`, `primary`, and `windowSize`.
+
+- A window of watch or mobile size draws the mobile look and a larger window the desktop look, from `windowSize`
+  or the nearest window size scope.
+- **Back control** — the `title` and `search` types draw it when `onBack` is set; `base` and `brand` draw none. The
+  mobile look draws a back button, the desktop look a back and forward pair, and the right side position a close
+  drawer button. `onForward` runs on the pair's forward half; null draws it disabled; on the mobile and right side looks, which draw
+  no pair, `onForward` and `forwardLabel` are dropped. Without `onBack` nothing draws, and a given `onForward` or
+  `forwardLabel` is dropped and reported.
+- `backLabel` and `forwardLabel` replace the built-in Back and Next names; leave them null to follow the app's
+  language.
+- `showSubMenu` true draws a caret at the row's end; it only shows a sub menu exists and takes no press.
+- `primary` true, the default, draws the bar at the top of the screen; pass `false` for a bar inside a modal or sheet,
+  which trims the mobile look's top inset and height floor from 20 and 72 px to 12 and 64 px.
+- `fullWidth` false stops the row at the theme's content width and centres it; true fills the bar. A capped row draws
+  `minimizeButton` at the bar's start, beside the row; when the room there is short, the row moves toward the end just
+  enough to clear it. A resize keeps focus and slot state.
+- Pass the bar in the page's top slot; it spans the width its parent gives, which must be bounded (inside a `Row`,
+  wrap it in `Expanded`), and is at least as high as its look draws it.
+- With a `center` slot, the row lays out the end cell at its own width, then the start cell at its own width in the
+  room the end leaves, then the center in the room both leave; the center sits on the bar's middle when it fits
+  between them, else right after the start cell. Each cell takes the width its widget takes, so a scroll
+  view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a width)
+  for the center to show; no slot needs to answer an intrinsic size, so `left` may hold a `LayoutBuilder`.
+
+**Variants:** Four types and two positions.
+
+- **`StratumTopNavigationType`** — `base` (only the slots), `brand` (a brand mark), `search` (a search field), and
+  `title` (the page title).
+- **`StratumTopNavigationPosition`** — `normal` (across the top, the default) or `rightSide` (above a side drawer
+  on the right of the page). A mobile window ignores it.
+- A part the chosen look does not draw is dropped, and a debug build reports each one in a single error that names
+  the look; the bar still builds. Pick the look that draws the part:
+  - `title` and `badge` and `infoButton` need the `title` type, or the mobile `brand` look; `icon` needs `title`.
+  - `searchField` needs `search`; `brand` needs `brand`.
+  - `sortButton`, `filterButton`, `closeButton`, and `moreButton` need a `search` bar, or a mobile or right side
+    `title` or mobile `brand` look; `searchButton` needs the same, except `search`.
+  - `center` needs `base` (mobile or desktop), or the desktop normal `brand` or `title` look; it drops on `search`,
+    the mobile `brand` and `title` looks, and the right side position.
+  - `breadcrumbs` and `minimizeButton` need the desktop normal look: `minimizeButton` on `base`, `brand`, and
+    `title`, `breadcrumbs` on `title` only.
+  - `left` needs `base`, or the desktop `brand` look with no `brand` given; it drops on `title`, `search`, and
+    the mobile `brand` look.
+  - `showSubMenu` needs a mobile or right side `title`, `search`, or the mobile `brand` look.
+
+**Slots:** Typed parts and free slots.
+
+- Typed parts take one component each: `searchField` (`StratumTextInput`, kept as built; give it the outline style and the medium size, other
+  values raise a debug report), `badge`
+  (`StratumBadge`), `breadcrumbs` (`StratumBreadcrumb`), `sortButton`, `filterButton`, `closeButton`, and
+  `minimizeButton`.
+- Free slots take any widget: `left`, `center`, `right`, `icon`, `brand`, `searchButton`, `infoButton`, and
+  `moreButton`.
+
+**Responsive props:** `windowSize` picks the mobile or desktop look; `fullWidth` and the row's content width cap
+set the bar's own width.
+
+**Accessibility:** The bar reads as one container and its `title` as a heading cut to one line; the back control
+reads by `backLabel` and the forward half by `forwardLabel`, each its built-in name when null.
+
+**Related:** Use tabs to switch views under the bar; use a breadcrumb for the path to the page.
+
+**Catalog path:** Navigation / Top navigation
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
 - `StratumSideNavigation` (Side navigation): planned
 - `StratumTopAndBottomNavigation` (Top and bottom navigation): planned
-- `StratumTopNavigation` (TopNavigation): planned
 - `StratumPagination` (Pagination): planned

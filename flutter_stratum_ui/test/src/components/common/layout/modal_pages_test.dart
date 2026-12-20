@@ -2,13 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/fake_stratum_theme.dart';
@@ -17,6 +22,11 @@ const _pageTopKey = Key('page-top');
 const _pageTabKey = Key('page-tab');
 const _pageBodyKey = Key('page-body');
 const _firstTopKey = Key('first-top');
+const _touchAndDesktop = TargetPlatformVariant({
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+  TargetPlatform.macOS,
+});
 
 /// The page the body button pushes, in the same sheet.
 ModalPage _filters({bool scrollBody = true, Widget? body}) => ModalPage(
@@ -167,7 +177,10 @@ void main() {
     final top = tester.getRect(find.byKey(_pageTopKey));
     final tab = tester.getRect(find.byKey(_pageTabKey));
     final body = tester.getRect(find.byKey(_pageBodyKey));
-    expect(tester.getRect(find.text('Filters')).center.dy, header.center.dy);
+    expect(
+      tester.getRect(find.text('Filters')).center.dy,
+      tester.getRect(find.byType(StratumBackButton)).center.dy,
+    );
     expect(top.top, header.bottom);
     expect(tab.top, top.bottom);
     expect(body.top, tab.bottom);
@@ -192,7 +205,9 @@ void main() {
   });
 
   testWidgets('the header holds a Back button with no previous title and a '
-      'one-line ellipsis title, at least 64 px high', (tester) async {
+      'one-line ellipsis title, 64 px high with its row 12 from the top', (
+    tester,
+  ) async {
     late ModalPages pages;
     await tester.pumpWidget(_harness(_layout((p) => pages = p)));
     await _push(tester, pages, _filters());
@@ -207,6 +222,39 @@ void main() {
     final title = tester.widget<Text>(find.text('Filters'));
     expect(title.maxLines, 1);
     expect(title.overflow, TextOverflow.ellipsis);
+    final header = tester.getRect(find.byType(ModalPageHeader));
+    expect(header.height, 64);
+    final box = tester.renderObject<RenderBox>(find.byType(StratumBackButton));
+    expect(
+      box.localToGlobal(Offset.zero).dy + drawnRectOf(box).top - header.top,
+      12,
+    );
+    expect(
+      tester.getSize(find.byType(StratumBackButton)).height,
+      greaterThanOrEqualTo(TapTargetSize.currentMinimum.height),
+    );
+  }, variant: _touchAndDesktop);
+
+  testWidgets('page header renders StratumTopNavigation title type at mobile '
+      'size on a desktop window', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late ModalPages pages;
+    await tester.pumpWidget(_harness(_layout((p) => pages = p)));
+    await _push(tester, pages, _filters());
+
+    final bar = tester.widget<StratumTopNavigation>(
+      find.descendant(
+        of: find.byType(ModalPageHeader),
+        matching: find.byType(StratumTopNavigation),
+      ),
+    );
+    expect(bar.type, StratumTopNavigationType.title);
+    expect(bar.windowSize, WindowSize.mobile);
+    final back = tester.getRect(find.byType(StratumBackButton));
+    final title = tester.getRect(find.text('Filters'));
+    expect(back.right, lessThanOrEqualTo(title.left));
     expect(
       tester.getSize(find.byType(ModalPageHeader)).height,
       greaterThanOrEqualTo(64),

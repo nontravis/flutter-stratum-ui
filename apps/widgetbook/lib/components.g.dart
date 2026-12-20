@@ -154,6 +154,7 @@ import 'package:stratum_ui_widgetbook/layout/setting_layout_item.stories.dart' a
 import 'package:stratum_ui_widgetbook/layout/side_divider.stories.dart' as _stratum_ui_widgetbook_layout_side_divider_stories;
 import 'package:stratum_ui_widgetbook/navigation/breadcrumb.stories.dart' as _stratum_ui_widgetbook_navigation_breadcrumb_stories;
 import 'package:stratum_ui_widgetbook/navigation/tabs.stories.dart' as _stratum_ui_widgetbook_navigation_tabs_stories;
+import 'package:stratum_ui_widgetbook/navigation/top_navigation.stories.dart' as _stratum_ui_widgetbook_navigation_top_navigation_stories;
 import 'package:stratum_ui_widgetbook/navigation/tree_view.stories.dart' as _stratum_ui_widgetbook_navigation_tree_view_stories;
 import 'package:stratum_ui_widgetbook/overlay/base_popover.stories.dart' as _stratum_ui_widgetbook_overlay_base_popover_stories;
 import 'package:stratum_ui_widgetbook/overlay/popover.stories.dart' as _stratum_ui_widgetbook_overlay_popover_stories;
@@ -316,6 +317,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_layout_side_divider_stories.StratumSideDividerComponent,
   _stratum_ui_widgetbook_navigation_breadcrumb_stories.StratumBreadcrumbComponent,
   _stratum_ui_widgetbook_navigation_tabs_stories.StratumTabsComponent,
+  _stratum_ui_widgetbook_navigation_top_navigation_stories.StratumTopNavigationComponent,
   _stratum_ui_widgetbook_navigation_tree_view_stories.StratumTreeViewComponent,
   _stratum_ui_widgetbook_overlay_base_popover_stories.StratumBasePopoverComponent,
   _stratum_ui_widgetbook_overlay_popover_stories.StratumPopoverComponent,
