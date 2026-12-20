@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The colors and hover bevel of one [StratumButtonStyle] in a theme.
@@ -107,6 +109,9 @@ StratumButtonLook buttonLookOf(StratumButtonStyle style, StratumTheme theme) {
 /// ghost, which paints none, blurs nothing.
 bool ghostBlursBehind(Color? background) =>
     background != null && background.a > 0;
+
+/// The backdrop blur every ghost button draws behind its fill.
+ImageBlurFilter ghostBlur(StratumBlurTokens blur) => blur.level2;
 
 /// A look whose hover and press tiers lie over [fill], or alone over none.
 StratumButtonLook _tiered({

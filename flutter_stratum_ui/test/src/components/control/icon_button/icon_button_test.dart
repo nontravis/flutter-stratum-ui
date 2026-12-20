@@ -443,7 +443,7 @@ void main() {
       ('progress', FullWidgetState.normal, false, true, 0.5, false),
     ]) {
       testWidgets('a ghost button blurs what sits behind it with the theme '
-          'blur level 3 only while it paints a fill: $label', (tester) async {
+          'blur level 2 only while it paints a fill: $label', (tester) async {
         await tester.pumpWidget(
           themedHost(
             _widget(
@@ -458,13 +458,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         expect(
           _backdropFilters(tester),
-          blurs ? [fakeTheme.blur.level3.blur] : isEmpty,
+          blurs ? [fakeTheme.blur.level2.blur] : isEmpty,
         );
       });
     }
 
     testWidgets('a ghost button with a custom background still blurs what '
-        'sits behind it with the theme blur level 3', (tester) async {
+        'sits behind it with the theme blur level 2', (tester) async {
       await tester.pumpWidget(
         themedHost(
           _widget(
@@ -476,7 +476,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(_backdropFilters(tester), [fakeTheme.blur.level3.blur]);
+      expect(_backdropFilters(tester), [fakeTheme.blur.level2.blur]);
     });
 
     for (final style in StratumButtonStyle.values.where(

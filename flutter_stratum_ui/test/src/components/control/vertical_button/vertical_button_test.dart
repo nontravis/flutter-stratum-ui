@@ -1011,7 +1011,7 @@ void main() {
       (FullWidgetState.pressed, true),
     ]) {
       testWidgets('a ghost button blurs what sits behind it with the theme '
-          'blur level 3 only while it paints a fill: ${state.name}', (
+          'blur level 2 only while it paints a fill: ${state.name}', (
         tester,
       ) async {
         await tester.pumpWidget(
@@ -1020,7 +1020,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         expect(
           _backdropFilters(tester),
-          blurs ? [fakeTheme.blur.level3.blur] : isEmpty,
+          blurs ? [fakeTheme.blur.level2.blur] : isEmpty,
         );
       });
     }

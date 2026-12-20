@@ -246,7 +246,7 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
         backgroundBlur:
             widget.style == StratumButtonStyle.ghost &&
                 ghostBlursBehind(background)
-            ? theme.blur.level3
+            ? ghostBlur(theme.blur)
             : null,
         dropShadow: hovered ? look.hoverBevel : const [],
         border: borderColor == null

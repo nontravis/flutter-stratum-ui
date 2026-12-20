@@ -288,7 +288,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
             widget.look.fill == null &&
                 widget.look.border == null &&
                 ghostBlursBehind(background)
-            ? theme.blur.level3
+            ? ghostBlur(theme.blur)
             : null,
         dropShadow: hovered ? tiers.hoverBevel : const [],
         border: borderColor == null

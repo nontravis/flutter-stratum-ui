@@ -312,7 +312,7 @@ class _StratumButtonState extends State<StratumButton>
             style == StratumButtonStyle.ghost &&
                 !(hovered && ownFill) &&
                 ghostBlursBehind(background)
-            ? theme.blur.level3
+            ? ghostBlur(theme.blur)
             : null,
         dropShadow: hovered ? look.hoverBevel : const [],
         border: borderColor == null
