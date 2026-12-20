@@ -39,6 +39,10 @@ field sits in a [StratumFieldFrame], which draws the [label], the focus
 ring, and one status message or the [helperText]. [isLoading] shows a
 spinner and leaves the field typeable and steppable.
 
+The border paints 1 px outside the box, except a shaded box at rest or
+disabled, so give a clipping parent, such as a list row or a table cell,
+1 px of room on each side.
+
 ## Use when
 
 - The user enters a quantity with a minimum, a maximum, or a step

@@ -38,6 +38,10 @@ end of the box in place of the mark and the field keeps taking typing,
 commits, and removals; the app ends the loading, since the field holds no
 timer.
 
+The border paints 1 px outside the box, except a shaded box at rest or
+disabled, so give a clipping parent, such as a list row or a table cell,
+1 px of room on each side.
+
 ## Use when
 
 - The user enters several emails, labels, or keywords, each removable on

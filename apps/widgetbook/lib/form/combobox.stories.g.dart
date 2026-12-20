@@ -43,8 +43,13 @@ included, wins over the text the user typed; only a null the parent sets in
 the same frame as the typing, in its [onChanged], leaves that text alone.
 Text the user typed after a pick stays while the user edits it. A non-null
 [onCleared] shows a clear button while the field holds text. The field sits
-in a [StratumFieldFrame], which draws the [label], the focus ring, and one
-status message or the [helperText].
+in a [StratumFieldFrame], which draws the [label] and one status message
+or the [helperText]; the field draws its own focus ring on the input box,
+squared at the arrow button.
+
+The border paints 1 px outside the box, except a shaded box at rest or
+disabled, so give a clipping parent, such as a list row or a table cell,
+1 px of room on each side.
 
 ## Use when
 

@@ -35,6 +35,10 @@ opens the options as a list of checkbox rows that stays open while the user
 ticks them. The tags follow the order of [value] and wrap onto up to
 [maxLines] rows.
 
+The border paints 1 px outside the box, except a shaded box at rest or
+disabled, so give a clipping parent, such as a list row or a table cell,
+1 px of room on each side.
+
 ## Use when
 
 - A form asks for several options out of a fixed list, such as skills or

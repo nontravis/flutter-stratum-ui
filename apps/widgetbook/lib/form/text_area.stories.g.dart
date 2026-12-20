@@ -37,6 +37,10 @@ status message or the [helperText]. `customWidth` sets the width of the
 whole field and `customHeight` the starting height of the box; a changed
 `customHeight` replaces a height the user dragged.
 
+The border paints 1 px outside the box, except a shaded box at rest or
+disabled, so give a clipping parent, such as a list row or a table cell,
+1 px of room on each side.
+
 ## Use when
 
 - The length of the answer is unknown or the text may hold line breaks

@@ -38,7 +38,9 @@ the trash, and pressing it calls [onRemovePressed] once, with no step.
 
 The stepper draws no label or helper text; [label] names it for a screen
 reader and [unit] names what it counts. A status message shows in the
-field frame's status row under the box.
+field frame's status row under the box. The border paints 1 px outside
+the box, except a shaded box at rest or disabled, so give a clipping
+parent, such as a list row or a table cell, 1 px of room on each side.
 
 ## Use when
 

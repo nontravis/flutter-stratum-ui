@@ -32,6 +32,10 @@ The box sits in a [StratumFieldFrame], which draws the [label], the focus
 ring, and one status message or the [helperText]. Enter sends the value to
 [onSubmitted] and never adds a line.
 
+The border paints 1 px outside the box, except a shaded box at rest or
+disabled, so give a clipping parent, such as a list row or a table cell,
+1 px of room on each side.
+
 ## Use when
 
 - The answer is one open-ended line that needs no structure
