@@ -25,6 +25,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -197,7 +198,11 @@ void main() {
       'more icon': iconColor(iconButton('More')),
     };
 
-    final backdrop = Color.alphaBlend(mediaViewerBandColor, Colors.white);
+    final theme = StratumTheme.of(tester.element(find.byType(MediaViewer)));
+    final backdrop = Color.alphaBlend(
+      mediaViewerBandColor(theme),
+      Colors.white,
+    );
     for (final MapEntry(:key, :value) in colors.entries) {
       final ratio = _contrast(Color.alphaBlend(value, backdrop), backdrop);
       expect(ratio, greaterThanOrEqualTo(4.5), reason: '$reason$key');

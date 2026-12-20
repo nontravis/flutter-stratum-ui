@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
@@ -84,8 +85,16 @@ class MediaViewerTopBar extends StatelessWidget {
     StratumTheme.of(context).space.lg,
   );
 
+  /// The side of each button's tap target: the viewer's floor, or the
+  /// platform's minimum when that is larger.
   static double get _target =>
-      math.max(_targetSize, TapTargetSize.currentMinimum.width);
+      math.max(_minTarget, TapTargetSize.currentMinimum.width);
+
+  /// [button], drawn at its own size, with the tap target grown to [_target]
+  /// and read by a screen reader as one node of that size.
+  static Widget _withTarget(Widget button) => MergeSemantics(
+    child: TapTargetPadding(minSize: Size.square(_target), child: button),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +105,7 @@ class MediaViewerTopBar extends StatelessWidget {
     final extra = (math.max(_rowHeight, _target) - _rowHeight) / 2;
     final top = _top(context) - extra;
     final bottom = space.sm - extra;
+    final side = math.max(0.0, space.pageSpaceHalf - extra);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: math.max(
@@ -104,19 +114,15 @@ class MediaViewerTopBar extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          space.pageSpaceHalf,
-          top,
-          space.pageSpaceHalf,
-          bottom,
-        ),
+        padding: EdgeInsetsDirectional.fromSTEB(side, top, side, bottom),
         child: RowLayout(
           children: [
-            StratumBackButton(
-              semanticLabel: labels.closeButtonLabel,
-              customSize: _targetSize,
-              themeMode: ThemeMode.dark,
-              onPressed: onClose,
+            _withTarget(
+              StratumBackButton(
+                semanticLabel: labels.closeButtonLabel,
+                themeMode: ThemeMode.dark,
+                onPressed: onClose,
+              ),
             ),
             Expanded(child: _titleBlock()),
             if (!isCompact) ...[
@@ -210,40 +216,41 @@ class MediaViewerTopBar extends StatelessWidget {
     final label = moreLabel ?? labels.moreLabel;
     return ListenableBuilder(
       listenable: Listenable.merge([canZoomIn, canZoomOut]),
-      builder: (context, _) => StratumPopupMenu(
-        triggerLabel: label,
-        themeMode: ThemeMode.dark,
-        items: [
-          if (isCompact) ...[
-            _zoomRow(
-              icon: PhosphorIconsRegular.magnifyingGlassMinus,
-              label: zoomOutLabel ?? labels.zoomOutLabel,
-              isEnabled: canZoomOut.value,
-              onPressed: zoom.zoomOut,
-            ),
-            _zoomRow(
-              icon: PhosphorIconsRegular.magnifyingGlassPlus,
-              label: zoomInLabel ?? labels.zoomInLabel,
-              isEnabled: canZoomIn.value,
-              onPressed: zoom.zoomIn,
-            ),
-          ],
-          for (final action in actions.skip(_barActionCount))
-            StratumMenuItem.action(
-              label: action.label,
-              lead: StratumMenuItemLead.icon(action.icon),
-              onPressed: () => action.onPressed(items[index.value]),
-            ),
-        ],
-        child: StratumIconButton(
-          icon: PhosphorIconsRegular.dotsThreeVertical,
-          semanticLabel: label,
-          style: StratumButtonStyle.ghost,
-          customSize: _targetSize,
+      builder: (context, _) => _withTarget(
+        StratumPopupMenu(
+          triggerLabel: label,
           themeMode: ThemeMode.dark,
-          // The popup menu opens on the press; a handler keeps the button
-          // in the focus order.
-          onPressed: () {},
+          items: [
+            if (isCompact) ...[
+              _zoomRow(
+                icon: PhosphorIconsRegular.magnifyingGlassMinus,
+                label: zoomOutLabel ?? labels.zoomOutLabel,
+                isEnabled: canZoomOut.value,
+                onPressed: zoom.zoomOut,
+              ),
+              _zoomRow(
+                icon: PhosphorIconsRegular.magnifyingGlassPlus,
+                label: zoomInLabel ?? labels.zoomInLabel,
+                isEnabled: canZoomIn.value,
+                onPressed: zoom.zoomIn,
+              ),
+            ],
+            for (final action in actions.skip(_barActionCount))
+              StratumMenuItem.action(
+                label: action.label,
+                lead: StratumMenuItemLead.icon(action.icon),
+                onPressed: () => action.onPressed(items[index.value]),
+              ),
+          ],
+          child: StratumIconButton(
+            icon: PhosphorIconsRegular.dotsThreeVertical,
+            semanticLabel: label,
+            style: StratumButtonStyle.ghost,
+            themeMode: ThemeMode.dark,
+            // The popup menu opens on the press; a handler keeps the button
+            // in the focus order.
+            onPressed: () {},
+          ),
         ),
       ),
     );
@@ -285,21 +292,23 @@ class MediaViewerTopBar extends StatelessWidget {
     required bool isEnabled,
     required VoidCallback onPressed,
   }) {
-    return StratumIconButton(
-      icon: icon,
-      semanticLabel: label,
-      style: StratumButtonStyle.ghost,
-      customSize: _targetSize,
-      disabled: !isEnabled,
-      themeMode: ThemeMode.dark,
-      onPressed: onPressed,
+    return _withTarget(
+      StratumIconButton(
+        icon: icon,
+        semanticLabel: label,
+        style: StratumButtonStyle.ghost,
+        disabled: !isEnabled,
+        themeMode: ThemeMode.dark,
+        onPressed: onPressed,
+      ),
     );
   }
 }
 
-const double _targetSize = 44;
+/// The side every chrome button's tap target holds at least, on any platform.
+const double _minTarget = 44;
 
-/// The height of the row Figma draws.
+/// The side of each button's drawn box, which is the row's height.
 const double _rowHeight = 40;
 
 /// The share of the viewer's height the bar may take before the title

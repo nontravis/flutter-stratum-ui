@@ -1,12 +1,12 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The translucent black of the chrome's bands and the counter's pill.
-const Color mediaViewerBandColor = Color.fromRGBO(0, 0, 0, _bandOpacity);
-
-/// The lowest opacity at which every chrome text and icon color keeps AA
-/// contrast over a white picture.
-const double _bandOpacity = 0.75;
+/// Returns the translucent black of the chrome's bands and the counter's pill.
+///
+/// It is the ramp step that keeps every chrome color at AA contrast over a
+/// white picture.
+Color mediaViewerBandColor(StratumTheme theme) => theme.transparent.black.p80;
 
 /// Draws [mediaViewerBandColor] behind [child], as deep and as wide as the
 /// child measures.
@@ -22,10 +22,12 @@ class MediaViewerBand extends StatelessWidget {
   Widget build(BuildContext context) {
     return StackLayout(
       children: [
-        const Positioned.fill(
+        Positioned.fill(
           child: ExcludeSemantics(
             child: IgnorePointer(
-              child: ColoredBox(color: mediaViewerBandColor),
+              child: ColoredBox(
+                color: mediaViewerBandColor(StratumTheme.of(context)),
+              ),
             ),
           ),
         ),

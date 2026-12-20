@@ -10,7 +10,8 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The viewer's position text in a pill of the band color on its own row,
-/// centered on the viewer's axis and wrapping whole at a large text scale.
+/// a gap under the top band, centered on the viewer's axis and wrapping whole
+/// at a large text scale.
 class MediaViewerCounter extends StatelessWidget {
   const new({
     super.key,
@@ -34,15 +35,19 @@ class MediaViewerCounter extends StatelessWidget {
     final builtIn = builtInLabelsOf(context).mediaPositionPhrase;
     final theme = StratumTheme.of(context);
     return Padding(
-      padding: EdgeInsetsDirectional.symmetric(horizontal: theme.space.md),
+      padding: EdgeInsetsDirectional.only(
+        start: theme.space.md,
+        top: theme.space.sm,
+        end: theme.space.md,
+      ),
       child: Center(
         child: ContainerLayout(
           style: WidgetStyle(
-            backgroundColor: mediaViewerBandColor,
+            backgroundColor: mediaViewerBandColor(theme),
             borderRadius: BorderRadius.circular(theme.radius.full),
             padding: EdgeInsets.symmetric(
               horizontal: theme.space.sm,
-              vertical: theme.space.xs,
+              vertical: theme.space.xs2,
             ),
           ),
           child: ValueListenableBuilder<int>(

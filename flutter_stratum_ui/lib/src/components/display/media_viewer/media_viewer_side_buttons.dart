@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -100,7 +104,16 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
   @override
   Widget build(BuildContext context) {
     final labels = builtInLabelsOf(context);
-    final gap = StratumTheme.of(context).space.md;
+    // The ink well pads a button to the platform's tap target; the padding
+    // comes out of the inset so the drawn box sits on the token.
+    final extra =
+        (math.max(_targetSize, TapTargetSize.currentMinimum.width) -
+            _targetSize) /
+        2;
+    final gap = math.max(
+      0.0,
+      StratumTheme.of(context).space.pageSpaceHalf - extra,
+    );
     return StackLayout(
       fit: StackFit.expand,
       children: [

@@ -362,7 +362,10 @@ void main() {
 
       expect(find.bySemanticsLabel('Close'), findsOneWidget);
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Close')).label,
+        tester
+            .getSemantics(find.bySemanticsLabel('Close'))
+            .getSemanticsData()
+            .label,
         'Close',
       );
       semantics.dispose();

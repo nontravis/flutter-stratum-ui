@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// Once it scrolls, a wheel that moves mostly up or down stays with it, so a
 /// burst that reaches its end never pages the viewer.
+///
+/// Pads nothing for the window's safe-area insets: the band around it already
+/// places them.
 class MediaViewerScrollBox extends StatefulWidget {
   const new({super.key, required this.child});
 
@@ -46,11 +49,16 @@ class _MediaViewerScrollBoxState extends State<MediaViewerScrollBox> {
   Widget build(BuildContext context) {
     return Listener(
       onPointerSignal: _onWheel,
-      child: ListViewLayout.builder(
-        controller: _scroll,
-        shrinkWrap: true,
-        itemCount: 1,
-        itemBuilder: (_, _) => widget.child,
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        removeBottom: true,
+        child: ListViewLayout.builder(
+          controller: _scroll,
+          shrinkWrap: true,
+          itemCount: 1,
+          itemBuilder: (_, _) => widget.child,
+        ),
       ),
     );
   }
