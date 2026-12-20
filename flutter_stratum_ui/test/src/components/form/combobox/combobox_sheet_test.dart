@@ -338,6 +338,25 @@ void main() {
       );
     });
 
+    testWidgets('caret: the sheet field draws it 1 point wide', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_app());
+
+      await _openByArrowButton(tester);
+
+      expect(
+        tester.state<EditableTextState>(_sheetField).renderEditable.cursorWidth,
+        1,
+      );
+      expect(
+        tester
+            .state<EditableTextState>(_sheetField)
+            .renderEditable
+            .cursorHeight,
+        18,
+      );
+    });
+
     testWidgets(
       'keyboard and focus: focus sits in the sheet field, not the page field',
       (tester) async {

@@ -171,6 +171,58 @@ Future<void> _pump(WidgetTester tester, Widget widget) async {
 
 void main() {
   group('StratumTagInput rows', () {
+    testWidgets('typing slot: tags that leave less room than the slot stay on '
+        'one row unfocused, and the slot wraps to its own row while focused', (
+      tester,
+    ) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await _pump(
+        tester,
+        _field(value: _values(2), size: WidgetSize.large, focusNode: node),
+      );
+      expect(_runs(tester).length, 1);
+
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expect(_runs(tester).length, 2);
+
+      node.unfocus();
+      await tester.pumpAndSettle();
+      expect(_runs(tester).length, 1);
+    });
+
+    testWidgets('typing slot: an empty unfocused field keeps the slot at its '
+        'least width on the one row', (tester) async {
+      await _pump(tester, _field(size: WidgetSize.large));
+
+      expect(tester.getSize(_input).width, greaterThanOrEqualTo(64));
+      expect(_runs(tester).length, 1);
+    });
+
+    testWidgets('typing slot: unfocused typed text takes only the width its '
+        'text needs, so it stays on the tags row where the slot would wrap', (
+      tester,
+    ) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await _pump(
+        tester,
+        _field(value: _values(2), size: WidgetSize.large, focusNode: node),
+      );
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.enterText(_input, 'a');
+      await tester.pump();
+      final focusedWidth = tester.getSize(_input).width;
+
+      node.unfocus();
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(_input).width, lessThan(focusedWidth));
+      expect(_runs(tester).length, 1);
+    });
+
     testWidgets('box grows one row at a time up to the row limit', (
       tester,
     ) async {
@@ -522,9 +574,11 @@ void main() {
             tester,
             _field(value: _values(count), reduceMotion: true),
           );
+          // Focus first: the typing slot takes its room only while focused.
+          await tester.showKeyboard(_input);
+          await tester.pumpAndSettle();
           final before = _rowsHeight(tester);
 
-          await tester.showKeyboard(_input);
           await tester.enterText(_input, text);
           await tester.pumpAndSettle();
 
@@ -624,12 +678,12 @@ void main() {
       );
     });
 
-    testWidgets('the rows clip at the box inner edge, with no fixed padding '
-        'band between the border and the rows', (tester) async {
+    testWidgets('the rows clip at the box edge, an outline border drawn '
+        'outside leaving no fixed padding band', (tester) async {
       await _pump(tester, _field(value: many(), desktop: true));
       final box = tester.getRect(_box);
       final rows = tester.getRect(_rows);
-      final border = fakeTheme.border.md;
+      const border = 0.0;
 
       expect(rows.top - box.top, closeTo(border, _tolerance));
       expect(box.bottom - rows.bottom, closeTo(border, _tolerance));
@@ -718,7 +772,7 @@ void main() {
       WidgetSize.small,
     ]) {
       for (final direction in TextDirection.values) {
-        testWidgets('the bar meets the box inner end edge with no right '
+        testWidgets('the bar meets the box end edge with no right '
             'item and short tags that leave each row short of the width at '
             '${size.name} $direction', (tester) async {
           await _pump(
@@ -731,7 +785,7 @@ void main() {
             ),
           );
           final box = tester.getRect(_box);
-          final border = fakeTheme.border.md;
+          const border = 0.0;
           final thumbRect = await showThumb(tester);
           // The thumb stands the bar's cross padding in from the bar's edge.
           final gap = StratumScrollbarMetrics.of(StratumScrollbarLook.custom)

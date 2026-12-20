@@ -220,7 +220,7 @@ Color _glyphColor(WidgetTester tester) {
   expect(
     tester.renderObject(_glyph),
     paints..everything((method, arguments) {
-      if (method == #drawLine) {
+      if (method == #drawPath) {
         color = arguments.whereType<Paint>().single.color;
       }
       return true;

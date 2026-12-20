@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -250,6 +251,8 @@ class NumberEditorState extends State<NumberEditor>
       focusNode: _focusNode,
       style: widget.style,
       cursorColor: colors.text.defaults.primary,
+      cursorWidth: fieldCaretWidth,
+      cursorHeight: fieldCaretHeight(context, widget.style.fontSize!),
       backgroundCursorColor: colors.text.defaults.tertiary,
       selectionColor: selectionColorWhenFocused(
         _focusNode,

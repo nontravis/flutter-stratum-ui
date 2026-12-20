@@ -394,12 +394,42 @@ void main() {
       expect(borders, 1);
     });
 
+    testWidgets('the border stays inside the box, on a normal and an errored '
+        'composer', (tester) async {
+      for (final error in [null, 'Message too long']) {
+        await tester.pumpWidget(_host(_input(errorText: error)));
+        await tester.pumpAndSettle();
+        final box = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: _subject,
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((box) => box.decoration)
+            .whereType<BoxDecoration>()
+            .firstWhere((decoration) => decoration.border is Border);
+        expect(
+          (box.border! as Border).top.strokeAlign,
+          BorderSide.strokeAlignInside,
+        );
+      }
+    });
+
     testWidgets('an error keeps the outlined fill', (tester) async {
       await tester.pumpWidget(_host(_input()));
       final normal = _fillColor(tester);
       await tester.pumpWidget(_host(_input(errorText: 'Message too long')));
       await tester.pumpAndSettle();
       expect(_fillColor(tester), isSameColorAs(normal));
+    });
+
+    testWidgets('the caret keeps the default 2 point width', (tester) async {
+      await tester.pumpWidget(_host(_input()));
+      expect(
+        tester.state<EditableTextState>(_editable).renderEditable.cursorWidth,
+        2,
+      );
     });
 
     testWidgets('the field text is 16 px', (tester) async {

@@ -4,6 +4,8 @@ library;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -41,7 +43,9 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 ///
 /// The stepper draws no label or helper text; [label] names it for a screen
 /// reader and [unit] names what it counts. A status message shows in the
-/// field frame's status row under the box.
+/// field frame's status row under the box. The border paints 1 px outside
+/// the box, except a shaded box at rest or disabled, so give a clipping
+/// parent, such as a list row or a table cell, 1 px of room on each side.
 ///
 /// ## Use when
 ///
@@ -137,6 +141,9 @@ class StratumStepper extends StratumStatefulWidget {
 
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
+
+  @override
+  bool get dimsWhenDisabled => false;
 
   @override
   State<StratumStepper> createState() => _StratumStepperState();
@@ -264,6 +271,8 @@ class _StratumStepperState extends State<StratumStepper> {
       borderRadius: outline ? null : state.borderRadius,
       glyphColor: glyphColor ?? theme.color.icon.defaults.primary,
       dimmedOpacity: theme.data.opacity.disabled,
+      isDimmed: _dimmed(context),
+      isDisabled: StratumDisabledScope.of(context),
       animationStyle: state.animationStyle,
     );
     // A mouse press anywhere on the box, a button included, focuses the
@@ -329,6 +338,11 @@ class _StratumStepperState extends State<StratumStepper> {
     );
   }
 
+  /// Whether the stepper draws its own disabled look: it is disabled and no
+  /// disabled component above already fades it.
+  bool _dimmed(BuildContext context) =>
+      StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
+
   Widget _buildNumber(
     BuildContext context,
     StratumFieldFrameState state,
@@ -368,7 +382,9 @@ class _StratumStepperState extends State<StratumStepper> {
         min: widget.min,
         max: widget.max,
         step: widget.step,
-        style: style.build(context),
+        style: _dimmed(context)
+            ? style.colorTertiary.build(context)
+            : style.build(context),
         textAlign: TextAlign.center,
         forceLine: false,
         semanticsLabel: _hasLabel || _hasUnit
@@ -479,6 +495,8 @@ class _StepperButton extends StatefulWidget {
     required this.borderRadius,
     required this.glyphColor,
     required this.dimmedOpacity,
+    required this.isDimmed,
+    required this.isDisabled,
     required this.animationStyle,
   });
 
@@ -507,6 +525,14 @@ class _StepperButton extends StatefulWidget {
 
   /// The opacity of the button while [onPressed] is null.
   final double dimmedOpacity;
+
+  /// Whether the field is disabled and draws its own disabled look, which
+  /// fades the button once.
+  final bool isDimmed;
+
+  /// Whether a disabled scope above covers the button, so a missing press
+  /// handler adds no limit fade of its own.
+  final bool isDisabled;
 
   /// How the fill and the dim change: the theme's `fast` level, or none under
   /// reduced motion.
@@ -615,7 +641,9 @@ class _StepperButtonState extends State<_StepperButton> {
               : looks.idle,
           border: widget.border,
           borderRadius: widget.borderRadius,
-          opacity: isEnabled ? null : widget.dimmedOpacity,
+          opacity: widget.isDimmed || (!isEnabled && !widget.isDisabled)
+              ? widget.dimmedOpacity
+              : null,
           animationStyle: widget.animationStyle,
         ),
         interaction: Interaction(

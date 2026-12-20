@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -29,7 +29,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
-    show focusBorderOutsideReach;
+    show StratumFocusBorder, focusBorderOutsideReach;
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart'
     show menuMinWidth;
@@ -37,6 +37,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox_hug.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
@@ -45,6 +46,8 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart'
+    show StratumColorTokens;
 
 part 'combobox_sheet.dart';
 
@@ -72,8 +75,13 @@ String _defaultString(Object option) => option.toString();
 /// the same frame as the typing, in its [onChanged], leaves that text alone.
 /// Text the user typed after a pick stays while the user edits it. A non-null
 /// [onCleared] shows a clear button while the field holds text. The field sits
-/// in a [StratumFieldFrame], which draws the [label], the focus ring, and one
-/// status message or the [helperText].
+/// in a [StratumFieldFrame], which draws the [label] and one status message
+/// or the [helperText]; the field draws its own focus ring on the input box,
+/// squared at the arrow button.
+///
+/// The border paints 1 px outside the box, except a shaded box at rest or
+/// disabled, so give a clipping parent, such as a list row or a table cell,
+/// 1 px of room on each side.
 ///
 /// ## Use when
 ///
@@ -202,6 +210,9 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
   final StratumFieldStyle style;
 
   @override
+  bool get dimsWhenDisabled => false;
+
+  @override
   State<StratumCombobox<T>> createState() => _StratumComboboxState<T>();
 }
 
@@ -326,6 +337,20 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       widget.disabled || StratumDisabledScope.of(context);
 
   final FocusNode _focusNode = FocusNode();
+
+  /// Whether the field draws its own disabled look in [context]: it is
+  /// disabled and no disabled component above already fades it.
+  bool _isDimmed(BuildContext context) =>
+      StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
+
+  /// [child] at the theme's disabled opacity while [_isDimmed].
+  Widget _fadeWhenDisabled(
+    BuildContext context,
+    StratumTheme theme,
+    Widget child,
+  ) => _isDimmed(context)
+      ? Opacity(opacity: theme.data.opacity.disabled, child: child)
+      : child;
 
   /// Whether the list shows now.
   final ValueNotifier<bool> _isOpen = ValueNotifier(false);
@@ -940,6 +965,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
           successText: widget.successText,
           style: widget.style,
           size: fit.step,
+          drawsFocusRing: false,
           builder: (context, state) => _buildAutocomplete(
             context,
             state,
@@ -1021,19 +1047,13 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                 height: height,
                 child: FieldCursorRegion(
                   child: FieldTargetHost(
-                    child: StackLayout(
-                      fit: StackFit.expand,
-                      children: [
-                        ContainerLayout(style: state.boxStyle),
-                        _buildContent(
-                          context,
-                          state,
-                          metrics,
-                          height,
-                          step,
-                          onSubmitted,
-                        ),
-                      ],
+                    child: _buildContent(
+                      context,
+                      state,
+                      metrics,
+                      height,
+                      step,
+                      onSubmitted,
                     ),
                   ),
                 ),
@@ -1141,6 +1161,18 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     );
   }
 
+  /// The space before the leading icon, which is the spacer of the design's
+  /// icon slot, and with no icon the slot's whole width: the spacer and the
+  /// space an icon leaves after it.
+  double _leadingSpace(WidgetSize step, StratumComboboxMetrics metrics) {
+    final spacer = switch (step) {
+      <= WidgetSize.small => _smallLeadingSpacer,
+      WidgetSize.medium => _mediumLeadingSpacer,
+      _ => _largeLeadingSpacer,
+    };
+    return widget.icon == null ? spacer + metrics.iconGap : spacer;
+  }
+
   Widget _buildContent(
     BuildContext context,
     StratumFieldFrameState state,
@@ -1153,6 +1185,113 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     final labels = builtInLabelsOf(context);
     final outline = widget.style == StratumFieldStyle.outline;
     final label = widget.label;
+    final colors = theme.color;
+    final isDisabled = state.isDisabled;
+    // The state, ring, and status belong to the input box, squared at the
+    // arrow button; the arrow button keeps its own look at rest.
+    final inputRadius = BorderRadiusDirectional.horizontal(
+      start: state.borderRadius.topLeft,
+    );
+    final rest = isDisabled
+        ? colors.background.control.inputDisabled
+        : outline
+        ? colors.background.control.inputOutlined
+        : colors.background.control.inputShaded;
+    return RowLayout(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: StratumFocusBorder(
+            state: state.ringState,
+            borderRadius: inputRadius,
+            customStyle: state.ringStyle,
+            child: StackLayout(
+              fit: StackFit.expand,
+              children: [
+                ContainerLayout(
+                  style: state.boxStyle.copyWith(borderRadius: inputRadius),
+                ),
+                _buildInput(context, theme, metrics, height, step, onSubmitted),
+              ],
+            ),
+          ),
+        ),
+        if (outline) SizedBox(width: metrics.dividerThickness),
+        _DropdownButton(
+          label: label == null || label.isEmpty
+              ? labels.showMenuLabel
+              : labels.showOptionsLabel(label),
+          isOpen: _isOpen,
+          isLoading: _isLoading,
+          onPressed: _toggleList,
+          metrics: metrics,
+          height: height,
+          step: step,
+          looks: outline
+              ? _ButtonLooks(
+                  idle: rest,
+                  hovered: Color.alphaBlend(
+                    colors.button.secondary.hover,
+                    rest,
+                  ),
+                  pressed: Color.alphaBlend(
+                    colors.button.secondary.active,
+                    rest,
+                  ),
+                )
+              : _ButtonLooks(
+                  idle: rest,
+                  hovered: isDisabled ? rest : colors.button.shaded.hover,
+                  pressed: isDisabled ? rest : colors.button.shaded.active,
+                ),
+          borderRadius: BorderRadiusDirectional.horizontal(
+            end: state.borderRadius.topRight,
+          ),
+          border: outline ? _buttonBorder(context, state, colors) : null,
+          dividerColor:
+              outline || state.borderAlign == BorderSide.strokeAlignOutside
+              ? null
+              : colors.border.defaults.normal,
+          caretColor: _isDimmed(context)
+              ? colors.icon.defaults.tertiary
+              : colors.icon.defaults.secondary,
+        ),
+      ],
+    );
+  }
+
+  /// The arrow button's own outline: its top, end, and bottom, never its
+  /// start, so the input box's end stroke, in its state color, shows in the
+  /// 1 px between the two.
+  Border _buttonBorder(
+    BuildContext context,
+    StratumFieldFrameState state,
+    StratumColorTokens colors,
+  ) {
+    final side = BorderSide(
+      color: colors.border.defaults.normal,
+      width: state.borderWidth,
+      strokeAlign: BorderSide.strokeAlignOutside,
+    );
+    final isLtr = Directionality.of(context) == TextDirection.ltr;
+    return Border(
+      top: side,
+      bottom: side,
+      right: isLtr ? side : BorderSide.none,
+      left: isLtr ? BorderSide.none : side,
+    );
+  }
+
+  /// The icon, the text, and the clear button, over the input box.
+  Widget _buildInput(
+    BuildContext context,
+    StratumTheme theme,
+    StratumComboboxMetrics metrics,
+    double height,
+    WidgetSize step,
+    VoidCallback onSubmitted,
+  ) {
+    final labels = builtInLabelsOf(context);
     return RowLayout(
       children: [
         Expanded(
@@ -1163,13 +1302,14 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                 height: double.infinity,
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(
-                    start: metrics.horizontalPadding,
+                    start: _leadingSpace(step, metrics),
                     end: metrics.gap,
                   ),
                   child: RowLayout(
                     gap: metrics.iconGap,
                     children: [
-                      if (widget.icon != null) _buildIcon(theme, metrics),
+                      if (widget.icon != null)
+                        _buildIcon(context, theme, metrics),
                       Expanded(
                         child: _buildEditor(context, theme, step, onSubmitted),
                       ),
@@ -1189,49 +1329,20 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                     padding: EdgeInsetsDirectional.only(
                       end: metrics.clearInset,
                     ),
-                    child: ClearButton(
-                      label: labels.clearLabel,
-                      onPressed: _clear,
-                      size: step,
-                      side: metrics.clearSide,
-                      glyphSize: metrics.clearGlyphSize,
-                      boxHeight: height,
+                    child: _fadeWhenDisabled(
+                      context,
+                      theme,
+                      ClearButton(
+                        label: labels.clearLabel,
+                        onPressed: _clear,
+                        size: step,
+                        side: metrics.clearSide,
+                        glyphSize: metrics.clearGlyphSize,
+                        boxHeight: height,
+                      ),
                     ),
                   ),
           ),
-        if (outline)
-          ContainerLayout(
-            style: WidgetStyle(
-              width: metrics.dividerThickness,
-              height: height,
-              backgroundColor: state.borderColor,
-            ),
-          ),
-        _DropdownButton(
-          label: label == null || label.isEmpty
-              ? labels.showMenuLabel
-              : labels.showOptionsLabel(label),
-          isOpen: _isOpen,
-          isLoading: _isLoading,
-          onPressed: _toggleList,
-          metrics: metrics,
-          height: height,
-          step: step,
-          looks: outline
-              ? _ButtonLooks(
-                  idle: null,
-                  hovered: theme.color.button.secondary.hover,
-                  pressed: theme.color.button.secondary.active,
-                )
-              : _ButtonLooks(
-                  idle: null,
-                  hovered: theme.color.button.shaded.hover,
-                  pressed: theme.color.button.shaded.active,
-                ),
-          borderRadius: BorderRadiusDirectional.horizontal(
-            end: state.borderRadius.topRight,
-          ),
-        ),
       ],
     );
   }
@@ -1249,8 +1360,12 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
           child: child,
         );
 
-  Widget _buildIcon(StratumTheme theme, StratumComboboxMetrics metrics) {
-    return ExcludeSemantics(
+  Widget _buildIcon(
+    BuildContext context,
+    StratumTheme theme,
+    StratumComboboxMetrics metrics,
+  ) {
+    final icon = ExcludeSemantics(
       child: IconTheme(
         data: IconThemeData(
           size: metrics.iconSize,
@@ -1262,6 +1377,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
         ),
       ),
     );
+    return _fadeWhenDisabled(context, theme, icon);
   }
 
   Widget _buildEditor(
@@ -1281,6 +1397,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       WidgetSize.extraHuge => StratumTextStyle.body.s16,
     };
     final placeholder = widget.placeholder;
+    final isDimmed = _isDimmed(context);
     return StackLayout(
       alignment: AlignmentDirectional.centerStart,
       children: [
@@ -1294,8 +1411,13 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             focusNode: _focusNode,
             readOnly: _showsInSheet,
             showCursor: _showsInSheet ? false : null,
-            style: style.build(context),
+            style: (isDimmed ? style.colorTertiary : style).build(context),
             cursorColor: colors.text.defaults.primary,
+            cursorWidth: fieldCaretWidth,
+            cursorHeight: fieldCaretHeight(
+              context,
+              style.build(context).fontSize!,
+            ),
             backgroundCursorColor: colors.text.defaults.tertiary,
             selectionColor: selectionColorWhenFocused(
               _focusNode,
@@ -1330,7 +1452,9 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                     placeholder,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: style.colorSecondary.build(context),
+                    style:
+                        (isDimmed ? style.colorTertiary : style.colorSecondary)
+                            .build(context),
                   ),
                 ),
               );
@@ -1341,11 +1465,20 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   }
 }
 
+/// How much shorter than the box the line before the arrow button is.
+const double _dividerShortfall = 16;
+
+/// The design's spacer before the leading icon at the small, medium, and
+/// larger steps.
+const double _smallLeadingSpacer = 6;
+const double _mediumLeadingSpacer = 8;
+const double _largeLeadingSpacer = 10;
+
 /// The fills an arrow button takes: at rest, under the pointer, and pressed.
 class _ButtonLooks {
   const new({required this.idle, required this.hovered, required this.pressed});
 
-  final Color? idle;
+  final Color idle;
   final Color hovered;
   final Color pressed;
 }
@@ -1365,6 +1498,9 @@ class _DropdownButton extends StatefulWidget {
     required this.step,
     required this.looks,
     required this.borderRadius,
+    required this.caretColor,
+    required this.border,
+    required this.dividerColor,
   });
 
   /// The screen-reader name: what the list changes.
@@ -1377,6 +1513,17 @@ class _DropdownButton extends StatefulWidget {
   final WidgetSize step;
   final _ButtonLooks looks;
   final BorderRadiusGeometry borderRadius;
+
+  /// The ink of the arrow.
+  final Color caretColor;
+
+  /// The button's own outline, or null for none.
+  final Border? border;
+
+  /// The color of the line at the button's start, 16 px shorter than the
+  /// button; null draws none, as when the input box's outside stroke already
+  /// fills that column.
+  final Color? dividerColor;
 
   @override
   State<_DropdownButton> createState() => _DropdownButtonState();
@@ -1418,12 +1565,33 @@ class _DropdownButtonState extends State<_DropdownButton> {
               ? looks.hovered
               : looks.idle,
           borderRadius: widget.borderRadius,
+          border: widget.border,
         ),
-        child: widget.isLoading
-            ? StratumSpinnerIndeterminate(
+        child: StackLayout(
+          alignment: Alignment.center,
+          children: [
+            if (widget.dividerColor case final color?)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ContainerLayout(
+                  style: WidgetStyle(
+                    width: widget.metrics.dividerThickness,
+                    height: widget.height - _dividerShortfall,
+                    backgroundColor: color,
+                  ),
+                ),
+              ),
+            if (widget.isLoading)
+              StratumSpinnerIndeterminate(
                 customSize: widget.metrics.spinnerSize,
               )
-            : StratumCaret(customSize: widget.metrics.iconSize),
+            else
+              StratumCaret(
+                customSize: widget.metrics.iconSize,
+                customColor: widget.caretColor,
+              ),
+          ],
+        ),
       ),
     );
   }

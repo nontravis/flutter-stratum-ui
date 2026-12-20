@@ -48,6 +48,7 @@ class StratumFieldFrame extends StatefulWidget {
     this.warningText,
     this.successText,
     this.drawsFocusRing = true,
+    this.usesFieldLook = true,
     required this.builder,
     this.labelSize,
     this.style = StratumFieldStyle.outline,
@@ -90,6 +91,12 @@ class StratumFieldFrame extends StatefulWidget {
   /// ring to the field, which draws it from [StratumFieldFrameState.ringState]
   /// and [StratumFieldFrameState.ringStyle].
   final bool drawsFocusRing;
+
+  /// Whether the box takes the field look of the design: its border outside
+  /// the box, except for a shaded box at rest or disabled, and its status
+  /// message 2 points below the box; false keeps the border inside and the
+  /// message flush, for a box that is no field in the design.
+  final bool usesFieldLook;
 
   /// Draws the box from the frame's look, inside the focus ring.
   final Widget Function(BuildContext context, StratumFieldFrameState state)
@@ -195,6 +202,8 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
           };
     final isFocused = focused && !disabled;
     final isHovered = hovered && !disabled;
+    final isShadedRest =
+        shaded && (disabled || (status == null && !focused && !hovered));
     return StratumFieldFrameState(
       isFocused: isFocused,
       isHovered: isHovered,
@@ -203,6 +212,9 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
       fill: fill,
       borderColor: border,
       borderWidth: theme.border.md,
+      borderAlign: widget.usesFieldLook && !isShadedRest
+          ? BorderSide.strokeAlignOutside
+          : BorderSide.strokeAlignInside,
       borderRadius: BorderRadius.circular(
         widget.size != null && widget.size! <= WidgetSize.small
             ? theme.radius.sm
@@ -287,14 +299,22 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     };
     final style = StratumTextStyle.body.s12.color(ink).build(context);
     return ExcludeSemantics(
-      child: RowLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: theme.space.xs4,
-        children: [
-          Text(status == StratumFieldStatus.success ? '✓' : '⚠', style: style),
-          Flexible(child: Text(widget.statusText!, style: style)),
-        ],
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: widget.usesFieldLook ? theme.space.xs5 : 0,
+        ),
+        child: RowLayout(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: theme.space.xs4,
+          children: [
+            Text(
+              status == StratumFieldStatus.success ? '✓' : '⚠',
+              style: style,
+            ),
+            Flexible(child: Text(widget.statusText!, style: style)),
+          ],
+        ),
       ),
     );
   }

@@ -157,6 +157,30 @@ Color _fill(WidgetTester tester) {
   throw StateError('The box paints no fill.');
 }
 
+/// The stroke align the box paints its border with.
+double _borderAlign(WidgetTester tester) {
+  for (final box in tester.widgetList<DecoratedBox>(
+    find.descendant(of: _box, matching: find.byType(DecoratedBox)),
+  )) {
+    final decoration = box.decoration;
+    if (box.position == DecorationPosition.foreground &&
+        decoration is BoxDecoration &&
+        decoration.border is Border) {
+      return (decoration.border! as Border).top.strokeAlign;
+    }
+  }
+  throw StateError('The box paints no border.');
+}
+
+/// Moves a mouse over the box and settles the hover.
+Future<void> _hover(WidgetTester tester) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  await mouse.moveTo(tester.getCenter(_box));
+  await tester.pumpAndSettle();
+}
+
 /// [child] under the app's default Tab and activation keys, in a focused
 /// scope so the first Tab press reaches the keys.
 Widget _keyboardHost(Widget child) => themedHost(
@@ -691,6 +715,147 @@ void main() {
           .disabled;
       expect(opacityAbove(tester, _label), closeTo(scopeFade, 1e-9));
       expect(opacityAbove(tester, _helper), closeTo(scopeFade, 1e-9));
+    });
+  });
+
+  group('StratumFieldFrame border align', () {
+    const outside = BorderSide.strokeAlignOutside;
+    const inside = BorderSide.strokeAlignInside;
+
+    testWidgets('outline at rest: the border paints outside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_frame()));
+      await tester.pumpAndSettle();
+      expect(_borderAlign(tester), outside);
+    });
+
+    testWidgets('outline hovered: the border paints outside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_frame()));
+      await _hover(tester);
+      expect(_borderAlign(tester), outside);
+    });
+
+    testWidgets('outline focused: the border paints outside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_frame()));
+      await tester.tap(_box);
+      await tester.pumpAndSettle();
+      expect(_borderAlign(tester), outside);
+    });
+
+    testWidgets('outline with a status: the border paints outside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_frame(error: _error)));
+      await tester.pumpAndSettle();
+      expect(_borderAlign(tester), outside);
+    });
+
+    testWidgets('shaded at rest: the border paints inside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_frame(style: StratumFieldStyle.shaded)),
+      );
+      await tester.pumpAndSettle();
+      expect(_borderAlign(tester), inside);
+    });
+
+    testWidgets('shaded disabled: the border paints inside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumDisabled(
+            disabled: true,
+            dims: false,
+            child: _frame(style: StratumFieldStyle.shaded),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_borderAlign(tester), inside);
+    });
+
+    testWidgets('shaded hovered: the border paints outside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_frame(style: StratumFieldStyle.shaded)),
+      );
+      await _hover(tester);
+      expect(_borderAlign(tester), outside);
+    });
+
+    testWidgets('shaded focused: the border paints outside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_frame(style: StratumFieldStyle.shaded)),
+      );
+      await tester.tap(_box);
+      await tester.pumpAndSettle();
+      expect(_borderAlign(tester), outside);
+    });
+
+    testWidgets('shaded with a status: the border paints outside the box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_frame(style: StratumFieldStyle.shaded, error: _error)),
+      );
+      await tester.pumpAndSettle();
+      expect(_borderAlign(tester), outside);
+    });
+  });
+
+  group('StratumFieldFrame message rows', () {
+    Finder rowOf(String text) => find.ancestor(
+      of: find.text(text),
+      matching: find.byType(ExcludeSemantics),
+    );
+
+    testWidgets('status row: it is 2 points taller than its text and starts '
+        'the text 2 points below the row gap', (tester) async {
+      await tester.pumpWidget(themedHost(_frame(label: null, error: _error)));
+      final box = tester.getRect(_box);
+      final row = tester.getRect(rowOf(_error).first);
+      final text = tester.getRect(find.text(_error));
+      const gap = 4.0;
+      const inset = 2.0;
+
+      expect(row.top - box.bottom, gap);
+      expect(row.height, text.height + inset);
+      expect(text.top - box.bottom, gap + inset);
+    });
+
+    testWidgets('helper row: it keeps no top inset', (tester) async {
+      await tester.pumpWidget(themedHost(_frame(label: null, helper: _helper)));
+      final box = tester.getRect(_box);
+      final text = tester.getRect(find.text(_helper));
+
+      expect(text.top - box.bottom, 4);
+      expect(tester.getRect(rowOf(_helper).first).height, text.height);
+    });
+
+    testWidgets('status row: a frame with usesFieldLook false keeps the row '
+        'flush', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumFieldFrame(
+            errorText: _error,
+            usesFieldLook: false,
+            builder: (context, state) => _Box(state: state),
+          ),
+        ),
+      );
+      final box = tester.getRect(_box);
+
+      expect(tester.getRect(find.text(_error)).top - box.bottom, 4);
     });
   });
 

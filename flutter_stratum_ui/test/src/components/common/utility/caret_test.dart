@@ -165,6 +165,46 @@ void main() {
       );
     });
 
+    testWidgets(
+      'a 12 px box draws the small chevron of the design: 7 by 3.5 along '
+      'the centerline, 1 px wide, flat-capped, centered',
+      (tester) async {
+        await tester.pumpWidget(themedHost(const StratumCaret(customSize: 12)));
+
+        final (:path, :paint) = _drawn();
+        expect(paint.strokeWidth, 1);
+        expect(paint.strokeCap, StrokeCap.butt);
+        expect(
+          path.getBounds(),
+          rectMoreOrLessEquals(const Rect.fromLTRB(-3.5, -1.75, 3.5, 1.75)),
+        );
+        _expectOffsetThenTurn(tester, x: 6, y: 6, turn: 0);
+      },
+    );
+
+    for (final side in [9.0, 11.5]) {
+      testWidgets('a $side px box draws the small chevron of the design, '
+          'scaled to the box', (tester) async {
+        await tester.pumpWidget(themedHost(StratumCaret(customSize: side)));
+
+        final (:path, :paint) = _drawn();
+        expect(paint.strokeWidth, 1);
+        expect(paint.strokeCap, StrokeCap.butt);
+        expect(path.getBounds().width, closeTo(7 * side / 12, 0.001));
+      });
+    }
+
+    testWidgets('a 14 px box keeps the scaled 16 px chevron look', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(const StratumCaret(customSize: 14)));
+      final (:path, :paint) = _drawn();
+
+      expect(paint.strokeWidth, 1.5);
+      expect(paint.strokeCap, StrokeCap.round);
+      expect(path.getBounds().width, closeTo(8.75, 0.001));
+    });
+
     testWidgets('light draws the round chevron '
         '1.0 px wide, 11 x 6 in the 16 px box', (tester) async {
       await tester.pumpWidget(
@@ -333,11 +373,13 @@ void main() {
         expect(StratumCaretMetrics.of(size).side, side);
         expect(tester.getSize(find.byType(StratumCaret)), Size.square(side));
         final (:path, paint: _) = _drawn();
-        final unit = math.min(side, 16) / 16;
+        // A box of 12 px or less takes the design's small chevron, 7 x 3.5.
+        final unit = side <= 12 ? 3.5 * side / 12 : math.min(side, 16) / 16 * 5;
         expect(
           path.getBounds(),
           rectMoreOrLessEquals(
-            Rect.fromLTRB(-5 * unit, -2.5 * unit, 5 * unit, 2.5 * unit),
+            Rect.fromLTRB(-unit, -unit / 2, unit, unit / 2),
+            epsilon: 1e-5,
           ),
         );
       });
@@ -537,24 +579,6 @@ void main() {
         expect(big.paint.strokeWidth, small.paint.strokeWidth);
       });
     }
-
-    testWidgets('a 12 px caret scales the glyph down by 12 over 16 and '
-        'keeps its line width', (tester) async {
-      await tester.pumpWidget(
-        themedHost(
-          const StratumCaret(style: StratumCaretGlyph.light, customSize: 12),
-        ),
-      );
-
-      final (:path, :paint) = _drawn();
-      expect(tester.getSize(find.byType(StratumCaret)), const Size(12, 12));
-      expect(_glyph, paints..translate(x: 6, y: 6 + 6 / 16));
-      expect(paint.strokeWidth, 1.0);
-      expect(
-        path.getBounds(),
-        rectMoreOrLessEquals(const Rect.fromLTRB(-3.75, -1.875, 3.75, 1.875)),
-      );
-    });
 
     testWidgets('in a row the caret keeps its square box', (tester) async {
       await tester.pumpWidget(

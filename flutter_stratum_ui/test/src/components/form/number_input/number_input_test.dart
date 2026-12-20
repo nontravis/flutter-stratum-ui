@@ -1,20 +1,20 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show DefaultCupertinoLocalizations;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/number_input/number_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -147,20 +147,37 @@ Widget _pageHost(Widget child, {StratumThemeData? theme}) {
   );
 }
 
+/// The product of every opacity above [target].
+double _opacityAbove(WidgetTester tester, Finder target) {
+  var product = 1.0;
+  final layers = find.ancestor(
+    of: target,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Opacity || widget is FadeTransition,
+    ),
+  );
+  for (final element in layers.evaluate()) {
+    final widget = element.widget;
+    product *= widget is Opacity
+        ? widget.opacity
+        : (widget as FadeTransition).opacity.value;
+  }
+  return product;
+}
+
 Finder get _subject => find.byType(StratumNumberInput);
 Finder get _editable =>
     find.descendant(of: _subject, matching: find.byType(EditableText));
 Finder get _box =>
     find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
-Finder _glyph(IconData icon) => find.descendant(
+Finder _caret(StratumCaretDirection direction) => find.descendant(
   of: _subject,
   matching: find.byWidgetPredicate(
-    (widget) => widget is Icon && widget.icon == icon,
+    (w) => w is StratumCaret && w.direction == direction,
   ),
 );
-
-Finder get _up => _glyph(PhosphorIconsRegular.caretUp);
-Finder get _down => _glyph(PhosphorIconsRegular.caretDown);
+Finder get _up => _caret(StratumCaretDirection.up);
+Finder get _down => _caret(StratumCaretDirection.down);
 
 /// The chip around [glyph]: the nearest layout above the glyph.
 Finder _chip(Finder glyph) =>
@@ -363,11 +380,93 @@ void main() {
     expect(() => _input(customHeight: 20), throwsAssertionError);
   });
 
+  for (final (platform, scale) in [
+    (TargetPlatform.android, 1.0),
+    (TargetPlatform.iOS, 1.0),
+    (TargetPlatform.macOS, 1.0),
+    (TargetPlatform.android, 2.0),
+    (TargetPlatform.iOS, 2.0),
+  ]) {
+    testWidgets('caret: it paints 18 points times the text scale tall on '
+        '${platform.name} at scale $scale', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        _host(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: _input(size: WidgetSize.medium),
+          ),
+        ),
+      );
+      final caret = tester
+          .state<EditableTextState>(_editable)
+          .renderEditable
+          .getLocalRectForCaret(const TextPosition(offset: 0));
+
+      expect(caret.height, closeTo(18 * scale, 0.01));
+    });
+  }
+
+  for (final (size, height) in [
+    (WidgetSize.large, 18.0),
+    (WidgetSize.medium, 18.0),
+    (WidgetSize.small, 16.0),
+  ]) {
+    testWidgets(
+      'caret: it draws $height points tall at ${size.name}, centered on '
+      'the text line',
+      (tester) async {
+        await tester.pumpWidget(_host(_input(size: size)));
+        final editable = tester
+            .state<EditableTextState>(_editable)
+            .renderEditable;
+        final caret = editable.getLocalRectForCaret(
+          const TextPosition(offset: 0),
+        );
+
+        expect(caret.height, height);
+        expect(caret.center.dy, closeTo(editable.size.height / 2, 0.6));
+      },
+    );
+  }
+
+  testWidgets('caret: it draws 1 point wide', (tester) async {
+    await tester.pumpWidget(_host(_input()));
+    expect(
+      tester.state<EditableTextState>(_editable).renderEditable.cursorWidth,
+      1,
+    );
+  });
+
   testWidgets('custom height: 24 px builds and draws a 24 px box', (
     tester,
   ) async {
     await tester.pumpWidget(_host(_input(customHeight: 24)));
     expect(tester.getSize(_box).height, 24);
+  });
+
+  testWidgets('custom height: a shaded 24 px box draws the design chevron in '
+      'its chips', (tester) async {
+    await tester.pumpWidget(
+      _host(_input(customHeight: 24, style: StratumFieldStyle.shaded)),
+    );
+
+    expect(tester.getSize(_box).height, 24);
+    for (final caret in [_up, _down]) {
+      expect(tester.getSize(caret).shortestSide, lessThan(12));
+      expect(
+        tester.renderObject(
+          find.descendant(of: caret, matching: find.byType(CustomPaint)).first,
+        ),
+        paints..something(
+          (method, arguments) =>
+              method == #drawPath &&
+              (arguments[1] as Paint).strokeWidth == 1 &&
+              (arguments[1] as Paint).strokeCap == StrokeCap.butt,
+        ),
+      );
+    }
   });
 
   for (final style in StratumFieldStyle.values) {
@@ -393,6 +492,94 @@ void main() {
       });
     }
   }
+
+  group('StratumNumberInput disabled look', () {
+    final tokens = fakeTheme.color;
+
+    for (final style in StratumFieldStyle.values) {
+      testWidgets(
+        '${style.name}: the box draws the disabled fill of the '
+        'frame with no fade over it, and the number reads in the tertiary ink',
+        (tester) async {
+          await tester.pumpWidget(_host(_input(style: style, disabled: true)));
+
+          expect(
+            tester.widget<ContainerLayout>(_box).style!.backgroundColor,
+            tokens.background.control.inputDisabled,
+          );
+          expect(_opacityAbove(tester, _box), 1);
+          expect(
+            tester.widget<EditableText>(_editable).style.color,
+            tokens.text.defaults.tertiary,
+          );
+        },
+      );
+    }
+
+    testWidgets('the glyphs fade once: the caret chips by none of their own', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_input(disabled: true)));
+
+      expect(_opacityAbove(tester, _up), 1);
+      expect(_opacityAbove(tester, _down), 1);
+    });
+
+    testWidgets('under a fading ancestor the number keeps its usual ink and '
+        'takes that one fade', (tester) async {
+      await tester.pumpWidget(
+        _host(StratumDisabled(disabled: true, child: _input())),
+      );
+
+      expect(
+        tester.widget<EditableText>(_editable).style.color,
+        isNot(tokens.text.defaults.tertiary),
+      );
+      expect(_opacityAbove(tester, _editable), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _up), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
+      expect(
+        tester.widget<ContainerLayout>(_box).style!.backgroundColor,
+        tokens.background.control.inputDisabled,
+      );
+    });
+
+    testWidgets('the shaded chips fade once while disabled and the outline '
+        'chips keep their ink', (tester) async {
+      await tester.pumpWidget(
+        _host(_input(style: StratumFieldStyle.shaded, disabled: true)),
+      );
+      expect(_opacityAbove(tester, _up), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_host(_input(disabled: true)));
+      expect(_opacityAbove(tester, _up), 1);
+    });
+
+    testWidgets('under a fading ancestor the shaded chips take that one fade '
+        'and no second one', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: _input(style: StratumFieldStyle.shaded),
+          ),
+        ),
+      );
+
+      expect(_opacityAbove(tester, _up), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
+    });
+
+    testWidgets('a disabled read-only field fades its chips no more than a '
+        'disabled editable one', (tester) async {
+      await tester.pumpWidget(_host(_input(readOnly: true, disabled: true)));
+
+      expect(_opacityAbove(tester, _up), 1);
+      expect(_opacityAbove(tester, _down), 1);
+    });
+  });
 
   group('StratumNumberInput', () {
     testWidgets('steps: a press of the increase chip adds one step, and the '
@@ -493,6 +680,68 @@ void main() {
       await tester.pump();
       expect(log, [6, 7]);
     });
+
+    for (final style in StratumFieldStyle.values) {
+      testWidgets('glyph: the ${style.name} chips draw their carets in the '
+          'secondary icon ink', (tester) async {
+        await tester.pumpWidget(_host(_input(style: style)));
+
+        for (final glyph in [_up, _down]) {
+          expect(
+            tester.widget<StratumCaret>(glyph).customColor,
+            fakeTheme.color.icon.defaults.secondary,
+          );
+        }
+      });
+    }
+
+    testWidgets(
+      'glyph: each chip draws the 12 px chevron of the design, 7 by 3.5 '
+      'along the centerline, 1 px wide, flat-capped',
+      (tester) async {
+        await tester.pumpWidget(_host(_input()));
+
+        for (final chip in [_up, _down]) {
+          final painter =
+              tester
+                      .widget<CustomPaint>(
+                        find.descendant(
+                          of: chip,
+                          matching: find.byWidgetPredicate(
+                            (w) =>
+                                w is CustomPaint &&
+                                w.foregroundPainter is CaretPainter,
+                          ),
+                        ),
+                      )
+                      .foregroundPainter!
+                  as CaretPainter;
+          expect(painter.side, 12);
+        }
+        late Path path;
+        late Paint paint;
+        expect(
+          tester.renderObject(
+            find.descendant(
+              of: _up,
+              matching: find.byWidgetPredicate(
+                (w) => w is CustomPaint && w.foregroundPainter is CaretPainter,
+              ),
+            ),
+          ),
+          paints..something((method, arguments) {
+            if (method != #drawPath) return false;
+            path = arguments[0] as Path;
+            paint = arguments[1] as Paint;
+            return true;
+          }),
+        );
+        expect(paint.strokeWidth, 1);
+        expect(paint.strokeCap, StrokeCap.butt);
+        expect(path.getBounds().width, closeTo(7, 0.001));
+        expect(path.getBounds().height, closeTo(3.5, 0.001));
+      },
+    );
 
     testWidgets('bounds: at the minimum the decrease chip dims and a press '
         'changes nothing', (tester) async {
@@ -1561,13 +1810,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final ink = tester
-            .renderObject<RenderParagraph>(
-              find.descendant(of: _up, matching: find.byType(RichText)),
-            )
-            .text
-            .style!
-            .color!;
+        final ink = tester.widget<StratumCaret>(_up).customColor!;
         final dim = tester
             .widget<Opacity>(
               find.ancestor(of: _up, matching: find.byType(Opacity)).first,

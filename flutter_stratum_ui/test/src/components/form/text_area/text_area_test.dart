@@ -5,7 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -85,6 +85,33 @@ Widget _host(
   Overlay.wrap(child: Center(child: child)),
   theme: theme,
   textDirection: textDirection,
+);
+
+/// The product of every opacity above [target].
+double _opacityAbove(WidgetTester tester, Finder target) {
+  var product = 1.0;
+  final layers = find.ancestor(
+    of: target,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Opacity || widget is FadeTransition,
+    ),
+  );
+  for (final element in layers.evaluate()) {
+    final widget = element.widget;
+    product *= widget is Opacity
+        ? widget.opacity
+        : (widget as FadeTransition).opacity.value;
+  }
+  return product;
+}
+
+Finder get _glyph => find.descendant(
+  of: _corner,
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is CustomPaint &&
+        widget.painter.runtimeType.toString() == '_CornerGlyphPainter',
+  ),
 );
 
 Finder get _subject => find.byType(StratumTextArea);
@@ -216,6 +243,18 @@ Color _inkOf(WidgetTester tester, String text) =>
 
 void main() {
   group('StratumTextArea', () {
+    testWidgets('caret: it draws 1 point wide', (tester) async {
+      await tester.pumpWidget(_host(_area()));
+      expect(
+        tester.state<EditableTextState>(_editable).renderEditable.cursorWidth,
+        1,
+      );
+      expect(
+        tester.state<EditableTextState>(_editable).renderEditable.cursorHeight,
+        18,
+      );
+    });
+
     testWidgets(
       'scrolling: overflowing text moves the inner scroll offset while the box '
       'height stays put',
@@ -732,6 +771,178 @@ void main() {
         );
       });
     }
+
+    testWidgets("disabled: the box draws the frame's disabled fill and "
+        'border at full strength, with no fade over them', (tester) async {
+      await tester.pumpWidget(_host(_area(disabled: true)));
+      final style = tester.widget<ContainerLayout>(_box.first).style!;
+
+      expect(
+        style.backgroundColor,
+        fakeTheme.color.background.control.inputDisabled,
+      );
+      expect(style.border!.top.color, fakeTheme.color.border.defaults.normal);
+      expect(_opacityAbove(tester, _box.first), 1);
+    });
+
+    for (final (platform, scale) in [
+      (TargetPlatform.android, 1.0),
+      (TargetPlatform.iOS, 1.0),
+      (TargetPlatform.macOS, 1.0),
+      (TargetPlatform.android, 2.0),
+    ]) {
+      testWidgets('caret: on ${platform.name} at scale $scale its top sits a '
+          'twelfth of the line above centered, 9 points below the box top at '
+          'scale 1', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _host(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: _area(label: null),
+            ),
+          ),
+        );
+        final editable = tester
+            .state<EditableTextState>(_editable)
+            .renderEditable;
+        final caret = editable.getLocalRectForCaret(
+          const TextPosition(offset: 0),
+        );
+        final top =
+            editable.localToGlobal(caret.topLeft).dy -
+            tester.getTopLeft(_box.first).dy;
+        final line = editable.preferredLineHeight;
+
+        expect(caret.height, closeTo(18 * scale, 0.01));
+        expect(top, closeTo(8 + (line - caret.height) / 2 - line / 12, 0.6));
+        if (scale == 1) expect(top, closeTo(9, 0.6));
+      });
+    }
+
+    testWidgets('disabled: the text and the placeholder read in the tertiary '
+        'ink and the resize glyph at the disabled opacity', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _area(
+            controller: TextEditingController(text: 'typed'),
+            disabled: true,
+          ),
+        ),
+      );
+      final tertiary = fakeTheme.color.text.defaults.tertiary;
+
+      expect(tester.widget<EditableText>(_editable).style.color, tertiary);
+      expect(_opacityAbove(tester, _glyph), fakeTheme.opacity.disabled);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_host(_area(disabled: true)));
+      expect(
+        tester.widget<Text>(find.text(_placeholder)).style!.color,
+        tertiary,
+      );
+    });
+
+    // Points inside each bar of the design's 8 point glyph, and points just
+    // past each bar's end, where a round stroke cap would reach.
+    const longBar = Offset(4, 4);
+    const shortBar = Offset(6.04, 6.04);
+    const pastEnds = [
+      Offset(7.95, 0.3),
+      Offset(0.3, 7.95),
+      Offset(7.8, 4.6),
+      Offset(4.6, 7.8),
+    ];
+
+    testWidgets('resize glyph: it fills two bars of the design and paints '
+        'nothing past their ends', (tester) async {
+      await tester.pumpWidget(_host(_area()));
+
+      expect(
+        tester.renderObject(_glyph),
+        paints
+          ..path(includes: [longBar], excludes: [shortBar, ...pastEnds])
+          ..path(includes: [shortBar], excludes: [longBar, ...pastEnds]),
+      );
+    });
+
+    testWidgets('resize glyph: it scales with the size it is given', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_area()));
+      final painter = tester.widget<CustomPaint>(_glyph).painter!;
+
+      void paintAt16(PaintingContext context, Offset offset) =>
+          painter.paint(context.canvas, const Size.square(16));
+
+      expect(
+        paintAt16,
+        paints
+          ..path(
+            includes: [longBar * 2],
+            excludes: [shortBar * 2, for (final p in pastEnds) p * 2],
+          )
+          ..path(
+            includes: [shortBar * 2],
+            excludes: [longBar * 2, for (final p in pastEnds) p * 2],
+          ),
+      );
+    });
+
+    testWidgets('disabled under a fading ancestor: the text takes the one '
+        'fade and no tertiary ink', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: _area(controller: TextEditingController(text: 'typed')),
+          ),
+        ),
+      );
+
+      expect(
+        tester.widget<EditableText>(_editable).style.color,
+        isNot(fakeTheme.color.text.defaults.tertiary),
+      );
+      expect(_opacityAbove(tester, _editable), fakeTheme.opacity.disabled);
+    });
+
+    testWidgets('disabled: a scroll of the text shows no scrollbar thumb, '
+        'which an enabled area shows', (tester) async {
+      Future<RRect?> thumbAfterScroll({required bool disabled}) async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          _host(
+            ScrollConfiguration(
+              behavior: const MaterialScrollBehavior(),
+              child: Theme(
+                data: ThemeData(platform: TargetPlatform.macOS),
+                child: _area(
+                  controller: TextEditingController(text: _manyLines),
+                  disabled: disabled,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        tester
+            .widget<EditableText>(_editable)
+            .scrollController!
+            .animateTo(
+              40,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.linear,
+            );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        return _shownThumb(tester);
+      }
+
+      expect(await thumbAfterScroll(disabled: false), isNotNull);
+      expect(await thumbAfterScroll(disabled: true), isNull);
+    });
 
     testWidgets('disabled: a tap on the box does not focus the field', (
       tester,

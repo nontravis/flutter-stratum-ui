@@ -88,14 +88,14 @@ takes no pointer input; the Overlay components own that.
   navigation between pages or sections, use a dedicated arrow or chevron icon instead. Key parameters: `direction`
   (`StratumCaretDirection.down`, the default, `.up`, `.start`, `.end`: `start` and `end` follow the text direction,
   so `end` points right in a left-to-right app and left in a right-to-left app), `style` (a `StratumCaretGlyph`:
-  `StratumCaretGlyph.regular`, the default, a 1.5 px round chevron; `.light`, 1.0 px; `.fill`, a solid triangle),
+  `StratumCaretGlyph.regular`, the default, a 1.5 px round chevron; `.light`, 1.0 px; in a box of 12 px or less both draw the design's 7 by 3.5 chevron, 1 px wide with flat caps, scaled by side over 12; `.fill`, a solid triangle),
   `size` (a `WidgetSize`; the side is the caret's own, `extraTiny` 8 px to `extraHuge` 32 px and `medium` 16 px, read as
   `StratumCaretMetrics.of(size).side`; null takes the theme's default widget size for the current window size) or
   `customSize` (sets both `customWidth` and `customHeight`: any side in logical pixels, must be finite and above 0),
   `metrics` (a `StratumCaretMetrics`, such as `StratumCaretMetrics.of(WidgetSize.large).copyWith(side: 12)`, that
   replaces the side for this caret alone; `customSize` still wins), and `color` (a `ColorEnum`: the theme's
   `icon.color.<name>` token, with `red`, `green`, and `amber` reading `negative`, `positive`, and `warning`; else
-  `icon.default.primary`) or `customColor` (any color, as given). The line width stays
+  `icon.default.primary`) or `customColor` (any color, as given). Above 12 px the line width stays
   the same at every size, and the glyph sits centered in its square box and never stretches. Change
   `direction` to turn it: it turns the short way over the theme's `fast` level, a half turn back the way the last
   half turn came, and shows the new direction at once under reduced motion or when the text direction flips. It

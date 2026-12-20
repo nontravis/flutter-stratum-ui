@@ -23,6 +23,7 @@ class StratumFieldFrameState with _$StratumFieldFrameState {
     required this.fill,
     required this.borderColor,
     required this.borderWidth,
+    required this.borderAlign,
     required this.borderRadius,
     required this.animationStyle,
     required this.ringState,
@@ -51,6 +52,11 @@ class StratumFieldFrameState with _$StratumFieldFrameState {
   /// The box's border width.
   final double borderWidth;
 
+  /// Where the border sits on the box's edge, a `BorderSide.strokeAlign`
+  /// value: outside, except for a shaded box at rest or disabled, which
+  /// draws it inside.
+  final double borderAlign;
+
   /// The box's corner radius, which the focus ring follows.
   final BorderRadius borderRadius;
 
@@ -65,6 +71,13 @@ class StratumFieldFrameState with _$StratumFieldFrameState {
   /// changes.
   final StratumFocusBorderStyle ringStyle;
 
+  /// How far the border reaches into the box: its width when drawn inside,
+  /// else 0.
+  double get borderInset {
+    final isInside = borderAlign == BorderSide.strokeAlignInside;
+    return isInside && borderColor != null ? borderWidth : 0;
+  }
+
   /// The fill, border, radius, and animation of the box, for a
   /// `ContainerLayout` or any `WidgetStyle`.
   WidgetStyle get boxStyle {
@@ -73,7 +86,11 @@ class StratumFieldFrameState with _$StratumFieldFrameState {
       backgroundColor: fill,
       border: borderColor == null
           ? null
-          : Border.all(color: borderColor, width: borderWidth),
+          : Border.all(
+              color: borderColor,
+              width: borderWidth,
+              strokeAlign: borderAlign,
+            ),
       borderRadius: borderRadius,
       animationStyle: animationStyle,
     );

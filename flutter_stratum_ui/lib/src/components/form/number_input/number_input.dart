@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -15,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/number_input/stratum_number_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show fieldBoxHeight, minFieldHeight;
@@ -22,7 +25,6 @@ import 'package:flutter_stratum_ui/src/components/form/common/number_editor.dart
 import 'package:flutter_stratum_ui/src/components/form/common/step_value.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// A field for a number the user types or steps up and down, such as seats or
@@ -41,6 +43,10 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 /// field sits in a [StratumFieldFrame], which draws the [label], the focus
 /// ring, and one status message or the [helperText]. [isLoading] shows a
 /// spinner and leaves the field typeable and steppable.
+///
+/// The border paints 1 px outside the box, except a shaded box at rest or
+/// disabled, so give a clipping parent, such as a list row or a table cell,
+/// 1 px of room on each side.
 ///
 /// ## Use when
 ///
@@ -135,6 +141,9 @@ class StratumNumberInput extends StratumStatefulWidget {
 
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
+
+  @override
+  bool get dimsWhenDisabled => false;
 
   @override
   State<StratumNumberInput> createState() => _StratumNumberInputState();
@@ -265,6 +274,11 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
     );
   }
 
+  /// Whether the field draws its own disabled look: it is disabled and no
+  /// disabled component above already fades it.
+  bool _dimmed(BuildContext context) =>
+      StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
+
   Widget _buildEditor(
     BuildContext context,
     StratumNumberInputMetrics metrics,
@@ -286,7 +300,9 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
       min: widget.min,
       max: widget.max,
       step: widget.step,
-      style: style.build(context),
+      style: _dimmed(context)
+          ? style.colorTertiary.build(context)
+          : style.build(context),
       textAlign: Directionality.of(context) == TextDirection.rtl
           ? TextAlign.right
           : TextAlign.left,
@@ -333,9 +349,9 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
                   : 2 * metrics.shadedInset + metrics.shadedGap)) /
           2,
     );
-    Widget chip(IconData glyph, String label, VoidCallback? onPressed) =>
+    Widget chip(bool isUp, String label, VoidCallback? onPressed) =>
         _NumberButton(
-          glyph: glyph,
+          isUp: isUp,
           label: label,
           onPressed: onPressed,
           looks: outline
@@ -354,14 +370,19 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
           glyphSize: min(metrics.glyphSize, chipHeight),
           height: chipHeight,
           borderRadius: radius,
-          glyphColor: theme.color.icon.defaults.primary,
+          glyphColor: theme.color.icon.defaults.secondary,
           dimmedOpacity: theme.data.opacity.disabled,
+          isDisabled: StratumDisabledScope.of(context),
+          fadesWhenDisabled:
+              !outline &&
+              StratumDisabledScope.of(context) &&
+              !StratumDisabled.fadesOf(context),
         );
     final column = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       children: [
         chip(
-          PhosphorIconsRegular.caretUp,
+          true,
           labels.increaseLabel(target).trim(),
           _canIncrease ? () => _step(1) : null,
         ),
@@ -373,7 +394,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
           ),
         ),
         chip(
-          PhosphorIconsRegular.caretDown,
+          false,
           labels.decreaseLabel(target).trim(),
           _canDecrease ? () => _step(-1) : null,
         ),
@@ -422,7 +443,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
 /// tree.
 class _NumberButton extends StatefulWidget {
   const new({
-    required this.glyph,
+    required this.isUp,
     required this.label,
     required this.onPressed,
     required this.width,
@@ -433,9 +454,12 @@ class _NumberButton extends StatefulWidget {
     required this.borderRadius,
     required this.glyphColor,
     required this.dimmedOpacity,
+    required this.isDisabled,
+    required this.fadesWhenDisabled,
   });
 
-  final IconData glyph;
+  /// Whether the chip's caret points up.
+  final bool isUp;
 
   /// The screen-reader name: the action and the field it steps.
   final String label;
@@ -463,6 +487,14 @@ class _NumberButton extends StatefulWidget {
 
   /// The opacity of the chip while [onPressed] is null.
   final double dimmedOpacity;
+
+  /// Whether the field is disabled: its one disabled look fades the chip as
+  /// much as it is faded, so a chip with no action adds no fade of its own.
+  final bool isDisabled;
+
+  /// Whether the chip fades by the disabled opacity with the field: the
+  /// shaded chips do, the outline ones keep their ink.
+  final bool fadesWhenDisabled;
 
   @override
   State<_NumberButton> createState() => _NumberButtonState();
@@ -579,12 +611,18 @@ class _NumberButtonState extends State<_NumberButton> {
                 ? widget.looks.hovered
                 : widget.looks.idle,
             borderRadius: widget.borderRadius,
-            opacity: widget.onPressed == null ? widget.dimmedOpacity : null,
+            opacity:
+                widget.fadesWhenDisabled ||
+                    (widget.onPressed == null && !widget.isDisabled)
+                ? widget.dimmedOpacity
+                : null,
           ),
-          child: Icon(
-            widget.glyph,
-            size: widget.glyphSize,
-            color: widget.glyphColor,
+          child: StratumCaret(
+            direction: widget.isUp
+                ? StratumCaretDirection.up
+                : StratumCaretDirection.down,
+            customSize: widget.glyphSize,
+            customColor: widget.glyphColor,
           ),
         ),
       ),

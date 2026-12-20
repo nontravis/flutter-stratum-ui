@@ -281,16 +281,11 @@ Rect _valueSlot(WidgetTester tester) => tester.getRect(
   find.ancestor(of: _editable, matching: find.byType(Padding)).first,
 );
 
-/// The box less its border: where the value may paint up to.
+/// The box less the part of its border drawn inside it: where the value may
+/// paint up to.
 Rect _innerBox(WidgetTester tester) {
   final border = _border(tester)! as Border;
-  final box = tester.getRect(_box);
-  return Rect.fromLTRB(
-    box.left + border.left.width,
-    box.top + border.top.width,
-    box.right - border.right.width,
-    box.bottom - border.bottom.width,
-  );
+  return (border.dimensions as EdgeInsets).deflateRect(tester.getRect(_box));
 }
 
 /// The global right edge of the caret placed after the last character.
@@ -618,6 +613,60 @@ void main() {
       expect(_scrollExtent(tester), greaterThan(0));
     });
 
+    testWidgets('wrap: a value wider than the box lays out on several lines '
+        'and the box shows at most maxLines of them', (tester) async {
+      await tester.pumpWidget(
+        _host(const StratumTextInput(customWidth: 200, maxLines: 3)),
+      );
+      // The line the caret at the end of the text sits on.
+      int laidOutLines() {
+        final editable = tester.state<EditableTextState>(_editable);
+        final text = editable.widget.controller.text;
+        final caret = editable.renderEditable.getLocalRectForCaret(
+          TextPosition(offset: text.length),
+        );
+        return (caret.bottom / _lineHeight).round();
+      }
+
+      await tester.enterText(_editable, 'short');
+      await tester.pump();
+      expect(laidOutLines(), 1);
+      expect(tester.getSize(_box).height, _shortHeight);
+
+      await tester.enterText(_editable, '$_longValue $_longValue $_longValue');
+      await tester.pump();
+      expect(laidOutLines(), greaterThan(3));
+      expect(tester.getSize(_box).height, _shortHeight + 2 * _lineHeight);
+    });
+
+    testWidgets('wrap: a placeholder past maxLines ends with an ellipsis on '
+        'the last line, and a shorter one gives the box the lines it fills', (
+      tester,
+    ) async {
+      Widget field(String placeholder) => _host(
+        StratumTextInput(
+          customWidth: 200,
+          maxLines: 3,
+          placeholder: placeholder,
+        ),
+      );
+      RenderParagraph paragraph(String placeholder) =>
+          tester.renderObject<RenderParagraph>(
+            find.descendant(of: _subject, matching: find.text(placeholder)),
+          );
+
+      const long = '$_longValue $_longValue $_longValue';
+      await tester.pumpWidget(field(long));
+      expect(paragraph(long).didExceedMaxLines, isTrue);
+      expect(paragraph(long).size.height, 3 * _lineHeight);
+      expect(tester.getSize(_box).height, _shortHeight + 2 * _lineHeight);
+
+      await tester.pumpWidget(field(_twoLineValue));
+      expect(paragraph(_twoLineValue).didExceedMaxLines, isFalse);
+      expect(paragraph(_twoLineValue).size.height, 2 * _lineHeight);
+      expect(tester.getSize(_box).height, _shortHeight + _lineHeight);
+    });
+
     testWidgets('maxLines right to left: the box grows per wrapped line and an '
         'empty field ends a long placeholder with an ellipsis', (tester) async {
       await tester.pumpWidget(
@@ -901,6 +950,70 @@ void main() {
       final inner = _innerBox(tester);
       expect(clip.left, moreOrLessEquals(inner.left));
       expect(clip.right, moreOrLessEquals(inner.right));
+    });
+
+    for (final (platform, scale) in [
+      (TargetPlatform.android, 1.0),
+      (TargetPlatform.iOS, 1.0),
+      (TargetPlatform.macOS, 1.0),
+      (TargetPlatform.android, 2.0),
+      (TargetPlatform.iOS, 2.0),
+    ]) {
+      testWidgets('caret: it paints 18 points times the text scale tall on '
+          '${platform.name} at scale $scale', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _host(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: const StratumTextInput(
+                customWidth: 200,
+                size: WidgetSize.medium,
+              ),
+            ),
+          ),
+        );
+        final caret = tester
+            .state<EditableTextState>(_editable)
+            .renderEditable
+            .getLocalRectForCaret(const TextPosition(offset: 0));
+
+        expect(caret.height, closeTo(18 * scale, 0.01));
+      });
+    }
+
+    for (final (size, height) in [
+      (WidgetSize.large, 18.0),
+      (WidgetSize.medium, 18.0),
+      (WidgetSize.small, 16.0),
+    ]) {
+      testWidgets(
+        'caret: it draws $height points tall at ${size.name}, centered on '
+        'the text line',
+        (tester) async {
+          await tester.pumpWidget(
+            _host(StratumTextInput(customWidth: 200, size: size)),
+          );
+          final editable = tester
+              .state<EditableTextState>(_editable)
+              .renderEditable;
+          final caret = editable.getLocalRectForCaret(
+            const TextPosition(offset: 0),
+          );
+
+          expect(caret.height, height);
+          expect(caret.center.dy, closeTo(editable.size.height / 2, 0.6));
+        },
+      );
+    }
+
+    testWidgets('caret: it draws 1 point wide', (tester) async {
+      await tester.pumpWidget(_host(const StratumTextInput(customWidth: 200)));
+      expect(
+        tester.state<EditableTextState>(_editable).renderEditable.cursorWidth,
+        1,
+      );
     });
 
     testWidgets('overflow: a value scrolled to its end paints past the start '

@@ -318,6 +318,11 @@ class CaretPainter extends CustomPainter {
   /// The Figma frame side the glyph is drawn in; the glyph never grows past it.
   static const double _glyphFrame = 16;
 
+  /// The side of the small frame, whose chevron the design draws apart: 7 by
+  /// 3.5 along the centerline, 1 px wide, flat-capped, centered in its frame.
+  @visibleForTesting
+  static const double smallFrame = 12;
+
   /// The `fill` triangle, down-pointing and centered on the origin: the
   /// 10 x 5 centerline triangle grown by a `0.5 * unit` round corner, so its
   /// bounds are 11 x 6 times [unit].
@@ -365,9 +370,25 @@ class CaretPainter extends CustomPainter {
         math.min(_glyphFrame, math.min(side, rect.shortestSide)) / _glyphFrame;
     final paint = Paint()..color = color;
     final path = Path();
+    final isSmall = side <= smallFrame && style != StratumCaretGlyph.fill;
     switch (style) {
       case StratumCaretGlyph.fill:
         path.addPath(fillPath(unit), Offset.zero);
+      case StratumCaretGlyph.light || StratumCaretGlyph.regular when isSmall:
+        // The small chevron scales down only with a tighter canvas, and its
+        // line width never scales.
+        final small =
+            math.min(smallFrame, math.min(side, rect.shortestSide)) /
+            smallFrame;
+        path
+          ..moveTo(-3.5 * small, -1.75 * small)
+          ..lineTo(0, 1.75 * small)
+          ..lineTo(3.5 * small, -1.75 * small);
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..strokeCap = StrokeCap.butt
+          ..strokeJoin = StrokeJoin.miter;
       case StratumCaretGlyph.light || StratumCaretGlyph.regular:
         path
           ..moveTo(-5 * unit, -2.5 * unit)
@@ -384,7 +405,7 @@ class CaretPainter extends CustomPainter {
     // The Figma glyph sits half a unit off its square's center: down at
     // 0 and pi, right at the quarter turns. The offset follows the turn
     // angle in screen space, so it is physical in either text direction.
-    final shift = unit / 2;
+    final shift = isSmall ? 0.0 : unit / 2;
     canvas
       ..save()
       ..translate(

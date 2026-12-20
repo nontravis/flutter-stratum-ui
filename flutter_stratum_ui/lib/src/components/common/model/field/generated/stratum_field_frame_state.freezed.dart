@@ -27,20 +27,20 @@ $StratumFieldFrameStateCopyWith<StratumFieldFrameState> get copyWith => _$Stratu
 @override
 bool operator ==(Object other) {
   final _this = this as StratumFieldFrameState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumFieldFrameState&&(identical(other.isFocused, _this.isFocused) || other.isFocused == _this.isFocused)&&(identical(other.isHovered, _this.isHovered) || other.isHovered == _this.isHovered)&&(identical(other.isDisabled, _this.isDisabled) || other.isDisabled == _this.isDisabled)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.fill, _this.fill) || other.fill == _this.fill)&&(identical(other.borderColor, _this.borderColor) || other.borderColor == _this.borderColor)&&(identical(other.borderWidth, _this.borderWidth) || other.borderWidth == _this.borderWidth)&&(identical(other.borderRadius, _this.borderRadius) || other.borderRadius == _this.borderRadius)&&(identical(other.animationStyle, _this.animationStyle) || other.animationStyle == _this.animationStyle)&&(identical(other.ringState, _this.ringState) || other.ringState == _this.ringState)&&(identical(other.ringStyle, _this.ringStyle) || other.ringStyle == _this.ringStyle));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumFieldFrameState&&(identical(other.isFocused, _this.isFocused) || other.isFocused == _this.isFocused)&&(identical(other.isHovered, _this.isHovered) || other.isHovered == _this.isHovered)&&(identical(other.isDisabled, _this.isDisabled) || other.isDisabled == _this.isDisabled)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.fill, _this.fill) || other.fill == _this.fill)&&(identical(other.borderColor, _this.borderColor) || other.borderColor == _this.borderColor)&&(identical(other.borderWidth, _this.borderWidth) || other.borderWidth == _this.borderWidth)&&(identical(other.borderAlign, _this.borderAlign) || other.borderAlign == _this.borderAlign)&&(identical(other.borderRadius, _this.borderRadius) || other.borderRadius == _this.borderRadius)&&(identical(other.animationStyle, _this.animationStyle) || other.animationStyle == _this.animationStyle)&&(identical(other.ringState, _this.ringState) || other.ringState == _this.ringState)&&(identical(other.ringStyle, _this.ringStyle) || other.ringStyle == _this.ringStyle));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumFieldFrameState;
-  return Object.hash(runtimeType,_this.isFocused,_this.isHovered,_this.isDisabled,_this.status,_this.fill,_this.borderColor,_this.borderWidth,_this.borderRadius,_this.animationStyle,_this.ringState,_this.ringStyle);
+  return Object.hash(runtimeType,_this.isFocused,_this.isHovered,_this.isDisabled,_this.status,_this.fill,_this.borderColor,_this.borderWidth,_this.borderAlign,_this.borderRadius,_this.animationStyle,_this.ringState,_this.ringStyle);
 }
 
 @override
 String toString() {
   final _this = this as StratumFieldFrameState;
-  return 'StratumFieldFrameState(isFocused: ${_this.isFocused}, isHovered: ${_this.isHovered}, isDisabled: ${_this.isDisabled}, status: ${_this.status}, fill: ${_this.fill}, borderColor: ${_this.borderColor}, borderWidth: ${_this.borderWidth}, borderRadius: ${_this.borderRadius}, animationStyle: ${_this.animationStyle}, ringState: ${_this.ringState}, ringStyle: ${_this.ringStyle})';
+  return 'StratumFieldFrameState(isFocused: ${_this.isFocused}, isHovered: ${_this.isHovered}, isDisabled: ${_this.isDisabled}, status: ${_this.status}, fill: ${_this.fill}, borderColor: ${_this.borderColor}, borderWidth: ${_this.borderWidth}, borderAlign: ${_this.borderAlign}, borderRadius: ${_this.borderRadius}, animationStyle: ${_this.animationStyle}, ringState: ${_this.ringState}, ringStyle: ${_this.ringStyle})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $StratumFieldFrameStateCopyWith<$Res>  {
   factory $StratumFieldFrameStateCopyWith(StratumFieldFrameState value, $Res Function(StratumFieldFrameState) _then) = _$StratumFieldFrameStateCopyWithImpl;
 @useResult
 $Res call({
- bool isFocused, bool isHovered, bool isDisabled, StratumFieldStatus? status, Color fill, Color? borderColor, double borderWidth, BorderRadius borderRadius, AnimationStyle animationStyle, FullWidgetState ringState, StratumFocusBorderStyle ringStyle
+ bool isFocused, bool isHovered, bool isDisabled, StratumFieldStatus? status, Color fill, Color? borderColor, double borderWidth, double borderAlign, BorderRadius borderRadius, AnimationStyle animationStyle, FullWidgetState ringState, StratumFocusBorderStyle ringStyle
 });
 
 
@@ -68,7 +68,7 @@ class _$StratumFieldFrameStateCopyWithImpl<$Res>
 
 /// Create a copy of StratumFieldFrameState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? isFocused = null,Object? isHovered = null,Object? isDisabled = null,Object? status = freezed,Object? fill = null,Object? borderColor = freezed,Object? borderWidth = null,Object? borderRadius = null,Object? animationStyle = null,Object? ringState = null,Object? ringStyle = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? isFocused = null,Object? isHovered = null,Object? isDisabled = null,Object? status = freezed,Object? fill = null,Object? borderColor = freezed,Object? borderWidth = null,Object? borderAlign = null,Object? borderRadius = null,Object? animationStyle = null,Object? ringState = null,Object? ringStyle = null,}) {
   return _then(StratumFieldFrameState(
 isFocused: null == isFocused ? _self.isFocused : isFocused // ignore: cast_nullable_to_non_nullable
 as bool,isHovered: null == isHovered ? _self.isHovered : isHovered // ignore: cast_nullable_to_non_nullable
@@ -77,6 +77,7 @@ as bool,status: freezed == status ? _self.status : status // ignore: cast_nullab
 as StratumFieldStatus?,fill: null == fill ? _self.fill : fill // ignore: cast_nullable_to_non_nullable
 as Color,borderColor: freezed == borderColor ? _self.borderColor : borderColor // ignore: cast_nullable_to_non_nullable
 as Color?,borderWidth: null == borderWidth ? _self.borderWidth : borderWidth // ignore: cast_nullable_to_non_nullable
+as double,borderAlign: null == borderAlign ? _self.borderAlign : borderAlign // ignore: cast_nullable_to_non_nullable
 as double,borderRadius: null == borderRadius ? _self.borderRadius : borderRadius // ignore: cast_nullable_to_non_nullable
 as BorderRadius,animationStyle: null == animationStyle ? _self.animationStyle : animationStyle // ignore: cast_nullable_to_non_nullable
 as AnimationStyle,ringState: null == ringState ? _self.ringState : ringState // ignore: cast_nullable_to_non_nullable

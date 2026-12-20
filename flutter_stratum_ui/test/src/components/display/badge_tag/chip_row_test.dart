@@ -186,7 +186,7 @@ Color _glyphColor(WidgetTester tester) {
   expect(
     tester.renderObject(_glyph),
     paints..everything((method, arguments) {
-      if (method == #drawLine) {
+      if (method == #drawPath) {
         color = arguments.whereType<Paint>().single.color;
       }
       return true;
@@ -195,14 +195,14 @@ Color _glyphColor(WidgetTester tester) {
   return color;
 }
 
-/// How many strokes the close glyph draws: two for the glyph, two more for
-/// each shadow layer.
+/// How many paths the close glyph draws: one for the glyph, one more for each
+/// shadow layer.
 int _strokeCount(WidgetTester tester) {
   var strokes = 0;
   expect(
     tester.renderObject(_glyph),
     paints..everything((method, arguments) {
-      if (method == #drawLine) strokes++;
+      if (method == #drawPath) strokes++;
       return true;
     }),
   );
@@ -765,17 +765,17 @@ void main() {
         _pageHost(_row(labelColor: white, shadowFill: white)),
       );
       expect(_labelStyle(tester).shadows, fakeTheme.shadow.text);
-      expect(_strokeCount(tester), 2 + 2 * fakeTheme.shadow.text.length);
+      expect(_strokeCount(tester), 1 + fakeTheme.shadow.text.length);
 
       await tester.pumpWidget(
         _pageHost(_row(labelColor: white, shadowFill: _accessible)),
       );
       expect(_labelStyle(tester).shadows ?? const [], isEmpty);
-      expect(_strokeCount(tester), 2);
+      expect(_strokeCount(tester), 1);
 
       await tester.pumpWidget(_pageHost(_row(labelColor: white)));
       expect(_labelStyle(tester).shadows ?? const [], isEmpty);
-      expect(_strokeCount(tester), 2);
+      expect(_strokeCount(tester), 1);
     });
 
     testWidgets('on a component base, a tap 3 px outside the chip edge inside '

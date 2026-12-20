@@ -46,6 +46,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTargetHost, fieldBoxHeight, minFieldHeight;
+import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_list.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_trigger_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/tag_dropdown_look.dart';
@@ -71,6 +72,10 @@ const _minimumRemoveWidth = 24.0;
 /// opens the options as a list of checkbox rows that stays open while the user
 /// ticks them. The tags follow the order of [value] and wrap onto up to
 /// [maxLines] rows.
+///
+/// The border paints 1 px outside the box, except a shaded box at rest or
+/// disabled, so give a clipping parent, such as a list row or a table cell,
+/// 1 px of room on each side.
 ///
 /// ## Use when
 ///
@@ -436,7 +441,9 @@ class _StratumTagDropdownState<T extends Object>
               child: ContainerLayout(
                 style: WidgetStyle(
                   backgroundColor: look.fill,
-                  border: Border.fromBorderSide(look.border),
+                  border: Border.fromBorderSide(
+                    look.border.copyWith(strokeAlign: state.borderAlign),
+                  ),
                   borderRadius: look.radius,
                   animationStyle: state.animationStyle.copyWith(
                     curve: Curves.easeInOutSine,
@@ -641,7 +648,7 @@ class _StratumTagDropdownState<T extends Object>
                 context,
                 look,
                 StratumCaret(
-                  customSize: metrics.iconSize,
+                  customSize: dropdownCaretBox,
                   customColor: theme.color.icon.defaults.secondary,
                 ),
               ),
@@ -798,11 +805,13 @@ class _StratumTagDropdownState<T extends Object>
         padding: EdgeInsets.symmetric(
           vertical: _verticalPadding(context, metrics, height),
         ),
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: look.placeholderStyle,
+        child: _NoMinWidth(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: look.placeholderStyle,
+          ),
         ),
       ),
     );
@@ -969,6 +978,21 @@ class _RenderReserveEnd extends RenderBox
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) =>
       visitor(_child);
+}
+
+/// Reports no narrowest width for [child], so a one-line text that ends in an
+/// ellipsis can shrink to the room it is given instead of holding its whole
+/// line, which a one-line paragraph reports as its narrowest.
+class _NoMinWidth extends SingleChildRenderObjectWidget {
+  const new({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderNoMinWidth();
+}
+
+class _RenderNoMinWidth extends RenderProxyBox {
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
 }
 
 /// Lays [child] out at least as wide as its narrowest width and clips it to

@@ -508,6 +508,59 @@ void main() {
       expect(editable.widget.cursorColor.a, greaterThan(0));
       expect(editable.widget.cursorWidth, greaterThan(0));
     });
+    testWidgets('caret: it draws 1 point wide', (tester) async {
+      await tester.pumpWidget(
+        _pageHost(
+          defaultThemeSet.light,
+          const StratumTagInput(label: 'Labels', placeholder: _placeholder),
+        ),
+      );
+      expect(
+        tester
+            .state<EditableTextState>(_inputOf('Labels'))
+            .renderEditable
+            .cursorWidth,
+        1,
+      );
+      expect(
+        tester
+            .state<EditableTextState>(_inputOf('Labels'))
+            .renderEditable
+            .cursorHeight,
+        18,
+      );
+    });
+
+    testWidgets('border align: the outline box draws its border outside and '
+        'the shaded box at rest inside', (tester) async {
+      await tester.pumpWidget(
+        _pageHost(
+          defaultThemeSet.light,
+          const StratumTagInput(label: 'Labels', placeholder: _placeholder),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ContainerLayout>(_box).style!.border!.top.strokeAlign,
+        BorderSide.strokeAlignOutside,
+      );
+
+      await tester.pumpWidget(
+        _pageHost(
+          defaultThemeSet.light,
+          const StratumTagInput(
+            label: 'Labels',
+            placeholder: _placeholder,
+            style: StratumFieldStyle.shaded,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ContainerLayout>(_box).style!.border!.top.strokeAlign,
+        BorderSide.strokeAlignInside,
+      );
+    });
   });
 
   group('StratumTagInput theme look', () {

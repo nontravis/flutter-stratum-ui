@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -27,6 +27,8 @@ import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
+import 'package:flutter_stratum_ui/src/components/form/combobox/combobox_hug.dart'
+    show ComboboxBoxMark;
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -226,10 +228,34 @@ double? _bodySizeOf(
     .bodyMedium
     ?.fontSize;
 
+/// The product of every opacity above [target].
+double _opacityAbove(WidgetTester tester, Finder target) {
+  var product = 1.0;
+  final layers = find.ancestor(
+    of: target,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Opacity || widget is FadeTransition,
+    ),
+  );
+  for (final element in layers.evaluate()) {
+    final widget = element.widget;
+    product *= widget is Opacity
+        ? widget.opacity
+        : (widget as FadeTransition).opacity.value;
+  }
+  return product;
+}
+
 Finder get _subject => find.byType(StratumCombobox<String>);
 Finder get _editable =>
     find.descendant(of: _subject, matching: find.byType(EditableText));
+
+/// The whole field: the input box and the arrow button.
 Finder get _box =>
+    find.descendant(of: _subject, matching: find.byType(ComboboxBoxMark));
+
+/// The input box, which draws the fill, the border, and the ring.
+Finder get _input =>
     find.descendant(of: _subject, matching: find.byType(ContainerLayout)).first;
 Finder get _list => find.byType(ListViewLayout);
 Finder get _arrow => find.ancestor(
@@ -437,6 +463,143 @@ Widget _localized(Widget child) => Localizations(
 void main() {
   test('custom height: a height under 24 px does not build', () {
     expect(() => _combobox(customHeight: 20), throwsAssertionError);
+  });
+
+  for (final (size, noIcon, withIcon) in [
+    (WidgetSize.large, 18.0, 42.0),
+    (WidgetSize.medium, 14.0, 34.0),
+    (WidgetSize.small, 10.0, 26.0),
+  ]) {
+    for (final direction in TextDirection.values) {
+      testWidgets('text start: ${size.name} starts the placeholder $noIcon px '
+          'in without an icon and $withIcon px in after one, '
+          '${direction.name}', (tester) async {
+        final isLtr = direction == TextDirection.ltr;
+        double textStart() => isLtr
+            ? tester.getTopLeft(find.text(_placeholder)).dx -
+                  tester.getTopLeft(_box).dx
+            : tester.getTopRight(_box).dx -
+                  tester.getTopRight(find.text(_placeholder)).dx;
+
+        await tester.pumpWidget(
+          _host(_combobox(size: size), textDirection: direction),
+        );
+        expect(textStart(), noIcon);
+
+        await tester.pumpWidget(
+          _host(
+            _combobox(size: size, icon: const Icon(Icons.search)),
+            textDirection: direction,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(textStart(), withIcon);
+      });
+    }
+  }
+
+  group('StratumCombobox disabled look', () {
+    final tokens = fakeTheme.color;
+    Finder caret() =>
+        find.descendant(of: _subject, matching: find.byType(StratumCaret));
+
+    testWidgets("the box draws the frame's disabled fill and border at full "
+        'strength, with no fade over it', (tester) async {
+      await tester.pumpWidget(_host(_combobox(disabled: true)));
+      final style = tester.widget<ContainerLayout>(_input).style!;
+
+      expect(style.backgroundColor, tokens.background.control.inputDisabled);
+      expect(style.border!.top.color, tokens.border.defaults.normal);
+      expect(_opacityAbove(tester, _input), 1);
+    });
+
+    testWidgets('the text, the placeholder, and the arrow read in the '
+        'tertiary ink and the icon fades once', (tester) async {
+      await tester.pumpWidget(
+        _host(_combobox(disabled: true, icon: const Icon(Icons.search))),
+      );
+      final tertiary = tokens.text.defaults.tertiary;
+
+      expect(
+        tester.widget<Text>(find.text(_placeholder)).style!.color,
+        tertiary,
+      );
+      expect(
+        tester.widget<StratumCaret>(caret()).customColor,
+        tokens.icon.defaults.tertiary,
+      );
+      expect(_opacityAbove(tester, caret()), 1);
+      expect(
+        _opacityAbove(tester, find.byIcon(Icons.search)),
+        fakeTheme.opacity.disabled,
+      );
+    });
+
+    testWidgets('the typed text reads in the tertiary ink', (tester) async {
+      await tester.pumpWidget(_host(_combobox(value: 'Bern', disabled: true)));
+
+      expect(
+        tester.widget<EditableText>(_editable).style.color,
+        tokens.text.defaults.tertiary,
+      );
+    });
+
+    testWidgets('under a fading ancestor each part takes that one fade and no '
+        'ink of its own', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: _combobox(icon: const Icon(Icons.search)),
+          ),
+        ),
+      );
+
+      expect(
+        tester.widget<Text>(find.text(_placeholder)).style!.color,
+        isNot(tokens.text.defaults.tertiary),
+      );
+      expect(
+        tester.widget<StratumCaret>(caret()).customColor,
+        tokens.icon.defaults.secondary,
+      );
+      expect(_opacityAbove(tester, caret()), fakeTheme.opacity.disabled);
+      expect(
+        _opacityAbove(tester, find.byIcon(Icons.search)),
+        fakeTheme.opacity.disabled,
+      );
+    });
+  });
+
+  for (final style in StratumFieldStyle.values) {
+    testWidgets('arrow: the ${style.name} caret takes the secondary icon '
+        'ink', (tester) async {
+      await tester.pumpWidget(_host(_combobox(style: style)));
+
+      expect(
+        tester
+            .widget<StratumCaret>(
+              find.descendant(
+                of: _subject,
+                matching: find.byType(StratumCaret),
+              ),
+            )
+            .customColor,
+        fakeTheme.color.icon.defaults.secondary,
+      );
+    });
+  }
+
+  testWidgets('caret: it draws 1 point wide', (tester) async {
+    await tester.pumpWidget(_host(_combobox()));
+    expect(
+      tester.state<EditableTextState>(_editable).renderEditable.cursorWidth,
+      1,
+    );
+    expect(
+      tester.state<EditableTextState>(_editable).renderEditable.cursorHeight,
+      18,
+    );
   });
 
   testWidgets('custom height: 24 px builds and draws a 24 px box', (
@@ -1520,9 +1683,9 @@ void main() {
     }
 
     for (final (size, start, end, button) in [
-      (WidgetSize.large, 12.0, 12.0, 44.0),
-      (WidgetSize.medium, 12.0, 10.0, 36.0),
-      (WidgetSize.small, 12.0, 8.0, 28.0),
+      (WidgetSize.large, 18.0, 12.0, 44.0),
+      (WidgetSize.medium, 14.0, 10.0, 36.0),
+      (WidgetSize.small, 10.0, 8.0, 28.0),
     ]) {
       testWidgets('width: with no custom width a ${size.name} field hugs its '
           'text, its gaps, and its arrow button', (tester) async {
@@ -1756,23 +1919,186 @@ void main() {
       await _type(tester, 'berlin berlin');
       expect(tester.getSize(_box).width, greaterThan(short));
     });
+  });
 
-    testWidgets('divider: the outline style draws a line before the arrow '
-        'button and the shaded style draws none', (tester) async {
+  group('StratumCombobox box parts', () {
+    final tokens = fakeTheme.color;
+    Finder caretBox() => find
+        .ancestor(
+          of: find.descendant(
+            of: _subject,
+            matching: find.byType(StratumCaret),
+          ),
+          matching: find.byType(ContainerLayout),
+        )
+        .first;
+    Finder ring() => find.descendant(
+      of: _subject,
+      matching: find.byType(StratumFocusBorder),
+    );
+
+    testWidgets('ring: hover and focus ring the main box alone, with a squared '
+        'end at the arrow button', (tester) async {
+      await tester.pumpWidget(_host(_combobox()));
+      await tester.tap(_editable);
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(ring().first), tester.getRect(_input));
+      expect(
+        tester.getSize(ring().first).width,
+        lessThan(tester.getSize(_subject).width),
+      );
+      final radius = tester
+          .widget<StratumFocusBorder>(ring().first)
+          .borderRadius!
+          .resolve(TextDirection.ltr);
+      expect(radius.topRight, Radius.zero);
+      expect(radius.topLeft, isNot(Radius.zero));
+    });
+
+    for (final style in StratumFieldStyle.values) {
+      testWidgets('status: a ${style.name} error colors the main box and '
+          'leaves the arrow button at rest', (tester) async {
+        await tester.pumpWidget(_host(_combobox(style: style, error: 'Wrong')));
+        final main = tester.widget<ContainerLayout>(_input).style!;
+        final button = tester.widget<ContainerLayout>(caretBox()).style!;
+        final outline = style == StratumFieldStyle.outline;
+
+        expect(main.border!.top.color, tokens.border.color.negative);
+        expect(
+          button.backgroundColor,
+          outline
+              ? tokens.background.control.inputOutlined
+              : tokens.background.control.inputShaded,
+        );
+        expect(
+          button.border?.top.color,
+          outline ? tokens.border.defaults.normal : isNull,
+        );
+      });
+    }
+
+    for (final direction in TextDirection.values) {
+      testWidgets('end edge: the outline arrow button strokes its top, end, '
+          'and bottom only, so the end stroke of the input box shows between, '
+          '${direction.name}', (tester) async {
+        await tester.pumpWidget(
+          _host(_combobox(error: 'Wrong'), textDirection: direction),
+        );
+        final border = tester
+            .widget<ContainerLayout>(caretBox())
+            .style!
+            .border!;
+        final isLtr = direction == TextDirection.ltr;
+
+        expect(isLtr ? border.left : border.right, BorderSide.none);
+        expect(isLtr ? border.right : border.left, isNot(BorderSide.none));
+        expect(border.top, isNot(BorderSide.none));
+        expect(border.bottom, isNot(BorderSide.none));
+        final radius = tester
+            .widget<StratumFocusBorder>(ring().first)
+            .borderRadius!
+            .resolve(direction);
+        expect(isLtr ? radius.topRight : radius.topLeft, Radius.zero);
+        expect(isLtr ? radius.topLeft : radius.topRight, isNot(Radius.zero));
+      });
+    }
+
+    testWidgets('end edge: the shaded arrow button has no border and a '
+        'translucent fill, so the end stroke of the input box shows through', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(_combobox(style: StratumFieldStyle.shaded, error: 'Wrong')),
+      );
+      final button = tester.widget<ContainerLayout>(caretBox()).style!;
+
+      expect(button.border, isNull);
+      expect(button.backgroundColor!.a, lessThan(1));
+    });
+
+    for (final style in StratumFieldStyle.values) {
+      testWidgets('arrow: the ${style.name} button changes fill on hover and '
+          'press', (tester) async {
+        await tester.pumpWidget(_host(_combobox(style: style)));
+        Color? fill() =>
+            tester.widget<ContainerLayout>(caretBox()).style!.backgroundColor;
+        final rest = fill();
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: tester.getCenter(caretBox()));
+        await tester.pumpAndSettle();
+        final hovered = fill();
+        await mouse.down(tester.getCenter(caretBox()));
+        await tester.pump();
+        final pressed = fill();
+        await mouse.up();
+        await mouse.removePointer();
+
+        expect(hovered, isNot(rest));
+        expect(pressed, isNot(hovered));
+      });
+    }
+
+    testWidgets('divider: the shaded style draws a line before the arrow '
+        'button 16 px shorter than the box, and the outline style none', (
+      tester,
+    ) async {
       Finder divider() => find.descendant(
         of: _subject,
         matching: find.byWidgetPredicate(
           (w) => w is ContainerLayout && w.style?.width == 1,
         ),
       );
-      await tester.pumpWidget(_host(_combobox()));
-      expect(divider(), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         _host(_combobox(style: StratumFieldStyle.shaded)),
       );
+      expect(divider(), findsOneWidget);
+      expect(
+        tester.getSize(divider()).height,
+        tester.getSize(_box).height - 16,
+      );
+      expect(
+        tester.widget<ContainerLayout>(divider()).style!.backgroundColor,
+        tokens.border.defaults.normal,
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_host(_combobox()));
       expect(divider(), findsNothing);
     });
+
+    for (final reach in ['focus', 'hover', 'error']) {
+      testWidgets('divider: a shaded box with an outside stroke on $reach '
+          'leaves the arrow button start to that stroke, with no line over '
+          'it', (tester) async {
+        Finder divider() => find.descendant(
+          of: _subject,
+          matching: find.byWidgetPredicate(
+            (w) => w is ContainerLayout && w.style?.width == 1,
+          ),
+        );
+        await tester.pumpWidget(
+          _host(
+            _combobox(
+              style: StratumFieldStyle.shaded,
+              error: reach == 'error' ? 'Wrong' : null,
+            ),
+          ),
+        );
+        if (reach != 'error') expect(divider(), findsOneWidget);
+        if (reach == 'focus') await tester.tap(_editable);
+        if (reach == 'hover') {
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await mouse.addPointer(location: tester.getCenter(_input));
+          addTearDown(mouse.removePointer);
+        }
+        await tester.pumpAndSettle();
+
+        expect(divider(), findsNothing);
+      });
+    }
   });
 
   group('StratumCombobox popup placement', () {

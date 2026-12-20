@@ -30,6 +30,10 @@ const double _chipSide = 100;
 /// The least height of the field, which Figma draws as the 40 px text editor.
 const double _fieldMinHeight = 40;
 
+/// The width of the field's caret, which Figma does not draw: the 2 px a text
+/// field takes by default.
+const double _caretWidth = 2;
+
 /// How many lines the field grows to before its text scrolls inside.
 const int _maxLines = 5;
 
@@ -285,6 +289,7 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
               child: StratumFieldFrame(
                 errorText: widget.errorText,
                 drawsFocusRing: false,
+                usesFieldLook: false,
                 builder: (context, state) =>
                     _box(context, theme, labels, state),
               ),
@@ -413,6 +418,7 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
         minLines: 1,
         maxLines: _maxLines,
         contentAlignment: AlignmentDirectional.centerStart,
+        cursorWidth: _caretWidth,
         textPadding: EdgeInsetsDirectional.fromSTEB(
           theme.space.md,
           theme.space.xs3,

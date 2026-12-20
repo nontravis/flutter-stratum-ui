@@ -86,7 +86,7 @@ final class TagDropdownLook {
       placeholderStyle: metrics.textStyle
           .build(context)
           .copyWith(color: _ink(context, tokens, state: state)),
-      tagSize: size,
+      tagSize: size <= WidgetSize.small ? WidgetSize.small : WidgetSize.medium,
       itemSize: size,
       partOpacity: state == TagDropdownLookState.disabled
           ? StratumThemeApplication.of(context).opacity.disabled

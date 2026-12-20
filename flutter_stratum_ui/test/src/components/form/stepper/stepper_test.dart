@@ -5,7 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -144,6 +144,24 @@ Widget _pageHost(Widget child, {StratumThemeData? theme}) {
   );
 }
 
+/// The product of every opacity above [target].
+double _opacityAbove(WidgetTester tester, Finder target) {
+  var product = 1.0;
+  final layers = find.ancestor(
+    of: target,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Opacity || widget is FadeTransition,
+    ),
+  );
+  for (final element in layers.evaluate()) {
+    final widget = element.widget;
+    product *= widget is Opacity
+        ? widget.opacity
+        : (widget as FadeTransition).opacity.value;
+  }
+  return product;
+}
+
 Finder get _subject => find.byType(StratumStepper);
 Finder _glyph(IconData icon) => find.descendant(
   of: _subject,
@@ -246,6 +264,82 @@ Widget _localized(Widget child) => Localizations(
 );
 
 void main() {
+  group('StratumStepper disabled look', () {
+    final tokens = fakeTheme.color;
+
+    for (final style in StratumFieldStyle.values) {
+      testWidgets(
+        '${style.name}: the box draws the disabled fill of the '
+        'frame with no fade over it, and the number reads in the tertiary ink',
+        (tester) async {
+          await tester.pumpWidget(
+            _host(_stepper(style: style, disabled: true)),
+          );
+
+          final box = style == StratumFieldStyle.outline
+              ? find
+                    .descendant(of: _subject, matching: find.byType(RowLayout))
+                    .first
+              : _cell;
+          final fill = style == StratumFieldStyle.outline
+              ? tester.widget<RowLayout>(box).style!.backgroundColor
+              : tester.widget<ContainerLayout>(box).style!.backgroundColor;
+          expect(fill, tokens.background.control.inputDisabled);
+          expect(_opacityAbove(tester, box), 1);
+          expect(
+            tester.widget<EditableText>(_editable).style.color,
+            tokens.text.defaults.tertiary,
+          );
+        },
+      );
+    }
+
+    testWidgets('the buttons fade once at the disabled opacity', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_stepper(disabled: true)));
+
+      expect(_opacityAbove(tester, _plus), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _minus), fakeTheme.opacity.disabled);
+    });
+
+    testWidgets('under a fading ancestor the number keeps its usual ink and '
+        'takes that one fade', (tester) async {
+      await tester.pumpWidget(
+        _host(StratumDisabled(disabled: true, child: _stepper())),
+      );
+
+      expect(
+        tester.widget<EditableText>(_editable).style.color,
+        isNot(tokens.text.defaults.tertiary),
+      );
+      expect(_opacityAbove(tester, _editable), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _plus), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _minus), fakeTheme.opacity.disabled);
+      expect(
+        tester
+            .widget<RowLayout>(
+              find
+                  .descendant(of: _subject, matching: find.byType(RowLayout))
+                  .first,
+            )
+            .style!
+            .backgroundColor,
+        tokens.background.control.inputDisabled,
+      );
+    });
+
+    testWidgets('under a fading ancestor a button at its limit takes that one '
+        'fade, not a second', (tester) async {
+      await tester.pumpWidget(
+        _host(StratumDisabled(disabled: true, child: _stepper(min: 3))),
+      );
+
+      expect(_opacityAbove(tester, _minus), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _plus), fakeTheme.opacity.disabled);
+    });
+  });
+
   group('StratumStepper', () {
     testWidgets('typing: a click on the number places the caret and '
         'focuses, and typing 12 then Enter reports 12 and keeps focus', (
@@ -375,7 +469,7 @@ void main() {
     });
 
     testWidgets('bounds: a disabled stepper takes no press on either button '
-        'and its whole set dims', (tester) async {
+        'and its buttons dim once', (tester) async {
       final log = <num>[];
       await tester.pumpWidget(
         _host(_stepper(onChanged: log.add, disabled: true, min: 0, max: 9)),
@@ -385,19 +479,9 @@ void main() {
       await tester.tap(_minus, warnIfMissed: false);
       await tester.pump();
       expect(log, isEmpty);
-      expect(
-        tester
-            .widget<AnimatedOpacity>(
-              find
-                  .descendant(
-                    of: _subject,
-                    matching: find.byType(AnimatedOpacity),
-                  )
-                  .first,
-            )
-            .opacity,
-        lessThan(1),
-      );
+      // The box keeps its disabled fill; each button fades once.
+      expect(_opacityAbove(tester, _plus), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _minus), fakeTheme.opacity.disabled);
     });
 
     testWidgets('bounds: a null bound leaves that side open', (tester) async {
@@ -1183,6 +1267,45 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
       expect(log, [4]);
       handle.dispose();
+    });
+
+    testWidgets('caret: it draws 1 point wide', (tester) async {
+      await tester.pumpWidget(_host(_stepper()));
+      expect(
+        tester.state<EditableTextState>(_editable).renderEditable.cursorWidth,
+        1,
+      );
+    });
+
+    testWidgets('border align: the shaded number cell draws its border inside '
+        'at rest and outside with a status', (tester) async {
+      double align() =>
+          tester.widget<ContainerLayout>(_cell).style!.border!.top.strokeAlign;
+
+      await tester.pumpWidget(_host(_stepper(style: StratumFieldStyle.shaded)));
+      await tester.pumpAndSettle();
+      expect(align(), BorderSide.strokeAlignInside);
+
+      await tester.pumpWidget(
+        _host(_stepper(style: StratumFieldStyle.shaded, error: _error)),
+      );
+      await tester.pumpAndSettle();
+      expect(align(), BorderSide.strokeAlignOutside);
+    });
+
+    testWidgets('border align: the outline box draws its border outside', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_stepper()));
+      await tester.pumpAndSettle();
+      final box = tester
+          .widgetList<RowLayout>(
+            find.descendant(of: _subject, matching: find.byType(RowLayout)),
+          )
+          .map((layout) => layout.style?.border)
+          .whereType<Border>()
+          .first;
+      expect(box.top.strokeAlign, BorderSide.strokeAlignOutside);
     });
 
     testWidgets('focus ring: the outline style rings the whole box and the '

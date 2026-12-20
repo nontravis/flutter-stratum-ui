@@ -613,8 +613,8 @@ void main() {
       (WidgetSize.medium, 40.0),
       (WidgetSize.small, 32.0),
     ]) {
-      testWidgets('size: ${size.name} draws a $height px box and tags at its '
-          'own step', (tester) async {
+      testWidgets('size: ${size.name} draws a $height px box and medium tags, '
+          'small ones at the small step', (tester) async {
         await tester.pumpWidget(
           _host(
             StratumTagDropdown<int>(
@@ -627,7 +627,10 @@ void main() {
         );
 
         expect(tester.getSize(_box).height, height);
-        expect(tester.widget<StratumTag>(_tags).size, size);
+        expect(
+          tester.widget<StratumTag>(_tags).size,
+          size == WidgetSize.small ? WidgetSize.small : WidgetSize.medium,
+        );
       });
     }
 
@@ -1967,12 +1970,16 @@ void main() {
       testWidgets('a prefix and a suffix fill the height of the box', (
         tester,
       ) async {
+        // Wide enough that both items, the tag, and the 24 px caret fit.
         await tester.pumpWidget(
-          _host(
-            const _Holder(
-              value: {0},
-              leftItem: StratumTextInputLeftItem.prefix('https://'),
-              rightItem: StratumTextInputRightItem.suffix('.com'),
+          themedHost(
+            const SizedBox(
+              width: 400,
+              child: _Holder(
+                value: {0},
+                leftItem: StratumTextInputLeftItem.prefix('https://'),
+                rightItem: StratumTextInputRightItem.suffix('.com'),
+              ),
             ),
           ),
         );

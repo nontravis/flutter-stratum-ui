@@ -3,12 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/rendering.dart'
     show BoxParentData, RenderBox, RenderShiftedBox;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area_editor.dart';
@@ -30,6 +33,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// status message or the [helperText]. `customWidth` sets the width of the
 /// whole field and `customHeight` the starting height of the box; a changed
 /// `customHeight` replaces a height the user dragged.
+///
+/// The border paints 1 px outside the box, except a shaded box at rest or
+/// disabled, so give a clipping parent, such as a list row or a table cell,
+/// 1 px of room on each side.
 ///
 /// ## Use when
 ///
@@ -137,6 +144,9 @@ class StratumTextArea extends StratumStatefulWidget {
   /// Whether the text is fixed: the field keeps its focus and text, takes no
   /// edit, shows no caret, and a screen reader reads it as read only.
   final bool readOnly;
+
+  @override
+  bool get dimsWhenDisabled => false;
 
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
@@ -254,12 +264,19 @@ class _StratumTextAreaState extends State<StratumTextArea> {
   Widget _buildContent(BuildContext context, double boxHeight) {
     final viewportHeight = boxHeight - 2 * _metrics.verticalPadding;
     final hasCorner = widget.isResizable && !_grows;
+    // The frame draws the disabled box; the parts the field draws itself
+    // take the disabled look here, unless an ancestor already fades them.
+    final isDimmed =
+        StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
+    final text = StratumTextStyle.paragraph.s14;
     return StratumTextAreaEditor(
       controller: _controller,
       focusNode: _focusNode,
       placeholder: widget.placeholder,
       semanticLabel: widget.label == null ? widget.semanticLabel : null,
-      textStyle: StratumTextStyle.paragraph.s14,
+      cursorHeight: fieldCaretHeight(context, text.build(context).fontSize!),
+      textStyle: isDimmed ? text.colorTertiary : text,
+      placeholderStyle: isDimmed ? text.colorTertiary : null,
       minLines: widget.minLines,
       maxLines: _grows ? widget.maxLines : null,
       expands: !_grows,
@@ -267,18 +284,21 @@ class _StratumTextAreaState extends State<StratumTextArea> {
       scrollbarHeight: hasCorner
           ? math.max(1, viewportHeight - _metrics.cornerHitSize)
           : null,
-      corner: hasCorner ? _buildCorner(StratumTheme.of(context)) : null,
+      corner: hasCorner
+          ? _buildCorner(StratumTheme.of(context), isDimmed: isDimmed)
+          : null,
       onChanged: widget.onChanged,
     );
   }
 
-  Widget _buildCorner(StratumTheme theme) {
+  Widget _buildCorner(StratumTheme theme, {required bool isDimmed}) {
     return PositionedDirectional(
       end: 0,
       bottom: 0,
       child: _ResizeCorner(
         metrics: _metrics,
         color: theme.color.icon.defaults.secondary,
+        opacity: isDimmed ? theme.data.opacity.disabled : 1,
         onStart: _startResize,
         onUpdate: _resize,
       ),
@@ -330,12 +350,16 @@ class _ResizeCorner extends StatelessWidget {
   const new({
     required this.metrics,
     required this.color,
+    required this.opacity,
     required this.onStart,
     required this.onUpdate,
   });
 
   final StratumTextAreaMetrics metrics;
   final Color color;
+
+  /// The opacity of the glyph; below 1 while the field is disabled.
+  final double opacity;
 
   /// Called with this corner's context and the pointer's global position when
   /// a drag starts.
@@ -361,11 +385,14 @@ class _ResizeCorner extends StatelessWidget {
             alignment: AlignmentDirectional.bottomEnd,
             child: Padding(
               padding: EdgeInsetsDirectional.all(metrics.cornerInset),
-              child: CustomPaint(
-                size: Size.square(metrics.cornerGlyphSize),
-                painter: _CornerGlyphPainter(
-                  color: color,
-                  textDirection: Directionality.of(context),
+              child: Opacity(
+                opacity: opacity,
+                child: CustomPaint(
+                  size: Size.square(metrics.cornerGlyphSize),
+                  painter: _CornerGlyphPainter(
+                    color: color,
+                    textDirection: Directionality.of(context),
+                  ),
                 ),
               ),
             ),
@@ -376,7 +403,31 @@ class _ResizeCorner extends StatelessWidget {
   }
 }
 
-/// Two diagonal strokes that point at the bottom-end corner.
+/// The side of the design's resize glyph, which its bar points sit in.
+const double _glyphUnit = 8;
+
+/// The corners of the two filled bars of the design's resize glyph, in a box
+/// of [_glyphUnit] points.
+const List<List<Offset>> _glyphBars = [
+  [
+    Offset(7.0727, 0.1591),
+    Offset(7.8409, 0.1591),
+    Offset(7.8409, 0.9273),
+    Offset(0.9273, 7.8409),
+    Offset(0.1591, 7.8409),
+    Offset(0.1591, 7.0727),
+  ],
+  [
+    Offset(6.8073, 4.5052),
+    Offset(7.5755, 4.5052),
+    Offset(7.5755, 5.2734),
+    Offset(5.2710, 7.5779),
+    Offset(4.5028, 7.5779),
+    Offset(4.5028, 6.8097),
+  ],
+];
+
+/// Two diagonal bars that point at the bottom-end corner.
 class _CornerGlyphPainter extends CustomPainter {
   const new({required this.color, required this.textDirection});
 
@@ -390,14 +441,15 @@ class _CornerGlyphPainter extends CustomPainter {
         ..translate(size.width, 0)
         ..scale(-1, 1);
     }
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.round;
-    final side = size.width;
-    canvas
-      ..drawLine(Offset(side, 0), Offset(0, side), paint)
-      ..drawLine(Offset(side, side / 2), Offset(side / 2, side), paint);
+    final paint = Paint()..color = color;
+    final unit = size.width / _glyphUnit;
+    for (final bar in _glyphBars) {
+      final path = Path()..moveTo(bar.first.dx * unit, bar.first.dy * unit);
+      for (final point in bar.skip(1)) {
+        path.lineTo(point.dx * unit, point.dy * unit);
+      }
+      canvas.drawPath(path..close(), paint);
+    }
   }
 
   @override

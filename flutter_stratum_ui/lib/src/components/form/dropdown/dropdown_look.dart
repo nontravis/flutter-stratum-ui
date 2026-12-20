@@ -35,6 +35,12 @@ enum DropdownLookState {
   positive,
 }
 
+/// The design's spacer before the value at the small, medium, and larger
+/// steps.
+const double _smallLeadingSpacer = 8;
+const double _mediumLeadingSpacer = 6;
+const double _largeLeadingSpacer = 10;
+
 /// What a dropdown field's box draws for one style, size, and state.
 @internal
 final class DropdownLook {
@@ -53,13 +59,15 @@ final class DropdownLook {
   /// style's state row, and the size's padding, radius, text, and icon.
   ///
   /// [boxHeight] is the height of a box shorter than its size step; null
-  /// takes the step's own.
+  /// takes the step's own. [hasIcon] is whether a leading icon follows the
+  /// space the box keeps at its start.
   static DropdownLook resolve(
     BuildContext context, {
     required StratumFieldStyle style,
     required WidgetSize size,
     required DropdownLookState state,
     required bool isFilled,
+    bool hasIcon = false,
     double? boxHeight,
   }) {
     final tokens = StratumTheme.of(context);
@@ -72,7 +80,12 @@ final class DropdownLook {
         color: _borderColor(tokens, isShaded: isShaded, state: state),
         width: tokens.border.md,
       ),
-      inputPadding: _padding(context, metrics, boxHeight ?? metrics.height),
+      inputPadding: _padding(
+        context,
+        metrics,
+        boxHeight ?? metrics.height,
+        leadingSpace: _leadingSpace(size, metrics, hasIcon: hasIcon),
+      ),
       radius: BorderRadius.circular(
         size <= WidgetSize.small ? tokens.radius.sm : tokens.radius.md,
       ),
@@ -185,18 +198,35 @@ final class DropdownLook {
     return isFilled ? colors.primary : colors.secondary;
   }
 
+  /// The space before the value: the design's spacer of the icon slot, which
+  /// the icon follows, and else the whole slot, spacer and the space the icon
+  /// leaves after it.
+  static double _leadingSpace(
+    WidgetSize size,
+    StratumDropdownMetrics metrics, {
+    required bool hasIcon,
+  }) {
+    final spacer = switch (size) {
+      <= WidgetSize.small => _smallLeadingSpacer,
+      WidgetSize.medium => _mediumLeadingSpacer,
+      _ => _largeLeadingSpacer,
+    };
+    return hasIcon ? spacer : spacer + metrics.iconEndPadding;
+  }
+
   static EdgeInsetsDirectional _padding(
     BuildContext context,
     StratumDropdownMetrics metrics,
-    double boxHeight,
-  ) {
+    double boxHeight, {
+    required double leadingSpace,
+  }) {
     final line = metrics.textStyle
         .copyWith(textScalerOverride: TextScaler.noScaling)
         .build(context);
     final room =
         (min(boxHeight, metrics.height) - line.fontSize! * line.height!) / 2;
     return EdgeInsetsDirectional.only(
-      start: metrics.horizontalPadding,
+      start: leadingSpace,
       end: metrics.endPadding,
       top: max(0, room),
       bottom: max(0, room),

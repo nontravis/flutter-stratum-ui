@@ -388,6 +388,11 @@ class _ComboboxSheetState<T extends Object> extends State<_ComboboxSheet<T>>
             autofocus: true,
             style: style.build(context),
             cursorColor: colors.text.defaults.primary,
+            cursorWidth: fieldCaretWidth,
+            cursorHeight: fieldCaretHeight(
+              context,
+              style.build(context).fontSize!,
+            ),
             backgroundCursorColor: colors.text.defaults.tertiary,
             selectionColor: selectionColorWhenFocused(
               _focusNode,

@@ -26,13 +26,13 @@ StratumFieldFrame(
 **Key props:**
 
 - **`StratumFieldFrame`** — draws an optional `label`, the box your `builder` returns, then one status message or the
-  `helperText`. Pass `size` (a `WidgetSize`) when the field has steps: a small step rounds the box by the small radius and sets the label in the 12 point semi-bold type, and a larger step sets it in the 14 point one. The frame adds no Tab stop and no tap target: focus and input belong to the box you build.
+  `helperText`. Pass `size` (a `WidgetSize`) when the field has steps: a small step rounds the box by the small radius and sets the label in the 12 point semi-bold type, and a larger step sets it in the 14 point one. Set `usesFieldLook: false` for a box that is no field, to keep its border inside and its status message flush below it. The frame adds no Tab stop and no tap target: focus and input belong to the box you build.
 - **Status message** — `errorText`, `warningText`, and `successText` each show with a glyph (`⚠` or `✓`) beside the
   text and in the status color, never by color alone, and a null or empty text sets none. The message replaces the
   helper text. When more than one is set, the frame shows only the most severe: error, then warning, then success.
 - **`StratumFieldFrameState`** — what `builder` receives: `isFocused`, `isHovered`, `isDisabled`, the shown `status`
-  (a `StratumFieldStatus`, or null), and the box's look as `fill`, `borderColor`, `borderWidth`, `borderRadius`, and
-  `animationStyle`. `boxStyle` bundles that look as a `WidgetStyle`; add your own size, padding, and content to it. It compares by value.
+  (a `StratumFieldStatus`, or null), and the box's look as `fill`, `borderColor`, `borderWidth`, `borderAlign`, `borderRadius`, and
+  `animationStyle`. `borderAlign` puts the border outside the box, except a shaded box at rest or disabled, which draws it inside; `borderInset` is the border width while it sits inside, else 0, for clipping content at the border. An outside border paints 1 px past the box, and the Dropdown's outside focus ring paints 5 px past it (its 3 px ring and 2 px gap), so give a clipping parent (a list row, a table cell) that much room or the edge is cut. `boxStyle` bundles that look as a `WidgetStyle`; add your own size, padding, and content to it. It compares by value.
 - **Focus ring** — the frame draws it inside the box on any focus, by click, tap, or Tab. Disabled follows the
   `StratumDisabled` above the frame, which also keeps the box out of Tab order and refuses its taps.
 - **Look** — in both styles, hover and focus take the hover and active border, and a status takes its status border. A
@@ -127,7 +127,7 @@ The arrow button keeps its own node, named "Show <label> options", and says whet
 keeps its own node named "Clear". The small clear button's hit box is at least 24 x 24 px around its drawn size. The list
 fades in and out on the theme's `fast` level and shows and hides at once under reduced motion.
 
-**Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumSpinnerIndeterminate` in `feedback.md` draws
+**Related:** `StratumFieldFrame` draws the label and message, and the Dropdown draws its own outside ring on focus; `StratumSpinnerIndeterminate` in `feedback.md` draws
 the spinner.
 
 **Catalog path:** Form / Combobox
@@ -215,7 +215,7 @@ described above.
 picked row, and Up and Down Arrow, Home, End, and a typed letter move between rows. The clear button takes no Tab
 stop. A disabled field takes no focus.
 
-**Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumPopupMenu` and `StratumMenuItem` in
+**Related:** `StratumFieldFrame` draws the label and message, and the Dropdown draws its own outside ring on focus; `StratumPopupMenu` and `StratumMenuItem` in
 `control.md` draw the list; `StratumCaret` in `utility.md` draws the arrow.
 
 **Catalog path:** Form / Dropdown / Dropdown
@@ -371,7 +371,7 @@ removable tag in the field. One value takes `StratumDropdown`; a list the user f
   when the options arrive.
 - **Disabled** — `disabled: true` fades the box and its tags, takes no focus and no tap, does not open, and reads as
   disabled to a screen reader.
-- **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high) and the tags take the same step;
+- **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high) and the tags are small in a small field and medium in the larger steps;
   `customHeight` and `customWidth` work as on `StratumDropdown`, `customHeight` at least 24 px.
 - **Required** — `isRequired: true` draws a ✱ while no tag shows; a screen reader reads the field as required either way.
 - **Needs an `Overlay`** — the list opens on one, which a `MaterialApp`, a `WidgetsApp`, or a `Navigator` provides.
@@ -399,7 +399,7 @@ above.
 and Down Arrow, Home, End, and a typed letter move between rows. A remove button takes no Tab stop. A disabled field
 takes no focus.
 
-**Related:** `StratumDropdown` picks one value; `StratumFieldFrame` draws the label, ring, and message;
+**Related:** `StratumDropdown` picks one value; `StratumFieldFrame` draws the label and message, and the Dropdown draws its own outside ring on focus;
 `StratumPopupMenu` and `StratumMenuItem` in `control.md` draw the list; `StratumTag` in `display.md` draws a tag; `StratumTextInput` shares the item kinds.
 
 **Catalog path:** Form / Dropdown / Tag dropdown
@@ -523,7 +523,7 @@ reads unavailable at a bound. `label` is still recommended: with none, the node 
 chips are under 24 px by design, and the typed field with the arrow keys is the equivalent control. Ring, fill, and
 status color changes jump under reduced motion.
 
-**Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumSpinnerIndeterminate` in `feedback.md`
+**Related:** `StratumFieldFrame` draws the label and message, and the Dropdown draws its own outside ring on focus; `StratumSpinnerIndeterminate` in `feedback.md`
 draws the spinner.
 
 **Catalog path:** Form / Number input
@@ -655,7 +655,7 @@ hidden from a screen reader. Ring, fill, and status color changes jump under red
 animates. The placeholder follows the theme's secondary text color in every theme, 3.98:1 on the light page and above
 4.5:1 under high contrast, so the label carries the name.
 
-**Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumScrollbar` in `control.md` scrolls the
+**Related:** `StratumFieldFrame` draws the label and message, and the Dropdown draws its own outside ring on focus; `StratumScrollbar` in `control.md` scrolls the
 text.
 
 **Catalog path:** Form / Text area
@@ -750,7 +750,7 @@ field, then an acting right icon or the button; a decorative icon, a prefix, and
 icon reads as a button named by its `semanticLabel`, and the button item by its label. A loading field reads its label, then "Loading", and the spinner
 stays out of the tree. Ring, fill, and status color changes jump under reduced motion.
 
-**Related:** `StratumFieldFrame` draws the label, ring, and message; `StratumTextArea` takes several lines.
+**Related:** `StratumFieldFrame` draws the label and message, and the Dropdown draws its own outside ring on focus; `StratumTextArea` takes several lines.
 
 **Catalog path:** Form / Text input / Text input
 
@@ -863,7 +863,7 @@ removable tag in the field. One value takes `StratumTextInput`; values picked fr
 adds a glyph beside its color.
 
 **Related:** `StratumTagDropdown` picks several values from a fixed list; `StratumTextInput` takes one value;
-`StratumFieldFrame` draws the label, ring, and message; `StratumTag` in `display.md` draws a tag.
+`StratumFieldFrame` draws the label and message, and the Dropdown draws its own outside ring on focus; `StratumTag` in `display.md` draws a tag.
 
 **Catalog path:** Form / Text input / Tag input
 

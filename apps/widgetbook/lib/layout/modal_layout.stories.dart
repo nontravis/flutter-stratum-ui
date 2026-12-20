@@ -220,6 +220,7 @@ Widget _playgroundPreview(
         _withoutHandleTap(child, args, type),
         args,
         _alignmentOf(type),
+        keepsOutsideRoom: false,
       ),
     ],
   );

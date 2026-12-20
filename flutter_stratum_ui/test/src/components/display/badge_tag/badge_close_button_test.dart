@@ -1,3 +1,5 @@
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -61,7 +63,7 @@ Color _glyphColor(WidgetTester tester) {
   expect(
     tester.renderObject(_glyph),
     paints..everything((method, arguments) {
-      if (method == #drawLine) {
+      if (method == #drawPath) {
         color = arguments.whereType<Paint>().single.color;
       }
       return true;
@@ -72,6 +74,77 @@ Color _glyphColor(WidgetTester tester) {
 
 void main() {
   group('StratumBadgeCloseButton', () {
+    testWidgets('the glyph takes its opacity once where the two strokes '
+        'cross', (tester) async {
+      const scale = 8.0;
+      const side = 7.0;
+      final recorder = PictureRecorder();
+      const CloseGlyphPainter(
+        color: Color(0xFF000000),
+        shadows: [],
+        opacity: 0.6,
+      ).paint(Canvas(recorder)..scale(scale), const Size.square(side));
+      final bytes = await tester.runAsync(() async {
+        final image = await recorder.endRecording().toImage(
+          (side * scale).round(),
+          (side * scale).round(),
+        );
+        return image.toByteData();
+      });
+      double alphaAt(double x, double y) {
+        final width = (side * scale).round();
+        final offset = (y.round() * width + x.round()) * 4;
+        return bytes!.getUint8(offset + 3) / 255;
+      }
+
+      final center = alphaAt(side * scale / 2, side * scale / 2);
+      final arm = alphaAt(side * scale / 4, side * scale / 4);
+      expect(arm, closeTo(0.6, 0.02));
+      expect(center, closeTo(arm, 0.02));
+    });
+
+    testWidgets(
+      'the ink of the glyph spans the 7 point path plus its square caps, '
+      'about 9 points',
+      (tester) async {
+        const scale = 8.0;
+        const side = 7.0;
+        const pad = 2.0;
+        const full = side + 2 * pad;
+        final recorder = PictureRecorder();
+        const CloseGlyphPainter(
+          color: Color(0xFF000000),
+          shadows: [],
+          opacity: 1,
+        ).paint(
+          Canvas(recorder)
+            ..scale(scale)
+            ..translate(pad, pad),
+          const Size.square(side),
+        );
+        final bytes = await tester.runAsync(() async {
+          final image = await recorder.endRecording().toImage(
+            (full * scale).round(),
+            (full * scale).round(),
+          );
+          return image.toByteData();
+        });
+        final width = (full * scale).round();
+        var left = width;
+        var right = -1;
+        for (var y = 0; y < width; y++) {
+          for (var x = 0; x < width; x++) {
+            if (bytes!.getUint8((y * width + x) * 4 + 3) > 25) {
+              if (x < left) left = x;
+              if (x > right) right = x;
+            }
+          }
+        }
+
+        expect((right - left + 1) / scale, closeTo(9, 0.3));
+      },
+    );
+
     testWidgets('the glyph shows at opacity 0.6, 1.0, and 0.7 in the normal, '
         'hovered, and pressed states', (tester) async {
       for (final (state, opacity) in [

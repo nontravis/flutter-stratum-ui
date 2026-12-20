@@ -1,3 +1,4 @@
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart'
     show HitThrough;
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
@@ -26,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_grou
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTargetHost, fieldBoxHeight, minFieldHeight;
+import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_list.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_look.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_trigger_semantics.dart';
@@ -40,10 +43,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The field fills the width of its parent unless `customWidth` sets one, and
 /// `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
 /// box height, at least 24 px, and picks the largest step that fits it. The box
-/// sits in a [StratumFieldFrame], which draws the [label], the focus ring, and
-/// one status message or the [helperText]. A tap, Enter, Space, or Down Arrow
+/// sits in a [StratumFieldFrame], which draws the [label] and one status
+/// message or the [helperText]; the field draws its own focus ring outside
+/// the box. A tap, Enter, Space, or Down Arrow
 /// opens the options as a list of radio rows, and the field keeps its focused
 /// look while the list is open.
+///
+/// The border paints 1 px outside the box, except a shaded box at rest or
+/// disabled, and the focus ring paints 5 px outside it, so give a clipping
+/// parent, such as a list row or a table cell, that much room on each side.
 ///
 /// ## Use when
 ///
@@ -261,6 +269,7 @@ class _StratumDropdownState<T extends Object>
           style: widget.style,
           size: fit.step,
           labelSize: WidgetSize.medium,
+          drawsFocusRing: false,
           builder: (context, state) => _buildTrigger(
             context,
             state,
@@ -373,7 +382,7 @@ class _StratumDropdownState<T extends Object>
         alignment: AlignmentDirectional.centerEnd,
         child: Padding(
           padding: EdgeInsetsDirectional.only(
-            end: metrics.endPadding + metrics.iconSize + metrics.clearInset,
+            end: metrics.endPadding + dropdownCaretBox + metrics.clearInset,
           ),
           // The button shares the press with the popup below, and claims it.
           child: HitThrough(
@@ -415,16 +424,21 @@ class _StratumDropdownState<T extends Object>
       size: step,
       state: _lookState(state),
       isFilled: picked != null,
+      hasIcon: widget.icon != null,
       boxHeight: height,
     );
-    return ContainerLayout(
+    final box = ContainerLayout(
       style: WidgetStyle(
         backgroundColor: look.composedFill,
-        border: Border.fromBorderSide(look.border),
+        border: Border.fromBorderSide(
+          look.border.copyWith(strokeAlign: _borderAlign(state)),
+        ),
         borderRadius: look.radius,
         minHeight: height,
         alignment: AlignmentDirectional.centerStart,
-        padding: look.inputPadding,
+        // The space above and below belongs to the text alone, so a part taller
+        // than the text, the caret's 24 px box, never grows the box.
+        padding: look.inputPadding.copyWith(top: 0, bottom: 0),
         animationStyle: state.animationStyle.copyWith(
           curve: Curves.easeInOutSine,
         ),
@@ -440,20 +454,37 @@ class _StratumDropdownState<T extends Object>
           if (_showsShortcut(hint)) _buildShortcut(hint, metrics),
           if (_showsClear(context))
             SizedBox(width: metrics.clearSide + metrics.clearInset),
-          _fadeWhenDisabled(
-            context,
-            look,
-            StratumCaret(
-              customSize: look.iconSize,
-              customColor: _isDisabled(context)
-                  ? theme.color.icon.defaults.tertiary
-                  : theme.color.icon.defaults.secondary,
-            ),
+          StratumCaret(
+            customSize: dropdownCaretBox,
+            customColor: _caretInk(context, theme),
           ),
         ],
       ),
     );
+    // The ring of a tap surface: outside the box, on focus alone, never on
+    // hover, as the design draws the dropdown's.
+    return StratumFocusBorder(
+      state: state.isFocused ? FullWidgetState.focused : FullWidgetState.normal,
+      borderRadius: look.radius,
+      child: box,
+    );
   }
+
+  /// The caret's ink: the tertiary one is the whole disabled look, unless a
+  /// disabled component above fades it, which then takes the usual ink.
+  Color _caretInk(BuildContext context, StratumTheme theme) {
+    final ink = theme.color.icon.defaults;
+    final isDimmedHere =
+        _isDisabled(context) && !StratumDisabled.fadesOf(context);
+    return isDimmedHere ? ink.tertiary : ink.secondary;
+  }
+
+  /// Where the box border sits: a shaded box keeps it inside until a status
+  /// shows, as the design draws the dropdown, else the frame's.
+  double _borderAlign(StratumFieldFrameState state) =>
+      widget.style == StratumFieldStyle.shaded && state.status == null
+      ? BorderSide.strokeAlignInside
+      : state.borderAlign;
 
   /// The look state of the frame's: disabled, else the status message, else
   /// focused (the open list included), else hovered.
@@ -494,7 +525,11 @@ class _StratumDropdownState<T extends Object>
     if (text == null) return const SizedBox.shrink();
     return ExcludeSemantics(
       child: Padding(
-        padding: EdgeInsetsDirectional.only(end: metrics.itemGap),
+        padding: EdgeInsetsDirectional.only(
+          end: metrics.itemGap,
+          top: look.inputPadding.top,
+          bottom: look.inputPadding.bottom,
+        ),
         child: Text(
           text,
           maxLines: 1,

@@ -240,28 +240,34 @@ class CloseGlyphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const inset = _strokeWidth / 2;
-    const from = Offset(inset, inset);
-    final to = Offset(size.width - inset, size.height - inset);
-    final across = Offset(size.width - inset, inset);
-    final back = Offset(inset, size.height - inset);
+    // The strokes run corner to corner of the box, centered on that path,
+    // and their square caps reach past the box by half a stroke.
+    const from = Offset.zero;
+    final to = Offset(size.width, size.height);
+    final across = Offset(size.width, 0);
+    final back = Offset(0, size.height);
+    // One path per draw, so where the strokes cross the color takes its
+    // opacity once, as the design's single vector does.
+    Path glyph(Offset shift) => Path()
+      ..moveTo(from.dx + shift.dx, from.dy + shift.dy)
+      ..lineTo(to.dx + shift.dx, to.dy + shift.dy)
+      ..moveTo(across.dx + shift.dx, across.dy + shift.dy)
+      ..lineTo(back.dx + shift.dx, back.dy + shift.dy);
     for (final shadow in shadows) {
       final paint = Paint()
         ..color = _faded(shadow.color)
+        ..style = PaintingStyle.stroke
         ..strokeWidth = _strokeWidth
-        ..strokeCap = StrokeCap.round
+        ..strokeCap = StrokeCap.square
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.blurSigma);
-      canvas
-        ..drawLine(from + shadow.offset, to + shadow.offset, paint)
-        ..drawLine(across + shadow.offset, back + shadow.offset, paint);
+      canvas.drawPath(glyph(shadow.offset), paint);
     }
     final paint = Paint()
       ..color = _faded(color)
+      ..style = PaintingStyle.stroke
       ..strokeWidth = _strokeWidth
-      ..strokeCap = StrokeCap.round;
-    canvas
-      ..drawLine(from, to, paint)
-      ..drawLine(across, back, paint);
+      ..strokeCap = StrokeCap.square;
+    canvas.drawPath(glyph(Offset.zero), paint);
   }
 
   Color _faded(Color source) => source.withValues(alpha: source.a * opacity);

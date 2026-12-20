@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
@@ -251,7 +252,10 @@ void main() {
           ),
         );
         expect(look.placeholderStyle.fontSize, text.build(_context).fontSize);
-        expect(look.tagSize, size);
+        expect(
+          look.tagSize,
+          size == WidgetSize.small ? WidgetSize.small : WidgetSize.medium,
+        );
         expect(look.itemSize, size);
         expect(look.spinnerEndPadding, spinnerEnd);
         expect(look.requiredMarkEndPadding, requiredEnd);
@@ -287,16 +291,19 @@ void main() {
       bool isRequired = true,
       String? helper,
       int maxLines = 3,
+      double width = 300,
+      String placeholder = 'Pick skills',
+      TextDirection textDirection = TextDirection.ltr,
     }) => themedHost(
       Center(
         child: SizedBox(
-          width: 300,
+          width: width,
           child: _declared(
             declared: _findShortcut(disabled: shortcutDisabled),
             visibility: visibility,
             child: StratumTagDropdown<int>(
               label: 'Skills',
-              placeholder: 'Pick skills',
+              placeholder: placeholder,
               options: _options,
               style: style,
               size: size,
@@ -312,7 +319,24 @@ void main() {
           ),
         ),
       ),
+      textDirection: textDirection,
     );
+
+    testWidgets('border align: the outline box draws its border outside and '
+        'the shaded box at rest inside', (tester) async {
+      await tester.pumpWidget(field());
+      expect(
+        tester.widget<ContainerLayout>(_box).style!.border!.top.strokeAlign,
+        BorderSide.strokeAlignOutside,
+      );
+
+      await tester.pumpWidget(field(style: StratumFieldStyle.shaded));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ContainerLayout>(_box).style!.border!.top.strokeAlign,
+        BorderSide.strokeAlignInside,
+      );
+    });
 
     testWidgets('fill: the shaded box draws the shaded input fill and a '
         'hover darkens its border', (tester) async {
@@ -363,6 +387,85 @@ void main() {
       });
     }
 
+    for (final (size, height) in [
+      (WidgetSize.large, 24.0),
+      (WidgetSize.medium, 24.0),
+      (WidgetSize.small, 16.0),
+    ]) {
+      testWidgets('tags: a ${size.name} field draws $height px tags', (
+        tester,
+      ) async {
+        await tester.pumpWidget(field(size: size, value: {0}));
+
+        expect(tester.getSize(find.byType(StratumTag).first).height, height);
+      });
+    }
+
+    for (final size in [
+      WidgetSize.large,
+      WidgetSize.medium,
+      WidgetSize.small,
+    ]) {
+      testWidgets('caret: it takes a 24 px box at ${size.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(field(size: size));
+
+        expect(
+          tester.getSize(find.byType(StratumCaret)),
+          const Size.square(24),
+        );
+      });
+    }
+
+    for (final size in [
+      WidgetSize.large,
+      WidgetSize.medium,
+      WidgetSize.small,
+    ]) {
+      testWidgets('narrow: an empty ${size.name} field at 120 px ends a long '
+          'placeholder with an ellipsis and keeps its caret in the box', (
+        tester,
+      ) async {
+        const placeholder = 'Pick the skills you want from this long list';
+        await tester.pumpWidget(
+          field(size: size, width: 120, placeholder: placeholder),
+        );
+
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(placeholder),
+        );
+        expect(paragraph.didExceedMaxLines, isTrue);
+        expect(
+          tester.getTopRight(find.byType(StratumCaret)).dx,
+          lessThanOrEqualTo(tester.getTopRight(_box).dx),
+        );
+      });
+    }
+
+    testWidgets('narrow: right to left, a long placeholder ends in an '
+        'ellipsis and the caret stays in the box', (tester) async {
+      const placeholder = 'Pick the skills you want from this long list';
+      await tester.pumpWidget(
+        field(
+          width: 120,
+          placeholder: placeholder,
+          textDirection: TextDirection.rtl,
+        ),
+      );
+
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text(placeholder))
+            .didExceedMaxLines,
+        isTrue,
+      );
+      expect(
+        tester.getTopLeft(find.byType(StratumCaret)).dx,
+        greaterThanOrEqualTo(tester.getTopLeft(_box).dx),
+      );
+    });
+
     for (final (size, spinnerWidth, shortcutEnd) in [
       (WidgetSize.large, 32.0, 8.0),
       (WidgetSize.medium, 24.0, 6.0),
@@ -383,7 +486,7 @@ void main() {
           );
           expect(
             tester.getTopRight(caret).dx - tester.getTopLeft(arc).dx,
-            spinnerWidth + StratumDropdownMetrics.of(size).iconSize,
+            spinnerWidth + 24,
           );
 
           await tester.pumpWidget(

@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
@@ -45,6 +46,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The box sits in a [StratumFieldFrame], which draws the [label], the focus
 /// ring, and one status message or the [helperText]. Enter sends the value to
 /// [onSubmitted] and never adds a line.
+///
+/// The border paints 1 px outside the box, except a shaded box at rest or
+/// disabled, so give a clipping parent, such as a list row or a table cell,
+/// 1 px of room on each side.
 ///
 /// ## Use when
 ///
@@ -425,7 +430,7 @@ class _StratumTextInputState extends State<StratumTextInput>
               constraints: BoxConstraints(minHeight: height),
               child: BoxRow(
                 fieldName: 'StratumTextInput',
-                borderInset: state.borderColor == null ? 0 : state.borderWidth,
+                borderInset: state.borderInset,
                 valueReserve:
                     _valueReserveHeights * metrics.height + metrics.itemGap,
                 children: [
@@ -756,14 +761,17 @@ class _StratumTextInputState extends State<StratumTextInput>
     StratumTextInputMetrics metrics,
   ) {
     final colors = StratumTheme.of(context).color;
+    final style = metrics.textStyle
+        .build(context)
+        .copyWith(color: _foreground(context, filled: true));
     return EditableText(
       key: editableTextKey,
       controller: _controller,
       focusNode: _focusNode,
-      style: metrics.textStyle
-          .build(context)
-          .copyWith(color: _foreground(context, filled: true)),
+      style: style,
       cursorColor: colors.text.defaults.primary,
+      cursorWidth: fieldCaretWidth,
+      cursorHeight: fieldCaretHeight(context, style.fontSize!),
       backgroundCursorColor: colors.text.defaults.tertiary,
       selectionColor: selectionColorWhenFocused(
         _focusNode,

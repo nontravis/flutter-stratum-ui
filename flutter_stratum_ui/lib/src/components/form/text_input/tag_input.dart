@@ -45,6 +45,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart'
     show BandCenter, BoxRow, RowPart, RowSlot;
+import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTargetHost, fieldBoxHeight, minFieldHeight;
@@ -117,6 +118,10 @@ final Set<LogicalKeyboardKey> _modifierKeys = {
 /// end of the box in place of the mark and the field keeps taking typing,
 /// commits, and removals; the app ends the loading, since the field holds no
 /// timer.
+///
+/// The border paints 1 px outside the box, except a shaded box at rest or
+/// disabled, so give a clipping parent, such as a list row or a table cell,
+/// 1 px of room on each side.
 ///
 /// ## Use when
 ///
@@ -1041,9 +1046,10 @@ class _StratumTagInputState extends State<StratumTagInput>
       top: inset,
       bottom: inset,
     );
-    // The rows clip at the border's inner edge, so the padding they scroll
-    // with is what the border leaves of the box's own.
-    final border = look.border.width;
+    // An inside border takes room from the rows: they clip at its inner
+    // edge, so the padding they scroll with is what the border leaves of the
+    // box's own. An outside border takes none.
+    final border = state.borderInset;
     // With no part after the rows, the box's end edge is the border's inner
     // side: the rows stop there, so the bar meets it, and the padding they
     // hold gives up the same width, so no tag moves.
@@ -1060,7 +1066,9 @@ class _StratumTagInputState extends State<StratumTagInput>
         child: ContainerLayout(
           style: WidgetStyle(
             backgroundColor: look.fill,
-            border: Border.fromBorderSide(look.border),
+            border: Border.fromBorderSide(
+              look.border.copyWith(strokeAlign: state.borderAlign),
+            ),
             borderRadius: look.radius,
             minHeight: height,
             animationStyle: state.animationStyle.copyWith(
@@ -1074,7 +1082,7 @@ class _StratumTagInputState extends State<StratumTagInput>
             policy: OrderedTraversalPolicy(),
             child: BoxRow(
               fieldName: 'StratumTagInput',
-              borderInset: look.border.width,
+              borderInset: border,
               valueReserve: valuePadding.horizontal + look.minInputWidth,
               bandMinHeight: height,
               children: [
@@ -1315,6 +1323,12 @@ class _StratumTagInputState extends State<StratumTagInput>
     );
   }
 
+  /// Whether the typing input keeps its least width: while the field holds
+  /// focus, or has no tag to stand beside. An unfocused field with tags gives
+  /// the room to the tags, as the design draws the cursor input only focused.
+  bool _holdsSlot(StratumFieldFrameState state) =>
+      state.isFocused || _tags.isEmpty;
+
   /// The typed text at the end of the last row, as wide as its text and its
   /// placeholder need and no narrower than the look's least width.
   Widget _buildInput(
@@ -1331,7 +1345,7 @@ class _StratumTagInputState extends State<StratumTagInput>
     return ConstrainedBox(
       key: _inputKey,
       constraints: BoxConstraints(
-        minWidth: look.minInputWidth,
+        minWidth: _holdsSlot(state) ? look.minInputWidth : 0,
         minHeight: tagHeight,
       ),
       child: IntrinsicWidth(
@@ -1383,6 +1397,8 @@ class _StratumTagInputState extends State<StratumTagInput>
         focusNode: _focusNode,
         style: look.textStyle,
         cursorColor: colors.text.defaults.primary,
+        cursorWidth: fieldCaretWidth,
+        cursorHeight: fieldCaretHeight(context, look.textStyle.fontSize!),
         backgroundCursorColor: colors.text.defaults.tertiary,
         selectionColor: selectionColorWhenFocused(
           _focusNode,

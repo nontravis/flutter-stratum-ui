@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -291,7 +292,11 @@ void main() {
             size == WidgetSize.small ? _tokens.radius.sm : _tokens.radius.md,
           ),
         );
-        expect(look.inputPadding.start, metrics.horizontalPadding);
+        expect(
+          look.inputPadding.start,
+          size == WidgetSize.large ? 18 : 12,
+          reason: 'the icon slot, 18 at large and 12 below',
+        );
         expect(look.inputPadding.end, endPadding);
         expect(
           look.inputPadding.vertical + line.fontSize! * line.height!,
@@ -362,6 +367,9 @@ void main() {
       StratumShortcutHintVisibility visibility = .always,
       FocusNode? focusNode,
       String? label,
+      bool showIcon = true,
+      TextDirection textDirection = TextDirection.ltr,
+      double? customHeight,
     }) => themedHost(
       Center(
         child: SizedBox(
@@ -382,12 +390,14 @@ void main() {
               errorText: error,
               shortcut: shortcut,
               focusNode: focusNode,
-              icon: Icons.public,
+              customHeight: customHeight,
+              icon: showIcon ? Icons.public : null,
               isRequired: true,
             ),
           ),
         ),
       ),
+      textDirection: textDirection,
     );
 
     for (final (size, end) in [
@@ -408,8 +418,125 @@ void main() {
       });
     }
 
-    testWidgets('caret: it takes the tertiary ink and fades at the disabled '
-        'level while disabled', (tester) async {
+    for (final (size, noIcon, withIcon) in [
+      (WidgetSize.large, 18.0, 42.0),
+      (WidgetSize.medium, 12.0, 32.0),
+      (WidgetSize.small, 12.0, 28.0),
+    ]) {
+      testWidgets('text start: ${size.name} starts the text $noIcon px in '
+          'without an icon and $withIcon px in after one', (tester) async {
+        double textStart() =>
+            tester.getTopLeft(find.text('Germany')).dx -
+            tester.getTopLeft(_box).dx;
+
+        await tester.pumpWidget(
+          field(size: size, value: 'de', showIcon: false),
+        );
+        expect(textStart(), noIcon);
+
+        await tester.pumpWidget(field(size: size, value: 'de'));
+        await tester.pumpAndSettle();
+        expect(textStart(), withIcon);
+      });
+    }
+
+    for (final (size, noIcon, withIcon) in [
+      (WidgetSize.large, 18.0, 42.0),
+      (WidgetSize.medium, 12.0, 32.0),
+      (WidgetSize.small, 12.0, 28.0),
+    ]) {
+      testWidgets('text start: ${size.name} mirrors the start from the end '
+          'edge right to left', (tester) async {
+        double textStart() =>
+            tester.getTopRight(_box).dx -
+            tester.getTopRight(find.text('Germany')).dx;
+
+        await tester.pumpWidget(
+          field(
+            size: size,
+            value: 'de',
+            showIcon: false,
+            textDirection: TextDirection.rtl,
+          ),
+        );
+        expect(textStart(), noIcon);
+
+        await tester.pumpWidget(
+          field(size: size, value: 'de', textDirection: TextDirection.rtl),
+        );
+        await tester.pumpAndSettle();
+        expect(textStart(), withIcon);
+      });
+    }
+
+    testWidgets('custom height: a 24 px box stays 24 px tall around the 24 px '
+        'caret', (tester) async {
+      await tester.pumpWidget(
+        field(size: WidgetSize.small, value: 'de', customHeight: 24),
+      );
+
+      expect(tester.getSize(_box).height, 24);
+      expect(
+        tester.getSize(
+          find.descendant(of: _subject, matching: find.byType(StratumCaret)),
+        ),
+        const Size.square(24),
+      );
+    });
+
+    for (final size in [
+      WidgetSize.large,
+      WidgetSize.medium,
+      WidgetSize.small,
+    ]) {
+      testWidgets('caret: it takes a 24 px box at ${size.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(field(size: size, value: 'de'));
+
+        expect(
+          tester.getSize(
+            find.descendant(of: _subject, matching: find.byType(StratumCaret)),
+          ),
+          const Size.square(24),
+        );
+      });
+    }
+
+    testWidgets('focus ring: it draws outside the box while focused and not '
+        'at all on hover', (tester) async {
+      StratumFocusBorder ring() => tester.widget<StratumFocusBorder>(
+        find.descendant(
+          of: _subject,
+          matching: find.byType(StratumFocusBorder),
+        ),
+      );
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(field(focusNode: focusNode));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(_box));
+      await tester.pumpAndSettle();
+
+      expect(ring().state, FullWidgetState.normal);
+      await mouse.removePointer();
+
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(ring().state, FullWidgetState.focused);
+      expect(
+        ring().customStyle?.placement,
+        isNot(StratumFocusBorderPlacement.inside),
+      );
+      expect(
+        ring().borderRadius,
+        tester.widget<ContainerLayout>(_box).style!.borderRadius,
+      );
+    });
+
+    testWidgets('caret: it takes the tertiary ink alone while disabled, with '
+        'no fade over it', (tester) async {
       await tester.pumpWidget(field(disabled: true));
       final caret = find.descendant(
         of: _subject,
@@ -420,7 +547,7 @@ void main() {
         tester.widget<StratumCaret>(caret).customColor,
         fakeTheme.color.icon.defaults.tertiary,
       );
-      expect(_fadeAbove(tester, caret), fakeTheme.opacity.disabled);
+      expect(_fadeAbove(tester, caret), 1);
     });
 
     testWidgets('label: it draws the 14 point type at the small step too', (
@@ -434,6 +561,49 @@ void main() {
             .build(tester.element(_subject))
             .fontSize,
       );
+    });
+
+    testWidgets('border align: the outline box draws its border outside and '
+        'the shaded box at rest inside', (tester) async {
+      await tester.pumpWidget(field());
+      expect(
+        tester.widget<ContainerLayout>(_box).style!.border!.top.strokeAlign,
+        BorderSide.strokeAlignOutside,
+      );
+
+      await tester.pumpWidget(field(style: StratumFieldStyle.shaded));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ContainerLayout>(_box).style!.border!.top.strokeAlign,
+        BorderSide.strokeAlignInside,
+      );
+    });
+
+    testWidgets('border align: the shaded box keeps its border inside while '
+        'hovered and focused, and draws it outside with a status', (
+      tester,
+    ) async {
+      double align() =>
+          tester.widget<ContainerLayout>(_box).style!.border!.top.strokeAlign;
+
+      await tester.pumpWidget(field(style: StratumFieldStyle.shaded));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(_box));
+      await tester.pumpAndSettle();
+      expect(align(), BorderSide.strokeAlignInside, reason: 'hovered');
+      await mouse.removePointer();
+
+      await tester.pumpWidget(field(style: StratumFieldStyle.shaded));
+      await tester.pumpAndSettle();
+      await tester.tap(_box);
+      await tester.pumpAndSettle();
+      expect(align(), BorderSide.strokeAlignInside, reason: 'focused');
+
+      await tester.pumpWidget(
+        field(style: StratumFieldStyle.shaded, error: 'Wrong'),
+      );
+      await tester.pumpAndSettle();
+      expect(align(), BorderSide.strokeAlignOutside, reason: 'status');
     });
 
     testWidgets('fill: the shaded box draws the shaded button fill and its '

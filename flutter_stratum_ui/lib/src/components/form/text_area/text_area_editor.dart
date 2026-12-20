@@ -1,10 +1,12 @@
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -29,6 +31,9 @@ class StratumTextAreaEditor extends StatefulWidget {
     this.readOnly = false,
     this.textPadding,
     this.contentAlignment = AlignmentDirectional.topStart,
+    this.cursorWidth = fieldCaretWidth,
+    this.cursorHeight,
+    this.placeholderStyle,
     this.scrollbarHeight,
     this.corner,
     this.onChanged,
@@ -65,6 +70,16 @@ class StratumTextAreaEditor extends StatefulWidget {
   /// Where the text sits when the editor is taller than its text.
   final AlignmentGeometry contentAlignment;
 
+  /// The width of the caret.
+  final double cursorWidth;
+
+  /// The height of the caret; null takes the height of the text line.
+  final double? cursorHeight;
+
+  /// The style of the placeholder; null sets [textStyle] in the secondary
+  /// ink.
+  final StratumTextStyle? placeholderStyle;
+
   /// The height of the scrollbar's track; null takes the viewport's.
   final double? scrollbarHeight;
 
@@ -77,6 +92,13 @@ class StratumTextAreaEditor extends StatefulWidget {
   @override
   State<StratumTextAreaEditor> createState() => _StratumTextAreaEditorState();
 }
+
+/// The share of the text line the design draws the text area's caret above
+/// the middle of the line: 2 of its 24 points, which puts the 18 point
+/// caret's top 9 points below the box top. A proportion, so it grows with the
+/// text scale; every platform centers a set-height caret the same way, so
+/// one offset serves them all.
+const double _caretLiftOfLine = -1 / 12;
 
 class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
     with TouchSelectionHandles<StratumTextAreaEditor> {
@@ -121,6 +143,11 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
             StratumScrollbar(
               controller: _scroll,
               customHeight: widget.scrollbarHeight,
+              // A disabled area takes no pointer input and has no scrollbar
+              // look of its own, so the thumb stays hidden.
+              customStyle: isSelectionDisabled
+                  ? const StratumScrollbarStyle(thumbColor: Color(0x00000000))
+                  : null,
               // The text paints unclipped inside the padding and this clip
               // cuts it at the editor's own edge, so the padding scrolls away
               // with the text instead of leaving a fixed band.
@@ -139,6 +166,13 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
     );
   }
 
+  /// The height of one line of the text at the current text scale.
+  double _lineHeightOf(BuildContext context) {
+    final style = widget.textStyle.build(context);
+    final size = style.fontSize!;
+    return MediaQuery.textScalerOf(context).scale(size) * (style.height ?? 1);
+  }
+
   Widget _buildEditor(BuildContext context) {
     final colors = StratumTheme.of(context).color;
     final editor = EditableText(
@@ -153,6 +187,11 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
           .copyWith(scrollbars: false, overscroll: false),
       style: widget.textStyle.build(context),
       cursorColor: colors.text.defaults.primary,
+      cursorWidth: widget.cursorWidth,
+      cursorHeight: widget.cursorHeight,
+      cursorOffset: widget.cursorHeight == null
+          ? Offset.zero
+          : Offset(0, _caretLiftOfLine * _lineHeightOf(context)),
       backgroundCursorColor: colors.text.defaults.tertiary,
       selectionColor: selectionColorWhenFocused(
         widget.focusNode,
@@ -197,7 +236,9 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
               padding: textPadding,
               child: Text(
                 placeholder,
-                style: widget.textStyle.colorSecondary.build(context),
+                style:
+                    (widget.placeholderStyle ?? widget.textStyle.colorSecondary)
+                        .build(context),
               ),
             ),
           ),
