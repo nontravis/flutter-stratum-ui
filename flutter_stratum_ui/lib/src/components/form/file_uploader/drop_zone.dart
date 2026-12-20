@@ -12,13 +12,13 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/drop_zone/stratum_drop_zone_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_ring.dart';
 import 'package:flutter_stratum_ui/src/components/form/file_uploader/drop_zone_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
@@ -111,9 +111,6 @@ class StratumDropZone extends StratumStatefulWidget {
 class _StratumDropZoneState extends State<StratumDropZone> {
   static const _dashPattern = <double>[6, 3];
   static const _warningMark = '⚠';
-  static const _ringStyle = StratumFocusBorderStyle(
-    placement: StratumFocusBorderPlacement.inside,
-  );
 
   static void _ignoreTap() {}
 
@@ -246,7 +243,7 @@ class _StratumDropZoneState extends State<StratumDropZone> {
         isDragged: isDragged,
       ),
       borderRadius: look.radius,
-      customStyle: _ringStyle,
+      customStyle: insideFocusRing,
       child: _dashed(look, animation, box),
     );
   }

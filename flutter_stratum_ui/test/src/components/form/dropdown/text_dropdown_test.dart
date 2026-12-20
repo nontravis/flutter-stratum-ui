@@ -25,7 +25,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/text_dropdown_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
@@ -41,6 +40,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/focus_ring_probe.dart';
 
 const _parentWidth = 300.0;
 const _name = 'Sort by';
@@ -212,26 +212,6 @@ StratumCaretDirection _caretDirection(WidgetTester tester) => tester
       find.descendant(of: _subject, matching: find.byType(StratumCaret)),
     )
     .direction;
-
-/// The alpha of the focus ring the box paints, the last `drawDRRect` under
-/// the field; 0 while it paints none.
-double _ringAlpha(WidgetTester tester) {
-  var alpha = 0.0;
-  expect(
-    tester.renderObject(
-      find
-          .descendant(of: _subject, matching: find.byType(StratumFocusBorder))
-          .first,
-    ),
-    paints..everything((method, arguments) {
-      if (method == #drawDRRect) {
-        alpha = arguments.whereType<Paint>().single.color.a;
-      }
-      return true;
-    }),
-  );
-  return alpha;
-}
 
 /// Every semantics node with [role].
 List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
@@ -1198,11 +1178,21 @@ void main() {
         await tester.pumpWidget(
           _keyboardHost(const _Holder(log: [], value: 0)),
         );
-        expect(_ringAlpha(tester), 0);
+        expect(focusRingAlpha(tester, _subject), 0);
 
         await _tabToTrigger(tester);
 
-        expect(_ringAlpha(tester), greaterThan(0));
+        expect(focusRingAlpha(tester, _subject), greaterThan(0));
+      });
+
+      testWidgets('focus ring: it draws inside the trigger box on focus, as '
+          'the other form fields do', (tester) async {
+        await tester.pumpWidget(
+          _keyboardHost(const _Holder(log: [], value: 0)),
+        );
+        await _tabToTrigger(tester);
+
+        expect(focusRingIsInside(tester, _subject), isTrue);
       });
 
       for (final (axis, width, height) in [

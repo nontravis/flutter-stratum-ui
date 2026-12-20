@@ -7,11 +7,11 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_ring.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -127,10 +127,6 @@ class StratumFieldFrame extends StatefulWidget {
 }
 
 class _StratumFieldFrameState extends State<StratumFieldFrame> {
-  static const _insideRing = StratumFocusBorderStyle(
-    placement: StratumFocusBorderPlacement.inside,
-  );
-
   static const _disabledLabelOpacity = 0.4;
   static const _disabledHelperOpacity = 0.7;
 
@@ -228,7 +224,7 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
           : isHovered
           ? FullWidgetState.hovered
           : FullWidgetState.normal,
-      ringStyle: _insideRing,
+      ringStyle: insideFocusRing,
     );
   }
 

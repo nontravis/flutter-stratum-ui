@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_text_dropdown_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_ring.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown_list.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -149,6 +151,8 @@ class StratumTextDropdown<T extends Object> extends StratumStatefulWidget {
 
 class _StratumTextDropdownState<T extends Object>
     extends State<StratumTextDropdown<T>> {
+  static const _insideRingStyle = StratumInkWellStyle(focus: insideFocusRing);
+
   static const List<WidgetSize> _steps = [
     WidgetSize.small,
     WidgetSize.medium,
@@ -267,6 +271,7 @@ class _StratumTextDropdownState<T extends Object>
         disabledPressAnimation: true,
         tapTargetSize: TextDropdownSizeScope.tapTargetSizeOf(context),
         onHover: _trackHover,
+        customStyle: _insideRingStyle,
       ),
       child: Semantics(
         value: _picked?.label,

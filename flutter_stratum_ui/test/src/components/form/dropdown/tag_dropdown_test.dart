@@ -25,7 +25,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -46,6 +45,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/focus_ring_probe.dart';
 
 const _parentWidth = 300.0;
 const _label = 'Skills';
@@ -91,26 +91,6 @@ Color _fill(WidgetTester tester) =>
 
 Color _borderColor(WidgetTester tester) =>
     tester.widget<ContainerLayout>(_box).style!.border!.top.color;
-
-/// The alpha of the focus ring the box paints, the last `drawDRRect` under
-/// the field; 0 while it paints none.
-double _ringAlpha(WidgetTester tester) {
-  var alpha = 0.0;
-  expect(
-    tester.renderObject(
-      find
-          .descendant(of: _subject, matching: find.byType(StratumFocusBorder))
-          .first,
-    ),
-    paints..everything((method, arguments) {
-      if (method == #drawDRRect) {
-        alpha = arguments.whereType<Paint>().single.color.a;
-      }
-      return true;
-    }),
-  );
-  return alpha;
-}
 
 /// Whether primary focus sits on or inside [target].
 bool _hasFocusIn(Finder target) {
@@ -666,12 +646,12 @@ void main() {
       await _tabToField(tester);
       expect(focusNode.hasPrimaryFocus, isTrue);
       expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
-      expect(_ringAlpha(tester), greaterThan(0));
+      expect(focusRingAlpha(tester, _subject), greaterThan(0));
 
       focusNode.unfocus();
       await tester.pumpAndSettle();
       expect(_borderColor(tester), idle);
-      expect(_ringAlpha(tester), 0);
+      expect(focusRingAlpha(tester, _subject), 0);
     });
 
     testWidgets('open: the field keeps its focused look while the list is '
@@ -686,7 +666,7 @@ void main() {
       expect(find.byType(MenuItemRow), findsNWidgets(_skills.length));
       expect(focusNode.hasFocus, isFalse);
       expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
-      expect(_ringAlpha(tester), greaterThan(0));
+      expect(focusRingAlpha(tester, _subject), greaterThan(0));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();

@@ -1,4 +1,3 @@
-import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
@@ -20,7 +19,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart'
     show HitThrough;
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
@@ -43,15 +41,14 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The field fills the width of its parent unless `customWidth` sets one, and
 /// `size` picks the Figma step: 48, 40, or 32 px high. `customHeight` sets the
 /// box height, at least 24 px, and picks the largest step that fits it. The box
-/// sits in a [StratumFieldFrame], which draws the [label] and one status
-/// message or the [helperText]; the field draws its own focus ring outside
-/// the box. A tap, Enter, Space, or Down Arrow
-/// opens the options as a list of radio rows, and the field keeps its focused
-/// look while the list is open.
+/// sits in a [StratumFieldFrame], which draws the [label], the focus ring,
+/// and one status message or the [helperText]. A tap, Enter, Space, or Down
+/// Arrow opens the options as a list of radio rows, and the field keeps its
+/// focused look while the list is open.
 ///
 /// The border paints 1 px outside the box, except a shaded box at rest or
-/// disabled, and the focus ring paints 5 px outside it, so give a clipping
-/// parent, such as a list row or a table cell, that much room on each side.
+/// disabled, so give a clipping parent, such as a list row or a table cell,
+/// 1 px of room on each side.
 ///
 /// ## Use when
 ///
@@ -269,7 +266,6 @@ class _StratumDropdownState<T extends Object>
           style: widget.style,
           size: fit.step,
           labelSize: WidgetSize.medium,
-          drawsFocusRing: false,
           builder: (context, state) => _buildTrigger(
             context,
             state,
@@ -427,7 +423,7 @@ class _StratumDropdownState<T extends Object>
       hasIcon: widget.icon != null,
       boxHeight: height,
     );
-    final box = ContainerLayout(
+    return ContainerLayout(
       style: WidgetStyle(
         backgroundColor: look.composedFill,
         border: Border.fromBorderSide(
@@ -460,13 +456,6 @@ class _StratumDropdownState<T extends Object>
           ),
         ],
       ),
-    );
-    // The ring of a tap surface: outside the box, on focus alone, never on
-    // hover, as the design draws the dropdown's.
-    return StratumFocusBorder(
-      state: state.isFocused ? FullWidgetState.focused : FullWidgetState.normal,
-      borderRadius: look.radius,
-      child: box,
     );
   }
 

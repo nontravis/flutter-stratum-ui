@@ -22,7 +22,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
@@ -41,6 +40,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/focus_ring_probe.dart';
 
 const _parentWidth = 300.0;
 const _label = 'Country';
@@ -88,26 +88,6 @@ Color? _fill(WidgetTester tester) =>
 
 Color _borderColor(WidgetTester tester) =>
     (_border(tester)! as Border).top.color;
-
-/// The alpha of the focus ring the box paints, the last `drawDRRect` under
-/// the field; 0 while it paints none.
-double _ringAlpha(WidgetTester tester) {
-  var alpha = 0.0;
-  expect(
-    tester.renderObject(
-      find
-          .descendant(of: _subject, matching: find.byType(StratumFocusBorder))
-          .first,
-    ),
-    paints..everything((method, arguments) {
-      if (method == #drawDRRect) {
-        alpha = arguments.whereType<Paint>().single.color.a;
-      }
-      return true;
-    }),
-  );
-  return alpha;
-}
 
 /// Every semantics node that carries [label].
 List<SemanticsNode> _nodesLabeled(WidgetTester tester, String label) {
@@ -690,12 +670,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(focusNode.hasPrimaryFocus, isTrue);
         expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
-        expect(_ringAlpha(tester), greaterThan(0));
+        expect(focusRingAlpha(tester, _subject), greaterThan(0));
 
         focusNode.unfocus();
         await tester.pumpAndSettle();
         expect(_borderColor(tester), idle);
-        expect(_ringAlpha(tester), 0);
+        expect(focusRingAlpha(tester, _subject), 0);
       },
     );
 
@@ -720,7 +700,7 @@ void main() {
       expect(focusNode.hasPrimaryFocus, isFalse);
       expect(focusNode.hasFocus, isFalse);
       expect(_borderColor(tester), fakeTheme.color.border.defaults.active);
-      expect(_ringAlpha(tester), greaterThan(0));
+      expect(focusRingAlpha(tester, _subject), greaterThan(0));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();

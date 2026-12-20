@@ -25,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/focus_ring_probe.dart';
 
 late StratumTheme _tokens;
 late BuildContext _context;
@@ -503,35 +504,33 @@ void main() {
       });
     }
 
-    testWidgets('focus ring: it draws outside the box while focused and not '
-        'at all on hover', (tester) async {
-      StratumFocusBorder ring() => tester.widget<StratumFocusBorder>(
+    testWidgets('focus ring: it draws inside the box on hover and on focus, '
+        'as the other fields do', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(field(focusNode: focusNode));
+      final idle = focusRingAlpha(tester, _subject);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(_box));
+      await tester.pumpAndSettle();
+
+      final hovered = focusRingAlpha(tester, _subject);
+      await mouse.removePointer();
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(hovered, greaterThan(idle));
+      expect(focusRingAlpha(tester, _subject), greaterThan(idle));
+      final rings = tester.widgetList<StratumFocusBorder>(
         find.descendant(
           of: _subject,
           matching: find.byType(StratumFocusBorder),
         ),
       );
-      final focusNode = FocusNode();
-      addTearDown(focusNode.dispose);
-      await tester.pumpWidget(field(focusNode: focusNode));
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: tester.getCenter(_box));
-      await tester.pumpAndSettle();
-
-      expect(ring().state, FullWidgetState.normal);
-      await mouse.removePointer();
-
-      focusNode.requestFocus();
-      await tester.pumpAndSettle();
-
-      expect(ring().state, FullWidgetState.focused);
+      expect(rings, hasLength(1));
       expect(
-        ring().customStyle?.placement,
-        isNot(StratumFocusBorderPlacement.inside),
-      );
-      expect(
-        ring().borderRadius,
-        tester.widget<ContainerLayout>(_box).style!.borderRadius,
+        rings.single.customStyle?.placement,
+        StratumFocusBorderPlacement.inside,
       );
     });
 
