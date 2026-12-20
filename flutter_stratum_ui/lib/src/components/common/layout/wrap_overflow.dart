@@ -19,13 +19,12 @@ import 'package:flutter/rendering.dart'
         RenderBox,
         RenderBoxContainerDefaultsMixin,
         RenderObjectVisitor,
-        RenderObjectWithLayoutCallbackMixin,
-        Selectable,
-        SelectionRegistrar;
+        RenderObjectWithLayoutCallbackMixin;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_cut.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/exclude_selection.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -745,45 +744,10 @@ Widget _hideable(Widget child, {required bool hidden}) => TickerMode(
     excluding: hidden,
     child: HeroMode(
       enabled: !hidden,
-      child: _ExcludeSelection(excluding: hidden, child: child),
+      child: ExcludeSelection(excluding: hidden, child: child),
     ),
   ),
 );
-
-/// Keeps the text of [child] out of an enclosing [SelectionArea] while
-/// [excluding], by registering its selectables with [_NoSelection].
-///
-/// Not [SelectionContainer.disabled]: a null registrar rebuilds a [Text]
-/// with no [MouseRegion], so a flip would remount it. With no enclosing
-/// registrar there is nothing to leave, and [child] passes through.
-class _ExcludeSelection extends StatelessWidget {
-  const new({required this.excluding, required this.child});
-
-  final bool excluding;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final registrar = SelectionContainer.maybeOf(context);
-    if (registrar == null) return child;
-    return SelectionRegistrarScope(
-      registrar: excluding ? const _NoSelection() : registrar,
-      child: child,
-    );
-  }
-}
-
-/// A [SelectionRegistrar] that takes in no selectable, so select-all and
-/// copy never reach the text under it.
-final class _NoSelection implements SelectionRegistrar {
-  const new();
-
-  @override
-  void add(Selectable selectable) {}
-
-  @override
-  void remove(Selectable selectable) {}
-}
 
 class _WrapOverflowParentData extends ContainerBoxParentData<RenderBox> {
   /// Whether the last layout showed the child.

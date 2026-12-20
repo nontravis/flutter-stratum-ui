@@ -25,10 +25,8 @@ final class DropZoneLook {
     required this.labelStyle,
     required this.helperStyle,
     required this.helperOpacity,
-    required this.showsHelper,
     required this.errorStyle,
     required this.errorGap,
-    required this.besideAlignment,
   });
 
   /// Reads each value from the theme's tokens, and the size's own numbers
@@ -72,7 +70,7 @@ final class DropZoneLook {
           : tokens.border.md,
       isDashed: isOutline && !isDragged,
       radius: radiusOf(context),
-      padding: isDragged ? step.draggedPadding ?? step.padding : step.padding,
+      padding: step.padding,
       gap: isOutline ? step.outlineGap : step.shadedGap,
       textGap: _textGap,
       iconSize: step.iconSize,
@@ -86,14 +84,10 @@ final class DropZoneLook {
         context,
       ),
       helperOpacity: isDisabled ? _disabledHelperOpacity : 1,
-      showsHelper: !isDragged,
       errorStyle: StratumTextStyle.body.s12.regular
           .color(tokens.color.text.color.negative)
           .build(context),
       errorGap: tokens.space.xs4,
-      besideAlignment: isDragged
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
     );
   }
 
@@ -167,17 +161,11 @@ final class DropZoneLook {
   /// The opacity of the helper line, over the fade of the whole box.
   final double helperOpacity;
 
-  /// Whether the helper line shows; a dragged zone hides it.
-  final bool showsHelper;
-
   /// The text style of the error line and its warning mark.
   final TextStyle errorStyle;
 
   /// The space between the warning mark and the error text.
   final double errorGap;
-
-  /// How the icon and the text line up on the row of the small step.
-  final CrossAxisAlignment besideAlignment;
 
   static const _textGap = 2.0;
   static const _disabledHelperOpacity = 0.7;
@@ -211,12 +199,6 @@ final class DropZoneLook {
 
   static final _small = _DropZoneStep(
     padding: SpaceDirectional.insetAll(16),
-    draggedPadding: SpaceDirectional.insetOnly(
-      start: 16,
-      top: 25,
-      end: 16,
-      bottom: 25,
-    ),
     outlineGap: 6,
     shadedGap: 8,
     iconSize: 16,
@@ -230,7 +212,6 @@ final class DropZoneLook {
 final class _DropZoneStep {
   const new({
     required this.padding,
-    this.draggedPadding,
     required this.outlineGap,
     required this.shadedGap,
     required this.iconSize,
@@ -240,7 +221,6 @@ final class _DropZoneStep {
   });
 
   final EdgeInsetsGeometry padding;
-  final EdgeInsetsGeometry? draggedPadding;
   final double outlineGap;
   final double shadedGap;
   final double iconSize;

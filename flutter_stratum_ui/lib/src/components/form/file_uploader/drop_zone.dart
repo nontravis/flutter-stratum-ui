@@ -11,10 +11,12 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/drop_zone/stratum_drop_zone_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/exclude_selection.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
@@ -71,7 +73,8 @@ class StratumDropZone extends StratumStatefulWidget {
   /// built-in line, "Drop to start uploading" in English.
   final String? dragLabel;
 
-  /// Whether the arrow icon shows above or before the label.
+  /// Whether the icon, the arrow or, while dragged, the file, shows above or
+  /// before the label.
   final bool showIcon;
 
   /// The line under the label that names the accepted files, such as "PNG or
@@ -159,9 +162,9 @@ class _StratumDropZoneState extends State<StratumDropZone> {
     required bool hasKeyboardFocus,
   }) {
     final labels = builtInLabelsOf(context);
-    final text = isDragged
-        ? widget.dragLabel ?? labels.dropZoneDragLabel
-        : widget.label ?? labels.dropZoneLabel;
+    final restLabel = widget.label ?? labels.dropZoneLabel;
+    final dragLabel = widget.dragLabel ?? labels.dropZoneDragLabel;
+    final text = isDragged ? dragLabel : restLabel;
     return ContainerLayout(
       style: WidgetStyle(
         width: widget.customWidth ?? double.infinity,
@@ -184,7 +187,8 @@ class _StratumDropZoneState extends State<StratumDropZone> {
       builder: (context, surface) => _buildZone(
         context,
         surface,
-        text: text,
+        restLabel: restLabel,
+        dragLabel: dragLabel,
         isDragged: isDragged,
         hasKeyboardFocus: hasKeyboardFocus,
       ),
@@ -194,11 +198,12 @@ class _StratumDropZoneState extends State<StratumDropZone> {
   Widget _buildZone(
     BuildContext context,
     InteractionState surface, {
-    required String text,
+    required String restLabel,
+    required String dragLabel,
     required bool isDragged,
     required bool hasKeyboardFocus,
   }) {
-    final errorText = isDragged ? null : widget.errorText;
+    final errorText = widget.errorText;
     final isInteractive = !widget.disabled && !isDragged;
     final isPressed =
         isInteractive &&
@@ -213,7 +218,7 @@ class _StratumDropZoneState extends State<StratumDropZone> {
       size: widget.resolveDefaultSize(context),
       isDisabled: widget.disabled,
       isDragged: isDragged,
-      isNegative: errorText != null,
+      isNegative: !isDragged && errorText != null,
       isHovered: isHovered,
       isPressed: isPressed,
     );
@@ -231,9 +236,13 @@ class _StratumDropZoneState extends State<StratumDropZone> {
         animationStyle: animation,
       ),
       child: _centeredIfTall(
-        look.isStacked
-            ? _buildStacked(look, text, errorText)
-            : _buildBeside(look, text, errorText),
+        _buildBothContents(
+          look,
+          restLabel: restLabel,
+          dragLabel: dragLabel,
+          errorText: errorText,
+          isDragged: isDragged,
+        ),
       ),
     );
     return StratumFocusBorder(
@@ -321,35 +330,98 @@ class _StratumDropZoneState extends State<StratumDropZone> {
     );
   }
 
-  Widget _buildStacked(DropZoneLook look, String text, String? errorText) =>
-      ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        gap: look.gap,
-        children: [
-          if (widget.showIcon) Center(child: _buildIcon(look)),
-          _buildText(look, text, errorText),
-        ],
-      );
+  /// Lays the resting content and the drag content over each other in one
+  /// stack, so the box keeps the size of the larger whichever shows; the other
+  /// keeps its size and paints nothing, and a screen reader meets only the
+  /// shown one.
+  Widget _buildBothContents(
+    DropZoneLook look, {
+    required String restLabel,
+    required String dragLabel,
+    required String? errorText,
+    required bool isDragged,
+  }) => StackLayout(
+    alignment: AlignmentDirectional.center,
+    fit: StackFit.passthrough,
+    clipBehavior: Clip.none,
+    children: [
+      _hiddenWhen(
+        isDragged,
+        _buildContent(look, restLabel, errorText: errorText, isDrag: false),
+      ),
+      _hiddenWhen(
+        !isDragged,
+        _buildContent(look, dragLabel, errorText: null, isDrag: true),
+      ),
+    ],
+  );
 
-  Widget _buildBeside(DropZoneLook look, String text, String? errorText) =>
-      RowLayout(
-        crossAxisAlignment: look.besideAlignment,
-        gap: look.gap,
-        children: [
-          if (widget.showIcon) _buildIcon(look),
-          Expanded(child: _buildText(look, text, errorText)),
-        ],
-      );
+  Widget _hiddenWhen(bool isHidden, Widget content) => ExcludeSelection(
+    excluding: isHidden,
+    child: Visibility(
+      visible: !isHidden,
+      maintainState: true,
+      maintainAnimation: true,
+      maintainSize: true,
+      child: content,
+    ),
+  );
 
-  Widget _buildIcon(DropZoneLook look) => Icon(
-    PhosphorIconsRegular.arrowCircleUp,
+  Widget _buildContent(
+    DropZoneLook look,
+    String text, {
+    required String? errorText,
+    required bool isDrag,
+  }) => look.isStacked
+      ? _buildStacked(look, text, errorText, isDrag: isDrag)
+      : _buildBeside(look, text, errorText, isDrag: isDrag);
+
+  Widget _buildStacked(
+    DropZoneLook look,
+    String text,
+    String? errorText, {
+    required bool isDrag,
+  }) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    gap: look.gap,
+    children: [
+      if (widget.showIcon) Center(child: _buildIcon(look, isDrag: isDrag)),
+      _buildText(look, text, errorText, isDrag: isDrag),
+    ],
+  );
+
+  Widget _buildBeside(
+    DropZoneLook look,
+    String text,
+    String? errorText, {
+    required bool isDrag,
+  }) => RowLayout(
+    crossAxisAlignment: isDrag
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start,
+    gap: look.gap,
+    children: [
+      if (widget.showIcon) _buildIcon(look, isDrag: isDrag),
+      Expanded(child: _buildText(look, text, errorText, isDrag: isDrag)),
+    ],
+  );
+
+  Widget _buildIcon(DropZoneLook look, {required bool isDrag}) => Icon(
+    isDrag
+        ? PhosphorIconsRegular.fileArrowUp
+        : PhosphorIconsRegular.arrowCircleUp,
     size: look.iconSize,
     color: look.iconColor,
   );
 
-  Widget _buildText(DropZoneLook look, String text, String? errorText) {
-    final helper = widget.helperText;
+  Widget _buildText(
+    DropZoneLook look,
+    String text,
+    String? errorText, {
+    required bool isDrag,
+  }) {
+    final helper = isDrag ? null : widget.helperText;
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -358,7 +430,7 @@ class _StratumDropZoneState extends State<StratumDropZone> {
         ExcludeSemantics(
           child: Text(text, style: look.labelStyle, textAlign: look.textAlign),
         ),
-        if (helper != null && look.showsHelper)
+        if (helper != null)
           Opacity(
             opacity: look.helperOpacity,
             child: ExcludeSemantics(

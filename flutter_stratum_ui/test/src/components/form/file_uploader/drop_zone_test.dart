@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart'
-    show LogicalKeyboardKey, SystemMouseCursors;
+    show LogicalKeyboardKey, SystemChannels, SystemMouseCursors;
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -87,8 +87,37 @@ Future<TestGesture> _hover(WidgetTester tester) async {
   return mouse;
 }
 
+/// [finder]'s matches that no hidden `Visibility` wraps: a zone lays out its
+/// resting and its drag content in one stack and hides the other, so a plain
+/// finder meets both.
+Finder _shown(Finder finder) => _ShownFinder(finder);
+
+Finder _text(String text) => _shown(find.text(text));
+
+class _ShownFinder extends ChainedFinder {
+  new(super.parent);
+
+  @override
+  String get description => 'the matches outside a hidden Visibility';
+
+  @override
+  Iterable<Element> filter(Iterable<Element> parentCandidates) =>
+      parentCandidates.where(_isShown);
+
+  static bool _isShown(Element element) {
+    var isShown = true;
+    element.visitAncestorElements((ancestor) {
+      final widget = ancestor.widget;
+      if (widget is Visibility && !widget.visible) isShown = false;
+      return isShown;
+    });
+    return isShown;
+  }
+}
+
 Finder get _subject => find.byType(StratumDropZone);
-Finder get _icon => find.byIcon(PhosphorIconsRegular.arrowCircleUp);
+Finder get _icon => _shown(find.byIcon(PhosphorIconsRegular.arrowCircleUp));
+Finder get _dragIcon => _shown(find.byIcon(PhosphorIconsRegular.fileArrowUp));
 
 /// [child] filling [_hostWidth] on the page background of [theme], else
 /// [fakeTheme]: text contrast reads against the surface an app paints
@@ -160,11 +189,11 @@ RoundedRectDottedBorderOptions? _dashedBorder(WidgetTester tester) {
 Icon _iconWidget(WidgetTester tester) => tester.widget<Icon>(_icon);
 
 TextStyle? _textStyle(WidgetTester tester, String text) =>
-    tester.widget<Text>(find.text(text)).style;
+    tester.widget<Text>(_text(text)).style;
 
 double _helperOpacity(WidgetTester tester) => tester
     .widgetList<Opacity>(
-      find.ancestor(of: find.text(_helper), matching: find.byType(Opacity)),
+      find.ancestor(of: _text(_helper), matching: find.byType(Opacity)),
     )
     .fold(1.0, (product, opacity) => product * opacity.opacity);
 
@@ -210,7 +239,9 @@ void main() {
               theme.color.background.defaults.normal,
             );
             for (final text in tester.widgetList<Text>(
-              find.descendant(of: _subject, matching: find.byType(Text)),
+              _shown(
+                find.descendant(of: _subject, matching: find.byType(Text)),
+              ),
             )) {
               final ratio = _contrast(text.style!.color!, box);
               if (ratio < 4.5) {
@@ -341,7 +372,7 @@ void main() {
             );
 
             final iconRect = tester.getRect(_icon);
-            final labelRect = tester.getRect(find.text(_label));
+            final labelRect = tester.getRect(_text(_label));
             if (isRow) {
               expect(labelRect.left - iconRect.right, gap);
             } else {
@@ -372,7 +403,7 @@ void main() {
             expect(helperStyle.fontWeight, expectedHelper.fontWeight);
 
             expect(
-              tester.widget<Text>(find.text(_label)).textAlign,
+              tester.widget<Text>(_text(_label)).textAlign,
               size == WidgetSize.large ? TextAlign.center : TextAlign.start,
             );
             expect(_helperOpacity(tester), disabled ? 0.7 : 1);
@@ -445,7 +476,7 @@ void main() {
       final zone = tester.getRect(_subject);
       expect(tester.getRect(_icon).right, zone.right - 16);
       expect(
-        tester.getRect(find.text(_label)).right,
+        tester.getRect(_text(_label)).right,
         lessThan(tester.getRect(_icon).left),
       );
     });
@@ -507,13 +538,13 @@ void main() {
       (tester) async {
         await tester.pumpWidget(_pageHost(_widget()));
         await tester.pumpAndSettle();
-        expect(find.text(_helper), findsOneWidget);
+        expect(_text(_helper), findsOneWidget);
         final withHelper = tester.getSize(_subject).height;
-        final helperHeight = tester.getSize(find.text(_helper)).height;
+        final helperHeight = tester.getSize(_text(_helper)).height;
 
         await tester.pumpWidget(_pageHost(_widget(helperText: null)));
         await tester.pumpAndSettle();
-        expect(find.text(_helper), findsNothing);
+        expect(_text(_helper), findsNothing);
         // The helper line and the 2 px gap above it leave with the text.
         expect(tester.getSize(_subject).height, withHelper - helperHeight - 2);
       },
@@ -522,9 +553,9 @@ void main() {
 
   group('StratumDropZone dragged state', () {
     for (final (style, size, height) in [
-      (StratumDropZoneStyle.outline, WidgetSize.large, 150.0),
+      (StratumDropZoneStyle.outline, WidgetSize.large, 168.0),
       (StratumDropZoneStyle.outline, WidgetSize.small, 66.0),
-      (StratumDropZoneStyle.shaded, WidgetSize.large, 150.0),
+      (StratumDropZoneStyle.shaded, WidgetSize.large, 168.0),
       (StratumDropZoneStyle.shaded, WidgetSize.small, 66.0),
     ]) {
       testWidgets(
@@ -543,7 +574,7 @@ void main() {
 
           void expectDraggedLook() {
             expect(tester.getSize(_subject).height, height);
-            expect(find.text(_helper), findsNothing);
+            expect(_text(_helper), findsNothing);
             expect(_dashedBorder(tester), isNull);
             final border = _solidBorder(tester)!;
             expect(
@@ -588,10 +619,231 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.getCenter(_icon).dy,
-        closeTo(tester.getCenter(find.text(_dragLabel)).dy, 0.5),
+        tester.getCenter(_dragIcon).dy,
+        closeTo(tester.getCenter(_text(_dragLabel)).dy, 0.5),
       );
-      expect(tester.getRect(_icon).top - tester.getRect(_subject).top, 25);
+      expect(tester.getRect(_dragIcon).top - tester.getRect(_subject).top, 25);
+    });
+  });
+
+  group('StratumDropZone drag box size', () {
+    const longDragLabel =
+        'Release the files now to start uploading every one of them at once';
+    for (final style in StratumDropZoneStyle.values) {
+      for (final size in [WidgetSize.large, WidgetSize.small]) {
+        for (final (name, errorText, dragLabel, scale, disabled, customHeight)
+            in [
+              ('a helper line', null, _dragLabel, 1.0, false, null),
+              (
+                'a helper and an error line',
+                _error,
+                _dragLabel,
+                1.0,
+                false,
+                null,
+              ),
+              (
+                'a long drag label at 200% text scale',
+                null,
+                longDragLabel,
+                2.0,
+                false,
+                null,
+              ),
+              ('a disabled look', null, _dragLabel, 1.0, true, null),
+              (
+                'a custom height taller than its content',
+                null,
+                _dragLabel,
+                1.0,
+                false,
+                300.0,
+              ),
+            ]) {
+          testWidgets(
+            'a ${style.name} ${size.name} zone with $name keeps its size '
+            'while dragged',
+            (tester) async {
+              Widget zone(FullWidgetState state) => MediaQuery(
+                data: MediaQueryData.fromView(tester.view)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: _pageHost(
+                  _widget(
+                    style: style,
+                    size: size,
+                    errorText: errorText,
+                    dragLabel: dragLabel,
+                    disabled: disabled,
+                    customHeight: customHeight,
+                    state: state,
+                  ),
+                ),
+              );
+
+              await tester.pumpWidget(zone(FullWidgetState.normal));
+              await tester.pumpAndSettle();
+              final resting = tester.getSize(_subject);
+
+              await tester.pumpWidget(zone(FullWidgetState.dragged));
+              await tester.pumpAndSettle();
+
+              expect(tester.takeException(), isNull);
+              expect(tester.getSize(_subject), resting);
+            },
+          );
+        }
+      }
+    }
+  });
+
+  group('StratumDropZone drag box size, right to left', () {
+    for (final size in [WidgetSize.large, WidgetSize.small]) {
+      testWidgets('a right-to-left ${size.name} zone keeps its size while '
+          'dragged', (tester) async {
+        Widget zone(FullWidgetState state) => _pageHost(
+          _widget(size: size, errorText: _error, state: state),
+          textDirection: TextDirection.rtl,
+        );
+
+        await tester.pumpWidget(zone(FullWidgetState.normal));
+        await tester.pumpAndSettle();
+        final resting = tester.getSize(_subject);
+
+        await tester.pumpWidget(zone(FullWidgetState.dragged));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_subject), resting);
+      });
+    }
+  });
+
+  group('StratumDropZone selection', () {
+    for (final isDragged in [false, true]) {
+      testWidgets('select all and copy: a ${isDragged ? 'dragged' : 'resting'} '
+          'zone in a selection area copies only the shown text', (
+        tester,
+      ) async {
+        String? copied;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copied = (call.arguments as Map)['text'] as String?;
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SelectionArea(
+              child: _pageHost(
+                _widget(
+                  errorText: _error,
+                  state: isDragged
+                      ? FullWidgetState.dragged
+                      : FullWidgetState.normal,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final inside = tester.element(_subject);
+        Actions.invoke(
+          inside,
+          const SelectAllTextIntent(SelectionChangedCause.keyboard),
+        );
+        await tester.pump();
+        Actions.invoke(inside, CopySelectionTextIntent.copy);
+        await tester.pump();
+
+        final shown = isDragged ? [_dragLabel] : [_label, _helper, _error];
+        final hidden = isDragged ? [_label, _helper, _error] : [_dragLabel];
+        for (final text in shown) {
+          expect(copied, contains(text));
+        }
+        for (final text in hidden) {
+          expect(copied, isNot(contains(text)));
+        }
+      });
+    }
+  });
+
+  group('StratumDropZone drag icon', () {
+    for (final size in [WidgetSize.large, WidgetSize.small]) {
+      testWidgets('a forced dragged ${size.name} zone shows the file icon in '
+          'place of the arrow icon', (tester) async {
+        await tester.pumpWidget(_pageHost(_widget(size: size)));
+        await tester.pumpAndSettle();
+        expect(_icon, findsOneWidget);
+        expect(_dragIcon, findsNothing);
+        final restingSize = _iconWidget(tester).size;
+
+        await tester.pumpWidget(
+          _pageHost(_widget(size: size, state: FullWidgetState.dragged)),
+        );
+        await tester.pumpAndSettle();
+        expect(_dragIcon, findsOneWidget);
+        expect(_icon, findsNothing);
+        final icon = tester.widget<Icon>(_dragIcon);
+        expect(icon.size, restingSize);
+        expect(
+          icon.color,
+          isSameColorAs(_tokens(tester).color.icon.defaults.primary),
+        );
+      });
+    }
+  });
+
+  group('StratumDropZone drag semantics', () {
+    const hiddenDragLabel = 'Release to upload';
+
+    testWidgets('screen reader: at rest the hidden drag content adds no node '
+        'and the zone reads its label with the helper as hint', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_pageHost(_widget(dragLabel: hiddenDragLabel)));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel(hiddenDragLabel), findsNothing);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_label)),
+        matchesSemantics(label: _label, hint: _helper),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: while dragged the hidden resting content adds '
+        'no node and the zone reads the drag label with no hint', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _pageHost(
+          _widget(
+            dragLabel: hiddenDragLabel,
+            errorText: _error,
+            state: FullWidgetState.dragged,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel(_label), findsNothing);
+      expect(find.bySemanticsLabel(_helper), findsNothing);
+      expect(find.bySemanticsLabel(_error), findsNothing);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(hiddenDragLabel)),
+        matchesSemantics(label: hiddenDragLabel),
+      );
+      handle.dispose();
     });
   });
 
@@ -605,8 +857,8 @@ void main() {
           _localized(_pageHost(_widget(label: null)), locale),
         );
         await tester.pumpAndSettle();
-        expect(find.text(labels.dropZoneLabel), findsOneWidget);
-        expect(find.text(labels.dropZoneDragLabel), findsNothing);
+        expect(_text(labels.dropZoneLabel), findsOneWidget);
+        expect(_text(labels.dropZoneDragLabel), findsNothing);
       });
 
       testWidgets('${locale.languageCode} dragged zone with no drag label '
@@ -626,8 +878,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text(labels.dropZoneDragLabel), findsOneWidget);
-        expect(find.text(labels.dropZoneLabel), findsNothing);
+        expect(_text(labels.dropZoneDragLabel), findsOneWidget);
+        expect(_text(labels.dropZoneLabel), findsNothing);
       });
     }
 
@@ -639,8 +891,8 @@ void main() {
         _localized(_pageHost(_widget()), const Locale('en')),
       );
       await tester.pumpAndSettle();
-      expect(find.text(_label), findsOneWidget);
-      expect(find.text(labels.dropZoneLabel), findsNothing);
+      expect(_text(_label), findsOneWidget);
+      expect(_text(labels.dropZoneLabel), findsNothing);
 
       await tester.pumpWidget(
         _localized(
@@ -649,9 +901,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(_dragLabel), findsOneWidget);
-      expect(find.text(_label), findsNothing);
-      expect(find.text(labels.dropZoneDragLabel), findsNothing);
+      expect(_text(_dragLabel), findsOneWidget);
+      expect(_text(_label), findsNothing);
+      expect(_text(labels.dropZoneDragLabel), findsNothing);
     });
   });
 
@@ -703,7 +955,7 @@ void main() {
             _iconWidget(tester).color,
             isSameColorAs(tokens.color.icon.defaults.primary),
           );
-          expect(find.text(_helper), findsOneWidget);
+          expect(_text(_helper), findsOneWidget);
 
           final context = tester.element(_subject);
           final expected = StratumTextStyle.body.s12.regular.build(context);
@@ -725,26 +977,26 @@ void main() {
       (tester) async {
         final handle = tester.ensureSemantics();
         bool isLive() => tester
-            .getSemantics(find.text(_error))
+            .getSemantics(_text(_error))
             .getSemanticsData()
             .flagsCollection
             .isLiveRegion;
 
         await tester.pumpWidget(_pageHost(_widget(errorText: _error)));
         await tester.pumpAndSettle();
-        expect(tester.getSemantics(find.text(_error)).label, _error);
+        expect(tester.getSemantics(_text(_error)).label, _error);
         expect(isLive(), isTrue);
 
         await tester.pumpWidget(_pageHost(_widget()));
         await tester.pumpAndSettle();
-        expect(find.text(_error), findsNothing);
+        expect(_text(_error), findsNothing);
         expect(find.bySemanticsLabel(_error), findsNothing);
 
         await tester.pumpWidget(
           _pageHost(_widget(errorText: _error, state: FullWidgetState.dragged)),
         );
         await tester.pumpAndSettle();
-        expect(find.text(_error), findsNothing);
+        expect(_text(_error), findsNothing);
         expect(find.bySemanticsLabel(_error), findsNothing);
         handle.dispose();
       },
@@ -756,8 +1008,8 @@ void main() {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(_pageHost(_widget()));
         await tester.pumpAndSettle();
-        expect(find.text(_warning), findsNothing);
-        expect(find.text(_error), findsNothing);
+        expect(_text(_warning), findsNothing);
+        expect(_text(_error), findsNothing);
         expect(tester.getSize(_subject).height, 168);
         expect(
           _dashedBorder(tester)!.color,
@@ -766,10 +1018,10 @@ void main() {
 
         await tester.pumpWidget(_pageHost(_widget(errorText: _error)));
         await tester.pumpAndSettle();
-        expect(find.text(_error), findsOneWidget);
+        expect(_text(_error), findsOneWidget);
         await tester.pumpWidget(_pageHost(_widget()));
         await tester.pumpAndSettle();
-        expect(find.text(_error), findsNothing);
+        expect(_text(_error), findsNothing);
         expect(tester.getSize(_subject).height, 168);
         handle.dispose();
       },
@@ -796,21 +1048,21 @@ void main() {
 
       await tester.pumpWidget(highContrast(_widget()));
       await tester.pumpAndSettle();
-      expect(find.text(_label), findsOneWidget);
-      expect(find.text(_dragLabel), findsNothing);
-      expect(find.text(_warning), findsNothing);
+      expect(_text(_label), findsOneWidget);
+      expect(_text(_dragLabel), findsNothing);
+      expect(_text(_warning), findsNothing);
 
       await tester.pumpWidget(
         highContrast(_widget(state: FullWidgetState.dragged)),
       );
       await tester.pumpAndSettle();
-      expect(find.text(_dragLabel), findsOneWidget);
-      expect(find.text(_label), findsNothing);
+      expect(_text(_dragLabel), findsOneWidget);
+      expect(_text(_label), findsNothing);
 
       await tester.pumpWidget(highContrast(_widget(errorText: _error)));
       await tester.pumpAndSettle();
-      expect(find.text(_warning), findsOneWidget);
-      expect(find.text(_error), findsOneWidget);
+      expect(_text(_warning), findsOneWidget);
+      expect(_text(_error), findsOneWidget);
     });
   });
 
@@ -1291,10 +1543,10 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(tester.getSize(_subject).height, greaterThan(normal));
-          expect(find.text(longLabel), findsOneWidget);
-          expect(find.text(longHelper), findsOneWidget);
-          final labelBox = tester.getRect(find.text(longLabel));
-          final helperBox = tester.getRect(find.text(longHelper));
+          expect(_text(longLabel), findsOneWidget);
+          expect(_text(longHelper), findsOneWidget);
+          final labelBox = tester.getRect(_text(longLabel));
+          final helperBox = tester.getRect(_text(longHelper));
           final zoneBox = tester.getRect(_subject);
           expect(zoneBox.contains(labelBox.bottomRight), isTrue);
           expect(zoneBox.contains(helperBox.bottomRight), isTrue);

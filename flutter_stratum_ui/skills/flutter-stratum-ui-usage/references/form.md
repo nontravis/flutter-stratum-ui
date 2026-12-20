@@ -877,7 +877,7 @@ file and reads no file: the app opens its own picker from `onPressed` and handle
 - **`StratumDropZone`** — `StratumDropZone(helperText: 'PNG or JPG, up to 5 MB', onPressed: openPicker, onFilesDropped:
   addFiles)`. It fills the width of its parent unless `customWidth` sets one, and hugs its content in height; `customHeight` sets the least height and
   centers the content in a taller zone. `label` and `dragLabel` are null by default and then show the built-in English or Thai lines; pass your own to
-  replace them. `showIcon: false` draws no arrow icon.
+  replace them. `showIcon: false` draws no icon, the arrow or the dragged file icon.
 - **Drop** — `onFilesDropped` gets the files of a drop on the zone as `List<XFile>`; a `primary` zone inside a
   `FileDropScope` gets a drop anywhere on the page too. Read the files inside `onFilesDropped` and return the future
   of the reads (an `async` callback that awaits them): the operating system may release a dropped file, such as an
@@ -893,8 +893,8 @@ file and reads no file: the app opens its own picker from `onPressed` and handle
   `.shaded` draws a solid hairline border on a shaded surface. `size: WidgetSize.large` (default) stacks the icon above
   the text; `.small` puts it before the text, and any other size draws the nearest of the two.
 - **States** — `state` forces `FullWidgetState.dragged`, `.hovered`, `.pressed`, or `.focused` for a try-it page or a
-  screenshot. A zone dragged by the user shows its blue border, swaps `label` for `dragLabel`, and hides the helper
-  line and `errorText`.
+  screenshot. A zone dragged by the user shows its blue border, swaps `label` for `dragLabel` and the arrow icon
+  for a file icon, hides the helper line and `errorText`, and keeps its size.
 - **Error** — `errorText` set draws the negative look, a warning mark, and the text under the helper line; a screen
   reader announces the text once when it appears.
 - **Disabled** — `disabled: true` dims the zone, takes it out of Tab order, takes no drop, shows no dragged look, and
@@ -918,7 +918,7 @@ focused looks, and `disabled`.
 
 **Accessibility:** A screen reader reads one node: the zone as a button named by the label, with the helper text as its
 hint; a disabled zone reads as disabled and keeps its label readable. The error text is its own live region. The
-dragged look differs from the idle look by its border and its label as well as its color. Hover and press fades
+dragged look differs from the idle look by its border, its label, and its icon as well as its color. Hover and press fades
 and the drag fade jump under reduced motion. The zone grows with the text scale, so a larger text size wraps the label
 instead of cutting it. In the light theme the helper text measures 3.94:1 to 3.98:1 on the zone's fill: that is
 the Figma look, and the zone has no prop for the helper color.

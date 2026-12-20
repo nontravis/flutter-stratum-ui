@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/drop_zone/stratum
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/form/file_uploader/drop_zone.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,6 +21,34 @@ import '../../common/file_drop/fake_file_drop_adapter.dart';
 
 const _label = 'Drop files here';
 const _dragLabel = 'Drop now';
+
+/// [finder]'s matches that no hidden `Visibility` wraps: a zone lays out its
+/// resting and its drag content in one stack and hides the other, so a plain
+/// finder meets both.
+Finder _shown(Finder finder) => _ShownFinder(finder);
+
+Finder _text(String text) => _shown(find.text(text));
+
+class _ShownFinder extends ChainedFinder {
+  new(super.parent);
+
+  @override
+  String get description => 'the matches outside a hidden Visibility';
+
+  @override
+  Iterable<Element> filter(Iterable<Element> parentCandidates) =>
+      parentCandidates.where(_isShown);
+
+  static bool _isShown(Element element) {
+    var isShown = true;
+    element.visitAncestorElements((ancestor) {
+      final widget = ancestor.widget;
+      if (widget is Visibility && !widget.visible) isShown = false;
+      return isShown;
+    });
+    return isShown;
+  }
+}
 
 void main() {
   late FakeFileDropAdapter adapter;
@@ -38,10 +67,12 @@ void main() {
     bool disabled = false,
     StratumDropZoneStyle style = StratumDropZoneStyle.outline,
     WidgetSize size = WidgetSize.large,
+    String? helperText,
     FutureOr<void> Function(List<XFile>)? onFilesDropped,
   }) => StratumDropZone(
     label: _label,
     dragLabel: _dragLabel,
+    helperText: helperText,
     primary: primary,
     style: style,
     size: size,
@@ -100,7 +131,7 @@ void main() {
     return announced;
   }
 
-  Finder dragLabels() => find.text(_dragLabel);
+  Finder dragLabels() => _text(_dragLabel);
 
   List<XFile> someFiles() => [
     XFile.fileSystem(path: '/tmp/a.txt'),
@@ -121,7 +152,25 @@ void main() {
     await tester.pump();
     expect(dropped.single, orderedEquals(files));
     expect(dragLabels(), findsNothing);
-    expect(find.text(_label), findsOneWidget);
+    expect(_text(_label), findsOneWidget);
+  });
+
+  testWidgets('standalone: a drag over the zone shows the file icon in place '
+      'of the arrow icon and a drop restores it', (tester) async {
+    Finder icon(IconData data) => _shown(find.byIcon(data));
+    await tester.pumpWidget(host(zone(onFilesDropped: (files) {})));
+    expect(icon(PhosphorIconsRegular.arrowCircleUp), findsOneWidget);
+    expect(icon(PhosphorIconsRegular.fileArrowUp), findsNothing);
+
+    adapter.enter(0);
+    await tester.pump();
+    expect(icon(PhosphorIconsRegular.fileArrowUp), findsOneWidget);
+    expect(icon(PhosphorIconsRegular.arrowCircleUp), findsNothing);
+
+    adapter.drop(0, someFiles());
+    await tester.pump();
+    expect(icon(PhosphorIconsRegular.arrowCircleUp), findsOneWidget);
+    expect(icon(PhosphorIconsRegular.fileArrowUp), findsNothing);
   });
 
   testWidgets('standalone: a zone given no onFilesDropped takes no drag and '
@@ -148,7 +197,7 @@ void main() {
     expect(dragLabels(), findsOneWidget);
     expect(
       tester.getTopLeft(dragLabels()).dy,
-      lessThan(tester.getTopLeft(find.text(_label)).dy),
+      lessThan(tester.getTopLeft(_text(_label)).dy),
     );
 
     adapter.drop(adapter.scopeTarget, files);
@@ -170,7 +219,7 @@ void main() {
     expect(dragLabels(), findsOneWidget);
     expect(
       tester.getTopLeft(dragLabels()).dy,
-      greaterThan(tester.getTopLeft(find.text(_label)).dy),
+      greaterThan(tester.getTopLeft(_text(_label)).dy),
     );
 
     adapter.drop(secondaryTarget, files);
@@ -297,9 +346,8 @@ void main() {
   });
 
   testWidgets('live drag motion: a drag over a small outline zone fades its '
-      'height and its dashes to the dragged look over the fast duration', (
-    tester,
-  ) async {
+      'dashes to the dragged look over the fast duration and keeps its '
+      'height', (tester) async {
     await tester.pumpWidget(
       host(zone(size: WidgetSize.small, onFilesDropped: (files) {})),
     );
@@ -323,9 +371,8 @@ void main() {
     final middleAlpha = dashAlpha();
     await tester.pump(fast);
 
-    expect(height(), isNot(idleHeight));
-    expect(middleHeight, isNot(idleHeight));
-    expect(middleHeight, isNot(height()));
+    expect(middleHeight, idleHeight);
+    expect(height(), idleHeight);
     expect(middleAlpha, lessThan(idleAlpha));
     expect(middleAlpha, greaterThan(dashAlpha()));
   });
@@ -346,5 +393,47 @@ void main() {
           .last,
     );
     expect(box.style!.animationStyle!.curve, Curves.easeInOutSine);
+  });
+
+  testWidgets('edge drag: a large zone holds the drag while the '
+      'pointer rests near the bottom edge of its resting box', (tester) async {
+    await tester.pumpWidget(
+      host(zone(helperText: 'PNG, up to 5 MB', onFilesDropped: (files) {})),
+    );
+    final zoneFinder = find.byType(StratumDropZone);
+    final resting = tester.getRect(zoneFinder);
+    final point = resting.bottomCenter - const Offset(0, 3);
+    final fast = StratumTheme.of(tester.element(zoneFinder))
+        .animation
+        .fast
+        .duration!;
+
+    // The operating system bridge reports a leave as soon as the pointer
+    // is outside the zone's current box, and an enter when it is back.
+    var isOver = false;
+    var leaves = 0;
+    for (var i = 0; i < 6; i++) {
+      final isInside = tester.getRect(zoneFinder).contains(point);
+      if (isInside && !isOver) {
+        adapter.enter(0, position: point);
+      } else if (isInside) {
+        adapter.move(0, position: point);
+      } else if (isOver) {
+        adapter.leave(0);
+        leaves++;
+      }
+      isOver = isInside;
+      await tester.pump();
+      await tester.pump(fast);
+    }
+
+    expect(leaves, 0);
+    expect(tester.getRect(zoneFinder), resting);
+    // A dragged outline zone draws its border solid, so its dashes are
+    // see-through.
+    final dashes =
+        tester.widget<DottedBorder>(find.byType(DottedBorder)).options
+            as RoundedRectDottedBorderOptions;
+    expect(dashes.color.a, 0);
   });
 }
