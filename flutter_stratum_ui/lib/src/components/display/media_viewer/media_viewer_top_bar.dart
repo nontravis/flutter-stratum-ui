@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_box.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -103,8 +104,8 @@ class MediaViewerTopBar extends StatelessWidget {
     final space = StratumTheme.of(context).space;
     final barActions = actions.take(_barActionCount);
     final extra = (math.max(_rowHeight, _target) - _rowHeight) / 2;
-    final top = _top(context) - extra;
-    final bottom = space.sm - extra;
+    final top = math.max(0.0, _top(context) - extra);
+    final bottom = math.max(0.0, space.sm - extra);
     final side = math.max(0.0, space.pageSpaceHalf - extra);
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -246,6 +247,7 @@ class MediaViewerTopBar extends StatelessWidget {
             icon: PhosphorIconsRegular.dotsThreeVertical,
             semanticLabel: label,
             style: StratumButtonStyle.ghost,
+            size: WidgetSize.medium,
             themeMode: ThemeMode.dark,
             // The popup menu opens on the press; a handler keeps the button
             // in the focus order.
@@ -297,6 +299,7 @@ class MediaViewerTopBar extends StatelessWidget {
         icon: icon,
         semanticLabel: label,
         style: StratumButtonStyle.ghost,
+        size: WidgetSize.medium,
         disabled: !isEnabled,
         themeMode: ThemeMode.dark,
         onPressed: onPressed,

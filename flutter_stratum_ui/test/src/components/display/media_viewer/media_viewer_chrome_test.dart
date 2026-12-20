@@ -26,9 +26,14 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -75,6 +80,7 @@ void main() {
     String Function(int position, int count, MediaViewerItem item)?
     positionLabelBuilder,
     TargetPlatform platform = TargetPlatform.macOS,
+    StratumThemeData? theme,
   }) async {
     debugDefaultTargetPlatformOverride = platform;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -117,7 +123,9 @@ void main() {
             viewPadding: viewPadding,
           ),
           child: StratumThemeApplication(
-            themes: defaultThemeSet,
+            themes: theme == null
+                ? defaultThemeSet
+                : StratumThemeSet(light: theme),
             themeMode: ThemeMode.light,
             child: child!,
           ),
@@ -155,6 +163,22 @@ void main() {
 
   double startOf(WidgetTester tester, Finder finder) =>
       tester.getTopLeft(finder).dx;
+
+  /// The default light theme with its `space` tokens in [space] set to the
+  /// same pixels on every window size.
+  StratumThemeData spaceTheme(Map<String, double> space) =>
+      defaultThemeSet.light.copyWith(
+        space: {
+          ...defaultThemeSet.light.space,
+          for (final MapEntry(:key, :value) in space.entries)
+            key: StratumByWindowSize.all(StratumDimension.fixed(value)),
+        },
+      );
+
+  Rect drawnOf(WidgetTester tester, Finder finder) {
+    final box = tester.renderObject<RenderBox>(finder);
+    return drawnRectOf(box).shift(box.localToGlobal(Offset.zero));
+  }
 
   MediaViewerAction action(
     String label, [
@@ -269,6 +293,89 @@ void main() {
         await tester.tapAt(Offset(drawnLeft - 2, back.center.dy));
         await tester.pumpAndSettle();
         expect(isClosed(), isTrue);
+      });
+    }
+
+    for (final size in [WidgetSize.small, WidgetSize.large]) {
+      testWidgets('under a theme whose default button size is $size every top '
+          'bar button still draws 40 x 40 and the bar keeps its height', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          window: _tablet,
+          actions: [action('Save'), action('Share'), action('Mark')],
+          theme: defaultThemeSet.light.copyWith(
+            defaultWidgetSize: StratumByWindowSize.all(size),
+          ),
+        );
+
+        for (final button in [
+          find.byType(StratumBackButton),
+          iconButton('Zoom out'),
+          iconButton('Zoom in'),
+          iconButton('Save'),
+          iconButton('Share'),
+          iconButton('More'),
+        ]) {
+          expect(drawnOf(tester, button).size, const Size(40, 40));
+        }
+        expect(tester.getSize(find.byType(MediaViewerTopBar)).height, 72);
+      });
+    }
+
+    testWidgets('a theme whose top and bottom spacing is below the Android '
+        'tap padding asserts nothing and pads the bar by no less than 0', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        platform: TargetPlatform.android,
+        theme: spaceTheme({'lg': 2, 'sm': 2}),
+      );
+
+      expect(tester.takeException(), isNull);
+      final padding = tester
+          .widget<Padding>(
+            find
+                .descendant(
+                  of: find.byType(MediaViewerTopBar),
+                  matching: find.byType(Padding),
+                )
+                .first,
+          )
+          .padding;
+      expect(padding.isNonNegative, isTrue);
+    });
+
+    for (final (platform, barPad, sidePad) in [
+      (TargetPlatform.macOS, 2.0, 0.0),
+      (TargetPlatform.android, 4.0, 2.0),
+    ]) {
+      testWidgets('on $platform a page-space-half below the tap padding puts '
+          'the drawn box on the padding, in the bar and on the side buttons', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          platform: platform,
+          initialIndex: 1,
+          theme: spaceTheme({'page-space-half': 0}),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(
+          drawnOf(tester, find.byType(StratumBackButton)).left,
+          closeTo(barPad, 0.01),
+        );
+        expect(
+          drawnOf(tester, iconButton('Previous')).left,
+          closeTo(sidePad, 0.01),
+        );
+        expect(
+          drawnOf(tester, iconButton('Next')).right,
+          closeTo(_phone.width - sidePad, 0.01),
+        );
       });
     }
 
@@ -1237,7 +1344,10 @@ void main() {
     testWidgets('fills the band minus the padding on a phone', (tester) async {
       await openCaption(tester, 'A caption');
       final band = tester.getRect(find.byType(MediaViewerCaption)).width;
-      expect(tester.getRect(find.text('A caption')).width, band - 32);
+      final gap = StratumTheme.of(
+        tester.element(find.byType(MediaViewerCaption)),
+      ).space.md;
+      expect(tester.getRect(find.text('A caption')).width, band - 2 * gap);
     });
 
     testWidgets('the strip keeps its place and its focused thumbnail when '
@@ -1638,7 +1748,10 @@ void main() {
       );
       expect(
         fill.color,
-        const Color.from(alpha: 0.8, red: 0, green: 0, blue: 0),
+        StratumTheme.of(tester.element(find.byType(MediaViewerBand)))
+            .transparent
+            .black
+            .p80,
       );
     });
 
@@ -1653,15 +1766,18 @@ void main() {
       final box = tester.widget<ContainerLayout>(pill.first);
       expect(
         box.style?.backgroundColor,
-        const Color.from(alpha: 0.8, red: 0, green: 0, blue: 0),
+        StratumTheme.of(tester.element(find.byType(MediaViewerCounter)))
+            .transparent
+            .black
+            .p80,
       );
       final rect = tester.getRect(pill.first);
       expect(rect.center.dx, closeTo(_phone.width / 2, 0.01));
       expect(rect.width, lessThan(_phone.width / 2));
     });
 
-    testWidgets('the pill sits 12 px under the top band and pads its text 8 px '
-        'above and below', (tester) async {
+    testWidgets('the pill sits a small gap under the top band and pads its '
+        'text by the extra-small gap above and below', (tester) async {
       await open(tester);
 
       final pill = tester.getRect(
@@ -1673,11 +1789,97 @@ void main() {
             .first,
       );
       final band = tester.getRect(find.byType(MediaViewerBand).first);
-      expect(pill.top - band.bottom, closeTo(12, 0.01));
+      final space = StratumTheme.of(
+        tester.element(find.byType(MediaViewerCounter)),
+      ).space;
+      expect(pill.top - band.bottom, closeTo(space.sm, 0.01));
       expect(
         pill.height,
-        closeTo(tester.getSize(find.text('1 of 10')).height + 16, 0.01),
+        closeTo(
+          tester.getSize(find.text('1 of 10')).height + 2 * space.xs2,
+          0.01,
+        ),
       );
     });
+  });
+
+  group('under right-to-left text', () {
+    testWidgets('the previous button sits at the right edge and the next at '
+        'the left, each the page-space-half token from it', (tester) async {
+      await open(tester, locale: const Locale('ar'), initialIndex: 1);
+
+      final token = StratumTheme.of(
+        tester.element(find.byType(MediaViewerTopBar)),
+      ).space.pageSpaceHalf;
+      expect(
+        drawnOf(tester, iconButton('Previous')).right,
+        closeTo(_phone.width - token, 0.01),
+      );
+      expect(drawnOf(tester, iconButton('Next')).left, closeTo(token, 0.01));
+    });
+
+    testWidgets('the counter pill stays centered on the viewer, narrower '
+        'than half of it', (tester) async {
+      await open(tester, locale: const Locale('ar'));
+
+      final pill = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(MediaViewerCounter),
+              matching: find.byType(ContainerLayout),
+            )
+            .first,
+      );
+      expect(pill.center.dx, closeTo(_phone.width / 2, 0.01));
+      expect(pill.width, lessThan(_phone.width / 2));
+    });
+
+    testWidgets('the caption box stays centered on a wide window and its '
+        'text starts at the right', (tester) async {
+      const window = Size(1440, 900);
+      await open(
+        tester,
+        window: window,
+        locale: const Locale('ar'),
+        captions: ['A caption', 'Second caption'],
+      );
+
+      final text = tester.getRect(find.text('A caption'));
+      expect(text.center.dx, closeTo(window.width / 2, 1));
+      expect(text.width, lessThan(window.width));
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('A caption'),
+      );
+      final line = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 9),
+          )
+          .first;
+      expect(line.right, closeTo(paragraph.size.width, 0.01));
+    });
+  });
+
+  testWidgets('at 3.2x text on a landscape phone with every row at its '
+      'limit the viewer overflows nothing and the top band stays within a '
+      'quarter of the window', (tester) async {
+    const window = Size(844, 390);
+    final longCaption = List.filled(600, 'word').join(' ');
+    await open(
+      tester,
+      window: window,
+      textScale: 3.2,
+      platform: TargetPlatform.android,
+      captions: [for (var i = 0; i < 10; i++) longCaption],
+      titles: [for (var i = 0; i < 10; i++) List.filled(40, 'title').join(' ')],
+      subtitles: [for (var i = 0; i < 10; i++) 'A long subtitle wraps'],
+      actions: [for (var i = 1; i <= 5; i++) action('Act $i')],
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(_titleScroll(tester).maxScrollExtent, greaterThan(0));
+    expect(
+      tester.getRect(find.byType(MediaViewerBand).first).height,
+      lessThanOrEqualTo(window.height * 0.25 + 0.01),
+    );
   });
 }
