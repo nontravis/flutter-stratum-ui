@@ -1,12 +1,9 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -21,6 +18,7 @@ import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/docs/usage_stand_ins.dart' show deleteComment;
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -87,6 +85,7 @@ final componentMeta = ComponentMeta(
 
 /// The sizes the Figma IconButton set draws; the button has no other step.
 const _iconButtonSizes = [
+  WidgetSize.tiny,
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,
@@ -95,11 +94,8 @@ const _iconButtonSizes = [
 
 const _savingLabel = SampleText(th: 'กำลังบันทึก', en: 'Saving');
 const _deleteLabel = SampleText(th: 'ลบความคิดเห็น', en: 'Delete comment');
-const _likeLabel = SampleText(th: 'ถูกใจ', en: 'Like');
-const _shareLabel = SampleText(th: 'แชร์', en: 'Share');
-const _editLabel = SampleText(th: 'แก้ไข', en: 'Edit');
 const _copyLabel = SampleText(th: 'คัดลอก', en: 'Copy');
-const _saveLabel = SampleText(th: 'บันทึกไว้อ่านทีหลัง', en: 'Save for later');
+const _muteLabel = SampleText(th: 'ปิดเสียง', en: 'Mute');
 final _loadingLabels = <Preset<String>>[
   const Preset.none(),
   Preset('Saving', (context) => _savingLabel.of(context)),
@@ -117,10 +113,6 @@ final _tooltips = <Preset<String>>[
   Preset('Longer text', (context) => _tooltipDetail.of(context)),
   Preset('Off', (context) => ''),
 ];
-
-const _lessLabel = SampleText(th: 'ลดจำนวน', en: 'Decrease quantity');
-const _moreLabel = SampleText(th: 'เพิ่มจำนวน', en: 'Increase quantity');
-const _removeLabel = SampleText(th: 'เอาออกจากตะกร้า', en: 'Remove from cart');
 
 final _icons = <RequiredPreset<IconData>>[
   RequiredPreset('Trash', (context) => PhosphorIconsRegular.trash),
@@ -357,133 +349,32 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _socialScenario = 'Social: acting on a comment';
-const _shopScenario = 'Shopping: changing a cart line';
-const _notesScenario = 'Notes: editing a note';
-
-const _commenter = SampleText(th: 'สมชาย ใจดี', en: 'Somchai Jaidee');
-const _comment = SampleText(
-  th: 'ขอบคุณสำหรับสูตรนี้ ทำตามแล้วอร่อยมาก',
-  en: 'Thanks for the recipe, it turned out delicious',
-);
-const _dish = SampleText(th: 'ข้าวมันไก่ 2 กล่อง', en: '2 chicken rice boxes');
-const _linePrice = SampleText(th: '฿120 ต่อกล่อง', en: '฿120 each');
-const _noteTitle = SampleText(th: 'รายการซื้อของ', en: 'Shopping list');
-const _noteBody = SampleText(th: 'ไข่ นม ขนมปัง', en: 'Eggs, milk, bread');
-
-StratumIconButton _action(
-  BuildContext context, {
-  required IconData icon,
-  required SampleText label,
-  StratumButtonStyle style = StratumButtonStyle.ghost,
-  WidgetSize? size,
-}) => StratumIconButton(
-  icon: icon,
-  semanticLabel: label.of(context),
-  style: style,
-  size: size,
-  onPressed: () {},
-);
-
-Widget _socialScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_commenter.of(context)),
-    Text(_comment.of(context)),
-    RowLayout(
-      gap: context.theme.space.xs,
-      children: [
-        _action(context, icon: PhosphorIconsRegular.heart, label: _likeLabel),
-        _action(
-          context,
-          icon: PhosphorIconsRegular.shareNetwork,
-          label: _shareLabel,
-        ),
-        _action(
-          context,
-          icon: PhosphorIconsRegular.trash,
-          label: _deleteLabel,
-          style: StratumButtonStyle.destructive,
-        ),
-      ],
+/// The two Figma examples, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Mute, destructive',
+    build: (context) => StratumIconButton(
+      icon: PhosphorIconsFill.microphoneSlash,
+      semanticLabel: _muteLabel.of(context),
+      style: StratumButtonStyle.destructive,
+      size: WidgetSize.large,
+      onPressed: reportCallback(context, 'onPressed'),
     ),
-  ],
-);
-
-Widget _shopScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_dish.of(context)),
-    Text(_linePrice.of(context)),
-    RowLayout(
-      gap: context.theme.space.xs,
-      children: [
-        _action(
-          context,
-          icon: PhosphorIconsRegular.minus,
-          label: _lessLabel,
-          style: StratumButtonStyle.outline,
-        ),
-        _action(
-          context,
-          icon: PhosphorIconsRegular.plus,
-          label: _moreLabel,
-          style: StratumButtonStyle.outline,
-        ),
-        _action(
-          context,
-          icon: PhosphorIconsRegular.trash,
-          label: _removeLabel,
-          style: StratumButtonStyle.destructive,
-        ),
-      ],
+  ),
+  (
+    caption: 'Copy',
+    build: (context) => StratumIconButton(
+      icon: PhosphorIconsRegular.copy,
+      semanticLabel: _copyLabel.of(context),
+      style: StratumButtonStyle.outline,
+      size: WidgetSize.large,
+      onPressed: reportCallback(context, 'onPressed'),
     ),
-  ],
-);
-
-Widget _notesScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    RowLayout(
-      gap: context.theme.space.xs,
-      children: [
-        _action(
-          context,
-          icon: PhosphorIconsRegular.pencilSimple,
-          label: _editLabel,
-          style: StratumButtonStyle.shaded,
-        ),
-        _action(
-          context,
-          icon: PhosphorIconsRegular.copy,
-          label: _copyLabel,
-          style: StratumButtonStyle.shaded,
-        ),
-        _action(
-          context,
-          icon: PhosphorIconsRegular.bookmarkSimple,
-          label: _saveLabel,
-          style: StratumButtonStyle.shaded,
-        ),
-      ],
-    ),
-    Text(_noteTitle.of(context)),
-    Text(_noteBody.of(context)),
-  ],
-);
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _socialScenario, scene: _socialScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _notesScenario, scene: _notesScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

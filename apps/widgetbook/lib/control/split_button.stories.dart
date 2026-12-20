@@ -1,12 +1,9 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_button/stratum_split_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_button/stratum_split_button_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/split_button/split_button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -20,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -150,6 +148,7 @@ SplitButtonKnobsArgs _knobs() => SplitButtonKnobsArgs(
   leadingIcon: presetKnob('leadingIcon', buttonIconPresets),
   trailingIcon: presetKnob('trailingIcon', buttonIconPresets),
   badgeText: presetKnob('badgeText', buttonBadgePresets),
+  badgeIcon: presetKnob('badgeIcon', buttonIconPresets),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: _buttonSizes),
   customWidth: presetKnob('customWidth', splitButtonCustomWidthPresets),
   customHeight: presetKnob('customHeight', splitButtonCustomHeightPresets),
@@ -179,6 +178,7 @@ SplitButtonKnobsArgs _fixedKnobs() => SplitButtonKnobsArgs.fixed(
   leadingIcon: buttonIconPresets.first,
   trailingIcon: buttonIconPresets.first,
   badgeText: buttonBadgePresets.first,
+  badgeIcon: buttonIconPresets.first,
   loadingLabel: _loadingLabels.first,
   customStyle: _customStyles.first,
   customWidth: splitButtonCustomWidthPresets.first,
@@ -375,6 +375,19 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               onMenuPressed: () {},
             ),
           ),
+          VariantCell(
+            caption: 'badge icon',
+            child: StratumSplitButton(
+              label: _saveLabel.of(context),
+              menuLabel: _menuLabel.of(context),
+              style: style,
+              size: WidgetSize.large,
+              badgeText: '233',
+              badgeIcon: PhosphorIconsRegular.bell,
+              onPressed: () {},
+              onMenuPressed: () {},
+            ),
+          ),
         ],
       ),
   ],
@@ -394,6 +407,7 @@ final $Playground = _Story(
     leadingIcon: args.leadingIcon.build(context),
     trailingIcon: args.trailingIcon.build(context),
     badgeText: args.badgeText.build(context),
+    badgeIcon: args.badgeIcon.build(context),
     state: args.state,
     disabled: args.disabled,
     loading: args.loading,
@@ -429,124 +443,48 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _editorScenario = 'Document editor: saving a draft';
-const _mailScenario = 'Email: sending a message';
-const _storageScenario = 'File storage: uploading files';
-
-const _draftTitle = SampleText(th: 'รายงานประจำไตรมาส', en: 'Quarterly report');
-const _draftNote = SampleText(
-  th: 'แก้ไขล่าสุดเมื่อสองนาทีที่แล้ว',
-  en: 'Last edited two minutes ago',
+const _subscribeLabel = SampleText(th: 'สมัครสมาชิก', en: 'Subscribe');
+const _subscribeOptions = SampleText(
+  th: 'ตัวเลือกการสมัครสมาชิกเพิ่มเติม',
+  en: 'More subscribe options',
 );
-const _save = SampleText(th: 'บันทึก', en: 'Save');
-const _saveOptions = SampleText(
-  th: 'ตัวเลือกการบันทึกเพิ่มเติม',
-  en: 'More save options',
-);
-const _share = SampleText(th: 'แชร์', en: 'Share');
-const _mailSubject = SampleText(th: 'นัดประชุมวันศุกร์', en: 'Friday meeting');
-const _send = SampleText(th: 'ส่ง', en: 'Send');
-const _sendOptions = SampleText(
-  th: 'ตัวเลือกการส่งเพิ่มเติม',
-  en: 'More send options',
-);
-const _discard = SampleText(th: 'ทิ้งฉบับร่าง', en: 'Discard draft');
-const _folder = SampleText(th: 'โฟลเดอร์ภาพถ่าย', en: 'Photos folder');
-const _upload = SampleText(th: 'อัปโหลด', en: 'Upload');
+const _uploadLabel = SampleText(th: 'อัปโหลด', en: 'Upload');
 const _uploadOptions = SampleText(
   th: 'ตัวเลือกการอัปโหลดเพิ่มเติม',
   en: 'More upload options',
 );
 
-Widget _editorScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_draftTitle.of(context)),
-    Text(_draftNote.of(context)),
-    WrapLayout(
-      gap: context.theme.space.xs,
-      runGap: context.theme.space.xs,
-      children: [
-        StratumSplitButton(
-          label: _save.of(context),
-          menuLabel: _saveOptions.of(context),
-          leadingIcon: PhosphorIconsRegular.check,
-          onPressed: () {},
-          onMenuPressed: () {},
-        ),
-        StratumSplitButton(
-          label: _share.of(context),
-          menuLabel: _saveOptions.of(context),
-          style: StratumButtonStyle.outline,
-          badgeText: '2',
-          onPressed: () {},
-          onMenuPressed: () {},
-        ),
-      ],
-    ),
-  ],
-);
-
-Widget _mailScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_mailSubject.of(context)),
-    StratumSplitButton(
-      label: _send.of(context),
-      menuLabel: _sendOptions.of(context),
+/// The two Figma examples, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Subscribe with a count',
+    build: (context) => StratumSplitButton(
+      label: _subscribeLabel.of(context),
+      menuLabel: _subscribeOptions.of(context),
+      style: StratumButtonStyle.outline,
       size: WidgetSize.large,
-      trailingIcon: PhosphorIconsRegular.paperPlaneTilt,
-      onPressed: () {},
-      onMenuPressed: () {},
+      leadingIcon: PhosphorIconsRegular.eye,
+      badgeText: '233',
+      onPressed: reportCallback(context, 'onPressed'),
+      onMenuPressed: reportCallback(context, 'onMenuPressed'),
     ),
-    StratumSplitButton(
-      label: _send.of(context),
-      menuLabel: _sendOptions.of(context),
-      size: WidgetSize.large,
-      loading: true,
-      progress: 0.6,
-      onPressed: () {},
-      onMenuPressed: () {},
-    ),
-    StratumSplitButton(
-      label: _discard.of(context),
-      menuLabel: _sendOptions.of(context),
-      style: StratumButtonStyle.destructive,
-      size: WidgetSize.large,
-      onPressed: () {},
-      onMenuPressed: () {},
-    ),
-  ],
-);
-
-Widget _storageScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_folder.of(context)),
-    StratumSplitButton(
-      label: _upload.of(context),
+  ),
+  (
+    caption: 'Upload',
+    build: (context) => StratumSplitButton(
+      label: _uploadLabel.of(context),
       menuLabel: _uploadOptions.of(context),
       style: StratumButtonStyle.filled,
-      size: WidgetSize.small,
-      leadingIcon: PhosphorIconsRegular.plus,
-      onPressed: () {},
-      onMenuPressed: () {},
+      size: WidgetSize.large,
+      leadingIcon: PhosphorIconsRegular.cloudArrowUp,
+      onPressed: reportCallback(context, 'onPressed'),
+      onMenuPressed: reportCallback(context, 'onMenuPressed'),
     ),
-  ],
-);
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _editorScenario, scene: _editorScene),
-    ExampleScenario(name: _mailScenario, scene: _mailScene),
-    ExampleScenario(name: _storageScenario, scene: _storageScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

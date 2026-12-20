@@ -24,6 +24,7 @@ class SplitButtonKnobs {
     required this.leadingIcon,
     required this.trailingIcon,
     required this.badgeText,
+    required this.badgeIcon,
     required this.loadingLabel,
     this.progress,
     this.style = StratumButtonStyle.filledBrand,
@@ -46,6 +47,7 @@ class SplitButtonKnobs {
   final Preset<IconData> leadingIcon;
   final Preset<IconData> trailingIcon;
   final Preset<String> badgeText;
+  final Preset<IconData> badgeIcon;
   final Preset<String> loadingLabel;
   final double? progress;
   final StratumButtonStyle style;

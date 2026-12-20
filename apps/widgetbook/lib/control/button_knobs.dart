@@ -27,6 +27,7 @@ class ButtonKnobs {
     required this.leadingIcon,
     required this.trailingIcon,
     required this.badgeText,
+    required this.badgeIcon,
     required this.shortcut,
     required this.loadingLabel,
     this.progress,
@@ -49,6 +50,7 @@ class ButtonKnobs {
   final Preset<IconData> leadingIcon;
   final Preset<IconData> trailingIcon;
   final Preset<String> badgeText;
+  final Preset<IconData> badgeIcon;
   final Preset<StratumKeyboardShortcut> shortcut;
   final Preset<String> loadingLabel;
   final double? progress;

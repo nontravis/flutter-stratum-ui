@@ -97,6 +97,7 @@ Widget _widget({
   StratumIconButtonMetrics? metrics,
   StratumButtonCustomStyle? titleCustomStyle,
   StratumButtonMetrics? titleMetrics,
+  WindowSize? windowSize,
   ThemeMode? themeMode,
 }) => StratumBackButton(
   semanticLabel: semanticLabel,
@@ -112,6 +113,7 @@ Widget _widget({
   metrics: metrics,
   titleCustomStyle: titleCustomStyle,
   titleMetrics: titleMetrics,
+  windowSize: windowSize,
 );
 
 /// Sizes the test view to a window of [window]; reset after the test, and a
@@ -406,6 +408,59 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      'a desktop window size shows the previous title under a mobile scope',
+      (tester) async {
+        await tester.pumpWidget(
+          _scoped(
+            WindowSize.mobile,
+            WindowSize.mobile,
+            themedHost(
+              _widget(previousTitle: _title, windowSize: WindowSize.desktop),
+            ),
+          ),
+        );
+        expect(_wideButton, findsOneWidget);
+        expect(_frame, findsNothing);
+        expect(find.text(_title), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a mobile window size hides the previous title under a desktop scope',
+      (tester) async {
+        await tester.pumpWidget(
+          _scoped(
+            WindowSize.desktop,
+            WindowSize.desktop,
+            themedHost(
+              _widget(previousTitle: _title, windowSize: WindowSize.mobile),
+            ),
+          ),
+        );
+        expect(_wideButton, findsNothing);
+        expect(_frame, findsOneWidget);
+        expect(find.text(_title), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'a desktop window size with no previous title draws only the arrow',
+      (tester) async {
+        await tester.pumpWidget(
+          _scoped(
+            WindowSize.desktop,
+            WindowSize.desktop,
+            themedHost(_widget(windowSize: WindowSize.desktop)),
+          ),
+        );
+        expect(_frame, findsOneWidget);
+        expect(_wideButton, findsNothing);
+        expect(_arrow, findsOneWidget);
+        expect(find.byType(Text), findsNothing);
+      },
+    );
 
     testWidgets(
       'a change of the window size scope swaps the layout and keeps focus',

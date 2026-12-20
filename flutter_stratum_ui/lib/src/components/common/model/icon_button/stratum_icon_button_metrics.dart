@@ -28,16 +28,18 @@ abstract class StratumIconButtonMetrics with _$StratumIconButtonMetrics {
   const new _();
 
   /// The step of [size]; the undrawn sizes take the nearest drawn step, the
-  /// smaller on a tie.
+  /// smaller on a tie. The extra tiny size takes the tiny step.
   static StratumIconButtonMetrics of(WidgetSize size) => switch (size) {
-    WidgetSize.extraTiny => _small,
-    WidgetSize.tiny => _small,
+    WidgetSize.extraTiny => _tiny,
+    WidgetSize.tiny => _tiny,
     WidgetSize.small => _small,
     WidgetSize.medium => _medium,
     WidgetSize.large => _large,
     WidgetSize.huge => _huge,
     WidgetSize.extraHuge => _huge,
   };
+
+  static const _tiny = StratumIconButtonMetrics(side: 24, glyphSide: 16);
 
   static const _small = StratumIconButtonMetrics(side: 32, glyphSide: 16);
 

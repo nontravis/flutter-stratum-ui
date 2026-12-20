@@ -491,8 +491,8 @@ void main() {
     }
 
     for (final (size, side, glyph) in [
-      (WidgetSize.extraTiny, 32.0, 16.0),
-      (WidgetSize.tiny, 32.0, 16.0),
+      (WidgetSize.extraTiny, 24.0, 16.0),
+      (WidgetSize.tiny, 24.0, 16.0),
       (WidgetSize.small, 32.0, 16.0),
       (WidgetSize.medium, 40.0, 20.0),
       (WidgetSize.large, 48.0, 24.0),
@@ -817,6 +817,34 @@ void main() {
         expect(style.padding, EdgeInsets.all(padding));
       });
     }
+
+    testWidgets('the tiny size draws its own radius and padding tokens', (
+      tester,
+    ) async {
+      for (final size in [WidgetSize.tiny, WidgetSize.extraTiny]) {
+        await tester.pumpWidget(themedHost(_widget(size: size)));
+        final style = _boxStyle(tester);
+        expect(style.borderRadius, BorderRadius.circular(6));
+        expect(style.padding, const EdgeInsets.all(4));
+      }
+    });
+
+    testWidgets('the tiny size draws the busy spinner and bar at the glyph '
+        'side', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(_widget(size: WidgetSize.tiny, loading: true)),
+        );
+        expect(tester.getSize(_spinner), const Size.square(16));
+        await tester.pumpWidget(
+          themedHost(
+            _widget(size: WidgetSize.tiny, loading: true, progress: 0.5),
+          ),
+        );
+        expect(tester.getSize(_bar).width, 16);
+        expect(tester.getSize(_subject), const Size.square(24));
+      });
+    });
 
     testWidgets('a custom padding and radius replace the themed ones', (
       tester,
@@ -2122,22 +2150,31 @@ void main() {
       });
     });
 
-    for (final box in [20.0, 28.0]) {
-      testWidgets('a custom size of $box below the smallest step keeps the '
-          'step glyph and busy spinner', (tester) async {
-        final small = StratumIconButtonMetrics.of(WidgetSize.small).glyphSide;
-        await _withTargetPlatform(TargetPlatform.macOS, () async {
-          await tester.pumpWidget(themedHost(_widget(customSize: box)));
-          expect(_boxStyle(tester).width, box);
-          expect(tester.getSize(_glyph), Size.square(small));
-          await tester.pumpWidget(
-            themedHost(_widget(customSize: box, loading: true)),
-          );
-          expect(_boxStyle(tester).width, box);
-          expect(tester.getSize(_spinner), Size.square(small));
-        });
+    testWidgets('a custom size of 20 below the smallest step keeps the '
+        'step glyph and busy spinner', (tester) async {
+      final tiny = StratumIconButtonMetrics.of(WidgetSize.tiny).glyphSide;
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 20)));
+        expect(_boxStyle(tester).width, 20);
+        expect(tester.getSize(_glyph), Size.square(tiny));
+        await tester.pumpWidget(
+          themedHost(_widget(customSize: 20, loading: true)),
+        );
+        expect(_boxStyle(tester).width, 20);
+        expect(tester.getSize(_spinner), Size.square(tiny));
       });
-    }
+    });
+
+    testWidgets('a custom size of 28 takes the tiny step', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 28)));
+        final style = _boxStyle(tester);
+        expect(style.width, 28);
+        expect(tester.getSize(_glyph), const Size.square(16));
+        expect(style.borderRadius, BorderRadius.circular(6));
+        expect(style.padding, const EdgeInsets.all(4));
+      });
+    });
 
     testWidgets('a custom size below the step glyph grows the box to the '
         'glyph so the glyph and busy spinner are never clipped', (
@@ -2181,6 +2218,148 @@ void main() {
         expect(tester.getSize(_glyph), const Size.square(20));
       });
     });
+
+    for (final platform in [
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    ]) {
+      for (final size in [WidgetSize.tiny, WidgetSize.extraTiny]) {
+        testWidgets(
+          "target size: a ${size.name} button's target is its 24 px box on "
+          '${platform.name}',
+          (tester) async {
+            final handle = tester.ensureSemantics();
+            await _withTargetPlatform(platform, () async {
+              await tester.pumpWidget(themedHost(_widget(size: size)));
+              await expectLater(
+                tester,
+                meetsGuideline(
+                  const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+                ),
+              );
+              final node = tester.getSemantics(find.bySemanticsLabel(_label));
+              expect(node.rect.size, const Size.square(24));
+            });
+            handle.dispose();
+          },
+        );
+      }
+    }
+
+    testWidgets('target size: a tiny size with a custom size keeps the '
+        'platform tap target', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_widget(size: WidgetSize.tiny, customSize: 20)),
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      handle.dispose();
+    });
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets(
+        'target size: a tiny size whose box is drawn under 24 px keeps a '
+        'tap target of at least 24 px on ${platform.name}',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await _withTargetPlatform(platform, () async {
+            final subjects = <Widget>[
+              _widget(
+                size: WidgetSize.tiny,
+                customStyle: const StratumIconButtonCustomStyle(
+                  side: 16,
+                  glyphSide: 12,
+                ),
+              ),
+              _widget(
+                size: WidgetSize.tiny,
+                metrics: const StratumIconButtonMetrics(
+                  side: 16,
+                  glyphSide: 12,
+                ),
+              ),
+            ];
+            for (final subject in subjects) {
+              await tester.pumpWidget(themedHost(subject));
+              await expectLater(
+                tester,
+                meetsGuideline(
+                  const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+                ),
+              );
+            }
+          });
+          handle.dispose();
+        },
+      );
+    }
+
+    testWidgets('target size: a host that sizes its own platform target '
+        'keeps it at the tiny size', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        await tester.pumpWidget(
+          themedHost(
+            StratumIconButton(
+              icon: PhosphorIconsRegular.trash,
+              semanticLabel: _label,
+              size: WidgetSize.tiny,
+              tapTargetSize: TapTargetSize.platform,
+              onPressed: () {},
+            ),
+          ),
+        );
+        final node = tester.getSemantics(find.bySemanticsLabel(_label));
+        expect(node.rect.size, const Size.square(48));
+      });
+      handle.dispose();
+    });
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets(
+        'target size: a tiny theme default with no size draws a 24 px '
+        'target on ${platform.name}',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await _withTargetPlatform(platform, () async {
+            final themed = fakeTheme.copyWith(
+              defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.tiny),
+            );
+            await tester.pumpWidget(themedHost(_widget(), theme: themed));
+            final node = tester.getSemantics(find.bySemanticsLabel(_label));
+            expect(node.rect.size, const Size.square(24));
+          });
+          handle.dispose();
+        },
+      );
+    }
+
+    // Boundaries of the custom size's step switch: radius and padding pick
+    // the step the size lands on, and a custom size keeps the platform target.
+    for (final (size, radius, padding) in [
+      (23.9, 6.0, 0.0),
+      (24.0, 6.0, 4.0),
+      (31.9, 6.0, 4.0),
+      (32.0, 8.0, 8.0),
+    ]) {
+      testWidgets('a custom size of $size lands on the '
+          '${radius == 6 ? 'tiny' : 'small'} step with the platform '
+          'tap target', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _withTargetPlatform(TargetPlatform.android, () async {
+          await tester.pumpWidget(themedHost(_widget(customSize: size)));
+          final style = _boxStyle(tester);
+          expect(style.width, size);
+          expect(style.borderRadius, BorderRadius.circular(radius));
+          expect(style.padding, EdgeInsets.all(padding));
+          final node = tester.getSemantics(find.bySemanticsLabel(_label));
+          expect(node.rect.size, const Size.square(48));
+        });
+        handle.dispose();
+      });
+    }
 
     testWidgets('target size: a custom size of 20 keeps the platform tap '
         'target', (tester) async {

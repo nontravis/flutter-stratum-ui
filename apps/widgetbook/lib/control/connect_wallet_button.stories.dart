@@ -1,15 +1,10 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_wallet_brand.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/connect_wallet_button/connect_wallet_button.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -20,6 +15,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -108,32 +104,6 @@ const _builtInWallets = [
   StratumWalletBrand.walletConnect,
 ];
 
-const _connectTitle = SampleText(
-  th: 'เชื่อมต่อกระเป๋า',
-  en: 'Connect a wallet',
-);
-const _connectNote = SampleText(
-  th: 'เลือกกระเป๋าที่คุณใช้อยู่แล้ว',
-  en: 'Pick a wallet you already use',
-);
-const _checkoutTitle = SampleText(
-  th: 'ชำระเงินด้วยคริปโต',
-  en: 'Pay with crypto',
-);
-const _linkWallet = SampleText(th: 'เชื่อมต่อกระเป๋า', en: 'Link wallet');
-const _linkWalletName = SampleText(
-  th: 'เชื่อมต่อกระเป๋า WalletConnect',
-  en: 'Link wallet WalletConnect',
-);
-const _or = SampleText(th: 'หรือ', en: 'or');
-const _linkedTitle = SampleText(
-  th: 'กระเป๋าที่เชื่อมไว้',
-  en: 'Linked wallets',
-);
-const _linkedNote = SampleText(
-  th: 'ใช้ยืนยันตัวตนได้ทุกกระเป๋า',
-  en: 'Any of these confirms who you are',
-);
 const _hoverLabel = SampleText(
   th: 'วางตัวชี้บนปุ่ม',
   en: 'Rest the pointer on the button',
@@ -352,86 +322,27 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _onboardingScenario = 'Onboarding: connecting a wallet';
-const _checkoutScenario = 'Checkout: paying with crypto';
-const _settingsScenario = 'Settings: linked wallets';
-
-/// One screen padded on every side, its [children] stacked, stretched, and
-/// scrolling when a large text scale makes them taller than the screen.
-Widget _column(BuildContext context, List<Widget> children) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: children,
+const _connectMetaMask = SampleText(
+  th: 'เชื่อมต่อ MetaMask',
+  en: 'Connect MetaMask',
 );
 
-Widget _onboardingScene(BuildContext context) => _column(context, [
-  Text(_connectTitle.of(context)),
-  Text(_connectNote.of(context)),
-  for (final wallet in _builtInWallets)
-    StratumConnectWalletButton(
-      wallet: wallet,
+/// The Figma example.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Connect MetaMask',
+    build: (context) => StratumConnectWalletButton(
+      wallet: StratumWalletBrand.metaMask,
+      label: _connectMetaMask.of(context),
+      style: StratumBrandButtonStyle.shaded,
       size: WidgetSize.large,
-      onPressed: () {},
+      onPressed: reportCallback(context, 'onPressed'),
     ),
-]);
-
-Widget _checkoutScene(BuildContext context) => _column(context, [
-  Text(_checkoutTitle.of(context)),
-  StratumConnectWalletButton(
-    wallet: StratumWalletBrand.walletConnect,
-    label: _linkWallet.of(context),
-    semanticLabel: _linkWalletName.of(context),
-    style: StratumBrandButtonStyle.filled,
-    size: WidgetSize.large,
-    onPressed: () {},
   ),
-  StratumConnectWalletButton(
-    wallet: StratumWalletBrand.coinbaseWallet,
-    style: StratumBrandButtonStyle.filled,
-    size: WidgetSize.large,
-    loading: true,
-    onPressed: () {},
-  ),
-  Text(_or.of(context)),
-  StratumConnectWalletButton(
-    wallet: StratumWalletBrand.ledger,
-    style: StratumBrandButtonStyle.shaded,
-    size: WidgetSize.large,
-    onPressed: () {},
-  ),
-  StratumConnectWalletButton(
-    wallet: appBuiltWallet,
-    style: StratumBrandButtonStyle.filled,
-    size: WidgetSize.large,
-    onPressed: () {},
-  ),
-]);
-
-Widget _settingsScene(BuildContext context) => _column(context, [
-  Text(_linkedTitle.of(context)),
-  Text(_linkedNote.of(context)),
-  WrapLayout(
-    gap: context.theme.space.xs,
-    runGap: context.theme.space.xs,
-    children: [
-      for (final wallet in _builtInWallets)
-        StratumConnectWalletButton(
-          wallet: wallet,
-          showLabel: false,
-          onPressed: () {},
-        ),
-    ],
-  ),
-]);
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _onboardingScenario, scene: _onboardingScene),
-    ExampleScenario(name: _checkoutScenario, scene: _checkoutScene),
-    ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

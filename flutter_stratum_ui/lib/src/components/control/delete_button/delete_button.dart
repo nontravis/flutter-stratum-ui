@@ -18,12 +18,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Deletes the one item it sits beside, such as a list row, an uploaded file,
 /// or a saved card. Deleting removes data; it never only hides a surface.
 ///
-/// Draws the Figma DeleteButton: a trash can or a cross in the medium
-/// IconButton box, in one of four [StratumButtonStyle]s. The glyph is pale at
-/// rest and turns negative while hovered or pressed, over the destructive
-/// hover or press fill and its bevel, whatever the style. A boxed style draws
-/// an 8 px space on the leading side, and on the trailing side when asked;
-/// the `ghost` style draws none. A tap, Enter, or Space runs [onPressed].
+/// Draws the Figma DeleteButton: a trash can or a cross in an IconButton
+/// box, medium unless `size` says otherwise, in one of four
+/// [StratumButtonStyle]s. The glyph is pale at rest and turns negative while
+/// hovered or pressed, over the destructive hover or press fill and its bevel,
+/// whatever the style. A boxed style draws an 8 px space on the leading side,
+/// and on the trailing side when asked; the `ghost` style draws none. A tap,
+/// Enter, or Space runs [onPressed].
 ///
 /// The button moves no focus and announces nothing: the screen that removes
 /// the item moves focus to the next item, or to its list after the last one,
@@ -64,6 +65,7 @@ class StratumDeleteButton extends StratumStatefulWidget {
     this.tooltip,
     this.style = StratumButtonStyle.ghost,
     this.type = StratumDeleteButtonType.trash,
+    WidgetSize? size,
     double? customSize,
     super.state,
     super.disabled,
@@ -84,7 +86,7 @@ class StratumDeleteButton extends StratumStatefulWidget {
          'destructive, the four styles its Figma set draws.',
        ),
        super(
-         size: WidgetSize.medium,
+         size: size ?? WidgetSize.medium,
          customWidth: customSize,
          customHeight: customSize,
        );
@@ -117,9 +119,9 @@ class StratumDeleteButton extends StratumStatefulWidget {
   /// the theme's; null draws the style.
   final StratumIconButtonCustomStyle? customStyle;
 
-  /// This button's own side, glyph side, and padding, over the medium step's;
-  /// null draws the step. A custom size sets the box over it, and a
-  /// [customStyle] value wins over both.
+  /// This button's own side, glyph side, and padding, over the step of
+  /// `size`, medium when it is null; null draws the step. A custom size sets
+  /// the box over it, and a [customStyle] value wins over both.
   final StratumIconButtonMetrics? metrics;
 
   @override
@@ -133,7 +135,13 @@ class _StratumDeleteButtonState extends State<StratumDeleteButton> {
     return spacedButton(
       button: IconButtonFrame(
         host: widget,
-        steps: const [WidgetSize.medium],
+        steps: const [
+          WidgetSize.tiny,
+          WidgetSize.small,
+          WidgetSize.medium,
+          WidgetSize.large,
+          WidgetSize.huge,
+        ],
         metricsOf: StratumIconButtonMetrics.of,
         metrics: widget.metrics,
         semanticLabel: widget.semanticLabel,

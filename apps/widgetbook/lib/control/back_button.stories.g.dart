@@ -27,7 +27,8 @@ or as an arrow beside the previous page's title.
 Draws the Figma BackButton: the arrow in the medium IconButton box on a
 watch or a phone, and, on a tablet or a desktop with a [previousTitle], the
 arrow and the title in a [StratumButton]. With no title it draws the arrow
-alone at every window size. The arrow mirrors under right-to-left text.
+alone at every window size. A given `windowSize` picks the layout, else
+the ambient window size does. The arrow mirrors under right-to-left text.
 It takes one of three [StratumButtonStyle]s; the arrow keeps the primary
 icon color at rest, hovered, and pressed in both layouts, and the title
 keeps the button's own label color. A boxed style draws an 8 px space on the
@@ -94,6 +95,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
     required Arg<Preset<String>> previousTitle,
     required Arg<Preset<String>> tooltip,
     required Arg<Preset<StratumButtonCustomStyle>> titleCustomStyle,
+    Arg<WindowSize?>? windowSize,
     Arg<StratumButtonStyle>? style,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
@@ -113,6 +115,11 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
          'titleCustomStyle',
          titleCustomStyle,
          null,
+       )!,
+       this.windowSizeArg = $initArg(
+         'windowSize',
+         windowSize,
+         NullableEnumArg<WindowSize>(null, values: WindowSize.values),
        )!,
        this.styleArg = $initArg(
          'style',
@@ -146,6 +153,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
     required Preset<String> previousTitle,
     required Preset<String> tooltip,
     required Preset<StratumButtonCustomStyle> titleCustomStyle,
+    WindowSize? windowSize = null,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
@@ -170,6 +178,11 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
          Arg.fixed(titleCustomStyle),
          null,
        )!,
+       this.windowSizeArg = $initArg(
+         'windowSize',
+         windowSize == null ? null : Arg.fixed(windowSize),
+         null,
+       ),
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.customSizeArg = $initArg(
          'customSize',
@@ -203,6 +216,8 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
 
   final Arg<Preset<StratumButtonCustomStyle>> titleCustomStyleArg;
 
+  final Arg<WindowSize?>? windowSizeArg;
+
   final Arg<StratumButtonStyle> styleArg;
 
   final Arg<Preset<double>> customSizeArg;
@@ -228,6 +243,8 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
   Preset<StratumButtonCustomStyle> get titleCustomStyle =>
       titleCustomStyleArg.value;
 
+  WindowSize? get windowSize => windowSizeArg?.value;
+
   StratumButtonStyle get style => styleArg.value;
 
   Preset<double> get customSize => customSizeArg.value;
@@ -250,6 +267,7 @@ class BackButtonKnobsArgs extends StoryArgs<StratumBackButton> {
     previousTitleArg,
     tooltipArg,
     titleCustomStyleArg,
+    windowSizeArg,
     styleArg,
     customSizeArg,
     stateArg,

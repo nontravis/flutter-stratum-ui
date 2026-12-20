@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/buffering_bar/buffering_bar.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/indeterminate_progress_bar/indeterminate_progress_bar.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/progress_bar.dart';
@@ -6,18 +5,20 @@ import 'package:flutter_stratum_ui/src/components/feedback/segmented_bar/segment
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/indeterminate_progress_bar.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/progress_bar.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/segmented_bar.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
 
-/// The Example scenes of these pages draw their own component and follow the
-/// toolbar component size: none of them pins a size.
+/// The real-use Example scenes of these pages draw their own component and
+/// follow the toolbar component size: none of them pins a size. A Figma gallery
+/// scenario pins the sizes Figma draws, so it is left out; the icon button's
+/// Example story holds only that gallery, so its page has no entry.
 void main() {
   _followsToolbar<StratumProgressBar>(
     StratumProgressBarComponent,
@@ -35,10 +36,6 @@ void main() {
     StratumIndeterminateProgressBarComponent,
     (bar) => bar.size,
   );
-  _followsToolbar<StratumIconButton>(
-    StratumIconButtonComponent,
-    (button) => button.size,
-  );
 }
 
 void _followsToolbar<T extends Widget>(
@@ -49,6 +46,7 @@ void _followsToolbar<T extends Widget>(
     (story) => story.name == StoryNames.example,
   );
   for (final scenario in example.scenarios) {
+    if (scenario is ExampleGalleryScenario) continue;
     testWidgets('${page.name} Example "${scenario.name}" sets no size on its '
         'component, so the toolbar size reaches it', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =

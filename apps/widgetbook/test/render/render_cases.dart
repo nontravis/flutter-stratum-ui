@@ -64,10 +64,12 @@ class RenderCase {
   /// The toolbar settings the case opens under, by addon query key.
   final Map<String, Map<String, String>> toolbar;
 
-  /// Whether the Example scene must draw no Thai text, as it opens in English.
+  /// Whether the Example scene must draw or label no Thai text, as it opens in
+  /// English.
   final bool expectsNoThai;
 
-  /// Whether the Example scene must draw Thai text, as it opens in Thai.
+  /// Whether the Example scene must draw or label Thai text, as it opens in
+  /// Thai.
   final bool expectsThai;
 }
 

@@ -1,15 +1,10 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_social_brand.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/social_button/social_button.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -20,6 +15,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -105,22 +101,6 @@ const _socialBrands = [
   StratumSocialBrand.line,
 ];
 
-const _signInTitle = SampleText(th: 'เข้าสู่ระบบ', en: 'Sign in');
-const _signUpTitle = SampleText(
-  th: 'สร้างบัญชีผู้ขาย',
-  en: 'Create a seller account',
-);
-const _signUpNote = SampleText(
-  th: 'เลือกบัญชีที่คุณใช้อยู่แล้ว',
-  en: 'Pick an account you already use',
-);
-const _signUpLine = SampleText(th: 'สมัครด้วย LINE', en: 'Sign up with LINE');
-const _or = SampleText(th: 'หรือ', en: 'or');
-const _linkedTitle = SampleText(th: 'บัญชีที่เชื่อมไว้', en: 'Linked accounts');
-const _linkedNote = SampleText(
-  th: 'ใช้เข้าสู่ระบบได้ทุกบัญชี',
-  en: 'Any of these signs you in',
-);
 const _hoverLabel = SampleText(
   th: 'วางตัวชี้บนปุ่ม',
   en: 'Rest the pointer on the button',
@@ -345,87 +325,22 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _streamingScenario = 'Streaming: signing in';
-const _marketScenario = 'Marketplace: creating a seller account';
-const _settingsScenario = 'Settings: linked accounts';
-
-/// One screen padded on every side, its [children] stacked, stretched, and
-/// scrolling when a large text scale makes them taller than the screen.
-Widget _column(BuildContext context, List<Widget> children) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: children,
-);
-
-Widget _streamingScene(BuildContext context) => _column(context, [
-  Text(_signInTitle.of(context)),
-  for (final brand in [
-    StratumSocialBrand.google,
-    StratumSocialBrand.apple,
-    StratumSocialBrand.facebook,
-    StratumSocialBrand.x,
-  ])
-    StratumSocialButton(brand: brand, size: WidgetSize.large, onPressed: () {}),
-]);
-
-Widget _marketScene(BuildContext context) => _column(context, [
-  Text(_signUpTitle.of(context)),
-  Text(_signUpNote.of(context)),
-  StratumSocialButton(
-    brand: StratumSocialBrand.line,
-    label: _signUpLine.of(context),
-    style: StratumBrandButtonStyle.filled,
-    size: WidgetSize.large,
-    onPressed: () {},
+/// The Figma example; the built-in label draws its text.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Continue with Facebook',
+    build: (context) => StratumSocialButton(
+      brand: StratumSocialBrand.facebook,
+      style: StratumBrandButtonStyle.filled,
+      size: WidgetSize.large,
+      showTitle: true,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
   ),
-  StratumSocialButton(
-    brand: StratumSocialBrand.facebook,
-    style: StratumBrandButtonStyle.filled,
-    size: WidgetSize.large,
-    loading: true,
-    onPressed: () {},
-  ),
-  Text(_or.of(context)),
-  StratumSocialButton(
-    brand: StratumSocialBrand.microsoft,
-    style: StratumBrandButtonStyle.shaded,
-    size: WidgetSize.large,
-    onPressed: () {},
-  ),
-  StratumSocialButton(
-    brand: appBuiltBrand,
-    style: StratumBrandButtonStyle.filled,
-    size: WidgetSize.large,
-    onPressed: () {},
-  ),
-]);
-
-Widget _settingsScene(BuildContext context) => _column(context, [
-  Text(_linkedTitle.of(context)),
-  Text(_linkedNote.of(context)),
-  WrapLayout(
-    gap: context.theme.space.xs,
-    runGap: context.theme.space.xs,
-    children: [
-      for (final brand in [
-        StratumSocialBrand.google,
-        StratumSocialBrand.gitHub,
-        StratumSocialBrand.microsoft,
-        StratumSocialBrand.line,
-      ])
-        StratumSocialButton(brand: brand, showTitle: false, onPressed: () {}),
-    ],
-  ),
-]);
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _streamingScenario, scene: _streamingScene),
-    ExampleScenario(name: _marketScenario, scene: _marketScene),
-    ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

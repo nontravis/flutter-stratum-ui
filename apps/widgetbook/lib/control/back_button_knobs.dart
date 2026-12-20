@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_button/strat
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/custom_size_presets.dart';
@@ -22,6 +23,7 @@ class BackButtonKnobs {
     required this.previousTitle,
     required this.tooltip,
     required this.titleCustomStyle,
+    this.windowSize,
     this.style = StratumButtonStyle.ghost,
     required this.customSize,
     this.state = FullWidgetState.normal,
@@ -36,6 +38,7 @@ class BackButtonKnobs {
   final Preset<String> previousTitle;
   final Preset<String> tooltip;
   final Preset<StratumButtonCustomStyle> titleCustomStyle;
+  final WindowSize? windowSize;
   final StratumButtonStyle style;
   final Preset<double> customSize;
   final FullWidgetState state;

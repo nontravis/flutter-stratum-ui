@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('StratumIconButtonMetrics', () {
     final steps = {
-      WidgetSize.extraTiny: WidgetSize.small,
-      WidgetSize.tiny: WidgetSize.small,
+      WidgetSize.extraTiny: WidgetSize.tiny,
+      WidgetSize.tiny: WidgetSize.tiny,
       WidgetSize.small: WidgetSize.small,
       WidgetSize.medium: WidgetSize.medium,
       WidgetSize.large: WidgetSize.large,
@@ -14,12 +14,14 @@ void main() {
       WidgetSize.extraHuge: WidgetSize.huge,
     };
     final sides = {
+      WidgetSize.tiny: 24.0,
       WidgetSize.small: 32.0,
       WidgetSize.medium: 40.0,
       WidgetSize.large: 48.0,
       WidgetSize.huge: 56.0,
     };
     final glyphSides = {
+      WidgetSize.tiny: 16.0,
       WidgetSize.small: 16.0,
       WidgetSize.medium: 20.0,
       WidgetSize.large: 24.0,

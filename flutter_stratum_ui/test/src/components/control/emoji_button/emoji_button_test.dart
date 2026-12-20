@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
@@ -465,6 +466,34 @@ void main() {
         });
       });
     }
+
+    testWidgets("the tiny and extra tiny sizes keep the small step's radius "
+        'and padding', (tester) async {
+      await _onDesktop(() async {
+        await tester.pumpWidget(themedHost(_widget(size: WidgetSize.small)));
+        final small = tester
+            .widget<ContainerLayout>(
+              find.descendant(
+                of: _frame,
+                matching: find.byType(ContainerLayout),
+              ),
+            )
+            .style!;
+        for (final size in [WidgetSize.tiny, WidgetSize.extraTiny]) {
+          await tester.pumpWidget(themedHost(_widget(size: size)));
+          final style = tester
+              .widget<ContainerLayout>(
+                find.descendant(
+                  of: _frame,
+                  matching: find.byType(ContainerLayout),
+                ),
+              )
+              .style!;
+          expect(style.borderRadius, small.borderRadius);
+          expect(style.padding, small.padding);
+        }
+      });
+    });
 
     testWidgets('an unset size draws the theme default size', (tester) async {
       await _onDesktop(() async {

@@ -1,5 +1,6 @@
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart'
-    show Locale, Navigator, RenderBox, RichText;
+    show Locale, MatrixUtils, Navigator, Rect, RenderBox, RichText;
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/catalog_text.dart';
@@ -39,10 +40,11 @@ const _lateWindow = Duration(seconds: 1);
 ///
 /// A case that [RenderCase.expectsNoThai] also fails on Thai text in the
 /// Example scene, and one that [RenderCase.expectsThai] on a scene with none.
-/// Both Thai checks read [RichText] only, so a scene that draws its text
-/// through a `TextPainter` (chart labels) shows them nothing, and one Thai
-/// [RichText] of a built-in label passes a scene whose own copy stays
-/// English. An Accessibility scenario also fails when a frame is still
+/// Both Thai checks read the scene's [RichText] and the semantics labels of
+/// the nodes drawn inside it, so a scene that draws its text through a
+/// `TextPainter` (chart labels) shows them nothing unless it labels it, and
+/// one Thai [RichText] or label of a built-in widget passes a scene whose own
+/// copy stays English. An Accessibility scenario also fails when a frame is still
 /// scheduled once it opens, unless the looping table names its page.
 ///
 /// A Playground also fails unless it sits centered or fills the stage as its
@@ -69,8 +71,8 @@ Future<void> expectOpens(
   if (_drivesKnobs(c)) await driveKnobs(tester, c.story!, c.label);
   await tester.pump(_lateWindow);
   expect(tester.takeException(), isNull, reason: c.label);
-  if (c.expectsNoThai) _expectNoThai(tester, c);
-  if (c.expectsThai) _expectThai(tester, c);
+  if (c.expectsNoThai) await _expectNoThai(tester, c);
+  if (c.expectsThai) await _expectThai(tester, c);
 }
 
 /// The mobile window a Playground frame sits in.
@@ -206,15 +208,64 @@ void _expectAtRest(WidgetTester tester, RenderCase c) {
   );
 }
 
-/// Fails when the Example scene draws no Thai letter, vowel, mark, or digit.
-void _expectThai(WidgetTester tester, RenderCase c) {
+/// The copy of the Example scene: every text it draws, then every semantics
+/// label of the nodes drawn inside it, so an icon-only scene that carries its
+/// copy in labels still counts.
+Future<List<String>> _sceneCopy(WidgetTester tester, Finder scene) async {
+  final handle = tester.ensureSemantics();
+  try {
+    await tester.pump();
+    return readSceneCopy(tester, scene);
+  } finally {
+    handle.dispose();
+  }
+}
+
+/// The copy of [scene] read from the semantics tree [tester] holds, in the
+/// scene's logical px whatever the device pixel ratio; public so a test reads
+/// it at a ratio of its own.
+List<String> readSceneCopy(WidgetTester tester, Finder scene) {
+  final copy = [
+    for (final text in tester.widgetList<RichText>(
+      find.descendant(of: scene, matching: find.byType(RichText)),
+    ))
+      text.text.toPlainText(),
+  ];
+  final sceneRect = tester.getRect(scene);
+  final pixelRatio = tester.view.devicePixelRatio;
+  void collect(SemanticsNode node) {
+    final center = _globalRect(node).center / pixelRatio;
+    if (node.label.isNotEmpty && sceneRect.contains(center)) {
+      copy.add(node.label);
+    }
+    node.visitChildren((child) {
+      collect(child);
+      return true;
+    });
+  }
+
+  collect(tester.getSemantics(scene));
+  return copy;
+}
+
+/// The rect of [node] in the root's coordinates, in physical px: the root
+/// node's transform is the view's device pixel ratio, so a caller that
+/// compares it with a logical rect divides by that ratio.
+Rect _globalRect(SemanticsNode node) {
+  var rect = node.rect;
+  for (SemanticsNode? up = node; up != null; up = up.parent) {
+    final transform = up.transform;
+    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
+  }
+  return rect;
+}
+
+/// Fails when the Example scene draws or labels no Thai letter, vowel, mark,
+/// or digit.
+Future<void> _expectThai(WidgetTester tester, RenderCase c) async {
   final scene = find.byKey(exampleSceneKey);
   expect(scene, findsOneWidget, reason: '${c.label} draws no Example scene');
-  final hasThai = tester
-      .widgetList<RichText>(
-        find.descendant(of: scene, matching: find.byType(RichText)),
-      )
-      .any((text) => _thaiScript.hasMatch(text.text.toPlainText()));
+  final hasThai = (await _sceneCopy(tester, scene)).any(_thaiScript.hasMatch);
   expect(
     hasThai,
     isTrue,
@@ -222,16 +273,14 @@ void _expectThai(WidgetTester tester, RenderCase c) {
   );
 }
 
-/// Fails when the Example scene draws a Thai letter, vowel, mark, or digit.
-void _expectNoThai(WidgetTester tester, RenderCase c) {
+/// Fails when the Example scene draws or labels a Thai letter, vowel, mark,
+/// or digit.
+Future<void> _expectNoThai(WidgetTester tester, RenderCase c) async {
   final scene = find.byKey(exampleSceneKey);
   expect(scene, findsOneWidget, reason: '${c.label} draws no Example scene');
   final thaiTexts = [
-    for (final text in tester.widgetList<RichText>(
-      find.descendant(of: scene, matching: find.byType(RichText)),
-    ))
-      if (_thaiScript.hasMatch(text.text.toPlainText()))
-        text.text.toPlainText(),
+    for (final text in await _sceneCopy(tester, scene))
+      if (_thaiScript.hasMatch(text)) text,
   ];
   expect(
     thaiTexts,

@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
@@ -28,7 +29,8 @@ import 'package:meta/meta.dart';
 /// [onPressed] through the tap surface of [StratumInkWell], which brings the
 /// focus ring, the hover and press overlay where the style paints no fill of
 /// its own, and a target grown to the platform minimum around the drawn
-/// size.
+/// size; a tiny size's 24 px box is its own target, and a box drawn under
+/// 24 px keeps the platform's.
 ///
 /// ## Use when
 ///
@@ -71,6 +73,7 @@ class StratumIconButton extends StratumStatefulWidget {
     @internal this.focusNode,
     @internal this.mouseCursor,
     @internal this.width,
+    @internal this.tapTargetSize,
     this.style = StratumButtonStyle.filledBrand,
     super.size,
     this.customSize,
@@ -133,6 +136,12 @@ class StratumIconButton extends StratumStatefulWidget {
   @internal
   final double? width;
 
+  /// How far the tap surface grows toward the platform minimum, for a host
+  /// that sizes its own tap target; null lets the tiny size take its own
+  /// 24 px target and every other size the scope's rule.
+  @internal
+  final TapTargetSize? tapTargetSize;
+
   /// The fraction the busy bar fills while [loading] is true, drawn clamped
   /// to 0 to 1; null or not a number keeps the spinner.
   final double? progress;
@@ -167,11 +176,21 @@ class StratumIconButton extends StratumStatefulWidget {
 class _StratumIconButtonState extends State<StratumIconButton> {
   /// The steps [StratumIconButtonMetrics] draws, ascending.
   static const List<WidgetSize> _steps = [
+    WidgetSize.tiny,
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
     WidgetSize.huge,
   ];
+
+  /// Whether the size is tiny, whose box is its own target: 24 px at least.
+  bool _isTiny(BuildContext context) {
+    if (widget.customSize != null) return false;
+    return switch (widget.resolveDefaultSize(context)) {
+      WidgetSize.tiny || WidgetSize.extraTiny => true,
+      _ => false,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +199,8 @@ class _StratumIconButtonState extends State<StratumIconButton> {
     return IconButtonFrame(
       host: widget,
       steps: _steps,
+      tapTargetSize: widget.tapTargetSize,
+      compactTarget: _isTiny(context),
       metricsOf: StratumIconButtonMetrics.of,
       metrics: widget.metrics,
       semanticLabel: widget.semanticLabel,

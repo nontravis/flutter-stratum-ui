@@ -141,6 +141,11 @@ final _tooltips = <Preset<String>>[
 BackButtonKnobsArgs _knobs() => BackButtonKnobsArgs(
   previousTitle: presetKnob('previousTitle', backButtonTitlePresets),
   tooltip: presetKnob('tooltip', _tooltips),
+  windowSize: NullableEnumArg<WindowSize>(
+    null,
+    name: 'windowSize',
+    values: WindowSize.values,
+  ),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
     name: 'style',
@@ -282,6 +287,7 @@ final $Playground = _Story(
     semanticLabel: args.semanticLabel,
     previousTitle: args.previousTitle.build(context),
     tooltip: args.tooltip.build(context),
+    windowSize: args.windowSize,
     style: args.style,
     customSize: args.customSize.build(context),
     state: args.state,

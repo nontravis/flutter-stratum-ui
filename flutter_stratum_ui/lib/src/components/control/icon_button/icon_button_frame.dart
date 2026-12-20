@@ -55,6 +55,7 @@ class IconButtonFrame extends StatefulWidget {
     this.borderRadius,
     this.width,
     this.tapTargetSize,
+    this.compactTarget = false,
     this.disabledNode = false,
     this.focusNode,
     this.canRequestFocus = true,
@@ -127,6 +128,15 @@ class IconButtonFrame extends StatefulWidget {
   /// How far the tap surface grows toward the platform minimum; null takes
   /// the rule of the [ButtonBarScope] above, else the platform's.
   final TapTargetSize? tapTargetSize;
+
+  /// Whether the box is its own target while it spans [minimumTarget] px each
+  /// way, whatever the scope above says; a smaller box takes the platform's
+  /// minimum, so the target never falls under [minimumTarget]. A given
+  /// [tapTargetSize] wins.
+  final bool compactTarget;
+
+  /// The least side in px of a target, the WCAG 2.5.8 minimum.
+  static const double minimumTarget = 24;
 
   /// Whether a null [onPressed] reads as a disabled button: drawn at the
   /// theme's disabled opacity, with one disabled button node and no input.
@@ -229,6 +239,18 @@ class _IconButtonFrameState extends State<IconButtonFrame>
   /// and runs nothing.
   void _ignoreTap() {}
 
+  /// The target rule: the given one, else a compact box's own box once it
+  /// spans [IconButtonFrame.minimumTarget] px, else the platform's, else the
+  /// scope's.
+  TapTargetSize _tapTargetOf(BuildContext context, double side) {
+    final given = widget.tapTargetSize;
+    if (given != null) return given;
+    if (!widget.compactTarget) return ButtonBarScope.tapTargetSizeOf(context);
+    final spansMinimum =
+        math.min(widget.width ?? side, side) >= IconButtonFrame.minimumTarget;
+    return spansMinimum ? TapTargetSize.shrinkWrap : TapTargetSize.platform;
+  }
+
   @override
   Widget build(BuildContext context) {
     final host = widget.host;
@@ -239,6 +261,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
       steps: widget.steps,
     );
     final step = fit.step;
+    final drawn = _nearestStep(widget.steps, step);
     final stepMetrics = widget.metricsOf(step);
     final metrics = widget.metrics ?? stepMetrics;
     final tokens = StratumTheme.of(context, themeMode: host.themeMode);
@@ -261,7 +284,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
     final stepPadding = (box ?? double.infinity) < stepMetrics.side
         ? EdgeInsets.zero
         : EdgeInsets.all(
-            metrics.padding ?? stepMetrics.padding ?? _spaceOf(tokens, step),
+            metrics.padding ?? stepMetrics.padding ?? _spaceOf(tokens, drawn),
           );
     final ownFill = tiers.hoverFill != null && custom?.background == null;
     final idleFill = loading ? shown.busyFill : shown.fill;
@@ -284,7 +307,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         borderRadius:
             custom?.borderRadius ??
             widget.borderRadius ??
-            BorderRadius.circular(_radiusOf(tokens, step)),
+            BorderRadius.circular(_radiusOf(tokens, drawn)),
         backgroundColor: background,
         backgroundBlur:
             widget.look.fill == null &&
@@ -312,8 +335,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
             host.disabled || (widget.disabledNode && widget.onPressed == null),
         statesController: states,
         themeMode: host.themeMode,
-        tapTargetSize:
-            widget.tapTargetSize ?? ButtonBarScope.tapTargetSizeOf(context),
+        tapTargetSize: _tapTargetOf(context, side),
         focusNode: widget.focusNode,
         canRequestFocus: widget.canRequestFocus,
         // A style that paints its own hover and press fill needs no overlay,
@@ -387,12 +409,27 @@ class _IconButtonFrameState extends State<IconButtonFrame>
     ),
   );
 
+  /// The entry of [steps] (ascending) nearest [step] in size, the smaller on a
+  /// tie; a step the list holds maps to itself.
+  static WidgetSize _nearestStep(List<WidgetSize> steps, WidgetSize step) {
+    var nearest = steps.first;
+    var gap = (nearest.index - step.index).abs();
+    for (final candidate in steps.skip(1)) {
+      final distance = (candidate.index - step.index).abs();
+      if (distance < gap) {
+        nearest = candidate;
+        gap = distance;
+      }
+    }
+    return nearest;
+  }
+
   /// The padding of [step] when neither the metrics nor the step's own metrics
   /// name one: the theme's `space` token the design binds. The huge arms only
   /// complete the switch; the step's metrics hold its 14 px.
   double _spaceOf(StratumTheme theme, WidgetSize step) => switch (step) {
-    WidgetSize.extraTiny => theme.space.xs2,
-    WidgetSize.tiny => theme.space.xs2,
+    WidgetSize.extraTiny => theme.space.xs4,
+    WidgetSize.tiny => theme.space.xs4,
     WidgetSize.small => theme.space.xs2,
     WidgetSize.medium => theme.space.xs,
     WidgetSize.large => theme.space.sm,
@@ -400,11 +437,11 @@ class _IconButtonFrameState extends State<IconButtonFrame>
     WidgetSize.extraHuge => theme.space.sm,
   };
 
-  /// The corner radius of [step]: the theme's `radius.sm` at the small step,
-  /// its `radius.md` at every larger one.
+  /// The corner radius of [step]: the theme's `radius.xs` at the tiny step,
+  /// `radius.sm` at the small step, and `radius.md` at every larger one.
   double _radiusOf(StratumTheme theme, WidgetSize step) => switch (step) {
-    WidgetSize.extraTiny => theme.radius.sm,
-    WidgetSize.tiny => theme.radius.sm,
+    WidgetSize.extraTiny => theme.radius.xs,
+    WidgetSize.tiny => theme.radius.xs,
     WidgetSize.small => theme.radius.sm,
     WidgetSize.medium => theme.radius.md,
     WidgetSize.large => theme.radius.md,

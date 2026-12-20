@@ -193,6 +193,9 @@ class _StratumReorderHandleState extends State<StratumReorderHandle> {
                 customStyle: widget.customStyle,
                 metrics: metrics,
                 width: width,
+                // The box above sizes the platform target the button's own
+                // padding fills, at every size.
+                tapTargetSize: TapTargetSize.platform,
               ),
             ),
           ),

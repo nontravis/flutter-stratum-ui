@@ -606,6 +606,34 @@ void countedButtonSuite({
       });
     }
 
+    testWidgets("the tiny and extra tiny sizes keep the small step's radius "
+        'and padding', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(widget(size: WidgetSize.small)));
+        final small = tester
+            .widget<ContainerLayout>(
+              find.descendant(
+                of: _frame,
+                matching: find.byType(ContainerLayout),
+              ),
+            )
+            .style!;
+        for (final size in [WidgetSize.tiny, WidgetSize.extraTiny]) {
+          await tester.pumpWidget(themedHost(widget(size: size)));
+          final style = tester
+              .widget<ContainerLayout>(
+                find.descendant(
+                  of: _frame,
+                  matching: find.byType(ContainerLayout),
+                ),
+              )
+              .style!;
+          expect(style.borderRadius, small.borderRadius);
+          expect(style.padding, small.padding);
+        }
+      });
+    });
+
     testWidgets('an unset size draws the theme default size', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         for (final (size, side, _) in _steps) {

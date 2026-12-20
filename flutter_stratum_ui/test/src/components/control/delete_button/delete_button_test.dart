@@ -3,10 +3,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/delete_button/stratum_delete_button_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
@@ -96,6 +98,7 @@ Widget _widget({
   StratumButtonStyle style = StratumButtonStyle.ghost,
   bool showLeadingSpace = true,
   bool showTrailingSpace = false,
+  WidgetSize? size,
   double? customSize,
   FullWidgetState state = FullWidgetState.normal,
   bool disabled = false,
@@ -111,6 +114,7 @@ Widget _widget({
   style: style,
   showLeadingSpace: showLeadingSpace,
   showTrailingSpace: showTrailingSpace,
+  size: size,
   customSize: customSize,
   state: state,
   disabled: disabled,
@@ -201,6 +205,13 @@ List<BoxShadow> _bevel(WidgetTester tester) => [
       ...?innerShadow,
     ],
 ];
+
+/// The style the button hands its box.
+WidgetStyle _boxStyle(WidgetTester tester) => tester
+    .widget<ContainerLayout>(
+      find.descendant(of: _frame, matching: find.byType(ContainerLayout)),
+    )
+    .style!;
 
 Color _glyphColor(WidgetTester tester) => tester.widget<Icon>(_glyph).color!;
 
@@ -388,6 +399,45 @@ void main() {
         );
         await tester.pumpWidget(themedHost(_widget(), theme: themed));
         expect(tester.getSize(_frame), const Size.square(40));
+        expect(tester.getSize(_glyph), const Size.square(20));
+      });
+    });
+
+    testWidgets('each size draws its icon button step', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        for (final size in WidgetSize.values) {
+          final step = StratumIconButtonMetrics.of(size);
+          await tester.pumpWidget(themedHost(_widget(size: size)));
+          await tester.pumpAndSettle();
+          expect(
+            tester.getSize(_frame),
+            Size.square(step.side),
+            reason: '$size',
+          );
+          expect(
+            tester.getSize(_glyph),
+            Size.square(step.glyphSide),
+            reason: '$size',
+          );
+        }
+      });
+    });
+
+    testWidgets('a custom size of 30 takes the tiny step', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 30)));
+        final style = _boxStyle(tester);
+        expect(style.width, 30);
+        expect(tester.getSize(_glyph), const Size.square(16));
+        expect(style.borderRadius, BorderRadius.circular(6));
+        expect(style.padding, const EdgeInsets.all(4));
+      });
+    });
+
+    testWidgets('a custom size of 44 takes the medium step', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(customSize: 44)));
+        expect(tester.getSize(_frame), const Size.square(44));
         expect(tester.getSize(_glyph), const Size.square(20));
       });
     });
@@ -857,6 +907,21 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(themedHost(_widget()));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(
+        tester,
+        meetsGuideline(
+          const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('target size: a tiny delete button keeps the platform '
+        'target', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget(size: WidgetSize.tiny)));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(

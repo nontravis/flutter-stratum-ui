@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -934,6 +935,45 @@ void main() {
       );
       handle.dispose();
     });
+
+    for (final (platform, reach) in [
+      (TargetPlatform.iOS, 20.0),
+      (TargetPlatform.android, 22.0),
+    ]) {
+      testWidgets(
+        'target size: a tiny handle opens its menu from a tap anywhere in '
+        'the platform tap target on ${platform.name}',
+        (tester) async {
+          await _withTargetPlatform(platform, () async {
+            await tester.pumpWidget(
+              _app(
+                _Harness(
+                  handle: (id) => StratumReorderHandle(
+                    key: ValueKey('handle $id'),
+                    size: WidgetSize.tiny,
+                  ),
+                ),
+              ),
+            );
+            final center = tester.getCenter(_handle(2));
+            expect(
+              tester
+                  .getSize(
+                    find.descendant(
+                      of: _handle(2),
+                      matching: find.byType(StratumIconButton),
+                    ),
+                  )
+                  .width,
+              greaterThanOrEqualTo(TapTargetSize.currentMinimum.width),
+            );
+            await tester.tapAt(center + Offset(-reach, 0));
+            await tester.pumpAndSettle();
+            expect(_menu, findsOneWidget);
+          });
+        },
+      );
+    }
 
     testWidgets('text scale: twice the text size shows no overflow', (
       tester,

@@ -104,6 +104,7 @@ class StratumButton extends StratumStatefulWidget {
     this.leadingIcon,
     this.trailingIcon,
     this.badgeText,
+    this.badgeIcon,
     this.shortcut,
     this.loadingLabel,
     this.progress,
@@ -154,6 +155,10 @@ class StratumButton extends StratumStatefulWidget {
   /// A short count or word in a small badge after the label; a screen reader
   /// reads it after the name. Null draws no badge.
   final String? badgeText;
+
+  /// A glyph before the badge text, a Phosphor glyph; the badge sizes and
+  /// colors it. Null draws none, and with no [badgeText] no badge draws.
+  final IconData? badgeIcon;
 
   /// The shortcut whose resolved keys draw after the label as a subtle small
   /// group while the hint visibility shows them; a scope above declares and
@@ -541,6 +546,9 @@ class _StratumButtonState extends State<StratumButton>
                 resolved.mode,
                 StratumBadge(
                   label: widget.badgeText!,
+                  icon: widget.badgeIcon == null
+                      ? null
+                      : Icon(widget.badgeIcon),
                   variant: _badgeVariantOf(resolved.style),
                   color: _badgeColorOf(resolved.style),
                   size: WidgetSize.small,

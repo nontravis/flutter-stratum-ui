@@ -1,13 +1,9 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/vertical_button/stratum_vertical_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/vertical_button/stratum_vertical_button_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/vertical_button/vertical_button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -21,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -352,129 +349,22 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _tabBarScenario = 'Tab bar: switching sections';
-const _gridScenario = 'Action grid: quick actions';
-const _teamScenario = 'Team space: managing members';
-
-const _home = SampleText(th: 'หน้าหลัก', en: 'Home');
-const _search = SampleText(th: 'ค้นหา', en: 'Search');
-const _alerts = SampleText(th: 'แจ้งเตือน', en: 'Alerts');
-const _profile = SampleText(th: 'โปรไฟล์', en: 'Profile');
-const _camera = SampleText(th: 'กล้อง', en: 'Camera');
-const _photos = SampleText(th: 'รูปภาพ', en: 'Photos');
-const _files = SampleText(th: 'ไฟล์', en: 'Files');
-const _calendar = SampleText(th: 'ปฏิทิน', en: 'Calendar');
-const _mail = SampleText(th: 'อีเมล', en: 'Mail');
-const _reports = SampleText(th: 'รายงาน', en: 'Reports');
-const _teamTitle = SampleText(th: 'ทีมออกแบบ', en: 'Design team');
-const _invite = SampleText(th: 'เชิญ', en: 'Invite');
-const _remove = SampleText(th: 'นำออก', en: 'Remove');
-const _removeName = SampleText(th: 'นำสมาชิกออกจากทีม', en: 'Remove member');
-
-Widget _tab(
-  BuildContext context, {
-  required IconData icon,
-  required SampleText label,
-  bool current = false,
-}) => Expanded(
-  child: StratumVerticalButton(
-    icon: icon,
-    label: label.of(context),
-    style: current ? StratumButtonStyle.filledBrand : StratumButtonStyle.ghost,
-    onPressed: () {},
+/// The Figma example.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Members',
+    build: (context) => StratumVerticalButton(
+      icon: PhosphorIconsRegular.users,
+      label: _membersLabel.of(context),
+      style: StratumButtonStyle.shaded,
+      size: WidgetSize.large,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
   ),
-);
-
-Widget _tabBarScene(BuildContext context) => RowLayout(
-  gap: context.theme.space.xs,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    _tab(
-      context,
-      icon: PhosphorIconsRegular.house,
-      label: _home,
-      current: true,
-    ),
-    _tab(context, icon: PhosphorIconsRegular.magnifyingGlass, label: _search),
-    _tab(context, icon: PhosphorIconsRegular.bell, label: _alerts),
-    _tab(context, icon: PhosphorIconsRegular.user, label: _profile),
-  ],
-);
-
-Widget _gridAction(
-  BuildContext context, {
-  required IconData icon,
-  required SampleText label,
-}) => StratumVerticalButton(
-  icon: icon,
-  label: label.of(context),
-  style: StratumButtonStyle.outline,
-  size: WidgetSize.large,
-  onPressed: () {},
-);
-
-Widget _gridScene(BuildContext context) => WrapLayout(
-  gap: context.theme.space.xs,
-  runGap: context.theme.space.xs,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    _gridAction(context, icon: PhosphorIconsRegular.camera, label: _camera),
-    _gridAction(context, icon: PhosphorIconsRegular.image, label: _photos),
-    _gridAction(context, icon: PhosphorIconsRegular.folder, label: _files),
-    _gridAction(context, icon: PhosphorIconsRegular.calendar, label: _calendar),
-    _gridAction(context, icon: PhosphorIconsRegular.envelope, label: _mail),
-    _gridAction(context, icon: PhosphorIconsRegular.chartBar, label: _reports),
-  ],
-);
-
-Widget _teamScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_teamTitle.of(context)),
-    WrapLayout(
-      gap: context.theme.space.xs,
-      runGap: context.theme.space.xs,
-      children: [
-        StratumVerticalButton(
-          icon: PhosphorIconsRegular.users,
-          label: _membersLabel.of(context),
-          style: StratumButtonStyle.shaded,
-          onPressed: () {},
-        ),
-        StratumVerticalButton(
-          icon: PhosphorIconsRegular.userPlus,
-          label: _invite.of(context),
-          style: StratumButtonStyle.filled,
-          onPressed: () {},
-        ),
-        StratumVerticalButton(
-          icon: PhosphorIconsRegular.userPlus,
-          label: _invite.of(context),
-          style: StratumButtonStyle.filled,
-          loading: true,
-          progress: 0.6,
-          onPressed: () {},
-        ),
-        StratumVerticalButton(
-          icon: PhosphorIconsRegular.trash,
-          label: _remove.of(context),
-          semanticLabel: _removeName.of(context),
-          style: StratumButtonStyle.destructive,
-          onPressed: () {},
-        ),
-      ],
-    ),
-  ],
-);
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _tabBarScenario, scene: _tabBarScene),
-    ExampleScenario(name: _gridScenario, scene: _gridScene),
-    ExampleScenario(name: _teamScenario, scene: _teamScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_button/strat
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/delete_button/delete_button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -87,6 +88,15 @@ const _deleteStyles = [
   StratumButtonStyle.destructive,
 ];
 
+/// The steps the delete button takes, the same as the icon button's.
+const _deleteSizes = [
+  WidgetSize.tiny,
+  WidgetSize.small,
+  WidgetSize.medium,
+  WidgetSize.large,
+  WidgetSize.huge,
+];
+
 /// The states the Figma set draws, each with the label beside it.
 const _deleteStates = <(String, FullWidgetState)>[
   ('normal', FullWidgetState.normal),
@@ -121,6 +131,11 @@ DeleteButtonKnobsArgs _knobs() => DeleteButtonKnobsArgs(
     StratumDeleteButtonType.trash,
     name: 'type',
     values: StratumDeleteButtonType.values,
+  ),
+  size: NullableEnumArg<WidgetSize>(
+    null,
+    name: 'size',
+    values: _deleteSizes,
   ),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
@@ -226,6 +241,20 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               ),
           ],
         ),
+    VariantSection(
+      title: 'sizes',
+      cells: [
+        for (final size in _deleteSizes)
+          VariantCell(
+            caption: size.name,
+            child: StratumDeleteButton(
+              semanticLabel: _deleteComment.of(context),
+              size: size,
+              onPressed: () {},
+            ),
+          ),
+      ],
+    ),
   ],
 );
 
@@ -235,6 +264,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumDeleteButton(
     semanticLabel: args.semanticLabel,
     type: args.type,
+    size: args.size,
     style: args.style,
     showLeadingSpace: args.showLeadingSpace,
     showTrailingSpace: args.showTrailingSpace,

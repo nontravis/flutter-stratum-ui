@@ -68,8 +68,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// ## Accessibility
 ///
 /// - Reads two button nodes: the main part named by [semanticLabel] when set,
-///   else [label], followed by [badgeText], and the caret part named by
-///   [menuLabel], each with its enabled, disabled, and focused states
+///   else [label], followed by [badgeText] ([badgeIcon] adds no word), and the
+///   caret part named by [menuLabel], each with its enabled, disabled, and
+///   focused states
 /// - Holds two Tab stops, the main part then the caret; a part whose callback
 ///   is null takes no stop and reads as no activatable button
 /// - While [loading], keeps its size, both parts' focus and Tab stops, but
@@ -89,6 +90,7 @@ class StratumSplitButton extends StratumStatefulWidget {
     this.leadingIcon,
     this.trailingIcon,
     this.badgeText,
+    this.badgeIcon,
     this.loadingLabel,
     this.progress,
     this.style = StratumButtonStyle.filledBrand,
@@ -147,6 +149,10 @@ class StratumSplitButton extends StratumStatefulWidget {
   /// A short count or word in a small badge after the label; a screen reader
   /// reads it after the name. Null draws no badge.
   final String? badgeText;
+
+  /// A glyph before the badge text, a Phosphor glyph; the badge sizes and
+  /// colors it. Null draws none, and with no [badgeText] no badge draws.
+  final IconData? badgeIcon;
 
   /// What a screen reader reads after the name while [loading] shows no
   /// progress; null stands for the built-in loading label. Never shows on
@@ -682,6 +688,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
               padding: tail,
               child: StratumBadge(
                 label: widget.badgeText!,
+                icon: widget.badgeIcon == null ? null : Icon(widget.badgeIcon),
                 variant: _badgeVariantOf(widget.style),
                 color: _badgeColorOf(widget.style),
                 size: WidgetSize.small,

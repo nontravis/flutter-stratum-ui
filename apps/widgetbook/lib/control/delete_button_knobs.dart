@@ -23,6 +23,7 @@ class DeleteButtonKnobs {
     required this.tooltip,
     this.style = StratumButtonStyle.ghost,
     this.type = StratumDeleteButtonType.trash,
+    this.size,
     required this.customSize,
     this.state = FullWidgetState.normal,
     this.disabled = false,
@@ -37,6 +38,7 @@ class DeleteButtonKnobs {
   final Preset<String> tooltip;
   final StratumButtonStyle style;
   final StratumDeleteButtonType type;
+  final WidgetSize? size;
   final Preset<double> customSize;
   final FullWidgetState state;
   final bool disabled;

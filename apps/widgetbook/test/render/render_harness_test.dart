@@ -307,6 +307,13 @@ Component _exampleScenes(Map<String, WidgetBuilder> scenes) => Component(
   ],
 );
 
+/// A 40 px square with nothing drawn and [label] as its semantics label.
+Widget _labelled(String label) => Semantics(
+  label: label,
+  container: true,
+  child: const SizedBox(width: 40, height: 40),
+);
+
 RenderCase _exampleCase(Component component, String labelEnd) =>
     renderCases([component]).firstWhere(
       (c) => c.kind == RenderKind.scenario && c.label.endsWith(labelEnd),
@@ -1217,5 +1224,133 @@ void main() {
         (RenderKind.docs, 'Foundation/Two/Docs'),
       ],
     );
+  });
+
+  testWidgets('the Thai pass passes a scene whose only Thai is a semantics '
+      'label', (tester) async {
+    final page = _exampleScenes({'Mute': (_) => _labelled('ปิดเสียง')});
+
+    await expectOpens(tester, _exampleCase(page, 'in Thai'));
+  });
+
+  testWidgets('the English pass fails a scene whose only Thai is a semantics '
+      'label', (tester) async {
+    final page = _exampleScenes({'Mute': (_) => _labelled('ปิดเสียง')});
+
+    await expectLater(
+      expectOpens(
+        tester,
+        _exampleCase(page, 'in English, dark, right to left'),
+      ),
+      throwsA(
+        isA<TestFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('the English scene shows Thai text'),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('the language passes ignore a Thai label drawn outside the '
+      'scene', (tester) async {
+    final page = _exampleScenes({
+      'Mute': (_) => SizedBox(
+        width: 100,
+        height: 40,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Text('Mute'),
+            Positioned(top: 200, child: _labelled('ปิดเสียง')),
+          ],
+        ),
+      ),
+    });
+
+    await expectOpens(
+      tester,
+      _exampleCase(page, 'in English, dark, right to left'),
+    );
+    await expectLater(
+      expectOpens(tester, _exampleCase(page, 'in Thai')),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
+  testWidgets('the scene copy holds a label in the scene\'s right and bottom '
+      'half at a device pixel ratio of 3', (tester) async {
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: KeyedSubtree(
+            key: exampleSceneKey,
+            child: SizedBox(
+              width: 600,
+              height: 400,
+              child: Stack(
+                children: [
+                  Positioned(left: 400, top: 300, child: _labelled('ปิดเสียง')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final copy = readSceneCopy(tester, find.byKey(exampleSceneKey));
+    handle.dispose();
+    expect(copy, ['ปิดเสียง']);
+  });
+
+  // An overlay component's Example draws in an overlay entry over the scene,
+  // so a label whose center lies over the scene counts as its copy.
+  testWidgets('the scene copy holds a label an overlay entry draws over the '
+      'scene and none it draws beside it', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Overlay(
+          initialEntries: [
+            OverlayEntry(
+              builder: (_) => Align(
+                alignment: Alignment.topLeft,
+                child: KeyedSubtree(
+                  key: exampleSceneKey,
+                  child: const SizedBox(
+                    width: 600,
+                    height: 400,
+                    child: Text('Mute'),
+                  ),
+                ),
+              ),
+            ),
+            OverlayEntry(
+              builder: (_) =>
+                  Positioned(left: 280, top: 180, child: _labelled('ปิดเสียง')),
+            ),
+            OverlayEntry(
+              builder: (_) => Positioned(
+                left: 700,
+                top: 500,
+                child: _labelled('เปิดเสียง'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final copy = readSceneCopy(tester, find.byKey(exampleSceneKey));
+    handle.dispose();
+    expect(copy, contains('ปิดเสียง'));
+    expect(copy, isNot(contains('เปิดเสียง')));
   });
 }

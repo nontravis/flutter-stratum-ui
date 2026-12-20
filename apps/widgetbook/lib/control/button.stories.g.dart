@@ -97,6 +97,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
     required Arg<Preset<IconData>> leadingIcon,
     required Arg<Preset<IconData>> trailingIcon,
     required Arg<Preset<String>> badgeText,
+    required Arg<Preset<IconData>> badgeIcon,
     required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     required Arg<Preset<String>> loadingLabel,
     Arg<double?>? progress,
@@ -121,6 +122,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
        this.leadingIconArg = $initArg('leadingIcon', leadingIcon, null)!,
        this.trailingIconArg = $initArg('trailingIcon', trailingIcon, null)!,
        this.badgeTextArg = $initArg('badgeText', badgeText, null)!,
+       this.badgeIconArg = $initArg('badgeIcon', badgeIcon, null)!,
        this.shortcutArg = $initArg('shortcut', shortcut, null)!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.progressArg = $initArg(
@@ -177,6 +179,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
     required Preset<IconData> leadingIcon,
     required Preset<IconData> trailingIcon,
     required Preset<String> badgeText,
+    required Preset<IconData> badgeIcon,
     required Preset<StratumKeyboardShortcut> shortcut,
     required Preset<String> loadingLabel,
     double? progress = null,
@@ -209,6 +212,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
          null,
        )!,
        this.badgeTextArg = $initArg('badgeText', Arg.fixed(badgeText), null)!,
+       this.badgeIconArg = $initArg('badgeIcon', Arg.fixed(badgeIcon), null)!,
        this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.loadingLabelArg = $initArg(
          'loadingLabel',
@@ -271,6 +275,8 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
 
   final Arg<Preset<String>> badgeTextArg;
 
+  final Arg<Preset<IconData>> badgeIconArg;
+
   final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
   final Arg<Preset<String>> loadingLabelArg;
@@ -311,6 +317,8 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
 
   Preset<String> get badgeText => badgeTextArg.value;
 
+  Preset<IconData> get badgeIcon => badgeIconArg.value;
+
   Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 
   Preset<String> get loadingLabel => loadingLabelArg.value;
@@ -349,6 +357,7 @@ class ButtonKnobsArgs extends StoryArgs<StratumButton> {
     leadingIconArg,
     trailingIconArg,
     badgeTextArg,
+    badgeIconArg,
     shortcutArg,
     loadingLabelArg,
     progressArg,

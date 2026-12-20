@@ -63,8 +63,9 @@ dismisses an overlay takes `StratumCloseButton` or `StratumModalCloseButton`.
   any other style asserts in debug builds. On a watch or a mobile window it draws the back arrow alone in a 40 px box
   (the `medium` step of `StratumIconButtonMetrics`); on a tablet, a desktop, or a big desktop window, with a
   `previousTitle`, it draws the arrow and that title in a `StratumButton`. With no `previousTitle` it draws the arrow
-  alone at every window size; an empty one asserts in debug builds. The window size is the component's
-  `windowSize`, else the nearest size, and a window resized across the breakpoint swaps the layout and keeps the
+  alone at every window size; an empty one asserts in debug builds. A given `windowSize` (a `WindowSize`) picks the
+  layout: the arrow and title from `tablet` up, else the arrow alone; with none, the nearest window size picks it, and
+  a window resized across the breakpoint then swaps the layout and keeps the
   focus. The arrow keeps the primary icon color at rest, hovered, and pressed in both layouts, and mirrors under right-to-left text; hover and
   press change only the box, and the title keeps the button's own label color. A boxed style draws an 8 px space on the trailing side, `ghost` draws none, and it mirrors
   under right-to-left text. A tap, Enter, or Space runs `onPressed`; a null `onPressed` leaves the button inert.
@@ -82,8 +83,8 @@ dismisses an overlay takes `StratumCloseButton` or `StratumModalCloseButton`.
 **Short example:**
 `StratumBackButton(semanticLabel: 'Back to cart', previousTitle: 'Cart', onPressed: <go back>)`
 
-**Key props:** `semanticLabel`, `previousTitle`, `tooltip`, `style`, `customSize`, `disabled`, `state`, `themeMode`,
-`onPressed`, `customStyle`, and `titleCustomStyle`, each described above.
+**Key props:** `semanticLabel`, `previousTitle`, `tooltip`, `windowSize`, `style`, `customSize`, `disabled`, `state`,
+`themeMode`, `onPressed`, `customStyle`, and `titleCustomStyle`, each described above.
 
 **Variants:** `style` (three) in the arrow-alone and the arrow-and-title layouts.
 
@@ -242,13 +243,15 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
   20 px and 14 px, `large` 48 px with 24 px and 16 px, `huge` 56 px with 24 px and 18 px (the Figma HUGE). A size the
   four lack takes its nearest step, the smaller one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`.
   `label` is required and must not be empty; a debug build asserts. `leadingIcon` and `trailingIcon` (an `IconData`, a
-  `PhosphorIcons<Weight>` member) draw a glyph before and after the label, `badgeText` draws a small badge after it, and
-  `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares; see the keyboard shortcuts section
-  of `setup.md`) draws its resolved keys as a subtle small shortcut group after that while the hint visibility shows
-  them; the button binds no key, and the scope runs the shortcut. With no `onPressed`, a tap runs the shortcut; a
-  shortcut that is off or disabled leaves the button dimmed and inert, and with no `shortcut` either, the button keeps
-  its look and is inert. A disabled button refuses the tap, dims its caps, and the keys still run. Padding follows the
-  theme's `space` tokens, 14 px above and below at `huge`, and the corner radius the theme's `radius` tokens.
+  `PhosphorIcons<Weight>` member) draw a glyph before and after the label, `badgeText` draws a small badge after it
+  (`badgeIcon`, an `IconData`, draws a glyph before the badge text, hidden from the screen reader, and needs
+  `badgeText`), and `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares; see the keyboard
+  shortcuts section of `setup.md`) draws its resolved keys as a subtle small shortcut group after that while the hint
+  visibility shows them; the button binds no key, and the scope runs the shortcut. With no `onPressed`, a tap runs the
+  shortcut; a shortcut that is off or disabled leaves the button dimmed and inert, and with no `shortcut` either, the
+  button keeps its look and is inert. A disabled button refuses the tap, dims its caps, and the keys still run. Padding
+  follows the theme's `space` tokens, 14 px above and below at `huge`, and the corner radius the theme's `radius`
+  tokens.
 - **Width and wrapping:** in a parent that gives no tight width, such as a `Row`, the button is as wide as its content;
   in a parent with a tight width, such as a `SizedBox(width: 320)` or a stretched column, it fills that width with the
   content centered. A label that does not fit the width, or a larger text scale, wraps onto more lines and the button
@@ -284,14 +287,14 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
 
 **Short example:** `StratumButton(label: 'Save changes', onPressed: <save the changes>)`
 
-**Key props:** `label`, `semanticLabel`, `style`, `size`, `customWidth`, `customHeight`, `leadingIcon`, `trailingIcon`, `badgeText`, `shortcut`,
-`disabled`, `state`, `loading`, `progress`, `themeMode`, `onPressed`, `customStyle`, and `metrics`, each described
-above.
+**Key props:** `label`, `semanticLabel`, `style`, `size`, `customWidth`, `customHeight`, `leadingIcon`, `trailingIcon`,
+`badgeText`, `badgeIcon`, `shortcut`, `disabled`, `state`, `loading`, `progress`, `themeMode`, `onPressed`,
+`customStyle`, and `metrics`, each described above.
 
 **Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and
 progress; with a leading icon, a trailing icon, badge text, and a shortcut.
 
-**Slots:** `leadingIcon`, `trailingIcon`, `badgeText`, and `shortcut` are optional parts, none by default.
+**Slots:** `leadingIcon`, `trailingIcon`, `badgeText`, `badgeIcon`, and `shortcut` are optional parts, none by default.
 
 **Responsive props:** —
 
@@ -473,18 +476,20 @@ delete that is the main action of a screen or dialog takes `StratumButton`.
 
 - **`StratumDeleteButton`** — add
   `StratumDeleteButton(semanticLabel: 'Delete comment', onPressed: <delete the comment>)`.
-  It draws the Figma DeleteButton: a glyph in a 40 px box (the `medium` step of
-  `StratumIconButtonMetrics`), the trash can or the cross by `type` (a `StratumDeleteButtonType`, `trash` by default,
-  `PhosphorIconsRegular.trash` or `PhosphorIconsRegular.x`), in one of four `StratumButtonStyle`s, `ghost` (the default), `outline`,
-  `shaded`, or `destructive`; any other style asserts in debug builds. The glyph is pale at rest, and `destructive`
+  It draws the Figma DeleteButton: a glyph in an icon button box, the trash can or the cross by `type` (a
+  `StratumDeleteButtonType`, `trash` by default, `PhosphorIconsRegular.trash` or `PhosphorIconsRegular.x`); `size` (a
+  `WidgetSize`, `tiny` to `huge`) takes that step of `StratumIconButtonMetrics`, and null draws `medium`, 40 px. It
+  draws one of four `StratumButtonStyle`s, `ghost` (the default), `outline`, `shaded`, or `destructive`; any other
+  style asserts in debug builds. The glyph is pale at rest, and `destructive`
   keeps its negative glyph. While hovered or pressed every style turns destructive: the negative glyph over the
   destructive hover or press fill, its border, and the destructive inner bevel on hover. A boxed style draws an 8 px
   space on the leading side (`showLeadingSpace`, default true) and on the trailing side when `showTrailingSpace` is
   true; `ghost` draws none, and both mirror under right-to-left text. A tap, Enter, or Space runs `onPressed`; a null
   `onPressed` leaves the button inert. The button moves no focus and announces nothing: the screen moves focus to the
   next item, or to the list after the last one, and announces the removal. `semanticLabel` is required, and an empty
-  one asserts in debug builds. It takes no `size`; `customSize` (logical px, finite and above 0) sets the box side,
-  `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`,
+  one asserts in debug builds. `customSize` (logical px, finite and above 0) sets the box side and wins over `size`;
+  the glyph, padding, and radius take the largest step that fits it, else `tiny`. `disabled`
+  (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `themeMode`,
   `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the glyph color), and `metrics` (a
   `StratumIconButtonMetrics`) are its other parameters. The button shows `semanticLabel` as its tooltip with no change
   from you; `tooltip` (a `String`) shows a text of its own in place of it, read after the name, and an empty `tooltip`
@@ -676,16 +681,18 @@ could be misread, takes `StratumButton`.
 
 - **`StratumIconButton`** — add `StratumIconButton(icon: PhosphorIconsRegular.trash, semanticLabel: 'Delete comment',
   onPressed: <delete the comment>)`. It draws the Figma IconButton: a `StratumButtonStyle` (`filledBrand`, `outline`,
-  `ghost`, `shaded`, `filled`, or `destructive`; default `filledBrand`, the one style type every button shares) at one of four steps held in code by
-  `StratumIconButtonMetrics`: `small` 32 px with a 16 px glyph, `medium` 40 px with 20 px, `large` 48 px with
-  24 px, `huge` 56 px with 28 px (the Figma HUGE). A size the four lack takes its nearest step, the smaller
-  one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`. A hovered button draws its style's hover fill and the inner bevel of the theme's `shadow.hover`, `shadow.hover-light`, or
+  `ghost`, `shaded`, `filled`, or `destructive`; default `filledBrand`, the one style type every button shares) at one of five steps held in code by
+  `StratumIconButtonMetrics`: `tiny` 24 px with a 16 px glyph, `small` 32 px with 16 px, `medium` 40 px with 20 px,
+  `large` 48 px with 24 px, `huge` 56 px with 28 px (the Figma HUGE). A size the five lack takes its nearest step,
+  the smaller one on a tie, so `extraTiny` draws `tiny` and `extraHuge` draws `huge`. A `tiny` or `extraTiny` button
+  with no `customSize` has that 24 px box as its tap target, below the platform minimum: use it only for a row whose
+  action also shows at full size elsewhere. A box that `customStyle` or `metrics` draws under 24 px keeps the platform target. A hovered button draws its style's hover fill and the inner bevel of the theme's `shadow.hover`, `shadow.hover-light`, or
   `shadow.hover-destructive` level its Figma frame binds (none on `ghost`), so a theme restyles the bevel; pressed, disabled, and
   loading buttons draw no bevel. A tap, Enter, or Space runs `onPressed`; a null
   `onPressed` leaves the button inert. `icon` (an `IconData`, a `PhosphorIcons<Weight>` member) and `semanticLabel` are
   required; an empty `semanticLabel` asserts in debug builds. `size` (a `WidgetSize`, default the theme's),
   `customSize` (sets both `customWidth` and `customHeight`: logical px, finite and above 0; the button draws that square side, with the
-  glyph and radius of the largest step whose side fits it, else `small`, and that step's padding, which drops to 0
+  glyph and radius of the largest step whose side fits it, else `tiny`, and that step's padding, which drops to 0
   below the smallest step's side; the box never draws smaller than its glyph, so a `customSize` under it grows to it;
   `customStyle.side` wins over it, and it wins over `size`; the tap area still grows to the platform minimum),
   `disabled` (half opacity, no input), `state` (forces the hovered or pressed look for a preview), `loading`,
@@ -693,7 +700,7 @@ could be misread, takes `StratumButton`.
   app's, null follows it), `progress`, `tooltip`, `customStyle`, `metrics`, `spinnerMetrics`, and `progressBarMetrics`
   are its other parameters. The button shows `semanticLabel` as its tooltip with no change from you; `tooltip` (a
   `String`) shows a text of its own in place of it, read after the name, and an empty `tooltip` shows none. The corner
-  radius of every step and the padding of the `small`, `medium`, and `large` steps follow the
+  radius of every step and the padding of the `tiny`, `small`, `medium`, and `large` steps follow the
   theme's `radius` and `space` tokens, while the `huge` step's padding is 14 px; a null `padding` takes that design padding and 0 draws none; `metrics` (a `StratumIconButtonMetrics`, from `StratumIconButtonMetrics.of(size)` and
   `copyWith`) sets this button's own `side`, `glyphSide`, and `padding` over its step's, `customSize` sets the box over
   it, and `customStyle` wins over both.
@@ -959,7 +966,8 @@ takes `StratumIconButton`.
   at the four steps `StratumSplitButtonMetrics` holds: `small` 32 px high, `medium` 40, `large` 48, and `huge` 56 (the
   Figma HUGE); a size the four lack takes its nearest step, the smaller one on a tie. `label` and `menuLabel` are
   required and must not be empty; a debug build asserts. `leadingIcon` and `trailingIcon` (a `PhosphorIcons<Weight>` member)
-  draw a glyph before and after the label and `badgeText` a small badge after it, all in the main part. The package
+  draw a glyph before and after the label and `badgeText` a small badge after it, all in the main part; `badgeIcon`
+  (an `IconData`) draws a glyph before the badge text, hidden from the screen reader, and needs `badgeText`. The package
   opens no menu: `onMenuPressed` hands you the caret's activation and you show your own.
 - **Two parts:** each part has its own hover and press look (the hover fill and inner bevel of the style, drawn on
   that part alone), focus ring, and Tab stop. A tap, click, Enter, or Space on the main part runs `onPressed`; the
@@ -997,14 +1005,14 @@ takes `StratumIconButton`.
 **Short example:** `StratumSplitButton(label: 'Save', menuLabel: 'More save options', onPressed: <save>,
 onMenuPressed: <open your menu>)`
 
-**Key props:** `label`, `menuLabel`, `semanticLabel`, `style`, `size`, `customWidth`, `customHeight`, `leadingIcon`, `trailingIcon`, `badgeText`,
-`disabled`, `state`, `loading`, `progress`, `themeMode`, `onPressed`, `onMenuPressed`, `customStyle`, and `metrics`,
-each described above.
+**Key props:** `label`, `menuLabel`, `semanticLabel`, `style`, `size`, `customWidth`, `customHeight`, `leadingIcon`,
+`trailingIcon`, `badgeText`, `badgeIcon`, `disabled`, `state`, `loading`, `progress`, `themeMode`, `onPressed`,
+`onMenuPressed`, `customStyle`, and `metrics`, each described above.
 
 **Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and
 progress; with a leading icon, a trailing icon, and badge text.
 
-**Slots:** `leadingIcon`, `trailingIcon`, and `badgeText` are optional parts, none by default.
+**Slots:** `leadingIcon`, `trailingIcon`, `badgeText`, and `badgeIcon` are optional parts, none by default.
 
 **Responsive props:** —
 

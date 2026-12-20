@@ -56,8 +56,9 @@ shows on the main part.
 ## Accessibility
 
 - Reads two button nodes: the main part named by [semanticLabel] when set,
-  else [label], followed by [badgeText], and the caret part named by
-  [menuLabel], each with its enabled, disabled, and focused states
+  else [label], followed by [badgeText] ([badgeIcon] adds no word), and the
+  caret part named by [menuLabel], each with its enabled, disabled, and
+  focused states
 - Holds two Tab stops, the main part then the caret; a part whose callback
   is null takes no stop and reads as no activatable button
 - While [loading], keeps its size, both parts' focus and Tab stops, but
@@ -102,6 +103,7 @@ class SplitButtonKnobsArgs extends StoryArgs<StratumSplitButton> {
     required Arg<Preset<IconData>> leadingIcon,
     required Arg<Preset<IconData>> trailingIcon,
     required Arg<Preset<String>> badgeText,
+    required Arg<Preset<IconData>> badgeIcon,
     required Arg<Preset<String>> loadingLabel,
     Arg<double?>? progress,
     Arg<StratumButtonStyle>? style,
@@ -130,6 +132,7 @@ class SplitButtonKnobsArgs extends StoryArgs<StratumSplitButton> {
        this.leadingIconArg = $initArg('leadingIcon', leadingIcon, null)!,
        this.trailingIconArg = $initArg('trailingIcon', trailingIcon, null)!,
        this.badgeTextArg = $initArg('badgeText', badgeText, null)!,
+       this.badgeIconArg = $initArg('badgeIcon', badgeIcon, null)!,
        this.loadingLabelArg = $initArg('loadingLabel', loadingLabel, null)!,
        this.progressArg = $initArg(
          'progress',
@@ -186,6 +189,7 @@ class SplitButtonKnobsArgs extends StoryArgs<StratumSplitButton> {
     required Preset<IconData> leadingIcon,
     required Preset<IconData> trailingIcon,
     required Preset<String> badgeText,
+    required Preset<IconData> badgeIcon,
     required Preset<String> loadingLabel,
     double? progress = null,
     StratumButtonStyle style = StratumButtonStyle.filledBrand,
@@ -218,6 +222,7 @@ class SplitButtonKnobsArgs extends StoryArgs<StratumSplitButton> {
          null,
        )!,
        this.badgeTextArg = $initArg('badgeText', Arg.fixed(badgeText), null)!,
+       this.badgeIconArg = $initArg('badgeIcon', Arg.fixed(badgeIcon), null)!,
        this.loadingLabelArg = $initArg(
          'loadingLabel',
          Arg.fixed(loadingLabel),
@@ -281,6 +286,8 @@ class SplitButtonKnobsArgs extends StoryArgs<StratumSplitButton> {
 
   final Arg<Preset<String>> badgeTextArg;
 
+  final Arg<Preset<IconData>> badgeIconArg;
+
   final Arg<Preset<String>> loadingLabelArg;
 
   final Arg<double?>? progressArg;
@@ -321,6 +328,8 @@ class SplitButtonKnobsArgs extends StoryArgs<StratumSplitButton> {
 
   Preset<String> get badgeText => badgeTextArg.value;
 
+  Preset<IconData> get badgeIcon => badgeIconArg.value;
+
   Preset<String> get loadingLabel => loadingLabelArg.value;
 
   double? get progress => progressArg?.value;
@@ -358,6 +367,7 @@ class SplitButtonKnobsArgs extends StoryArgs<StratumSplitButton> {
     leadingIconArg,
     trailingIconArg,
     badgeTextArg,
+    badgeIconArg,
     loadingLabelArg,
     progressArg,
     styleArg,

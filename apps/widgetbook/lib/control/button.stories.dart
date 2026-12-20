@@ -1,6 +1,4 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -9,7 +7,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -23,6 +20,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -164,6 +162,7 @@ ButtonKnobsArgs _knobs() => ButtonKnobsArgs(
   leadingIcon: presetKnob('leadingIcon', buttonIconPresets),
   trailingIcon: presetKnob('trailingIcon', buttonIconPresets),
   badgeText: presetKnob('badgeText', buttonBadgePresets),
+  badgeIcon: presetKnob('badgeIcon', buttonIconPresets),
   shortcut: presetKnob('shortcut', buttonShortcutPresets),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: _buttonSizes),
   customWidth: presetKnob('customWidth', buttonCustomWidthPresets),
@@ -194,6 +193,7 @@ ButtonKnobsArgs _fixedKnobs() => ButtonKnobsArgs.fixed(
   leadingIcon: buttonIconPresets.first,
   trailingIcon: buttonIconPresets.first,
   badgeText: buttonBadgePresets.first,
+  badgeIcon: buttonIconPresets.first,
   shortcut: buttonShortcutPresets.first,
   loadingLabel: _loadingLabels.first,
   customStyle: _customStyles.first,
@@ -393,6 +393,17 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
             ),
           ),
           VariantCell(
+            caption: 'badge icon',
+            child: StratumButton(
+              label: _saveLabel.of(context),
+              style: style,
+              size: WidgetSize.large,
+              badgeText: '233',
+              badgeIcon: PhosphorIconsRegular.bell,
+              onPressed: () {},
+            ),
+          ),
+          VariantCell(
             caption: 'shortcut',
             child: _inSaveScope(
               StratumButton(
@@ -422,6 +433,7 @@ final $Playground = _Story(
     leadingIcon: args.leadingIcon.build(context),
     trailingIcon: args.trailingIcon.build(context),
     badgeText: args.badgeText.build(context),
+    badgeIcon: args.badgeIcon.build(context),
     shortcut: args.shortcut.build(context),
     state: args.state,
     disabled: args.disabled,
@@ -454,139 +466,73 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _foodScenario = 'Food delivery: placing an order';
-const _bankScenario = 'Banking: confirming a transfer';
-const _chatScenario = 'Chat: composing a message';
+const _upgradeLabel = SampleText(th: 'อัปเกรด', en: 'Upgrade');
+const _starLabel = SampleText(th: 'ติดดาว', en: 'Star');
+const _getStartedLabel = SampleText(th: 'เริ่มต้นใช้งาน', en: 'Get started');
+const _filtersLabel = SampleText(th: 'ตัวกรอง', en: 'Filters');
 
-const _dish = SampleText(th: 'ข้าวมันไก่ 2 กล่อง', en: '2 chicken rice boxes');
-const _total = SampleText(th: 'รวม ฿240', en: 'Total ฿240');
-const _editOrder = SampleText(th: 'แก้ไขรายการ', en: 'Edit order');
-const _cart = SampleText(th: 'ตะกร้า', en: 'Cart');
-const _placeOrder = SampleText(th: 'สั่งอาหาร', en: 'Place order');
-const _recipient = SampleText(
-  th: 'โอนให้ สมชาย ใจดี',
-  en: 'Transfer to Somchai',
-);
-const _amount = SampleText(th: '฿1,500.00', en: '฿1,500.00');
-const _confirmTransfer = SampleText(th: 'ยืนยันการโอน', en: 'Confirm transfer');
-const _cancelTransfer = SampleText(th: 'ยกเลิก', en: 'Cancel');
-const _removePayee = SampleText(th: 'ลบผู้รับเงิน', en: 'Remove payee');
-const _draft = SampleText(
-  th: 'เจอกันหน้าร้านตอนหกโมงเย็นนะ',
-  en: 'See you at the shop at six',
-);
-const _attach = SampleText(th: 'แนบไฟล์', en: 'Attach file');
-const _send = SampleText(th: 'ส่งข้อความ', en: 'Send message');
+/// The share of the bar Figma draws filled in the progress example.
+const _figmaProgress = 0.6;
 
-Widget _foodScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_dish.of(context)),
-    Text(_total.of(context)),
-    WrapLayout(
-      gap: context.theme.space.xs,
-      runGap: context.theme.space.xs,
-      children: [
-        StratumButton(
-          label: _editOrder.of(context),
-          style: StratumButtonStyle.outline,
-          leadingIcon: PhosphorIconsRegular.pencilSimple,
-          onPressed: () {},
-        ),
-        StratumButton(
-          label: _cart.of(context),
-          style: StratumButtonStyle.shaded,
-          leadingIcon: PhosphorIconsRegular.shoppingCart,
-          badgeText: '2',
-          onPressed: () {},
-        ),
-        StratumButton(
-          label: _placeOrder.of(context),
-          trailingIcon: PhosphorIconsRegular.arrowRight,
-          onPressed: () {},
-        ),
-      ],
-    ),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_recipient.of(context)),
-    Text(_amount.of(context)),
-    _inSaveScope(
-      StratumButton(
-        label: _confirmTransfer.of(context),
-        style: StratumButtonStyle.filled,
-        size: WidgetSize.large,
-        leadingIcon: PhosphorIconsRegular.check,
-        shortcut: _saveShortcut,
-        onPressed: () {},
-      ),
-    ),
-    StratumButton(
-      label: _confirmTransfer.of(context),
-      style: StratumButtonStyle.filled,
+/// The five Figma examples, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Upgrade',
+    build: (context) => StratumButton(
+      label: _upgradeLabel.of(context),
+      style: StratumButtonStyle.shaded,
       size: WidgetSize.large,
+      leadingIcon: PhosphorIconsFill.lightning,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'Star with a count',
+    build: (context) => StratumButton(
+      label: _starLabel.of(context),
+      style: StratumButtonStyle.shaded,
+      size: WidgetSize.large,
+      leadingIcon: PhosphorIconsFill.star,
+      badgeText: '233',
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'Get started',
+    build: (context) => StratumButton(
+      label: _getStartedLabel.of(context),
+      style: StratumButtonStyle.filledBrand,
+      size: WidgetSize.large,
+      trailingIcon: PhosphorIconsRegular.arrowCircleRight,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'Filtering in progress',
+    build: (context) => StratumButton(
+      label: _filtersLabel.of(context),
+      style: StratumButtonStyle.filledBrand,
+      size: WidgetSize.large,
+      leadingIcon: PhosphorIconsRegular.slidersHorizontal,
       loading: true,
-      progress: 0.6,
-      onPressed: () {},
+      progress: _figmaProgress,
+      onPressed: reportCallback(context, 'onPressed'),
     ),
-    StratumButton(
-      label: _cancelTransfer.of(context),
-      style: StratumButtonStyle.ghost,
+  ),
+  (
+    caption: 'Filters',
+    build: (context) => StratumButton(
+      label: _filtersLabel.of(context),
+      style: StratumButtonStyle.filledBrand,
       size: WidgetSize.large,
-      onPressed: () {},
+      leadingIcon: PhosphorIconsRegular.slidersHorizontal,
+      onPressed: reportCallback(context, 'onPressed'),
     ),
-    StratumButton(
-      label: _removePayee.of(context),
-      semanticLabel: '${_removePayee.of(context)} ${_recipient.of(context)}',
-      style: StratumButtonStyle.destructive,
-      size: WidgetSize.large,
-      onPressed: () {},
-    ),
-  ],
-);
-
-Widget _chatScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_draft.of(context)),
-    WrapLayout(
-      gap: context.theme.space.xs,
-      runGap: context.theme.space.xs,
-      children: [
-        StratumButton(
-          label: _attach.of(context),
-          style: StratumButtonStyle.ghost,
-          size: WidgetSize.small,
-          leadingIcon: PhosphorIconsRegular.paperclip,
-          onPressed: () {},
-        ),
-        StratumButton(
-          label: _send.of(context),
-          size: WidgetSize.small,
-          trailingIcon: PhosphorIconsRegular.paperPlaneTilt,
-          onPressed: () {},
-        ),
-      ],
-    ),
-  ],
-);
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

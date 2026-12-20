@@ -26,7 +26,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Draws the Figma BackButton: the arrow in the medium IconButton box on a
 /// watch or a phone, and, on a tablet or a desktop with a [previousTitle], the
 /// arrow and the title in a [StratumButton]. With no title it draws the arrow
-/// alone at every window size. The arrow mirrors under right-to-left text.
+/// alone at every window size. A given `windowSize` picks the layout, else
+/// the ambient window size does. The arrow mirrors under right-to-left text.
 /// It takes one of three [StratumButtonStyle]s; the arrow keeps the primary
 /// icon color at rest, hovered, and pressed in both layouts, and the title
 /// keeps the button's own label color. A boxed style draws an 8 px space on the
@@ -68,6 +69,7 @@ class StratumBackButton extends StratumStatefulWidget {
     this.previousTitle,
     this.tooltip,
     this.titleCustomStyle,
+    super.windowSize,
     this.style = StratumButtonStyle.ghost,
     double? customSize,
     super.state,

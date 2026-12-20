@@ -25,12 +25,13 @@ final StratumDeleteButtonComponent =
       docComment: r'''Deletes the one item it sits beside, such as a list row, an uploaded file,
 or a saved card. Deleting removes data; it never only hides a surface.
 
-Draws the Figma DeleteButton: a trash can or a cross in the medium
-IconButton box, in one of four [StratumButtonStyle]s. The glyph is pale at
-rest and turns negative while hovered or pressed, over the destructive
-hover or press fill and its bevel, whatever the style. A boxed style draws
-an 8 px space on the leading side, and on the trailing side when asked;
-the `ghost` style draws none. A tap, Enter, or Space runs [onPressed].
+Draws the Figma DeleteButton: a trash can or a cross in an IconButton
+box, medium unless `size` says otherwise, in one of four
+[StratumButtonStyle]s. The glyph is pale at rest and turns negative while
+hovered or pressed, over the destructive hover or press fill and its bevel,
+whatever the style. A boxed style draws an 8 px space on the leading side,
+and on the trailing side when asked; the `ghost` style draws none. A tap,
+Enter, or Space runs [onPressed].
 
 The button moves no focus and announces nothing: the screen that removes
 the item moves focus to the next item, or to its list after the last one,
@@ -96,6 +97,7 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
     required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
     Arg<StratumDeleteButtonType>? type,
+    Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
@@ -134,6 +136,11 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
            values: StratumDeleteButtonType.values,
          ),
        )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.stateArg = $initArg(
          'state',
@@ -159,6 +166,7 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
     required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.ghost,
     StratumDeleteButtonType type = StratumDeleteButtonType.trash,
+    WidgetSize? size = null,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
@@ -183,6 +191,11 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
        this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.typeArg = $initArg('type', Arg.fixed(type), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
        this.customSizeArg = $initArg(
          'customSize',
          Arg.fixed(customSize),
@@ -214,6 +227,8 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
 
   final Arg<StratumDeleteButtonType> typeArg;
 
+  final Arg<WidgetSize?>? sizeArg;
+
   final Arg<Preset<double>> customSizeArg;
 
   final Arg<FullWidgetState> stateArg;
@@ -238,6 +253,8 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
 
   StratumDeleteButtonType get type => typeArg.value;
 
+  WidgetSize? get size => sizeArg?.value;
+
   Preset<double> get customSize => customSizeArg.value;
 
   FullWidgetState get state => stateArg.value;
@@ -258,6 +275,7 @@ class DeleteButtonKnobsArgs extends StoryArgs<StratumDeleteButton> {
     tooltipArg,
     styleArg,
     typeArg,
+    sizeArg,
     customSizeArg,
     stateArg,
     disabledArg,

@@ -149,6 +149,7 @@ Widget _widget({
   IconData? leadingIcon,
   IconData? trailingIcon,
   String? badgeText,
+  IconData? badgeIcon,
   StratumKeyboardShortcut? shortcut,
   FullWidgetState state = FullWidgetState.normal,
   bool disabled = false,
@@ -171,6 +172,7 @@ Widget _widget({
   leadingIcon: leadingIcon,
   trailingIcon: trailingIcon,
   badgeText: badgeText,
+  badgeIcon: badgeIcon,
   shortcut: shortcut,
   state: state,
   disabled: disabled,
@@ -1161,6 +1163,64 @@ void main() {
     testWidgets('no badge text draws no badge', (tester) async {
       await tester.pumpWidget(themedHost(_widget()));
       expect(_badge, findsNothing);
+    });
+
+    testWidgets('draws the badge icon before the badge text', (tester) async {
+      final icon = find.descendant(
+        of: _badge,
+        matching: find.byIcon(PhosphorIconsRegular.checkCircle),
+      );
+      final text = find.descendant(of: _badge, matching: find.text('233'));
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            badgeText: '233',
+            badgeIcon: PhosphorIconsRegular.checkCircle,
+          ),
+        ),
+      );
+      expect(icon, findsOneWidget);
+      expect(tester.getRect(icon).left, lessThan(tester.getRect(text).left));
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            badgeText: '233',
+            badgeIcon: PhosphorIconsRegular.checkCircle,
+          ),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      expect(
+        tester.getRect(icon).right,
+        greaterThan(tester.getRect(text).right),
+      );
+    });
+
+    testWidgets('ignores the badge icon when no badge text is set', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_widget(badgeIcon: PhosphorIconsRegular.checkCircle)),
+      );
+      expect(_badge, findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.checkCircle), findsNothing);
+    });
+
+    testWidgets('text scale: a badge with an icon renders with no overflow at '
+        'twice the text size', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: themedHost(
+            _widget(
+              badgeText: '233',
+              badgeIcon: PhosphorIconsRegular.checkCircle,
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(PhosphorIconsRegular.checkCircle), findsOneWidget);
     });
 
     for (final (style, onColor) in [
@@ -2335,6 +2395,25 @@ void main() {
       final label = _buttonNodes(tester).single.label;
       expect(label, startsWith(_label));
       expect(label, endsWith('233'));
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the badge icon adds nothing to the name', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_widget(badgeText: '233')));
+      final plain = _buttonNodes(tester).single.label;
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            badgeText: '233',
+            badgeIcon: PhosphorIconsRegular.checkCircle,
+          ),
+        ),
+      );
+      expect(_buttonNodes(tester), hasLength(1));
+      expect(_buttonNodes(tester).single.label, plain);
       handle.dispose();
     });
 
