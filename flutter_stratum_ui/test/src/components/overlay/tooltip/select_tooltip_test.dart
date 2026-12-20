@@ -694,12 +694,24 @@ void main() {
       },
     );
 
+    final shapes = <String, Widget Function()>{'row': _widget, 'list': _list};
+    for (final shape in shapes.entries) {
+      testWidgets('target size: on android each ${shape.key} button meets '
+          'the platform size', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_themeHost(shape.value()));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        handle.dispose();
+      });
+    }
+
     testWidgets('target size: each button meets the platform size', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_themeHost(_widget()));
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(
         tester,

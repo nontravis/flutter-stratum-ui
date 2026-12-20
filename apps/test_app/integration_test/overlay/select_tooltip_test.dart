@@ -51,6 +51,26 @@ void main() {
     );
   });
 
+  testWidgets('target size: each select tooltip button meets the platform '
+      'size', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _launch(tester);
+
+    await tester.longPress(find.byKey(selectTooltipFixtureFieldKey));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(StratumSelectTooltip), findsOneWidget);
+    await expectLater(
+      tester,
+      meetsGuideline(
+        defaultTargetPlatform == TargetPlatform.iOS
+            ? iOSTapTargetGuideline
+            : androidTapTargetGuideline,
+      ),
+    );
+    handle.dispose();
+  });
+
   testWidgets('long-press on a real engine opens the row beside the '
       'selection of an app\'s own selectable area', (tester) async {
     await _launch(tester);
