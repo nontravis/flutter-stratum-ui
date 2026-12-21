@@ -849,8 +849,8 @@ class TopNavigationTitleFloor extends SingleChildRenderObjectWidget {
   const new({
     super.key,
     required this.text,
-    required this.style,
     required Widget child,
+    required this.style,
   }) : super(child: child);
 
   /// The title the child paints.

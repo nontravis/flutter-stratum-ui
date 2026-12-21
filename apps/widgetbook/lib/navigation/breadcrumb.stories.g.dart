@@ -86,11 +86,11 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
     required Arg<RequiredPreset<StratumBreadcrumbSeparator>> separator,
     Arg<String?>? semanticsLabel,
     Arg<String?>? currentPageLabel,
+    Arg<bool>? endsAtParent,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<StratumBreadcrumbMetrics>> metrics,
-    Arg<bool>? endsAtParent,
     Arg<bool>? showLabel,
     Arg<bool>? showIcon,
     Arg<bool>? showDisabled,
@@ -106,6 +106,11 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
          currentPageLabel,
          NullableStringArg(null),
        )!,
+       this.endsAtParentArg = $initArg(
+         'endsAtParent',
+         endsAtParent,
+         BoolArg(false),
+       )!,
        this.sizeArg = $initArg(
          'size',
          size,
@@ -114,11 +119,6 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
-       this.endsAtParentArg = $initArg(
-         'endsAtParent',
-         endsAtParent,
-         BoolArg(false),
-       )!,
        this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(true))!,
        this.showIconArg = $initArg('showIcon', showIcon, BoolArg(false))!,
        this.showDisabledArg = $initArg(
@@ -132,11 +132,11 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
     required RequiredPreset<StratumBreadcrumbSeparator> separator,
     String? semanticsLabel = null,
     String? currentPageLabel = null,
+    bool endsAtParent = false,
     WidgetSize? size = null,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
     required Preset<StratumBreadcrumbMetrics> metrics,
-    bool endsAtParent = false,
     bool showLabel = true,
     bool showIcon = false,
     bool showDisabled = false,
@@ -152,6 +152,11 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
          currentPageLabel == null ? null : Arg.fixed(currentPageLabel),
          null,
        ),
+       this.endsAtParentArg = $initArg(
+         'endsAtParent',
+         Arg.fixed(endsAtParent),
+         null,
+       )!,
        this.sizeArg = $initArg(
          'size',
          size == null ? null : Arg.fixed(size),
@@ -168,11 +173,6 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
          null,
        )!,
        this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
-       this.endsAtParentArg = $initArg(
-         'endsAtParent',
-         Arg.fixed(endsAtParent),
-         null,
-       )!,
        this.showLabelArg = $initArg('showLabel', Arg.fixed(showLabel), null)!,
        this.showIconArg = $initArg('showIcon', Arg.fixed(showIcon), null)!,
        this.showDisabledArg = $initArg(
@@ -189,6 +189,8 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
 
   final Arg<String?>? currentPageLabelArg;
 
+  final Arg<bool> endsAtParentArg;
+
   final Arg<WidgetSize?>? sizeArg;
 
   final Arg<Preset<double>> customWidthArg;
@@ -196,8 +198,6 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
   final Arg<Preset<double>> customHeightArg;
 
   final Arg<Preset<StratumBreadcrumbMetrics>> metricsArg;
-
-  final Arg<bool> endsAtParentArg;
 
   final Arg<bool> showLabelArg;
 
@@ -214,6 +214,8 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
 
   String? get currentPageLabel => currentPageLabelArg?.value;
 
+  bool get endsAtParent => endsAtParentArg.value;
+
   WidgetSize? get size => sizeArg?.value;
 
   Preset<double> get customWidth => customWidthArg.value;
@@ -221,8 +223,6 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
   Preset<double> get customHeight => customHeightArg.value;
 
   Preset<StratumBreadcrumbMetrics> get metrics => metricsArg.value;
-
-  bool get endsAtParent => endsAtParentArg.value;
 
   bool get showLabel => showLabelArg.value;
 
@@ -236,11 +236,11 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
     separatorArg,
     semanticsLabelArg,
     currentPageLabelArg,
+    endsAtParentArg,
     sizeArg,
     customWidthArg,
     customHeightArg,
     metricsArg,
-    endsAtParentArg,
     showLabelArg,
     showIconArg,
     showDisabledArg,

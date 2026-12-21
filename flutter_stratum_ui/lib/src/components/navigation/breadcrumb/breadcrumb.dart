@@ -56,11 +56,11 @@ class StratumBreadcrumb extends StratumStatelessWidget {
     this.separator = const StratumBreadcrumbSeparator.arrow(),
     this.semanticsLabel,
     this.currentPageLabel,
+    this.endsAtParent = false,
     super.size,
     super.customWidth,
     super.customHeight,
     this.metrics,
-    this.endsAtParent = false,
   }) : assert(
          semanticsLabel != '',
          'StratumBreadcrumb.semanticsLabel must not be empty; pass null for '
