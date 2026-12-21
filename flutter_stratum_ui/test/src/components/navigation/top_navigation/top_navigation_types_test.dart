@@ -747,11 +747,7 @@ void main() {
         final rowStart = (_wide.width - cap) / 2;
         final minimize = _in(find.byWidget(_minimize));
         expect(_startOf(tester, minimize), lessThan(rowStart));
-        expect(
-          tester.getCenter(minimize).dx,
-          StratumTheme.of(tester.element(_barFinder)).space.xs2 +
-              _minimizeDrawnCenter,
-        );
+        expect(tester.getCenter(minimize).dx, _minimizeDrawnCenter);
 
         await _pump(
           tester,
@@ -833,6 +829,7 @@ void main() {
             final bar = tester.getRect(_barFinder);
             final minimize = tester.getRect(_in(find.byWidget(_minimize)));
             expect(minimize.size, const Size.square(_minimizeSide));
+            if (!fullWidth) expect(bar.height, 64, reason: direction.name);
             expect(
               minimize.center.dy,
               closeTo(bar.center.dy, _tolerance),
@@ -845,8 +842,12 @@ void main() {
             );
           }
           final space = StratumTheme.of(tester.element(_barFinder)).space;
-          expect(insets.first, closeTo(space.xs2 + 8, _tolerance));
-          expect(insets.last, greaterThan(insets.first));
+          expect(insets.first, closeTo(8, _tolerance), reason: direction.name);
+          expect(
+            insets.last,
+            closeTo(space.xs + space.pageSpace + 8, _tolerance),
+            reason: direction.name,
+          );
         }
       },
     );

@@ -246,6 +246,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       isRightSide: isRightSide,
       minimize: fullWidth ? parts.minimizeCell() : null,
     );
+    final barPadding = _barPadding(theme, isTall: isTall, isMobile: isMobile);
     return TopNavigationHeight(
       child: HitOnlyRegion(
         child: Semantics(
@@ -254,7 +255,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
             style: WidgetStyle(
               backgroundColor: theme.color.background.defaults.normal,
               minHeight: _floorOf(isTall),
-              padding: _barPadding(theme, isTall: isTall, isMobile: isMobile),
+              padding: minimizeBeside == null
+                  ? barPadding
+                  : barPadding.copyWith(start: 0, end: 0),
               border: _hasHairline(isMobile: isMobile, isRightSide: isRightSide)
                   ? Border(
                       bottom: BorderSide(
@@ -269,23 +272,34 @@ class StratumTopNavigation extends StratumStatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [Flexible(child: row)],
                   )
-                : _besideMinimize(minimizeBeside, row),
+                : _besideMinimize(
+                    minimizeBeside,
+                    row,
+                    barPadding.horizontal / 2,
+                  ),
           ),
         ),
       ),
     );
   }
 
-  /// A capped [row] with the minimize cell in Figma's spot at the bar's
-  /// start: the row stays centred while the room beside it holds the cell,
-  /// else moves toward the end just enough to clear it. The tree keeps one
-  /// shape at every width, so a resize keeps focus and slot state.
-  Widget _besideMinimize(Widget minimize, Widget row) => TopNavigationSlots(
-    gap: 0,
-    start: minimize,
-    center: row,
-    end: const SizedBox.shrink(),
-  );
+  /// A capped [row] with the minimize cell in Figma's spot, 8 px from the
+  /// bar box's own start edge, outside the bar padding, which [inset] keeps
+  /// around the row. The row stays centred while the room beside it holds the
+  /// cell, else moves toward the end just enough to clear it. The tree keeps
+  /// one shape at every width, so a resize keeps focus and slot state.
+  Widget _besideMinimize(Widget minimize, Widget row, double inset) =>
+      TopNavigationSlots(
+        gap: 0,
+        start: minimize,
+        center: ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsetsDirectional.symmetric(horizontal: inset),
+          ),
+          child: row,
+        ),
+        end: const SizedBox.shrink(),
+      );
 
   /// The row of start, center, and end cells, capped at the content width
   /// unless [fullWidth]; [minimize] leads the start cell when given.
