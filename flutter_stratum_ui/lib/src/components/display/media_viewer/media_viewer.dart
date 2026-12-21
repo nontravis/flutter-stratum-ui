@@ -13,8 +13,11 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
@@ -27,7 +30,10 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -156,6 +162,7 @@ class MediaViewerState extends State<MediaViewer>
   final _canZoomIn = ValueNotifier<bool>(true);
   final _canZoomOut = ValueNotifier<bool>(false);
   final _isDetailed = ValueNotifier<bool>(false);
+  late final _runner = MediaViewerActionRunner(onOutcome: _showOutcome);
 
   /// Whether the strip is being scrubbed; a page built meanwhile draws from
   /// its thumbnail, and loads its full picture once the strip rests.
@@ -292,6 +299,7 @@ class MediaViewerState extends State<MediaViewer>
     _canZoomOut.dispose();
     _isDetailed.dispose();
     _isScrubbing.dispose();
+    _runner.dispose();
     super.dispose();
   }
 
@@ -340,18 +348,75 @@ class MediaViewerState extends State<MediaViewer>
     }
   }
 
-  /// Runs the ready [action] on [item] and waits for its outcome.
+  /// Runs the ready [action] on [item], pressed at [anchor], and reports its
+  /// outcome as a Toast when it ends.
+  ///
+  /// A debug build asserts when no Toast host sits above the viewer, so the
+  /// first press shows the missing host rather than a later failure; a
+  /// release build runs the action and shows no Toast.
   Future<void> _runReady(
     MediaViewerReadyAction action,
     MediaViewerItem item,
-  ) async {
-    await action.run(
+    Rect anchor,
+  ) {
+    assert(
+      StratumToastHost.maybeOf(context) != null,
+      'The media viewer needs a StratumToastHost above it to show the '
+      'outcome of an action. Wrap the app root in one, for example '
+      'MaterialApp(builder: (context, child) => '
+      'StratumToastHost(child: child!)).',
+    );
+    return _runner.press(
+      action,
       MediaViewerActionRun(
         context: context,
         item: item,
-        file: () => Future.error(StateError('The item file is not read yet.')),
-        anchor: Rect.zero,
+        file: fileReaderOf(item),
+        anchor: anchor,
       ),
+    );
+  }
+
+  /// Shows the Toast of [outcome]: the success text of a done run that has
+  /// one, or the error text of a failed one with Retry, or of no app to open
+  /// the file without; a cancelled run shows none.
+  void _showOutcome(
+    MediaViewerReadyAction action,
+    MediaViewerActionRun run,
+    MediaViewerActionOutcome outcome,
+  ) {
+    final labels = builtInLabelsOf(context);
+    switch (outcome) {
+      case MediaViewerActionCancelled():
+        return;
+      case MediaViewerActionDone():
+        final text = switch (action.role) {
+          MediaViewerReadyRole.download => savedLabel,
+          MediaViewerReadyRole.copy => copiedLabel,
+          _ => action.successText(labels),
+        };
+        if (text != null) _showToast(text, FeedbackState.positive);
+      case MediaViewerActionNoApp():
+        _showToast(noAppLabel, FeedbackState.negative);
+      case MediaViewerActionFailed():
+        _showToast(
+          actionFailedLabel(action.label ?? action.builtInLabel(labels)),
+          FeedbackState.negative,
+          onRetry: () => unawaited(_runner.press(action, run)),
+        );
+    }
+  }
+
+  /// Shows [message] through the Toast host above the viewer, with a Retry
+  /// button when [onRetry] is set; with no host, shows nothing.
+  void _showToast(String message, FeedbackState kind, {VoidCallback? onRetry}) {
+    if (StratumToastHost.maybeOf(context) == null) return;
+    context.showToast(
+      message: message,
+      kind: kind,
+      primaryButton: onRetry == null
+          ? null
+          : StratumButton(label: retryLabel, onPressed: onRetry),
     );
   }
 
@@ -623,8 +688,9 @@ class MediaViewerState extends State<MediaViewer>
                       canZoomIn: _canZoomIn,
                       canZoomOut: _canZoomOut,
                       onClose: _close,
-                      onReadyPressed: (action, item) =>
-                          unawaited(_runReady(action, item)),
+                      runner: _runner,
+                      onReadyPressed: (action, item, anchor) =>
+                          unawaited(_runReady(action, item, anchor)),
                       zoomInLabel: widget.zoomInLabel,
                       zoomOutLabel: widget.zoomOutLabel,
                       moreLabel: widget.moreLabel,

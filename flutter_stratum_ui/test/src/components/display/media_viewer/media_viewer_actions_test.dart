@@ -1,0 +1,653 @@
+import 'dart:async';
+import 'dart:io' show File;
+import 'dart:typed_data' show Uint8List;
+
+import 'package:cross_file_io/cross_file_io.dart';
+
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/fake_picture.dart';
+
+const Size _tablet = Size(800, 1000);
+final GlobalKey _openerKey = GlobalKey();
+
+final Finder _checkIcon = find.byIcon(PhosphorIconsFill.checkCircle);
+final Finder _errorIcon = find.byIcon(PhosphorIconsFill.warningCircle);
+
+/// The assertion message a debug build raises when no Toast host sits above
+/// the viewer.
+final Matcher _namesTheHost = isA<AssertionError>().having(
+  (error) => error.message.toString(),
+  'message',
+  contains('StratumToastHost'),
+);
+
+void main() {
+  late List<MediaViewerActionRun> runs;
+  late MediaViewerFile file;
+
+  /// Opens the viewer on [count] file-carrying images with [actions].
+  Future<void> open(
+    WidgetTester tester, {
+    required List<MediaViewerAction> actions,
+    int count = 2,
+    bool hasHost = true,
+    String? savedLabel,
+    String? copiedLabel,
+    String? noAppLabel,
+    String Function(String action)? actionFailedLabelBuilder,
+    String? retryLabel,
+  }) async {
+    tester.view.physicalSize = _tablet;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late ReadyPicture picture;
+    await tester.runAsync(() async {
+      picture = ReadyPicture(await createTestImage(width: 64, height: 48));
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        supportedLocales: const [Locale('en'), Locale('th')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          child: hasHost ? StratumToastHost(child: child!) : child!,
+        ),
+        home: SizedBox(key: _openerKey),
+      ),
+    );
+    unawaited(
+      showMediaViewer(
+        tester.element(find.byKey(_openerKey)),
+        items: [
+          for (var i = 0; i < count; i++)
+            MediaViewerItem.image(picture, file: file),
+        ],
+        actions: actions,
+        savedLabel: savedLabel,
+        copiedLabel: copiedLabel,
+        noAppLabel: noAppLabel,
+        actionFailedLabelBuilder: actionFailedLabelBuilder,
+        retryLabel: retryLabel,
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  setUp(() {
+    CrossFileIO.registerWith();
+    runs = [];
+    file = MediaViewerFile.bytes(Uint8List.fromList([1, 2, 3]), name: 'a.png');
+  });
+
+  Finder iconButton(String label) => find.byWidgetPredicate(
+    (widget) => widget is StratumIconButton && widget.semanticLabel == label,
+  );
+
+  /// Lets a toast's close timer run out, so no timer outlives the test.
+  Future<void> finish(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 12));
+    await tester.pumpAndSettle();
+  }
+
+  /// A ready action whose run waits on the returned completer.
+  (_FakeReadyAction, Completer<MediaViewerActionOutcome>) pending({
+    String label = 'Save',
+    MediaViewerReadyRole role = MediaViewerReadyRole.download,
+    String? success,
+  }) {
+    final completer = Completer<MediaViewerActionOutcome>();
+    final action = _FakeReadyAction(
+      label: label,
+      fakeRole: role,
+      success: success,
+      onRun: (run) {
+        runs.add(run);
+        return completer.future;
+      },
+    );
+    return (action, completer);
+  }
+
+  /// A ready action that ends at once with each of [outcomes] in turn, the
+  /// last one repeating.
+  _FakeReadyAction ending(
+    List<MediaViewerActionOutcome> outcomes, {
+    String label = 'Save',
+    MediaViewerReadyRole role = MediaViewerReadyRole.download,
+    String? success,
+  }) => _FakeReadyAction(
+    label: label,
+    fakeRole: role,
+    success: success,
+    onRun: (run) async {
+      runs.add(run);
+      return outcomes[(runs.length - 1).clamp(0, outcomes.length - 1)];
+    },
+  );
+
+  Future<void> press(WidgetTester tester, String label) async {
+    await tester.tap(iconButton(label));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  group('busy', () {
+    testWidgets('a running ready action shows a spinner and reads as busy', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final (action, completer) = pending();
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+      final glyph = find.descendant(
+        of: iconButton('Save'),
+        matching: find.byIcon(PhosphorIconsRegular.downloadSimple),
+      );
+      expect(glyph, findsOneWidget);
+
+      await press(tester, 'Save');
+
+      expect(
+        find.descendant(
+          of: iconButton('Save'),
+          matching: find.byType(StratumSpinnerIndeterminate),
+        ),
+        findsOneWidget,
+      );
+      expect(glyph, findsNothing);
+      final label = tester
+          .getSemantics(iconButton('Save'))
+          .getSemanticsData()
+          .label;
+      expect(label, contains('Save'));
+      expect(label, contains('Loading'));
+
+      completer.complete(const MediaViewerActionOutcome.done());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(glyph, findsOneWidget);
+      expect(
+        find.descendant(
+          of: iconButton('Save'),
+          matching: find.byType(StratumSpinnerIndeterminate),
+        ),
+        findsNothing,
+      );
+      await finish(tester);
+      semantics.dispose();
+    });
+
+    testWidgets('a second press while it runs does nothing', (tester) async {
+      final (action, completer) = pending();
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+      await press(tester, 'Save');
+      await press(tester, 'Save');
+
+      expect(runs, hasLength(1));
+      completer.complete(const MediaViewerActionOutcome.done());
+      await finish(tester);
+    });
+
+    testWidgets('a ready action in More shows the spinner on its row lead', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final (action, completer) = pending();
+      await open(
+        tester,
+        actions: [
+          MediaViewerAction(
+            icon: PhosphorIconsRegular.shareNetwork,
+            label: 'One',
+            onPressed: (_) {},
+          ),
+          MediaViewerAction(
+            icon: PhosphorIconsRegular.shareNetwork,
+            label: 'Two',
+            onPressed: (_) {},
+          ),
+          MediaViewerAction.ready(action),
+        ],
+      );
+      await tester.tap(iconButton('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(MenuList), matching: find.text('Save')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(runs, hasLength(1));
+
+      await tester.tap(iconButton('More'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      final spinner = find.descendant(
+        of: find.byType(MenuList),
+        matching: find.byType(StratumSpinnerIndeterminate),
+      );
+      expect(spinner, findsOneWidget);
+      expect(find.bySemanticsLabel('Save, Loading'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MenuList),
+          matching: find.byIcon(PhosphorIconsRegular.downloadSimple),
+        ),
+        findsNothing,
+      );
+
+      completer.complete(const MediaViewerActionOutcome.done());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await finish(tester);
+      semantics.dispose();
+    });
+
+    testWidgets('paging away while an action runs keeps one run and the '
+        'Toast still names the outcome', (tester) async {
+      final (action, completer) = pending();
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+      final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+      final widget = tester.widget<MediaViewer>(find.byType(MediaViewer));
+
+      await press(tester, 'Save');
+      state.showItem(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await press(tester, 'Save');
+      completer.complete(const MediaViewerActionOutcome.done());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(runs, hasLength(1));
+      expect(runs.single.item, widget.items[0]);
+      expect(find.text('Saved'), findsOneWidget);
+      await finish(tester);
+    });
+  });
+
+  group('outcome Toast', () {
+    testWidgets("a success shows the action's success Toast with a check "
+        'icon', (tester) async {
+      final copy = ending(
+        [const MediaViewerActionOutcome.done()],
+        label: 'Copy',
+        role: MediaViewerReadyRole.copy,
+      );
+      final share = ending(
+        [const MediaViewerActionOutcome.done()],
+        label: 'Share',
+        role: MediaViewerReadyRole.share,
+        success: 'Sent',
+      );
+      await open(
+        tester,
+        actions: [
+          MediaViewerAction.ready(copy),
+          MediaViewerAction.ready(share),
+        ],
+      );
+
+      await press(tester, 'Copy');
+      expect(find.text('Copied'), findsOneWidget);
+      expect(_checkIcon, findsOneWidget);
+      await press(tester, 'Share');
+      expect(find.text('Sent'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('a failure shows the error Toast whose Retry runs it again', (
+      tester,
+    ) async {
+      final action = ending([
+        MediaViewerActionOutcome.failed(StateError('denied')),
+        const MediaViewerActionOutcome.done(),
+      ]);
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+      await press(tester, 'Save');
+
+      expect(find.text("Couldn't Save. Try again."), findsOneWidget);
+      expect(_errorIcon, findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(StratumButton, 'Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(runs, hasLength(2));
+      expect(runs[1].item, runs[0].item);
+      expect(find.text('Saved'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('a ready action that throws ends as a failure', (tester) async {
+      final action = _FakeReadyAction(
+        label: 'Save',
+        onRun: (run) async => throw StateError('boom'),
+      );
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+      await press(tester, 'Save');
+
+      expect(tester.takeException(), isNull);
+      expect(find.text("Couldn't Save. Try again."), findsOneWidget);
+      expect(find.widgetWithText(StratumButton, 'Retry'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('no app shows the error Toast with no Retry', (tester) async {
+      final action = ending([const MediaViewerActionOutcome.noApp()]);
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+      await press(tester, 'Save');
+
+      expect(find.text('No app opens this file'), findsOneWidget);
+      expect(_errorIcon, findsOneWidget);
+      expect(find.byType(StratumButton), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('a success with no success text shows no Toast', (
+      tester,
+    ) async {
+      final share = ending(
+        [const MediaViewerActionOutcome.done()],
+        label: 'Share',
+        role: MediaViewerReadyRole.share,
+      );
+      final open2 = ending([
+        const MediaViewerActionOutcome.cancelled(),
+      ], label: 'Pick');
+      await open(
+        tester,
+        actions: [
+          MediaViewerAction.ready(share),
+          MediaViewerAction.ready(open2),
+        ],
+      );
+
+      await press(tester, 'Share');
+      await press(tester, 'Pick');
+
+      expect(runs, hasLength(2));
+      expect(_checkIcon, findsNothing);
+      expect(_errorIcon, findsNothing);
+    });
+
+    testWidgets('with no Toast host a debug build asserts and names the fix', (
+      tester,
+    ) async {
+      final action = ending([const MediaViewerActionOutcome.done()]);
+      await open(
+        tester,
+        actions: [MediaViewerAction.ready(action)],
+        hasHost: false,
+      );
+
+      await press(tester, 'Save');
+
+      expect(tester.takeException(), _namesTheHost);
+    });
+
+    testWidgets('the saved and copied text params win on screen and in '
+        'semantics', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final download = ending([const MediaViewerActionOutcome.done()]);
+      final copy = ending(
+        [const MediaViewerActionOutcome.done()],
+        label: 'Copy',
+        role: MediaViewerReadyRole.copy,
+      );
+      await open(
+        tester,
+        actions: [
+          MediaViewerAction.ready(download),
+          MediaViewerAction.ready(copy),
+        ],
+        savedLabel: 'Gesichert',
+        copiedLabel: 'Kopiert',
+      );
+
+      await press(tester, 'Save');
+      await press(tester, 'Copy');
+
+      for (final text in ['Gesichert', 'Kopiert']) {
+        expect(find.text(text), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(text)), findsWidgets);
+      }
+      expect(find.text('Saved'), findsNothing);
+      expect(find.text('Copied'), findsNothing);
+      await finish(tester);
+      semantics.dispose();
+    });
+
+    testWidgets('the no-app, failure, and Retry text params win on screen '
+        'and in semantics', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final noApp = ending(
+        [const MediaViewerActionOutcome.noApp()],
+        label: 'Open',
+        role: MediaViewerReadyRole.openWith,
+      );
+      final fail = ending([const MediaViewerActionOutcome.failed('x')]);
+      await open(
+        tester,
+        actions: [
+          MediaViewerAction.ready(noApp),
+          MediaViewerAction.ready(fail),
+        ],
+        noAppLabel: 'Keine App',
+        actionFailedLabelBuilder: (action) => '$action ging schief',
+        retryLabel: 'Nochmal',
+      );
+
+      await press(tester, 'Open');
+      await press(tester, 'Save');
+
+      for (final text in ['Keine App', 'Save ging schief', 'Nochmal']) {
+        expect(find.text(text), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(text)), findsWidgets);
+      }
+      expect(find.text('No app opens this file'), findsNothing);
+      expect(find.text('Retry'), findsNothing);
+      await finish(tester);
+      semantics.dispose();
+    });
+  });
+
+  group('the share anchor', () {
+    testWidgets('a bar button passes its own rect to the run', (tester) async {
+      final action = ending([const MediaViewerActionOutcome.done()]);
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+      await press(tester, 'Save');
+
+      expect(runs.single.anchor, tester.getRect(iconButton('Save')));
+      await finish(tester);
+    });
+
+    testWidgets('a More row passes the More button rect to the run', (
+      tester,
+    ) async {
+      final action = ending([const MediaViewerActionOutcome.done()]);
+      await open(
+        tester,
+        actions: [
+          MediaViewerAction(
+            icon: PhosphorIconsRegular.shareNetwork,
+            label: 'One',
+            onPressed: (_) {},
+          ),
+          MediaViewerAction(
+            icon: PhosphorIconsRegular.shareNetwork,
+            label: 'Two',
+            onPressed: (_) {},
+          ),
+          MediaViewerAction.ready(action),
+        ],
+      );
+      await tester.tap(iconButton('More'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(of: find.byType(MenuList), matching: find.text('Save')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(runs.single.anchor, tester.getRect(iconButton('More')));
+      await finish(tester);
+    });
+  });
+
+  group('the run file', () {
+    testWidgets('reads the bytes, the loader result, or the path of the item', (
+      tester,
+    ) async {
+      final action = ending([const MediaViewerActionOutcome.cancelled()]);
+      final loaded = Uint8List.fromList([9, 8]);
+      final onDisk = File('pubspec.yaml').readAsBytesSync();
+      final files = [
+        file,
+        MediaViewerFile.load((_) async => loaded, name: 'b.png'),
+        const MediaViewerFile.path('pubspec.yaml', name: 'c.png'),
+      ];
+      final expected = [
+        Uint8List.fromList([1, 2, 3]),
+        loaded,
+        onDisk,
+      ];
+      for (var i = 0; i < files.length; i++) {
+        file = files[i];
+        await open(tester, actions: [MediaViewerAction.ready(action)]);
+        await press(tester, 'Save');
+        final bytes = await tester.runAsync(runs.last.file);
+        expect(bytes, expected[i]);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  });
+
+  group('the action runner', () {
+    late BuildContext context;
+    final outcomes = <MediaViewerActionOutcome>[];
+
+    Future<MediaViewerActionRun> runOf(WidgetTester tester) async {
+      await tester.pumpWidget(SizedBox(key: _openerKey));
+      context = tester.element(find.byKey(_openerKey));
+      return MediaViewerActionRun(
+        context: context,
+        item: MediaViewerItem.file(file),
+        file: () async => Uint8List(0),
+        anchor: Rect.zero,
+      );
+    }
+
+    MediaViewerActionRunner runner() => MediaViewerActionRunner(
+      onOutcome: (_, _, outcome) => outcomes.add(outcome),
+    );
+
+    setUp(outcomes.clear);
+
+    testWidgets('runs an action once while it runs and tells its state', (
+      tester,
+    ) async {
+      final run = await runOf(tester);
+      final (action, completer) = pending();
+      final target = runner();
+      var notified = 0;
+      target.addListener(() => notified++);
+
+      unawaited(target.press(action, run));
+      unawaited(target.press(action, run));
+      await tester.pump();
+
+      expect(runs, hasLength(1));
+      expect(target.isRunning(action), isTrue);
+      completer.complete(const MediaViewerActionOutcome.done());
+      await tester.pump();
+      expect(target.isRunning(action), isFalse);
+      expect(outcomes, [const MediaViewerActionOutcome.done()]);
+      expect(notified, 2);
+      target.dispose();
+    });
+
+    testWidgets('reports a failure for an action that throws', (tester) async {
+      final run = await runOf(tester);
+      final error = StateError('boom');
+      final action = _FakeReadyAction(onRun: (_) async => throw error);
+      final target = runner();
+
+      await target.press(action, run);
+
+      expect(outcomes, [MediaViewerActionOutcome.failed(error)]);
+      target.dispose();
+    });
+
+    testWidgets('reports nothing once disposed while an action runs', (
+      tester,
+    ) async {
+      final run = await runOf(tester);
+      final (action, completer) = pending();
+      final target = runner();
+
+      unawaited(target.press(action, run));
+      target.dispose();
+      completer.complete(const MediaViewerActionOutcome.done());
+      await tester.pump();
+
+      expect(outcomes, isEmpty);
+    });
+  });
+}
+
+class _FakeReadyAction extends MediaViewerReadyAction {
+  new({
+    super.label,
+    this.fakeRole = MediaViewerReadyRole.download,
+    this.success,
+    required this.onRun,
+  });
+
+  final MediaViewerReadyRole fakeRole;
+  final String? success;
+  final Future<MediaViewerActionOutcome> Function(MediaViewerActionRun run)
+  onRun;
+
+  @override
+  MediaViewerReadyRole get role => fakeRole;
+
+  @override
+  IconData get icon => PhosphorIconsRegular.downloadSimple;
+
+  @override
+  String builtInLabel(StratumLabels labels) => labels.mediaViewerDownload;
+
+  @override
+  String? successText(StratumLabels labels) => success;
+
+  @override
+  bool canRun(MediaViewerItem item) => true;
+
+  @override
+  Future<MediaViewerActionOutcome> run(MediaViewerActionRun run) => onRun(run);
+}

@@ -160,7 +160,7 @@ Open only the reference your task needs.
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
 | `StratumNetworkImage`                 | Image                       | built                                     |
-| `showMediaViewer`, `MediaViewerItem`, `MediaViewerFile`, `MediaViewerPreviewKind`, `previewKindOf`, `MediaViewerAction`, `MediaViewerReadyAction` | Media viewer | built                  |
+| `showMediaViewer`, `MediaViewerItem`, `MediaViewerFile`, `MediaViewerPreviewKind`, `previewKindOf`, `MediaViewerAction`, `MediaViewerAppAction`, `MediaViewerReadyEntry`, `MediaViewerReadyAction`, `MediaViewerReadyRole`, `MediaViewerActionRun`, `MediaViewerActionOutcome` | Media viewer | built                  |
 | `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |
 | `StratumLargeShortcut`                | Large shortcut              | built                                     |

@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
@@ -31,6 +32,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -145,7 +147,7 @@ void main() {
                 ? defaultThemeSet
                 : StratumThemeSet(light: theme),
             themeMode: ThemeMode.light,
-            child: child!,
+            child: StratumToastHost(child: child!),
           ),
         ),
         home: SizedBox(key: _openerKey),
@@ -1124,7 +1126,8 @@ void main() {
               canZoomIn: canZoom,
               canZoomOut: canZoom,
               onClose: () {},
-              onReadyPressed: (_, _) {},
+              runner: MediaViewerActionRunner(onOutcome: (_, _, _) {}),
+              onReadyPressed: (_, _, _) {},
             ),
           ),
         ),
@@ -1465,6 +1468,56 @@ void main() {
       expect(runs.map((run) => run.item), [widget.items[1]]);
       expect(find.byType(MediaViewer), findsOneWidget);
       expect(isClosed(), isFalse);
+    });
+
+    testWidgets('a ready action pressed from the More menu runs with the item '
+        'in view', (tester) async {
+      final runs = <MediaViewerActionRun>[];
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: itemsWithFiles([true]),
+        actions: [
+          action('Act 1'),
+          action('Act 2'),
+          MediaViewerAction.ready(
+            _FakeReadyAction(label: 'Save', onRun: runs.add),
+          ),
+        ],
+      );
+      final widget = tester.widget<MediaViewer>(find.byType(MediaViewer));
+
+      expect(iconButton('Save'), findsNothing);
+      await openMore(tester);
+      await tester.tap(menuRow('Save'));
+      await tester.pumpAndSettle();
+
+      expect(runs.map((run) => run.item), [widget.items[0]]);
+      expect(isClosed(), isFalse);
+    });
+
+    testWidgets('in a compact window with every action hidden More shows only '
+        'its zoom rows', (tester) async {
+      await open(
+        tester,
+        window: _phone,
+        itemsOf: itemsWithFiles([false]),
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Hidden')),
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Gone')),
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Away')),
+        ],
+      );
+
+      expect(iconButton('Hidden'), findsNothing);
+      await openMore(tester);
+      expect(
+        find
+            .descendant(of: find.byType(MenuList), matching: find.byType(Text))
+            .evaluate()
+            .map((element) => (element.widget as Text).data),
+        ['Zoom out', 'Zoom in'],
+      );
     });
   });
 

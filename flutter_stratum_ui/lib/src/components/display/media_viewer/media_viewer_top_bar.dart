@@ -6,18 +6,22 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_box.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -38,6 +42,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// A title taller than the bar's room scrolls inside it; the buttons stay.
 ///
+/// A ready action's button, or its More row, swaps its icon for a spinner
+/// while the action runs and reads as busy; it rebuilds only when a run
+/// starts or ends.
+///
 /// Each zoom button disables at its limit, and rebuilds only when it does.
 class MediaViewerTopBar extends StatelessWidget {
   const new({
@@ -48,6 +56,7 @@ class MediaViewerTopBar extends StatelessWidget {
     required this.zoom,
     required this.canZoomIn,
     required this.canZoomOut,
+    required this.runner,
     required this.onReadyPressed,
     this.zoomInLabel,
     this.zoomOutLabel,
@@ -77,9 +86,17 @@ class MediaViewerTopBar extends StatelessWidget {
   /// Called when the back arrow is pressed.
   final VoidCallback onClose;
 
+  /// Tells which ready actions run.
+  final MediaViewerActionRunner runner;
+
   /// Called when the button or More row of a ready action is pressed, with
-  /// the item in view.
-  final void Function(MediaViewerReadyAction action, MediaViewerItem item)
+  /// the item in view and the window rect of the pressed button, or of the
+  /// More button for a More row.
+  final void Function(
+    MediaViewerReadyAction action,
+    MediaViewerItem item,
+    Rect anchor,
+  )
   onReadyPressed;
 
   /// The zoom in button's name; null reads the built-in label.
@@ -160,12 +177,7 @@ class MediaViewerTopBar extends StatelessWidget {
                   ),
                 ],
                 for (final action in shown.take(_barActionCount))
-                  _button(
-                    icon: _iconOf(action),
-                    label: _labelOf(action, labels),
-                    isEnabled: true,
-                    onPressed: () => _press(action),
-                  ),
+                  _actionButton(action, labels),
                 if (isCompact || shown.length > _barActionCount)
                   _more(
                     labels,
@@ -192,15 +204,43 @@ class MediaViewerTopBar extends StatelessWidget {
           action.label ?? action.builtInLabel(labels),
       };
 
-  /// Runs [action] with the item in view.
-  void _press(MediaViewerAction action) {
+  /// Runs [action] with the item in view; a ready one gets [anchor], the rect
+  /// of the button the press came from.
+  void _press(MediaViewerAction action, Rect Function() anchor) {
     final item = items[index.value];
     switch (action) {
       case MediaViewerAppAction(:final onPressed):
         onPressed(item);
       case MediaViewerReadyEntry(:final action):
-        onReadyPressed(action, item);
+        onReadyPressed(action, item, anchor());
     }
+  }
+
+  /// The window rect of the button [context] builds, with its tap target.
+  static Rect _rectOf(BuildContext context) {
+    final box = context.findRenderObject()! as RenderBox;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  /// The bar button of [action], busy while a ready action runs.
+  Widget _actionButton(MediaViewerAction action, StratumLabels labels) {
+    final label = _labelOf(action, labels);
+    Widget button(bool isBusy) => Builder(
+      builder: (context) => _button(
+        icon: _iconOf(action),
+        label: label,
+        isEnabled: true,
+        isBusy: isBusy,
+        onPressed: () => _press(action, () => _rectOf(context)),
+      ),
+    );
+    return switch (action) {
+      MediaViewerAppAction() => button(false),
+      MediaViewerReadyEntry(:final action) => ListenableBuilder(
+        listenable: runner,
+        builder: (context, _) => button(runner.isRunning(action)),
+      ),
+    };
   }
 
   /// The title and subtitle of the item in view, start-aligned and wrapping
@@ -268,7 +308,7 @@ class MediaViewerTopBar extends StatelessWidget {
   }) {
     final label = moreLabel ?? labels.moreLabel;
     return ListenableBuilder(
-      listenable: Listenable.merge([canZoomIn, canZoomOut]),
+      listenable: Listenable.merge([canZoomIn, canZoomOut, runner]),
       builder: (context, _) => _withTarget(
         StratumPopupMenu(
           triggerLabel: label,
@@ -289,11 +329,7 @@ class MediaViewerTopBar extends StatelessWidget {
               ),
             ],
             for (final action in rest)
-              StratumMenuItem.action(
-                label: _labelOf(action, labels),
-                lead: StratumMenuItemLead.icon(_iconOf(action)),
-                onPressed: () => _press(action),
-              ),
+              _moreRow(action, labels, () => _rectOf(context)),
           ],
           child: StratumIconButton(
             icon: PhosphorIconsRegular.dotsThreeVertical,
@@ -307,6 +343,32 @@ class MediaViewerTopBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// The More row of [action]; while a ready action runs, a row of its name
+  /// that takes no press, with the spinner in the place of its icon.
+  StratumMenuItem _moreRow(
+    MediaViewerAction action,
+    StratumLabels labels,
+    Rect Function() anchor,
+  ) {
+    final label = _labelOf(action, labels);
+    if (action case MediaViewerReadyEntry(:final action)
+        when runner.isRunning(action)) {
+      return StratumMenuItem.slot(
+        semanticLabel: '$label, ${labels.loadingLabel}',
+        disabled: true,
+        // A slot with no press reads no label; the disabled press runs
+        // nothing.
+        onPressed: () {},
+        child: _BusyRow(label: label),
+      );
+    }
+    return StratumMenuItem.action(
+      label: label,
+      lead: StratumMenuItemLead.icon(_iconOf(action)),
+      onPressed: () => _press(action, anchor),
     );
   }
 
@@ -345,6 +407,7 @@ class MediaViewerTopBar extends StatelessWidget {
     required String label,
     required bool isEnabled,
     required VoidCallback onPressed,
+    bool isBusy = false,
   }) {
     return _withTarget(
       StratumIconButton(
@@ -353,12 +416,49 @@ class MediaViewerTopBar extends StatelessWidget {
         style: StratumButtonStyle.ghost,
         size: WidgetSize.medium,
         disabled: !isEnabled,
+        loading: isBusy,
         themeMode: ThemeMode.dark,
         onPressed: onPressed,
       ),
     );
   }
 }
+
+/// A More row that shows the spinner in the place of its icon and [label]
+/// beside it, as a menu row of the same size reads.
+class _BusyRow extends StatelessWidget {
+  const new({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return RowLayout(
+      gap: StratumTheme.of(context).space.xs4,
+      children: [
+        const ContainerLayout(
+          style: WidgetStyle(width: _busyLeadSide, height: _busyLeadSide),
+          child: StratumSpinnerIndeterminate(
+            customSize: _busyLeadSide,
+            themeMode: ThemeMode.dark,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: StratumTextStyle.body.s14.regular.darkTheme.colorPrimary
+                .build(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The side of the spinner in a busy More row, the menu's lead slot.
+const double _busyLeadSide = 24;
 
 /// The side every chrome button's tap target holds at least, on any platform.
 const double _minTarget = 44;

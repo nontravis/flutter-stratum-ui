@@ -1308,10 +1308,10 @@ when it closes.
   item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
   `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` (from the action's name), `emptyFileLabel`,
   `tooLongLabel`, `cannotPreviewLabel`, `openWithLabel`, `retryLabel`, and `pdfPageLabelBuilder` (from the page and
-  the page count). A null label reads the built-in text in the app's language, English or Thai. It opens on the root navigator; `useRootNavigator: false` keeps it in the
-  nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list
-  stops a debug build and falls to the nearest valid one in a release build. While a viewer on the same navigator
-  opens or closes, the call opens nothing and completes at once.
+  the page count). A null label reads the built-in text in the app's language, English or Thai. It opens on the root
+  navigator; `useRootNavigator: false` keeps it in the nearest one. An empty list stops a debug build and opens
+  nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
+  release build. While a viewer on the same navigator opens or closes, the call opens nothing and completes at once.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
   optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, `tag`, and `pictureSize`. Items take any
@@ -1333,7 +1333,8 @@ when it closes.
   [style.md](style.md) (Fly one element between two pages).
 - **`pictureSize`** — the real picture's size in logical px, so the flight aims at the picture's rect from its first
   frame; left null, the flight reads the size once the picture has decoded.
-- **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)`; the first two actions draw as icon
+- **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)` makes a `MediaViewerAppAction`; the first
+  two actions draw as icon
   buttons on the top bar, after the zoom buttons in a wide window and after the back arrow and title in a compact one
   (window class mobile or watch, under 600 px on the short side). The others sit by icon and label in a More menu
   (named by `moreLabel`), which shows once there are three or more actions. In a compact window, on any platform, the
@@ -1347,6 +1348,12 @@ when it closes.
   `MediaViewerActionOutcome`: `done()`, `cancelled()`, `failed(error)`, or `noApp()`; it never throws one. The top bar
   hides an action the item in view cannot take (it needs a file the item lacks, or `canRun` is false), with no gap,
   never disabled, and counts the first two it can take, so the bar changes as the page settles.
+  `MediaViewerAction.ready` makes a `MediaViewerReadyEntry`; `role` is a `MediaViewerReadyRole`. While a ready action
+  runs, its button, or its More row, shows a spinner and reads as busy, and a second press does nothing. When it
+  ends, a Toast tells the outcome: "Saved" for a `download` role and "Copied" for a `copy` role (each with a check
+  icon), the action's own `successText` for any other role (none when null), an error text with Retry for `failed()`,
+  and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
+  viewer, which `StratumApplication` installs by default; a debug build asserts on the first press without one.
 
 **Variants:** image or video item; with or without a preview, caption, title, subtitle, and tag.
 
