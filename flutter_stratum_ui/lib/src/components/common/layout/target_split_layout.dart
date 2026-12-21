@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart'
         ContainerRenderObjectMixin,
         RenderProxyBox;
 import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Lays [main] and [menu] side by side at one drawn height, the menu part
@@ -210,7 +211,8 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
 }
 
 class _RenderTargetSplit extends RenderBox
-    with ContainerRenderObjectMixin<RenderBox, _SplitParentData> {
+    with ContainerRenderObjectMixin<RenderBox, _SplitParentData>
+    implements HitOnlyReachOwner {
   new({
     required double menuWidth,
     required double seam,
@@ -484,6 +486,26 @@ class _RenderTargetSplit extends RenderBox
       BoxConstraints.tightFor(width: drawnWidth, height: drawnHeight),
     );
     _dataOf(_overlay).offset = Offset(left, y);
+  }
+
+  @override
+  Rect? hitOnlyReachOf(RenderTapTargetPadding surface) {
+    if (!_hitOnly || !hasSize) return null;
+    for (final part in [_main, _menu]) {
+      if (!_isAncestorOrSelf(part, surface)) continue;
+      return MatrixUtils.transformRect(
+        getTransformTo(surface),
+        _dataOf(part).target,
+      );
+    }
+    return null;
+  }
+
+  bool _isAncestorOrSelf(RenderObject ancestor, RenderObject node) {
+    for (RenderObject? up = node; up != null; up = up.parent) {
+      if (identical(up, ancestor)) return true;
+    }
+    return false;
   }
 
   /// Puts [part] at [offset] and grows its target to the minimum, to the left

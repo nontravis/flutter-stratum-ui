@@ -90,6 +90,14 @@ bool _paintsInPlace(RenderObject parent, RenderObject child) {
   return transform.isIdentity();
 }
 
+/// A layout above hit-only surfaces that sets how far each reaches, in place
+/// of the even growth on every side, so the hit area it gives a part is the
+/// one it gives that part's semantics node.
+abstract interface class HitOnlyReachOwner {
+  /// The hit area of [surface] in its own space, or null for the even growth.
+  Rect? hitOnlyReachOf(RenderTapTargetPadding surface);
+}
+
 /// Lays [child] out at `constraints.constrain(max(child, minimumSize))`,
 /// centers it, and falls a hit outside it through to its center.
 ///
@@ -137,8 +145,20 @@ class RenderTapTargetPadding extends RenderShiftedBox {
   }
 
   /// The hit area in this box's space: [minimumSize] centered on the box,
-  /// never smaller than the box.
-  Rect get grownRect {
+  /// never smaller than the box, unless an ancestor [HitOnlyReachOwner] sets
+  /// the reach of its parts itself.
+  Rect get grownRect => _ownedRect() ?? _evenRect;
+
+  Rect? _ownedRect() {
+    for (var node = parent; node != null; node = node.parent) {
+      if (node is HitOnlyReachOwner) {
+        return (node as HitOnlyReachOwner).hitOnlyReachOf(this);
+      }
+    }
+    return null;
+  }
+
+  Rect get _evenRect {
     final reachX = max(0.0, (minimumSize.width - size.width) / 2);
     final reachY = max(0.0, (minimumSize.height - size.height) / 2);
     return Rect.fromLTRB(

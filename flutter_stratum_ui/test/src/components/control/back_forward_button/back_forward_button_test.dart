@@ -1722,19 +1722,20 @@ void main() {
             hitOnlyPair(onPrevious: () => previous++, onNext: () => next++),
           );
           final rect = tester.getRect(_subject);
-          final outside = reach - 1;
+          final outsideSide = 2 * reach - 1;
+          final outsideEnd = reach - 1;
 
           expect(rect.size, const Size(80, 40));
           expect(tester.getRect(_part(0)).right, tester.getRect(_part(1)).left);
-          await tester.tapAt(rect.centerLeft - Offset(outside, 0));
+          await tester.tapAt(rect.centerLeft - Offset(outsideSide, 0));
           expect((previous, next), (1, 0));
-          await tester.tapAt(rect.centerRight + Offset(outside, 0));
+          await tester.tapAt(rect.centerRight + Offset(outsideSide, 0));
           expect((previous, next), (1, 1));
-          await tester.tapAt(rect.topCenter - Offset(20, outside));
+          await tester.tapAt(rect.topCenter - Offset(20, outsideEnd));
           expect((previous, next), (2, 1));
-          await tester.tapAt(rect.bottomCenter + Offset(20, outside));
+          await tester.tapAt(rect.bottomCenter + Offset(20, outsideEnd));
           expect((previous, next), (2, 2));
-          await tester.tapAt(rect.centerLeft - Offset(reach + 2, 0));
+          await tester.tapAt(rect.centerLeft - Offset(2 * reach + 2, 0));
           expect((previous, next), (2, 2));
         });
       });
@@ -1767,8 +1768,13 @@ void main() {
       ) async {
         await _withTargetPlatform(platform, () async {
           final handle = tester.ensureSemantics();
+          var previousTaps = 0;
+          var nextTaps = 0;
           await tester.pumpWidget(
-            hitOnlyPair(onPrevious: () {}, onNext: () {}),
+            hitOnlyPair(
+              onPrevious: () => previousTaps++,
+              onNext: () => nextTaps++,
+            ),
           );
           final pair = tester.getRect(_subject);
           final nodes = _buttonNodes(tester).toList();
@@ -1780,6 +1786,31 @@ void main() {
 
           expect(nodes, hasLength(2));
           expect(byLabel.keys, unorderedEquals([_previousLabel, _nextLabel]));
+          final y = pair.center.dy;
+          for (final (label, edge, inward, taps) in [
+            (
+              _previousLabel,
+              byLabel[_previousLabel]!.left,
+              1.0,
+              () => previousTaps,
+            ),
+            (_nextLabel, byLabel[_nextLabel]!.right, -1.0, () => nextTaps),
+          ]) {
+            final before = taps();
+            await tester.tapAt(Offset(edge + inward, y));
+            expect(
+              taps(),
+              before + 1,
+              reason: '$label: a tap 1 px inside the node edge runs it',
+            );
+            await tester.tapAt(Offset(edge - inward, y));
+            expect(
+              taps(),
+              before + 1,
+              reason: '$label: a tap 1 px outside the node edge runs nothing',
+            );
+          }
+
           expect(
             byLabel[_previousLabel],
             Rect.fromLTRB(
