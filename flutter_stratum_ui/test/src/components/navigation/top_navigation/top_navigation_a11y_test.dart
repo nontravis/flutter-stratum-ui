@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
+import 'package:flutter/rendering.dart'
+    show RenderBox, RenderObject, RenderParagraph, SemanticsNode;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -19,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcru
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -308,6 +312,242 @@ RenderParagraph _titleParagraph(WidgetTester tester) =>
     tester.renderObject<RenderParagraph>(
       find.descendant(of: _barFinder, matching: find.text(_longTitle)),
     );
+
+/// The width in px a center slot holds before the row gives it up.
+const _centerHolds = 200.0;
+
+/// How far two widths may differ and still count as equal.
+const _tol = 0.5;
+
+/// A fixed 40 x 40 stand-in for a part the bar holds as a plain widget.
+Widget _part(String name) => SizedBox(key: Key(name), width: 40, height: 40);
+
+/// A right slot that wraps at the space between its words, so it has a least
+/// width below its own.
+const _rightCaption = Text('Right slot caption words', key: Key('right'));
+
+/// A title row the sweep pumps: the bar, and where each part it draws is.
+class _SweepRow {
+  const new({required this.name, required this.bar, required this.parts});
+
+  final String name;
+  final StratumTopNavigation bar;
+  final Map<String, Finder> parts;
+
+  bool get hasCenter => parts.containsKey('center');
+}
+
+Finder _inBar(Finder finder) =>
+    find.descendant(of: _barFinder, matching: finder);
+
+StratumBreadcrumb _sweepTrail() => StratumBreadcrumb(
+  items: [
+    for (var index = 0; index < _sections; index++)
+      StratumBreadcrumbItem(label: 'Section number $index', onPressed: _noop),
+  ],
+);
+
+/// The three title looks the sweep covers: the desktop one with a trail, a
+/// center, and a right slot, and the mobile title and brand ones with a right
+/// slot and three controls.
+List<_SweepRow> _sweepRows() => [
+  _SweepRow(
+    name: 'desktop title',
+    bar: StratumTopNavigation(
+      windowSize: WindowSize.desktop,
+      type: StratumTopNavigationType.title,
+      fullWidth: true,
+      title: _longTitle,
+      icon: const Icon(Icons.home, key: Key('icon')),
+      badge: const StratumBadge(label: 'Beta'),
+      infoButton: _part('info'),
+      onBack: _noop,
+      breadcrumbs: _sweepTrail(),
+      center: const SizedBox(key: Key('center'), width: 400, height: 40),
+      right: _rightCaption,
+    ),
+    parts: {
+      'back': _inBar(find.byType(StratumBackForwardButton)),
+      'icon': _inBar(find.byKey(const Key('icon'))),
+      'trail': _inBar(find.byType(StratumBreadcrumb)),
+      'title': _inBar(find.text(_longTitle)),
+      'badge': _inBar(find.byType(StratumBadge)),
+      'info': _inBar(find.byKey(const Key('info'))),
+      'center': _inBar(find.byKey(const Key('center'))),
+      'right': _inBar(find.byKey(const Key('right'))),
+    },
+  ),
+  _SweepRow(
+    name: 'mobile title',
+    bar: StratumTopNavigation(
+      windowSize: WindowSize.mobile,
+      type: StratumTopNavigationType.title,
+      fullWidth: true,
+      title: _longTitle,
+      icon: const Icon(Icons.home, key: Key('icon')),
+      badge: const StratumBadge(label: 'Beta'),
+      infoButton: _part('info'),
+      onBack: _noop,
+      right: _rightCaption,
+      searchButton: _part('search'),
+      moreButton: _part('more'),
+      closeButton: const StratumCloseButton(
+        semanticLabel: 'Close',
+        onPressed: _noop,
+      ),
+    ),
+    parts: {
+      'back': _inBar(find.byType(StratumBackButton)),
+      'icon': _inBar(find.byKey(const Key('icon'))),
+      'title': _inBar(find.text(_longTitle)),
+      'badge': _inBar(find.byType(StratumBadge)),
+      'info': _inBar(find.byKey(const Key('info'))),
+      'right': _inBar(find.byKey(const Key('right'))),
+      'search': _inBar(find.byKey(const Key('search'))),
+      'more': _inBar(find.byKey(const Key('more'))),
+      'close': _inBar(find.byType(StratumCloseButton)),
+    },
+  ),
+  _SweepRow(
+    name: 'mobile brand',
+    bar: StratumTopNavigation(
+      windowSize: WindowSize.mobile,
+      type: StratumTopNavigationType.brand,
+      fullWidth: true,
+      title: _longTitle,
+      brand: const Icon(Icons.star, key: Key('logo')),
+      badge: const StratumBadge(label: 'Beta'),
+      infoButton: _part('info'),
+      right: _rightCaption,
+      searchButton: _part('search'),
+      moreButton: _part('more'),
+      closeButton: const StratumCloseButton(
+        semanticLabel: 'Close',
+        onPressed: _noop,
+      ),
+    ),
+    parts: {
+      'logo': _inBar(find.byKey(const Key('logo'))),
+      'title': _inBar(find.text(_longTitle)),
+      'badge': _inBar(find.byType(StratumBadge)),
+      'info': _inBar(find.byKey(const Key('info'))),
+      'right': _inBar(find.byKey(const Key('right'))),
+      'search': _inBar(find.byKey(const Key('search'))),
+      'more': _inBar(find.byKey(const Key('more'))),
+      'close': _inBar(find.byType(StratumCloseButton)),
+    },
+  ),
+];
+
+/// [bar] in a row [width] px wide at the start of a wide view.
+Widget _inRow(Widget bar, double width) => Align(
+  alignment: AlignmentDirectional.topStart,
+  child: SizedBox(width: width, child: bar),
+);
+
+/// A box's rect on screen.
+Rect _boxRect(RenderBox box) => box.localToGlobal(Offset.zero) & box.size;
+
+/// The rect [finder]'s box paints in: its layout rect cut by every clip of an
+/// end cell above it, since `getRect` knows no clip.
+Rect _paintedRect(WidgetTester tester, Finder finder) {
+  final box = tester.renderObject<RenderBox>(finder);
+  var rect = _boxRect(box);
+  RenderObject child = box;
+  for (var node = box.parent; node != null; node = node.parent) {
+    if (node is RenderTopNavigationEnd && child is RenderBox) {
+      final clip = node.clipRectOf(child);
+      if (clip != null) {
+        rect = rect.intersect(clip.shift(node.localToGlobal(Offset.zero)));
+      }
+    }
+    child = node;
+  }
+  return rect;
+}
+
+/// Where each part of a row sits at one width.
+class _Snapshot {
+  const new({required this.painted, required this.laidOut});
+
+  final Map<String, Rect> painted;
+  final Map<String, Rect> laidOut;
+
+  double paintedWidth(String part) => math.max(0.0, painted[part]!.width);
+
+  /// Whether [part] paints less than it lays out.
+  bool isClipped(String part) =>
+      painted[part]!.width < laidOut[part]!.width - _tol;
+}
+
+/// The floor of [title] in the row: its first four characters and an
+/// ellipsis, measured in the style the bar paints it in.
+double _floorOf(WidgetTester tester, String title, double scale) {
+  final text = tester.widget<Text>(_inBar(find.text(title)));
+  final style = DefaultTextStyle.of(tester.element(_inBar(find.text(title))))
+      .style
+      .merge(text.style);
+  final painter = TextPainter(
+    text: TextSpan(text: '${title.characters.take(4)}…', style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: TextScaler.linear(scale),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width.ceilToDouble();
+  painter.dispose();
+  return width;
+}
+
+Future<_Snapshot> _snapshot(
+  WidgetTester tester,
+  _SweepRow row, {
+  required double width,
+  required TextDirection direction,
+  required double scale,
+}) async {
+  await _pump(
+    tester,
+    _scaled(_host(_inRow(row.bar, width), textDirection: direction), scale),
+    view: const Size(4000, 800),
+  );
+  expect(
+    tester.takeException(),
+    isNull,
+    reason: '${row.name} ${direction.name} x$scale at $width',
+  );
+  return _Snapshot(
+    painted: {
+      for (final entry in row.parts.entries)
+        entry.key: _paintedRect(tester, entry.value),
+    },
+    laidOut: {
+      for (final entry in row.parts.entries)
+        entry.key: _boxRect(tester.renderObject<RenderBox>(entry.value)),
+    },
+  );
+}
+
+/// The widths a sweep steps through, from a full row down to 0.
+final List<double> _sweepWidths = [
+  3200,
+  2600,
+  for (var width = 2000.0; width > 400; width -= 50) width,
+  for (var width = 400.0; width > 40; width -= 20) width,
+  for (var width = 40.0; width > 0; width -= 8) width,
+  0,
+];
+
+/// Every combination the sweep tests run over.
+Iterable<({_SweepRow row, TextDirection direction, double scale})>
+_sweepCases() sync* {
+  for (final row in _sweepRows()) {
+    for (final direction in TextDirection.values) {
+      for (final scale in const [1.0, 2.0]) {
+        yield (row: row, direction: direction, scale: scale);
+      }
+    }
+  }
+}
 
 void main() {
   group('StratumTopNavigation back control', () {
@@ -1165,5 +1405,227 @@ void main() {
         separatorBefore,
       );
     });
+  });
+
+  group('StratumTopNavigation give-way order of a title row', () {
+    testWidgets(
+      'width sweep: no two parts paint over each other, and the title keeps '
+      'its floor and is never clipped, at every width down to 0',
+      (tester) async {
+        for (final test in _sweepCases()) {
+          for (final width in _sweepWidths) {
+            final reason =
+                '${test.row.name} ${test.direction.name} x${test.scale} '
+                'at $width';
+            final shot = await _snapshot(
+              tester,
+              test.row,
+              width: width,
+              direction: test.direction,
+              scale: test.scale,
+            );
+            final titleFloor = _floorOf(tester, _longTitle, test.scale);
+
+            final names = test.row.parts.keys.toList();
+            for (var first = 0; first < names.length; first++) {
+              for (var second = first + 1; second < names.length; second++) {
+                final a = shot.painted[names[first]]!;
+                final b = shot.painted[names[second]]!;
+                if (a.width <= _tol || b.width <= _tol) continue;
+                expect(
+                  a.deflate(0.01).overlaps(b.deflate(0.01)),
+                  isFalse,
+                  reason: '$reason: ${names[first]} over ${names[second]}',
+                );
+              }
+            }
+            expect(
+              shot.paintedWidth('title'),
+              greaterThanOrEqualTo(titleFloor - _tol),
+              reason: '$reason: title floor',
+            );
+            expect(shot.isClipped('title'), isFalse, reason: reason);
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'width sweep: the parts give up room in order, each at its floor '
+      'before the next moves, and the end cell clips only after them all',
+      (tester) async {
+        for (final test in _sweepCases()) {
+          final wide = await _snapshot(
+            tester,
+            test.row,
+            width: _sweepWidths.first,
+            direction: test.direction,
+            scale: test.scale,
+          );
+          final titleFloor = _floorOf(tester, _longTitle, test.scale);
+          final trail = test.row.parts['trail'];
+          final trailLeast = trail == null
+              ? 0.0
+              : tester
+                    .renderObject<RenderBox>(trail)
+                    .getMinIntrinsicWidth(double.infinity);
+          final rightLeast = tester
+              .renderObject<RenderBox>(test.row.parts['right']!)
+              .getMinIntrinsicWidth(double.infinity);
+          final rightFull = wide.paintedWidth('right');
+          final titleFull = wide.paintedWidth('title');
+          final endParts = [
+            for (final name in const ['right', 'search', 'more', 'close'])
+              if (test.row.parts.containsKey(name)) name,
+          ];
+
+          for (final width in _sweepWidths) {
+            final reason =
+                '${test.row.name} ${test.direction.name} x${test.scale} '
+                'at $width';
+            final shot = await _snapshot(
+              tester,
+              test.row,
+              width: width,
+              direction: test.direction,
+              scale: test.scale,
+            );
+
+            final trailAtLeast =
+                trail == null ||
+                shot.paintedWidth('trail') <= trailLeast + _tol;
+            final centerMoved =
+                test.row.hasCenter &&
+                shot.paintedWidth('center') < _centerHolds - _tol;
+            final centerAtFloor =
+                !test.row.hasCenter || shot.paintedWidth('center') <= _tol;
+            final rightMoved = shot.paintedWidth('right') < rightFull - _tol;
+            final rightAtLeast =
+                shot.paintedWidth('right') <= rightLeast + _tol;
+            final titleMoved = shot.paintedWidth('title') < titleFull - _tol;
+            final titleAtFloor =
+                shot.paintedWidth('title') <= titleFloor + _tol;
+            final endClipped = endParts.any(shot.isClipped);
+
+            if (centerMoved) expect(trailAtLeast, isTrue, reason: reason);
+            if (rightMoved) {
+              expect(trailAtLeast && centerAtFloor, isTrue, reason: reason);
+            }
+            if (titleMoved) {
+              expect(
+                trailAtLeast && centerAtFloor && rightAtLeast,
+                isTrue,
+                reason: reason,
+              );
+            }
+            if (endClipped) {
+              expect(
+                trailAtLeast && centerAtFloor && rightAtLeast && titleAtFloor,
+                isTrue,
+                reason: '$reason: the end cell clipped before the rest',
+              );
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'the right slot clips before the end-cell controls, and the controls '
+      'clip off the row end edge only when the right slot shows nothing',
+      (tester) async {
+        final row = _sweepRows()[1];
+        var rightClippedFirst = false;
+        var controlsClipped = false;
+        for (final direction in TextDirection.values) {
+          for (final width in _sweepWidths) {
+            final shot = await _snapshot(
+              tester,
+              row,
+              width: width,
+              direction: direction,
+              scale: 1,
+            );
+            final controls = ['search', 'more', 'close'];
+            if (controls.any(shot.isClipped)) {
+              controlsClipped = true;
+              expect(shot.paintedWidth('right'), lessThanOrEqualTo(_tol));
+            }
+            if (shot.isClipped('right') &&
+                !controls.any(shot.isClipped) &&
+                shot.paintedWidth('right') > _tol) {
+              rightClippedFirst = true;
+            }
+          }
+        }
+        expect(rightClippedFirst, isTrue);
+        expect(controlsClipped, isTrue);
+      },
+    );
+
+    testWidgets(
+      'text scale: at 200 percent a 320 px mobile row with back, an icon, '
+      'a title, a badge, an info control, and three end-cell controls paints '
+      'no part over another and holds the title floor',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          for (final row in _sweepRows().skip(1)) {
+            final shot = await _snapshot(
+              tester,
+              row,
+              width: 320,
+              direction: direction,
+              scale: 2,
+            );
+            final reason = '${row.name} ${direction.name}';
+            final names = row.parts.keys.toList();
+            for (var first = 0; first < names.length; first++) {
+              for (var second = first + 1; second < names.length; second++) {
+                final a = shot.painted[names[first]]!;
+                final b = shot.painted[names[second]]!;
+                if (a.width <= _tol || b.width <= _tol) continue;
+                expect(
+                  a.deflate(0.01).overlaps(b.deflate(0.01)),
+                  isFalse,
+                  reason: '$reason: ${names[first]} over ${names[second]}',
+                );
+              }
+            }
+            expect(
+              shot.paintedWidth('title'),
+              greaterThanOrEqualTo(_floorOf(tester, _longTitle, 2) - _tol),
+              reason: reason,
+            );
+            expect(shot.isClipped('title'), isFalse, reason: reason);
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'a title row answers a dry layout the size it lays out at, wide and '
+      'under the sum of its floors',
+      (tester) async {
+        for (final row in _sweepRows()) {
+          for (final width in const [3200.0, 1200.0, 700.0, 300.0, 40.0]) {
+            await _snapshot(
+              tester,
+              row,
+              width: width,
+              direction: TextDirection.ltr,
+              scale: 1,
+            );
+            final slots = tester.renderObject<RenderBox>(
+              _inBar(find.byType(TopNavigationSlots)),
+            );
+            expect(
+              slots.getDryLayout(slots.constraints),
+              slots.size,
+              reason: '${row.name} at $width',
+            );
+          }
+        }
+      },
+    );
   });
 }

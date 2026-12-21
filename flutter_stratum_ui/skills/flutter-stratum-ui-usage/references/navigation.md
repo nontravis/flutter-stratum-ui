@@ -258,6 +258,11 @@ when that is less) before the title or the left slot takes room.
   between them, else right after the start cell. Each cell takes the width its widget takes, so a scroll
   view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a width)
   for the center to show; no slot needs to answer an intrinsic size, so `left` may hold a `LayoutBuilder`.
+- A bar that shows a `title` gives up room in a fixed order instead, each part to its floor before the next moves:
+  the breadcrumbs to their least width, then the desktop `center` from 200 px to 0, the `right` slot to its content's
+  least width, then the title to its first four characters and an ellipsis. Only a row narrower than all of those
+  clips the `right` slot, then the end controls off the row's end edge. The icon, logo, back control, badge, and info
+  control keep their size. `right` there must answer an intrinsic width, so it holds no `LayoutBuilder`.
 
 **Variants:** Four types and two positions.
 

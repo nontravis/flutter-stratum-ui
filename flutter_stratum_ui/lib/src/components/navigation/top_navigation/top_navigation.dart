@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcru
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_height.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -110,6 +111,10 @@ class StratumTopNavigation extends StratumStatelessWidget {
   final Widget? center;
 
   /// The content at the end of the row; null hides it.
+  ///
+  /// On a bar that shows a [title] it shrinks to its content's least intrinsic
+  /// width in a narrow row, so it must answer an intrinsic width query: no
+  /// layout builder.
   final Widget? right;
 
   /// The page title shown after [left], read as a heading and cut to one
@@ -303,7 +308,10 @@ class StratumTopNavigation extends StratumStatelessWidget {
       isRightSide: isRightSide,
       minimize: minimize,
     );
-    final end = parts.endCluster(right: right);
+    final isTitled = parts.title != null;
+    final end = isTitled
+        ? parts.endCell(right: right)
+        : parts.endCluster(right: right);
     final field = parts.searchField;
     final gap = isTall ? 0.0 : _desktopRowGap;
     final center = parts.center;
@@ -321,7 +329,17 @@ class StratumTopNavigation extends StratumStatelessWidget {
                 vertical: desktopInset,
               ),
       ),
-      child: field == null && center != null
+      child: isTitled
+          ? TopNavigationSlots(
+              gap: gap,
+              centerFloor: isTall ? 0 : _centerFloor,
+              giveWay: topNavigationTitleGiveWay,
+              hasCenter: center != null,
+              start: start!,
+              center: center ?? const SizedBox.shrink(),
+              end: end!,
+            )
+          : field == null && center != null
           ? TopNavigationSlots(
               gap: gap,
               centerFloor: isTall ? 0 : _centerFloor,
@@ -445,6 +463,20 @@ class StratumTopNavigation extends StratumStatelessWidget {
       titleStyle: titleStyle,
     );
     final leftPart = parts.brandSpot(theme, plan) ?? parts.left;
+    if (title != null) {
+      return TopNavigationStart(
+        gap: theme.space.xs4,
+        inset: plan.titleInset ? theme.space.xs : 0,
+        lead: back == null && minimize == null && leftPart == null
+            ? null
+            : RowLayout(
+                mainAxisSize: MainAxisSize.min,
+                gap: theme.space.xs4,
+                children: [?minimize, ?back, ?leftPart],
+              ),
+        cluster: cluster!,
+      );
+    }
     if (back == null && minimize == null && cluster == null) return leftPart;
     return RowLayout(
       mainAxisSize: MainAxisSize.min,

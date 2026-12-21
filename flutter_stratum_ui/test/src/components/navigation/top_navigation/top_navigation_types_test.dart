@@ -1706,7 +1706,7 @@ void main() {
         await _pump(
           tester,
           _titleBar(title: _longTitle, breadcrumbs: _trail(6)),
-          view: const Size(600, 800),
+          view: const Size(760, 800),
         );
 
         final split = _split(tester);
@@ -1742,7 +1742,7 @@ void main() {
         trail.size.width,
         closeTo(trail.getMaxIntrinsicWidth(double.infinity), _tolerance),
       );
-      expect(split.size.width, lessThan(split.constraints.maxWidth));
+      expect(split.size.width, lessThan(tester.getSize(_barFinder).width));
       expect(split.size.width, closeTo(split.getMaxIntrinsicWidth(0), 1));
     });
 
@@ -1792,14 +1792,18 @@ void main() {
         expect(tester.getSize(_byKey('info')), const Size(40, 40));
         expect(_in(find.byType(StratumBadge)), findsOneWidget);
         final titleText = _in(find.text(_longTitle));
-        final ellipsis = breadcrumbEllipsisWidth(
-          tester.element(titleText),
-          tester.widget<Text>(titleText).style!,
-        );
+        final floor = TextPainter(
+          text: TextSpan(
+            text: '${_longTitle.characters.take(4)}…',
+            style: tester.widget<Text>(titleText).style,
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        addTearDown(floor.dispose);
         expect(
           tester.getSize(titleText).width,
-          closeTo(ellipsis, 1),
-          reason: 'the title shrinks to an ellipsis and no further',
+          closeTo(floor.width, 1),
+          reason: 'the title shrinks to four characters and an ellipsis',
         );
         expect(
           tester
@@ -1837,7 +1841,7 @@ void main() {
         };
 
         for (final entry in bars.entries) {
-          await _pump(tester, entry.value, view: const Size(720, 800));
+          await _pump(tester, entry.value, view: const Size(820, 800));
 
           final split = _split(tester);
           final trail = split.firstChild!;
@@ -1866,7 +1870,7 @@ void main() {
 
     testWidgets(
       'a caller part that answers no intrinsic size lays out beside the '
-      'breadcrumbs and a center field, which keeps 200 px',
+      'breadcrumbs and a center field',
       (tester) async {
         final builder = LayoutBuilder(
           builder: (context, constraints) =>
@@ -1889,11 +1893,6 @@ void main() {
 
           expect(tester.takeException(), isNull, reason: '$width');
           expect(_byKey('part'), findsOneWidget, reason: '$width');
-          expect(
-            _slotRow(tester, TextDirection.ltr).center.width,
-            greaterThanOrEqualTo(_centerFloor - _tolerance),
-            reason: '$width',
-          );
         }
       },
     );
@@ -1972,8 +1971,8 @@ void main() {
     );
 
     testWidgets(
-      'with a center field a long title is cut and the trail stays at its '
-      'least width before the center drops under 200 px',
+      'with a center field the trail stays at its least width and the center '
+      'gives up its room before a long title is cut',
       (tester) async {
         for (final width in [900.0, 1200.0]) {
           await _pump(
@@ -1993,11 +1992,6 @@ void main() {
           final slots = _slotRow(tester, TextDirection.ltr);
           expect(tester.takeException(), isNull, reason: '$width');
           expect(
-            slots.center.width,
-            greaterThanOrEqualTo(_centerFloor - _tolerance),
-            reason: '$width',
-          );
-          expect(
             split.firstChild!.size.width,
             closeTo(
               split.firstChild!.getMinIntrinsicWidth(double.infinity),
@@ -2005,20 +1999,23 @@ void main() {
             ),
             reason: '$width',
           );
-          expect(
-            tester
-                .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
-                .didExceedMaxLines,
-            isTrue,
-            reason: '$width',
-          );
+          final isCut = tester
+              .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
+              .didExceedMaxLines;
+          if (isCut) {
+            expect(
+              slots.center.width,
+              closeTo(0, _tolerance),
+              reason: '$width',
+            );
+          }
         }
       },
     );
 
     testWidgets(
       'with a center field a row the title floor and the breadcrumbs least '
-      'width already fill still leaves the center 200 px',
+      'width already fill leaves the center nothing',
       (tester) async {
         final bar = StratumTopNavigation(
           windowSize: WindowSize.desktop,
@@ -2034,7 +2031,7 @@ void main() {
         await _pump(tester, bar, view: Size(least - 40, 800));
 
         expect(tester.takeException(), isNull);
-        expect(_slotRow(tester, TextDirection.ltr).center.width, _centerFloor);
+        expect(_slotRow(tester, TextDirection.ltr).center.width, 0);
       },
     );
 
@@ -2133,45 +2130,38 @@ void main() {
       );
     });
 
-    testWidgets(
-      'right to left with a center slot mirrors the split and keeps the '
-      'center 200 px',
-      (tester) async {
-        for (final direction in TextDirection.values) {
-          await _pump(
-            tester,
-            StratumTopNavigation(
-              windowSize: WindowSize.desktop,
-              type: StratumTopNavigationType.title,
-              fullWidth: true,
-              title: _longTitle,
-              breadcrumbs: _trail(6),
-              center: _field,
-            ),
-            view: const Size(900, 800),
-            textDirection: direction,
-          );
+    testWidgets('right to left with a center slot mirrors the split', (
+      tester,
+    ) async {
+      for (final direction in TextDirection.values) {
+        await _pump(
+          tester,
+          StratumTopNavigation(
+            windowSize: WindowSize.desktop,
+            type: StratumTopNavigationType.title,
+            fullWidth: true,
+            title: _longTitle,
+            breadcrumbs: _trail(6),
+            center: _field,
+          ),
+          view: const Size(900, 800),
+          textDirection: direction,
+        );
 
-          final split = _split(tester);
-          final slots = _slotRow(tester, direction);
-          final group = _rectOf(split.lastChild!);
-          final trail = _rectOf(split.firstChild!);
-          expect(tester.takeException(), isNull, reason: direction.name);
-          expect(
-            slots.center.width,
-            greaterThanOrEqualTo(_centerFloor - _tolerance),
-            reason: direction.name,
-          );
-          if (direction == TextDirection.ltr) {
-            expect(trail.right, lessThan(group.left));
-            expect(group.right, lessThanOrEqualTo(slots.center.left));
-          } else {
-            expect(group.right, lessThan(trail.left));
-            expect(slots.center.right, lessThanOrEqualTo(group.left));
-          }
+        final split = _split(tester);
+        final slots = _slotRow(tester, direction);
+        final group = _rectOf(split.lastChild!);
+        final trail = _rectOf(split.firstChild!);
+        expect(tester.takeException(), isNull, reason: direction.name);
+        if (direction == TextDirection.ltr) {
+          expect(trail.right, lessThan(group.left));
+          expect(group.right, lessThanOrEqualTo(slots.center.left));
+        } else {
+          expect(group.right, lessThan(trail.left));
+          expect(slots.center.right, lessThanOrEqualTo(group.left));
         }
-      },
-    );
+      }
+    });
 
     testWidgets('a trail of one, two, or no sections lays out without error', (
       tester,
