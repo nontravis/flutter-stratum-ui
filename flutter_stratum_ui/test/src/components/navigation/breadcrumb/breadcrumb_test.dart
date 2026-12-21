@@ -2166,6 +2166,35 @@ void main() {
       expect(await cursorOver(2), sentinelCursor, reason: 'plain');
       expect(await cursorOver(3), sentinelCursor, reason: 'current');
     });
+
+    testWidgets('mouse cursor: with a trail that ends at a parent the last '
+        'section shows the click cursor, and forbidden when disabled', (
+      tester,
+    ) async {
+      Future<MouseCursor> lastCursor({required bool disabled}) async {
+        await tester.pumpWidget(
+          _pageHost(
+            withCursorSentinel(
+              StratumBreadcrumb(
+                endsAtParent: true,
+                items: [
+                  StratumBreadcrumbItem(label: 'Home', onPressed: () {}),
+                  StratumBreadcrumbItem(
+                    label: 'Shop',
+                    onPressed: () {},
+                    disabled: disabled,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        return cursorAt(tester, tester.getCenter(_sections.last));
+      }
+
+      expect(await lastCursor(disabled: false), SystemMouseCursors.click);
+      expect(await lastCursor(disabled: true), SystemMouseCursors.forbidden);
+    });
   });
   group('a cut section label', () {
     final cut = List.filled(15, 'Waterproof').join(' ');
