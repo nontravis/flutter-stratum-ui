@@ -2488,6 +2488,52 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('with no onPressed and not last, reads its semantic label as '
+        'plain text', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        breadcrumb([
+          const StratumBreadcrumbItem(icon: icon, semanticLabel: 'Home'),
+          const StratumBreadcrumbItem(label: 'Shoes'),
+        ]),
+      );
+
+      final data = tester.getSemantics(_sections.first).getSemanticsData();
+      expect(data.label, 'Home');
+      expect(data.flagsCollection.isLink, isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('with an empty label draws and reads as one with no label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        breadcrumb([
+          StratumBreadcrumbItem(
+            label: '',
+            icon: icon,
+            semanticLabel: 'Home',
+            onPressed: () {},
+          ),
+          const StratumBreadcrumbItem(label: 'Shoes'),
+        ]),
+      );
+
+      final first = _sections.first;
+      expect(
+        find.descendant(of: first, matching: find.byType(Text)),
+        findsNothing,
+      );
+      expect(
+        _paintedSize(tester, first).width,
+        _look(_tokens(tester, first), WidgetSize.medium).padding.horizontal +
+            StratumBreadcrumbMetrics.of(WidgetSize.medium).icon,
+      );
+      expect(tester.getSemantics(first).getSemanticsData().label, 'Home');
+      handle.dispose();
+    });
+
     for (final (locale, marker) in const [
       (Locale('en'), 'current page'),
       (Locale('th'), 'หน้าปัจจุบัน'),

@@ -122,12 +122,12 @@ class StratumBreadcrumb extends StratumStatelessWidget {
                     step: fit.step,
                     metrics: lengths,
                     hasIcon: item.icon != null,
-                    hasLabel: item.label != null,
+                    hasLabel: _labelOf(item) != null,
                   ),
               ],
               labelWidths: [
                 for (final item in items)
-                  if (item.label case final label?)
+                  if (_labelOf(item) case final label?)
                     breadcrumbLabelWidth(
                       context,
                       label,
@@ -164,6 +164,11 @@ class StratumBreadcrumb extends StratumStatelessWidget {
     return width == null ? bar : SizedBox(width: width, child: bar);
   }
 
+  /// The item's label, or null when it is empty, so an icon-only section
+  /// with an empty label draws and reads as one with none.
+  static String? _labelOf(StratumBreadcrumbItem item) =>
+      (item.label?.isNotEmpty ?? false) ? item.label : null;
+
   List<Widget> _parts({
     required WidgetSize step,
     required double? height,
@@ -174,7 +179,7 @@ class StratumBreadcrumb extends StratumStatelessWidget {
       if (index > 0)
         BreadcrumbSeparator(separator: separator, metrics: lengths),
       BreadcrumbSection(
-        label: item.label,
+        label: _labelOf(item),
         semanticLabel: item.semanticLabel,
         step: step,
         metrics: lengths,

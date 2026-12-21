@@ -2,9 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -225,6 +228,14 @@ void main() {
         find.byType(BreadcrumbFitRow),
       );
       expect(row.labelWidths.first, 0);
+      final theme = StratumTheme.of(
+        tester.element(find.byType(BreadcrumbFitRow)),
+      );
+      expect(
+        row.fixedWidths.first,
+        theme.space.xs2 * 2 +
+            StratumBreadcrumbMetrics.of(WidgetSize.medium).icon,
+      );
 
       final least = _outermost(tester).getMinIntrinsicWidth(double.infinity);
       expect(least, closeTo(_expectedLeast(tester), 0.01));
