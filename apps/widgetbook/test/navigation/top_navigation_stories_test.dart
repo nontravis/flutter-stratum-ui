@@ -106,24 +106,12 @@ Set<String> _partsOf(StratumTopNavigation bar, Set<String> among) {
   };
 }
 
-const _trailingActions = {
-  'sortButton',
-  'filterButton',
-  'closeButton',
-  'moreButton',
-};
-
-const _titleExtras = {'badge', 'infoButton'};
+const _sortAndFilter = {'sortButton', 'filterButton'};
 
 /// What a tall bar with a back control draws: the search look, then the
-/// title look, as the Figma Variants rows show them.
-const _tallSearchParts = {
-  'right',
-  'onBack',
-  'searchField',
-  'showSubMenu',
-  ..._trailingActions,
-};
+/// title look; Figma hides the badge, info, more, close, caret, and minimize
+/// parts by default, so none shows.
+const _tallSearchParts = {'right', 'onBack', 'searchField', ..._sortAndFilter};
 
 const _tallTitleParts = {
   'right',
@@ -131,16 +119,14 @@ const _tallTitleParts = {
   'icon',
   'onBack',
   'searchButton',
-  'showSubMenu',
-  ..._titleExtras,
-  ..._trailingActions,
+  ..._sortAndFilter,
 };
 
-/// The parts each look of the Figma set draws by default, keyed by window
+/// The parts each look of the Figma set shows by default, keyed by window
 /// size, type, and position; full width changes none of them.
 const _defaultParts = <String, Set<String>>{
-  'desktop base normal': {'left', 'center', 'right', 'minimizeButton'},
-  'desktop brand normal': {'brand', 'center', 'right', 'minimizeButton'},
+  'desktop base normal': {'left', 'center', 'right'},
+  'desktop brand normal': {'brand', 'center', 'right'},
   'desktop title normal': {
     'center',
     'right',
@@ -149,8 +135,6 @@ const _defaultParts = <String, Set<String>>{
     'onBack',
     'onForward',
     'breadcrumbs',
-    'minimizeButton',
-    ..._titleExtras,
   },
   'desktop search rightSide': _tallSearchParts,
   'desktop title rightSide': _tallTitleParts,
@@ -160,24 +144,43 @@ const _defaultParts = <String, Set<String>>{
     'title',
     'brand',
     'searchButton',
-    'showSubMenu',
-    ..._titleExtras,
-    ..._trailingActions,
+    ..._sortAndFilter,
   },
   'mobile search normal': _tallSearchParts,
   'mobile title normal': _tallTitleParts,
 };
 
-/// The size of each slot a Variants bar passes, per window size.
-const _desktopSlotSizes = <String, Size>{
-  'left': Size(184, 48),
-  'center': Size(448, 32),
-  'right': Size(280, 32),
-};
-const _mobileSlotSizes = <String, Size>{
+/// The slot sizes of a touch or right-side bar, and of each desktop normal
+/// look by type and width, as the Figma variants draw them.
+const _touchSlotSizes = <String, Size>{
   'left': Size(69, 40),
   'center': Size(218, 40),
   'right': Size(77, 40),
+};
+
+const _desktopSlotSizes = <String, Map<String, Size>>{
+  'brand false': {
+    'brand': Size(184, 48),
+    'center': Size(448, 32),
+    'right': Size(280, 32),
+  },
+  'brand true': {
+    'brand': Size(184, 48),
+    'center': Size(868, 32),
+    'right': Size(280, 32),
+  },
+  'base false': {
+    'left': Size(280, 32),
+    'center': Size(352, 32),
+    'right': Size(280, 32),
+  },
+  'base true': {
+    'left': Size(280, 32),
+    'center': Size(772, 32),
+    'right': Size(280, 32),
+  },
+  'title false': {'center': Size(380, 32), 'right': Size(77, 32)},
+  'title true': {'center': Size(800, 32), 'right': Size(77, 32)},
 };
 
 /// The parts every look can take apart from the three slots.
@@ -757,35 +760,36 @@ void main() {
       find.byType(StratumTopNavigation, skipOffstage: false),
     );
     for (final bar in bars) {
-      final isDesktop = bar.windowSize == _desktop;
+      final isDesktopNormal =
+          bar.windowSize == _desktop &&
+          bar.position == StratumTopNavigationPosition.normal;
       final look =
-          '${bar.windowSize?.name} ${bar.type.name} '
-          '${bar.position.name}';
-      final isTall =
-          !isDesktop || bar.position == StratumTopNavigationPosition.rightSide;
-      final sizes = isDesktop ? _desktopSlotSizes : _mobileSlotSizes;
-      final expected = <Widget?, Size>{
-        bar.left: sizes['left']!,
-        bar.center: sizes['center']!,
-        bar.right: sizes['right']!,
-        bar.icon: isTall ? const Size(24, 24) : const Size(20, 20),
-        bar.brand: bar.type == StratumTopNavigationType.brand && !isDesktop
-            ? const Size(40, 40)
-            : sizes['left']!,
-        bar.infoButton: const Size(32, 32),
-        bar.searchButton: const Size(40, 40),
-        bar.moreButton: const Size(40, 40),
+          '${bar.windowSize?.name} ${bar.type.name} ${bar.position.name} '
+          'fullWidth=${bar.fullWidth}';
+      final sizes = isDesktopNormal
+          ? _desktopSlotSizes['${bar.type.name} ${bar.fullWidth}']!
+          : _touchSlotSizes;
+      final isTall = !isDesktopNormal;
+      final expected = <String, (Widget?, Size?)>{
+        'left': (bar.left, sizes['left']),
+        'center': (bar.center, sizes['center']),
+        'right': (bar.right, sizes['right']),
+        'brand': (bar.brand, isTall ? const Size(40, 40) : sizes['brand']),
+        'icon': (bar.icon, isTall ? const Size(24, 24) : const Size(20, 20)),
+        'searchButton': (bar.searchButton, const Size(40, 40)),
       };
       for (final entry in expected.entries) {
-        final part = entry.key;
+        final (part, size) = entry.value;
         if (part == null) continue;
-        final size = tester.getSize(find.byWidget(part));
-        // The center fills the room the row leaves, so only its height is a
-        // fixed Figma size.
-        expect(size.height, entry.value.height, reason: '$look $part');
-        if (part != bar.center) {
-          expect(size.width, entry.value.width, reason: '$look $part');
-        }
+        final drawn = tester.getSize(find.byWidget(part));
+        expect(drawn.height, size!.height, reason: '$look ${entry.key}');
+        // The desktop center fills the room the row leaves, and the sample
+        // trail is a little narrower than Figma's, so it may differ by a px.
+        expect(
+          drawn.width,
+          closeTo(size.width, entry.key == 'center' ? 2 : 0),
+          reason: '$look ${entry.key}',
+        );
       }
     }
     await tester.pumpWidget(const SizedBox());

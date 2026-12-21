@@ -723,16 +723,40 @@ final class _SlotSizes {
   final Size right;
 }
 
-const _desktopSlots = _SlotSizes(
-  left: Size(184, 48),
-  center: Size(448, 32),
-  right: Size(280, 32),
-);
-const _mobileSlots = _SlotSizes(
+/// The slot sizes of a look that is tall or on a phone.
+const _touchSlots = _SlotSizes(
   left: Size(69, 40),
   center: Size(218, 40),
   right: Size(77, 40),
 );
+
+/// The slot sizes Figma draws for [variant]; a desktop bar in the normal
+/// position has its own set for each type and width, and the left of a title
+/// bar, which has no left slot, is zero.
+_SlotSizes _slotSizesOf(_Variant variant) {
+  final isDesktopNormal =
+      variant.windowSize == WindowSize.desktop &&
+      variant.position == StratumTopNavigationPosition.normal;
+  if (!isDesktopNormal) return _touchSlots;
+  final isFull = variant.fullWidth;
+  return switch (variant.type) {
+    StratumTopNavigationType.brand => _SlotSizes(
+      left: const Size(184, 48),
+      center: Size(isFull ? 868 : 448, 32),
+      right: const Size(280, 32),
+    ),
+    StratumTopNavigationType.base => _SlotSizes(
+      left: const Size(280, 32),
+      center: Size(isFull ? 772 : 352, 32),
+      right: const Size(280, 32),
+    ),
+    _ => _SlotSizes(
+      left: Size.zero,
+      center: Size(isFull ? 800 : 380, 32),
+      right: const Size(77, 32),
+    ),
+  };
+}
 
 /// The side of the icon box on a desktop look.
 const _desktopIconSide = 20.0;
@@ -743,24 +767,18 @@ const _touchIconSide = 24.0;
 /// The side of the mobile brand logo.
 const _logoSide = 40.0;
 
-/// The side of the info control after the title.
-const _infoSide = 32.0;
-
 /// The side of the search and more controls.
 const _controlSide = 40.0;
 
 const _iconGroup = SampleText(th: 'ไอคอน', en: 'Icon');
-const _infoGroup = SampleText(th: 'ข้อมูล', en: 'Info');
 const _searchGroup = SampleText(th: 'ค้นหา', en: 'Search');
-const _moreGroup = SampleText(th: 'เพิ่มเติม', en: 'More');
 
-/// The minimize button the bar documents: ghost style, large size.
-StratumIconButton _minimizeButton(BuildContext context) => StratumIconButton(
-  icon: PhosphorIconsRegular.sidebarSimple,
-  semanticLabel: _minimizeLabel.of(context),
-  style: StratumButtonStyle.ghost,
-  size: WidgetSize.large,
-  onPressed: () {},
+/// A search field with the leading search icon Figma draws.
+StratumTextInput _variantSearchField(BuildContext context) => StratumTextInput(
+  placeholder: _searchLabel.of(context),
+  leftItem: const StratumTextInputLeftItem.icon(
+    icon: PhosphorIconsRegular.magnifyingGlass,
+  ),
 );
 
 /// A trail whose first section is the home icon alone.
@@ -776,8 +794,9 @@ StratumBreadcrumb _iconTrail(BuildContext context) => StratumBreadcrumb(
   ],
 );
 
-/// The bar of [variant] with every part its look draws by default, each slot at
-/// its Figma size, and Figma's own sample title.
+/// The bar of [variant] with every part Figma shows by default, each slot at
+/// its Figma size, and Figma's own sample title. Figma hides the badge, info,
+/// more, close, caret, and minimize parts by default, so the bar passes none.
 StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
   final platform = topNavigationPlatformOf(variant.windowSize);
   final plan = topNavigationPartPlanOf(
@@ -788,7 +807,7 @@ StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
   final isDesktop = platform == TopNavigationPlatform.desktop;
   final isRoomy =
       !isDesktop || variant.position == StratumTopNavigationPosition.rightSide;
-  final sizes = isDesktop ? _desktopSlots : _mobileSlots;
+  final sizes = _slotSizesOf(variant);
   final iconSide = isRoomy ? _touchIconSide : _desktopIconSide;
   return StratumTopNavigation(
     windowSize: variant.windowSize,
@@ -809,10 +828,7 @@ StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
         : plan.brandSpot
         ? _sized(_brandGroup, context, sizes.left.width, sizes.left.height)
         : null,
-    searchField: plan.searchField ? _searchField(context) : null,
-    badge: plan.titleExtras
-        ? StratumBadge(label: _betaLabel.of(context))
-        : null,
+    searchField: plan.searchField ? _variantSearchField(context) : null,
     breadcrumbs: plan.breadcrumbs ? _iconTrail(context) : null,
     sortButton: plan.actions
         ? StratumSortButton(
@@ -826,23 +842,9 @@ StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
             onPressed: () {},
           )
         : null,
-    closeButton: plan.actions
-        ? StratumCloseButton(
-            semanticLabel: _closeLabel.of(context),
-            onPressed: () {},
-          )
-        : null,
-    minimizeButton: plan.minimize ? _minimizeButton(context) : null,
     searchButton: plan.searchControl
         ? _sized(_searchGroup, context, _controlSide, _controlSide)
         : null,
-    infoButton: plan.titleExtras
-        ? _sized(_infoGroup, context, _infoSide, _infoSide)
-        : null,
-    moreButton: plan.actions
-        ? _sized(_moreGroup, context, _controlSide, _controlSide)
-        : null,
-    showSubMenu: plan.caret,
     onBack: plan.back ? () {} : null,
     onForward: plan.back && isDesktop && !isRoomy ? () {} : null,
   );
