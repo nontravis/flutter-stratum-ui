@@ -1126,7 +1126,7 @@ void main() {
               canZoomIn: canZoom,
               canZoomOut: canZoom,
               onClose: () {},
-              runner: MediaViewerActionRunner(onOutcome: (_, _, _) {}),
+              runner: MediaViewerActionRunner(),
               onReadyPressed: (_, _, _) {},
             ),
           ),

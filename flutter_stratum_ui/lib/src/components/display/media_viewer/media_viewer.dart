@@ -12,10 +12,12 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
@@ -30,8 +32,8 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -162,7 +164,7 @@ class MediaViewerState extends State<MediaViewer>
   final _canZoomIn = ValueNotifier<bool>(true);
   final _canZoomOut = ValueNotifier<bool>(false);
   final _isDetailed = ValueNotifier<bool>(false);
-  late final _runner = MediaViewerActionRunner(onOutcome: _showOutcome);
+  final _runner = MediaViewerActionRunner();
 
   /// Whether the strip is being scrubbed; a page built meanwhile draws from
   /// its thumbnail, and loads its full picture once the strip rests.
@@ -351,72 +353,85 @@ class MediaViewerState extends State<MediaViewer>
   /// Runs the ready [action] on [item], pressed at [anchor], and reports its
   /// outcome as a Toast when it ends.
   ///
-  /// A debug build asserts when no Toast host sits above the viewer, so the
-  /// first press shows the missing host rather than a later failure; a
-  /// release build runs the action and shows no Toast.
+  /// The Toast shows through the host found now, so it still shows, and its
+  /// Retry still runs, after the viewer closed. A debug build asserts when no
+  /// Toast host sits above the viewer, so the first press shows the missing
+  /// host rather than a later failure; a release build runs the action and
+  /// shows no Toast.
   Future<void> _runReady(
     MediaViewerReadyAction action,
     MediaViewerItem item,
     Rect anchor,
   ) {
+    final host = StratumToastHost.maybeOf(context);
     assert(
-      StratumToastHost.maybeOf(context) != null,
+      host != null,
       'The media viewer needs a StratumToastHost above it to show the '
       'outcome of an action. Wrap the app root in one, for example '
       'MaterialApp(builder: (context, child) => '
       'StratumToastHost(child: child!)).',
     );
-    return _runner.press(
-      action,
-      MediaViewerActionRun(
-        context: context,
-        item: item,
-        file: fileReaderOf(item),
-        anchor: anchor,
-      ),
+    final run = MediaViewerActionRun(
+      context: context,
+      item: item,
+      file: fileReaderOf(item),
+      anchor: anchor,
     );
-  }
-
-  /// Shows the Toast of [outcome]: the success text of a done run that has
-  /// one, or the error text of a failed one with Retry, or of no app to open
-  /// the file without; a cancelled run shows none.
-  void _showOutcome(
-    MediaViewerReadyAction action,
-    MediaViewerActionRun run,
-    MediaViewerActionOutcome outcome,
-  ) {
+    if (host == null) return _runner.press(action, run, onOutcome: (_) {});
     final labels = builtInLabelsOf(context);
-    switch (outcome) {
-      case MediaViewerActionCancelled():
-        return;
-      case MediaViewerActionDone():
-        final text = switch (action.role) {
-          MediaViewerReadyRole.download => savedLabel,
-          MediaViewerReadyRole.copy => copiedLabel,
-          _ => action.successText(labels),
-        };
-        if (text != null) _showToast(text, FeedbackState.positive);
-      case MediaViewerActionNoApp():
-        _showToast(noAppLabel, FeedbackState.negative);
-      case MediaViewerActionFailed():
-        _showToast(
-          actionFailedLabel(action.label ?? action.builtInLabel(labels)),
-          FeedbackState.negative,
-          onRetry: () => unawaited(_runner.press(action, run)),
-        );
+    final name = action.label ?? action.builtInLabel(labels);
+    final successText = switch (action.role) {
+      MediaViewerReadyRole.download => savedLabel,
+      MediaViewerReadyRole.copy => copiedLabel,
+      _ => action.successText(labels),
+    };
+    final failedText = actionFailedLabel(name);
+    final noApp = noAppLabel;
+    final retry = retryLabel;
+    void report(MediaViewerActionOutcome outcome) {
+      switch (outcome) {
+        case MediaViewerActionCancelled():
+          return;
+        case MediaViewerActionDone():
+          if (successText != null) {
+            _showToast(host, successText, FeedbackState.positive);
+          }
+        case MediaViewerActionNoApp():
+          _showToast(host, noApp, FeedbackState.negative);
+        case MediaViewerActionFailed():
+          _showToast(
+            host,
+            failedText,
+            FeedbackState.negative,
+            retryButton: StratumButton(
+              label: retry,
+              onPressed: () =>
+                  unawaited(_runner.press(action, run, onOutcome: report)),
+            ),
+          );
+      }
     }
+
+    return _runner.press(action, run, onOutcome: report);
   }
 
-  /// Shows [message] through the Toast host above the viewer, with a Retry
-  /// button when [onRetry] is set; with no host, shows nothing.
-  void _showToast(String message, FeedbackState kind, {VoidCallback? onRetry}) {
-    if (StratumToastHost.maybeOf(context) == null) return;
-    context.showToast(
-      message: message,
-      kind: kind,
-      primaryButton: onRetry == null
-          ? null
-          : StratumButton(label: retryLabel, onPressed: onRetry),
+  /// Shows [message] through [host], with [retryButton] when set; an empty
+  /// message or a host gone from the tree shows nothing.
+  static void _showToast(
+    StratumToastHostState host,
+    String message,
+    FeedbackState kind, {
+    StratumButton? retryButton,
+  }) {
+    if (message.isEmpty || !host.mounted) return;
+    host.show(
+      StratumToastRequest(
+        message: message,
+        kind: kind,
+        accent: StratumFeedbackAccent.light,
+        layout: StratumToastLayout.card,
+        primaryButton: retryButton,
+      ),
     );
   }
 

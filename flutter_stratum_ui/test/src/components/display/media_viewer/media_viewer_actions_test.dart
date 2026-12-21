@@ -339,6 +339,63 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets('a failure after the viewer closed still shows the error '
+        'Toast, and its Retry runs the action again', (tester) async {
+      final completer = Completer<MediaViewerActionOutcome>();
+      final action = _FakeReadyAction(
+        label: 'Save',
+        onRun: (run) {
+          runs.add(run);
+          return runs.length == 1
+              ? completer.future
+              : Future.syncValue(const MediaViewerActionOutcome.done());
+        },
+      );
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+      await press(tester, 'Save');
+      Navigator.of(tester.element(find.byType(MediaViewer))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsNothing);
+      completer.complete(MediaViewerActionOutcome.failed(StateError('x')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Couldn't Save. Try again."), findsOneWidget);
+      await tester.tap(find.widgetWithText(StratumButton, 'Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(runs, hasLength(2));
+      expect(find.text('Saved'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('an empty success text shows no Toast', (tester) async {
+      final share = ending(
+        [const MediaViewerActionOutcome.done()],
+        label: 'Share',
+        role: MediaViewerReadyRole.share,
+        success: '',
+      );
+      final download = ending([const MediaViewerActionOutcome.done()]);
+      await open(
+        tester,
+        actions: [
+          MediaViewerAction.ready(share),
+          MediaViewerAction.ready(download),
+        ],
+        savedLabel: '',
+      );
+
+      await press(tester, 'Share');
+      await press(tester, 'Save');
+
+      expect(runs, hasLength(2));
+      expect(_checkIcon, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a ready action that throws ends as a failure', (tester) async {
       final action = _FakeReadyAction(
         label: 'Save',
@@ -348,7 +405,7 @@ void main() {
 
       await press(tester, 'Save');
 
-      expect(tester.takeException(), isNull);
+      expect(tester.takeException(), isStateError);
       expect(find.text("Couldn't Save. Try again."), findsOneWidget);
       expect(find.widgetWithText(StratumButton, 'Retry'), findsOneWidget);
       await finish(tester);
@@ -562,10 +619,6 @@ void main() {
       );
     }
 
-    MediaViewerActionRunner runner() => MediaViewerActionRunner(
-      onOutcome: (_, _, outcome) => outcomes.add(outcome),
-    );
-
     setUp(outcomes.clear);
 
     testWidgets('runs an action once while it runs and tells its state', (
@@ -573,12 +626,12 @@ void main() {
     ) async {
       final run = await runOf(tester);
       final (action, completer) = pending();
-      final target = runner();
+      final target = MediaViewerActionRunner();
       var notified = 0;
       target.addListener(() => notified++);
 
-      unawaited(target.press(action, run));
-      unawaited(target.press(action, run));
+      unawaited(target.press(action, run, onOutcome: outcomes.add));
+      unawaited(target.press(action, run, onOutcome: outcomes.add));
       await tester.pump();
 
       expect(runs, hasLength(1));
@@ -591,31 +644,34 @@ void main() {
       target.dispose();
     });
 
-    testWidgets('reports a failure for an action that throws', (tester) async {
+    testWidgets('reports a failure, and the error, for an action that throws', (
+      tester,
+    ) async {
       final run = await runOf(tester);
       final error = StateError('boom');
       final action = _FakeReadyAction(onRun: (_) async => throw error);
-      final target = runner();
+      final target = MediaViewerActionRunner();
 
-      await target.press(action, run);
+      await target.press(action, run, onOutcome: outcomes.add);
 
       expect(outcomes, [MediaViewerActionOutcome.failed(error)]);
+      expect(tester.takeException(), error);
       target.dispose();
     });
 
-    testWidgets('reports nothing once disposed while an action runs', (
+    testWidgets('still reports the outcome of a run it was disposed during', (
       tester,
     ) async {
       final run = await runOf(tester);
       final (action, completer) = pending();
-      final target = runner();
+      final target = MediaViewerActionRunner();
 
-      unawaited(target.press(action, run));
+      unawaited(target.press(action, run, onOutcome: outcomes.add));
       target.dispose();
       completer.complete(const MediaViewerActionOutcome.done());
       await tester.pump();
 
-      expect(outcomes, isEmpty);
+      expect(outcomes, [const MediaViewerActionOutcome.done()]);
     });
   });
 }

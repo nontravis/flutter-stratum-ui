@@ -1,7 +1,8 @@
 import 'dart:typed_data' show Uint8List;
 
 import 'package:desktop_drop/desktop_drop.dart' show XFile;
-import 'package:flutter/foundation.dart' show ChangeNotifier;
+import 'package:flutter/foundation.dart'
+    show ChangeNotifier, ErrorDescription, FlutterError, FlutterErrorDetails;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -12,39 +13,34 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 ///
 /// A press on an action that already runs does nothing, so the item a run
 /// started on is the item it ends on, however the viewer pages meanwhile. An
-/// action that throws ends as a failed outcome, never as an error nobody
-/// catches. Once disposed, it runs nothing and reports nothing.
+/// action that throws ends as a failed outcome, reported through
+/// [FlutterError.reportError] so a broken action stays visible. A run outlives
+/// the runner: once disposed, a run still ends and reports its outcome, but
+/// notifies no listener.
 class MediaViewerActionRunner extends ChangeNotifier {
-  new({required this.onOutcome});
-
-  /// Called once a run ends, with the action, the run it took, and how it
-  /// ended; never called after [dispose].
-  final void Function(
-    MediaViewerReadyAction action,
-    MediaViewerActionRun run,
-    MediaViewerActionOutcome outcome,
-  )
-  onOutcome;
-
   final _running = <MediaViewerReadyAction>{};
   bool _isDisposed = false;
 
   /// Whether [action] has a run in flight.
   bool isRunning(MediaViewerReadyAction action) => _running.contains(action);
 
-  /// Runs [action] with [run] and reports its outcome, unless it already
-  /// runs.
+  /// Runs [action] with [run] and calls [onOutcome] with how it ended, unless
+  /// it already runs.
   Future<void> press(
     MediaViewerReadyAction action,
-    MediaViewerActionRun run,
-  ) async {
-    if (_isDisposed || !_running.add(action)) return;
-    notifyListeners();
+    MediaViewerActionRun run, {
+    required void Function(MediaViewerActionOutcome outcome) onOutcome,
+  }) async {
+    if (!_running.add(action)) return;
+    _notify();
     final outcome = await _runOnce(action, run);
-    if (_isDisposed) return;
     _running.remove(action);
-    notifyListeners();
-    onOutcome(action, run, outcome);
+    _notify();
+    onOutcome(outcome);
+  }
+
+  void _notify() {
+    if (!_isDisposed) notifyListeners();
   }
 
   Future<MediaViewerActionOutcome> _runOnce(
@@ -53,7 +49,15 @@ class MediaViewerActionRunner extends ChangeNotifier {
   ) async {
     try {
       return await action.run(run);
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'flutter_stratum_ui',
+          context: ErrorDescription('while running a media viewer action'),
+        ),
+      );
       return MediaViewerActionOutcome.failed(error);
     }
   }
