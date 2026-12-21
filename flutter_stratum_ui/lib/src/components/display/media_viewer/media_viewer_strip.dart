@@ -789,9 +789,11 @@ class _StripThumbnailState extends State<_StripThumbnail> {
     final name =
         item.semanticLabel ??
         widget.positionLabelBuilder?.call(position, widget.count, item) ??
-        (item.isVideo
-            ? labels.mediaVideoPhrase(position, widget.count)
-            : labels.mediaImagePhrase(position, widget.count));
+        switch ((item.isFile, item.isVideo)) {
+          (true, _) => labels.mediaFilePhrase(position, widget.count),
+          (_, true) => labels.mediaVideoPhrase(position, widget.count),
+          _ => labels.mediaImagePhrase(position, widget.count),
+        };
     final previewPicture = preview == null
         ? null
         : Image(

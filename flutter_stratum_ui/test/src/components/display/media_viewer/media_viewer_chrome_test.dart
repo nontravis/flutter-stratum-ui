@@ -1806,7 +1806,23 @@ void main() {
 
       expect(
         bandRect(tester, 1).top,
+    Finder stripName(String label) => find.descendant(
+      of: find.byType(MediaViewerStrip),
+      matching: find.bySemanticsLabel(label),
+    );
+
+    testWidgets('a file item with no label names its strip thumbnail with the '
+        'built-in file phrase', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, itemsOf: withFile);
+
+      expect(stripName('File 3 of 3'), findsOneWidget);
+      expect(stripName('Image 3 of 3'), findsNothing);
+      handle.dispose();
+    });
+
         closeTo(tester.getRect(find.byType(MediaViewerStrip)).top, 0.01),
+      final handle = tester.ensureSemantics();
       );
     });
 
@@ -1821,6 +1837,8 @@ void main() {
         actions: [action('Share')],
       );
 
+      expect(stripName('Place 3/3'), findsOneWidget);
+      handle.dispose();
       final safe = Rect.fromLTRB(
         insets.left,
         0,
