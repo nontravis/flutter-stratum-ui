@@ -47,6 +47,52 @@ List<Map<Object?, Object?>> _recordClients(WidgetTester tester) {
   return configs;
 }
 
+/// The id of the text input client the engine holds, as the framework last
+/// handed it over.
+class _ClientTracker {
+  int? id;
+}
+
+/// Tracks the client id of each `TextInput.setClient` message of the text
+/// input channel, then passes every message on to the engine. Never use it
+/// with [_recordClients] in one test: both own the messenger's handler.
+_ClientTracker _trackClient(WidgetTester tester) {
+  final tracker = _ClientTracker();
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.allMessagesHandler = (channel, handler, message) {
+    if (channel == SystemChannels.textInput.name && message != null) {
+      final call = SystemChannels.textInput.codec.decodeMethodCall(message);
+      if (call.method == 'TextInput.setClient') {
+        tracker.id = (call.arguments as List<Object?>)[0]! as int;
+      }
+    }
+    return messenger.delegate.send(channel, message);
+  };
+  addTearDown(() => messenger.allMessagesHandler = null);
+  return tracker;
+}
+
+/// Presses Escape. On macOS the framework maps Escape in a text field to an
+/// intent that waits for the engine's `cancelOperation:` selector, which a
+/// real key press sends and `sendKeyEvent` does not, so the selector is
+/// delivered here, as `MacOSTestTextInputKeyHandler` does for a widget test.
+Future<void> _pressEscape(WidgetTester tester, _ClientTracker client) async {
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS) {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.textInput.name,
+      SystemChannels.textInput.codec.encodeMethodCall(
+        MethodCall('TextInputClient.performSelectors', <Object?>[
+          client.id,
+          <String>['cancelOperation:'],
+        ]),
+      ),
+      (_) {},
+    );
+  }
+  await tester.pumpAndSettle();
+}
+
 /// A window of [size] logical px, restored when the test ends.
 void _window(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -106,14 +152,14 @@ void main() {
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
     _window(tester, _tablet);
+    final client = _trackClient(tester);
     await tester.pumpWidget(_app(controller));
     await tester.pump();
     await tester.tap(find.byType(EditableText));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'be');
     await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    await _pressEscape(tester, client);
     expect(find.text('Berlin'), findsNothing);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -196,6 +242,7 @@ void main() {
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
     _window(tester, _phone);
+    final client = _trackClient(tester);
     await tester.pumpWidget(_app(controller));
     await tester.pump();
     await tester.tap(find.byType(EditableText));
@@ -221,8 +268,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(EditableText), findsNWidgets(2));
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    await _pressEscape(tester, client);
 
     expect(find.byType(EditableText), findsOneWidget);
     expect(tester.takeException(), isNull);

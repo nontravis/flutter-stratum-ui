@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderEditable;
+import 'package:flutter/semantics.dart' show SemanticsFlag;
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -1690,6 +1691,25 @@ void main() {
           isFocusable: true,
           hasTapAction: true,
           hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: the value is one focus target, the '
+        'named text field', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_controlled()));
+      final targets = find.semantics.byFlag(SemanticsFlag.isFocusable);
+      expect(targets, findsOne);
+      expect(
+        targets.evaluate().single,
+        isSemantics(
+          label: _label,
+          value: _name,
+          hint: _en.editHint,
+          isTextField: true,
+          isFocusable: true,
         ),
       );
       handle.dispose();

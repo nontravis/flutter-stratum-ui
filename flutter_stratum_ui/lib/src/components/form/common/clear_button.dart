@@ -1,3 +1,6 @@
+import 'dart:async' show Timer;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -13,6 +16,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [size] picks the corner radius step; the drawn frame is [side] square with
 /// the glyph [glyphSize] centered in it. It takes no keyboard focus, like the
 /// field's other trailing buttons. It shows [label] as its tooltip.
+///
+/// On web a press lands one event-loop turn later, and only while the button
+/// is still mounted.
 ///
 /// Its tap area is the field's target extent at [size], kept inside a box
 /// [boxHeight] high; a [FieldTargetHost] above the box sends the tap to it.
@@ -53,7 +59,15 @@ class ClearButton extends StatelessWidget {
           style: StratumButtonStyle.ghost,
           size: size,
           canRequestFocus: false,
-          onPressed: onPressed,
+          // WORKAROUND: a press on this unfocusable button blurs the web
+          // input, and the engine's stale safeBlur timer then takes focus back
+          // from the input the clear refocused (flutter#198055); remove when
+          // the Flutter SDK floor carries flutter PR #196550.
+          onPressed: kIsWeb
+              ? () => Timer.run(() {
+                  if (context.mounted) onPressed();
+                })
+              : onPressed,
           customStyle: StratumIconButtonCustomStyle(
             side: side,
             glyphSide: glyphSize,

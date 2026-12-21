@@ -219,7 +219,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
   /// never sets it.
   bool _isPointerFocus = false;
 
-  /// The view's focus, which its node reports to a screen reader.
+  /// The view's focus; the ink well's Focus reports it to a screen reader.
   final FocusNode _viewNode = FocusNode(
     debugLabel: 'StratumInlineEditableText view',
   );
@@ -473,6 +473,9 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     );
     // No surface node (excludeFromSemantics): the caller's properties are the
     // field's one node, so the frame's status hint and enabled state join it.
+    // They leave the focus flag and action to the ink well's own Focus: set
+    // here too, the two clash and the Focus splits off a nameless second
+    // focus target, which the web page then focuses first.
     final canEdit = !_isReadOnly && !isDisabled;
     // onTap stays null: with a double tap set, the ink well falls back to it
     // as its key and screen reader primary action, and a single tap only
@@ -493,14 +496,10 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
       semantics: SemanticsProperties(
         textField: true,
         readOnly: _isReadOnly,
-        focused: _isReadOnly ? null : _viewNode.hasFocus,
         label: widget.semanticLabel,
         value: widget.text,
         hint: _isReadOnly ? null : builtInLabelsOf(context).editHint,
         onTap: _isReadOnly ? null : _startEditing,
-        onFocus: _isReadOnly || StratumDisabledScope.of(context)
-            ? null
-            : _viewNode.requestFocus,
       ),
       child: cell(
         isEmpty && placeholder != null

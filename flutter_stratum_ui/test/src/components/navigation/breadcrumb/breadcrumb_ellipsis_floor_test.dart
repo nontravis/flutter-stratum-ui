@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratu
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_label.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/font_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,19 +18,42 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _fixture = 'test/fixtures/fonts/Inter-Regular.ttf';
+const _family = 'InterEllipsisFloor';
 const _names = ['Home', 'Shop', 'Shoes', 'Sneakers'];
 const _middles = ['Shop', 'Shoes'];
 
-/// Registers the Inter fixture under `Inter`, off the web, where the fixture
-/// file can be read; on the web the test font stays.
+/// Registers the Inter fixture under [_family], off the web, where the
+/// fixture file can be read; on the web the test font stays.
+///
+/// A loaded font stays for every later test file of the shard, so the family
+/// is one no theme names.
 Future<void> _registerInter(WidgetTester tester) async {
   if (kIsWeb) return;
   await tester.runAsync(() async {
     final bytes = File(_fixture).readAsBytesSync();
     await (FontLoader(
-      'Inter',
+      _family,
     )..addFont(Future.syncValue(ByteData.sublistView(bytes)))).load();
   });
+}
+
+/// [theme] with each font that is Inter drawn in [_family].
+StratumThemeData _inFloorFont(StratumThemeData theme) {
+  final typography = theme.typography;
+  final fonts = {
+    for (final MapEntry(:key, :value) in typography.fonts.entries)
+      key: value.family == 'Inter'
+          ? value.copyWith(family: _family, source: StratumFontSource.app)
+          : value,
+  };
+  expect(
+    fonts.values.any((font) => font.family == _family),
+    isTrue,
+    reason:
+        'No theme font is Inter, so the test would fall back to the test '
+        'font and pass without the real glyphs.',
+  );
+  return theme.copyWith(typography: typography.copyWith(fonts: fonts));
 }
 
 /// The pixels of [image] with any alpha inside [rect].
@@ -116,7 +140,7 @@ Future<void> _pumpTrail(
   MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(scale)),
     child: themedHost(
-      theme: theme,
+      theme: _inFloorFont(theme ?? fakeTheme),
       RepaintBoundary(
         key: boundary,
         child: SizedBox(
@@ -218,7 +242,7 @@ void main() {
             child: BreadcrumbLabel(
               label: 'Shop',
               style: TextStyle(
-                fontFamily: 'Inter',
+                fontFamily: _family,
                 fontSize: 12,
                 color: Color(0xFF000000),
               ),
