@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
@@ -2325,6 +2326,33 @@ void main() {
         greaterThan(tester.getRect(_in(find.byType(StratumBreadcrumb))).right),
       );
       expect(mark, lessThan(tester.getCenter(_byKey('icon')).dx));
+    });
+
+    testWidgets('the trailing separator follows the trail metrics', (
+      tester,
+    ) async {
+      final metrics = StratumBreadcrumbMetrics.of(WidgetSize.medium)
+          .copyWith(separatorBox: 40);
+      await _pump(
+        tester,
+        trailBar(
+          StratumBreadcrumb(
+            metrics: metrics,
+            items: const [
+              StratumBreadcrumbItem(label: 'Home', onPressed: _noop),
+              StratumBreadcrumbItem(label: 'Docs', onPressed: _noop),
+            ],
+          ),
+        ),
+      );
+
+      final trailing = find.descendant(
+        of: _in(find.byType(TopNavigationTitleSplit)),
+        matching: find.byType(BreadcrumbSeparator),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(trailing.last).height, 40);
+      expect(tester.getSize(trailing.first).height, 40);
     });
   });
 }

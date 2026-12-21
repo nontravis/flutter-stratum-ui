@@ -1,7 +1,6 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
-import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart' show StratumBoxSize;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
@@ -11,10 +10,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratu
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_section.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_step.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-import 'package:meta/meta.dart' show internal;
 
 /// Shows the path from a root page to the current one, one section per
 /// level.
@@ -96,29 +95,16 @@ class StratumBreadcrumb extends StratumStatelessWidget {
   /// page shown; null reads the built-in marker in the locale's language.
   final String? currentPageLabel;
 
-  /// The size step, width, and height this breadcrumb draws at in [context].
-  ///
-  /// Library-internal: a bar that draws one separator after the trail reads
-  /// the same step.
-  @internal
-  StratumBoxSize resolveFit(BuildContext context) => resolveBoxSize(
-    context,
-    boxOf: (step) => StratumBreadcrumbMetrics.of(step).height,
-    steps: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
-  );
-
-  /// The lengths of [step]: [metrics] when set, else the step's own.
-  ///
-  /// Library-internal, like [resolveFit].
-  @internal
-  StratumBreadcrumbMetrics lengthsOf(WidgetSize step) =>
-      metrics ?? StratumBreadcrumbMetrics.of(step);
-
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final fit = resolveFit(context);
-    final lengths = lengthsOf(fit.step);
+    final step = resolveBreadcrumbStep(
+      context,
+      breadcrumb: this,
+      metrics: metrics,
+    );
+    final fit = step.fit;
+    final lengths = step.lengths;
     final marker =
         currentPageLabel ?? builtInLabelsOf(context).currentPageMarker;
     final theme = StratumTheme.of(context);

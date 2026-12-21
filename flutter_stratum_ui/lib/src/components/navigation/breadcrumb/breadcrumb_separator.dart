@@ -3,7 +3,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -51,25 +50,4 @@ class BreadcrumbSeparator extends StatelessWidget {
         .color(theme.color.icon.defaults.tertiary)
         .build(context),
   );
-}
-
-/// The separator of [trail] at the step the trail resolves in this context,
-/// for a bar that draws one mark after the trail.
-///
-/// Library-internal: the barrel never exports it. It reads the step and
-/// lengths from the trail itself, so the mark follows the trail's separator
-/// kind, size, and metrics, and mirrors with the text direction.
-class BreadcrumbTrailingSeparator extends StatelessWidget {
-  const new({super.key, required this.trail});
-
-  /// The breadcrumb whose separator look this mark takes.
-  final StratumBreadcrumb trail;
-
-  @override
-  Widget build(BuildContext context) {
-    return BreadcrumbSeparator(
-      separator: trail.separator,
-      metrics: trail.lengthsOf(trail.resolveFit(context).step),
-    );
-  }
 }
