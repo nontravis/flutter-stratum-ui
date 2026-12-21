@@ -11,7 +11,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show BoxHitTestResult;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/application/stratum_application.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
@@ -26,10 +28,12 @@ import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../themes/theme_runtime_fakes.dart';
 import 'fakes/assertion_matchers.dart';
 import 'fakes/fake_stratum_theme.dart';
 
@@ -200,6 +204,51 @@ Future<void> _withTargetPlatform(
     debugDefaultTargetPlatformOverride = null;
   }
 }
+
+/// Pumps [home] centred under a [StratumApplication], which places the root
+/// [HitOnlyRegion].
+Future<void> _pumpInApplication(WidgetTester tester, Widget home) async {
+  final controller = await StratumThemeController.preload(
+    bundle: FakeThemeBundle(),
+  );
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    StratumApplication(
+      controller: controller,
+      themeMode: ThemeMode.light,
+      appBuilder: (context, stratum) => MaterialApp(
+        theme: stratum.theme,
+        builder: stratum.builder,
+        home: Center(child: home),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// [node]'s rect in logical pixels of the screen, [pixelRatio] undone.
+Rect _globalRect(SemanticsNode node, double pixelRatio) {
+  var rect = node.rect;
+  for (SemanticsNode? n = node; n != null; n = n.parent) {
+    final transform = n.transform;
+    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
+  }
+  return Rect.fromLTRB(
+    rect.left / pixelRatio,
+    rect.top / pixelRatio,
+    rect.right / pixelRatio,
+    rect.bottom / pixelRatio,
+  );
+}
+
+/// A 40x40 hit-only surface that counts its taps in [onTap].
+Widget _hitOnlySurface({VoidCallback onTap = _noop, String? label}) =>
+    StratumInkWell(
+      onTap: onTap,
+      tapTargetSize: TapTargetSize.hitOnly,
+      semantics: label == null ? null : SemanticsProperties(label: label),
+      child: const SizedBox(width: 40, height: 40),
+    );
 
 void _useHighlightStrategy(FocusHighlightStrategy strategy) {
   FocusManager.instance.highlightStrategy = strategy;
@@ -6459,6 +6508,106 @@ void main() {
         });
       },
     );
+  });
+
+  group('StratumInkWell hit-only tap target', () {
+    testWidgets('hit only: a lone 40x40 surface keeps its size and a tap 3px '
+        'outside each edge runs onTap', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        var taps = 0;
+        await _pumpInApplication(tester, _hitOnlySurface(onTap: () => taps++));
+        final rect = tester.getRect(find.byType(StratumInkWell));
+
+        expect(rect.size, const Size(40, 40));
+        for (final point in [
+          rect.centerLeft - const Offset(3, 0),
+          rect.centerRight + const Offset(3, 0),
+          rect.topCenter - const Offset(0, 3),
+          rect.bottomCenter + const Offset(0, 3),
+        ]) {
+          await tester.tapAt(point);
+        }
+        expect(taps, 4);
+
+        await tester.tapAt(rect.centerRight + const Offset(6, 0));
+        expect(taps, 4);
+      });
+    });
+
+    testWidgets('hit only: its semantics node is 48x48 centred on the box and '
+        'meets androidTapTargetGuideline', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        final handle = tester.ensureSemantics();
+        await _pumpInApplication(tester, _hitOnlySurface(label: 'Close'));
+        final node = tester.getSemantics(find.byType(StratumInkWell));
+
+        expect(
+          _globalRect(node, tester.view.devicePixelRatio),
+          tester.getRect(find.byType(StratumInkWell)).inflate(4),
+        );
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        handle.dispose();
+      });
+    });
+
+    testWidgets('hit only: it meets iOSTapTargetGuideline', (tester) async {
+      await _withTargetPlatform(TargetPlatform.iOS, () async {
+        final handle = tester.ensureSemantics();
+        await _pumpInApplication(tester, _hitOnlySurface(label: 'Close'));
+
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        handle.dispose();
+      });
+    });
+
+    testWidgets('hit only: two abutting surfaces split the shared strip at '
+        'its midline', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        var first = 0;
+        var second = 0;
+        await _pumpInApplication(
+          tester,
+          HitOnlyRegion(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _hitOnlySurface(onTap: () => first++),
+                const SizedBox(width: 6),
+                _hitOnlySurface(onTap: () => second++),
+              ],
+            ),
+          ),
+        );
+        final firstRect = tester.getRect(find.byType(StratumInkWell).first);
+        final midline = firstRect.right + 3;
+
+        await tester.tapAt(Offset(midline + 2, firstRect.center.dy));
+        expect((first, second), (0, 1));
+
+        await tester.tapAt(Offset(midline - 2, firstRect.center.dy));
+        expect((first, second), (1, 1));
+      });
+    });
+
+    testWidgets('hit only: a surface with no region above it fails the debug '
+        'assert naming HitOnlyRegion', (tester) async {
+      await tester.pumpWidget(themedHost(_hitOnlySurface()));
+
+      expect(tester.takeException(), isAssertionNaming('HitOnlyRegion'));
+    });
+
+    testWidgets('hit only: the default surface still lays out at 48x48', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        await _pumpInApplication(
+          tester,
+          const StratumInkWell(onTap: _noop, child: _small),
+        );
+
+        expect(tester.getSize(find.byType(StratumInkWell)), const Size(48, 48));
+      });
+    });
   });
 
   group('StratumInkWell focus style levels', () {

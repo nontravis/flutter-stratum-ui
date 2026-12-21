@@ -349,7 +349,12 @@ beside `style`, which draws the box.
 - **`StratumInkWell`** — the tap surface every `interaction` builds on. Its own hover and press overlay fades over
   the theme's `fast` level and snaps straight to its target color under reduced motion, same as the ring above it.
   `tapTargetSize` (default `TapTargetSize.platform`) grows its layout and hit area to the platform minimum
-  when `child` is smaller; pass `TapTargetSize.shrinkWrap` to keep `child`'s own size in a dense UI.
+  when `child` is smaller; pass `TapTargetSize.shrinkWrap` to keep `child`'s own size in a dense UI, or
+  `TapTargetSize.hitOnly` to keep `child`'s own size and grow only the hit area and the screen-reader node to the
+  platform minimum, evenly on every side. A `hitOnly` surface needs a `HitOnlyRegion` above it, which forwards a tap
+  outside the surface's box to it; `StratumApplication` places one at its root, so an app built on it places none, and
+  an app with no `StratumApplication` wraps its routes in `HitOnlyRegion` (a debug assert names it otherwise). Place
+  a `HitOnlyRegion` around a row of abutting `hitOnly` surfaces to give each its half of the shared strip.
   `Interaction.tapTargetSize` carries the same choice to every `BoxLayout` (`ContainerLayout`, `ColumnLayout`,
   `RowLayout`, `StackLayout`, `WrapLayout`) with a tap surface, so a dense `BoxLayout` opts out the same way.
   `onHover` reports a pointer over the surface while it is enabled: turning disabled under a still pointer, by its own

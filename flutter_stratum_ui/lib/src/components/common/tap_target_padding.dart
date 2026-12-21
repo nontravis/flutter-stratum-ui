@@ -2,27 +2,46 @@ import 'dart:math';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 
 /// Pads the child's layout footprint to [minSize] and redirects a hit
 /// outside it, but inside the padded box, to its center.
 ///
 /// Ported from the SDK's `_InputPadding` (`material/button.dart`): only the
 /// hit area and the reserved space grow, never the painted child.
+///
+/// With [hitOnly] the layout footprint stays the child's and only the hit
+/// area and the semantics node grow, through the [HitOnlyRegion] above.
 class TapTargetPadding extends SingleChildRenderObjectWidget {
-  const new({super.key, required this.minSize, super.child});
+  const new({
+    super.key,
+    required this.minSize,
+    this.hitOnly = false,
+    super.child,
+  });
 
   final Size minSize;
+  final bool hitOnly;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderTapTargetPadding(minSize);
+  RenderObject createRenderObject(BuildContext context) {
+    assert(
+      !hitOnly ||
+          context.findAncestorRenderObjectOfType<RenderHitOnlyRegion>() != null,
+      'A hit-only tap surface needs a HitOnlyRegion above it: '
+      'StratumApplication places one, else wrap the surface in HitOnlyRegion.',
+    );
+    return RenderTapTargetPadding(minSize, hitOnly: hitOnly);
+  }
 
   @override
   void updateRenderObject(
     BuildContext context,
     covariant RenderTapTargetPadding renderObject,
   ) {
-    renderObject.minimumSize = minSize;
+    renderObject
+      ..minimumSize = minSize
+      ..hitOnly = hitOnly;
   }
 }
 
@@ -45,6 +64,22 @@ Rect drawnRectOf(RenderBox box) {
   return Offset.zero & box.size;
 }
 
+/// The hit area of [box], in [box]'s space: the [RenderTapTargetPadding]
+/// in hit-only mode that spans all of [box] grown to the platform minimum,
+/// else all of [box].
+Rect grownRectOf(RenderBox box) {
+  RenderObject node = box;
+  while (true) {
+    if (node is RenderTapTargetPadding && node.hitOnly) return node.grownRect;
+    if (node is! RenderObjectWithChildMixin<RenderBox>) break;
+    final child = node.child;
+    if (child == null || !child.hasSize) break;
+    if (child.size != box.size || !_paintsInPlace(node, child)) break;
+    node = child;
+  }
+  return Offset.zero & box.size;
+}
+
 bool _paintsInPlace(RenderObject parent, RenderObject child) {
   final transform = Matrix4.identity();
   parent.applyPaintTransform(child, transform);
@@ -53,8 +88,79 @@ bool _paintsInPlace(RenderObject parent, RenderObject child) {
 
 /// Lays [child] out at `constraints.constrain(max(child, minimumSize))`,
 /// centers it, and falls a hit outside it through to its center.
+///
+/// In [hitOnly] mode its size is the child's, its [grownRect] reaches the
+/// minimum past each edge, and the nearest [RenderHitOnlyRegion] reaches it
+/// from there.
 class RenderTapTargetPadding extends RenderShiftedBox {
-  new(this._minimumSize, [RenderBox? child]) : super(child);
+  new(this._minimumSize, {bool hitOnly = false, RenderBox? child})
+    : _hitOnly = hitOnly,
+      super(child);
+
+  /// Whether the footprint stays the child's and only the hit area grows.
+  bool get hitOnly => _hitOnly;
+  bool _hitOnly;
+  set hitOnly(bool value) {
+    if (_hitOnly == value) return;
+    _hitOnly = value;
+    _syncRegion();
+    markNeedsLayout();
+    markNeedsSemanticsUpdate();
+  }
+
+  RenderHitOnlyRegion? _region;
+
+  void _syncRegion() {
+    final region = hitOnly && attached
+        ? RenderHitOnlyRegion.maybeOf(this)
+        : null;
+    if (region == _region) return;
+    _region?.unregister(this);
+    _region = region?..register(this);
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _syncRegion();
+  }
+
+  @override
+  void detach() {
+    _region?.unregister(this);
+    _region = null;
+    super.detach();
+  }
+
+  /// The hit area in this box's space: [minimumSize] centered on the box,
+  /// never smaller than the box.
+  Rect get grownRect {
+    final reachX = max(0.0, (minimumSize.width - size.width) / 2);
+    final reachY = max(0.0, (minimumSize.height - size.height) / 2);
+    return Rect.fromLTRB(
+      -reachX,
+      -reachY,
+      size.width + reachX,
+      size.height + reachY,
+    );
+  }
+
+  @override
+  Rect get semanticBounds =>
+      hitOnly && hasSize ? grownRect : super.semanticBounds;
+
+  /// Hits [child] at its center, whatever the point that grew into this
+  /// surface.
+  bool hitTestGrown(BoxHitTestResult result) {
+    final child = this.child;
+    if (child == null) return false;
+    final center = child.size.center(Offset.zero);
+    return result.addWithRawTransform(
+      transform: MatrixUtils.forceToPoint(center),
+      position: center,
+      hitTest: (result, position) => child.hitTest(result, position: position),
+    );
+  }
 
   Size get minimumSize => _minimumSize;
   Size _minimumSize;
@@ -68,28 +174,32 @@ class RenderTapTargetPadding extends RenderShiftedBox {
   double computeMinIntrinsicWidth(double height) {
     final child = this.child;
     if (child == null) return 0;
-    return max(child.getMinIntrinsicWidth(height), minimumSize.width);
+    final size = child.getMinIntrinsicWidth(height);
+    return hitOnly ? size : max(size, minimumSize.width);
   }
 
   @override
   double computeMinIntrinsicHeight(double width) {
     final child = this.child;
     if (child == null) return 0;
-    return max(child.getMinIntrinsicHeight(width), minimumSize.height);
+    final size = child.getMinIntrinsicHeight(width);
+    return hitOnly ? size : max(size, minimumSize.height);
   }
 
   @override
   double computeMaxIntrinsicWidth(double height) {
     final child = this.child;
     if (child == null) return 0;
-    return max(child.getMaxIntrinsicWidth(height), minimumSize.width);
+    final size = child.getMaxIntrinsicWidth(height);
+    return hitOnly ? size : max(size, minimumSize.width);
   }
 
   @override
   double computeMaxIntrinsicHeight(double width) {
     final child = this.child;
     if (child == null) return 0;
-    return max(child.getMaxIntrinsicHeight(width), minimumSize.height);
+    final size = child.getMaxIntrinsicHeight(width);
+    return hitOnly ? size : max(size, minimumSize.height);
   }
 
   Size _computeSize({
@@ -99,6 +209,7 @@ class RenderTapTargetPadding extends RenderShiftedBox {
     final child = this.child;
     if (child == null) return Size.zero;
     final childSize = layoutChild(child, constraints);
+    if (hitOnly) return constraints.constrain(childSize);
     final width = max(childSize.width, minimumSize.width);
     final height = max(childSize.height, minimumSize.height);
     return constraints.constrain(Size(width, height));
@@ -120,6 +231,7 @@ class RenderTapTargetPadding extends RenderShiftedBox {
     final result = child.getDryBaseline(constraints, baseline);
     if (result == null) return null;
     final childSize = child.getDryLayout(constraints);
+    if (hitOnly) return result;
     return result +
         Alignment.center
             .alongOffset(getDryLayout(constraints) - childSize as Offset)
@@ -134,6 +246,10 @@ class RenderTapTargetPadding extends RenderShiftedBox {
     );
     final child = this.child;
     if (child == null) return;
+    if (hitOnly) {
+      (child.parentData! as BoxParentData).offset = Offset.zero;
+      return;
+    }
     (child.parentData! as BoxParentData).offset = Alignment.center.alongOffset(
       size - child.size as Offset,
     );
@@ -142,6 +258,7 @@ class RenderTapTargetPadding extends RenderShiftedBox {
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (super.hitTest(result, position: position)) return true;
+    if (hitOnly) return false;
     final child = this.child;
     if (child == null) return false;
     final center = child.size.center(Offset.zero);
