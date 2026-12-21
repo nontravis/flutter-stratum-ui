@@ -595,7 +595,7 @@ class TopNavigationParts {
           ? group
           : TopNavigationTitleSplit(
               gap: theme.space.sm,
-              breadcrumbs: TopNavigationFocusWhenShown(child: crumbs),
+              breadcrumbs: crumbs,
               separator: BreadcrumbTrailingSeparator(trail: crumbs),
               title: group!,
             );
@@ -1294,86 +1294,77 @@ class TopNavigationLead extends StatelessWidget {
   );
 }
 
-/// Takes [child] out of the focus order while the title row clips it to
-/// nothing, as [TopNavigationEnd] does for its parts.
+/// Keeps every focus stop below [child] that the row of [TopNavigationSlots]
+/// clips to nothing out of the Tab order, whichever part holds it.
 ///
-/// A part the row clips in part keeps its focus. A row with no clip never
-/// excludes it. Library-internal: the barrel never exports it.
-class TopNavigationFocusWhenShown extends StatefulWidget {
-  /// Creates the guard around [child].
+/// A stop the row clips in part keeps its place. It measures the stop's own
+/// focus rect, so a part wrapped in a wider box is judged by what it draws.
+/// Library-internal: the barrel never exports it.
+class TopNavigationFocusWithinRow extends StatefulWidget {
+  /// Creates the guard around [child], the row.
   const new({super.key, required this.child});
 
-  /// The part the title row may clip.
+  /// The row of [TopNavigationSlots].
   final Widget child;
 
   @override
-  State<TopNavigationFocusWhenShown> createState() =>
-      _TopNavigationFocusWhenShownState();
+  State<TopNavigationFocusWithinRow> createState() =>
+      _TopNavigationFocusWithinRowState();
 }
 
-class _TopNavigationFocusWhenShownState
-    extends State<TopNavigationFocusWhenShown> {
-  bool _isShown = true;
-
-  void _onShown(bool isShown) {
-    if (!mounted || isShown == _isShown) return;
-    setState(() => _isShown = isShown);
+class _TopNavigationFocusWithinRowState
+    extends State<TopNavigationFocusWithinRow> {
+  Rect? _rowRect() {
+    final row = context.findRenderObject();
+    if (row is! RenderBox || !row.attached || !row.hasSize) return null;
+    return row.localToGlobal(Offset.zero) & row.size;
   }
 
   @override
-  Widget build(BuildContext context) => ExcludeFocus(
-    excluding: !_isShown,
-    child: _ShownProbe(onShown: _onShown, child: widget.child),
+  Widget build(BuildContext context) => FocusTraversalGroup(
+    policy: _WithinRowPolicy(
+      inner: FocusTraversalGroup.of(context),
+      rowRect: _rowRect,
+    ),
+    child: widget.child,
   );
 }
 
-class _ShownProbe extends SingleChildRenderObjectWidget {
-  const new({required this.onShown, required Widget super.child});
+/// Sorts the focus stops that hold some width of the row, with the policy the
+/// bar sits under.
+class _WithinRowPolicy extends FocusTraversalPolicy {
+  const new({required this.inner, required this.rowRect});
 
-  final ValueChanged<bool> onShown;
+  final FocusTraversalPolicy inner;
+  final Rect? Function() rowRect;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderShownProbe(onShown);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    covariant _RenderShownProbe renderObject,
+  Iterable<FocusNode> sortDescendants(
+    Iterable<FocusNode> descendants,
+    FocusNode currentNode,
   ) {
-    renderObject.onShown = onShown;
+    final row = rowRect();
+    return inner.sortDescendants(
+      row == null
+          ? descendants
+          : descendants.where(
+              (node) =>
+                  identical(node, currentNode) ||
+                  node.rect.intersect(row).width > _tolerance,
+            ),
+      currentNode,
+    );
   }
-}
-
-/// Tells after each paint whether the title row's bounds hold any width of the
-/// box it wraps.
-class _RenderShownProbe extends RenderProxyBox {
-  new(this.onShown);
-
-  ValueChanged<bool> onShown;
 
   @override
-  void paint(PaintingContext context, Offset offset) {
-    super.paint(context, offset);
-    SchedulerBinding.instance.addPostFrameCallback((_) => _report());
-  }
+  FocusNode? findFirstFocusInDirection(
+    FocusNode currentNode,
+    TraversalDirection direction,
+  ) => inner.findFirstFocusInDirection(currentNode, direction);
 
-  void _report() {
-    if (!attached || !hasSize) return;
-    final row = _rowAbove();
-    if (row == null || !row.hasSize) return;
-    final overlap = (localToGlobal(Offset.zero) & size).intersect(
-      row.localToGlobal(Offset.zero) & row.size,
-    );
-    onShown(overlap.width > _tolerance);
-  }
-
-  RenderTopNavigationSlots? _rowAbove() {
-    for (var node = parent; node != null; node = node.parent) {
-      if (node is RenderTopNavigationSlots) return node;
-    }
-    return null;
-  }
+  @override
+  bool inDirection(FocusNode currentNode, TraversalDirection direction) =>
+      inner.inDirection(currentNode, direction);
 }
 
 class _TopNavigationEndCell extends MultiChildRenderObjectWidget {

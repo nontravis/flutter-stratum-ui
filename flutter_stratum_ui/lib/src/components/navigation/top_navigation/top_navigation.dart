@@ -294,16 +294,18 @@ class StratumTopNavigation extends StratumStatelessWidget {
   /// cell, else moves toward the end just enough to clear it. The tree keeps
   /// one shape at every width, so a resize keeps focus and slot state.
   Widget _besideMinimize(Widget minimize, Widget row, double inset) =>
-      TopNavigationSlots(
-        gap: 0,
-        start: minimize,
-        center: ContainerLayout(
-          style: WidgetStyle(
-            padding: EdgeInsetsDirectional.symmetric(horizontal: inset),
+      TopNavigationFocusWithinRow(
+        child: TopNavigationSlots(
+          gap: 0,
+          start: minimize,
+          center: ContainerLayout(
+            style: WidgetStyle(
+              padding: EdgeInsetsDirectional.symmetric(horizontal: inset),
+            ),
+            child: row,
           ),
-          child: row,
+          end: const SizedBox.shrink(),
         ),
-        end: const SizedBox.shrink(),
       );
 
   /// The row of start, center, and end cells, capped at the content width
@@ -353,21 +355,23 @@ class StratumTopNavigation extends StratumStatelessWidget {
                     : _desktopRowInset - (_minimizeSide - _controlSide) / 2,
               ),
       ),
-      child: TopNavigationSlots(
-        gap: gap,
-        centerFloor: isTall || field != null ? 0 : _centerFloor,
-        centerHoldsLeast: field != null,
-        giveWay: isTitled
-            ? topNavigationTitleGiveWay
-            : field == null
-            ? topNavigationBareGiveWay
-            : topNavigationSearchGiveWay,
-        hasCenter: field != null || center != null,
-        start: start,
-        center: field == null
-            ? center ?? const SizedBox.shrink()
-            : parts.searchCenter(theme, field),
-        end: parts.endCell(right: right),
+      child: TopNavigationFocusWithinRow(
+        child: TopNavigationSlots(
+          gap: gap,
+          centerFloor: isTall || field != null ? 0 : _centerFloor,
+          centerHoldsLeast: field != null,
+          giveWay: isTitled
+              ? topNavigationTitleGiveWay
+              : field == null
+              ? topNavigationBareGiveWay
+              : topNavigationSearchGiveWay,
+          hasCenter: field != null || center != null,
+          start: start,
+          center: field == null
+              ? center ?? const SizedBox.shrink()
+              : parts.searchCenter(theme, field),
+          end: parts.endCell(right: right),
+        ),
       ),
     );
   }
@@ -477,10 +481,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
           : RowLayout(
               mainAxisSize: MainAxisSize.min,
               gap: theme.space.xs4,
-              children: [
-                for (final part in [minimize, back, leftPart])
-                  if (part != null) TopNavigationFocusWhenShown(child: part),
-              ],
+              children: [?minimize, ?back, ?leftPart],
             );
       return TopNavigationStart(
         gap: framedIcon != null
