@@ -466,7 +466,12 @@ class StratumTopNavigation extends StratumStatelessWidget {
         cluster: cluster!,
       );
     }
-    final fixed = [?minimize, ?back, ?brandSpot];
+    final fixed = [
+      ?minimize,
+      ?back,
+      ?brandSpot,
+      ...parts.titleLead(theme, plan),
+    ];
     final slot = parts.left ?? cluster;
     return TopNavigationLead(
       fixed: fixed.isEmpty

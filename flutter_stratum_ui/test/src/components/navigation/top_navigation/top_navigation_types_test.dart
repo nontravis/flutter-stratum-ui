@@ -449,6 +449,50 @@ List<_BareRow> _bareRows() => [
     center: 'center',
   ),
   _BareRow(
+    name: 'right side base',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.base,
+      position: StratumTopNavigationPosition.rightSide,
+      left: _caption('left'),
+      right: _caption('right'),
+    ),
+    parts: {'left': _byKey('left'), 'right': _byKey('right')},
+    fixed: const [],
+    slot: 'left',
+  ),
+  _BareRow(
+    name: 'right side brand',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.brand,
+      position: StratumTopNavigationPosition.rightSide,
+      brand: _stub('brand'),
+      right: _caption('right'),
+    ),
+    parts: {'brand': _byKey('brand'), 'right': _byKey('right')},
+    fixed: const ['brand'],
+    slot: 'brand',
+  ),
+  _BareRow(
+    name: 'mobile brand with no title',
+    bar: _bar(
+      window: WindowSize.mobile,
+      type: StratumTopNavigationType.brand,
+      parts: const {'badge', 'info'},
+      brand: const Icon(Icons.star, key: Key('logo')),
+      right: _caption('right'),
+    ),
+    parts: {
+      'logo': _byKey('logo'),
+      'badge': _in(find.byType(StratumBadge)),
+      'info': _byKey('info'),
+      'right': _byKey('right'),
+    },
+    fixed: const ['logo'],
+    slot: 'badge',
+  ),
+  _BareRow(
     name: 'right side search',
     bar: _bar(
       window: WindowSize.desktop,
@@ -734,6 +778,7 @@ void main() {
       };
       for (final width in [800.0, 1000.0]) {
         for (final direction in TextDirection.values) {
+          _captureReports();
           for (final MapEntry(key: name, value: look) in looks.entries) {
             await _pump(
               tester,
@@ -2591,6 +2636,7 @@ void main() {
   group('StratumTopNavigation give-way order of a bar with no title', () {
     testWidgets('width sweep: no two parts paint over each other and the fixed '
         'parts keep their size, at every width down to 0', (tester) async {
+      _captureReports();
       for (final test in _bareCases()) {
         final wide = await _bareShot(
           tester,
@@ -2639,6 +2685,7 @@ void main() {
       'the left slot or the search field, each down to nothing before the next '
       'moves',
       (tester) async {
+        _captureReports();
         for (final test in _bareCases()) {
           final row = test.row;
           final wide = await _bareShot(
@@ -2693,6 +2740,7 @@ void main() {
       'the controls beside a search field clip only after the field and the '
       'right slot have gone',
       (tester) async {
+        _captureReports();
         for (final row in _bareRows().where((row) => row.slot == 'field')) {
           for (final width in _bareWidths) {
             final shot = await _bareShot(
@@ -2744,6 +2792,80 @@ void main() {
         expect(_paintedRect(tester, _byKey('center')).width, lessThan(0.5));
         expect(_paintedRect(tester, _byKey('right')).width, lessThan(0.5));
         expect(tester.getRect(_byKey('left')).right, lessThanOrEqualTo(900));
+      },
+    );
+
+    testWidgets(
+      'a left slot that answers no intrinsic size lays out in a row with room, '
+      'on every look that draws it',
+      (tester) async {
+        final builder = LayoutBuilder(
+          builder: (context, constraints) =>
+              const SizedBox(key: Key('left'), width: 100, height: 40),
+        );
+        final looks = {
+          'mobile base': (
+            WindowSize.mobile,
+            StratumTopNavigationPosition.normal,
+          ),
+          'desktop base': (
+            WindowSize.desktop,
+            StratumTopNavigationPosition.normal,
+          ),
+          'right side base': (
+            WindowSize.desktop,
+            StratumTopNavigationPosition.rightSide,
+          ),
+        };
+        _captureReports();
+        for (final MapEntry(key: name, value: look) in looks.entries) {
+          await _pump(
+            tester,
+            _bar(
+              window: look.$1,
+              type: StratumTopNavigationType.base,
+              position: look.$2,
+              left: builder,
+              right: _stub('right'),
+            ),
+            view: const Size(900, 800),
+          );
+          expect(tester.takeException(), isNull, reason: name);
+          expect(tester.getSize(_byKey('left')).width, 100, reason: name);
+        }
+      },
+    );
+
+    testWidgets(
+      'a mobile brand bar with no title keeps the logo its size in a narrow '
+      'row, whole in the part its cell never clips',
+      (tester) async {
+        final bar = _bar(
+          window: WindowSize.mobile,
+          type: StratumTopNavigationType.brand,
+          parts: const {'badge'},
+          brand: const Icon(Icons.star, key: Key('logo')),
+          right: _caption('right'),
+        );
+        await _pump(tester, _inRow(bar, 3000), view: const Size(4000, 800));
+        final full = tester.getSize(_byKey('logo'));
+        for (final width in [200.0, 80.0, 60.0, 52.0, 48.0, 44.0]) {
+          await _pump(tester, _inRow(bar, width), view: const Size(4000, 800));
+          expect(tester.takeException(), isNull, reason: '$width');
+          final logo = tester.renderObject<RenderBox>(_byKey('logo'));
+          expect(logo.size, full, reason: 'logo size at $width');
+          RenderObject child = logo;
+          while (child.parent is! RenderTopNavigationEnd) {
+            child = child.parent!;
+          }
+          final cell = child.parent! as RenderTopNavigationEnd;
+          expect(
+            child,
+            same(cell.firstChild),
+            reason: 'the logo sits in the part the cell clips at $width',
+          );
+          expect(cell.clipRectOf(child as RenderBox), isNull, reason: '$width');
+        }
       },
     );
 

@@ -470,6 +470,17 @@ class TopNavigationParts {
     );
   }
 
+  /// The icon box and the brand logo box the look draws before the title, in
+  /// drawn order; empty when it draws neither.
+  List<Widget> titleLead(StratumTheme theme, TopNavigationPartPlan plan) {
+    final icon = this.icon;
+    final logo = plan.brandLogo ? brand : null;
+    return [
+      if (icon != null) _iconBox(theme, icon),
+      if (logo != null) _logoBox(logo),
+    ];
+  }
+
   /// The breadcrumbs, one separator, then the icon or brand logo, [title],
   /// badge, and info control in drawn order, or null when none of them shows.
   /// The trail ends at a parent link: its last section is a link too.
@@ -482,16 +493,11 @@ class TopNavigationParts {
     required Widget? title,
     required TextStyle? titleStyle,
   }) {
-    final icon = this.icon;
-    final logo = plan.brandLogo ? brand : null;
+    final lead = title == null ? <Widget>[] : titleLead(theme, plan);
     final crumbs = switch (breadcrumbs) {
       final trail? => breadcrumbEndingAtParent(trail),
       null => null,
     };
-    final lead = <Widget>[
-      if (icon != null) _iconBox(theme, icon),
-      if (logo != null) _logoBox(logo),
-    ];
     final children = <Widget>[
       ...lead,
       if (title != null)
