@@ -126,6 +126,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/linkified_text/link_run.dart',
   'lib/src/components/common/model/accordion/stratum_accordion_metrics.dart',
   'lib/src/components/common/model/accordion/stratum_accordion_custom_style.dart',
+  'lib/src/components/common/model/chart/chart_compare.dart',
   'lib/src/components/common/model/chart/stratum_bar.dart',
   'lib/src/components/common/model/chart/stratum_chart_metrics.dart',
   'lib/src/components/common/model/chart/stratum_line_point.dart',

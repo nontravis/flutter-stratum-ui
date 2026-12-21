@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
@@ -10,12 +11,14 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_compare_marker.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -60,9 +63,11 @@ Widget _chart(
   String Function(num value)? formatValue,
   DateTime? from,
   DateTime? to,
+  DateTime? today,
 }) => SizedBox(
   width: 400,
   child: StratumLineChart(
+    today: today,
     chartTypeLabel: chartTypeLabel,
     semanticsLabel: semanticsLabel,
     upLabel: upLabel,
@@ -116,6 +121,45 @@ double _ratio(Color a, Color b) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+/// The contrast ratio of every text the chart paints, by its string, over
+/// [page]; a translucent text color blends over [page], and a text painted in
+/// [except] is left out.
+Map<String, double> _paintedTextRatios(
+  WidgetTester tester,
+  Color page, {
+  Color? except,
+}) {
+  final texts = find.descendant(
+    of: find.byType(StratumLineChart),
+    matching: find.byType(RichText),
+  );
+  return {
+    for (final element in texts.evaluate())
+      if ((element.widget as RichText).text.style!.color != except)
+        (element.widget as RichText).text.toPlainText(): _ratio(
+          Color.alphaBlend(
+            (element.widget as RichText).text.style!.color!,
+            page,
+          ),
+          page,
+        ),
+  };
+}
+
+/// A chart drawing every text it owns: numbers, both date rows, the today
+/// node, and the change beside the compare marker.
+Widget _chartWithAllText(List<StratumLineSeries> series) =>
+    _chart(series, compareValue: 4, today: DateTime(2026, 1, 6));
+
+/// The painted text under the 4.5:1 WCAG ratio for small text.
+Map<String, double> _lowContrastText(
+  WidgetTester tester,
+  Color page, {
+  Color? except,
+}) =>
+    Map.of(_paintedTextRatios(tester, page, except: except))
+      ..removeWhere((_, ratio) => ratio >= 4.5);
+
 /// The theme and hue pairs whose line sits under 3:1 on the page.
 const _pageFailures = <String>{};
 
@@ -131,6 +175,46 @@ double _tipY(WidgetTester tester, num value) {
   final data = tester.widget<LineChart>(find.byType(LineChart)).data;
   final plot = tester.getRect(find.byType(LineChart));
   return plot.top + (data.maxY - value) / (data.maxY - data.minY) * plot.height;
+}
+
+/// The height of the compare marker for [percent] at [scale] times the text
+/// size, measured under the same host a chart draws in.
+Future<double> _markerHeight(
+  WidgetTester tester,
+  double percent, {
+  double scale = 1,
+}) async {
+  late double height;
+  await tester.pumpWidget(
+    MediaQuery(
+      data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+      child: themedHost(
+        Builder(
+          builder: (context) {
+            height = ChartCompareMarker.heightAt(context, percent);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    ),
+  );
+  return height;
+}
+
+/// The gap the frame leaves between a date row and the plot.
+Future<double> _dateRowGap(WidgetTester tester) async {
+  late double gap;
+  await tester.pumpWidget(
+    themedHost(
+      Builder(
+        builder: (context) {
+          gap = StratumTheme.of(context).space.xs3;
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  return gap;
 }
 
 void main() {
@@ -647,6 +731,157 @@ void main() {
           expect(diff.bottom, lessThanOrEqualTo(plot.bottom + 0.5));
         }
       }
+    });
+
+    testWidgets('text scale: a frame shorter than the compare marker draws no '
+        'marker and no overflow', (tester) async {
+      for (final scale in [1.0, 2.0]) {
+        final markerHeight = await _markerHeight(tester, 150, scale: scale);
+        for (final height in [markerHeight - 1, markerHeight]) {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: themedHost(
+                _chart(
+                  [
+                    _series([4, 10]),
+                  ],
+                  customHeight: height,
+                  compareValue: 4,
+                ),
+              ),
+            ),
+          );
+
+          final reason = 'scale $scale, height $height';
+          expect(tester.takeException(), isNull, reason: reason);
+          expect(
+            tester.getSize(find.byType(StratumLineChart)).height,
+            height,
+            reason: reason,
+          );
+          if (height < markerHeight) {
+            expect(find.byType(StratumChartArrowDiff), findsNothing);
+          } else {
+            final plot = tester.getRect(find.byType(LineChart));
+            final diff = tester.getRect(find.byType(StratumChartArrowDiff));
+            expect(diff.top, greaterThanOrEqualTo(plot.top - 0.5));
+            expect(diff.bottom, lessThanOrEqualTo(plot.bottom + 0.5));
+          }
+        }
+      }
+    });
+
+    testWidgets('compare marker gives way in a parent that clamps the chart '
+        'below the marker height', (tester) async {
+      final markerHeight = await _markerHeight(tester, 150);
+      for (final height in [markerHeight - 1, markerHeight]) {
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(
+              height: height,
+              child: _chart([
+                _series([4, 10]),
+              ], compareValue: 4),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull, reason: 'height $height');
+        expect(
+          tester.getSize(find.byType(StratumLineChart)).height,
+          height,
+          reason: 'height $height',
+        );
+        expect(
+          find.byType(StratumChartArrowDiff),
+          height < markerHeight ? findsNothing : findsOneWidget,
+          reason: 'height $height',
+        );
+      }
+    });
+
+    testWidgets('compare marker appears and disappears at once as the height '
+        'crosses the marker height', (tester) async {
+      Future<void> pumpAt(double height) => tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              _series([4, 10]),
+            ],
+            customHeight: height,
+            compareValue: 4,
+          ),
+        ),
+      );
+
+      await pumpAt(40);
+      expect(find.byType(StratumChartArrowDiff), findsNothing);
+
+      await pumpAt(200);
+      expect(find.byType(StratumChartArrowDiff), findsOneWidget);
+      final first = tester.getRect(find.byType(StratumChartArrowDiff));
+
+      await pumpAt(40);
+      expect(find.byType(StratumChartArrowDiff), findsNothing);
+
+      await pumpAt(200);
+      await tester.pumpAndSettle();
+      expect(find.byType(StratumChartArrowDiff), findsOneWidget);
+      expect(tester.getRect(find.byType(StratumChartArrowDiff)), first);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('compare marker gives way and a date row that fits still '
+        'shows', (tester) async {
+      final chart = _chart([
+        _series([4, 10]),
+      ], compareValue: 4);
+      await tester.pumpWidget(themedHost(chart));
+      final rowCost =
+          tester.getSize(find.byType(ChartDateRow).first).height +
+          await _dateRowGap(tester);
+      final markerHeight = await _markerHeight(tester, 150);
+      // The bottom row fits above half the frame, the top row does not.
+      final height = rowCost * 3;
+      expect(height, lessThan(markerHeight));
+
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              _series([4, 10]),
+            ],
+            customHeight: height,
+            compareValue: 4,
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StratumChartArrowDiff), findsNothing);
+      expect(find.byType(ChartDateRow), findsOneWidget);
+    });
+
+    testWidgets('compare marker with a change that rounds to zero shows in a '
+        'frame between its text and arrow heights', (tester) async {
+      final textHeight = await _markerHeight(tester, 0);
+      final height = textHeight + StratumChartArrowDiff.arrowHeight / 2;
+
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              _series([4, 10]),
+            ],
+            customHeight: height,
+            compareValue: 10,
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StratumChartArrowDiff), findsOneWidget);
     });
 
     testWidgets('compare marker stays inside the plot at the period end, the '
@@ -1299,9 +1534,12 @@ void main() {
     testWidgets('contrast and labels: text contrast and labeled tap targets '
         'pass', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_pageHost(_chart([values], compareValue: 4)));
+      await tester.pumpWidget(_pageHost(_chartWithAllText([values])));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      final page = fakeTheme.color.background.defaults.normal;
+      expect(_paintedTextRatios(tester, page).keys, hasLength(greaterThan(4)));
+      expect(_lowContrastText(tester, page), isEmpty);
       handle.dispose();
     });
 
@@ -1323,6 +1561,26 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('screen reader: the summary reads the change when the compare '
+        'marker gives way', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(_chart([values], compareValue: 4, customHeight: 40)),
+      );
+
+      expect(find.byType(StratumChartArrowDiff), findsNothing);
+      expect(
+        chartReadingNode(tester),
+        matchesSemantics(
+          isImage: true,
+          label:
+              'Line chart, Jan 1, 2026 to Jan 11, 2026, Latest 5, '
+              'Up 25.00 percent',
+        ),
+      );
+      handle.dispose();
+    });
+
     testWidgets('contrast in every theme: text contrast passes in every '
         'bundled theme', (tester) async {
       final handle = tester.ensureSemantics();
@@ -1334,10 +1592,17 @@ void main() {
       ].nonNulls;
       for (final theme in themes) {
         await tester.pumpWidget(
-          _pageHost(_chart([values], compareValue: 4), theme: theme),
+          _pageHost(_chartWithAllText([values]), theme: theme),
         );
         await tester.pumpAndSettle();
         await expectLater(tester, meetsGuideline(textContrastGuideline));
+        final page = theme.color.background.defaults.normal;
+        // The light theme draws the secondary text token under 4.5:1 as
+        // Figma does; every other painted text and theme meets it.
+        final except = theme == defaultThemeSet.light
+            ? theme.color.text.defaults.secondary
+            : null;
+        expect(_lowContrastText(tester, page, except: except), isEmpty);
       }
       handle.dispose();
     });

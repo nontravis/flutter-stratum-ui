@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_compare_marker.dart';
@@ -40,10 +41,12 @@ class ChartMotion {
 /// default height of [StratumChartMetrics], or at [customHeight], around the
 /// [plot], over the value rows of [grid] when it is given, with the
 /// [topDates] above the plot and the [bottomDates] under it; either needs a
-/// [grid]. The frame keeps its height: when the date rows would leave the plot
-/// under half of it (under the compare marker's height while one shows), the
-/// top date row hides first, then the bottom one. While [loading] the
-/// markers over the plot are left out; the caller hands in the loading [plot].
+/// [grid]. The frame keeps its height: a compare marker taller than the frame
+/// as laid out, a parent's tight height included, gives way, and when the date
+/// rows would leave the plot under half of it (under the compare marker's
+/// height while one shows), the top date row hides first, then the bottom one.
+/// While [loading] the markers over the plot are left out; the caller hands in
+/// the loading [plot].
 ///
 /// Every part it draws is left out of semantics; the [overlay], a
 /// `ChartReadingOverlay`, fills the plot's box and keeps its own nodes.
@@ -92,13 +95,13 @@ class ChartFrame extends StatelessWidget {
   static bool _isLength(double? value) =>
       value != null && value.isFinite && value > 0;
 
-  /// The plot with the today and compare markers over it, when there are any
-  /// and the chart is not [loading].
+  /// The plot with the today marker over it, and the compare marker when
+  /// [showsCompare], when there are any and the chart is not [loading].
   ///
   /// The plot sits at the same place in the same widgets whether or not a
   /// marker shows, so a marker toggling never remounts the engine and drops
   /// its animation.
-  Widget _marked(double baseline) {
+  Widget _marked(double baseline, {required bool showsCompare}) {
     final today = this.today;
     final compare = this.compare;
     return TweenAnimationBuilder<double>(
@@ -113,7 +116,7 @@ class ChartFrame extends StatelessWidget {
           plot!,
           if (!loading && today != null)
             ChartTodayMarker(today: today, baseline: animatedBaseline),
-          if (!loading && compare != null) _compareMarker(compare),
+          if (showsCompare && compare != null) _compareMarker(compare),
         ],
       ),
     );
@@ -126,16 +129,19 @@ class ChartFrame extends StatelessWidget {
         tween: _CompareTween(end: compare),
         duration: motion.duration,
         curve: motion.curve,
-        builder: (context, moved, _) =>
-            ChartCompareMarker(compare: moved.withPercent(compare.percent)),
+        builder: (context, moved, _) => ChartCompareMarker(
+          compare: moved.copyWith(percent: compare.percent),
+        ),
       );
 
-  /// The height of the compare marker when one shows, else null.
-  double? _compareHeight(BuildContext context) {
+  /// The height of the compare marker when one shows, else null: it gives way
+  /// in a frame shorter than itself, [frameHeight] being the height the frame
+  /// lays out at.
+  double? _compareHeight(BuildContext context, double frameHeight) {
     final compare = this.compare;
-    return loading || compare == null
-        ? null
-        : ChartCompareMarker.heightAt(context, compare.percent);
+    if (loading || compare == null) return null;
+    final height = ChartCompareMarker.heightAt(context, compare.percent);
+    return frameHeight < height ? null : height;
   }
 
   @override
@@ -150,27 +156,38 @@ class ChartFrame extends StatelessWidget {
     );
     return _BoundedWidth(
       height: heightFor(customHeight),
-      child: ContainerLayout(
-        style: WidgetStyle(
-          width: double.infinity,
-          height: heightFor(customHeight),
-        ),
-        child: switch (grid) {
-          final grid? => ChartValueRows(
-            grid: grid,
-            plot: _marked(grid.zeroFraction),
-            compareHeight: _compareHeight(context),
-            topDates: topDates,
-            bottomDates: bottomDates,
-            overlay: overlay,
-          ),
-          null => StackLayout(
-            fit: StackFit.expand,
-            children: [
-              ExcludeSemantics(child: _marked(1)),
-              ?overlay,
-            ],
-          ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compareHeight = _compareHeight(
+            context,
+            constraints.constrainHeight(heightFor(customHeight)),
+          );
+          final showsCompare = compareHeight != null;
+          return ContainerLayout(
+            style: WidgetStyle(
+              width: double.infinity,
+              height: heightFor(customHeight),
+            ),
+            child: switch (grid) {
+              final grid? => ChartValueRows(
+                grid: grid,
+                plot: _marked(grid.zeroFraction, showsCompare: showsCompare),
+                compareHeight: compareHeight,
+                topDates: topDates,
+                bottomDates: bottomDates,
+                overlay: overlay,
+              ),
+              null => StackLayout(
+                fit: StackFit.expand,
+                children: [
+                  ExcludeSemantics(
+                    child: _marked(1, showsCompare: showsCompare),
+                  ),
+                  ?overlay,
+                ],
+              ),
+            },
+          );
         },
       ),
     );

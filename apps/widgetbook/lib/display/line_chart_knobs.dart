@@ -57,9 +57,10 @@ class LineChartKnobs {
   final Preset<WidgetStyle> customStyle;
 }
 
-/// The `customHeight` presets of the line chart: `None`, then 120, 200, 320
-/// px.
+/// The `customHeight` presets of the line chart: `None`, then 60, 120, 200,
+/// 320 px.
 final lineChartCustomHeightPresets = customSizePresets(const [
+  60.0,
   120.0,
   200.0,
   320.0,

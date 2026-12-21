@@ -1175,11 +1175,12 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   ring.
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and
-  last date, one row above and one below the plot);
-  **`formatValue`** words the numbers and the reading, such as with a unit; **`customHeight`** replaces the frame's
-  default height (`StratumChartMetrics.defaultHeight`, 268). The frame keeps that height and never grows: a date label
-  shows two lines at most and ends in an ellipsis, and when the date rows would leave the plot under half the frame
-  (under the compare marker's height while one shows), the top date row hides first, then the bottom one.
+  last date, one row above and one below the plot); **`formatValue`** words the numbers and the reading, such as with a
+  unit; **`customHeight`** replaces the frame's default height (`StratumChartMetrics.defaultHeight`, 268). The frame
+  keeps that height and never grows: a date label shows two lines at most and ends in an ellipsis; the compare marker
+  gives way in a frame shorter than itself, whether `customHeight` or the parent's tight height sets it, and the summary
+  still reads the change; when the date rows would leave the plot under half the frame (under the compare marker's
+  height while one shows), the top date row hides first, then the bottom one.
 - **`today`** (line and bar) — a day to mark inside the period with a dashed line and a node; **`todayLabel`** replaces
   the word. A bar chart with one bar a day stands the node on today's bar. **`compareValue`** (line) — marks the change
   from it to the first series' last point with a dashed arrow and its percent; 0 or a non-finite value draws none.
