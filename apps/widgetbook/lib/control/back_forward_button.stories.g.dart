@@ -57,7 +57,9 @@ shows on both parts.
   takes no stop and stays announced as unavailable, so the pair keeps its
   place
 - Grows each part's target to the platform minimum away from the other
-  part, so a tap in a drawn box always runs that part
+  part, so a tap in a drawn box always runs that part; under a bar that
+  keeps hit-only controls, the pair keeps its drawn size and each target
+  grows past its outer edges instead
 - Keeps its drawn size at any text scale, since it holds no text
 - Shows each part's name as its own tooltip on a pointer rest, keyboard
   focus, or a long press, even while that part is disabled; one tooltip
