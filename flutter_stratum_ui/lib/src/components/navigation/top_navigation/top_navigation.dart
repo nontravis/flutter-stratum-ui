@@ -127,8 +127,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
   /// line with an ellipsis; null hides it.
   final String? title;
 
-  /// The icon before the title, drawn in a 24 px box in the icon color; null
-  /// hides it.
+  /// The icon before the title, drawn in a 24 px box on the mobile and
+  /// right-side looks and a 20 px box on the desktop look, in the icon color;
+  /// null hides it.
   final Widget? icon;
 
   /// The brand part: the left spot of a desktop brand bar in place of
