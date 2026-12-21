@@ -12,13 +12,14 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// One section link of a breadcrumb: its label, an optional icon before it,
-/// and the fill of its [state].
+/// and the fill of its [state]. With no label, the icon draws alone.
 ///
 /// Library-internal: the barrel never exports it; tests read it.
 class BreadcrumbSection extends StatelessWidget {
   const new({
     super.key,
-    required this.label,
+    this.label,
+    this.semanticLabel,
     required this.step,
     this.height,
     this.icon,
@@ -31,10 +32,17 @@ class BreadcrumbSection extends StatelessWidget {
          !isCurrent || currentPageMarker != null,
          'BreadcrumbSection.currentPageMarker is required for the current '
          'section.',
+       ),
+       assert(
+         label != null || (icon != null && semanticLabel != null),
+         'BreadcrumbSection needs a label, or an icon with a semanticLabel.',
        );
 
-  /// The text of the link.
-  final String label;
+  /// The text of the link; null draws the [icon] alone.
+  final String? label;
+
+  /// The name a screen reader reads when [label] is null.
+  final String? semanticLabel;
 
   /// The size step whose text, padding, radius, and gap the link draws.
   final WidgetSize step;
@@ -135,15 +143,16 @@ class BreadcrumbSection extends StatelessWidget {
       _textOf(step).build(context);
 
   /// The width of a link at [step] outside its label: the inset at both sides
-  /// and, with an icon, the icon and its gap.
+  /// and, with an icon, the icon and, while a label draws, its gap.
   static double fixedWidthOf(
     StratumTheme theme, {
     required WidgetSize step,
     required StratumBreadcrumbMetrics metrics,
     required bool hasIcon,
+    bool hasLabel = true,
   }) =>
       _paddingOf(theme, step).horizontal +
-      (hasIcon ? metrics.icon + metrics.gap : 0);
+      (hasIcon ? metrics.icon + (hasLabel ? metrics.gap : 0) : 0);
 
   /// The step Figma draws for [step]; the undrawn sizes take the nearest.
   static WidgetSize _drawnStep(WidgetSize step) => switch (step) {
@@ -161,6 +170,9 @@ class BreadcrumbSection extends StatelessWidget {
   /// focus, no link flag, and no hover or press fill.
   bool get isLink => !isCurrent && onPressed != null;
 
+  /// What a screen reader reads for the section, before any marker.
+  String get _name => label ?? semanticLabel!;
+
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
@@ -176,7 +188,7 @@ class BreadcrumbSection extends StatelessWidget {
               onTap: onPressed,
             ).copyWith(mouseCursor: SystemMouseCursors.click)
           : null,
-      semantics: isLink ? SemanticsProperties(link: true, label: label) : null,
+      semantics: isLink ? SemanticsProperties(link: true, label: _name) : null,
       builder: (context, surface) {
         final style = styleOf(
           theme,
@@ -199,25 +211,30 @@ class BreadcrumbSection extends StatelessWidget {
         );
       },
     );
-    if (!isCurrent) return section;
+    if (!isCurrent) {
+      // An icon-only plain section has no text to read, so it names itself.
+      if (isLink || label != null) return section;
+      return Semantics(container: true, label: _name, child: section);
+    }
     // The current page is plain text whose own node reads the label and the
     // marker, with no link flag and no action.
     return Semantics(
       container: true,
-      label: '$label, $currentPageMarker',
+      label: '$_name, $currentPageMarker',
       child: section,
     );
   }
 
   Widget _content(BuildContext context, StratumTheme theme) {
     final icon = this.icon;
+    final label = this.label;
     final foreground = isCurrent
         ? theme.color.transparent.p100Inverse
         : theme.color.text.defaults.primary;
     return RowLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
-      gap: icon == null ? null : metrics.gap,
+      gap: icon == null || label == null ? null : metrics.gap,
       children: [
         if (icon != null)
           ExcludeSemantics(
@@ -232,7 +249,7 @@ class BreadcrumbSection extends StatelessWidget {
               ),
             ),
           ),
-        _label(context, foreground),
+        if (label != null) _label(context, label, foreground),
       ],
     );
   }
@@ -240,10 +257,11 @@ class BreadcrumbSection extends StatelessWidget {
   /// The label takes the width the link is given, up to its natural width, and
   /// ends in an ellipsis, with its full text in a tooltip, where it is
   /// narrower.
-  Widget _label(BuildContext context, Color foreground) => Flexible(
-    child: BreadcrumbLabel(
-      label: label,
-      style: _textOf(step).color(foreground).build(context),
-    ),
-  );
+  Widget _label(BuildContext context, String label, Color foreground) =>
+      Flexible(
+        child: BreadcrumbLabel(
+          label: label,
+          style: _textOf(step).color(foreground).build(context),
+        ),
+      );
 }

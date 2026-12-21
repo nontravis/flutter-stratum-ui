@@ -89,6 +89,7 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<StratumBreadcrumbMetrics>> metrics,
+    Arg<bool>? showLabel,
     Arg<bool>? showIcon,
     Arg<bool>? showDisabled,
   }) : this.itemsArg = $initArg('items', items, null)!,
@@ -111,6 +112,7 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!,
+       this.showLabelArg = $initArg('showLabel', showLabel, BoolArg(true))!,
        this.showIconArg = $initArg('showIcon', showIcon, BoolArg(false))!,
        this.showDisabledArg = $initArg(
          'showDisabled',
@@ -127,6 +129,7 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
     required Preset<double> customWidth,
     required Preset<double> customHeight,
     required Preset<StratumBreadcrumbMetrics> metrics,
+    bool showLabel = true,
     bool showIcon = false,
     bool showDisabled = false,
   }) : this.itemsArg = $initArg('items', Arg.fixed(items), null)!,
@@ -157,6 +160,7 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
          null,
        )!,
        this.metricsArg = $initArg('metrics', Arg.fixed(metrics), null)!,
+       this.showLabelArg = $initArg('showLabel', Arg.fixed(showLabel), null)!,
        this.showIconArg = $initArg('showIcon', Arg.fixed(showIcon), null)!,
        this.showDisabledArg = $initArg(
          'showDisabled',
@@ -180,6 +184,8 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
 
   final Arg<Preset<StratumBreadcrumbMetrics>> metricsArg;
 
+  final Arg<bool> showLabelArg;
+
   final Arg<bool> showIconArg;
 
   final Arg<bool> showDisabledArg;
@@ -201,6 +207,8 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
 
   Preset<StratumBreadcrumbMetrics> get metrics => metricsArg.value;
 
+  bool get showLabel => showLabelArg.value;
+
   bool get showIcon => showIconArg.value;
 
   bool get showDisabled => showDisabledArg.value;
@@ -215,6 +223,7 @@ class BreadcrumbKnobsArgs extends StoryArgs<StratumBreadcrumb> {
     customWidthArg,
     customHeightArg,
     metricsArg,
+    showLabelArg,
     showIconArg,
     showDisabledArg,
   ];

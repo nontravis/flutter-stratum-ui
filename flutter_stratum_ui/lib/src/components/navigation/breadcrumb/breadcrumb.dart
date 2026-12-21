@@ -122,15 +122,19 @@ class StratumBreadcrumb extends StratumStatelessWidget {
                     step: fit.step,
                     metrics: lengths,
                     hasIcon: item.icon != null,
+                    hasLabel: item.label != null,
                   ),
               ],
               labelWidths: [
                 for (final item in items)
-                  breadcrumbLabelWidth(
-                    context,
-                    item.label,
-                    BreadcrumbSection.labelStyleOf(context, fit.step),
-                  ),
+                  if (item.label case final label?)
+                    breadcrumbLabelWidth(
+                      context,
+                      label,
+                      BreadcrumbSection.labelStyleOf(context, fit.step),
+                    )
+                  else
+                    0.0,
               ],
               minWidths: [
                 for (final (index, _) in items.indexed)
@@ -171,6 +175,7 @@ class StratumBreadcrumb extends StratumStatelessWidget {
         BreadcrumbSeparator(separator: separator, metrics: lengths),
       BreadcrumbSection(
         label: item.label,
+        semanticLabel: item.semanticLabel,
         step: step,
         metrics: lengths,
         height: height,

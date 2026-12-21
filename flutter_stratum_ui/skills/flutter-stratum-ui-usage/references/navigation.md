@@ -20,8 +20,9 @@ StratumBreadcrumb(
 **Key props:** `items` (required), `separator`, `semanticsLabel`, `currentPageLabel`, `size`, `customWidth`,
 `customHeight`, and `metrics`.
 
-- **`StratumBreadcrumbItem`** — one section: `label` (required, not empty), `onPressed`, `icon`, and `disabled`. The
-  last item is the page shown, so its `onPressed` and `disabled` are ignored. An earlier section with an `onPressed`
+- **`StratumBreadcrumbItem`** — one section: `label`, `semanticLabel`, `onPressed`, `icon`, and `disabled`. Give a
+  non-empty `label`, or an `icon` with a non-empty `semanticLabel` for a section that draws the icon alone; an item
+  with neither fails a debug assert. The last item is the page shown, so its `onPressed` and `disabled` are ignored. An earlier section with an `onPressed`
   is a link; one without it is plain text with no hover, press, or focus.
 - An empty `items` draws nothing.
 - In a parent narrower than the row, the middle labels shrink first, each to at least an ellipsis, then the first
@@ -47,7 +48,8 @@ StratumBreadcrumb(
 
 **Accessibility:** The breadcrumb reads as a navigation region named `semanticsLabel` (else the built-in label);
 each earlier section with an `onPressed` reads as a link by its full label, and the last reads as plain text that
-ends with `currentPageLabel` (else the built-in current page marker).
+ends with `currentPageLabel` (else the built-in current page marker). An icon-only section reads its
+`semanticLabel` in place of the label.
 
 **Related:** Use a stepper for the steps of a task; use tabs to switch views in one place.
 

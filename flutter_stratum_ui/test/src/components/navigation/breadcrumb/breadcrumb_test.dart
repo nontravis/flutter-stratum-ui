@@ -2419,6 +2419,103 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('an icon-only section', () {
+    const icon = Icon(PhosphorIconsRegular.x, key: Key('icon'));
+
+    Widget breadcrumb(
+      List<StratumBreadcrumbItem> items, {
+      WidgetSize? size,
+      Locale locale = const Locale('en'),
+      StratumBreadcrumbSeparator separator =
+          const StratumBreadcrumbSeparator.arrow(),
+    }) => themedHost(
+      Localizations(
+        locale: locale,
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: StratumBreadcrumb(
+          items: items,
+          size: size,
+          separator: separator,
+        ),
+      ),
+    );
+
+    for (final step in _stepsOf) {
+      testWidgets('draws no label text and is the inset, the icon, and the '
+          'inset wide at the ${step.name} size', (tester) async {
+        await tester.pumpWidget(
+          breadcrumb([
+            StratumBreadcrumbItem(
+              icon: icon,
+              semanticLabel: 'Home',
+              onPressed: () {},
+            ),
+            const StratumBreadcrumbItem(label: 'Shoes'),
+          ], size: step),
+        );
+
+        final first = _sections.first;
+        final theme = _tokens(tester, first);
+        expect(
+          find.descendant(of: first, matching: find.byType(Text)),
+          findsNothing,
+        );
+        expect(
+          _paintedSize(tester, first).width,
+          _look(theme, step).padding.horizontal +
+              StratumBreadcrumbMetrics.of(step).icon,
+        );
+      });
+    }
+
+    testWidgets('reads its semantic label as the link', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        breadcrumb([
+          StratumBreadcrumbItem(
+            icon: icon,
+            semanticLabel: 'Home',
+            onPressed: () {},
+          ),
+          const StratumBreadcrumbItem(label: 'Shoes'),
+        ]),
+      );
+
+      final data = tester.getSemantics(_sections.first).getSemanticsData();
+      expect(data.label, 'Home');
+      expect(data.flagsCollection.isLink, isTrue);
+      handle.dispose();
+    });
+
+    for (final (locale, marker) in const [
+      (Locale('en'), 'current page'),
+      (Locale('th'), 'หน้าปัจจุบัน'),
+    ]) {
+      testWidgets('as the last section, draws the icon alone and reads its '
+          'semantic label and the marker in ${locale.languageCode}', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          breadcrumb([
+            const StratumBreadcrumbItem(label: 'Shop'),
+            const StratumBreadcrumbItem(icon: icon, semanticLabel: 'Home'),
+          ], locale: locale),
+        );
+
+        expect(
+          find.descendant(of: _sections.last, matching: find.byType(Text)),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('icon')), findsOneWidget);
+        final data = tester.getSemantics(_sections.last).getSemanticsData();
+        expect(data.label, 'Home, $marker');
+        expect(data.flagsCollection.isLink, isFalse);
+        handle.dispose();
+      });
+    }
+  });
 }
 
 /// A family the SDK's Roboto Regular and Black register under: unlike the
