@@ -1761,6 +1761,47 @@ void main() {
         });
       });
 
+      testWidgets('hit only: on ${platform.name} the pair reads exactly two '
+          'button nodes, each grown only away from its neighbour', (
+        tester,
+      ) async {
+        await _withTargetPlatform(platform, () async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            hitOnlyPair(onPrevious: () {}, onNext: () {}),
+          );
+          final pair = tester.getRect(_subject);
+          final nodes = _buttonNodes(tester).toList();
+          final ratio = tester.view.devicePixelRatio;
+          final byLabel = {
+            for (final node in nodes)
+              node.getSemanticsData().label: _globalRect(node, ratio),
+          };
+
+          expect(nodes, hasLength(2));
+          expect(byLabel.keys, unorderedEquals([_previousLabel, _nextLabel]));
+          expect(
+            byLabel[_previousLabel],
+            Rect.fromLTRB(
+              pair.left - 2 * reach,
+              pair.top - reach,
+              pair.center.dx,
+              pair.bottom + reach,
+            ),
+          );
+          expect(
+            byLabel[_nextLabel],
+            Rect.fromLTRB(
+              pair.center.dx,
+              pair.top - reach,
+              pair.right + 2 * reach,
+              pair.bottom + reach,
+            ),
+          );
+          handle.dispose();
+        });
+      });
+
       testWidgets('hit only: on ${platform.name} each part meets the tap '
           'target guideline with its node grown away from the seam only', (
         tester,

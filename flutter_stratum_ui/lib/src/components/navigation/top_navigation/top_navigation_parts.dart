@@ -34,9 +34,6 @@ const double _caretWidth = 16;
 /// The height of the sub menu caret box.
 const double _caretHeight = 40;
 
-/// The side of the minimize button the design draws.
-const double _minimizeSide = 40;
-
 /// The start inset of the drawn minimize button inside its cell.
 const double _minimizeInset = 8;
 
@@ -452,10 +449,6 @@ class TopNavigationParts {
       );
     }
   }
-
-  /// The width of the minimize cell: the drawn inset and button; its tap
-  /// target grows past that without taking room.
-  static double get minimizeCellWidth => _minimizeInset + _minimizeSide;
 
   /// The minimize button in its cell, or null when none shows; the button
   /// draws 8 px from the cell start whatever its tap target.
