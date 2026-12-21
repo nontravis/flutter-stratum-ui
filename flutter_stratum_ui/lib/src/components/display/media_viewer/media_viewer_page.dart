@@ -14,6 +14,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
@@ -30,6 +32,10 @@ const int _detailPixelBudget = 16 * 1000 * 1000;
 
 /// One item's page: its picture contained in the window, the failed look
 /// when the picture fails, and a video's poster with its badge.
+///
+/// A file item draws as a file page when [files] is set: it loads its file on
+/// demand and shows the preview, else the cannot-preview card. With no
+/// [files] it draws its cover as a picture.
 ///
 /// The picture shows the preview until it arrives, then crossfades to it on
 /// the theme's normal motion. The page reads as one image node named by the
@@ -51,6 +57,9 @@ class MediaViewerPage extends StatelessWidget {
     this.customActions,
     this.videoBadgeLabel,
     this.positionLabelBuilder,
+    this.files,
+    this.cannotPreviewLabel,
+    this.retryLabel,
     this.onTap,
     this.onDoubleTap,
     this.onWheelStep,
@@ -86,6 +95,16 @@ class MediaViewerPage extends StatelessWidget {
   /// arrives it keeps the thumbnail's decode, and crossfades from it.
   final bool wasScrubbed;
 
+  /// The viewer's cache of loaded files; a file item draws as a file page
+  /// only when it is set.
+  final MediaViewerFileCache? files;
+
+  /// The cannot-preview card's line; null reads the built-in text.
+  final String? cannotPreviewLabel;
+
+  /// The cannot-preview card's Retry text; null reads the built-in text.
+  final String? retryLabel;
+
   /// Runs when the picture is tapped; null makes the picture take no tap.
   /// The picture adds no Tab stop and no button node.
   final VoidCallback? onTap;
@@ -112,6 +131,8 @@ class MediaViewerPage extends StatelessWidget {
     final theme = StratumTheme.of(context);
     final labels = builtInLabelsOf(context);
     final isVideo = item.isVideo;
+    final files = this.files;
+    if (item.isFile && files != null) return _filePage(context, labels, files);
     final tag = item.tag;
     final picture = _picture(context, theme, labels, isVideo);
     return Semantics(
@@ -140,6 +161,37 @@ class MediaViewerPage extends StatelessWidget {
               ),
               if (isVideo) _badge(labels),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A file item's page: one named node holding the file's own nodes, with
+  /// the paging gestures of a picture at 1×.
+  Widget _filePage(
+    BuildContext context,
+    StratumLabels labels,
+    MediaViewerFileCache files,
+  ) {
+    return Semantics(
+      container: true,
+      label: _name(labels, false),
+      customSemanticsActions: customActions,
+      child: MediaViewerItemFade(
+        opacity: MediaViewerRoute.itemFadeOf(context),
+        child: _tappable(
+          MediaViewerZoom(
+            controller: null,
+            handOff: handOff,
+            onWheelStep: onWheelStep,
+            child: MediaViewerFilePage(
+              item: item,
+              files: files,
+              isScrubbing: isScrubbing,
+              cannotPreviewLabel: cannotPreviewLabel,
+              retryLabel: retryLabel,
+            ),
           ),
         ),
       ),

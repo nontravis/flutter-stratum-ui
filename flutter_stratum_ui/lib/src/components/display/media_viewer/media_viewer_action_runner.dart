@@ -1,11 +1,6 @@
-import 'dart:typed_data' show Uint8List;
-
-import 'package:desktop_drop/desktop_drop.dart' show XFile;
 import 'package:flutter/foundation.dart'
     show ChangeNotifier, ErrorDescription, FlutterError, FlutterErrorDetails;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 
 /// Runs the viewer's ready actions one run at a time each, tells which are
@@ -67,22 +62,4 @@ class MediaViewerActionRunner extends ChangeNotifier {
     _isDisposed = true;
     super.dispose();
   }
-}
-
-/// Reads the file [item] carries from its own source: the bytes it holds, the
-/// file at its path, or the bytes its loader returns.
-///
-/// The reader fails with a [StateError] when the item carries no file.
-Future<Uint8List> Function() fileReaderOf(MediaViewerItem item) {
-  final file = item.file;
-  if (file == null) {
-    return () => Future.error(StateError('The item carries no file.'));
-  }
-  return switch (file) {
-    MediaViewerBytesFile(:final bytes) => () => Future.syncValue(bytes),
-    MediaViewerPathFile(:final path) => () => XFile.fileSystem(
-      path: path,
-    ).readAsBytes(),
-    MediaViewerLoadedFile(:final load) => () => load((_) {}),
-  };
 }

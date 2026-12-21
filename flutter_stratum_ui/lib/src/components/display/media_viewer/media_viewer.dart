@@ -25,6 +25,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
@@ -166,6 +167,7 @@ class MediaViewerState extends State<MediaViewer>
   final _canZoomOut = ValueNotifier<bool>(false);
   final _isDetailed = ValueNotifier<bool>(false);
   final _runner = MediaViewerActionRunner();
+  final _files = MediaViewerFileCache();
 
   /// The viewer's own copy of the items, so a delete never changes the list
   /// the app passed; a removal replaces it with a shorter list.
@@ -312,6 +314,7 @@ class MediaViewerState extends State<MediaViewer>
     _isDetailed.dispose();
     _isScrubbing.dispose();
     _runner.dispose();
+    _files.dispose();
     super.dispose();
   }
 
@@ -419,7 +422,7 @@ class MediaViewerState extends State<MediaViewer>
     final run = MediaViewerActionRun(
       context: context,
       item: item,
-      file: fileReaderOf(item),
+      file: () => _files.bytesOf(item),
       anchor: anchor,
     );
     if (host == null) return _runner.press(action, run, onOutcome: (_) {});
@@ -667,6 +670,9 @@ class MediaViewerState extends State<MediaViewer>
               customActions: isCurrent ? _itemActions(context) : null,
               videoBadgeLabel: widget.videoBadgeLabel,
               positionLabelBuilder: widget.positionLabelBuilder,
+              files: _files,
+              cannotPreviewLabel: cannotPreviewLabel,
+              retryLabel: retryLabel,
             ),
           ),
         ),
