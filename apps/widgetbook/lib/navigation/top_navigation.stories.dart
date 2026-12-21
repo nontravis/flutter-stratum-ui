@@ -220,7 +220,7 @@ final _minimizeButtons = <Preset<StratumIconButton>>[
   Preset(
     'Minimize button',
     (context) => StratumIconButton(
-      icon: PhosphorIconsRegular.arrowsInSimple,
+      icon: PhosphorIconsRegular.sidebarSimple,
       semanticLabel: _minimizeLabel.of(context),
       style: StratumButtonStyle.ghost,
       size: WidgetSize.large,
@@ -756,7 +756,7 @@ const _moreGroup = SampleText(th: 'เพิ่มเติม', en: 'More');
 
 /// The minimize button the bar documents: ghost style, large size.
 StratumIconButton _minimizeButton(BuildContext context) => StratumIconButton(
-  icon: PhosphorIconsRegular.arrowsInSimple,
+  icon: PhosphorIconsRegular.sidebarSimple,
   semanticLabel: _minimizeLabel.of(context),
   style: StratumButtonStyle.ghost,
   size: WidgetSize.large,
