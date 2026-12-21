@@ -35,6 +35,8 @@ const _placeholders = <String, Object>{
   'text': 'Hello',
   'author': 'Jane Cooper',
   'thread': 'Support team',
+  'page': 2,
+  'action': 'Download',
 };
 
 /// Each built-in string kind's ARB key and the generated getter that
@@ -327,6 +329,27 @@ final _getters = <String, String Function(StratumLabels)>{
     _placeholders['position']! as int,
     _placeholders['count']! as int,
   ),
+  'mediaFilePhrase': (labels) => labels.mediaFilePhrase(
+    _placeholders['position']! as int,
+    _placeholders['count']! as int,
+  ),
+  'mediaViewerShare': (labels) => labels.mediaViewerShare,
+  'mediaViewerDownload': (labels) => labels.mediaViewerDownload,
+  'mediaViewerCopy': (labels) => labels.mediaViewerCopy,
+  'mediaViewerOpenWith': (labels) => labels.mediaViewerOpenWith,
+  'mediaViewerSaved': (labels) => labels.mediaViewerSaved,
+  'mediaViewerCopied': (labels) => labels.mediaViewerCopied,
+  'mediaViewerNoApp': (labels) => labels.mediaViewerNoApp,
+  'mediaViewerActionFailed': (labels) =>
+      labels.mediaViewerActionFailed(_placeholders['action']! as String),
+  'mediaViewerDeletePrompt': (labels) => labels.mediaViewerDeletePrompt,
+  'mediaViewerEmptyFile': (labels) => labels.mediaViewerEmptyFile,
+  'mediaViewerTooLong': (labels) => labels.mediaViewerTooLong,
+  'mediaViewerCannotPreview': (labels) => labels.mediaViewerCannotPreview,
+  'mediaViewerPdfPage': (labels) => labels.mediaViewerPdfPage(
+    _placeholders['page']! as int,
+    _placeholders['count']! as int,
+  ),
   'qrCodeLabel': (labels) => labels.qrCodeLabel,
   'barcodeLabel': (labels) => labels.barcodeLabel,
   'codeExpiredText': (labels) => labels.codeExpiredText,
@@ -391,9 +414,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 204 built-in string kinds', () {
+  test('the table holds exactly the 218 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(204));
+    expect(_getters, hasLength(218));
   });
 
   test('the back label reads in English and Thai', () {

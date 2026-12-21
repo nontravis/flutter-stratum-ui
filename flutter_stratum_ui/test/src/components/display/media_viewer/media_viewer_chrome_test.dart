@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
@@ -8,6 +9,7 @@ import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart'
@@ -79,6 +81,17 @@ void main() {
     String? videoBadgeLabel,
     String Function(int position, int count, MediaViewerItem item)?
     positionLabelBuilder,
+    String? savedLabel,
+    String? copiedLabel,
+    String? noAppLabel,
+    String Function(String action)? actionFailedLabelBuilder,
+    String? emptyFileLabel,
+    String? tooLongLabel,
+    String? cannotPreviewLabel,
+    String? openWithLabel,
+    String? retryLabel,
+    String Function(int page, int count)? pdfPageLabelBuilder,
+    List<MediaViewerItem> Function(ReadyPicture picture)? itemsOf,
     TargetPlatform platform = TargetPlatform.macOS,
     StratumThemeData? theme,
   }) async {
@@ -94,23 +107,25 @@ void main() {
         captions != null && i < captions.length ? captions[i] : null;
     String? at(List<String?>? list, int i) =>
         list != null && i < list.length ? list[i] : null;
-    final list = [
-      for (var i = 0; i < (captions?.length ?? count); i++)
-        if (i == 1)
-          MediaViewerItem.video(
-            pictures[0],
-            caption: captionOf(i),
-            title: at(titles, i),
-            subtitle: at(subtitles, i),
-          )
-        else
-          MediaViewerItem.image(
-            pictures[0],
-            caption: captionOf(i),
-            title: at(titles, i),
-            subtitle: at(subtitles, i),
-          ),
-    ];
+    final list =
+        itemsOf?.call(pictures[0]) ??
+        [
+          for (var i = 0; i < (captions?.length ?? count); i++)
+            if (i == 1)
+              MediaViewerItem.video(
+                pictures[0],
+                caption: captionOf(i),
+                title: at(titles, i),
+                subtitle: at(subtitles, i),
+              )
+            else
+              MediaViewerItem.image(
+                pictures[0],
+                caption: captionOf(i),
+                title: at(titles, i),
+                subtitle: at(subtitles, i),
+              ),
+        ];
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
@@ -149,6 +164,16 @@ void main() {
         moreLabel: moreLabel,
         videoBadgeLabel: videoBadgeLabel,
         positionLabelBuilder: positionLabelBuilder,
+        savedLabel: savedLabel,
+        copiedLabel: copiedLabel,
+        noAppLabel: noAppLabel,
+        actionFailedLabelBuilder: actionFailedLabelBuilder,
+        emptyFileLabel: emptyFileLabel,
+        tooLongLabel: tooLongLabel,
+        cannotPreviewLabel: cannotPreviewLabel,
+        openWithLabel: openWithLabel,
+        retryLabel: retryLabel,
+        pdfPageLabelBuilder: pdfPageLabelBuilder,
       ).whenComplete(() => closed = true),
     );
     await tester.pumpAndSettle();
@@ -1599,6 +1624,97 @@ void main() {
         'Place 3/10',
       );
       handle.dispose();
+    });
+  });
+
+  group('the file strings', () {
+    /// Three items whose last is a file item with no cover and no label.
+    List<MediaViewerItem> withFile(ReadyPicture picture) => [
+      MediaViewerItem.image(picture),
+      MediaViewerItem.image(picture),
+      MediaViewerItem.file(
+        MediaViewerFile.bytes(Uint8List(0), name: 'notes.txt'),
+      ),
+    ];
+
+    Finder pageAt(int index) => find.descendant(
+      of: find.byKey(ValueKey(index)),
+      matching: find.byType(MediaViewerPage),
+    );
+
+    testWidgets('a file item with no label reads the built-in file position '
+        'phrase', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, itemsOf: withFile);
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(2);
+      await tester.pumpAndSettle();
+
+      expect(tester.getSemantics(pageAt(2)).label, 'File 3 of 3');
+      handle.dispose();
+    });
+
+    testWidgets('a position formatter receives a file item', (tester) async {
+      final seen = <MediaViewerItem>[];
+      await open(
+        tester,
+        itemsOf: withFile,
+        initialIndex: 2,
+        positionLabelBuilder: (position, count, item) {
+          seen.add(item);
+          return 'Place $position/$count';
+        },
+      );
+      final widget = tester.widget<MediaViewer>(find.byType(MediaViewer));
+
+      expect(seen, contains(widget.items[2]));
+      expect(find.text('Place 3/3'), findsOneWidget);
+    });
+
+    testWidgets('each new string param reaches the viewer state in place of '
+        'its labels lookup', (tester) async {
+      await open(tester);
+      var state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+      expect(state.savedLabel, 'Saved');
+      expect(state.copiedLabel, 'Copied');
+      expect(state.noAppLabel, 'No app opens this file');
+      expect(state.actionFailedLabel('Copy'), "Couldn't Copy. Try again.");
+      expect(state.emptyFileLabel, 'Empty file');
+      expect(
+        state.tooLongLabel,
+        'Showing the start only. This file is too long to show in full.',
+      );
+      expect(state.cannotPreviewLabel, 'Cannot preview');
+      expect(state.openWithLabel, 'Open with');
+      expect(state.retryLabel, 'Retry');
+      expect(state.pdfPageLabel(2, 5), 'Page 2 of 5');
+
+      await tester.pumpWidget(const SizedBox());
+      await open(
+        tester,
+        savedLabel: 'Stored',
+        copiedLabel: 'Taken',
+        noAppLabel: 'Nothing opens it',
+        actionFailedLabelBuilder: (action) => 'No $action',
+        emptyFileLabel: 'Blank',
+        tooLongLabel: 'Cut short',
+        cannotPreviewLabel: 'No preview',
+        openWithLabel: 'Pick an app',
+        retryLabel: 'Again',
+        pdfPageLabelBuilder: (page, count) => 'Sheet $page/$count',
+      );
+      state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+      expect(state.savedLabel, 'Stored');
+      expect(state.copiedLabel, 'Taken');
+      expect(state.noAppLabel, 'Nothing opens it');
+      expect(state.actionFailedLabel('Copy'), 'No Copy');
+      expect(state.emptyFileLabel, 'Blank');
+      expect(state.tooLongLabel, 'Cut short');
+      expect(state.cannotPreviewLabel, 'No preview');
+      expect(state.openWithLabel, 'Pick an app');
+      expect(state.retryLabel, 'Again');
+      expect(state.pdfPageLabel(2, 5), 'Sheet 2/5');
     });
   });
 

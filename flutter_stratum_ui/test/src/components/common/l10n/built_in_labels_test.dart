@@ -495,6 +495,52 @@ void main() {
       expect(labels.mediaVideoPhrase(3, 10), 'วิดีโอที่ 3 จาก 10');
     });
 
+    test('every new viewer string has an English and a Thai entry', () {
+      final en = builtInLabelsFor(const Locale('en'));
+      final th = builtInLabelsFor(const Locale('th'));
+
+      expect(en.mediaFilePhrase(3, 10), 'File 3 of 10');
+      expect(th.mediaFilePhrase(3, 10), 'ไฟล์ที่ 3 จาก 10');
+      expect(en.mediaViewerShare, 'Share');
+      expect(th.mediaViewerShare, 'แชร์');
+      expect(en.mediaViewerDownload, 'Download');
+      expect(th.mediaViewerDownload, 'ดาวน์โหลด');
+      expect(en.mediaViewerCopy, 'Copy');
+      expect(th.mediaViewerCopy, 'คัดลอก');
+      expect(en.mediaViewerOpenWith, 'Open with');
+      expect(th.mediaViewerOpenWith, 'เปิดด้วย');
+      expect(en.mediaViewerSaved, 'Saved');
+      expect(th.mediaViewerSaved, 'บันทึกแล้ว');
+      expect(en.mediaViewerCopied, 'Copied');
+      expect(th.mediaViewerCopied, 'คัดลอกแล้ว');
+      expect(en.mediaViewerNoApp, 'No app opens this file');
+      expect(th.mediaViewerNoApp, 'ไม่มีแอปที่เปิดไฟล์นี้ได้');
+      expect(
+        en.mediaViewerActionFailed('Download'),
+        "Couldn't Download. Try again.",
+      );
+      expect(
+        th.mediaViewerActionFailed('ดาวน์โหลด'),
+        'ไม่สามารถดาวน์โหลดได้ ลองอีกครั้ง',
+      );
+      expect(en.mediaViewerDeletePrompt, 'Delete this item?');
+      expect(th.mediaViewerDeletePrompt, 'ลบรายการนี้ไหม');
+      expect(en.mediaViewerEmptyFile, 'Empty file');
+      expect(th.mediaViewerEmptyFile, 'ไฟล์ว่าง');
+      expect(
+        en.mediaViewerTooLong,
+        'Showing the start only. This file is too long to show in full.',
+      );
+      expect(
+        th.mediaViewerTooLong,
+        'แสดงเฉพาะส่วนต้น ไฟล์ยาวเกินกว่าจะแสดงทั้งหมด',
+      );
+      expect(en.mediaViewerCannotPreview, 'Cannot preview');
+      expect(th.mediaViewerCannotPreview, 'ไม่สามารถแสดงตัวอย่างได้');
+      expect(en.mediaViewerPdfPage(2, 5), 'Page 2 of 5');
+      expect(th.mediaViewerPdfPage(2, 5), 'หน้า 2 จาก 5');
+    });
+
     test('ja, a language the table lacks, reads the English entries', () {
       final labels = builtInLabelsFor(const Locale('ja'));
 

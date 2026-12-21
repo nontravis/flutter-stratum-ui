@@ -62,6 +62,14 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     _MediaViewerFileItem() => false,
   };
 
+  /// Whether the item is a file item.
+  @internal
+  bool get isFile => switch (this) {
+    _MediaViewerImage() => false,
+    _MediaViewerVideo() => false,
+    _MediaViewerFileItem() => true,
+  };
+
   /// The image, the video's poster, or a file item's cover; null for a file
   /// item with no cover.
   @internal

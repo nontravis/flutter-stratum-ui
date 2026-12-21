@@ -37,6 +37,16 @@ Future<void> showMediaViewer(
   String? videoBadgeLabel,
   String Function(int position, int count, MediaViewerItem item)?
   positionLabelBuilder,
+  String? savedLabel,
+  String? copiedLabel,
+  String? noAppLabel,
+  String Function(String action)? actionFailedLabelBuilder,
+  String? emptyFileLabel,
+  String? tooLongLabel,
+  String? cannotPreviewLabel,
+  String? openWithLabel,
+  String? retryLabel,
+  String Function(int page, int count)? pdfPageLabelBuilder,
   bool useRootNavigator = true,
 }) {
   assert(items.isNotEmpty, 'showMediaViewer needs at least one item.');
@@ -77,6 +87,16 @@ Future<void> showMediaViewer(
         moreLabel: moreLabel,
         videoBadgeLabel: videoBadgeLabel,
         positionLabelBuilder: positionLabelBuilder,
+        savedLabel: savedLabel,
+        copiedLabel: copiedLabel,
+        noAppLabel: noAppLabel,
+        actionFailedLabelBuilder: actionFailedLabelBuilder,
+        emptyFileLabel: emptyFileLabel,
+        tooLongLabel: tooLongLabel,
+        cannotPreviewLabel: cannotPreviewLabel,
+        openWithLabel: openWithLabel,
+        retryLabel: retryLabel,
+        pdfPageLabelBuilder: pdfPageLabelBuilder,
       ),
     ),
   );

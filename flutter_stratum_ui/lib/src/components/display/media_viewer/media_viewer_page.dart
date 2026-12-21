@@ -174,9 +174,11 @@ class MediaViewerPage extends StatelessWidget {
   String _name(StratumLabels labels, bool isVideo) =>
       item.semanticLabel ??
       positionLabelBuilder?.call(position, count, item) ??
-      (isVideo
-          ? labels.mediaVideoPhrase(position, count)
-          : labels.mediaImagePhrase(position, count));
+      switch ((item.isFile, isVideo)) {
+        (true, _) => labels.mediaFilePhrase(position, count),
+        (_, true) => labels.mediaVideoPhrase(position, count),
+        _ => labels.mediaImagePhrase(position, count),
+      };
 
   /// The window picture, with the detail picture over it once the zoom asks.
   Widget _picture(

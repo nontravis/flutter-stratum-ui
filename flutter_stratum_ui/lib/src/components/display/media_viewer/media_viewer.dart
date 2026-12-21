@@ -49,6 +49,16 @@ class MediaViewer extends StratumStatefulWidget {
     this.moreLabel,
     this.videoBadgeLabel,
     this.positionLabelBuilder,
+    this.savedLabel,
+    this.copiedLabel,
+    this.noAppLabel,
+    this.actionFailedLabelBuilder,
+    this.emptyFileLabel,
+    this.tooLongLabel,
+    this.cannotPreviewLabel,
+    this.openWithLabel,
+    this.retryLabel,
+    this.pdfPageLabelBuilder,
   }) : assert(items.length > 0, 'A MediaViewer needs at least one item.'),
        super(themeMode: ThemeMode.dark);
 
@@ -87,6 +97,42 @@ class MediaViewer extends StratumStatefulWidget {
   /// count, and the item; null reads the built-in text.
   final String Function(int position, int count, MediaViewerItem item)?
   positionLabelBuilder;
+
+  /// The Toast text after a download; null reads the built-in label.
+  final String? savedLabel;
+
+  /// The Toast text after a copy; null reads the built-in label.
+  final String? copiedLabel;
+
+  /// The Toast text when no app opens the file; null reads the built-in
+  /// label.
+  final String? noAppLabel;
+
+  /// Words the error Toast of a failed action from the action's name; null
+  /// reads the built-in text.
+  final String Function(String action)? actionFailedLabelBuilder;
+
+  /// The text page's line for an empty file; null reads the built-in label.
+  final String? emptyFileLabel;
+
+  /// The text page's line for a text cut short; null reads the built-in
+  /// label.
+  final String? tooLongLabel;
+
+  /// The card's line for a file the viewer cannot show; null reads the
+  /// built-in label.
+  final String? cannotPreviewLabel;
+
+  /// The Open with action's name and its card button's; null reads the
+  /// built-in label. An action's own label wins.
+  final String? openWithLabel;
+
+  /// The card's Retry button's name; null reads the built-in label.
+  final String? retryLabel;
+
+  /// Names a PDF page from its one-based number and the page count; null
+  /// reads the built-in text.
+  final String Function(int page, int count)? pdfPageLabelBuilder;
 
   @override
   State<MediaViewer> createState() => MediaViewerState();
@@ -133,6 +179,49 @@ class MediaViewerState extends State<MediaViewer>
 
   /// The zero-based place of the item in view.
   int get index => _current.value;
+
+  /// The Toast text after a download.
+  String get savedLabel =>
+      widget.savedLabel ?? builtInLabelsOf(context).mediaViewerSaved;
+
+  /// The Toast text after a copy.
+  String get copiedLabel =>
+      widget.copiedLabel ?? builtInLabelsOf(context).mediaViewerCopied;
+
+  /// The Toast text when no app opens the file.
+  String get noAppLabel =>
+      widget.noAppLabel ?? builtInLabelsOf(context).mediaViewerNoApp;
+
+  /// The error Toast text of a failed action named [action].
+  String actionFailedLabel(String action) =>
+      widget.actionFailedLabelBuilder?.call(action) ??
+      builtInLabelsOf(context).mediaViewerActionFailed(action);
+
+  /// The text page's line for an empty file.
+  String get emptyFileLabel =>
+      widget.emptyFileLabel ?? builtInLabelsOf(context).mediaViewerEmptyFile;
+
+  /// The text page's line for a text cut short.
+  String get tooLongLabel =>
+      widget.tooLongLabel ?? builtInLabelsOf(context).mediaViewerTooLong;
+
+  /// The card's line for a file the viewer cannot show.
+  String get cannotPreviewLabel =>
+      widget.cannotPreviewLabel ??
+      builtInLabelsOf(context).mediaViewerCannotPreview;
+
+  /// The Open with name, before an action's own label.
+  String get openWithLabel =>
+      widget.openWithLabel ?? builtInLabelsOf(context).mediaViewerOpenWith;
+
+  /// The card's Retry button's name.
+  String get retryLabel =>
+      widget.retryLabel ?? builtInLabelsOf(context).retryLabel;
+
+  /// The name of the PDF page numbered [page] of [count].
+  String pdfPageLabel(int page, int count) =>
+      widget.pdfPageLabelBuilder?.call(page, count) ??
+      builtInLabelsOf(context).mediaViewerPdfPage(page, count);
 
   /// Shows the item at [index] at once, with no page animation.
   @visibleForTesting

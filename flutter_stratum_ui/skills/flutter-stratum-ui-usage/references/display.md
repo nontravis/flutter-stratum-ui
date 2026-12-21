@@ -1304,8 +1304,11 @@ when it closes.
 
 - **`showMediaViewer`** — the call that opens the viewer as a route over the whole window: `items` (at least one),
   `initialIndex` (0 by default), `actions`, and the label overrides `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
-  `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`. A null label reads the
-  built-in text in the app's language. It opens on the root navigator; `useRootNavigator: false` keeps it in the
+  `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`, which also receives a file
+  item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
+  `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` (from the action's name), `emptyFileLabel`,
+  `tooLongLabel`, `cannotPreviewLabel`, `openWithLabel`, `retryLabel`, and `pdfPageLabelBuilder` (from the page and
+  the page count). A null label reads the built-in text in the app's language, English or Thai. It opens on the root navigator; `useRootNavigator: false` keeps it in the
   nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list
   stops a debug build and falls to the nearest valid one in a release build. While a viewer on the same navigator
   opens or closes, the call opens nothing and completes at once.
