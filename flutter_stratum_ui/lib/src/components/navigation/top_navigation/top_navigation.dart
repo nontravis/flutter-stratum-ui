@@ -21,7 +21,9 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The bottom edge line of the bar.
@@ -340,7 +342,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
         minHeight: _controlSide,
         padding: isTall
             ? EdgeInsetsDirectional.symmetric(
-                horizontal: theme.space.pageSpaceHalf,
+                horizontal: isRightSide
+                    ? _rightSideInset(theme)
+                    : theme.space.pageSpaceHalf,
               )
             : EdgeInsetsDirectional.symmetric(
                 horizontal: theme.space.pageSpace,
@@ -365,6 +369,17 @@ class StratumTopNavigation extends StratumStatelessWidget {
         end: parts.endCell(right: right),
       ),
     );
+  }
+
+  /// The `space.page-space-half` of the mobile window, which the right-side
+  /// drawer draws at every window size; the current window's value when the
+  /// token has no fixed mobile value.
+  double _rightSideInset(StratumTheme theme) {
+    final token = theme.data.space['page-space-half'];
+    return switch (token?.valueFor(WindowSize.mobile)) {
+      FixedDimension(:final px) => px,
+      _ => theme.space.pageSpaceHalf,
+    };
   }
 
   TopNavigationParts _parts() => TopNavigationParts(
@@ -466,15 +481,22 @@ class StratumTopNavigation extends StratumStatelessWidget {
     final brandSpot = parts.brandSpot(theme, plan);
     if (title != null) {
       final leftPart = brandSpot ?? parts.left;
+      final framedIcon = parts.framedIcon(theme, plan);
+      final leadParts = back == null && minimize == null && leftPart == null
+          ? null
+          : RowLayout(
+              mainAxisSize: MainAxisSize.min,
+              gap: theme.space.xs4,
+              children: [?minimize, ?back, ?leftPart],
+            );
       return TopNavigationStart(
-        gap: theme.space.xs4,
+        gap: framedIcon == null ? theme.space.xs4 : 0,
         inset: plan.titleInset ? theme.space.xs : 0,
-        lead: back == null && minimize == null && leftPart == null
-            ? null
+        lead: framedIcon == null
+            ? leadParts
             : RowLayout(
                 mainAxisSize: MainAxisSize.min,
-                gap: theme.space.xs4,
-                children: [?minimize, ?back, ?leftPart],
+                children: [?leadParts, framedIcon],
               ),
         cluster: cluster!,
       );
@@ -484,6 +506,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       ?back,
       ?brandSpot,
       ...parts.titleLead(theme, plan),
+      ?parts.framedIcon(theme, plan),
     ];
     final slot = parts.left ?? cluster;
     return TopNavigationLead(

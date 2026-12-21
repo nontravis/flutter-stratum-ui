@@ -575,7 +575,9 @@ void main() {
             );
             expect(
               rowStyle.padding,
-              EdgeInsetsDirectional.symmetric(horizontal: space.pageSpaceHalf),
+              EdgeInsetsDirectional.symmetric(
+                horizontal: position == rightSide ? 8 : space.pageSpaceHalf,
+              ),
               reason: reason,
             );
             expect(
@@ -724,9 +726,8 @@ void main() {
                 top: t.space.lg,
                 bottom: t.space.sm,
               ),
-              rowPadding: (t) => EdgeInsetsDirectional.symmetric(
-                horizontal: t.space.pageSpaceHalf,
-              ),
+              rowPadding: (t) =>
+                  const EdgeInsetsDirectional.symmetric(horizontal: 8),
             ),
           ];
       for (final (index, entry) in cases.indexed) {
@@ -1221,5 +1222,80 @@ void main() {
         greaterThanOrEqualTo(48),
       );
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
+
+  group('Figma sizes', () {
+    const iconKey = Key('icon');
+
+    Widget titleBar(
+      WindowSize windowSize, {
+      StratumTopNavigationPosition position =
+          StratumTopNavigationPosition.normal,
+      bool withBack = true,
+    }) => StratumTopNavigation(
+      windowSize: windowSize,
+      type: StratumTopNavigationType.title,
+      position: position,
+      fullWidth: true,
+      title: 'Title',
+      icon: const Icon(Icons.home, key: iconKey),
+      onBack: withBack ? _noop : null,
+    );
+
+    testWidgets('the right-side container keeps an 8 px inset on each side', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        titleBar(
+          WindowSize.desktop,
+          position: StratumTopNavigationPosition.rightSide,
+        ),
+        view: const Size(380, 800),
+      );
+
+      expect(tester.getTopLeft(find.byType(StratumCloseDrawerButton)).dx, 8);
+    });
+
+    testWidgets('the mobile title icon sits 54 px from the start edge', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        titleBar(WindowSize.mobile),
+        view: const Size(380, 800),
+      );
+
+      expect(tester.getTopLeft(find.byKey(iconKey)).dx, 54);
+      expect(tester.getSize(find.byKey(iconKey)), const Size(24, 24));
+      expect(tester.getTopLeft(find.text('Title')).dx, 90);
+    });
+
+    testWidgets('the right-side title icon sits 54 px from the start edge', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        titleBar(
+          WindowSize.desktop,
+          position: StratumTopNavigationPosition.rightSide,
+        ),
+        view: const Size(380, 800),
+      );
+
+      expect(tester.getTopLeft(find.byKey(iconKey)).dx, 54);
+      expect(tester.getSize(find.byKey(iconKey)), const Size(24, 24));
+      expect(tester.getTopLeft(find.text('Title')).dx, 90);
+    });
+
+    testWidgets('the desktop title icon box is 20 px square', (tester) async {
+      await _pump(
+        tester,
+        titleBar(WindowSize.desktop, withBack: false),
+        view: const Size(1200, 800),
+      );
+
+      expect(tester.getSize(find.byKey(iconKey)), const Size(20, 20));
+    });
   });
 }

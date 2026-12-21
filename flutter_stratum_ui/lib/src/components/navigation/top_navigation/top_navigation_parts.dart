@@ -26,8 +26,17 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The side of the box that holds the icon.
-const double _iconSide = 24;
+/// The side of the box that holds the icon on a touch look.
+const double _touchIconSide = 24;
+
+/// The side of the box that holds the icon on a desktop look.
+const double _desktopIconSide = 20;
+
+/// The padding of the frame around the icon on a touch look.
+const EdgeInsetsDirectional _iconFramePadding = EdgeInsetsDirectional.only(
+  start: 6,
+  end: 2,
+);
 
 /// The side of the box that holds the mobile brand logo.
 const double _logoSide = 40;
@@ -503,9 +512,21 @@ class TopNavigationParts {
     final icon = this.icon;
     final logo = plan.brandLogo ? brand : null;
     return [
-      if (icon != null) _iconBox(theme, icon),
+      if (icon != null && !plan.titleInset)
+        _iconBox(theme, icon, _desktopIconSide),
       if (logo != null) _logoBox(logo),
     ];
+  }
+
+  /// The icon in its padded frame on a touch look, which draws it ahead of
+  /// the title inset, or null when the look draws no such icon.
+  Widget? framedIcon(StratumTheme theme, TopNavigationPartPlan plan) {
+    final icon = this.icon;
+    if (icon == null || !plan.titleInset) return null;
+    return ContainerLayout(
+      style: const WidgetStyle(padding: _iconFramePadding),
+      child: _iconBox(theme, icon, _touchIconSide),
+    );
   }
 
   /// The breadcrumbs, one separator, then the icon or brand logo, [title],
@@ -633,15 +654,12 @@ class TopNavigationParts {
     child: logo,
   );
 
-  Widget _iconBox(StratumTheme theme, Widget icon) => IconTheme(
-    data: IconThemeData(
-      color: theme.color.icon.defaults.primary,
-      size: _iconSide,
-    ),
+  Widget _iconBox(StratumTheme theme, Widget icon, double side) => IconTheme(
+    data: IconThemeData(color: theme.color.icon.defaults.primary, size: side),
     child: ContainerLayout(
-      style: const WidgetStyle(
-        width: _iconSide,
-        height: _iconSide,
+      style: WidgetStyle(
+        width: side,
+        height: side,
         alignment: AlignmentDirectional.center,
       ),
       child: icon,

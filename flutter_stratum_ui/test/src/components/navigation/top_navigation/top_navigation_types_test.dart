@@ -41,6 +41,7 @@ const _phone = Size(400, 800);
 const _title = 'Settings';
 const _actionSide = 40.0;
 const _iconBox = 24.0;
+const _desktopIconBox = 20.0;
 const _logoBox = 40.0;
 const _hairline = 0.5;
 
@@ -2266,7 +2267,10 @@ void main() {
           group.size.width,
           closeTo(group.getMinIntrinsicWidth(double.infinity), 1),
         );
-        expect(tester.getSize(_byKey('icon')), const Size(_iconBox, _iconBox));
+        expect(
+          tester.getSize(_byKey('icon')),
+          const Size(_desktopIconBox, _desktopIconBox),
+        );
         expect(tester.getSize(_byKey('info')), const Size(40, 40));
         expect(_in(find.byType(StratumBadge)), findsOneWidget);
         final titleText = _in(find.text(_longTitle));
