@@ -1,6 +1,9 @@
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -99,6 +102,43 @@ Set<String> _partsOf(StratumTopNavigation bar, Set<String> among) {
   return {
     for (final name in among)
       if (values[name] != null) name,
+  };
+}
+
+/// The names of the parts the look of [bar] draws by default: every part its
+/// plan names, the right slot, and forward on the desktop pair.
+Set<String> _defaultPartsOf(StratumTopNavigation bar) {
+  final platform = topNavigationPlatformOf(bar.windowSize!);
+  final plan = topNavigationPartPlanOf(
+    platform: platform,
+    type: bar.type,
+    position: bar.position,
+  );
+  final isRightSide =
+      platform == TopNavigationPlatform.desktop &&
+      bar.position == StratumTopNavigationPosition.rightSide;
+  return {
+    'right',
+    if (plan.left && !plan.brandSpot) 'left',
+    if (plan.center) 'center',
+    if (plan.title) 'title',
+    if (plan.icon) 'icon',
+    if (plan.brandLogo || plan.brandSpot) 'brand',
+    if (plan.searchField) 'searchField',
+    if (plan.titleExtras) ...{'badge', 'infoButton'},
+    if (plan.breadcrumbs) 'breadcrumbs',
+    if (plan.minimize) 'minimizeButton',
+    if (plan.searchControl) 'searchButton',
+    if (plan.actions) ...{
+      'sortButton',
+      'filterButton',
+      'closeButton',
+      'moreButton',
+    },
+    if (plan.caret) 'showSubMenu',
+    if (plan.back) 'onBack',
+    if (plan.back && platform == TopNavigationPlatform.desktop && !isRightSide)
+      'onForward',
   };
 }
 
@@ -616,6 +656,65 @@ void main() {
           reason: '${bar.type.name} draws at full size, not scaled down',
         );
       }
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Variants story draws every part its look draws by default, '
+      'with an enabled forward arrow', (tester) async {
+    await openStory<StratumTopNavigation>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
+    );
+
+    final bars = tester.widgetList<StratumTopNavigation>(
+      find.byType(StratumTopNavigation, skipOffstage: false),
+    );
+    for (final bar in bars) {
+      final look =
+          '${bar.windowSize?.name} ${bar.type.name} '
+          'fullWidth=${bar.fullWidth} ${bar.position.name}';
+      expect(
+        _partsOf(bar, {..._slotParts, ..._extraParts}),
+        _defaultPartsOf(bar),
+        reason: look,
+      );
+      final minimize = bar.minimizeButton;
+      if (minimize != null) {
+        expect(minimize.style, StratumButtonStyle.ghost, reason: look);
+        expect(minimize.size, WidgetSize.large, reason: look);
+      }
+      final first = bar.breadcrumbs?.items.first;
+      if (first != null) {
+        expect(first.label, isNull, reason: look);
+        expect(first.icon, isNotNull, reason: look);
+        expect(first.semanticLabel, isNotEmpty, reason: look);
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Variants story draws each slot at its Figma size', (
+    tester,
+  ) async {
+    await openStory<StratumTopNavigation>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
+    );
+
+    final bars = tester.widgetList<StratumTopNavigation>(
+      find.byType(StratumTopNavigation, skipOffstage: false),
+    );
+    for (final bar in bars) {
+      final isDesktop = bar.windowSize == _desktop;
+      final right = tester.getSize(find.byWidget(bar.right!));
+      expect(
+        right,
+        isDesktop ? const Size(280, 32) : const Size(77, 40),
+        reason: '${bar.windowSize?.name} ${bar.type.name} right slot',
+      );
     }
     await tester.pumpWidget(const SizedBox());
   });

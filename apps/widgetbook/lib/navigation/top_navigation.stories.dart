@@ -696,27 +696,155 @@ const _variants = <_Variant>[
   ),
 ];
 
-/// The bar of [variant] with every part its look draws, one slot for each cell
-/// of the row, and Figma's own sample title.
+/// A placeholder called [name] at the exact [width] and [height] of the part
+/// Figma draws in its place.
+Widget _sized(
+  SampleText name,
+  BuildContext context,
+  double width,
+  double height,
+) => StratumSlot(
+  name: name.of(context),
+  width: width,
+  height: height,
+  padding: EdgeInsets.zero,
+);
+
+/// The slot sizes Figma draws for a look: one set for desktop, one for mobile.
+final class _SlotSizes {
+  const _SlotSizes({
+    required this.left,
+    required this.center,
+    required this.right,
+  });
+
+  final Size left;
+  final Size center;
+  final Size right;
+}
+
+const _desktopSlots = _SlotSizes(
+  left: Size(184, 48),
+  center: Size(448, 32),
+  right: Size(280, 32),
+);
+const _mobileSlots = _SlotSizes(
+  left: Size(69, 40),
+  center: Size(218, 40),
+  right: Size(77, 40),
+);
+
+/// The side of the icon box on a desktop look.
+const _desktopIconSide = 20.0;
+
+/// The side of the icon box on a touch look.
+const _touchIconSide = 24.0;
+
+/// The side of the mobile brand logo.
+const _logoSide = 40.0;
+
+/// The side of the info control after the title.
+const _infoSide = 32.0;
+
+/// The side of the search and more controls.
+const _controlSide = 40.0;
+
+const _iconGroup = SampleText(th: 'ไอคอน', en: 'Icon');
+const _infoGroup = SampleText(th: 'ข้อมูล', en: 'Info');
+const _searchGroup = SampleText(th: 'ค้นหา', en: 'Search');
+const _moreGroup = SampleText(th: 'เพิ่มเติม', en: 'More');
+
+/// The minimize button the bar documents: ghost style, large size.
+StratumIconButton _minimizeButton(BuildContext context) => StratumIconButton(
+  icon: PhosphorIconsRegular.arrowsInSimple,
+  semanticLabel: _minimizeLabel.of(context),
+  style: StratumButtonStyle.ghost,
+  size: WidgetSize.large,
+  onPressed: () {},
+);
+
+/// A trail whose first section is the home icon alone.
+StratumBreadcrumb _iconTrail(BuildContext context) => StratumBreadcrumb(
+  items: [
+    StratumBreadcrumbItem(
+      icon: const Icon(PhosphorIconsRegular.house),
+      semanticLabel: _homeLabel.of(context),
+      onPressed: () {},
+    ),
+    StratumBreadcrumbItem(label: _projectsLabel.of(context), onPressed: () {}),
+    StratumBreadcrumbItem(label: _editorLabel.of(context)),
+  ],
+);
+
+/// The bar of [variant] with every part its look draws by default, each slot at
+/// its Figma size, and Figma's own sample title.
 StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
+  final platform = topNavigationPlatformOf(variant.windowSize);
   final plan = topNavigationPartPlanOf(
-    platform: topNavigationPlatformOf(variant.windowSize),
+    platform: platform,
     type: variant.type,
     position: variant.position,
   );
-  final brandDrawn = plan.brandLogo || plan.brandSpot;
+  final isDesktop = platform == TopNavigationPlatform.desktop;
+  final isRoomy =
+      !isDesktop || variant.position == StratumTopNavigationPosition.rightSide;
+  final sizes = isDesktop ? _desktopSlots : _mobileSlots;
+  final iconSide = isRoomy ? _touchIconSide : _desktopIconSide;
   return StratumTopNavigation(
     windowSize: variant.windowSize,
     type: variant.type,
     fullWidth: variant.fullWidth,
     position: variant.position,
-    left: plan.left && !plan.brandSpot ? _group(context, _leftGroup) : null,
-    center: plan.center ? _group(context, _centerGroup) : null,
-    right: _group(context, _rightGroup),
+    left: plan.left && !plan.brandSpot
+        ? _sized(_leftGroup, context, sizes.left.width, sizes.left.height)
+        : null,
+    center: plan.center
+        ? _sized(_centerGroup, context, sizes.center.width, sizes.center.height)
+        : null,
+    right: _sized(_rightGroup, context, sizes.right.width, sizes.right.height),
     title: plan.title ? SampleTexts.title.of(context) : null,
-    brand: brandDrawn ? _group(context, _brandGroup) : null,
+    icon: plan.icon ? _sized(_iconGroup, context, iconSide, iconSide) : null,
+    brand: plan.brandLogo
+        ? _sized(_brandGroup, context, _logoSide, _logoSide)
+        : plan.brandSpot
+        ? _sized(_brandGroup, context, sizes.left.width, sizes.left.height)
+        : null,
     searchField: plan.searchField ? _searchField(context) : null,
+    badge: plan.titleExtras
+        ? StratumBadge(label: _betaLabel.of(context))
+        : null,
+    breadcrumbs: plan.breadcrumbs ? _iconTrail(context) : null,
+    sortButton: plan.actions
+        ? StratumSortButton(
+            semanticLabel: _sortLabel.of(context),
+            onPressed: () {},
+          )
+        : null,
+    filterButton: plan.actions
+        ? StratumFilterButton(
+            semanticLabel: _filterLabel.of(context),
+            onPressed: () {},
+          )
+        : null,
+    closeButton: plan.actions
+        ? StratumCloseButton(
+            semanticLabel: _closeLabel.of(context),
+            onPressed: () {},
+          )
+        : null,
+    minimizeButton: plan.minimize ? _minimizeButton(context) : null,
+    searchButton: plan.searchControl
+        ? _sized(_searchGroup, context, _controlSide, _controlSide)
+        : null,
+    infoButton: plan.titleExtras
+        ? _sized(_infoGroup, context, _infoSide, _infoSide)
+        : null,
+    moreButton: plan.actions
+        ? _sized(_moreGroup, context, _controlSide, _controlSide)
+        : null,
+    showSubMenu: plan.caret,
     onBack: plan.back ? () {} : null,
+    onForward: plan.back && isDesktop && !isRoomy ? () {} : null,
   );
 }
 
