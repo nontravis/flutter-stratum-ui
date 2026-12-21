@@ -1750,6 +1750,11 @@ void main() {
             final slots = tester.renderObject<RenderBox>(
               _inBar(find.byType(TopNavigationSlots)),
             );
+            expect(
+              slots,
+              paints..clipRect(rect: Offset.zero & slots.size),
+              reason: '${row.name} at $width: the row clips at its bounds',
+            );
             final bounds = _boxRect(slots).inflate(_tol);
             for (final entry in shot.painted.entries) {
               final rect = entry.value;
@@ -1763,6 +1768,62 @@ void main() {
             }
           }
         }
+      },
+    );
+
+    testWidgets(
+      'focus: a focused end control that the row clips to nothing loses focus '
+      'after the next frame, and one clipped only in part keeps it',
+      (tester) async {
+        final node = FocusNode(debugLabel: 'search');
+        addTearDown(node.dispose);
+        final row = _SweepRow(
+          name: 'mobile title',
+          bar: StratumTopNavigation(
+            windowSize: WindowSize.mobile,
+            type: StratumTopNavigationType.title,
+            fullWidth: true,
+            title: _longTitle,
+            onBack: _noop,
+            searchButton: Focus(
+              key: const Key('search'),
+              focusNode: node,
+              child: const SizedBox(width: 40, height: 40),
+            ),
+            moreButton: _part('more'),
+          ),
+          parts: {'search': _inBar(find.byKey(const Key('search')))},
+        );
+        Future<_Snapshot> at(double width) async {
+          final shot = await _snapshot(
+            tester,
+            row,
+            width: width,
+            direction: TextDirection.ltr,
+            scale: 1,
+          );
+          await tester.pump();
+          return shot;
+        }
+
+        var partialWidth = -1.0;
+        for (final width in _sweepWidths) {
+          final shot = await at(width);
+          if (shot.isClipped('search') && shot.paintedWidth('search') > _tol) {
+            partialWidth = width;
+            break;
+          }
+        }
+        expect(partialWidth, greaterThanOrEqualTo(0));
+
+        node.requestFocus();
+        await tester.pump();
+        expect(node.hasFocus, isTrue);
+        await at(partialWidth);
+        expect(node.hasFocus, isTrue, reason: 'clipped in part');
+
+        await at(0);
+        expect(node.hasFocus, isFalse, reason: 'clipped to nothing');
       },
     );
   });
