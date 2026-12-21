@@ -431,7 +431,7 @@ void _sizeTests() {
     expect(tester.getSize(_pageClipOf(find.text('PDF'))), const Size(48, 60));
   });
 
-  group('custom size', () {
+  group('custom height', () {
     ContainerLayout tile(WidgetTester tester) => tester.widget<ContainerLayout>(
       find
           .descendant(
@@ -441,7 +441,7 @@ void _sizeTests() {
           .first,
     );
 
-    // (customSize, the size step it picks, tile width, or null for a glyph)
+    // (customHeight, the size step it picks, tile width, or null for a glyph)
     const picks = <(double, WidgetSize, double?)>[
       (50, WidgetSize.large, 40),
       (40, WidgetSize.large, 32),
@@ -451,12 +451,12 @@ void _sizeTests() {
       (100, WidgetSize.large, 80),
     ];
     for (final (side, step, tileWidth) in picks) {
-      testWidgets('custom size sets the file mark and text step: $side', (
+      testWidgets('custom height sets the file mark and text step: $side', (
         tester,
       ) async {
         await _pump(tester, StratumFile(name: 'a.pdf', size: step));
         final font = _nameSize(tester, 'a.pdf');
-        await _pump(tester, StratumFile(name: 'a.pdf', customSize: side));
+        await _pump(tester, StratumFile(name: 'a.pdf', customHeight: side));
         expect(tester.takeException(), isNull);
         expect(_nameSize(tester, 'a.pdf'), font);
         if (tileWidth == null) {
@@ -469,22 +469,32 @@ void _sizeTests() {
       });
     }
 
-    testWidgets('custom size picks the step and metrics replaces its values', (
+    testWidgets('custom height sets the mark height at the step ratio', (
       tester,
     ) async {
-      await _pump(
-        tester,
-        StratumFile(
-          name: 'a.pdf',
-          customSize: 50,
-          metrics: StratumFileMetrics.of(WidgetSize.small),
-        ),
-      );
-      expect(find.text('PDF'), findsNothing);
-      expect(tester.widget<Icon>(_anyIcon).size, 50);
+      await _pump(tester, const StratumFile(name: 'a.pdf', customHeight: 56));
+      final style = tile(tester).style!;
+      expect(style.height, 56);
+      expect(style.width, closeTo(56 * 32 / 40, 0.001));
     });
 
-    testWidgets('a row width bound leaves the mark at the custom size', (
+    testWidgets(
+      'custom height picks the step and metrics replaces its values',
+      (tester) async {
+        await _pump(
+          tester,
+          StratumFile(
+            name: 'a.pdf',
+            customHeight: 50,
+            metrics: StratumFileMetrics.of(WidgetSize.small),
+          ),
+        );
+        expect(find.text('PDF'), findsNothing);
+        expect(tester.widget<Icon>(_anyIcon).size, 50);
+      },
+    );
+
+    testWidgets('a row width bound leaves the mark at the custom height', (
       tester,
     ) async {
       for (final bound in const [
@@ -497,7 +507,7 @@ void _sizeTests() {
               alignment: Alignment.topLeft,
               child: StratumFile(
                 name: 'a.pdf',
-                customSize: 50,
+                customHeight: 50,
                 customStyle: bound,
               ),
             ),
@@ -507,16 +517,22 @@ void _sizeTests() {
       }
     });
 
-    for (final bad in [double.nan, 0.0, -4.0]) {
-      test('a customSize of $bad stops a debug build', () {
+    for (final bad in [
+      double.nan,
+      0.0,
+      -4.0,
+      double.infinity,
+      double.negativeInfinity,
+    ]) {
+      test('a customHeight of $bad stops a debug build', () {
         expect(
-          () => StratumFile(name: 'a.pdf', customSize: bad),
+          () => StratumFile(name: 'a.pdf', customHeight: bad),
           throwsAssertionError,
         );
       });
     }
 
-    testWidgets('an app-wide width still applies with customSize set', (
+    testWidgets('an app-wide width still applies with customHeight set', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -525,7 +541,7 @@ void _sizeTests() {
             alignment: Alignment.topLeft,
             child: StratumComponentDefaults(
               styles: {StratumFile: WidgetStyle(width: 300)},
-              child: StratumFile(name: 'a.pdf', customSize: 20),
+              child: StratumFile(name: 'a.pdf', customHeight: 20),
             ),
           ),
         ),
@@ -1566,42 +1582,45 @@ void _gateRows() {
     );
   });
 
-  for (final customSize in [12.0, 30.0, 56.0]) {
-    testWidgets('text scale: twice the text size at custom size $customSize '
-        'keeps every part inside the row', (tester) async {
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: themedHost(
-            Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 300,
-                child: StratumFile(
-                  name: 'budget-report-2026-final-version.xlsx',
-                  details: '2.4 MB · 3 May · shared with the whole team',
-                  customSize: customSize,
-                  onPressed: () {},
+  for (final customHeight in [12.0, 30.0, 56.0]) {
+    testWidgets(
+      'text scale: twice the text size at custom height $customHeight '
+      'keeps every part inside the row',
+      (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 300,
+                  child: StratumFile(
+                    name: 'budget-report-2026-final-version.xlsx',
+                    details: '2.4 MB · 3 May · shared with the whole team',
+                    customHeight: customHeight,
+                    onPressed: () {},
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(tester.takeException(), isNull);
-      final row = tester.getRect(find.byType(StratumFile));
-      expect(row.width, lessThanOrEqualTo(300));
-      for (final part in [
-        find.byType(MiddleEllipsisText),
-        find.text('2.4 MB · 3 May · shared with the whole team'),
-      ]) {
-        final rect = tester.getRect(part);
-        expect(rect.left, greaterThanOrEqualTo(row.left - 0.5));
-        expect(rect.right, lessThanOrEqualTo(row.right + 0.5));
-        expect(rect.bottom, lessThanOrEqualTo(row.bottom + 0.5));
-      }
-    });
+        expect(tester.takeException(), isNull);
+        final row = tester.getRect(find.byType(StratumFile));
+        expect(row.width, lessThanOrEqualTo(300));
+        for (final part in [
+          find.byType(MiddleEllipsisText),
+          find.text('2.4 MB · 3 May · shared with the whole team'),
+        ]) {
+          final rect = tester.getRect(part);
+          expect(rect.left, greaterThanOrEqualTo(row.left - 0.5));
+          expect(rect.right, lessThanOrEqualTo(row.right + 0.5));
+          expect(rect.bottom, lessThanOrEqualTo(row.bottom + 0.5));
+        }
+      },
+    );
   }
 
   for (final size in [WidgetSize.small, WidgetSize.large]) {
@@ -1755,10 +1774,12 @@ void _gateRows() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await _pump(tester, const StratumFile(name: 'a.pdf', details: ''));
+      for (final details in <String?>[null, '', ' ', ' \t', '\n', '\u00A0']) {
+        await _pump(tester, StratumFile(name: 'a.pdf', details: details));
 
-      expect(find.bySemanticsLabel('a.pdf, document'), findsOneWidget);
-      expect(find.text(''), findsNothing);
+        expect(find.bySemanticsLabel('a.pdf, document'), findsOneWidget);
+        expect(find.text(details ?? ''), findsNothing);
+      }
       handle.dispose();
     });
 

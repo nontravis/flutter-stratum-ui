@@ -119,6 +119,20 @@ double _ratio(Color a, Color b) {
 /// The theme and hue pairs whose line sits under 3:1 on the page.
 const _pageFailures = <String>{};
 
+/// The arrow the compare marker draws, not its text.
+Finder _arrowFinder() => find.byWidgetPredicate(
+  (widget) =>
+      widget is CustomPaint &&
+      widget.painter.runtimeType.toString() == '_ArrowPainter',
+);
+
+/// The y on screen of [value] on the chart's plot.
+double _tipY(WidgetTester tester, num value) {
+  final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+  final plot = tester.getRect(find.byType(LineChart));
+  return plot.top + (data.maxY - value) / (data.maxY - data.minY) * plot.height;
+}
+
 void main() {
   group('StratumLineChart', () {
     testWidgets('series draw in their colors with optional area', (
@@ -289,6 +303,10 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(StratumLineChart)).height, 200);
+      expect(
+        tester.getSize(find.byType(LineChart)).height,
+        greaterThanOrEqualTo(200 / 2),
+      );
       expect(tester.getSize(find.byType(LineChart)).width, greaterThan(0));
     });
 
@@ -496,10 +514,7 @@ void main() {
             ], compareValue: compare),
           ),
         );
-        final data = tester.widget<LineChart>(find.byType(LineChart)).data;
-        final plot = tester.getRect(find.byType(LineChart));
-        final tip =
-            plot.top + (data.maxY - 5) / (data.maxY - data.minY) * plot.height;
+        final tip = _tipY(tester, 5);
         final diff = tester.getRect(find.byType(StratumChartArrowDiff));
 
         expect(
@@ -509,6 +524,128 @@ void main() {
             0.5,
           ),
         );
+      }
+    });
+
+    testWidgets('compare marker arrow keeps its fixed height for any compare '
+        'value', (tester) async {
+      final arrow = _arrowFinder();
+      // Mid-range last value, so no edge clamps the tip: a small, a large, and
+      // a negative-base rise, then a fall.
+      for (final compare in [4.9, 1, -8, 6, 20]) {
+        await tester.pumpWidget(
+          themedHost(
+            _chart([
+              _series([0, 10, 5]),
+            ], compareValue: compare),
+          ),
+        );
+        final tip = _tipY(tester, 5);
+        final drawn = tester.getRect(arrow);
+        final rises = compare < 5;
+
+        expect(
+          drawn.height,
+          StratumChartArrowDiff.arrowHeight,
+          reason: 'compare $compare',
+        );
+        expect(
+          rises ? drawn.top : drawn.bottom,
+          closeTo(tip, 0.5),
+          reason: 'compare $compare',
+        );
+      }
+
+      // A last value at the top of the plot: a fall's arrow would cross the
+      // plot top, so it keeps its height and rests against the top edge.
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([0, 1, 10]),
+          ], compareValue: 12),
+        ),
+      );
+      // The new data moves the chart: let the marker reach its place.
+      await tester.pumpAndSettle();
+      final plot = tester.getRect(find.byType(LineChart));
+      final drawn = tester.getRect(arrow);
+
+      expect(
+        _tipY(tester, 10) - plot.top,
+        lessThan(StratumChartArrowDiff.arrowHeight),
+        reason: 'the arrow must cross the plot top for the clamp to act',
+      );
+      expect(drawn.height, StratumChartArrowDiff.arrowHeight);
+      expect(drawn.top, closeTo(plot.top, 0.5));
+    });
+
+    testWidgets("percent change sits at the arrow's tip end", (tester) async {
+      // Compare, whether an arrow draws, and where the text sits against the
+      // tip: above on a rise, below on a fall, centered on no arrow.
+      final cases = <(num, bool, String)>[
+        (4, true, 'above'),
+        (6, true, 'below'),
+        (4.99999, false, 'centered'),
+      ];
+      for (final (compare, hasArrow, place) in cases) {
+        await tester.pumpWidget(
+          themedHost(
+            _chart([
+              _series([0, 10, 5]),
+            ], compareValue: compare),
+          ),
+        );
+        final tip = _tipY(tester, 5);
+        final text = tester.getRect(
+          find.descendant(
+            of: find.byType(StratumChartArrowDiff),
+            matching: find.byType(Text),
+          ),
+        );
+        expect(
+          _arrowFinder(),
+          hasArrow ? findsOneWidget : findsNothing,
+          reason: 'compare $compare',
+        );
+        switch (place) {
+          case 'above':
+            expect(text.bottom, lessThanOrEqualTo(tip + 0.5));
+          case 'below':
+            expect(text.top, greaterThanOrEqualTo(tip - 0.5));
+          default:
+            expect(text.center.dy, closeTo(tip, 0.5));
+        }
+      }
+    });
+
+    testWidgets('compare marker stays inside a small custom height', (
+      tester,
+    ) async {
+      for (final height in [100.0, 120.0]) {
+        for (final compare in [4, 12]) {
+          await tester.pumpWidget(
+            themedHost(
+              _chart(
+                [
+                  _series([4, 10]),
+                ],
+                customHeight: height,
+                compareValue: compare,
+              ),
+            ),
+          );
+          final plot = tester.getRect(find.byType(LineChart));
+          final diff = tester.getRect(find.byType(StratumChartArrowDiff));
+
+          expect(tester.takeException(), isNull, reason: '$height $compare');
+          expect(
+            tester.getSize(find.byType(StratumLineChart)).height,
+            height,
+            reason: '$height $compare',
+          );
+          expect(diff.top, greaterThanOrEqualTo(plot.top - 0.5));
+          expect(diff.bottom, lessThanOrEqualTo(plot.bottom + 0.5));
+        }
       }
     });
 
@@ -1234,7 +1371,7 @@ void main() {
 
       expect(find.text('Orders'), findsOneWidget);
       expect(find.text('Refunds'), findsOneWidget);
-      expect(find.text('Jan 1, 2026'), findsOneWidget);
+      expect(find.text('Jan 1, 2026'), findsNWidgets(2));
       expect(
         chartReadingPoints(tester),
         containsAll([

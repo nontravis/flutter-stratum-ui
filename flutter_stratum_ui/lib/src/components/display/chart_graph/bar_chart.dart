@@ -30,13 +30,16 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// bars share one scale that always includes zero, and a value that is not
 /// finite draws as zero. Bars sit in the order given, left to right, or right
 /// to left in right-to-left text. The period [from] to [to] names the span
-/// the bars cover; [showDates] labels its first and last date under the
-/// plot. While [loading] the plot is placeholder rods in the skeleton shimmer,
-/// held still while motion is reduced; with no bar the grid draws empty and
-/// reads the no-data word. Fills the parent's width at the default chart
-/// height, or at [customHeight]; the parent must give a bounded
-/// width. The bars move to new values over the theme's motion, at once while
-/// `context.reducesMotion` is true. It takes no touch, hover, or focus.
+/// the bars cover; [showTopDates] and [showBottomDates] label its first and
+/// last date above and below the plot. While [loading] the plot is placeholder
+/// rods in the skeleton shimmer, held still while motion is reduced; with no
+/// bar the grid draws empty and reads the no-data word. Fills the parent's
+/// width at the default chart height, or at [customHeight], and keeps that
+/// height; the parent must give a bounded width. A date label shows two lines
+/// at most and ends in an ellipsis when cut. When the date rows would leave
+/// the plot under half the height, the top date row hides first, then the
+/// bottom one. The bars move to new values over the theme's motion, at once
+/// while `context.reducesMotion` is true. It takes no touch, hover, or focus.
 ///
 /// ## Use when
 ///
@@ -75,7 +78,8 @@ class StratumBarChart extends StratumStatefulWidget {
     this.showNumbers = true,
     this.showGridRows = true,
     this.showBaseRow = true,
-    this.showDates = true,
+    this.showTopDates = true,
+    this.showBottomDates = true,
     this.today,
     this.todayLabel,
     this.formatValue,
@@ -134,9 +138,12 @@ class StratumBarChart extends StratumStatefulWidget {
   /// Whether the row at zero draws its line, darker than the others.
   final bool showBaseRow;
 
-  /// Whether the first and last date of the period label the plot, formatted
-  /// from the locale, in the Buddhist era under Thai.
-  final bool showDates;
+  /// Whether the first and last date of the period label the plot above it,
+  /// formatted from the locale, in the Buddhist era under Thai.
+  final bool showTopDates;
+
+  /// Whether the same two dates label the plot below it.
+  final bool showBottomDates;
 
   /// The day to mark inside the period, or null for no marker.
   ///
@@ -214,6 +221,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
       curve: motion.curve,
     );
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
+    final dates = ChartDates(from: widget.from, to: widget.to);
     return ChartReading(
       label: _label(context, format, values),
       child: ContainerLayout(
@@ -228,9 +236,8 @@ class _StratumBarChartState extends State<StratumBarChart> {
           motion: motion,
           grid: grid,
           overlay: _overlay(format, values),
-          dates: widget.showDates
-              ? ChartDates(from: widget.from, to: widget.to)
-              : null,
+          topDates: widget.showTopDates ? dates : null,
+          bottomDates: widget.showBottomDates ? dates : null,
           today: _today(),
           plot: LayoutBuilder(
             builder: (context, constraints) {

@@ -35,16 +35,21 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// are all equal draws a flat line. Value rows at the ticks run under the
 /// lines, each with its number at the start; [layout], [showNumbers],
 /// [showGridRows], and [showBaseRow] thin or hide them, and [formatValue]
-/// words the numbers. [showDates] labels the first and last date of the
-/// period under the plot. [compareValue] marks the change from it to the last
-/// point of the first series with a dashed arrow and its percent.
+/// words the numbers. [showTopDates] and [showBottomDates] label the first
+/// and last date of the period above and below the plot. [compareValue] marks
+/// the change from it to the last point of the first series with a dashed
+/// arrow and its percent.
 /// While [loading] the plot is a placeholder line in the skeleton shimmer,
 /// held still while motion is reduced; with no point in the period the grid
 /// draws with no lines and reads the no-data word.
 /// Fills the parent's width at the default chart height, or at
-/// [customHeight]; the parent must give a bounded width. The lines move to
-/// new values over the theme's motion, at once while `context.reducesMotion`
-/// is true. It takes no touch, hover, or focus.
+/// [customHeight], and keeps that height; the parent must give a bounded
+/// width. A date label shows two lines at most and ends in an ellipsis when
+/// cut. When the date rows would leave the plot under half the height (under
+/// the compare marker's height while one shows), the top date row hides
+/// first, then the bottom one. The lines move to new values over the theme's
+/// motion, at once while `context.reducesMotion` is true. It takes no touch,
+/// hover, or focus.
 ///
 /// ## Use when
 ///
@@ -88,7 +93,8 @@ class StratumLineChart extends StratumStatefulWidget {
     this.showNumbers = true,
     this.showGridRows = true,
     this.showBaseRow = true,
-    this.showDates = true,
+    this.showTopDates = true,
+    this.showBottomDates = true,
     this.today,
     this.todayLabel,
     this.compareValue,
@@ -162,9 +168,12 @@ class StratumLineChart extends StratumStatefulWidget {
   /// Whether the row at zero draws its line, darker than the others.
   final bool showBaseRow;
 
-  /// Whether the first and last date of the period label the plot, formatted
-  /// from the locale, in the Buddhist era under Thai.
-  final bool showDates;
+  /// Whether the first and last date of the period label the plot above it,
+  /// formatted from the locale, in the Buddhist era under Thai.
+  final bool showTopDates;
+
+  /// Whether the same two dates label the plot below it.
+  final bool showBottomDates;
 
   /// The day to mark inside the period, or null for no marker.
   ///
@@ -252,6 +261,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
         ),
     ];
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
+    final dates = ChartDates(from: widget.from, to: widget.to);
     return ChartReading(
       label: _label(context, format, dated, placed),
       child: ContainerLayout(
@@ -266,9 +276,8 @@ class _StratumLineChartState extends State<StratumLineChart> {
           motion: motion,
           grid: grid,
           overlay: _overlay(format, dated, span),
-          dates: widget.showDates
-              ? ChartDates(from: widget.from, to: widget.to)
-              : null,
+          topDates: widget.showTopDates ? dates : null,
+          bottomDates: widget.showBottomDates ? dates : null,
           today: _today(span),
           compare: _compare(grid, placed),
           plot: _directed(context, _plot(motion, series, grid)),

@@ -158,7 +158,6 @@ final _squarePagePaths = {
 /// The pages whose one `customSize` knob sets the side of an inner mark, so it
 /// reaches the component's height alone and the row keeps the parent's width.
 final _markSidePagePaths = {
-  '${CatalogFolder.file}/File',
   '${CatalogSection.display.label}/Steps',
 };
 
@@ -197,6 +196,7 @@ final _fixedSizePagePaths = {
 /// The pages whose component fills a bounded width, so they take a
 /// `customHeight` knob and no `customWidth` knob.
 final _heightOnlyPagePaths = {
+  '${CatalogFolder.file}/File',
   '${CatalogFolder.buttons}/Social button',
   '${CatalogFolder.buttons}/Connect wallet button',
   '${CatalogFolder.buttons}/App store button',

@@ -47,7 +47,9 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 ///
 /// - Reads as one image whose summary is the chart type word, over one node
 ///   for each drawn slice in order, such as "Direct, 28%", the share formatted
-///   for the locale, each node over its own sector; the summary holds no
+///   for the locale, each node over its own sector, or, with more than 32
+///   drawn slices, over 32 nodes that each read a run of neighboring slices
+///   in order; the summary holds no
 ///   total or lead slice because a ring's parts carry the meaning and a
 ///   total of shares is always 100%; reads the loading word instead while
 ///   [loading], or the no-data word when no slice has a share
@@ -250,7 +252,9 @@ class _StratumPieChartState extends State<StratumPieChart> {
       : percent.format(share);
 
   /// One node for each drawn slice over the box of its sector, reading its
-  /// label and share. A slice with no share draws nothing and reads nothing.
+  /// label and share, or, with more than 32 drawn slices, one node for each
+  /// run of neighboring slices. A slice with no share draws nothing and reads
+  /// nothing.
   List<ChartReadingNode> _nodes(
     BuildContext context,
     ChartReadFormat format,

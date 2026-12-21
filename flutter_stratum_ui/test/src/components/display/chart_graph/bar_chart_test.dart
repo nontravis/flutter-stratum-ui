@@ -330,6 +330,10 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(StratumBarChart)).height, 200);
+      expect(
+        tester.getSize(find.byType(BarChart)).height,
+        greaterThanOrEqualTo(200 / 2),
+      );
       expect(tester.getSize(find.byType(BarChart)).width, greaterThan(0));
     });
 
@@ -423,7 +427,8 @@ void main() {
                 ],
                 from: _from,
                 to: _to,
-                showDates: false,
+                showTopDates: false,
+                showBottomDates: false,
                 formatValue: (value) => '฿$value',
               ),
             ),
@@ -806,8 +811,8 @@ void main() {
       );
 
       expect(find.text('Orders'), findsOneWidget);
-      expect(find.text('Jan 1, 2026'), findsOneWidget);
-      expect(find.text('Jan 7, 2026'), findsOneWidget);
+      expect(find.text('Jan 1, 2026'), findsNWidgets(2));
+      expect(find.text('Jan 7, 2026'), findsNWidgets(2));
       expect(chartReadingPoints(tester), ['Mon, 4', 'Tue, 9']);
       handle.dispose();
     });

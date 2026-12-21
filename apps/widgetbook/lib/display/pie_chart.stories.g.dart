@@ -49,7 +49,9 @@ hover, or focus.
 
 - Reads as one image whose summary is the chart type word, over one node
   for each drawn slice in order, such as "Direct, 28%", the share formatted
-  for the locale, each node over its own sector; the summary holds no
+  for the locale, each node over its own sector, or, with more than 32
+  drawn slices, over 32 nodes that each read a run of neighboring slices
+  in order; the summary holds no
   total or lead slice because a ring's parts carry the meaning and a
   total of shares is always 100%; reads the loading word instead while
   [loading], or the no-data word when no slice has a share

@@ -38,9 +38,12 @@ class ChartMotion {
 
 /// The frame of a line or bar chart: it fills its parent's width at the
 /// default height of [StratumChartMetrics], or at [customHeight], around the
-/// [plot], over the value rows of [grid] when it is given, with the [dates]
-/// under the plot; [dates] needs a [grid]. While [loading] the markers over the
-/// plot are left out; the caller hands in the loading [plot].
+/// [plot], over the value rows of [grid] when it is given, with the
+/// [topDates] above the plot and the [bottomDates] under it; either needs a
+/// [grid]. The frame keeps its height: when the date rows would leave the plot
+/// under half of it (under the compare marker's height while one shows), the
+/// top date row hides first, then the bottom one. While [loading] the
+/// markers over the plot are left out; the caller hands in the loading [plot].
 ///
 /// Every part it draws is left out of semantics; the [overlay], a
 /// `ChartReadingOverlay`, fills the plot's box and keeps its own nodes.
@@ -57,7 +60,8 @@ class ChartFrame extends StatelessWidget {
   const new({
     super.key,
     this.grid,
-    this.dates,
+    this.topDates,
+    this.bottomDates,
     this.today,
     this.compare,
     this.motion = ChartMotion.none,
@@ -69,7 +73,8 @@ class ChartFrame extends StatelessWidget {
 
   final double? customHeight;
   final ChartGrid? grid;
-  final ChartDates? dates;
+  final ChartDates? topDates;
+  final ChartDates? bottomDates;
   final ChartToday? today;
   final ChartCompare? compare;
   final bool loading;
@@ -125,13 +130,24 @@ class ChartFrame extends StatelessWidget {
             ChartCompareMarker(compare: moved.withPercent(compare.percent)),
       );
 
+  /// The height of the compare marker when one shows, else null.
+  double? _compareHeight(BuildContext context) {
+    final compare = this.compare;
+    return loading || compare == null
+        ? null
+        : ChartCompareMarker.heightAt(context, compare.percent);
+  }
+
   @override
   Widget build(BuildContext context) {
     assert(
       customHeight == null || _isLength(customHeight),
       'customHeight must be finite and above zero',
     );
-    assert(dates == null || grid != null, 'dates need a grid');
+    assert(
+      (topDates == null && bottomDates == null) || grid != null,
+      'dates need a grid',
+    );
     return _BoundedWidth(
       height: heightFor(customHeight),
       child: ContainerLayout(
@@ -143,7 +159,9 @@ class ChartFrame extends StatelessWidget {
           final grid? => ChartValueRows(
             grid: grid,
             plot: _marked(grid.zeroFraction),
-            dates: dates,
+            compareHeight: _compareHeight(context),
+            topDates: topDates,
+            bottomDates: bottomDates,
             overlay: overlay,
           ),
           null => StackLayout(

@@ -433,6 +433,67 @@ void main() {
       handle.dispose();
     });
 
+    List<StratumPieSlice> many(int count, {Set<int> empty = const {}}) => [
+      for (var i = 0; i < count; i++)
+        StratumPieSlice(
+          label: 's$i',
+          value: empty.contains(i) ? 0 : 1,
+          color: ColorEnum.red,
+        ),
+    ];
+
+    testWidgets('chart reads a summary and its points: 32 drawn slices read '
+        'one node each', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_chart(many(32))));
+
+      final points = chartReadingPoints(tester);
+      expect(points, hasLength(32));
+      expect(points.first, 's0, 3%');
+      expect(points.last, 's31, 3%');
+      handle.dispose();
+    });
+
+    testWidgets('chart reads a summary and its points: 33 drawn slices read '
+        '32 runs in drawn order', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_chart(many(33))));
+
+      final points = chartReadingPoints(tester);
+      expect(points, hasLength(32));
+      expect(points, contains('s0, 3%'));
+      expect(points, contains('s31, 3%, s32, 3%'));
+      // The run holds the last two sectors; the last one ends at three
+      // o'clock, so the run's box reaches the ring's right edge.
+      final ring = tester.getRect(find.byType(StratumPieChart));
+      final run = chartReadingRect(tester, 's31, 3%, s32, 3%');
+      expect(run.right, closeTo(ring.right, 1));
+      expect(run.top, lessThan(ring.center.dy));
+      expect(run.bottom, closeTo(ring.center.dy, 1));
+      final read = points.join(', ');
+      for (var i = 0; i < 33; i++) {
+        expect('s$i, '.allMatches(read), hasLength(1), reason: 's$i');
+      }
+      handle.dispose();
+    });
+
+    testWidgets('chart reads a summary and its points: a slice with no share '
+        'joins no run', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_chart(many(35, empty: {3, 20}))));
+
+      final points = chartReadingPoints(tester);
+      expect(points, hasLength(32));
+      final read = points.join(', ');
+      expect(read, isNot(contains('s3,')));
+      expect(read, isNot(contains('s20,')));
+      for (var i = 0; i < 35; i++) {
+        if (i == 3 || i == 20) continue;
+        expect('s$i, '.allMatches(read), hasLength(1), reason: 's$i');
+      }
+      handle.dispose();
+    });
+
     testWidgets('chart reads a summary and its points: each slice node sits '
         'over the box of its sector', (tester) async {
       final handle = tester.ensureSemantics();

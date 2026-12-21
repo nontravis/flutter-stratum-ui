@@ -1,5 +1,7 @@
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -96,6 +98,20 @@ class ChartCompareMarker extends StatelessWidget {
   const new({super.key, required this.compare});
 
   final ChartCompare compare;
+
+  /// The height the marker for [percent] lays out at: the text of the diff,
+  /// and its arrow when the change does not round to zero.
+  static double heightAt(BuildContext context, double percent) {
+    final text = chartTextHeight(
+      context,
+      text: '0',
+      style: StratumTextStyle.number.s10.build(context),
+      maxWidth: double.infinity,
+    );
+    return roundedChartPercent(percent) == 0
+        ? text
+        : text + StratumChartArrowDiff.arrowHeight;
+  }
 
   @override
   Widget build(BuildContext context) {

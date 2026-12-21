@@ -34,7 +34,7 @@ const Set<String> _noCustomSizeClasses = {
 
 /// Classes whose `customSize` sets the side of an inner mark, not the box:
 /// they forward it to the height only, and the row keeps the parent's width.
-const Set<String> _markSideClasses = {'StratumSteps', 'StratumFile'};
+const Set<String> _markSideClasses = {'StratumSteps'};
 
 /// Classes that take `customHeight` alone: their width fills the parent, hugs
 /// the content, or follows the artwork's aspect, so a custom width has no use.
@@ -42,6 +42,7 @@ const Set<String> _heightOnlyClasses = {
   'StratumSocialButton',
   'StratumConnectWalletButton',
   'StratumAppStoreButton',
+  'StratumFile',
 };
 
 final RegExp _exportLine = RegExp(
@@ -564,14 +565,14 @@ class StratumSteps extends StratumStatelessWidget {
     final hits = missingCustomSize({
       _entryBarrel: "export 'thing.dart';",
       '$_componentsRoot/thing.dart': '''
-class StratumFile extends StratumStatelessWidget {
-  const StratumFile({super.size, this.customSize});
+class StratumSteps extends StratumStatelessWidget {
+  const StratumSteps({super.size, this.customSize});
 
   final double? customSize;
 }
 ''',
     }, _entryBarrel);
-    expect(hits, ['$_componentsRoot/thing.dart: StratumFile']);
+    expect(hits, ['$_componentsRoot/thing.dart: StratumSteps']);
   });
   for (final (forwards, expected) in [
     ('super.customHeight,', <String>[]),

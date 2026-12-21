@@ -371,7 +371,9 @@ List<ChartReadingNode> _barRun(
 }
 
 /// Returns one node for each slice over the box that holds its sector of a
-/// ring whose hole is [innerShare] of the outer radius.
+/// ring whose hole is [innerShare] of the outer radius, or, with more slices
+/// than the budget, one node for each run of neighboring slices read as every
+/// slice's label and share, in order, over the union of their boxes.
 ///
 /// [shares] are the slices' shares of the ring, in order, from 0 to 1; the
 /// first starts at the three o'clock mark and they run clockwise. [texts] are
@@ -386,10 +388,11 @@ List<ChartReadingNode> chartPieNodes(
   required double innerShare,
 }) {
   var start = 0.0;
-  final nodes = <ChartReadingNode>[];
-  for (var i = 0; i < labels.length; i++) {
+  final count = labels.length;
+  final points = <ChartReadingNode>[];
+  for (var i = 0; i < count; i++) {
     final end = start + shares[i];
-    nodes.add(
+    points.add(
       ChartReadingNode(
         label: format.labels.chartPoint(labels[i], texts[i]),
         rect: _sectorBounds(start, end, innerShare),
@@ -397,7 +400,24 @@ List<ChartReadingNode> chartPieNodes(
     );
     start = end;
   }
-  return nodes;
+  if (count <= chartNodeBudget) return points;
+  return [
+    for (var run = 0; run < chartNodeBudget; run++)
+      _pieRun(
+        points,
+        run * count ~/ chartNodeBudget,
+        (run + 1) * count ~/ chartNodeBudget,
+      ),
+  ];
+}
+
+/// The node of the slices from [start] up to [end].
+ChartReadingNode _pieRun(List<ChartReadingNode> points, int start, int end) {
+  final run = points.sublist(start, end);
+  return ChartReadingNode(
+    label: run.map((point) => point.label).join(', '),
+    rect: run.map((point) => point.rect).reduce((a, b) => a.expandToInclude(b)),
+  );
 }
 
 /// The box, in a unit square, around the ring sector from [start] to [end]

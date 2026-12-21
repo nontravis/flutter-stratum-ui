@@ -47,6 +47,11 @@ const double _smallBarsWidth = 50;
 /// its extension. [style] has no effect at the small steps, which draw the
 /// glyph only.
 ///
+/// [customHeight] is the height in logical px of the mark, the tile's tall
+/// side; the width keeps the ratio of the step's mark. It picks the size step
+/// that sets the text and the form, and it sets no width: an app-wide width
+/// still applies. Null draws the step's mark.
+///
 /// While [loading], shows a skeleton of the mark and the name at the same
 /// size on one shared shimmer, then fades to the file on the theme's normal
 /// motion; reduced motion swaps them at once and stops the shimmer.
@@ -80,12 +85,12 @@ class StratumFile extends StratumStatefulWidget {
     this.semanticsLabel,
     this.style = StratumFileStyle.outline,
     super.size,
-    this.customSize,
+    super.customHeight,
     super.loading,
     this.onPressed,
     this.customStyle,
     this.metrics,
-  }) : super(customHeight: customSize);
+  });
 
   /// The file name shown beside the mark, such as `budget.xlsx`.
   final String name;
@@ -118,15 +123,9 @@ class StratumFile extends StratumStatefulWidget {
   /// How the mark is drawn: an outlined, a tinted, or a filled tile.
   final StratumFileStyle style;
 
-  /// The height in logical px of the mark, the tile's tall side; the width
-  /// keeps the ratio of the step's mark. It picks the size step that sets
-  /// the text and the form, and it sets no width: an app-wide width still
-  /// applies. Null draws the step's mark.
-  final double? customSize;
-
   /// The lengths of the mark; null takes [StratumFileMetrics.of] the
   /// resolved size. When set, it replaces the values of the step
-  /// [customSize] picks, and [customSize] then sets the side it draws.
+  /// [customHeight] picks, and [customHeight] then sets the side it draws.
   final StratumFileMetrics? metrics;
 
   /// The row's own style over the theme's, field by field.
@@ -188,7 +187,7 @@ class _StratumFileState extends State<StratumFile> {
   static const List<WidgetSize> _steps = [WidgetSize.small, WidgetSize.large];
 
   /// The mark's lengths: the picked step's, or the instance `metrics`, then
-  /// scaled to `customSize` with the same width-to-height ratio.
+  /// scaled to `customHeight` with the same width-to-height ratio.
   ///
   /// The step is picked by the tile's tall side, `markHeight`, the larger
   /// side of the mark.
@@ -197,7 +196,6 @@ class _StratumFileState extends State<StratumFile> {
       context,
       boxOf: (step) => StratumFileMetrics.of(step).markHeight,
       steps: _steps,
-      square: true,
     );
     final step = widget.metrics ?? StratumFileMetrics.of(fit.step);
     final side = fit.height;

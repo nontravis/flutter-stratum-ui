@@ -19,7 +19,8 @@ class BarChartKnobs {
     this.showNumbers = true,
     this.showGridRows = true,
     this.showBaseRow = true,
-    this.showDates = true,
+    this.showTopDates = true,
+    this.showBottomDates = true,
     required this.today,
     required this.todayLabel,
     required this.formatValue,
@@ -40,7 +41,8 @@ class BarChartKnobs {
   final bool showNumbers;
   final bool showGridRows;
   final bool showBaseRow;
-  final bool showDates;
+  final bool showTopDates;
+  final bool showBottomDates;
   final Preset<DateTime> today;
   final Preset<String> todayLabel;
   final Preset<String Function(num value)> formatValue;
