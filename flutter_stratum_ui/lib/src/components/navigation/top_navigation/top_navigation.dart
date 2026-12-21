@@ -238,7 +238,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
     );
     final parts = _parts().drawnBy(plan, misuse);
     assert(misuse.report(), 'Reporting a misuse always succeeds.');
-    final minimizeBeside = !fullWidth ? parts.minimizeCell() : null;
+    final minimizeBeside = !fullWidth ? parts.minimizeCell(theme) : null;
     final row = _row(
       context,
       theme,
@@ -248,7 +248,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       pair: pair,
       platform: platform,
       isRightSide: isRightSide,
-      minimize: fullWidth ? parts.minimizeCell() : null,
+      minimize: fullWidth ? parts.minimizeCell(theme) : null,
     );
     final barPadding = _barPadding(theme, isTall: isTall, isMobile: isMobile);
     return TopNavigationHeight(

@@ -67,7 +67,10 @@ const String _reportPrefix = 'StratumTopNavigation: ';
 /// the bar's own `HitOnlyRegion` reaches.
 class TopNavigationHitOnlyControl extends StatelessWidget {
   /// Creates a scope that sets [child]'s tap area to hit-only.
-  const new({super.key, required this.child});
+  const new({super.key, this.iconForeground, required this.child});
+
+  /// The glyph color the control draws in every state; null keeps its look.
+  final Color? iconForeground;
 
   /// The control kept at its drawn size.
   final Widget child;
@@ -76,6 +79,7 @@ class TopNavigationHitOnlyControl extends StatelessWidget {
   Widget build(BuildContext context) => ButtonBarScope(
     tapTargetSize: TapTargetSize.hitOnly,
     ghostBlurs: ButtonBarScope.ghostBlursOf(context),
+    iconForeground: iconForeground,
     child: child,
   );
 }
@@ -487,14 +491,17 @@ class TopNavigationParts {
 
   /// The minimize button in its cell, or null when none shows; the button
   /// draws 8 px from the cell start whatever its tap target.
-  Widget? minimizeCell() {
+  Widget? minimizeCell(StratumTheme theme) {
     final button = minimizeButton;
     if (button == null) return null;
     return ContainerLayout(
       style: const WidgetStyle(
         padding: EdgeInsetsDirectional.only(start: _minimizeInset),
       ),
-      child: TopNavigationHitOnlyControl(child: button),
+      child: TopNavigationHitOnlyControl(
+        iconForeground: theme.color.icon.defaults.tertiary,
+        child: button,
+      ),
     );
   }
 
@@ -585,7 +592,7 @@ class TopNavigationParts {
       return crumbs == null
           ? group
           : TopNavigationTitleSplit(
-              gap: theme.space.xs4,
+              gap: theme.space.sm,
               breadcrumbs: crumbs,
               separator: BreadcrumbTrailingSeparator(trail: crumbs),
               title: group!,
