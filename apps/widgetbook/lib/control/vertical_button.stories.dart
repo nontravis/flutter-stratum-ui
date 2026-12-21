@@ -91,6 +91,8 @@ final componentMeta = ComponentMeta(
 const _buttonSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 
 const _membersLabel = SampleText(th: 'สมาชิก', en: 'Members');
+const _shareLabel = SampleText(th: 'แชร์', en: 'Share');
+const _editLabel = SampleText(th: 'แก้ไข', en: 'Edit');
 const _savingLabel = SampleText(th: 'กำลังส่งคำเชิญ', en: 'Sending invites');
 final _loadingLabels = <Preset<String>>[
   const Preset.none(),
@@ -358,6 +360,26 @@ final List<GalleryExample> _figmaExamples = [
       label: _membersLabel.of(context),
       style: StratumButtonStyle.shaded,
       size: WidgetSize.large,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'Share',
+    build: (context) => StratumVerticalButton(
+      icon: PhosphorIconsRegular.share,
+      label: _shareLabel.of(context),
+      style: StratumButtonStyle.ghost,
+      size: WidgetSize.large,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'Edit',
+    build: (context) => StratumVerticalButton(
+      icon: PhosphorIconsRegular.pencilSimple,
+      label: _editLabel.of(context),
+      style: StratumButtonStyle.filledBrand,
+      size: WidgetSize.medium,
       onPressed: reportCallback(context, 'onPressed'),
     ),
   ),

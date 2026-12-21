@@ -325,12 +325,32 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-/// The Figma example; the built-in label draws its text.
+/// The Figma examples, in Figma order; the built-in label draws each text.
 final List<GalleryExample> _figmaExamples = [
   (
     caption: 'Continue with Facebook',
     build: (context) => StratumSocialButton(
       brand: StratumSocialBrand.facebook,
+      style: StratumBrandButtonStyle.filled,
+      size: WidgetSize.large,
+      showTitle: true,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'Continue with Google',
+    build: (context) => StratumSocialButton(
+      brand: StratumSocialBrand.google,
+      style: StratumBrandButtonStyle.filled,
+      size: WidgetSize.large,
+      showTitle: true,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'Continue with Apple',
+    build: (context) => StratumSocialButton(
+      brand: StratumSocialBrand.apple,
       style: StratumBrandButtonStyle.filled,
       size: WidgetSize.large,
       showTitle: true,

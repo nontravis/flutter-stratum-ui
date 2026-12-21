@@ -327,13 +327,35 @@ const _connectMetaMask = SampleText(
   en: 'Connect MetaMask',
 );
 
-/// The Figma example.
+const _connectLedger = SampleText(th: 'เชื่อมต่อ Ledger', en: 'Connect Ledger');
+
+/// The Figma examples, in Figma order.
 final List<GalleryExample> _figmaExamples = [
   (
     caption: 'Connect MetaMask',
     build: (context) => StratumConnectWalletButton(
       wallet: StratumWalletBrand.metaMask,
       label: _connectMetaMask.of(context),
+      style: StratumBrandButtonStyle.shaded,
+      size: WidgetSize.large,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'Connect Ledger',
+    build: (context) => StratumConnectWalletButton(
+      wallet: StratumWalletBrand.ledger,
+      label: _connectLedger.of(context),
+      style: StratumBrandButtonStyle.filled,
+      size: WidgetSize.large,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'WalletConnect, icon only',
+    build: (context) => StratumConnectWalletButton(
+      wallet: StratumWalletBrand.walletConnect,
+      showLabel: false,
       style: StratumBrandButtonStyle.shaded,
       size: WidgetSize.large,
       onPressed: reportCallback(context, 'onPressed'),
