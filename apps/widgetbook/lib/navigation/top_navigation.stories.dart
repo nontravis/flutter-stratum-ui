@@ -767,11 +767,9 @@ const _touchIconSide = 24.0;
 /// The side of the mobile brand logo.
 const _logoSide = 40.0;
 
-/// The side of the search and more controls.
-const _controlSide = 40.0;
-
+const _developmentLabel = SampleText(th: 'การพัฒนา', en: 'Development');
+const _backEndLabel = SampleText(th: 'แบ็กเอนด์', en: 'Back-End');
 const _iconGroup = SampleText(th: 'ไอคอน', en: 'Icon');
-const _searchGroup = SampleText(th: 'ค้นหา', en: 'Search');
 
 /// A search field with the leading search icon Figma draws.
 StratumTextInput _variantSearchField(BuildContext context) => StratumTextInput(
@@ -781,16 +779,19 @@ StratumTextInput _variantSearchField(BuildContext context) => StratumTextInput(
   ),
 );
 
-/// A trail whose first section is the home icon alone.
+/// Figma's trail: a logo-only first section, then Development and Back-End.
 StratumBreadcrumb _iconTrail(BuildContext context) => StratumBreadcrumb(
   items: [
     StratumBreadcrumbItem(
-      icon: const Icon(PhosphorIconsRegular.house),
+      icon: _sized(_logoGroup, context, _touchIconSide, _touchIconSide),
       semanticLabel: _homeLabel.of(context),
       onPressed: () {},
     ),
-    StratumBreadcrumbItem(label: _projectsLabel.of(context), onPressed: () {}),
-    StratumBreadcrumbItem(label: _editorLabel.of(context)),
+    StratumBreadcrumbItem(
+      label: _developmentLabel.of(context),
+      onPressed: () {},
+    ),
+    StratumBreadcrumbItem(label: _backEndLabel.of(context)),
   ],
 );
 
@@ -843,7 +844,13 @@ StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
           )
         : null,
     searchButton: plan.searchControl
-        ? _sized(_searchGroup, context, _controlSide, _controlSide)
+        ? StratumIconButton(
+            icon: PhosphorIconsRegular.magnifyingGlass,
+            semanticLabel: _searchLabel.of(context),
+            style: StratumButtonStyle.ghost,
+            size: WidgetSize.medium,
+            onPressed: () {},
+          )
         : null,
     onBack: plan.back ? () {} : null,
     onForward: plan.back && isDesktop && !isRoomy ? () {} : null,
