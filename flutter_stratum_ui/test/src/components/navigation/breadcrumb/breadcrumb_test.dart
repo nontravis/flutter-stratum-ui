@@ -2562,6 +2562,177 @@ void main() {
       });
     }
   });
+
+  group('a trail that ends at a parent', () {
+    Widget trail({
+      VoidCallback? onLast,
+      bool lastDisabled = false,
+      bool endsAtParent = true,
+      StratumBreadcrumbItem? last,
+    }) => Shortcuts(
+      shortcuts: WidgetsApp.defaultShortcuts,
+      child: Actions(
+        actions: WidgetsApp.defaultActions,
+        child: FocusScope(
+          autofocus: true,
+          child: _pageHost(
+            Localizations(
+              locale: const Locale('en'),
+              delegates: const [DefaultWidgetsLocalizations.delegate],
+              child: StratumBreadcrumb(
+                endsAtParent: endsAtParent,
+                items: [
+                  StratumBreadcrumbItem(label: 'Home', onPressed: () {}),
+                  last ??
+                      StratumBreadcrumbItem(
+                        label: 'Shop',
+                        onPressed: onLast,
+                        disabled: lastDisabled,
+                      ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> tab(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+
+    bool focusIsIn(Finder part) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      if (focused == null) return false;
+      return find
+          .descendant(
+            of: part,
+            matching: find.byElementPredicate((element) => element == focused),
+          )
+          .evaluate()
+          .isNotEmpty;
+    }
+
+    testWidgets('keyboard and focus: Tab reaches the last section after the '
+        'first and Enter runs its onPressed', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(trail(onLast: () => pressed++));
+
+      await tab(tester);
+      expect(focusIsIn(_sections.first), isTrue);
+      await tab(tester);
+      expect(focusIsIn(_sections.last), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      expect(pressed, 1);
+    });
+
+    testWidgets('pointer and drag: a tap on the last section calls its '
+        'onPressed', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(trail(onLast: () => pressed++));
+
+      await tester.tap(_sections.last);
+      await tester.pump();
+
+      expect(pressed, 1);
+    });
+
+    testWidgets('the last section takes the hover and press fills of a '
+        'link', (tester) async {
+      await tester.pumpWidget(trail(onLast: () {}));
+      final theme = _tokens(tester, _sections.last);
+
+      await hoverOver(tester, _sections.last);
+      await tester.pumpAndSettle();
+      expect(paintedFill(tester, _sections.last), theme.color.state.hoverLight);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(_sections.last),
+      );
+      await tester.pumpAndSettle();
+      expect(paintedFill(tester, _sections.last), theme.color.state.pressLight);
+      await gesture.up();
+    });
+
+    testWidgets('screen reader: the last section is a link with no current '
+        'page marker', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(trail(onLast: () {}));
+
+      expect(
+        tester.getSemantics(find.text('Shop')),
+        matchesSemantics(
+          label: 'Shop',
+          isLink: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a disabled last section reads as a disabled '
+        'link', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(trail(onLast: () {}, lastDisabled: true));
+
+      final flags = tester
+          .getSemantics(find.text('Shop'))
+          .getSemanticsData()
+          .flagsCollection;
+
+      expect(flags.isLink, isTrue);
+      expect(flags.isEnabled, Tristate.isFalse);
+      expect(paintedOpacity(tester, find.text('Shop')), 0.5);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: an icon-only last section is a link named by '
+        'its semanticLabel', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        trail(
+          last: StratumBreadcrumbItem(
+            icon: const Icon(PhosphorIconsRegular.house),
+            semanticLabel: 'Shop',
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      final data = tester.getSemantics(_sections.last).getSemanticsData();
+
+      expect(data.label, 'Shop');
+      expect(data.flagsCollection.isLink, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('with the option off the last section stays the current '
+        'page', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(
+        trail(onLast: () => pressed++, endsAtParent: false),
+      );
+
+      await tester.tap(_sections.last);
+      await tester.pump();
+
+      expect(pressed, 0);
+      expect(
+        find.descendant(
+          of: _sections.last,
+          matching: find.byType(StratumInkWell),
+        ),
+        findsNothing,
+      );
+    });
+  });
 }
 
 /// A family the SDK's Roboto Regular and Black register under: unlike the

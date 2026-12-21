@@ -18,13 +18,15 @@ StratumBreadcrumb(
 ```
 
 **Key props:** `items` (required), `separator`, `semanticsLabel`, `currentPageLabel`, `size`, `customWidth`,
-`customHeight`, and `metrics`.
+`customHeight`, `metrics`, and `endsAtParent`.
 
 - **`StratumBreadcrumbItem`** — one section: `label`, `semanticLabel`, `onPressed`, `icon`, and `disabled`. Give a
   non-empty `label`, or an `icon` with a non-empty `semanticLabel` for a section that draws the icon alone; an item
   with neither fails a debug assert. The last item is the page shown, so its `onPressed` and `disabled` are
   ignored. An earlier section with an `onPressed` is a link; one without it is plain text with no hover, press, or
   focus.
+- `endsAtParent: true` ends the trail at a parent page, not the page shown: the last section is a link with its own
+  `onPressed` and `disabled`, a Tab stop, the hover and press fills, and no `currentPageLabel` marker.
 - An empty `items` draws nothing.
 - In a parent narrower than the row, the middle labels shrink first, each to at least an ellipsis, then the first
   and last labels shrink to a minimum; past that the row scrolls sideways, so every section stays reachable.
