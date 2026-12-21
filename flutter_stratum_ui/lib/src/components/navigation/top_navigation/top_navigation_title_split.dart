@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Lays the breadcrumbs, one separator, and the title group out in one row,
@@ -11,8 +12,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// group leaves, up to their own width; the separator at its own width, flush
 /// after the breadcrumbs, like the separators inside the trail.
 ///
-/// The title must be a [TopNavigationTitleGroup]. Library-internal: the barrel
-/// never exports it; tests read it.
+/// The title must be a [TopNavigationTitleGroup]. The breadcrumbs and the
+/// separator leave the focus paths while the row clips them to nothing, as
+/// the title group's parts do. Library-internal: the barrel never exports it;
+/// tests read it.
 class TopNavigationTitleSplit extends MultiChildRenderObjectWidget {
   new({
     super.key,
@@ -20,7 +23,12 @@ class TopNavigationTitleSplit extends MultiChildRenderObjectWidget {
     required Widget breadcrumbs,
     required Widget separator,
     required Widget title,
-  }) : super(children: [breadcrumbs, separator, title]);
+  }) : super(
+         children: [
+           ...TopNavigationClipFocus.each([breadcrumbs, separator]),
+           title,
+         ],
+       );
 
   /// The space in px between the separator and the title group.
   final double gap;
@@ -306,15 +314,15 @@ class TopNavigationTitleExtent {
 /// the title, which takes the room the rest leave.
 ///
 /// It measures each part by laying it out, never by an intrinsic query, so a
-/// part may hold a layout builder. Library-internal: the barrel never exports
-/// it.
+/// part may hold a layout builder. Each part leaves the focus paths while the
+/// row clips it to nothing. Library-internal: the barrel never exports it.
 class TopNavigationTitleGroup extends MultiChildRenderObjectWidget {
-  const new({
+  new({
     super.key,
     required this.gaps,
     this.titleIndex,
-    required super.children,
-  });
+    required List<Widget> children,
+  }) : super(children: TopNavigationClipFocus.each(children));
 
   /// The space in px before each child, in step with the children; the first
   /// has none.

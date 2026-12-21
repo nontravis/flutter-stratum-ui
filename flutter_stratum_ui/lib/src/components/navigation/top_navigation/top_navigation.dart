@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_height.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
@@ -294,18 +295,16 @@ class StratumTopNavigation extends StratumStatelessWidget {
   /// cell, else moves toward the end just enough to clear it. The tree keeps
   /// one shape at every width, so a resize keeps focus and slot state.
   Widget _besideMinimize(Widget minimize, Widget row, double inset) =>
-      TopNavigationFocusWithinRow(
-        child: TopNavigationSlots(
-          gap: 0,
-          start: minimize,
-          center: ContainerLayout(
-            style: WidgetStyle(
-              padding: EdgeInsetsDirectional.symmetric(horizontal: inset),
-            ),
-            child: row,
+      TopNavigationSlots(
+        gap: 0,
+        start: TopNavigationClipFocus(child: minimize),
+        center: ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsetsDirectional.symmetric(horizontal: inset),
           ),
-          end: const SizedBox.shrink(),
+          child: row,
         ),
+        end: const SizedBox.shrink(),
       );
 
   /// The row of start, center, and end cells, capped at the content width
@@ -355,23 +354,21 @@ class StratumTopNavigation extends StratumStatelessWidget {
                     : _desktopRowInset - (_minimizeSide - _controlSide) / 2,
               ),
       ),
-      child: TopNavigationFocusWithinRow(
-        child: TopNavigationSlots(
-          gap: gap,
-          centerFloor: isTall || field != null ? 0 : _centerFloor,
-          centerHoldsLeast: field != null,
-          giveWay: isTitled
-              ? topNavigationTitleGiveWay
-              : field == null
-              ? topNavigationBareGiveWay
-              : topNavigationSearchGiveWay,
-          hasCenter: field != null || center != null,
-          start: start,
-          center: field == null
-              ? center ?? const SizedBox.shrink()
-              : parts.searchCenter(theme, field),
-          end: parts.endCell(right: right),
-        ),
+      child: TopNavigationSlots(
+        gap: gap,
+        centerFloor: isTall || field != null ? 0 : _centerFloor,
+        centerHoldsLeast: field != null,
+        giveWay: isTitled
+            ? topNavigationTitleGiveWay
+            : field == null
+            ? topNavigationBareGiveWay
+            : topNavigationSearchGiveWay,
+        hasCenter: field != null || center != null,
+        start: start,
+        center: field == null
+            ? center ?? const SizedBox.shrink()
+            : parts.searchCenter(theme, field),
+        end: parts.endCell(right: right),
       ),
     );
   }
@@ -481,7 +478,11 @@ class StratumTopNavigation extends StratumStatelessWidget {
           : RowLayout(
               mainAxisSize: MainAxisSize.min,
               gap: theme.space.xs4,
-              children: [?minimize, ?back, ?leftPart],
+              children: TopNavigationClipFocus.each([
+                ?minimize,
+                ?back,
+                ?leftPart,
+              ]),
             );
       return TopNavigationStart(
         gap: framedIcon != null
@@ -494,7 +495,10 @@ class StratumTopNavigation extends StratumStatelessWidget {
             ? leadParts
             : RowLayout(
                 mainAxisSize: MainAxisSize.min,
-                children: [?leadParts, framedIcon],
+                children: [
+                  ?leadParts,
+                  TopNavigationClipFocus(child: framedIcon),
+                ],
               ),
         cluster: cluster!,
       );
@@ -511,7 +515,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
         : RowLayout(
             mainAxisSize: MainAxisSize.min,
             gap: theme.space.xs4,
-            children: fixed,
+            children: TopNavigationClipFocus.each(fixed),
           );
     final slot = parts.left ?? cluster;
     return TopNavigationLead(
@@ -519,7 +523,10 @@ class StratumTopNavigation extends StratumStatelessWidget {
           ? fixedRow ?? const SizedBox.shrink()
           : RowLayout(
               mainAxisSize: MainAxisSize.min,
-              children: [?fixedRow, framedIcon],
+              children: [
+                ?fixedRow,
+                TopNavigationClipFocus(child: framedIcon),
+              ],
             ),
       slot: slot == null
           ? const SizedBox.shrink()

@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcru
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
@@ -451,6 +452,150 @@ Widget _inRow(Widget bar, double width) => Align(
 
 /// A box's rect on screen.
 Rect _boxRect(RenderBox box) => box.localToGlobal(Offset.zero) & box.size;
+
+/// A plain focus stop the bar holds as a part, keyed [name].
+Widget _focusPart(String name) => Focus(
+  key: Key(name),
+  debugLabel: name,
+  child: const SizedBox(width: 40, height: 40),
+);
+
+/// A bar with a focus stop in every start-side slot its look draws, and
+/// where each of those parts is.
+class _StartFocusLook {
+  const new({required this.name, required this.bar, required this.parts});
+
+  final String name;
+  final StratumTopNavigation bar;
+  final Map<String, Finder> parts;
+}
+
+/// The looks whose start side clips below its floor, desktop title first.
+List<_StartFocusLook> _startFocusLooks() => [
+  _StartFocusLook(
+    name: 'desktop title',
+    bar: StratumTopNavigation(
+      windowSize: WindowSize.desktop,
+      type: StratumTopNavigationType.title,
+      fullWidth: true,
+      title: _longTitle,
+      onBack: _noop,
+      onForward: _noop,
+      minimizeButton: _minimize,
+      icon: _focusPart('icon'),
+      breadcrumbs: _sweepTrail(),
+      infoButton: _focusPart('info'),
+    ),
+    parts: {
+      'minimize': _inBar(find.byWidget(_minimize)),
+      'pair': _inBar(find.byType(StratumBackForwardButton)),
+      'icon': _inBar(find.byKey(const Key('icon'))),
+      'trail': _inBar(find.byType(StratumBreadcrumb)),
+      'info': _inBar(find.byKey(const Key('info'))),
+    },
+  ),
+  _StartFocusLook(
+    name: 'mobile title',
+    bar: StratumTopNavigation(
+      windowSize: WindowSize.mobile,
+      type: StratumTopNavigationType.title,
+      fullWidth: true,
+      title: _longTitle,
+      onBack: _noop,
+      icon: _focusPart('icon'),
+      infoButton: _focusPart('info'),
+    ),
+    parts: {
+      'back': _inBar(find.byType(StratumBackButton)),
+      'icon': _inBar(find.byKey(const Key('icon'))),
+      'info': _inBar(find.byKey(const Key('info'))),
+    },
+  ),
+  _StartFocusLook(
+    name: 'mobile brand',
+    bar: StratumTopNavigation(
+      windowSize: WindowSize.mobile,
+      type: StratumTopNavigationType.brand,
+      fullWidth: true,
+      title: _longTitle,
+      brand: _focusPart('brand'),
+      infoButton: _focusPart('info'),
+    ),
+    parts: {
+      'brand': _inBar(find.byKey(const Key('brand'))),
+      'info': _inBar(find.byKey(const Key('info'))),
+    },
+  ),
+  _StartFocusLook(
+    name: 'desktop brand',
+    bar: StratumTopNavigation(
+      windowSize: WindowSize.desktop,
+      type: StratumTopNavigationType.brand,
+      fullWidth: true,
+      minimizeButton: _minimize,
+      brand: _focusPart('brand'),
+    ),
+    parts: {
+      'minimize': _inBar(find.byWidget(_minimize)),
+      'brand': _inBar(find.byKey(const Key('brand'))),
+    },
+  ),
+];
+
+/// Pumps [bar] in a row [width] px wide under the app's keys, then the frame
+/// in which the bar settles which parts take focus.
+Future<void> _pumpStartFocus(
+  WidgetTester tester,
+  StratumTopNavigation bar,
+  double width,
+  TextDirection direction,
+) async {
+  await _pump(
+    tester,
+    _keyboardHost(_inRow(bar, width), textDirection: direction),
+    view: const Size(4000, 800),
+  );
+  await tester.pump();
+}
+
+/// The row of the bar's start, center, and end cells.
+RenderTopNavigationSlots _titleRow(WidgetTester tester) =>
+    tester.renderObject(_inBar(find.byType(TopNavigationSlots)));
+
+/// The focus nodes under [part] that take focus now.
+List<FocusNode> _focusableIn(WidgetTester tester, Finder part) {
+  final element = tester.element(part);
+  return [
+    for (final node in FocusManager.instance.rootScope.descendants)
+      if (node.canRequestFocus &&
+          node.context is Element &&
+          _isWithin(node.context! as Element, element))
+        node,
+  ];
+}
+
+bool _isWithin(Element element, Element ancestor) {
+  var isWithin = identical(element, ancestor);
+  if (isWithin) return true;
+  element.visitAncestorElements((parent) {
+    isWithin = identical(parent, ancestor);
+    return !isWithin;
+  });
+  return isWithin;
+}
+
+/// The room on screen the bar's layout gives [part].
+Rect _roomOf(WidgetTester tester, Finder part) => _boxRect(
+  tester.renderObject(
+    find
+        .ancestor(of: part, matching: find.byType(TopNavigationClipFocus))
+        .first,
+  ),
+);
+
+/// Whether [node]'s focus rect holds some width of [row].
+bool _isInRow(FocusNode node, RenderBox row) =>
+    node.rect.intersect(_boxRect(row)).width > _tol;
 
 /// The rect [finder]'s box paints in: its layout rect cut by every clip of an
 /// end cell above it, since `getRect` knows no clip.
@@ -1746,22 +1891,16 @@ void main() {
           ),
         ];
         for (final bar in bars) {
+          await tester.pumpWidget(const SizedBox());
+          await _pumpStartFocus(tester, bar, 1400, TextDirection.ltr);
           for (final width in const [300.0, 200.0, 120.0, 90.0, 60.0, 0.0]) {
-            await tester.pumpWidget(const SizedBox());
-            await _pump(
-              tester,
-              _keyboardHost(_inRow(bar, width)),
-              view: const Size(4000, 800),
-            );
-            await tester.pump();
-            final barRect = _boxRect(
-              tester.renderObject<RenderBox>(
-                _inBar(find.byType(TopNavigationSlots)),
-              ),
-            );
-            for (var press = 0; press < 12; press++) {
-              await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-              await tester.pump();
+            await _pumpStartFocus(tester, bar, width, TextDirection.ltr);
+            final row = _titleRow(tester);
+            for (var press = 0; press <= 12; press++) {
+              if (press > 0) {
+                await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+                await tester.pump();
+              }
               final focus = FocusManager.instance.primaryFocus;
               if (focus == null || focus.context == null) continue;
               final isInBar =
@@ -1769,15 +1908,151 @@ void main() {
                       .findAncestorWidgetOfExactType<StratumTopNavigation>() !=
                   null;
               if (!isInBar) continue;
-              final overlap = focus.rect.intersect(barRect);
               expect(
-                overlap.width,
-                greaterThan(_tol),
-                reason: 'press $press at $width: ${focus.rect} vs $barRect',
+                _isInRow(focus, row),
+                isTrue,
+                reason:
+                    'press $press at $width: ${focus.rect} vs '
+                    '${_boxRect(row)}',
               );
             }
           }
         }
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: a start part the row clips to nothing takes no '
+      'focus, and one that shows any of itself takes it, in both directions',
+      (tester) async {
+        for (final look in _startFocusLooks()) {
+          for (final direction in TextDirection.values) {
+            await tester.pumpWidget(const SizedBox());
+            await _pumpStartFocus(tester, look.bar, 1400, direction);
+            final nodes = {
+              for (final MapEntry(:key, :value) in look.parts.entries)
+                key: _focusableIn(tester, value),
+            };
+            final hidden = <String>{};
+            for (var width = 400.0; width >= 0; width -= 8) {
+              await _pumpStartFocus(tester, look.bar, width, direction);
+              final row = _titleRow(tester);
+              for (final MapEntry(key: name, value: partNodes)
+                  in nodes.entries) {
+                expect(partNodes, isNotEmpty, reason: '${look.name} $name');
+                final room = _roomOf(tester, look.parts[name]!);
+                final isShown =
+                    !row.clipsOverflow ||
+                    partNodes.any(
+                      (node) =>
+                          node.rect
+                              .intersect(room)
+                              .intersect(_boxRect(row))
+                              .width >
+                          _tol,
+                    );
+                if (!isShown) hidden.add(name);
+                for (final node in partNodes) {
+                  expect(
+                    node.canRequestFocus,
+                    isShown,
+                    reason:
+                        '${look.name} ${direction.name} $name at $width: '
+                        '${node.rect} vs ${_boxRect(row)}',
+                  );
+                }
+              }
+            }
+            expect(
+              hidden,
+              look.parts.keys.toSet(),
+              reason: '${look.name} ${direction.name}: every part clips away',
+            );
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: arrow keys never reach a start part the row clips '
+      'to nothing',
+      (tester) async {
+        final look = _startFocusLooks().first;
+        for (final direction in TextDirection.values) {
+          await tester.pumpWidget(const SizedBox());
+          await _pumpStartFocus(tester, look.bar, 200, direction);
+          final row = _titleRow(tester);
+          expect(row.clipsOverflow, isTrue);
+          _focusableIn(tester, look.parts['minimize']!).first.requestFocus();
+          await tester.pump();
+          for (final key in [
+            LogicalKeyboardKey.arrowRight,
+            LogicalKeyboardKey.arrowLeft,
+          ]) {
+            for (var press = 0; press < 8; press++) {
+              await tester.sendKeyEvent(key);
+              await tester.pump();
+              final focus = FocusManager.instance.primaryFocus!;
+              expect(
+                _isInRow(focus, row),
+                isTrue,
+                reason:
+                    '${direction.name} ${key.keyLabel} $press: '
+                    '${focus.debugLabel} ${focus.rect} vs ${_boxRect(row)}',
+              );
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: a start part the row clips to nothing refuses a '
+      'focus request, gives up the focus it holds, and takes focus again once '
+      'the row shows it',
+      (tester) async {
+        final look = _startFocusLooks().first;
+        await _pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
+        final info = _focusableIn(tester, look.parts['info']!).single;
+
+        await _pumpStartFocus(tester, look.bar, 200, TextDirection.ltr);
+        info.requestFocus();
+        await tester.pump();
+        expect(info.hasFocus, isFalse, reason: 'a request while clipped');
+
+        await _pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
+        info.requestFocus();
+        await tester.pump();
+        expect(info.hasFocus, isTrue, reason: 'a request while shown');
+
+        await _pumpStartFocus(tester, look.bar, 200, TextDirection.ltr);
+        expect(info.hasFocus, isFalse, reason: 'held while the row shrinks');
+
+        await _pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
+        info.requestFocus();
+        await tester.pump();
+        expect(info.hasFocus, isTrue, reason: 'after the row widens');
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: a focused start part the row clips only in part '
+      'keeps focus',
+      (tester) async {
+        final look = _startFocusLooks().first;
+        await _pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
+        final info = _focusableIn(tester, look.parts['info']!).single
+          ..requestFocus();
+        await tester.pump();
+        var sawPartial = false;
+        for (var width = 600.0; width >= 0 && !sawPartial; width -= 2) {
+          await _pumpStartFocus(tester, look.bar, width, TextDirection.ltr);
+          final shown = info.rect.intersect(_boxRect(_titleRow(tester))).width;
+          if (shown <= _tol || shown >= info.rect.width - _tol) continue;
+          sawPartial = true;
+          expect(info.hasFocus, isTrue, reason: '$shown px shown at $width');
+        }
+        expect(sawPartial, isTrue);
       },
     );
 

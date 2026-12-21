@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dar
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_ends_at_parent.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -860,11 +861,13 @@ class _SlotWidths {
 }
 
 /// The render object of [TopNavigationSlots]: its children are the start,
-/// center, and end cells in that order.
+/// center, and end cells in that order. Each [TopNavigationClipFocus] below
+/// it hears the layouts that clip.
 class RenderTopNavigationSlots extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SlotParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData>
+    implements TopNavigationClippingRow {
   new({
     required double gap,
     required double centerFloor,
@@ -1121,10 +1124,12 @@ class RenderTopNavigationSlots extends RenderBox
     _place(_start, sizes.start, 0);
     _place(_center, sizes.center, centerStart);
     _place(_end, sizes.end, endStart);
+    final wasClipping = _clipsOverflow;
     _clipsOverflow =
         _giveWay != null &&
         (sizes.start.width > size.width + _tolerance ||
             endStart + sizes.end.width > size.width + _tolerance);
+    if (_clipsOverflow || wasClipping) _reportLaidOut();
   }
 
   bool _clipsOverflow = false;
@@ -1132,6 +1137,33 @@ class RenderTopNavigationSlots extends RenderBox
   /// Whether a part reaches past the row, so the row clips at its own bounds:
   /// only a row narrower than its start cell's floor does.
   bool get clipsOverflow => _clipsOverflow;
+
+  @override
+  Rect? get clipOnScreen => _clipsOverflow
+      ? MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size)
+      : null;
+
+  final List<VoidCallback> _laidOutListeners = [];
+  bool _isLaidOutReportDue = false;
+
+  @override
+  void addLaidOutListener(VoidCallback listener) =>
+      _laidOutListeners.add(listener);
+
+  @override
+  void removeLaidOutListener(VoidCallback listener) =>
+      _laidOutListeners.remove(listener);
+
+  void _reportLaidOut() {
+    if (_laidOutListeners.isEmpty || _isLaidOutReportDue) return;
+    _isLaidOutReportDue = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _isLaidOutReportDue = false;
+      for (final listener in List.of(_laidOutListeners)) {
+        listener();
+      }
+    });
+  }
 
   @override
   Rect? describeSemanticsClip(RenderObject? child) =>
@@ -1292,79 +1324,6 @@ class TopNavigationLead extends StatelessWidget {
     after: const SizedBox.shrink(),
     isFixedWhole: true,
   );
-}
-
-/// Keeps every focus stop below [child] that the row of [TopNavigationSlots]
-/// clips to nothing out of the Tab order, whichever part holds it.
-///
-/// A stop the row clips in part keeps its place. It measures the stop's own
-/// focus rect, so a part wrapped in a wider box is judged by what it draws.
-/// Library-internal: the barrel never exports it.
-class TopNavigationFocusWithinRow extends StatefulWidget {
-  /// Creates the guard around [child], the row.
-  const new({super.key, required this.child});
-
-  /// The row of [TopNavigationSlots].
-  final Widget child;
-
-  @override
-  State<TopNavigationFocusWithinRow> createState() =>
-      _TopNavigationFocusWithinRowState();
-}
-
-class _TopNavigationFocusWithinRowState
-    extends State<TopNavigationFocusWithinRow> {
-  Rect? _rowRect() {
-    final row = context.findRenderObject();
-    if (row is! RenderBox || !row.attached || !row.hasSize) return null;
-    return row.localToGlobal(Offset.zero) & row.size;
-  }
-
-  @override
-  Widget build(BuildContext context) => FocusTraversalGroup(
-    policy: _WithinRowPolicy(
-      inner: FocusTraversalGroup.of(context),
-      rowRect: _rowRect,
-    ),
-    child: widget.child,
-  );
-}
-
-/// Sorts the focus stops that hold some width of the row, with the policy the
-/// bar sits under.
-class _WithinRowPolicy extends FocusTraversalPolicy {
-  const new({required this.inner, required this.rowRect});
-
-  final FocusTraversalPolicy inner;
-  final Rect? Function() rowRect;
-
-  @override
-  Iterable<FocusNode> sortDescendants(
-    Iterable<FocusNode> descendants,
-    FocusNode currentNode,
-  ) {
-    final row = rowRect();
-    return inner.sortDescendants(
-      row == null
-          ? descendants
-          : descendants.where(
-              (node) =>
-                  identical(node, currentNode) ||
-                  node.rect.intersect(row).width > _tolerance,
-            ),
-      currentNode,
-    );
-  }
-
-  @override
-  FocusNode? findFirstFocusInDirection(
-    FocusNode currentNode,
-    TraversalDirection direction,
-  ) => inner.findFirstFocusInDirection(currentNode, direction);
-
-  @override
-  bool inDirection(FocusNode currentNode, TraversalDirection direction) =>
-      inner.inDirection(currentNode, direction);
 }
 
 class _TopNavigationEndCell extends MultiChildRenderObjectWidget {
