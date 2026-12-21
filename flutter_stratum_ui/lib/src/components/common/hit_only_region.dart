@@ -58,9 +58,10 @@ class RenderHitOnlyRegion extends RenderProxyBox {
   /// surface's ancestors, such as a neighbour or an overlay route, keeps the
   /// point. Otherwise the nearest box among the surfaces whose grown rect
   /// holds [position] takes it, which gives each side of a shared strip's
-  /// midline to its own surface; it must still be reached at the projected
-  /// point, so an Offstage, IgnorePointer, or clip above a surface leaves
-  /// it nothing.
+  /// midline to its own surface, and only when the topmost hit is its
+  /// ancestor, never a farther surface's. It must still be reached at the
+  /// projected point, so an Offstage, IgnorePointer, or clip above a surface
+  /// leaves it nothing.
   ({RenderTapTargetPadding surface, Offset projected})? _stripTarget(
     Offset position,
   ) {
@@ -75,6 +76,8 @@ class RenderHitOnlyRegion extends RenderProxyBox {
         Offset.zero & surface.size,
       );
       if (box.contains(position)) return null;
+      // A box thinner than the inset has no point inside to project onto.
+      if (box.width <= _edgeInset || box.height <= _edgeInset) continue;
       candidates.add((surface: surface, box: box));
     }
     if (candidates.isEmpty) return null;
@@ -83,6 +86,10 @@ class RenderHitOnlyRegion extends RenderProxyBox {
           _distance(a.box, position).compareTo(_distance(b.box, position)),
     );
     final own = _pathAt(position);
+    if (own.isNotEmpty &&
+        !_isAncestorOrSelf(own.first.target, candidates.first.surface)) {
+      return null;
+    }
     for (final (:surface, :box) in candidates) {
       if (own.isNotEmpty && !_isAncestorOrSelf(own.first.target, surface)) {
         continue;

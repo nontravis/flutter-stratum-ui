@@ -48,6 +48,15 @@ const _large = SizedBox(width: 60, height: 60);
 
 void _noop() {}
 
+/// Clips to the left half of its child, so the right edge is hidden.
+class _LeftHalfClipper extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width / 2, size.height);
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Rect> oldClipper) => false;
+}
+
 /// Runs the one tap action on screen, as a screen reader's
 /// activate gesture does.
 Future<void> _semanticTap(WidgetTester tester) async {
@@ -6641,34 +6650,81 @@ void main() {
       });
     });
 
-    testWidgets('hit only: an Offstage or IgnorePointer surface takes '
-        'nothing', (tester) async {
+    for (final (name, wrap) in <(String, Widget Function(Widget))>[
+      ('an Offstage', (child) => Offstage(child: child)),
+      ('an IgnorePointer', (child) => IgnorePointer(child: child)),
+      (
+        'a ClipRect that hides the projected point',
+        (child) => ClipRect(clipper: _LeftHalfClipper(), child: child),
+      ),
+    ]) {
+      testWidgets('hit only: $name surface takes nothing in its strip', (
+        tester,
+      ) async {
+        await _withTargetPlatform(TargetPlatform.android, () async {
+          var taps = 0;
+          await _pumpInApplication(
+            tester,
+            wrap(_hitOnlySurface(onTap: () => taps++)),
+          );
+          final rect = tester.getRect(
+            find.byType(StratumInkWell, skipOffstage: false),
+          );
+
+          await tester.tapAt(rect.centerRight + const Offset(3, 0));
+
+          expect(taps, 0);
+        });
+      });
+    }
+
+    testWidgets("hit only: the topmost hit that is not the nearest surface's "
+        'ancestor keeps the point from a farther surface', (tester) async {
       await _withTargetPlatform(TargetPlatform.android, () async {
-        var taps = 0;
-        Widget tree({required bool offstage, required bool ignoring}) =>
-            Offstage(
-              offstage: offstage,
-              child: IgnorePointer(
-                ignoring: ignoring,
-                child: _hitOnlySurface(onTap: () => taps++),
-              ),
-            );
+        var near = 0;
+        var far = 0;
+        var wrapper = 0;
         await _pumpInApplication(
           tester,
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              tree(offstage: true, ignoring: false),
-              tree(offstage: false, ignoring: true),
-              const SizedBox(width: 40, height: 40),
+              _hitOnlySurface(onTap: () => near++),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => wrapper++,
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: _hitOnlySurface(onTap: () => far++),
+                ),
+              ),
             ],
           ),
         );
-        final rect = tester.getRect(find.byType(SizedBox).last);
+        final rect = tester.getRect(find.byType(StratumInkWell).first);
 
-        await tester.tapAt(rect.centerLeft - const Offset(3, 0));
+        await tester.tapAt(Offset(rect.right + 1, rect.center.dy));
 
-        expect(taps, 0);
+        expect((near, far, wrapper), (0, 0, 1));
+      });
+    });
+
+    testWidgets('hit only: a zero-size surface throws nothing on a tap in '
+        'its grown rect', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        await _pumpInApplication(
+          tester,
+          const StratumInkWell(
+            onTap: _noop,
+            tapTargetSize: TapTargetSize.hitOnly,
+            child: SizedBox.shrink(),
+          ),
+        );
+        final center = tester.getCenter(find.byType(StratumInkWell));
+
+        await tester.tapAt(center + const Offset(3, 0));
+
+        expect(tester.takeException(), isNull);
       });
     });
 
