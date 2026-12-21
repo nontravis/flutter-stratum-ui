@@ -385,7 +385,6 @@ class _BareRow {
     required this.fixed,
     required this.slot,
     this.center,
-    this.hold = 0,
   });
 
   final String name;
@@ -397,14 +396,11 @@ class _BareRow {
   final List<String> fixed;
 
   /// The part that gives up room last among the three the order names: the
-  /// left slot or the search field.
+  /// left slot, or the back control of a search row, which never moves.
   final String slot;
 
   /// The center part that gives up room first, if the look has one.
   final String? center;
-
-  /// The width in px the slot holds while the right slot gives up room.
-  final double hold;
 }
 
 List<_BareRow> _bareRows() => [
@@ -530,8 +526,8 @@ List<_BareRow> _bareRows() => [
       'caret': _in(find.byType(StratumCaret)),
     },
     fixed: const ['back'],
-    slot: 'field',
-    hold: _centerFloor,
+    slot: 'back',
+    center: 'field',
   ),
   _BareRow(
     name: 'mobile search',
@@ -552,8 +548,8 @@ List<_BareRow> _bareRows() => [
       'caret': _in(find.byType(StratumCaret)),
     },
     fixed: const ['back'],
-    slot: 'field',
-    hold: _centerFloor,
+    slot: 'back',
+    center: 'field',
   ),
 ];
 
@@ -2892,9 +2888,7 @@ void main() {
             scale: test.scale,
           );
           final rightFull = wide.paintedWidth('right');
-          final slotFull = row.hold > 0
-              ? row.hold
-              : wide.paintedWidth(row.slot);
+          final slotFull = wide.paintedWidth(row.slot);
           for (final width in _bareWidths) {
             final reason =
                 '${row.name} ${test.direction.name} x${test.scale} '
@@ -2937,7 +2931,7 @@ void main() {
       'right slot have gone',
       (tester) async {
         _captureReports();
-        for (final row in _bareRows().where((row) => row.slot == 'field')) {
+        for (final row in _bareRows().where((row) => row.center == 'field')) {
           for (final width in _bareWidths) {
             final shot = await _bareShot(
               tester,

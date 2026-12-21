@@ -354,7 +354,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       ),
       child: TopNavigationSlots(
         gap: gap,
-        centerFloor: isTall && field == null ? 0 : _centerFloor,
+        centerFloor: isTall || field != null ? 0 : _centerFloor,
         giveWay: isTitled
             ? topNavigationTitleGiveWay
             : field == null
@@ -478,7 +478,11 @@ class StratumTopNavigation extends StratumStatelessWidget {
               children: [?minimize, ?back, ?leftPart],
             );
       return TopNavigationStart(
-        gap: framedIcon == null ? theme.space.xs4 : 0,
+        gap: framedIcon != null
+            ? 0
+            : isDesktopTitle
+            ? _desktopRowGap
+            : theme.space.xs4,
         inset: plan.titleInset ? theme.space.xs : 0,
         lead: framedIcon == null
             ? leadParts

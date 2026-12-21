@@ -262,8 +262,9 @@ when that is less) before the title or the left slot takes room.
   infinite height raises a layout error. A tight parent (`Expanded`, `Positioned.fill`) gives the box the parent's
   height, with the bar drawn at its top.
 - A bar with no `title` gives up room in a fixed order too, each part down to nothing before the next moves: the
-  `center` from 200 px on the desktop looks (it keeps no floor on the mobile and right-side looks, except the search
-  field's 200 px), then the `right` slot, then the `left` slot or the search field, each clipping its content. The brand
+  `center` from 200 px on the desktop looks (it keeps no floor on the mobile and right-side looks) or the search field
+  (it fills the room the other parts leave and keeps no floor), then the `right` slot, then the `left` slot, each
+  clipping its content. The brand
   part, the back and close-drawer controls, and the minimize button keep their size; the end controls of a search bar
   clip last. The center sits on the bar's middle when it fits between the others, else right after the start cell. A
   scroll view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a

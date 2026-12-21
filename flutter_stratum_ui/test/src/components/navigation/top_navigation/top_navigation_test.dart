@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_b
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
@@ -1350,6 +1352,93 @@ void main() {
             : icon.left - text.right;
         expect(gap, 10, reason: direction.name);
       }
+    });
+
+    testWidgets(
+      'the search field fills the room the fixed parts leave on a 380 px row',
+      (tester) async {
+        for (final window in [WindowSize.mobile, WindowSize.desktop]) {
+          await _pump(
+            tester,
+            StratumTopNavigation(
+              windowSize: window,
+              type: StratumTopNavigationType.search,
+              position: window == WindowSize.mobile
+                  ? StratumTopNavigationPosition.normal
+                  : StratumTopNavigationPosition.rightSide,
+              fullWidth: true,
+              onBack: _noop,
+              searchField: const StratumTextInput(),
+              sortButton: const StratumSortButton(
+                semanticLabel: 'Sort',
+                onPressed: _noop,
+              ),
+              filterButton: const StratumFilterButton(
+                semanticLabel: 'Filter',
+                onPressed: _noop,
+              ),
+              right: const SizedBox(key: Key('right'), width: 77, height: 40),
+            ),
+            view: const Size(380, 800),
+          );
+
+          final right = tester.getRect(find.byKey(const Key('right')));
+          expect(
+            tester.getSize(find.byType(StratumTextInput)).width,
+            149,
+            reason: window.name,
+          );
+          expect(right.left, 295, reason: window.name);
+          expect(right.right, 372, reason: window.name);
+        }
+      },
+    );
+
+    testWidgets(
+      'the desktop title keeps 12 px between the pair and the trail',
+      (tester) async {
+        await _pump(
+          tester,
+          const StratumTopNavigation(
+            windowSize: WindowSize.desktop,
+            type: StratumTopNavigationType.title,
+            fullWidth: true,
+            title: 'Title',
+            onBack: _noop,
+            onForward: _noop,
+            breadcrumbs: StratumBreadcrumb(
+              items: [
+                StratumBreadcrumbItem(label: 'One', onPressed: _noop),
+                StratumBreadcrumbItem(label: 'Two', onPressed: _noop),
+              ],
+            ),
+          ),
+          view: const Size(1200, 800),
+        );
+
+        final pair = tester.getRect(find.byType(StratumBackForwardButton));
+        final trail = tester.getRect(find.byType(StratumBreadcrumb));
+        expect(trail.left - pair.right, 12);
+      },
+    );
+
+    testWidgets('the mobile brand title sits 12 px after the logo', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const StratumTopNavigation(
+          windowSize: WindowSize.mobile,
+          type: StratumTopNavigationType.brand,
+          fullWidth: true,
+          title: 'Title',
+          brand: SizedBox(key: Key('logo'), width: 40, height: 40),
+        ),
+        view: const Size(380, 800),
+      );
+
+      final logo = tester.getRect(find.byKey(const Key('logo')));
+      expect(tester.getRect(find.text('Title')).left - logo.right, 12);
     });
 
     testWidgets('the desktop title icon box is 20 px square', (tester) async {

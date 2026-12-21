@@ -545,7 +545,10 @@ class TopNavigationParts {
     required TextStyle? titleStyle,
   }) {
     final lead = title == null ? <Widget>[] : titleLead(theme, plan);
-    final hasDesktopIcon = icon != null && !plan.titleInset;
+    final leadGap = plan.brandLogo
+        ? theme.space.xs2 + theme.space.xs4
+        : theme.space.xs4 +
+              (icon != null && !plan.titleInset ? _desktopTitlePad : 0);
     final crumbs = switch (breadcrumbs) {
       final trail? => breadcrumbEndingAtParent(trail),
       null => null,
@@ -568,11 +571,10 @@ class TopNavigationParts {
               for (var index = 0; index < children.length; index++)
                 if (index == 0)
                   0
-                else if (index <= lead.length)
-                  theme.space.xs4 +
-                      (hasDesktopIcon && index == lead.length
-                          ? _desktopTitlePad
-                          : 0)
+                else if (index == lead.length)
+                  leadGap
+                else if (index < lead.length)
+                  theme.space.xs4
                 else
                   theme.space.xs2,
             ],
