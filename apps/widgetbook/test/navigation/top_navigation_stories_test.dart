@@ -905,6 +905,35 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   }
 
+  testWidgets('the Playground title look draws its last trail link as a link '
+      'that reports its tap', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openStory<StratumTopNavigation>(
+      tester,
+      _playground,
+      knobs: {
+        'type': 'title',
+        'windowSize': 'desktop',
+        'breadcrumbs': 'Breadcrumb trail',
+      },
+      toolbar: _desktopStage,
+      catalog: _catalog,
+    );
+
+    final last = find.descendant(
+      of: find.byType(StratumBreadcrumb),
+      matching: find.text('Editor'),
+    );
+    final data = tester.getSemantics(last).getSemanticsData();
+    expect(data.flagsCollection.isLink, isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    await tester.tap(last);
+    await tester.pump();
+    expect(find.text('Editor pressed called'), findsOneWidget);
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets(
     'the editor example on a touch platform grows to hug its trail links at '
     'the platform target and clips nothing',

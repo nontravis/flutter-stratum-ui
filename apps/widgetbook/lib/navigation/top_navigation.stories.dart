@@ -231,24 +231,29 @@ final _minimizeButtons = <Preset<StratumIconButton>>[
   ),
 ];
 
+/// A trail section called [label] that reports its tap; the bar ends the trail
+/// at a parent link, so every section, the last included, is one.
+StratumBreadcrumbItem _link(BuildContext context, SampleText label) =>
+    StratumBreadcrumbItem(
+      label: label.of(context),
+      onPressed: reportCallback(context, '${label.en} pressed'),
+    );
+
 /// The sections of a trail from the home page to the editor.
 List<StratumBreadcrumbItem> _trail(BuildContext context) => [
-  StratumBreadcrumbItem(label: _homeLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _projectsLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _editorLabel.of(context)),
+  _link(context, _homeLabel),
+  _link(context, _projectsLabel),
+  _link(context, _editorLabel),
 ];
 
 /// A trail six sections deep, long enough to shrink beside a title.
 List<StratumBreadcrumbItem> _longTrail(BuildContext context) => [
-  StratumBreadcrumbItem(label: _homeLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _workspaceLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _projectsLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(
-    label: _designSystemLabel.of(context),
-    onPressed: () {},
-  ),
-  StratumBreadcrumbItem(label: _componentsLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _editorLabel.of(context)),
+  _link(context, _homeLabel),
+  _link(context, _workspaceLabel),
+  _link(context, _projectsLabel),
+  _link(context, _designSystemLabel),
+  _link(context, _componentsLabel),
+  _link(context, _editorLabel),
 ];
 
 /// A cleared text knob reads `''`; the widget takes null for the built-in label.
@@ -794,7 +799,7 @@ StratumBreadcrumb _iconTrail(BuildContext context) => StratumBreadcrumb(
       label: _developmentLabel.of(context),
       onPressed: () {},
     ),
-    StratumBreadcrumbItem(label: _backEndLabel.of(context)),
+    StratumBreadcrumbItem(label: _backEndLabel.of(context), onPressed: () {}),
   ],
 );
 
