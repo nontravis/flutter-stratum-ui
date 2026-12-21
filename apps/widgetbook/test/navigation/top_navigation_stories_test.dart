@@ -793,7 +793,7 @@ void main() {
       }
     }
     await tester.pumpWidget(const SizedBox());
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('the High contrast scenario shows each state with its cue', (
     tester,
