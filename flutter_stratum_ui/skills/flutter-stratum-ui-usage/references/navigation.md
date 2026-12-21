@@ -262,7 +262,8 @@ when that is less) before the title or the left slot takes room.
   the breadcrumbs to their least width, then the desktop `center` from 200 px to 0, the `right` slot to its content's
   least width, then the title to its first four characters and an ellipsis. Only a row narrower than all of those
   clips the `right` slot, then the end controls off the row's end edge. The icon, logo, back control, badge, and info
-  control keep their size. `right` there must answer an intrinsic width, so it holds no `LayoutBuilder`.
+  control keep their size. A row too short for `right` at its own width asks it for its least intrinsic width, so
+  `right` there holds no `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen reader.
 
 **Variants:** Four types and two positions.
 

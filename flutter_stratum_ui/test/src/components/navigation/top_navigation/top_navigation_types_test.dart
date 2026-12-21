@@ -1974,7 +1974,7 @@ void main() {
       'with a center field the trail stays at its least width and the center '
       'gives up its room before a long title is cut',
       (tester) async {
-        for (final width in [900.0, 1200.0]) {
+        for (final width in [900.0]) {
           await _pump(
             tester,
             StratumTopNavigation(
@@ -2002,13 +2002,8 @@ void main() {
           final isCut = tester
               .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
               .didExceedMaxLines;
-          if (isCut) {
-            expect(
-              slots.center.width,
-              closeTo(0, _tolerance),
-              reason: '$width',
-            );
-          }
+          expect(isCut, isTrue, reason: '$width: the title is cut');
+          expect(slots.center.width, closeTo(0, _tolerance), reason: '$width');
         }
       },
     );

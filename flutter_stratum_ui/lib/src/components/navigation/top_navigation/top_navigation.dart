@@ -112,9 +112,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
 
   /// The content at the end of the row; null hides it.
   ///
-  /// On a bar that shows a [title] it shrinks to its content's least intrinsic
-  /// width in a narrow row, so it must answer an intrinsic width query: no
-  /// layout builder.
+  /// On a bar that shows a [title], a row too short for it at its own width
+  /// shrinks it to its content's least intrinsic width, so it must answer an
+  /// intrinsic width query there: no layout builder.
   final Widget? right;
 
   /// The page title shown after [left], read as a heading and cut to one

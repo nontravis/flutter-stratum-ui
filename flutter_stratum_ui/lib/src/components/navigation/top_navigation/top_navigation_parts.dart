@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kDebugMode, listEquals;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -40,6 +41,9 @@ const double _minimizeInset = 8;
 
 /// The end inset after the back control of a search bar.
 const double _searchBackInset = 6;
+
+/// Below this much, a width is zero.
+const double _tolerance = 0.5;
 
 /// Where every report of a misused bar starts.
 const String _reportPrefix = 'StratumTopNavigation: ';
@@ -881,6 +885,8 @@ class RenderTopNavigationSlots extends RenderBox
     final end = _end as TopNavigationStagedCell;
     final TopNavigationCellWidths startWidths;
     final TopNavigationCellWidths endWidths;
+    final probeEnd = _end;
+    if (probeEnd is RenderTopNavigationEnd) probeEnd.isShort = false;
     if (dry) {
       startWidths = start.dryWidths(loose);
       endWidths = end.dryWidths(loose);
@@ -891,6 +897,10 @@ class RenderTopNavigationSlots extends RenderBox
       endWidths = end.widths;
     }
     final widths = _allocate(loose.maxWidth, startWidths, endWidths);
+    final endCell = _end;
+    if (endCell is RenderTopNavigationEnd) {
+      endCell.isShort = widths.end < endWidths.natural - _tolerance;
+    }
     return _SlotSizes(
       start: layoutChild(_start, loose.copyWith(maxWidth: widths.start)),
       center: layoutChild(_center, loose.copyWith(maxWidth: widths.center)),
@@ -992,7 +1002,21 @@ class RenderTopNavigationSlots extends RenderBox
     _place(_start, sizes.start, 0);
     _place(_center, sizes.center, centerStart);
     _place(_end, sizes.end, endStart);
+    _clipsOverflow =
+        _giveWay != null &&
+        (sizes.start.width > size.width + _tolerance ||
+            endStart + sizes.end.width > size.width + _tolerance);
   }
+
+  bool _clipsOverflow = false;
+
+  /// Whether a part reaches past the row, so the row clips at its own bounds:
+  /// only a row narrower than its start cell's floor does.
+  bool get clipsOverflow => _clipsOverflow;
+
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) =>
+      _clipsOverflow ? Offset.zero & size : null;
 
   /// Sets [child]'s offset from its [start] edge in the row's direction,
   /// centered on the row's height.
@@ -1035,8 +1059,18 @@ class RenderTopNavigationSlots extends RenderBox
   ) => null;
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
+  void paint(PaintingContext context, Offset offset) {
+    if (!_clipsOverflow) {
       defaultPaint(context, offset);
+      return;
+    }
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      defaultPaint,
+    );
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
@@ -1047,24 +1081,70 @@ class RenderTopNavigationSlots extends RenderBox
 /// controls, each at its own width while the row holds them.
 ///
 /// A cell narrower than both clips the right slot to the room the controls
-/// leave, at its least width, then the controls off the cell's end edge.
-/// Asks the right slot for its least intrinsic width only when it has less
-/// room than its own width. Library-internal: the barrel never exports it.
-class TopNavigationEnd extends MultiChildRenderObjectWidget {
+/// leave, at its least width, then the controls off the cell's end edge. A
+/// part clipped to nothing leaves the focus order and the semantics tree; a
+/// part clipped in part keeps both, with its semantic bounds cut to what shows.
+/// Asks the right slot for its least intrinsic width only when the row is too
+/// short for the slot at its own width. Library-internal: the barrel never
+/// exports it.
+class TopNavigationEnd extends StatefulWidget {
   /// Creates the cell of [right] and [controls].
-  new({super.key, required Widget right, required Widget controls})
-    : super(children: [right, controls]);
+  const new({super.key, required this.right, required this.controls});
+
+  /// The right slot.
+  final Widget right;
+
+  /// The action controls and the caret.
+  final Widget controls;
+
+  @override
+  State<TopNavigationEnd> createState() => _TopNavigationEndState();
+}
+
+class _TopNavigationEndState extends State<TopNavigationEnd> {
+  bool _isRightShown = true;
+  bool _areControlsShown = true;
+
+  void _onShown({required bool right, required bool controls}) {
+    if (!mounted || (right == _isRightShown && controls == _areControlsShown)) {
+      return;
+    }
+    setState(() {
+      _isRightShown = right;
+      _areControlsShown = controls;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _TopNavigationEndCell(
+    onShown: _onShown,
+    children: [
+      ExcludeFocus(excluding: !_isRightShown, child: widget.right),
+      ExcludeFocus(excluding: !_areControlsShown, child: widget.controls),
+    ],
+  );
+}
+
+class _TopNavigationEndCell extends MultiChildRenderObjectWidget {
+  const new({required this.onShown, required super.children});
+
+  final void Function({required bool right, required bool controls}) onShown;
 
   @override
   RenderTopNavigationEnd createRenderObject(BuildContext context) =>
-      RenderTopNavigationEnd(textDirection: Directionality.of(context));
+      RenderTopNavigationEnd(
+        textDirection: Directionality.of(context),
+        onShown: onShown,
+      );
 
   @override
   void updateRenderObject(
     BuildContext context,
     RenderTopNavigationEnd renderObject,
   ) {
-    renderObject.textDirection = Directionality.of(context);
+    renderObject
+      ..textDirection = Directionality.of(context)
+      ..onShown = onShown;
   }
 }
 
@@ -1096,7 +1176,12 @@ class RenderTopNavigationEnd extends RenderBox
         ContainerRenderObjectMixin<RenderBox, _EndParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _EndParentData>
     implements TopNavigationStagedCell {
-  new({required TextDirection textDirection}) : _textDirection = textDirection;
+  new({
+    required TextDirection textDirection,
+    required void Function({required bool right, required bool controls})
+    onShown,
+  }) : _textDirection = textDirection,
+       onShown = onShown;
 
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
@@ -1104,6 +1189,18 @@ class RenderTopNavigationEnd extends RenderBox
     _textDirection = value;
     markNeedsLayout();
   }
+
+  /// Hears which of the two parts show anything, after a layout that changed
+  /// it.
+  void Function({required bool right, required bool controls}) onShown;
+
+  /// Whether the row holds the cell narrower than its own width; only then may
+  /// the cell ask the right slot for its least intrinsic width. The row sets
+  /// it before every layout of the cell.
+  bool isShort = false;
+
+  bool _reportedRight = true;
+  bool _reportedControls = true;
 
   TopNavigationCellWidths? _widths;
   _EndPlan? _laidOut;
@@ -1156,7 +1253,7 @@ class RenderTopNavigationEnd extends RenderBox
     );
     final room = math.max(0.0, loose.maxWidth - controls.width);
     var right = layoutChild(_right, loose.copyWith(maxWidth: room));
-    if (room > 0 && right.width >= room) {
+    if (isShort && room > 0 && right.width >= room) {
       final least = _right.getMinIntrinsicWidth(loose.maxHeight);
       if (least > room) {
         right = layoutChild(_right, loose.copyWith(maxWidth: least));
@@ -1193,7 +1290,38 @@ class RenderTopNavigationEnd extends RenderBox
     _widths = _widthsOf(plan.right, plan.controls, constraints.maxHeight);
     _place(_right, plan.right, 0);
     _place(_controls, plan.controls, plan.visibleRight);
+    _reportShown();
   }
+
+  bool _isShown(RenderBox child) {
+    final plan = _laidOut!;
+    final isRight = identical(child, _right);
+    final width = isRight ? plan.right.width : plan.controls.width;
+    final shown = isRight ? plan.visibleRight : plan.visibleControls;
+    return width <= _tolerance || shown > _tolerance;
+  }
+
+  void _reportShown() {
+    final right = _isShown(_right);
+    final controls = _isShown(_controls);
+    if (right == _reportedRight && controls == _reportedControls) return;
+    _reportedRight = right;
+    _reportedControls = controls;
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => onShown(right: _reportedRight, controls: _reportedControls),
+    );
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (_isShown(child)) visitor(child);
+    }
+  }
+
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) =>
+      child is RenderBox ? clipRectOf(child) : null;
 
   /// Sets [child]'s offset [start] from the cell's start edge, centered on its
   /// height.

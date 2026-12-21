@@ -455,6 +455,9 @@ Rect _paintedRect(WidgetTester tester, Finder finder) {
   var rect = _boxRect(box);
   RenderObject child = box;
   for (var node = box.parent; node != null; node = node.parent) {
+    if (node is RenderTopNavigationSlots && node.clipsOverflow) {
+      rect = rect.intersect(_boxRect(node));
+    }
     if (node is RenderTopNavigationEnd && child is RenderBox) {
       final clip = node.clipRectOf(child);
       if (clip != null) {
@@ -464,6 +467,25 @@ Rect _paintedRect(WidgetTester tester, Finder finder) {
     child = node;
   }
   return rect;
+}
+
+/// Expects the title to paint inside the row whenever the row is as wide as its
+/// start cell's least width; a narrower row clips at its own bounds instead.
+void _expectTitleInRow(WidgetTester tester, _Snapshot shot, String reason) {
+  final slots = tester.renderObject<RenderBox>(
+    _inBar(find.byType(TopNavigationSlots)),
+  );
+  final start = tester.renderObject<RenderTopNavigationStart>(
+    _inBar(find.byType(TopNavigationStart)),
+  );
+  if (slots.size.width < start.widths.scrolled) return;
+  final row = _boxRect(slots).inflate(_tol);
+  final title = shot.painted['title']!;
+  expect(
+    row.contains(title.topLeft) && row.contains(title.bottomRight),
+    isTrue,
+    reason: '$reason: the title paints outside the row',
+  );
 }
 
 /// Where each part of a row sits at one width.
@@ -1440,11 +1462,11 @@ void main() {
               }
             }
             expect(
-              shot.paintedWidth('title'),
+              shot.laidOut['title']!.width,
               greaterThanOrEqualTo(titleFloor - _tol),
               reason: '$reason: title floor',
             );
-            expect(shot.isClipped('title'), isFalse, reason: reason);
+            _expectTitleInRow(tester, shot, reason);
           }
         }
       },
@@ -1592,11 +1614,11 @@ void main() {
               }
             }
             expect(
-              shot.paintedWidth('title'),
+              shot.laidOut['title']!.width,
               greaterThanOrEqualTo(_floorOf(tester, _longTitle, 2) - _tol),
               reason: reason,
             );
-            expect(shot.isClipped('title'), isFalse, reason: reason);
+            _expectTitleInRow(tester, shot, reason);
           }
         }
       },
@@ -1623,6 +1645,122 @@ void main() {
               slots.size,
               reason: '${row.name} at $width',
             );
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'a control clipped to nothing leaves the focus order and the semantics '
+      'tree, and one clipped in part keeps both',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final row = _sweepRows()[1];
+        var sawPartial = false;
+        for (final width in const [40.0, 0.0]) {
+          await _snapshot(
+            tester,
+            row,
+            width: width,
+            direction: TextDirection.ltr,
+            scale: 1,
+          );
+          await tester.pump();
+          expect(
+            _inBar(find.bySemanticsLabel('Close')).evaluate(),
+            isEmpty,
+            reason: 'semantics at $width',
+          );
+          final excluding = tester
+              .widget<ExcludeFocus>(
+                find
+                    .ancestor(
+                      of: _inBar(find.byType(StratumCloseButton)),
+                      matching: find.byType(ExcludeFocus),
+                    )
+                    .first,
+              )
+              .excluding;
+          expect(excluding, isTrue, reason: 'focus at $width');
+        }
+        for (final width in _sweepWidths) {
+          final shot = await _snapshot(
+            tester,
+            row,
+            width: width,
+            direction: TextDirection.ltr,
+            scale: 1,
+          );
+          await tester.pump();
+          if (shot.isClipped('close') && shot.paintedWidth('close') > _tol) {
+            sawPartial = true;
+            expect(
+              _inBar(find.bySemanticsLabel('Close')).evaluate(),
+              isNotEmpty,
+              reason: 'partly shown at $width',
+            );
+          }
+        }
+        expect(sawPartial, isTrue);
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'a layout builder in the right slot lays out in a row with room, with no '
+      'intrinsic query',
+      (tester) async {
+        final builder = LayoutBuilder(
+          builder: (context, constraints) =>
+              const SizedBox(key: Key('right'), width: 40, height: 40),
+        );
+        for (final window in [WindowSize.mobile, WindowSize.desktop]) {
+          await _pump(
+            tester,
+            _host(
+              StratumTopNavigation(
+                windowSize: window,
+                type: StratumTopNavigationType.title,
+                fullWidth: true,
+                title: _pageTitle,
+                right: builder,
+              ),
+            ),
+            view: const Size(800, 800),
+          );
+          expect(tester.takeException(), isNull, reason: window.name);
+          expect(find.byKey(const Key('right')), findsOneWidget);
+        }
+      },
+    );
+
+    testWidgets(
+      'a row narrower than its start cell floor clips at the bar edge and '
+      'nothing paints outside it',
+      (tester) async {
+        for (final row in _sweepRows()) {
+          for (final width in const [60.0, 24.0, 0.0]) {
+            final shot = await _snapshot(
+              tester,
+              row,
+              width: width,
+              direction: TextDirection.ltr,
+              scale: 1,
+            );
+            final slots = tester.renderObject<RenderBox>(
+              _inBar(find.byType(TopNavigationSlots)),
+            );
+            final bounds = _boxRect(slots).inflate(_tol);
+            for (final entry in shot.painted.entries) {
+              final rect = entry.value;
+              if (rect.width <= _tol) continue;
+              expect(
+                bounds.contains(rect.topLeft) &&
+                    bounds.contains(rect.bottomRight),
+                isTrue,
+                reason: '${row.name} ${entry.key} at $width',
+              );
+            }
           }
         }
       },
