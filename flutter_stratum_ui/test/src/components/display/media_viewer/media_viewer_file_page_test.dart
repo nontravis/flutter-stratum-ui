@@ -16,10 +16,10 @@ import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_svg_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
-import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +64,7 @@ void main() {
   Future<void> open(
     WidgetTester tester,
     List<MediaViewerFile> files, {
+    MediaViewerItem? first,
     Size window = _phone,
     double devicePixelRatio = 1,
     double textScale = 1,
@@ -101,7 +102,7 @@ void main() {
       showMediaViewer(
         tester.element(find.byKey(_openerKey)),
         items: [
-          MediaViewerItem.image(picture),
+          first ?? MediaViewerItem.image(picture),
           for (final file in files) MediaViewerItem.file(file),
         ],
         cannotPreviewLabel: cannotPreviewLabel,
@@ -450,23 +451,58 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  Finder filePageZoom() => find.ancestor(
+  /// Pumps one page of [item] alone, as a page beside the current one.
+  Future<void> pumpPage(
+    WidgetTester tester,
+    MediaViewerItem item,
+    MediaViewerFileCache cache, {
+    bool isScrubbing = false,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      home: StratumThemeApplication(
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.dark,
+        child: MediaViewerPage(
+          item: item,
+          position: 1,
+          count: 1,
+          files: cache,
+          isScrubbing: isScrubbing,
+        ),
+      ),
+    ),
+  );
+
+  /// The zoom the file page draws its current state in.
+  Finder pageZoom() => find.descendant(
     of: find.byType(MediaViewerFilePage),
     matching: find.byType(MediaViewerZoom),
   );
 
-  ResizeImage decodeOf(WidgetTester tester) {
-    final image = tester
-        .widget<Image>(
-          find.descendant(
-            of: find.byType(MediaViewerFilePage),
-            matching: find.byType(Image),
-          ),
-        )
-        .image;
-    expect(image, isA<ResizeImage>());
-    return image as ResizeImage;
-  }
+  ImageProvider sourceOf(ImageProvider provider) =>
+      provider is ResizeImage ? sourceOf(provider.imageProvider) : provider;
+
+  /// Every picture of the file page decoded from the loaded bytes.
+  List<ResizeImage> decodesOf(WidgetTester tester) => tester
+      .widgetList<Image>(
+        find.descendant(
+          of: find.byType(MediaViewerFilePage),
+          matching: find.byType(Image),
+        ),
+      )
+      .map((image) => image.image)
+      .where((image) => sourceOf(image) is MemoryImage)
+      .whereType<ResizeImage>()
+      .toList();
+
+  ResizeImage detailOf(WidgetTester tester, Uint8List png) =>
+      mediaViewerDetailImage(
+        tester.element(find.byType(MediaViewerFilePage)),
+        MemoryImage(png),
+      ) as ResizeImage;
+
+  MediaViewerZoomController zoomOf(WidgetTester tester) =>
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).zoom;
 
   group('preview an image file', () {
     testWidgets('an image file shows as a zoomable picture', (tester) async {
@@ -476,18 +512,32 @@ void main() {
       await settleLoad(tester);
 
       expect(find.text('Cannot preview'), findsNothing);
-      final decode = decodeOf(tester);
-      expect(decode.imageProvider, isA<MemoryImage>());
-      expect((decode.imageProvider as MemoryImage).bytes, png);
-      expect(
-        tester.widget<MediaViewerZoom>(filePageZoom()).controller,
-        isNotNull,
-      );
+      final decodes = decodesOf(tester);
+      expect(decodes, hasLength(1));
+      expect((sourceOf(decodes.single) as MemoryImage).bytes, png);
+      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNotNull);
       expect(
         tester
             .widgetList<RawImage>(find.byType(RawImage))
             .where((raw) => raw.image != null),
         isNotEmpty,
+      );
+    });
+
+    testWidgets('a neighbor image file page decodes at window size, not the '
+        'detail size', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      await pumpPage(tester, MediaViewerItem.file(imageFile(png)), cache);
+      await settleLoad(tester);
+
+      final decodes = decodesOf(tester);
+      expect(decodes, hasLength(1));
+      final detail = detailOf(tester, png);
+      expect(
+        decodes.single.width! * decodes.single.height!,
+        lessThan(detail.width! * detail.height!),
       );
     });
 
@@ -499,17 +549,32 @@ void main() {
         tester,
         [imageFile(png)],
         window: const Size(1200, 900),
-        devicePixelRatio: 2,
+        devicePixelRatio: 3,
       );
       await showItem(tester, 1);
+      expect(decodesOf(tester), hasLength(1));
 
-      final decode = decodeOf(tester);
-      const widest = 1200 * MediaViewerZoomController.maxScale;
-      expect(decode.width, isNotNull);
-      expect(decode.width, lessThanOrEqualTo(widest));
-      expect(decode.width! * decode.height!, lessThanOrEqualTo(16000000));
-      expect(decode.policy, ResizeImagePolicy.fit);
-      expect(decode.allowUpscaling, isFalse);
+      zoomOf(tester).zoomIn();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final decodes = decodesOf(tester);
+      final detail = detailOf(tester, png);
+      expect(decodes, hasLength(2));
+      expect(
+        decodes.any(
+          (decode) =>
+              decode.width == detail.width && decode.height == detail.height,
+        ),
+        isTrue,
+      );
+      expect(
+        detail.width,
+        lessThanOrEqualTo(1200 * MediaViewerZoomController.maxScale),
+      );
+      expect(detail.width! * detail.height!, lessThanOrEqualTo(16000000));
+      expect(detail.policy, ResizeImagePolicy.fit);
+      expect(detail.allowUpscaling, isFalse);
     });
 
     testWidgets('a very tall image file decodes within the pixel budget', (
@@ -523,19 +588,143 @@ void main() {
         devicePixelRatio: 3,
       );
       await showItem(tester, 1);
+      zoomOf(tester).zoomIn();
+      await tester.pump();
       await settleLoad(tester);
 
-      final decode = decodeOf(tester);
-      expect(decode.height, isNotNull);
-      expect(decode.width! * decode.height!, lessThanOrEqualTo(16000000));
+      final detail = detailOf(tester, png);
+      expect(detail.width! * detail.height!, lessThanOrEqualTo(16000000));
       expect(tester.takeException(), isNull);
       expect(find.text('Cannot preview'), findsNothing);
     });
 
-    testWidgets('an image item with no file still crossfades', (tester) async {
-      await open(tester, const []);
+    testWidgets('a scrubbed past image file decodes nothing from its bytes', (
+      tester,
+    ) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final item = MediaViewerItem.file(imageFile(png));
 
-      expect(find.byType(CoverPicture), findsOneWidget);
+      await pumpPage(tester, item, cache, isScrubbing: true);
+      await settleLoad(tester);
+      expect(
+        find.descendant(
+          of: find.byType(MediaViewerFilePage),
+          matching: find.byType(Image),
+        ),
+        findsNothing,
+      );
+
+      await pumpPage(tester, item, cache);
+      await settleLoad(tester);
+      expect(decodesOf(tester), hasLength(1));
+    });
+
+    testWidgets(
+      'a scrubbed past image file with a cover draws only the cover',
+      (tester) async {
+        final png = await pngOf(tester, width: 64, height: 48);
+        final cover = ReadyPicture(
+          await tester.runAsync(() => createTestImage(width: 8, height: 4)) ??
+              (throw StateError('no image')),
+        );
+        final cache = MediaViewerFileCache();
+        addTearDown(cache.dispose);
+
+        await pumpPage(
+          tester,
+          MediaViewerItem.file(imageFile(png), cover: cover),
+          cache,
+          isScrubbing: true,
+        );
+        await settleLoad(tester);
+
+        expect(decodesOf(tester), isEmpty);
+        expect(
+          find.descendant(
+            of: find.byType(MediaViewerFilePage),
+            matching: find.byType(Image),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('an image file that does not decode shows the card', (
+      tester,
+    ) async {
+      final file = imageFile(Uint8List.fromList('not a picture'.codeUnits));
+      await open(tester, [file]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('photo.png'), findsOneWidget);
+    });
+
+    testWidgets('an image file that fails to load shows the card outside the '
+        'zoom, and Retry loads the picture', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      var calls = 0;
+      final file = MediaViewerFile.load(
+        (_) async {
+          calls++;
+          if (calls == 1) throw StateError('first try');
+          return png;
+        },
+        name: 'photo.png',
+        mimeType: 'image/png',
+      );
+      await open(tester, [file]);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bad state: first try'), findsOneWidget);
+      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNull);
+
+      await tester.tap(retryButton());
+      await settleLoad(tester);
+
+      expect(calls, 2);
+      expect(find.text('Cannot preview'), findsNothing);
+      expect(decodesOf(tester), hasLength(1));
+      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNotNull);
+    });
+
+    testWidgets('an image item with no file still crossfades', (tester) async {
+      final preview = ReadyPicture(
+        await tester.runAsync(() => createTestImage(width: 8, height: 4)) ??
+            (throw StateError('no image')),
+      );
+      final pending = PendingPicture();
+      await open(
+        tester,
+        const [],
+        first: MediaViewerItem.image(pending, preview: preview),
+      );
+      Finder shownAs(ImageProvider provider) => find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            (widget.image == provider ||
+                (widget.image is ResizeImage &&
+                    (widget.image as ResizeImage).imageProvider == provider)),
+      );
+      expect(shownAs(preview), findsOneWidget);
+
+      final arrived =
+          await tester.runAsync(() => createTestImage(width: 8, height: 4)) ??
+          (throw StateError('no image'));
+      pending.arrive(arrived);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(shownAs(pending), findsOneWidget);
+      expect(shownAs(preview), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(shownAs(pending), findsOneWidget);
+      expect(shownAs(preview), findsNothing);
       expect(find.byType(MediaViewerFilePage), findsNothing);
     });
   });
@@ -549,10 +738,7 @@ void main() {
 
       expect(find.byType(SvgPicture), findsOneWidget);
       expect(find.text('Cannot preview'), findsNothing);
-      expect(
-        tester.widget<MediaViewerZoom>(filePageZoom()).controller,
-        isNotNull,
-      );
+      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNotNull);
     });
 
     testWidgets('an SVG over the cap or unparsable shows the card', (

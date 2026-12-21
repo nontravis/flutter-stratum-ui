@@ -10,7 +10,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
@@ -177,33 +176,28 @@ class MediaViewerPage extends StatelessWidget {
       child: MediaViewerItemFade(
         opacity: MediaViewerRoute.itemFadeOf(context),
         child: _tappable(
-          MediaViewerZoom(
-            controller: _isZoomable ? zoom : null,
+          MediaViewerFilePage(
+            item: item,
+            files: files,
+            isScrubbing: isScrubbing,
+            zoom: zoom,
             handOff: handOff,
             onDoubleTap: onDoubleTap,
             onWheelStep: onWheelStep,
-            child: MediaViewerFilePage(
-              item: item,
-              files: files,
-              isScrubbing: isScrubbing,
-              cannotPreviewLabel: cannotPreviewLabel,
-              retryLabel: retryLabel,
+            imageBuilder: (context, bytes, onFailed) => _picture(
+              context,
+              StratumTheme.of(context),
+              labels,
+              false,
+              source: MemoryImage(bytes),
+              onFailed: onFailed,
             ),
+            cannotPreviewLabel: cannotPreviewLabel,
+            retryLabel: retryLabel,
           ),
         ),
       ),
     );
-  }
-
-  /// Whether the file item previews as a picture, which zooms; the cannot-
-  /// preview card stays fixed at 1×.
-  bool get _isZoomable {
-    final file = item.file;
-    if (file == null) return false;
-    return switch (previewKindOf(file)) {
-      MediaViewerPreviewKind.image || MediaViewerPreviewKind.svg => true,
-      _ => false,
-    };
   }
 
   /// Sits above the zoom, whose double tap reads a tap a detector above it
@@ -241,13 +235,18 @@ class MediaViewerPage extends StatelessWidget {
       };
 
   /// The window picture, with the detail picture over it once the zoom asks.
+  /// A file item's ready image draws from [source], its loaded bytes, and
+  /// shows [onFailed] when they do not decode; the strip's thumbnail is the
+  /// item's own cover, never a decode of [source].
   Widget _picture(
     BuildContext context,
     StratumTheme theme,
     StratumLabels labels,
-    bool isVideo,
-  ) {
-    final picture = item.picture;
+    bool isVideo, {
+    ImageProvider? source,
+    WidgetBuilder? onFailed,
+  }) {
+    final picture = source ?? item.picture;
     // A file item with no cover has no picture to draw yet.
     if (picture == null) return const SizedBox.shrink();
     final preview = item.preview;
@@ -258,6 +257,11 @@ class MediaViewerPage extends StatelessWidget {
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           );
+    // A file item's bytes never decode as its thumbnail, only its cover does.
+    final cover = item.picture;
+    Widget thumbnail() => cover == null
+        ? const SizedBox.shrink()
+        : _thumbnailPicture(context, theme, cover);
     final tag = item.tag;
     // The flight draws the opener's decode, so the page loads its own once
     // the route has opened; with no decode to fly, or motion reduced, it
@@ -268,7 +272,7 @@ class MediaViewerPage extends StatelessWidget {
         !context.reducesMotion &&
         MediaViewerRoute.isCarriedOf(context, tag);
     final windowPicture = isScrubbing
-        ? previewImage ?? _thumbnailPicture(context, theme, picture)
+        ? previewImage ?? thumbnail()
         : CoverPicture(
             image: picture,
             fit: BoxFit.contain,
@@ -276,9 +280,7 @@ class MediaViewerPage extends StatelessWidget {
             fadeCurve: curveOf(theme.animation.normal),
             placeholderBuilder: preview == null && !wasScrubbed
                 ? null
-                : (_) =>
-                      previewImage ??
-                      _thumbnailPicture(context, theme, picture),
+                : (_) => previewImage ?? thumbnail(),
             // The flight's crossfade into the picture is the only fade at the
             // hand-off, so a carried picture shows at once.
             skipsFirstFade: (_) => isCarried,
@@ -286,18 +288,20 @@ class MediaViewerPage extends StatelessWidget {
               load: SharedElementLoad.loaded,
               child: picture,
             ),
-            errorBuilder: (_, _, _) => SharedElementLoadReport(
-              load: SharedElementLoad.failed,
-              child: MediaPlaceholder(
-                icon: isVideo
-                    ? PhosphorIconsFill.filmStrip
-                    : PhosphorIconsFill.image,
-                showIcon: true,
-                label: isVideo
-                    ? labels.videoUnavailableLabel
-                    : labels.imageUnavailableLabel,
-              ),
-            ),
+            errorBuilder: (context, _, _) => onFailed != null
+                ? onFailed(context)
+                : SharedElementLoadReport(
+                    load: SharedElementLoad.failed,
+                    child: MediaPlaceholder(
+                      icon: isVideo
+                          ? PhosphorIconsFill.filmStrip
+                          : PhosphorIconsFill.image,
+                      showIcon: true,
+                      label: isVideo
+                          ? labels.videoUnavailableLabel
+                          : labels.imageUnavailableLabel,
+                    ),
+                  ),
           );
     final shown = isCarried
         ? ValueListenableBuilder<bool>(
