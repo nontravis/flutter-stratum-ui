@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -675,8 +676,35 @@ void main() {
         );
       }
       await tester.pumpWidget(const SizedBox());
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   }
+
+  testWidgets(
+    'the editor example on a touch platform grows to hug its trail links at '
+    'the platform target and clips nothing',
+    (tester) async {
+      final example = _examples.firstWhere(
+        (example) => example.name.startsWith('Design tool'),
+      );
+      await openScenario<StratumTopNavigation>(
+        tester,
+        '${_page.fullPath}/${StoryNames.example}',
+        example.name,
+        catalog: _catalog,
+      );
+
+      final trail = find.byType(StratumBreadcrumb);
+      expect(tester.getSize(trail).height, 48);
+      expect(
+        tester.getSize(find.byType(StratumTopNavigation)).height,
+        _shortFloor + 8,
+      );
+      expect(_isWithin(tester.getRect(trail), _barRect(tester)), isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets('the modal page header example draws the Back control and the '
       'title', (tester) async {
