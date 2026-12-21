@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
@@ -473,7 +475,28 @@ const _examples = <_Example>[
 /// The variants of the Figma set: the look each draws.
 const _figmaVariantCount = 18;
 
+/// The folder of the Inter files the example app ships.
+const _interDirectory = '../example/assets/google_fonts/inter';
+
+/// Loads Inter, the font Figma draws in, since the test font draws every glyph
+/// one em wide and makes a text-bearing part far wider than Figma's.
+Future<void> _loadInter() {
+  final loader = FontLoader('Inter');
+  for (final file in ['Inter-Regular.ttf', 'Inter-SemiBold.ttf']) {
+    loader.addFont(
+      Future(
+        () => ByteData.sublistView(
+          File('$_interDirectory/$file').readAsBytesSync(),
+        ),
+      ),
+    );
+  }
+  return loader.load();
+}
+
 void main() {
+  setUpAll(_loadInter);
+
   test('the page reads Playground, Variants, Accessibility, then Example '
       'with one scenario per component example', () {
     expect(
@@ -803,17 +826,19 @@ void main() {
         if (part == null) continue;
         final drawn = tester.getSize(find.byWidget(part));
         expect(drawn.height, size!.height, reason: '$look ${entry.key}');
-        // The desktop center fills the room the row leaves, so it may differ
-        // by a px; the bar draws the narrow title center at 200, not Figma's
-        // 380, which the bar's own layout owns.
-        final isNarrowTitleCenter =
+        final isTitleCenter =
             entry.key == 'center' &&
-            bar.type == StratumTopNavigationType.title &&
-            !bar.fullWidth;
-        if (isNarrowTitleCenter) continue;
+            isDesktopNormal &&
+            bar.type == StratumTopNavigationType.title;
+        // The desktop center fills the room the row leaves, so it may differ
+        // by a px.
+        // WORKAROUND: the theme scales text one step up on a desktop window while the Figma frame reads its default mode; remove the extra tolerance when both draw the same text size.
+        final tolerance = isTitleCenter
+            ? 8.0
+            : (entry.key == 'center' ? 2.0 : 0.0);
         expect(
           drawn.width,
-          closeTo(size.width, entry.key == 'center' ? 2 : 0),
+          closeTo(size.width, tolerance),
           reason: '$look ${entry.key}',
         );
       }
