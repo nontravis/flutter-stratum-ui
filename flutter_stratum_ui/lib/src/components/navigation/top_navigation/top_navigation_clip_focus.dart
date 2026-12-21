@@ -1,31 +1,57 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart';
 
 /// Below this much, a width is zero.
 const double _tolerance = 0.5;
 
-/// A row that lays parts out and clips them at its own bounds when they reach
-/// past it, and tells listeners after each layout.
-abstract interface class TopNavigationClippingRow {
-  /// The row's rect on screen while it clips, else null.
-  Rect? get clipOnScreen;
+/// A box that lays parts out, may clip each of them, and tells the
+/// [TopNavigationClipFocus] guards below it after each layout.
+mixin TopNavigationClipper on RenderBox {
+  final List<VoidCallback> _laidOutListeners = [];
+  bool _isLaidOutReportDue = false;
+
+  /// The rect on screen that [child], one of this box's children, shows in
+  /// while this box clips it, else null.
+  Rect? clipOnScreenOf(RenderBox child);
 
   /// Calls [listener] after the frame of each layout.
-  void addLaidOutListener(VoidCallback listener);
+  void addLaidOutListener(VoidCallback listener) =>
+      _laidOutListeners.add(listener);
 
   /// Stops calling [listener].
-  void removeLaidOutListener(VoidCallback listener);
+  void removeLaidOutListener(VoidCallback listener) =>
+      _laidOutListeners.remove(listener);
+
+  /// Tells every listener after this frame; call it at the end of each layout.
+  @protected
+  void reportLaidOut() {
+    if (_laidOutListeners.isEmpty || _isLaidOutReportDue) return;
+    _isLaidOutReportDue = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _isLaidOutReportDue = false;
+      for (final listener in List.of(_laidOutListeners)) {
+        listener();
+      }
+    });
+  }
+
+  /// [rect], in this box's coordinates, on screen.
+  @protected
+  Rect onScreen(Rect rect) =>
+      MatrixUtils.transformRect(getTransformTo(null), rect);
 }
 
 /// Takes [child] out of every focus path, Tab, arrow keys, and a focus
 /// request, while none of its focus stops shows, and releases the focus a
 /// stop holds then; a stop that shows in part keeps its place.
 ///
-/// A stop shows the part of its focus rect inside the room the row's layout
-/// gives [child] and inside every row above that clips, measured after the
-/// frame of each such row's layout: a box wider than its stops never keeps
-/// them, and a part squeezed to nothing hides its stops even where the row
-/// does not clip. Library-internal: the barrel never exports it.
+/// A stop shows the part of its focus rect inside the room the layout gives
+/// [child] and inside every clip of each [TopNavigationClipper] above it,
+/// measured after the frame of each such box's layout: a box wider than its
+/// stops never keeps them, and a part squeezed or clipped to nothing hides
+/// its stops. The unit is the part: while one stop shows, every stop of the
+/// part keeps its place. Library-internal: the barrel never exports it.
 class TopNavigationClipFocus extends StatefulWidget {
   /// Creates the guard around [child].
   const new({super.key, required this.child});
@@ -61,10 +87,10 @@ class _TopNavigationClipFocusState extends State<TopNavigationClipFocus> {
 
   bool _showsAnyStop() {
     final probe = context.findRenderObject();
-    if (probe is! _RenderRowListener) return true;
-    if (probe.rows.isEmpty) return true;
+    if (probe is! _RenderClipperListener) return true;
+    if (probe.paths.isEmpty) return true;
     final clips = [
-      for (final row in probe.rows) ?row.clipOnScreen,
+      for (final path in probe.paths) ?path.clipper.clipOnScreenOf(path.child),
       _onScreen(probe, Offset.zero & probe.size),
     ];
     var hasStop = false;
@@ -80,7 +106,7 @@ class _TopNavigationClipFocusState extends State<TopNavigationClipFocus> {
 
   /// [node]'s focus rect on screen, or null when its box is not laid out
   /// under [probe]; a stop drawn elsewhere, such as in an overlay, is not
-  /// one the rows clip.
+  /// one the clippers clip.
   Rect? _focusRectOf(FocusNode node, RenderBox probe) {
     final box = node.context?.findRenderObject();
     if (box is! RenderBox || !box.hasSize || !_isUnder(box, probe)) {
@@ -104,7 +130,7 @@ class _TopNavigationClipFocusState extends State<TopNavigationClipFocus> {
     focusNode: _node,
     includeSemantics: false,
     descendantsAreFocusable: _isShown,
-    child: _RowListener(onRowLaidOut: _measure, child: widget.child),
+    child: _ClipperListener(onLaidOut: _measure, child: widget.child),
   );
 }
 
@@ -118,61 +144,73 @@ class _ClipFocusNode extends FocusNode {
       );
 }
 
-class _RowListener extends SingleChildRenderObjectWidget {
-  const new({required this.onRowLaidOut, super.child});
+/// A [TopNavigationClipper] above a guard, and its child on the way down to
+/// the guard.
+class _ClipperPath {
+  const new({required this.clipper, required this.child});
 
-  final VoidCallback onRowLaidOut;
+  final TopNavigationClipper clipper;
+  final RenderBox child;
+}
+
+class _ClipperListener extends SingleChildRenderObjectWidget {
+  const new({required this.onLaidOut, super.child});
+
+  final VoidCallback onLaidOut;
 
   @override
-  _RenderRowListener createRenderObject(BuildContext context) =>
-      _RenderRowListener(onRowLaidOut: onRowLaidOut);
+  _RenderClipperListener createRenderObject(BuildContext context) =>
+      _RenderClipperListener(onLaidOut: onLaidOut);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderRowListener renderObject,
+    _RenderClipperListener renderObject,
   ) {
-    renderObject.onRowLaidOut = onRowLaidOut;
+    renderObject.onLaidOut = onLaidOut;
   }
 }
 
-/// Listens to every [TopNavigationClippingRow] above it while attached.
-class _RenderRowListener extends RenderProxyBox {
-  new({required VoidCallback onRowLaidOut}) : _onRowLaidOut = onRowLaidOut;
+/// Listens to every [TopNavigationClipper] above it while attached.
+class _RenderClipperListener extends RenderProxyBox {
+  new({required VoidCallback onLaidOut}) : _onLaidOut = onLaidOut;
 
-  VoidCallback _onRowLaidOut;
-  set onRowLaidOut(VoidCallback value) {
-    if (_onRowLaidOut == value) return;
-    for (final row in _rows) {
-      row
-        ..removeLaidOutListener(_onRowLaidOut)
+  VoidCallback _onLaidOut;
+  set onLaidOut(VoidCallback value) {
+    if (_onLaidOut == value) return;
+    for (final path in _paths) {
+      path.clipper
+        ..removeLaidOutListener(_onLaidOut)
         ..addLaidOutListener(value);
     }
-    _onRowLaidOut = value;
+    _onLaidOut = value;
   }
 
-  final List<TopNavigationClippingRow> _rows = [];
+  final List<_ClipperPath> _paths = [];
 
-  /// The rows above this one, nearest first.
-  List<TopNavigationClippingRow> get rows => _rows;
+  /// The clippers above this box, nearest first.
+  List<_ClipperPath> get paths => _paths;
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
+    RenderObject child = this;
     for (var node = parent; node != null; node = node.parent) {
-      if (node case final TopNavigationClippingRow row) {
-        _rows.add(row);
-        row.addLaidOutListener(_onRowLaidOut);
+      if (node case final TopNavigationClipper clipper
+          when child is RenderBox) {
+        _paths.add(_ClipperPath(clipper: clipper, child: child));
+        clipper.addLaidOutListener(_onLaidOut);
       }
+      child = node;
     }
   }
 
   @override
   void detach() {
-    for (final row in _rows) {
-      row.removeLaidOutListener(_onRowLaidOut);
+    for (final path in _paths) {
+      path.clipper.removeLaidOutListener(_onLaidOut);
     }
-    _rows.clear();
+    _paths.clear();
     super.detach();
   }
 }

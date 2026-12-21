@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kDebugMode, listEquals;
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -866,8 +865,8 @@ class _SlotWidths {
 class RenderTopNavigationSlots extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SlotParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData>
-    implements TopNavigationClippingRow {
+        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData>,
+        TopNavigationClipper {
   new({
     required double gap,
     required double centerFloor,
@@ -1128,7 +1127,7 @@ class RenderTopNavigationSlots extends RenderBox
         _giveWay != null &&
         (sizes.start.width > size.width + _tolerance ||
             endStart + sizes.end.width > size.width + _tolerance);
-    _reportLaidOut();
+    reportLaidOut();
   }
 
   bool _clipsOverflow = false;
@@ -1138,31 +1137,8 @@ class RenderTopNavigationSlots extends RenderBox
   bool get clipsOverflow => _clipsOverflow;
 
   @override
-  Rect? get clipOnScreen => _clipsOverflow
-      ? MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size)
-      : null;
-
-  final List<VoidCallback> _laidOutListeners = [];
-  bool _isLaidOutReportDue = false;
-
-  @override
-  void addLaidOutListener(VoidCallback listener) =>
-      _laidOutListeners.add(listener);
-
-  @override
-  void removeLaidOutListener(VoidCallback listener) =>
-      _laidOutListeners.remove(listener);
-
-  void _reportLaidOut() {
-    if (_laidOutListeners.isEmpty || _isLaidOutReportDue) return;
-    _isLaidOutReportDue = true;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      _isLaidOutReportDue = false;
-      for (final listener in List.of(_laidOutListeners)) {
-        listener();
-      }
-    });
-  }
+  Rect? clipOnScreenOf(RenderBox child) =>
+      _clipsOverflow ? onScreen(Offset.zero & size) : null;
 
   @override
   Rect? describeSemanticsClip(RenderObject? child) =>
@@ -1232,12 +1208,12 @@ class RenderTopNavigationSlots extends RenderBox
 ///
 /// A cell narrower than all three clips the right slot to the room the controls
 /// leave, at its least width, then the controls off the cell's end edge. A
-/// part clipped to nothing leaves the focus order and the semantics tree; a
-/// part clipped in part keeps both, with its semantic bounds cut to what shows.
-/// Asks the right slot for its least intrinsic width only when the row is too
-/// short for the slot at its own width. Library-internal: the barrel never
-/// exports it.
-class TopNavigationEnd extends StatefulWidget {
+/// part clipped to nothing leaves the semantics tree, and one whose focus
+/// stops the cell or the row shows none of leaves the focus paths; a part
+/// clipped in part keeps its semantics node, cut to what shows. Asks the right
+/// slot for its least intrinsic width only when the row is too short for the
+/// slot at its own width. Library-internal: the barrel never exports it.
+class TopNavigationEnd extends StatelessWidget {
   /// Creates the cell of [before], [slot], and [after]; with [isFixedWhole]
   /// the two fixed parts never clip.
   const new({
@@ -1262,41 +1238,9 @@ class TopNavigationEnd extends StatefulWidget {
   final bool isFixedWhole;
 
   @override
-  State<TopNavigationEnd> createState() => _TopNavigationEndState();
-}
-
-class _TopNavigationEndState extends State<TopNavigationEnd> {
-  bool _isBeforeShown = true;
-  bool _isSlotShown = true;
-  bool _isAfterShown = true;
-
-  void _onShown({
-    required bool before,
-    required bool slot,
-    required bool after,
-  }) {
-    if (!mounted ||
-        (before == _isBeforeShown &&
-            slot == _isSlotShown &&
-            after == _isAfterShown)) {
-      return;
-    }
-    setState(() {
-      _isBeforeShown = before;
-      _isSlotShown = slot;
-      _isAfterShown = after;
-    });
-  }
-
-  @override
   Widget build(BuildContext context) => _TopNavigationEndCell(
-    isFixedWhole: widget.isFixedWhole,
-    onShown: _onShown,
-    children: [
-      ExcludeFocus(excluding: !_isBeforeShown, child: widget.before),
-      ExcludeFocus(excluding: !_isSlotShown, child: widget.slot),
-      ExcludeFocus(excluding: !_isAfterShown, child: widget.after),
-    ],
+    isFixedWhole: isFixedWhole,
+    children: TopNavigationClipFocus.each([before, slot, after]),
   );
 }
 
@@ -1305,9 +1249,7 @@ class _TopNavigationEndState extends State<TopNavigationEnd> {
 /// which shrinks and clips its content when the row is too narrow.
 ///
 /// Asks the slot for its least intrinsic width only when the row is too short
-/// for it at its own width. The slot leaves the focus paths while the row
-/// clips it or squeezes it to nothing. Library-internal: the barrel never
-/// exports it.
+/// for it at its own width. Library-internal: the barrel never exports it.
 class TopNavigationLead extends StatelessWidget {
   /// Creates the cell of [fixed] and [slot].
   const new({super.key, required this.fixed, required this.slot});
@@ -1321,28 +1263,22 @@ class TopNavigationLead extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TopNavigationEnd(
     before: fixed,
-    slot: TopNavigationClipFocus(child: slot),
+    slot: slot,
     after: const SizedBox.shrink(),
     isFixedWhole: true,
   );
 }
 
 class _TopNavigationEndCell extends MultiChildRenderObjectWidget {
-  const new({
-    required this.isFixedWhole,
-    required this.onShown,
-    required super.children,
-  });
+  const new({required this.isFixedWhole, required super.children});
 
   final bool isFixedWhole;
-  final TopNavigationShownListener onShown;
 
   @override
   RenderTopNavigationEnd createRenderObject(BuildContext context) =>
       RenderTopNavigationEnd(
         isFixedWhole: isFixedWhole,
         textDirection: Directionality.of(context),
-        onShown: onShown,
       );
 
   @override
@@ -1352,19 +1288,11 @@ class _TopNavigationEndCell extends MultiChildRenderObjectWidget {
   ) {
     renderObject
       ..isFixedWhole = isFixedWhole
-      ..textDirection = Directionality.of(context)
-      ..onShown = onShown;
+      ..textDirection = Directionality.of(context);
   }
 }
 
 class _EndParentData extends ContainerBoxParentData<RenderBox>;
-
-/// Hears which parts of an end cell show anything.
-typedef TopNavigationShownListener = void Function({
-  required bool before,
-  required bool slot,
-  required bool after,
-});
 
 /// What a layout pass of the end cell decides.
 class _EndPlan {
@@ -1397,14 +1325,12 @@ class _EndPlan {
 class RenderTopNavigationEnd extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _EndParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _EndParentData>
+        RenderBoxContainerDefaultsMixin<RenderBox, _EndParentData>,
+        TopNavigationClipper
     implements TopNavigationStagedCell {
-  new({
-    required bool isFixedWhole,
-    required TextDirection textDirection,
-    required this.onShown,
-  }) : _isFixedWhole = isFixedWhole,
-       _textDirection = textDirection;
+  new({required bool isFixedWhole, required TextDirection textDirection})
+    : _isFixedWhole = isFixedWhole,
+      _textDirection = textDirection;
 
   bool _isFixedWhole;
   set isFixedWhole(bool value) {
@@ -1420,10 +1346,6 @@ class RenderTopNavigationEnd extends RenderBox
     markNeedsLayout();
   }
 
-  /// Hears which of the three parts show anything, after a layout that changed
-  /// it.
-  TopNavigationShownListener onShown;
-
   bool _isShort = false;
 
   /// Whether the row holds the cell narrower than its own width; only then may
@@ -1437,10 +1359,6 @@ class RenderTopNavigationEnd extends RenderBox
     _isShort = value;
     markNeedsLayout();
   }
-
-  bool _reportedBefore = true;
-  bool _reportedSlot = true;
-  bool _reportedAfter = true;
 
   TopNavigationCellWidths? _widths;
   _EndPlan? _laidOut;
@@ -1537,7 +1455,7 @@ class RenderTopNavigationEnd extends RenderBox
     for (final child in [_before, _slot, _after]) {
       _place(child, _sizeOf(child), _startOf(child));
     }
-    _reportShown();
+    reportLaidOut();
   }
 
   Size _sizeOf(RenderBox child) {
@@ -1560,27 +1478,13 @@ class RenderTopNavigationEnd extends RenderBox
     return plan.before.width + plan.visibleSlot;
   }
 
-  bool _isShown(RenderBox child) => _shownOf(child) > _tolerance;
+  bool _isShown(RenderBox child) =>
+      _sizeOf(child).width <= _tolerance || _shownOf(child) > _tolerance;
 
-  void _reportShown() {
-    final before = _isShown(_before);
-    final slot = _isShown(_slot);
-    final after = _isShown(_after);
-    if (before == _reportedBefore &&
-        slot == _reportedSlot &&
-        after == _reportedAfter) {
-      return;
-    }
-    _reportedBefore = before;
-    _reportedSlot = slot;
-    _reportedAfter = after;
-    SchedulerBinding.instance.addPostFrameCallback(
-      (_) => onShown(
-        before: _reportedBefore,
-        slot: _reportedSlot,
-        after: _reportedAfter,
-      ),
-    );
+  @override
+  Rect? clipOnScreenOf(RenderBox child) {
+    final clip = clipRectOf(child);
+    return clip == null ? null : onScreen(clip);
   }
 
   @override

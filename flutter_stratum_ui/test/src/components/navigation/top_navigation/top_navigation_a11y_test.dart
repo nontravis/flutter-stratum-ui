@@ -460,14 +460,33 @@ Widget _focusPart(String name) => Focus(
   child: const SizedBox(width: 40, height: 40),
 );
 
+/// A slot keyed [name]: a 16 px gap, then three focus stops, so a cell that
+/// shows the slot's start can show some of it and none of its stops.
+Widget _stopRow(String name) => Row(
+  key: Key(name),
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    const SizedBox(width: 16, height: 40),
+    for (var index = 0; index < 3; index++) _focusPart('$name$index'),
+  ],
+);
+
 /// A bar with a focus stop in every start-side slot its look draws, and
 /// where each of those parts is.
 class _StartFocusLook {
-  const new({required this.name, required this.bar, required this.parts});
+  const new({
+    required this.name,
+    required this.bar,
+    required this.parts,
+    this.gapped = const {},
+  });
 
   final String name;
   final StratumTopNavigation bar;
   final Map<String, Finder> parts;
+
+  /// The parts that open with a gap holding no stop.
+  final Set<String> gapped;
 }
 
 /// The looks whose start side clips below its floor, desktop title first.
@@ -547,12 +566,15 @@ List<_StartFocusLook> _startFocusLooks() => [
       type: StratumTopNavigationType.base,
       fullWidth: true,
       minimizeButton: _minimize,
-      left: _focusPart('left'),
+      left: _stopRow('left'),
+      right: _stopRow('right'),
     ),
     parts: {
       'minimize': _inBar(find.byWidget(_minimize)),
       'left': _inBar(find.byKey(const Key('left'))),
+      'right': _inBar(find.byKey(const Key('right'))),
     },
+    gapped: const {'left', 'right'},
   ),
 ];
 
@@ -1839,17 +1861,11 @@ void main() {
             isEmpty,
             reason: 'semantics at $width',
           );
-          final excluding = tester
-              .widget<ExcludeFocus>(
-                find
-                    .ancestor(
-                      of: _inBar(find.byType(StratumCloseButton)),
-                      matching: find.byType(ExcludeFocus),
-                    )
-                    .first,
-              )
-              .excluding;
-          expect(excluding, isTrue, reason: 'focus at $width');
+          expect(
+            _focusableIn(tester, _inBar(find.byType(StratumCloseButton))),
+            isEmpty,
+            reason: 'focus at $width',
+          );
         }
         // Steps finer than the narrowest control, so one lands inside it.
         for (final width in [for (var w = 2000.0; w > 400; w -= 10) w]) {
@@ -1951,7 +1967,8 @@ void main() {
                 key: _focusableIn(tester, value),
             };
             final hidden = <String>{};
-            for (var width = 400.0; width >= 0; width -= 8) {
+            final showsNoStop = <String>{};
+            for (var width = 600.0; width >= 0; width -= 4) {
               await _pumpStartFocus(tester, look.bar, width, direction);
               final row = _titleRow(tester);
               for (final MapEntry(key: name, value: partNodes)
@@ -1966,6 +1983,7 @@ void main() {
                   (node) => node.rect.intersect(shows).width > _tol,
                 );
                 if (!isShown) hidden.add(name);
+                if (!isShown && shows.width > _tol) showsNoStop.add(name);
                 for (final node in partNodes) {
                   expect(
                     node.canRequestFocus,
@@ -1981,6 +1999,11 @@ void main() {
               hidden,
               look.parts.keys.toSet(),
               reason: '${look.name} ${direction.name}: every part clips away',
+            );
+            expect(
+              showsNoStop,
+              containsAll(look.gapped),
+              reason: '${look.name} ${direction.name}: a cell shows a gap only',
             );
           }
         }
