@@ -8,7 +8,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show BoxHitTestResult;
+import 'package:flutter/rendering.dart'
+    show BoxHitTestResult, RenderMouseRegion, RenderPointerListener;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/stratum_application.dart';
@@ -6586,6 +6587,123 @@ void main() {
 
         await tester.tapAt(Offset(midline - 2, firstRect.center.dy));
         expect((first, second), (1, 1));
+      });
+    });
+
+    testWidgets('hit only: a neighbour that is not hit-only keeps its own '
+        'strip', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        var surface = 0;
+        var neighbour = 0;
+        await _pumpInApplication(
+          tester,
+          HitOnlyRegion(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _hitOnlySurface(onTap: () => surface++),
+                const SizedBox(width: 2),
+                StratumInkWell(
+                  onTap: () => neighbour++,
+                  tapTargetSize: TapTargetSize.shrinkWrap,
+                  child: const SizedBox(width: 40, height: 40),
+                ),
+              ],
+            ),
+          ),
+        );
+        final rect = tester.getRect(find.byType(StratumInkWell).first);
+
+        await tester.tapAt(Offset(rect.right + 1, rect.center.dy));
+        await tester.tapAt(Offset(rect.right + 3, rect.center.dy));
+
+        expect((surface, neighbour), (1, 1));
+      });
+    });
+
+    testWidgets('hit only: a dialog over the strip keeps the tap', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        var taps = 0;
+        await _pumpInApplication(tester, _hitOnlySurface(onTap: () => taps++));
+        final rect = tester.getRect(find.byType(StratumInkWell));
+        final context = tester.element(find.byType(StratumInkWell));
+        showDialog<void>(
+          context: context,
+          builder: (_) => const SizedBox.expand(),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tapAt(rect.centerRight + const Offset(3, 0));
+
+        expect(taps, 0);
+      });
+    });
+
+    testWidgets('hit only: an Offstage or IgnorePointer surface takes '
+        'nothing', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        var taps = 0;
+        Widget tree({required bool offstage, required bool ignoring}) =>
+            Offstage(
+              offstage: offstage,
+              child: IgnorePointer(
+                ignoring: ignoring,
+                child: _hitOnlySurface(onTap: () => taps++),
+              ),
+            );
+        await _pumpInApplication(
+          tester,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tree(offstage: true, ignoring: false),
+              tree(offstage: false, ignoring: true),
+              const SizedBox(width: 40, height: 40),
+            ],
+          ),
+        );
+        final rect = tester.getRect(find.byType(SizedBox).last);
+
+        await tester.tapAt(rect.centerLeft - const Offset(3, 0));
+
+        expect(taps, 0);
+      });
+    });
+
+    testWidgets("hit only: the strip reaches the surface's mouse region, "
+        'listener, and hover', (tester) async {
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        final hovers = <bool>[];
+        await _pumpInApplication(
+          tester,
+          StratumInkWell(
+            onTap: _noop,
+            onHover: hovers.add,
+            tapTargetSize: TapTargetSize.hitOnly,
+            child: const SizedBox(width: 40, height: 40),
+          ),
+        );
+        final rect = tester.getRect(find.byType(StratumInkWell));
+        final strip = rect.centerRight + const Offset(3, 0);
+
+        final path = tester.hitTestOnBinding(strip).path.map((e) => e.target);
+        expect(path.whereType<RenderMouseRegion>(), isNotEmpty);
+        expect(
+          path.whereType<RenderPointerListener>().where(
+            (listener) => listener.onPointerDown != null,
+          ),
+          isNotEmpty,
+        );
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: rect.center + const Offset(200, 0));
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(strip);
+        await tester.pump();
+
+        expect(hovers, [true]);
       });
     });
 

@@ -25,20 +25,24 @@ class TapTargetPadding extends SingleChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) {
-    assert(
-      !hitOnly ||
-          context.findAncestorRenderObjectOfType<RenderHitOnlyRegion>() != null,
-      'A hit-only tap surface needs a HitOnlyRegion above it: '
-      'StratumApplication places one, else wrap the surface in HitOnlyRegion.',
-    );
+    assert(_hasRegion(context), _noRegion);
     return RenderTapTargetPadding(minSize, hitOnly: hitOnly);
   }
+
+  bool _hasRegion(BuildContext context) =>
+      !hitOnly ||
+      context.findAncestorRenderObjectOfType<RenderHitOnlyRegion>() != null;
+
+  static const _noRegion =
+      'A hit-only tap surface needs a HitOnlyRegion above it: '
+      'StratumApplication places one, else wrap the surface in HitOnlyRegion.';
 
   @override
   void updateRenderObject(
     BuildContext context,
     covariant RenderTapTargetPadding renderObject,
   ) {
+    assert(_hasRegion(context), _noRegion);
     renderObject
       ..minimumSize = minSize
       ..hitOnly = hitOnly;
@@ -148,19 +152,6 @@ class RenderTapTargetPadding extends RenderShiftedBox {
   @override
   Rect get semanticBounds =>
       hitOnly && hasSize ? grownRect : super.semanticBounds;
-
-  /// Hits [child] at its center, whatever the point that grew into this
-  /// surface.
-  bool hitTestGrown(BoxHitTestResult result) {
-    final child = this.child;
-    if (child == null) return false;
-    final center = child.size.center(Offset.zero);
-    return result.addWithRawTransform(
-      transform: MatrixUtils.forceToPoint(center),
-      position: center,
-      hitTest: (result, position) => child.hitTest(result, position: position),
-    );
-  }
 
   Size get minimumSize => _minimumSize;
   Size _minimumSize;
