@@ -576,28 +576,29 @@ class TopNavigationParts {
     );
   }
 
-  /// The end cell of a row: [right], then the action buttons and the caret,
-  /// each its own entry so the row can clip one before the other.
+  /// The end cell of a row: search, sort, and filter, then [right], then more,
+  /// close, and the caret, each group its own entry so the row can clip one
+  /// before the other.
   Widget endCell({required Widget? right}) => TopNavigationEnd(
+    before: _row([
+      ?searchButton,
+      ?_hitOnly(sortButton),
+      ?_hitOnly(filterButton),
+    ]),
     slot: right ?? const SizedBox.shrink(),
-    fixed: _controls() ?? const SizedBox.shrink(),
+    after: _row([
+      ?moreButton,
+      ?_hitOnly(closeButton),
+      if (showSubMenu) _caret(),
+    ]),
   );
 
   Widget? _hitOnly(Widget? control) =>
       control == null ? null : TopNavigationHitOnlyControl(child: control);
 
-  Widget? _controls() {
-    final children = <Widget>[
-      ?searchButton,
-      ?_hitOnly(sortButton),
-      ?_hitOnly(filterButton),
-      ?moreButton,
-      ?_hitOnly(closeButton),
-      if (showSubMenu) _caret(),
-    ];
-    if (children.isEmpty) return null;
-    return RowLayout(mainAxisSize: MainAxisSize.min, children: children);
-  }
+  Widget _row(List<Widget> children) => children.isEmpty
+      ? const SizedBox.shrink()
+      : RowLayout(mainAxisSize: MainAxisSize.min, children: children);
 
   /// The search field filling the middle of a search bar, with the inset the
   /// design keeps on each side.
@@ -1132,10 +1133,10 @@ class RenderTopNavigationSlots extends RenderBox
       defaultHitTestChildren(result, position: position);
 }
 
-/// The end cell of a row: the right slot, then the controls, each at its own
-/// width while the row holds them.
+/// The end cell of a row: the controls before the right slot, the slot, then
+/// the controls after it, each at its own width while the row holds them.
 ///
-/// A cell narrower than both clips the right slot to the room the controls
+/// A cell narrower than all three clips the right slot to the room the controls
 /// leave, at its least width, then the controls off the cell's end edge. A
 /// part clipped to nothing leaves the focus order and the semantics tree; a
 /// part clipped in part keeps both, with its semantic bounds cut to what shows.
@@ -1143,51 +1144,66 @@ class RenderTopNavigationSlots extends RenderBox
 /// short for the slot at its own width. Library-internal: the barrel never
 /// exports it.
 class TopNavigationEnd extends StatefulWidget {
-  /// Creates the cell of [slot] and [fixed]; with [isFixedFirst] the fixed part
-  /// comes first and never clips.
+  /// Creates the cell of [before], [slot], and [after]; with [isFixedWhole]
+  /// the two fixed parts never clip.
   const new({
     super.key,
+    required this.before,
     required this.slot,
-    required this.fixed,
-    this.isFixedFirst = false,
+    required this.after,
+    this.isFixedWhole = false,
   });
+
+  /// The fixed part at the cell's start edge.
+  final Widget before;
 
   /// The part that shrinks and clips first.
   final Widget slot;
 
-  /// The part beside it, which clips only after the slot is gone, or never
-  /// when [isFixedFirst].
-  final Widget fixed;
+  /// The fixed part after the slot, which clips off the cell's end edge only
+  /// after the slot is gone, or never when [isFixedWhole].
+  final Widget after;
 
-  /// Whether [fixed] sits at the cell's start edge and keeps its width.
-  final bool isFixedFirst;
+  /// Whether [before] and [after] keep their width.
+  final bool isFixedWhole;
 
   @override
   State<TopNavigationEnd> createState() => _TopNavigationEndState();
 }
 
 class _TopNavigationEndState extends State<TopNavigationEnd> {
+  bool _isBeforeShown = true;
   bool _isSlotShown = true;
-  bool _isFixedShown = true;
+  bool _isAfterShown = true;
 
-  void _onShown({required bool slot, required bool fixed}) {
-    if (!mounted || (slot == _isSlotShown && fixed == _isFixedShown)) return;
+  void _onShown({
+    required bool before,
+    required bool slot,
+    required bool after,
+  }) {
+    if (!mounted ||
+        (before == _isBeforeShown &&
+            slot == _isSlotShown &&
+            after == _isAfterShown)) {
+      return;
+    }
     setState(() {
+      _isBeforeShown = before;
       _isSlotShown = slot;
-      _isFixedShown = fixed;
+      _isAfterShown = after;
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    final slot = ExcludeFocus(excluding: !_isSlotShown, child: widget.slot);
-    final fixed = ExcludeFocus(excluding: !_isFixedShown, child: widget.fixed);
-    return _TopNavigationEndCell(
-      isFixedFirst: widget.isFixedFirst,
-      onShown: _onShown,
-      children: widget.isFixedFirst ? [fixed, slot] : [slot, fixed],
-    );
-  }
+  Widget build(BuildContext context) => _TopNavigationEndCell(
+    isFixedWhole: widget.isFixedWhole,
+    onShown: _onShown,
+    children: [
+      ExcludeFocus(excluding: !_isBeforeShown, child: widget.before),
+      ExcludeFocus(excluding: !_isSlotShown, child: widget.slot),
+      ExcludeFocus(excluding: !_isAfterShown, child: widget.after),
+    ],
+  );
 }
 
 /// The start cell of a row with no title: the parts that keep their size, the
@@ -1207,24 +1223,28 @@ class TopNavigationLead extends StatelessWidget {
   final Widget slot;
 
   @override
-  Widget build(BuildContext context) =>
-      TopNavigationEnd(slot: slot, fixed: fixed, isFixedFirst: true);
+  Widget build(BuildContext context) => TopNavigationEnd(
+    before: fixed,
+    slot: slot,
+    after: const SizedBox.shrink(),
+    isFixedWhole: true,
+  );
 }
 
 class _TopNavigationEndCell extends MultiChildRenderObjectWidget {
   const new({
-    required this.isFixedFirst,
+    required this.isFixedWhole,
     required this.onShown,
     required super.children,
   });
 
-  final bool isFixedFirst;
-  final void Function({required bool slot, required bool fixed}) onShown;
+  final bool isFixedWhole;
+  final TopNavigationShownListener onShown;
 
   @override
   RenderTopNavigationEnd createRenderObject(BuildContext context) =>
       RenderTopNavigationEnd(
-        isFixedFirst: isFixedFirst,
+        isFixedWhole: isFixedWhole,
         textDirection: Directionality.of(context),
         onShown: onShown,
       );
@@ -1235,7 +1255,7 @@ class _TopNavigationEndCell extends MultiChildRenderObjectWidget {
     RenderTopNavigationEnd renderObject,
   ) {
     renderObject
-      ..isFixedFirst = isFixedFirst
+      ..isFixedWhole = isFixedWhole
       ..textDirection = Directionality.of(context)
       ..onShown = onShown;
   }
@@ -1243,44 +1263,57 @@ class _TopNavigationEndCell extends MultiChildRenderObjectWidget {
 
 class _EndParentData extends ContainerBoxParentData<RenderBox>;
 
+/// Hears which parts of an end cell show anything.
+typedef TopNavigationShownListener = void Function({
+  required bool before,
+  required bool slot,
+  required bool after,
+});
+
 /// What a layout pass of the end cell decides.
 class _EndPlan {
   const new({
+    required this.before,
     required this.slot,
-    required this.fixed,
+    required this.after,
+    required this.visibleBefore,
     required this.visibleSlot,
-    required this.visibleFixed,
+    required this.visibleAfter,
     required this.size,
   });
 
+  final Size before;
   final Size slot;
-  final Size fixed;
+  final Size after;
 
-  /// The width of the slot that shows, and of the fixed part.
+  /// The width of each part that shows.
+  final double visibleBefore;
   final double visibleSlot;
-  final double visibleFixed;
+  final double visibleAfter;
   final Size size;
+
+  double get fixedWidth => before.width + after.width;
 }
 
 /// The render object of [TopNavigationEnd] and [TopNavigationLead]: its
-/// children are the slot and the fixed part, in the order the cell draws them.
+/// children are the part before the slot, the slot, and the part after it, in
+/// the order the cell draws them.
 class RenderTopNavigationEnd extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _EndParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _EndParentData>
     implements TopNavigationStagedCell {
   new({
-    required bool isFixedFirst,
+    required bool isFixedWhole,
     required TextDirection textDirection,
-    required void Function({required bool slot, required bool fixed}) onShown,
-  }) : _isFixedFirst = isFixedFirst,
-       _textDirection = textDirection,
-       onShown = onShown;
+    required this.onShown,
+  }) : _isFixedWhole = isFixedWhole,
+       _textDirection = textDirection;
 
-  bool _isFixedFirst;
-  set isFixedFirst(bool value) {
-    if (_isFixedFirst == value) return;
-    _isFixedFirst = value;
+  bool _isFixedWhole;
+  set isFixedWhole(bool value) {
+    if (_isFixedWhole == value) return;
+    _isFixedWhole = value;
     markNeedsLayout();
   }
 
@@ -1291,9 +1324,9 @@ class RenderTopNavigationEnd extends RenderBox
     markNeedsLayout();
   }
 
-  /// Hears which of the two parts show anything, after a layout that changed
+  /// Hears which of the three parts show anything, after a layout that changed
   /// it.
-  void Function({required bool slot, required bool fixed}) onShown;
+  TopNavigationShownListener onShown;
 
   bool _isShort = false;
 
@@ -1309,8 +1342,9 @@ class RenderTopNavigationEnd extends RenderBox
     markNeedsLayout();
   }
 
+  bool _reportedBefore = true;
   bool _reportedSlot = true;
-  bool _reportedFixed = true;
+  bool _reportedAfter = true;
 
   TopNavigationCellWidths? _widths;
   _EndPlan? _laidOut;
@@ -1318,8 +1352,9 @@ class RenderTopNavigationEnd extends RenderBox
   @override
   TopNavigationCellWidths get widths => _widths!;
 
-  RenderBox get _slot => _isFixedFirst ? lastChild! : firstChild!;
-  RenderBox get _fixed => _isFixedFirst ? firstChild! : lastChild!;
+  RenderBox get _before => firstChild!;
+  RenderBox get _slot => childAfter(firstChild!)!;
+  RenderBox get _after => lastChild!;
 
   @override
   void setupParentData(RenderBox child) {
@@ -1328,37 +1363,41 @@ class RenderTopNavigationEnd extends RenderBox
     }
   }
 
-  TopNavigationCellWidths _widthsOf(Size slot, Size fixed, double maxHeight) =>
-      TopNavigationCellWidths(
-        natural: slot.width + fixed.width,
-        floor: fixed.width,
-        scrolled: fixed.width,
-        relaxedOf: () =>
-            math.min(slot.width, _slot.getMinIntrinsicWidth(maxHeight)) +
-            fixed.width,
-      );
+  TopNavigationCellWidths _widthsOf(
+    Size slot,
+    double fixedWidth,
+    double maxHeight,
+  ) => TopNavigationCellWidths(
+    natural: slot.width + fixedWidth,
+    floor: fixedWidth,
+    scrolled: fixedWidth,
+    relaxedOf: () =>
+        math.min(slot.width, _slot.getMinIntrinsicWidth(maxHeight)) +
+        fixedWidth,
+  );
 
   @override
   TopNavigationCellWidths dryWidths(BoxConstraints constraints) {
     final loose = BoxConstraints(maxHeight: constraints.maxHeight);
-    final fixed = _fixed.getDryLayout(loose);
+    final before = _before.getDryLayout(loose);
+    final after = _after.getDryLayout(loose);
+    final fixedWidth = before.width + after.width;
     final slot = _slot.getDryLayout(
       loose.copyWith(
-        maxWidth: math.max(0.0, constraints.maxWidth - fixed.width),
+        maxWidth: math.max(0.0, constraints.maxWidth - fixedWidth),
       ),
     );
-    return _widthsOf(slot, fixed, constraints.maxHeight);
+    return _widthsOf(slot, fixedWidth, constraints.maxHeight);
   }
 
-  /// The fixed part at its own width, the slot in the room it leaves, held at
-  /// its least width when it has less, and what of each shows.
+  /// The fixed parts at their own width, the slot in the room they leave, held
+  /// at its least width when it has less, and what of each shows.
   _EndPlan _plan(BoxConstraints constraints, ChildLayouter layoutChild) {
     final loose = constraints.loosen();
-    final fixed = layoutChild(
-      _fixed,
-      BoxConstraints(maxHeight: loose.maxHeight),
-    );
-    final room = math.max(0.0, loose.maxWidth - fixed.width);
+    final fixedConstraints = BoxConstraints(maxHeight: loose.maxHeight);
+    final before = layoutChild(_before, fixedConstraints);
+    final after = layoutChild(_after, fixedConstraints);
+    final room = math.max(0.0, loose.maxWidth - before.width - after.width);
     var slot = layoutChild(_slot, loose.copyWith(maxWidth: room));
     if (isShort && slot.width >= room) {
       final least = _slot.getMinIntrinsicWidth(loose.maxHeight);
@@ -1367,16 +1406,24 @@ class RenderTopNavigationEnd extends RenderBox
       }
     }
     final visibleSlot = math.min(slot.width, room);
-    final visibleFixed = _isFixedFirst
-        ? fixed.width
-        : math.min(fixed.width, loose.maxWidth - visibleSlot);
+    final visibleBefore = _isFixedWhole
+        ? before.width
+        : math.min(before.width, loose.maxWidth);
+    final visibleAfter = _isFixedWhole
+        ? after.width
+        : (loose.maxWidth - before.width - visibleSlot).clamp(0.0, after.width);
     return _EndPlan(
+      before: before,
       slot: slot,
-      fixed: fixed,
+      after: after,
+      visibleBefore: visibleBefore,
       visibleSlot: visibleSlot,
-      visibleFixed: visibleFixed,
+      visibleAfter: visibleAfter,
       size: constraints.constrain(
-        Size(visibleSlot + visibleFixed, math.max(slot.height, fixed.height)),
+        Size(
+          visibleBefore + visibleSlot + visibleAfter,
+          math.max(slot.height, math.max(before.height, after.height)),
+        ),
       ),
     );
   }
@@ -1390,33 +1437,54 @@ class RenderTopNavigationEnd extends RenderBox
     final plan = _plan(constraints, ChildLayoutHelper.layoutChild);
     _laidOut = plan;
     size = plan.size;
-    _widths = _widthsOf(plan.slot, plan.fixed, constraints.maxHeight);
-    if (_isFixedFirst) {
-      _place(_fixed, plan.fixed, 0);
-      _place(_slot, plan.slot, plan.fixed.width);
-    } else {
-      _place(_slot, plan.slot, 0);
-      _place(_fixed, plan.fixed, plan.visibleSlot);
+    _widths = _widthsOf(plan.slot, plan.fixedWidth, constraints.maxHeight);
+    for (final child in [_before, _slot, _after]) {
+      _place(child, _sizeOf(child), _startOf(child));
     }
     _reportShown();
   }
 
-  bool _isShown(RenderBox child) {
+  Size _sizeOf(RenderBox child) {
     final plan = _laidOut!;
-    final isSlot = identical(child, _slot);
-    final width = isSlot ? plan.slot.width : plan.fixed.width;
-    final shown = isSlot ? plan.visibleSlot : plan.visibleFixed;
-    return width <= _tolerance || shown > _tolerance;
+    if (identical(child, _before)) return plan.before;
+    return identical(child, _slot) ? plan.slot : plan.after;
   }
 
+  double _shownOf(RenderBox child) {
+    final plan = _laidOut!;
+    if (identical(child, _before)) return plan.visibleBefore;
+    return identical(child, _slot) ? plan.visibleSlot : plan.visibleAfter;
+  }
+
+  /// How far [child] sits from the cell's start edge.
+  double _startOf(RenderBox child) {
+    final plan = _laidOut!;
+    if (identical(child, _before)) return 0;
+    if (identical(child, _slot)) return plan.before.width;
+    return plan.before.width + plan.visibleSlot;
+  }
+
+  bool _isShown(RenderBox child) =>
+      _sizeOf(child).width <= _tolerance || _shownOf(child) > _tolerance;
+
   void _reportShown() {
+    final before = _isShown(_before);
     final slot = _isShown(_slot);
-    final fixed = _isShown(_fixed);
-    if (slot == _reportedSlot && fixed == _reportedFixed) return;
+    final after = _isShown(_after);
+    if (before == _reportedBefore &&
+        slot == _reportedSlot &&
+        after == _reportedAfter) {
+      return;
+    }
+    _reportedBefore = before;
     _reportedSlot = slot;
-    _reportedFixed = fixed;
+    _reportedAfter = after;
     SchedulerBinding.instance.addPostFrameCallback(
-      (_) => onShown(slot: _reportedSlot, fixed: _reportedFixed),
+      (_) => onShown(
+        before: _reportedBefore,
+        slot: _reportedSlot,
+        after: _reportedAfter,
+      ),
     );
   }
 
@@ -1446,14 +1514,9 @@ class RenderTopNavigationEnd extends RenderBox
   /// The part of the cell [child] paints in, in the cell's own coordinates, or
   /// null when it fits whole.
   Rect? clipRectOf(RenderBox child) {
-    final plan = _laidOut!;
-    final isSlot = identical(child, _slot);
-    final childWidth = isSlot ? plan.slot.width : plan.fixed.width;
-    final shown = isSlot ? plan.visibleSlot : plan.visibleFixed;
-    if (childWidth <= shown) return null;
-    final start = isSlot
-        ? (_isFixedFirst ? plan.fixed.width : 0.0)
-        : plan.visibleSlot;
+    final shown = _shownOf(child);
+    if (_sizeOf(child).width <= shown) return null;
+    final start = _startOf(child);
     final left = _textDirection == TextDirection.ltr
         ? start
         : size.width - start - shown;
@@ -1462,11 +1525,15 @@ class RenderTopNavigationEnd extends RenderBox
 
   @override
   double computeMinIntrinsicWidth(double height) =>
-      _slot.getMinIntrinsicWidth(height) + _fixed.getMinIntrinsicWidth(height);
+      _before.getMinIntrinsicWidth(height) +
+      _slot.getMinIntrinsicWidth(height) +
+      _after.getMinIntrinsicWidth(height);
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
-      _slot.getMaxIntrinsicWidth(height) + _fixed.getMaxIntrinsicWidth(height);
+      _before.getMaxIntrinsicWidth(height) +
+      _slot.getMaxIntrinsicWidth(height) +
+      _after.getMaxIntrinsicWidth(height);
 
   @override
   double computeMinIntrinsicHeight(double width) =>
@@ -1484,7 +1551,7 @@ class RenderTopNavigationEnd extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    for (final child in [_slot, _fixed]) {
+    for (final child in [_slot, _before, _after]) {
       final clip = clipRectOf(child);
       final childOffset = (child.parentData! as _EndParentData).offset;
       if (clip == null) {
@@ -1503,7 +1570,7 @@ class RenderTopNavigationEnd extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    for (final child in [_fixed, _slot]) {
+    for (final child in [_after, _before, _slot]) {
       if (!(clipRectOf(child)?.contains(position) ?? true)) continue;
       final hit = result.addWithPaintOffset(
         offset: (child.parentData! as _EndParentData).offset,

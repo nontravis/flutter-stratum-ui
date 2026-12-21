@@ -694,10 +694,10 @@ void main() {
           'title',
           'badge',
           'info',
-          'right',
           'search',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
           'caret',
@@ -975,11 +975,11 @@ void main() {
         );
         expect(
           _startOf(tester, _byKey('search')),
-          greaterThan(_startOf(tester, _byKey('right'))),
+          lessThan(_startOf(tester, _byKey('right'))),
         );
         expect(
           _startOf(tester, _byKey('more')),
-          greaterThan(_startOf(tester, _byKey('search'))),
+          greaterThan(_startOf(tester, _byKey('right'))),
         );
 
         await _pump(
@@ -1090,10 +1090,10 @@ void main() {
           'title',
           'badge',
           'info',
-          'right',
           'search',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
           'caret',
@@ -1153,9 +1153,9 @@ void main() {
         );
         expect(_drawnOrder(tester, _namedParts()), [
           'field',
-          'right',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
         ]);
@@ -1189,9 +1189,9 @@ void main() {
         );
         expect(_drawnOrder(tester, _namedParts()), [
           'field',
-          'right',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
         ]);
@@ -1223,16 +1223,72 @@ void main() {
           'title',
           'badge',
           'info',
-          'right',
           'search',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
           'caret',
         ]);
         expect(find.byType(StratumCloseDrawerButton), findsOneWidget);
         expect(tester.getSize(_barFinder).height, greaterThanOrEqualTo(72));
+      },
+    );
+
+    testWidgets(
+      'mobile and right side end controls run search, sort, filter, the right '
+      'slot, more, close, and the caret, mirrored in a right-to-left row',
+      (tester) async {
+        final looks = {
+          'mobile title': _bar(
+            window: WindowSize.mobile,
+            type: StratumTopNavigationType.title,
+            parts: _roomyTitleParts,
+            right: _stub('right'),
+            showSubMenu: true,
+          ),
+          'right side title': _bar(
+            window: WindowSize.desktop,
+            type: StratumTopNavigationType.title,
+            position: StratumTopNavigationPosition.rightSide,
+            parts: _roomyTitleParts,
+            right: _stub('right'),
+            showSubMenu: true,
+          ),
+        };
+        const order = [
+          'search',
+          'sort',
+          'filter',
+          'right',
+          'more',
+          'close',
+          'caret',
+        ];
+        for (final entry in looks.entries) {
+          for (final direction in TextDirection.values) {
+            await _pump(
+              tester,
+              entry.value,
+              view: const Size(1000, 800),
+              textDirection: direction,
+            );
+            final isLtr = direction == TextDirection.ltr;
+            final ends = [
+              for (final name in order)
+                if (isLtr)
+                  tester.getTopLeft(_namedParts()[name]!).dx
+                else
+                  -tester.getTopRight(_namedParts()[name]!).dx,
+            ];
+            expect(
+              ends,
+              orderedEquals([...ends]..sort()),
+              reason: '${entry.key} ${direction.name}',
+            );
+          }
+        }
       },
     );
 
