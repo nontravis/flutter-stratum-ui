@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
@@ -339,6 +340,21 @@ class MediaViewerState extends State<MediaViewer>
     }
   }
 
+  /// Runs the ready [action] on [item] and waits for its outcome.
+  Future<void> _runReady(
+    MediaViewerReadyAction action,
+    MediaViewerItem item,
+  ) async {
+    await action.run(
+      MediaViewerActionRun(
+        context: context,
+        item: item,
+        file: () => Future.error(StateError('The item file is not read yet.')),
+        anchor: Rect.zero,
+      ),
+    );
+  }
+
   /// The page a step counts from: the one a move in flight lands on, else
   /// the one in view.
   int get _stepBase => _pager.movingTo ?? _pager.currentPage;
@@ -607,6 +623,8 @@ class MediaViewerState extends State<MediaViewer>
                       canZoomIn: _canZoomIn,
                       canZoomOut: _canZoomOut,
                       onClose: _close,
+                      onReadyPressed: (action, item) =>
+                          unawaited(_runReady(action, item)),
                       zoomInLabel: widget.zoomInLabel,
                       zoomOutLabel: widget.zoomOutLabel,
                       moreLabel: widget.moreLabel,

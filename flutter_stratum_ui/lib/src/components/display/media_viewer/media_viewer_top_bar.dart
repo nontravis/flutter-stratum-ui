@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -29,9 +30,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The viewer's top bar: the back arrow, the item's title and subtitle, then
 /// the trailing buttons, in reading order.
 ///
-/// The trailing buttons are zoom out, zoom in, the app's first two actions,
-/// and a More menu holding the other actions. In a compact window the zoom
-/// commands sit first in More instead, which then always shows.
+/// The trailing buttons are zoom out, zoom in, the first two actions the item
+/// in view can take, and a More menu holding the other ones. An action the
+/// item cannot take hides, leaving no gap, so the bar changes as the page
+/// settles. In a compact window the zoom commands sit first in More instead,
+/// which then always shows.
 ///
 /// A title taller than the bar's room scrolls inside it; the buttons stay.
 ///
@@ -45,6 +48,7 @@ class MediaViewerTopBar extends StatelessWidget {
     required this.zoom,
     required this.canZoomIn,
     required this.canZoomOut,
+    required this.onReadyPressed,
     this.zoomInLabel,
     this.zoomOutLabel,
     this.moreLabel,
@@ -57,7 +61,8 @@ class MediaViewerTopBar extends StatelessWidget {
   /// The zero-based place of the item in view.
   final ValueListenable<int> index;
 
-  /// The app's actions: the first two draw as buttons, the rest sit in More.
+  /// The app's actions: the first two the item in view can take draw as
+  /// buttons, the other ones it can take sit in More.
   final List<MediaViewerAction> actions;
 
   /// The zoom the zoom buttons step.
@@ -71,6 +76,11 @@ class MediaViewerTopBar extends StatelessWidget {
 
   /// Called when the back arrow is pressed.
   final VoidCallback onClose;
+
+  /// Called when the button or More row of a ready action is pressed, with
+  /// the item in view.
+  final void Function(MediaViewerReadyAction action, MediaViewerItem item)
+  onReadyPressed;
 
   /// The zoom in button's name; null reads the built-in label.
   final String? zoomInLabel;
@@ -105,7 +115,6 @@ class MediaViewerTopBar extends StatelessWidget {
       WindowSize.tablet || WindowSize.desktop || WindowSize.bigDesktop => false,
     };
     final space = StratumTheme.of(context).space;
-    final barActions = actions.take(_barActionCount);
     final extra = (math.max(_rowHeight, _target) - _rowHeight) / 2;
     final top = math.max(0.0, _top(context) - extra);
     final bottom = math.max(0.0, space.sm - extra);
@@ -119,43 +128,79 @@ class MediaViewerTopBar extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(side, top, side, bottom),
-        child: RowLayout(
-          children: [
-            _withTarget(
-              StratumBackButton(
-                semanticLabel: labels.closeButtonLabel,
-                themeMode: ThemeMode.dark,
-                onPressed: onClose,
-              ),
-            ),
-            Expanded(child: _titleBlock()),
-            if (!isCompact) ...[
-              _zoomButton(
-                canZoom: canZoomOut,
-                icon: PhosphorIconsRegular.magnifyingGlassMinus,
-                label: zoomOutLabel ?? labels.zoomOutLabel,
-                onPressed: zoom.zoomOut,
-              ),
-              _zoomButton(
-                canZoom: canZoomIn,
-                icon: PhosphorIconsRegular.magnifyingGlassPlus,
-                label: zoomInLabel ?? labels.zoomInLabel,
-                onPressed: zoom.zoomIn,
-              ),
-            ],
-            for (final action in barActions)
-              _button(
-                icon: action.icon,
-                label: action.label,
-                isEnabled: true,
-                onPressed: () => action.onPressed(items[index.value]),
-              ),
-            if (isCompact || actions.length > _barActionCount)
-              _more(labels, isCompact: isCompact),
-          ],
+        child: ValueListenableBuilder<int>(
+          valueListenable: index,
+          builder: (context, page, _) {
+            final shown = [
+              for (final action in actions)
+                if (action.canTake(items[page])) action,
+            ];
+            return RowLayout(
+              children: [
+                _withTarget(
+                  StratumBackButton(
+                    semanticLabel: labels.closeButtonLabel,
+                    themeMode: ThemeMode.dark,
+                    onPressed: onClose,
+                  ),
+                ),
+                Expanded(child: _titleBlock()),
+                if (!isCompact) ...[
+                  _zoomButton(
+                    canZoom: canZoomOut,
+                    icon: PhosphorIconsRegular.magnifyingGlassMinus,
+                    label: zoomOutLabel ?? labels.zoomOutLabel,
+                    onPressed: zoom.zoomOut,
+                  ),
+                  _zoomButton(
+                    canZoom: canZoomIn,
+                    icon: PhosphorIconsRegular.magnifyingGlassPlus,
+                    label: zoomInLabel ?? labels.zoomInLabel,
+                    onPressed: zoom.zoomIn,
+                  ),
+                ],
+                for (final action in shown.take(_barActionCount))
+                  _button(
+                    icon: _iconOf(action),
+                    label: _labelOf(action, labels),
+                    isEnabled: true,
+                    onPressed: () => _press(action),
+                  ),
+                if (isCompact || shown.length > _barActionCount)
+                  _more(
+                    labels,
+                    isCompact: isCompact,
+                    rest: shown.skip(_barActionCount),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
+  }
+
+  static IconData _iconOf(MediaViewerAction action) => switch (action) {
+    MediaViewerAppAction(:final icon) => icon,
+    MediaViewerReadyEntry(:final action) => action.icon,
+  };
+
+  static String _labelOf(MediaViewerAction action, StratumLabels labels) =>
+      switch (action) {
+        MediaViewerAppAction(:final label) => label,
+        MediaViewerReadyEntry(:final action) =>
+          action.label ?? action.builtInLabel(labels),
+      };
+
+  /// Runs [action] with the item in view.
+  void _press(MediaViewerAction action) {
+    final item = items[index.value];
+    switch (action) {
+      case MediaViewerAppAction(:final onPressed):
+        onPressed(item);
+      case MediaViewerReadyEntry(:final action):
+        onReadyPressed(action, item);
+    }
   }
 
   /// The title and subtitle of the item in view, start-aligned and wrapping
@@ -215,8 +260,12 @@ class MediaViewerTopBar extends StatelessWidget {
       text == null || text.isEmpty ? null : text;
 
   /// The More button, opening the menu of the zoom commands (when [isCompact])
-  /// and the actions the bar leaves out.
-  Widget _more(StratumLabels labels, {required bool isCompact}) {
+  /// and the actions the bar leaves out, [rest].
+  Widget _more(
+    StratumLabels labels, {
+    required bool isCompact,
+    required Iterable<MediaViewerAction> rest,
+  }) {
     final label = moreLabel ?? labels.moreLabel;
     return ListenableBuilder(
       listenable: Listenable.merge([canZoomIn, canZoomOut]),
@@ -239,11 +288,11 @@ class MediaViewerTopBar extends StatelessWidget {
                 onPressed: zoom.zoomIn,
               ),
             ],
-            for (final action in actions.skip(_barActionCount))
+            for (final action in rest)
               StratumMenuItem.action(
-                label: action.label,
-                lead: StratumMenuItemLead.icon(action.icon),
-                onPressed: () => action.onPressed(items[index.value]),
+                label: _labelOf(action, labels),
+                lead: StratumMenuItemLead.icon(_iconOf(action)),
+                onPressed: () => _press(action),
               ),
           ],
           child: StratumIconButton(

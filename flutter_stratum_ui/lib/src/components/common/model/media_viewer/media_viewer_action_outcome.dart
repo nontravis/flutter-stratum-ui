@@ -1,0 +1,24 @@
+import 'package:flutter_stratum_ui/src/themes/value_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'generated/media_viewer_action_outcome.freezed.dart';
+
+/// How a ready action ended.
+///
+/// An action returns its outcome and never throws one: the viewer shows a
+/// Toast for each outcome except a done one with no success text and a
+/// cancelled one.
+@valueModel
+sealed class MediaViewerActionOutcome with _$MediaViewerActionOutcome {
+  /// The action did its work.
+  const factory done() = MediaViewerActionDone;
+
+  /// The EndUser backed out, for example by closing a save dialog.
+  const factory cancelled() = MediaViewerActionCancelled;
+
+  /// The action failed; [error] is what went wrong.
+  const factory failed(Object error) = MediaViewerActionFailed;
+
+  /// No app on the device opens the file.
+  const factory noApp() = MediaViewerActionNoApp;
+}

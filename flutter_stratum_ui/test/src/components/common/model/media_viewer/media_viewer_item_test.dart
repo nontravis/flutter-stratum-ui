@@ -152,7 +152,7 @@ void main() {
     () {
       const item = MediaViewerItem.image(picture);
       MediaViewerItem? received;
-      final action = MediaViewerAction(
+      final action = MediaViewerAppAction(
         icon: const IconData(0xe000),
         label: 'Share',
         onPressed: (item) => received = item,

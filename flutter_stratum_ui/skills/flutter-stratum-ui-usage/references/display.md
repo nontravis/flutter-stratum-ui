@@ -1340,6 +1340,13 @@ when it closes.
   zoom commands sit in that menu too, so More always shows there, and
   the menu opens as the popup menu's bottom sheet. `onPressed` receives the item in view. The viewer saves, shares,
   forwards, and deletes nothing itself.
+- **`MediaViewerAction.ready(action)`** — lists a ready action in the same `actions` list. Extend
+  `MediaViewerReadyAction` to write one: set `role`, `icon`, `builtInLabel(labels)`, `canRun(item)`, and `run(run)`,
+  and optionally `label`, `successText(labels)`, and `needsFile` (true by default). `run` gets a
+  `MediaViewerActionRun` (`context`, `item`, `file()`, and `anchor`, the pressed button's rect) and returns a
+  `MediaViewerActionOutcome`: `done()`, `cancelled()`, `failed(error)`, or `noApp()`; it never throws one. The top bar
+  hides an action the item in view cannot take (it needs a file the item lacks, or `canRun` is false), with no gap,
+  never disabled, and counts the first two it can take, so the bar changes as the page settles.
 
 **Variants:** image or video item; with or without a preview, caption, title, subtitle, and tag.
 
