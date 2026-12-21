@@ -476,7 +476,10 @@ class StratumTopNavigation extends StratumStatelessWidget {
           : RowLayout(
               mainAxisSize: MainAxisSize.min,
               gap: theme.space.xs4,
-              children: [?minimize, ?back, ?leftPart],
+              children: [
+                for (final part in [minimize, back, leftPart])
+                  if (part != null) TopNavigationFocusWhenShown(child: part),
+              ],
             );
       return TopNavigationStart(
         gap: framedIcon != null

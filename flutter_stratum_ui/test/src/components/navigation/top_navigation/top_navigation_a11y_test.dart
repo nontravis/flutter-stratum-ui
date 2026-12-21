@@ -1715,6 +1715,53 @@ void main() {
     );
 
     testWidgets(
+      'a start part clipped to nothing leaves the Tab order: every stop sits '
+      'inside the bar below the start floor',
+      (tester) async {
+        final bar = StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          type: StratumTopNavigationType.title,
+          fullWidth: true,
+          title: _longTitle,
+          onBack: _noop,
+          onForward: _noop,
+          minimizeButton: _minimize,
+          breadcrumbs: _sweepTrail(),
+        );
+        for (final width in const [300.0, 200.0, 60.0, 0.0]) {
+          await _pump(
+            tester,
+            _keyboardHost(_inRow(bar, width)),
+            view: const Size(4000, 800),
+          );
+          await tester.pump();
+          final barRect = _boxRect(
+            tester.renderObject<RenderBox>(
+              _inBar(find.byType(TopNavigationSlots)),
+            ),
+          );
+          for (var press = 0; press < 12; press++) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            final focus = FocusManager.instance.primaryFocus;
+            if (focus == null || focus.context == null) continue;
+            final isInBar =
+                focus.context!
+                    .findAncestorWidgetOfExactType<StratumTopNavigation>() !=
+                null;
+            if (!isInBar) continue;
+            final overlap = focus.rect.intersect(barRect);
+            expect(
+              overlap.width,
+              greaterThan(_tol),
+              reason: 'press $press at $width: ${focus.rect} vs $barRect',
+            );
+          }
+        }
+      },
+    );
+
+    testWidgets(
       'a layout builder in the right slot lays out in a row with room, with no '
       'intrinsic query',
       (tester) async {
