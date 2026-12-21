@@ -1253,8 +1253,8 @@ void main() {
 
   group('StratumBackForwardButton accessibility gate', () {
     testWidgets('mouse cursor: the enabled tap cursor, no cursor of its '
-        'own on a part with no callback, the forbidden cursor while disabled, on '
-        'both parts', (tester) async {
+        'own on a part with no callback, the forbidden cursor while disabled, '
+        'on both parts', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         for (final part in _parts) {
           Future<SystemMouseCursor> cursor({
