@@ -829,7 +829,7 @@ void main() {
             final bar = tester.getRect(_barFinder);
             final minimize = tester.getRect(_in(find.byWidget(_minimize)));
             expect(minimize.size, const Size.square(_minimizeSide));
-            if (!fullWidth) expect(bar.height, 64, reason: direction.name);
+            expect(bar.height, 64, reason: '${direction.name} $fullWidth');
             expect(
               minimize.center.dy,
               closeTo(bar.center.dy, _tolerance),

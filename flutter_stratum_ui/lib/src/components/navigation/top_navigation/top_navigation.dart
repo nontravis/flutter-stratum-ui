@@ -39,6 +39,9 @@ const double _controlSide = 40;
 /// The top and bottom inset of the row on a desktop page.
 const double _desktopRowInset = 12;
 
+/// The side of the ghost large minimize button the bar asserts.
+const double _minimizeSide = 48;
+
 /// The gap between the slots of the row on a desktop page.
 const double _desktopRowGap = 12;
 
@@ -302,7 +305,8 @@ class StratumTopNavigation extends StratumStatelessWidget {
       );
 
   /// The row of start, center, and end cells, capped at the content width
-  /// unless [fullWidth]; [minimize] leads the start cell when given.
+  /// unless [fullWidth]; [minimize] leads the start cell when given and
+  /// reaches into the row's vertical inset, so the bar keeps its height.
   Widget _row(
     BuildContext context,
     StratumTheme theme,
@@ -340,7 +344,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
               )
             : EdgeInsetsDirectional.symmetric(
                 horizontal: theme.space.pageSpace,
-                vertical: _desktopRowInset,
+                vertical: minimize == null
+                    ? _desktopRowInset
+                    : _desktopRowInset - (_minimizeSide - _controlSide) / 2,
               ),
       ),
       child: TopNavigationSlots(

@@ -965,7 +965,8 @@ void main() {
     }
 
     testWidgets(
-      'the minimize button lays out at its drawn size and a tap on it runs it',
+      'a ghost large minimize button keeps its drawn 48 px, needs no growth, '
+      'and keeps the bar at 64',
       (tester) async {
         var taps = 0;
         await _pump(
@@ -986,35 +987,7 @@ void main() {
         final rect = tester.getRect(find.byType(StratumIconButton));
 
         expect(rect.size, const Size(48, 48));
-        await tester.tapAt(rect.center);
-        expect(taps, 1);
-      },
-      variant: _touch,
-    );
-
-    testWidgets(
-      'a ghost large minimize button keeps its drawn 48 px and needs no '
-      'growth',
-      (tester) async {
-        var taps = 0;
-        await _pump(
-          tester,
-          StratumTopNavigation(
-            windowSize: WindowSize.desktop,
-            fullWidth: true,
-            minimizeButton: StratumIconButton(
-              icon: Icons.minimize,
-              semanticLabel: 'Minimize',
-              style: StratumButtonStyle.ghost,
-              size: WidgetSize.large,
-              onPressed: () => taps++,
-            ),
-          ),
-          view: const Size(1600, 800),
-        );
-        final rect = tester.getRect(find.byType(StratumIconButton));
-
-        expect(rect.size, const Size(48, 48));
+        expect(tester.getSize(find.byType(StratumTopNavigation)).height, 64);
         await tester.tapAt(rect.center);
         await tester.tapAt(rect.topCenter - const Offset(0, 1));
         expect(taps, 1);
