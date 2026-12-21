@@ -252,13 +252,16 @@ when that is less) before the title or the left slot takes room.
   parent, with no wrapping: a slot child that fills its height does not stretch the bar, and one that forces an
   infinite height raises a layout error. A tight parent (`Expanded`, `Positioned.fill`) gives the box the parent's
   height, with the bar drawn at its top.
-- With a `center` slot, the row lays out the end cell at its own width, then the start cell at its own width in the
-  room the end leaves less 200 px on the desktop looks (all that room when it is below 200), which the center
-  keeps at least; the mobile and right-side looks keep no floor; then the center in the room both leave; the center sits on the bar's middle when it fits
-  between them, else right after the start cell. Each cell takes the width its widget takes, so a scroll
-  view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a width)
-  for the center to show; no slot needs to answer an intrinsic size, so `left` may hold a `LayoutBuilder`.
-- A bar that shows a `title` gives up room in a fixed order instead, each part to its floor before the next moves:
+- A bar with no `title` gives up room in a fixed order too, each part down to nothing before the next moves: the
+  `center` from 200 px on the desktop looks (it keeps no floor on the mobile and right-side looks, except the search
+  field's 200 px), then the `right` slot, then the `left` slot or the search field, each clipping its content. The brand
+  part, the back and close-drawer controls, and the minimize button keep their size; the end controls of a search bar
+  clip last. The center sits on the bar's middle when it fits between the others, else right after the start cell. A
+  scroll view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a
+  width) for the center to show. A row too short for `left` or `right` at its own width asks it for its least intrinsic
+  width, so a slot there holds no `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen
+  reader.
+- A bar that shows a `title` gives up room in its own fixed order, each part to its floor before the next moves:
   the breadcrumbs to their least width, then the desktop `center` from 200 px to 0, the `right` slot to its content's
   least width, then the title to its first four characters and an ellipsis. Only a row narrower than all of those
   clips the `right` slot, then the end controls off the row's end edge. The icon, logo, back control, badge, and info

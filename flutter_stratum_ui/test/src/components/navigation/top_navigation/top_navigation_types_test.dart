@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -337,6 +339,249 @@ List<String> _captureReports() {
   };
   addTearDown(() => FlutterError.onError = previous);
   return reports;
+}
+
+/// A right or left slot that wraps at the space between its words, so it has a
+/// least width below its own.
+Widget _caption(String key) => Text(
+  '${key[0].toUpperCase()}${key.substring(1)} slot caption words',
+  key: Key(key),
+);
+
+/// The inset box the bar puts around the search field; the center cell is as
+/// wide as it.
+final Finder _fieldCell = find
+    .ancestor(
+      of: _in(find.byWidget(_field)),
+      matching: find.byType(ContainerLayout),
+    )
+    .first;
+
+/// A bar with no title that the give-way sweep pumps, and where each part it
+/// draws is.
+class _BareRow {
+  const new({
+    required this.name,
+    required this.bar,
+    required this.parts,
+    required this.fixed,
+    required this.slot,
+    this.center,
+    this.hold = 0,
+  });
+
+  final String name;
+  final StratumTopNavigation bar;
+  final Map<String, Finder> parts;
+
+  /// The parts the row never resizes: the start-edge controls, the brand, the
+  /// minimize button.
+  final List<String> fixed;
+
+  /// The part that gives up room last among the three the order names: the
+  /// left slot or the search field.
+  final String slot;
+
+  /// The center part that gives up room first, if the look has one.
+  final String? center;
+
+  /// The width in px the slot holds while the right slot gives up room.
+  final double hold;
+}
+
+List<_BareRow> _bareRows() => [
+  _BareRow(
+    name: 'desktop base',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.base,
+      parts: const {'minimize'},
+      left: _caption('left'),
+      center: const SizedBox(key: Key('center'), width: 400, height: 40),
+      right: _caption('right'),
+    ),
+    parts: {
+      'minimize': _in(find.byWidget(_minimize)),
+      'left': _byKey('left'),
+      'center': _byKey('center'),
+      'right': _byKey('right'),
+    },
+    fixed: const ['minimize'],
+    slot: 'left',
+    center: 'center',
+  ),
+  _BareRow(
+    name: 'desktop brand',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.brand,
+      parts: const {'minimize'},
+      brand: _stub('brand'),
+      center: const SizedBox(key: Key('center'), width: 400, height: 40),
+      right: _caption('right'),
+    ),
+    parts: {
+      'minimize': _in(find.byWidget(_minimize)),
+      'brand': _byKey('brand'),
+      'center': _byKey('center'),
+      'right': _byKey('right'),
+    },
+    fixed: const ['minimize', 'brand'],
+    slot: 'brand',
+    center: 'center',
+  ),
+  _BareRow(
+    name: 'mobile base',
+    bar: _bar(
+      window: WindowSize.mobile,
+      type: StratumTopNavigationType.base,
+      left: _caption('left'),
+      center: const SizedBox(key: Key('center'), width: 400, height: 40),
+      right: _caption('right'),
+    ),
+    parts: {
+      'left': _byKey('left'),
+      'center': _byKey('center'),
+      'right': _byKey('right'),
+    },
+    fixed: const [],
+    slot: 'left',
+    center: 'center',
+  ),
+  _BareRow(
+    name: 'right side search',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.search,
+      position: StratumTopNavigationPosition.rightSide,
+      parts: const {'back', 'sort', 'more'},
+      showSubMenu: true,
+      searchField: _field,
+      right: _caption('right'),
+    ),
+    parts: {
+      'back': _in(find.byType(StratumCloseDrawerButton)),
+      'field': _fieldCell,
+      'right': _byKey('right'),
+      'sort': _in(find.byType(StratumSortButton)),
+      'more': _byKey('more'),
+      'caret': _in(find.byType(StratumCaret)),
+    },
+    fixed: const ['back'],
+    slot: 'field',
+    hold: _centerFloor,
+  ),
+  _BareRow(
+    name: 'mobile search',
+    bar: _bar(
+      window: WindowSize.mobile,
+      type: StratumTopNavigationType.search,
+      parts: const {'back', 'sort', 'more'},
+      showSubMenu: true,
+      searchField: _field,
+      right: _caption('right'),
+    ),
+    parts: {
+      'back': _in(find.byType(StratumBackButton)),
+      'field': _fieldCell,
+      'right': _byKey('right'),
+      'sort': _in(find.byType(StratumSortButton)),
+      'more': _byKey('more'),
+      'caret': _in(find.byType(StratumCaret)),
+    },
+    fixed: const ['back'],
+    slot: 'field',
+    hold: _centerFloor,
+  ),
+];
+
+/// [bar] in a row [width] px wide at the start of a wide view.
+Widget _inRow(Widget bar, double width) => Align(
+  alignment: AlignmentDirectional.topStart,
+  child: SizedBox(width: width, child: bar),
+);
+
+/// The rect [finder]'s box paints in: its layout rect cut by the row's clip and
+/// every clip of an end cell above it, since `getRect` knows no clip.
+Rect _paintedRect(WidgetTester tester, Finder finder) {
+  final box = tester.renderObject<RenderBox>(finder);
+  var rect = _rectOf(box);
+  RenderObject child = box;
+  for (var node = box.parent; node != null; node = node.parent) {
+    if (node is RenderTopNavigationSlots && node.clipsOverflow) {
+      rect = rect.intersect(_rectOf(node));
+    }
+    if (node is RenderTopNavigationEnd && child is RenderBox) {
+      final clip = node.clipRectOf(child);
+      if (clip != null) {
+        rect = rect.intersect(clip.shift(node.localToGlobal(Offset.zero)));
+      }
+    }
+    child = node;
+  }
+  return rect;
+}
+
+/// Where each part of a bare row sits at one width.
+class _BareShot {
+  const new({required this.painted, required this.laidOut});
+
+  final Map<String, Rect> painted;
+  final Map<String, Rect> laidOut;
+
+  double paintedWidth(String part) => math.max(0.0, painted[part]!.width);
+}
+
+Future<_BareShot> _bareShot(
+  WidgetTester tester,
+  _BareRow row, {
+  required double width,
+  required TextDirection direction,
+  required double scale,
+}) async {
+  await _pump(
+    tester,
+    _inRow(row.bar, width),
+    view: const Size(4000, 800),
+    textScale: scale,
+    textDirection: direction,
+  );
+  expect(
+    tester.takeException(),
+    isNull,
+    reason: '${row.name} ${direction.name} x$scale at $width',
+  );
+  return _BareShot(
+    painted: {
+      for (final entry in row.parts.entries)
+        entry.key: _paintedRect(tester, entry.value),
+    },
+    laidOut: {
+      for (final entry in row.parts.entries)
+        entry.key: _rectOf(tester.renderObject<RenderBox>(entry.value)),
+    },
+  );
+}
+
+/// The widths a bare row sweep steps through, from a full row down to 0.
+final List<double> _bareWidths = [
+  3000,
+  2000,
+  for (var width = 1400.0; width > 300; width -= 60) width,
+  for (var width = 300.0; width > 60; width -= 20) width,
+  for (var width = 60.0; width > 0; width -= 6) width,
+  0,
+];
+
+Iterable<({_BareRow row, TextDirection direction, double scale})>
+_bareCases() sync* {
+  for (final row in _bareRows()) {
+    for (final direction in TextDirection.values) {
+      for (final scale in const [1.0, 2.0]) {
+        yield (row: row, direction: direction, scale: scale);
+      }
+    }
+  }
 }
 
 /// A bar given a part its look does not draw.
@@ -2031,7 +2276,8 @@ void main() {
     );
 
     testWidgets(
-      'a row the end cell leaves less than 200 px gives the center all of it',
+      'a row too narrow for the center floor shrinks the center below it and '
+      'keeps the left and right slots whole',
       (tester) async {
         await _pump(
           tester,
@@ -2047,19 +2293,19 @@ void main() {
 
         final slots = _slotRow(tester, TextDirection.ltr);
         expect(tester.takeException(), isNull);
-        expect(slots.start.width, 0);
+        expect(slots.start.width, 40);
+        expect(slots.end.width, 120);
         expect(
           slots.center.width,
-          closeTo(
-            slots.row.width - slots.end.width - 2 * _desktopGap,
-            _tolerance,
-          ),
+          closeTo(slots.row.width - 40 - 120 - 2 * _desktopGap, _tolerance),
         );
+        expect(slots.center.width, lessThan(_centerFloor));
       },
     );
 
     testWidgets(
-      'a base look with a wide left slot and a center keeps the center 200 px',
+      'a base look with a wide left slot and a center gives the center up '
+      'first, then the right slot, before the left slot clips',
       (tester) async {
         await _pump(
           tester,
@@ -2075,9 +2321,10 @@ void main() {
 
         final slots = _slotRow(tester, TextDirection.ltr);
         expect(tester.takeException(), isNull);
-        expect(slots.center.width, greaterThanOrEqualTo(_centerFloor));
+        expect(slots.center.width, 0);
+        expect(slots.end.width, 0);
         expect(slots.start.width, lessThan(2000));
-        expect(slots.center.left, greaterThanOrEqualTo(slots.start.right));
+        expect(slots.start.right, lessThanOrEqualTo(slots.end.left));
       },
     );
 
@@ -2338,6 +2585,237 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(trailing.last).height, 40);
       expect(tester.getSize(trailing.first).height, 40);
+    });
+  });
+
+  group('StratumTopNavigation give-way order of a bar with no title', () {
+    testWidgets('width sweep: no two parts paint over each other and the fixed '
+        'parts keep their size, at every width down to 0', (tester) async {
+      for (final test in _bareCases()) {
+        final wide = await _bareShot(
+          tester,
+          test.row,
+          width: _bareWidths.first,
+          direction: test.direction,
+          scale: test.scale,
+        );
+        for (final width in _bareWidths) {
+          final reason =
+              '${test.row.name} ${test.direction.name} x${test.scale} '
+              'at $width';
+          final shot = await _bareShot(
+            tester,
+            test.row,
+            width: width,
+            direction: test.direction,
+            scale: test.scale,
+          );
+          final names = test.row.parts.keys.toList();
+          for (var first = 0; first < names.length; first++) {
+            for (var second = first + 1; second < names.length; second++) {
+              final a = shot.painted[names[first]]!;
+              final b = shot.painted[names[second]]!;
+              if (a.width <= _tolerance || b.width <= _tolerance) continue;
+              expect(
+                a.deflate(0.01).overlaps(b.deflate(0.01)),
+                isFalse,
+                reason: '$reason: ${names[first]} over ${names[second]}',
+              );
+            }
+          }
+          for (final name in test.row.fixed) {
+            expect(
+              shot.laidOut[name]!.size,
+              wide.laidOut[name]!.size,
+              reason: '$reason: $name keeps its size',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets(
+      'width sweep: the center gives up room first, then the right slot, then '
+      'the left slot or the search field, each down to nothing before the next '
+      'moves',
+      (tester) async {
+        for (final test in _bareCases()) {
+          final row = test.row;
+          final wide = await _bareShot(
+            tester,
+            row,
+            width: _bareWidths.first,
+            direction: test.direction,
+            scale: test.scale,
+          );
+          final rightFull = wide.paintedWidth('right');
+          final slotFull = row.hold > 0
+              ? row.hold
+              : wide.paintedWidth(row.slot);
+          for (final width in _bareWidths) {
+            final reason =
+                '${row.name} ${test.direction.name} x${test.scale} '
+                'at $width';
+            final shot = await _bareShot(
+              tester,
+              row,
+              width: width,
+              direction: test.direction,
+              scale: test.scale,
+            );
+            final centerGone =
+                row.center == null ||
+                shot.paintedWidth(row.center!) <= _tolerance;
+            final rightMoved = shot.paintedWidth('right') < rightFull - 0.5;
+            final rightGone = shot.paintedWidth('right') <= _tolerance;
+            final slotMoved = shot.paintedWidth(row.slot) < slotFull - 0.5;
+            if (rightMoved) {
+              expect(
+                centerGone,
+                isTrue,
+                reason: '$reason: right before center',
+              );
+            }
+            if (slotMoved) {
+              expect(
+                centerGone && rightGone,
+                isTrue,
+                reason:
+                    '$reason: ${row.slot} before the center and the right slot',
+              );
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'the controls beside a search field clip only after the field and the '
+      'right slot have gone',
+      (tester) async {
+        for (final row in _bareRows().where((row) => row.slot == 'field')) {
+          for (final width in _bareWidths) {
+            final shot = await _bareShot(
+              tester,
+              row,
+              width: width,
+              direction: TextDirection.ltr,
+              scale: 1,
+            );
+            final more = shot.painted['more']!;
+            final isClipped =
+                more.width < shot.laidOut['more']!.width - _tolerance;
+            if (isClipped) {
+              expect(
+                shot.paintedWidth('field') <= _tolerance &&
+                    shot.paintedWidth('right') <= _tolerance,
+                isTrue,
+                reason: '${row.name} at $width',
+              );
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'a left slot that fills the width it is given takes the room the center '
+      'and the right slot give up, and paints over nothing',
+      (tester) async {
+        await _pump(
+          tester,
+          _inRow(
+            _bar(
+              window: WindowSize.desktop,
+              type: StratumTopNavigationType.base,
+              left: Row(children: [_stub('left')]),
+              center: const SizedBox(
+                key: Key('center'),
+                width: 300,
+                height: 40,
+              ),
+              right: const SizedBox(key: Key('right'), width: 120, height: 40),
+            ),
+            900,
+          ),
+          view: const Size(1200, 800),
+        );
+        expect(tester.takeException(), isNull);
+        expect(_paintedRect(tester, _byKey('center')).width, lessThan(0.5));
+        expect(_paintedRect(tester, _byKey('right')).width, lessThan(0.5));
+        expect(tester.getRect(_byKey('left')).right, lessThanOrEqualTo(900));
+      },
+    );
+
+    testWidgets('a left slot clipped to nothing leaves the focus order and the '
+        'semantics tree, and one clipped in part keeps both', (tester) async {
+      final handle = tester.ensureSemantics();
+      final node = FocusNode(debugLabel: 'left');
+      addTearDown(node.dispose);
+      final row = _BareRow(
+        name: 'desktop base',
+        bar: _bar(
+          window: WindowSize.desktop,
+          type: StratumTopNavigationType.base,
+          left: Semantics(
+            label: 'Left control',
+            button: true,
+            child: Focus(
+              key: const Key('left'),
+              focusNode: node,
+              child: const SizedBox(width: 120, height: 40),
+            ),
+          ),
+          center: const SizedBox(width: 400, height: 40),
+          right: const SizedBox(width: 80, height: 40),
+        ),
+        parts: {'left': _byKey('left')},
+        fixed: const [],
+        slot: 'left',
+      );
+      Future<_BareShot> at(double width) async {
+        final shot = await _bareShot(
+          tester,
+          row,
+          width: width,
+          direction: TextDirection.ltr,
+          scale: 1,
+        );
+        await tester.pump();
+        return shot;
+      }
+
+      var partialWidth = -1.0;
+      for (final width in _bareWidths) {
+        final shot = await at(width);
+        if (shot.paintedWidth('left') > _tolerance &&
+            shot.laidOut['left']!.width - shot.paintedWidth('left') > 1) {
+          partialWidth = width;
+          break;
+        }
+      }
+      expect(partialWidth, greaterThanOrEqualTo(0));
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasFocus, isTrue);
+
+      await at(partialWidth);
+      expect(node.hasFocus, isTrue, reason: 'clipped in part');
+      expect(_in(find.bySemanticsLabel('Left control')), findsOneWidget);
+
+      var hiddenWidth = -1.0;
+      for (final width in _bareWidths) {
+        final shot = await at(width);
+        if (shot.laidOut['left']!.width > _tolerance &&
+            shot.paintedWidth('left') <= _tolerance) {
+          hiddenWidth = width;
+          break;
+        }
+      }
+      expect(hiddenWidth, greaterThanOrEqualTo(0));
+      expect(node.hasFocus, isFalse, reason: 'clipped to nothing');
+      expect(_in(find.bySemanticsLabel('Left control')), findsNothing);
+      handle.dispose();
     });
   });
 }
