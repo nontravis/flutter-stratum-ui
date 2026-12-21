@@ -782,6 +782,7 @@ class _StripThumbnailState extends State<_StripThumbnail> {
     final theme = StratumTheme.of(context);
     final labels = builtInLabelsOf(context);
     final item = widget.item;
+    final picture = item.picture;
     final position = widget.index + 1;
     final preview = item.preview;
     final radius = BorderRadius.circular(theme.radius.xs2);
@@ -808,8 +809,10 @@ class _StripThumbnailState extends State<_StripThumbnail> {
               valueListenable: MediaViewerRoute.isOpenedOf(context),
               builder: (context, isOpened, _) => !isOpened
                   ? previewPicture ?? const SizedBox.shrink()
+                  : picture == null
+                  ? const SizedBox.shrink()
                   : CoverPicture(
-                      image: item.picture,
+                      image: picture,
                       decodeBox: _widestSize,
                       fit: BoxFit.cover,
                       fadeDuration: loadingFillDuration(
@@ -820,9 +823,9 @@ class _StripThumbnailState extends State<_StripThumbnail> {
                       placeholderBuilder: previewPicture == null
                           ? null
                           : (_) => previewPicture,
-                      pictureBuilder: (_, picture) => _AspectProbe(
+                      pictureBuilder: (_, loaded) => _AspectProbe(
                         onAspect: widget.onAspect,
-                        child: picture,
+                        child: loaded,
                       ),
                       errorBuilder: (_, _, _) {
                         widget.onFailed();

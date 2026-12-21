@@ -121,6 +121,7 @@ export 'media/stratum_media_ratio.dart';
 export 'media/stratum_media_style.dart';
 export 'media_attachment/stratum_media_attachment_custom_style.dart';
 export 'media_viewer/media_viewer_action.dart';
+export 'media_viewer/media_viewer_file.dart';
 export 'media_viewer/media_viewer_item.dart';
 export 'menu/stratum_menu_item.dart';
 export 'menu/stratum_menu_item_lead.dart';

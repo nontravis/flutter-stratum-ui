@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +34,36 @@ void main() {
     expect(item.caption, isNull);
     expect(item.semanticLabel, isNull);
     expect(item.tag, isNull);
+  });
+
+  test('a file item carries its file and no picture without a cover', () {
+    const file = MediaViewerFile.path('/files/a.pdf', name: 'a.pdf');
+    const item = MediaViewerItem.file(file, title: 'Report', tag: 'tag');
+    const covered = MediaViewerItem.file(file, cover: picture);
+
+    expect(item.file, same(file));
+    expect(item.isVideo, isFalse);
+    expect(item.picture, isNull);
+    expect(item.title, 'Report');
+    expect(item.tag, 'tag');
+    expect(covered.picture, same(picture));
+  });
+
+  test('an image item with a file keeps its picture and file', () {
+    const file = MediaViewerFile.path('/files/a.png', name: 'a.png');
+    const image = MediaViewerItem.image(picture, file: file);
+    const video = MediaViewerItem.video(picture, file: file);
+
+    expect(image.picture, same(picture));
+    expect(image.file, same(file));
+    expect(video.picture, same(picture));
+    expect(video.isVideo, isTrue);
+    expect(video.file, same(file));
+  });
+
+  test('an item with no file reports none', () {
+    expect(const MediaViewerItem.image(picture).file, isNull);
+    expect(const MediaViewerItem.video(picture).file, isNull);
   });
 
   test('carries a tag and a picture size on both kinds', () {

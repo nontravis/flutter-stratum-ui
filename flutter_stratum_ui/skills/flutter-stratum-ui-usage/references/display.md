@@ -1313,6 +1313,11 @@ when it closes.
   optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, `tag`, and `pictureSize`. Items take any
   `ImageProvider`; for a picture from a web address, pass `StratumNetworkImage(url)`, which keeps its own copy.
+  `MediaViewerItem.file(file, cover: ...)` is a file item with the same optional parts; with no `cover` it has no
+  picture. An image or a video item may also take `file:`.
+- **`MediaViewerFile`** — the file an item carries: `MediaViewerFile.bytes(bytes, name:)`,
+  `MediaViewerFile.path(path, name:)`, or `MediaViewerFile.load((onProgress) async => bytes, name:)`, each with an
+  optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the

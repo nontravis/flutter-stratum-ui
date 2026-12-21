@@ -185,6 +185,9 @@ class MediaViewerPage extends StatelessWidget {
     StratumLabels labels,
     bool isVideo,
   ) {
+    final picture = item.picture;
+    // A file item with no cover has no picture to draw yet.
+    if (picture == null) return const SizedBox.shrink();
     final preview = item.preview;
     final previewImage = preview == null
         ? null
@@ -203,15 +206,17 @@ class MediaViewerPage extends StatelessWidget {
         !context.reducesMotion &&
         MediaViewerRoute.isCarriedOf(context, tag);
     final windowPicture = isScrubbing
-        ? previewImage ?? _thumbnailPicture(context, theme)
+        ? previewImage ?? _thumbnailPicture(context, theme, picture)
         : CoverPicture(
-            image: item.picture,
+            image: picture,
             fit: BoxFit.contain,
             fadeDuration: loadingFillDuration(context, theme.animation),
             fadeCurve: curveOf(theme.animation.normal),
             placeholderBuilder: preview == null && !wasScrubbed
                 ? null
-                : (_) => previewImage ?? _thumbnailPicture(context, theme),
+                : (_) =>
+                      previewImage ??
+                      _thumbnailPicture(context, theme, picture),
             // The flight's crossfade into the picture is the only fade at the
             // hand-off, so a carried picture shows at once.
             skipsFirstFade: (_) => isCarried,
@@ -244,16 +249,20 @@ class MediaViewerPage extends StatelessWidget {
       fit: BoxFit.contain,
       child: StackLayout(
         fit: StackFit.expand,
-        children: [shown, if (isDetailed) _detail(context)],
+        children: [shown, if (isDetailed) _detail(context, picture)],
       ),
     );
   }
 
   /// The picture as its strip thumbnail decodes it, the same provider, so
   /// the decode the thumbnail made is the one drawn.
-  Widget _thumbnailPicture(BuildContext context, StratumTheme theme) => Image(
+  Widget _thumbnailPicture(
+    BuildContext context,
+    StratumTheme theme,
+    ImageProvider picture,
+  ) => Image(
     image: CoverResizeImage(
-      item.picture,
+      picture,
       box: stripPictureBox(theme.space.xl6),
       devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
     ),
@@ -264,7 +273,7 @@ class MediaViewerPage extends StatelessWidget {
   /// The picture decoded at up to the highest zoom's size, capped to
   /// [_detailPixelBudget], drawn only once it has a frame, over the same box
   /// as the window-size one.
-  Widget _detail(BuildContext context) {
+  Widget _detail(BuildContext context, ImageProvider picture) {
     final zoomed =
         MediaQuery.sizeOf(context) *
         MediaQuery.devicePixelRatioOf(context) *
@@ -276,7 +285,7 @@ class MediaViewerPage extends StatelessWidget {
     final box = zoomed * fit;
     return Image(
       image: ResizeImage(
-        item.picture,
+        picture,
         width: fit < 1 ? box.width.floor() : box.width.ceil(),
         height: fit < 1 ? box.height.floor() : box.height.ceil(),
         policy: ResizeImagePolicy.fit,

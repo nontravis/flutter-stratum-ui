@@ -1,10 +1,11 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/media_viewer_item.freezed.dart';
 
-/// One picture or clip the media viewer shows.
+/// One picture, clip, or file the media viewer shows.
 ///
 /// A widget on the opener's screen wrapped in a `SharedElement` with the same
 /// [tag] is the one the viewer enlarges from. [pictureSize] is the real
@@ -22,6 +23,7 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     String? semanticLabel,
     Object? tag,
     Size? pictureSize,
+    MediaViewerFile? file,
   }) = _MediaViewerImage;
 
   /// A video item; the viewer shows its [poster].
@@ -34,7 +36,21 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     String? semanticLabel,
     Object? tag,
     Size? pictureSize,
+    MediaViewerFile? file,
   }) = _MediaViewerVideo;
+
+  /// A file item; its [cover] is the picture, and with none it has no picture.
+  const factory file(
+    MediaViewerFile file, {
+    ImageProvider? cover,
+    ImageProvider? preview,
+    String? caption,
+    String? title,
+    String? subtitle,
+    String? semanticLabel,
+    Object? tag,
+    Size? pictureSize,
+  }) = _MediaViewerFileItem;
 
   const new _();
 
@@ -43,12 +59,15 @@ sealed class MediaViewerItem with _$MediaViewerItem {
   bool get isVideo => switch (this) {
     _MediaViewerImage() => false,
     _MediaViewerVideo() => true,
+    _MediaViewerFileItem() => false,
   };
 
-  /// The image, or the video's poster.
+  /// The image, the video's poster, or a file item's cover; null for a file
+  /// item with no cover.
   @internal
-  ImageProvider get picture => switch (this) {
+  ImageProvider? get picture => switch (this) {
     _MediaViewerImage(:final image) => image,
     _MediaViewerVideo(:final poster) => poster,
+    _MediaViewerFileItem(:final cover) => cover,
   };
 }

@@ -3854,7 +3854,7 @@ void main() {
       );
       Future<Set<int>> fullyDecoded() async => {
         for (var i = 0; i < made.length; i++)
-          if (await _isFullyDecoded(made[i].picture)) i,
+          if (await _isFullyDecoded(made[i].picture!)) i,
       };
       expect(await fullyDecoded(), {0});
       final indexes = <int>[viewer.index];
@@ -3903,7 +3903,7 @@ void main() {
       await tester.pump(_frame);
 
       expect(viewer.index, 10);
-      expect(await _isFullyDecoded(made[10].picture), isFalse);
+      expect(await _isFullyDecoded(made[10].picture!), isFalse);
       expect(
         find.descendant(
           of: find.byType(MediaViewerPage),
@@ -3914,7 +3914,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(await _isFullyDecoded(made[10].picture), isTrue);
+      expect(await _isFullyDecoded(made[10].picture!), isTrue);
     });
 
     testWidgets('a strip touched again with no item change keeps the full '
@@ -4627,7 +4627,7 @@ void main() {
           for (var i = 1; i < 4; i++) MediaViewerItem.image(pictures[i]),
         ],
       );
-      final item = viewer.widget.items[0].picture;
+      final item = viewer.widget.items[0].picture!;
       final detail = ResizeImage(
         item,
         width: (_window.width * 4).ceil(),
