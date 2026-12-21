@@ -70,6 +70,10 @@ class MediaViewerFileCache {
     if (entry.state.value is MediaViewerFileFailed) _load(entry).ignore();
   }
 
+  /// Frees [item]'s kept file, as when the viewer removes the item; a later
+  /// request loads it afresh.
+  void release(MediaViewerItem item) => _entries.remove(item);
+
   /// Frees every kept file; a load in flight ends without a notification.
   void dispose() {
     _isDisposed = true;
@@ -90,7 +94,15 @@ class MediaViewerFileCache {
   Future<Uint8List> _load(_Entry entry) {
     final state = entry.state.value;
     if (state is MediaViewerFileReady) return Future.syncValue(state.bytes);
-    return entry.running ??= _run(entry);
+    final running = entry.running;
+    if (running != null) return running;
+    final next = _run(entry);
+    entry.running = next;
+    // Clears after the future exists, even when it already failed.
+    next.whenComplete(() {
+      if (identical(entry.running, next)) entry.running = null;
+    }).ignore();
+    return next;
   }
 
   Future<Uint8List> _run(_Entry entry) async {
@@ -106,8 +118,6 @@ class MediaViewerFileCache {
     } on Object catch (error) {
       if (!_isDisposed) entry.state.value = MediaViewerFileFailed(error);
       rethrow;
-    } finally {
-      entry.running = null;
     }
   }
 

@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
-import 'package:flutter_stratum_ui/src/components/display/file/file.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -205,6 +205,63 @@ void main() {
       expect(find.text('Cannot preview'), findsOneWidget);
     });
 
+    testWidgets('a second view while the loader still runs joins that load', (
+      tester,
+    ) async {
+      final calls = <int>[];
+      final (file, completer, _) = pending(calls: calls);
+      await open(tester, [file]);
+      await showItem(tester, 1);
+      await showItem(tester, 0);
+      await showItem(tester, 1);
+
+      completer.complete(Uint8List(0));
+      await tester.pumpAndSettle();
+
+      expect(calls, hasLength(1));
+      expect(find.byType(StratumSpinner), findsNothing);
+      expect(find.text('Cannot preview'), findsOneWidget);
+    });
+
+    testWidgets('Retry runs a loader that throws before it returns a future', (
+      tester,
+    ) async {
+      var calls = 0;
+      final file = MediaViewerFile.load((_) {
+        calls++;
+        if (calls == 1) throw StateError('first try');
+        return Future.syncValue(Uint8List(0));
+      }, name: 'slide.pdf');
+      await open(tester, [file]);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+      expect(find.text('Bad state: first try'), findsOneWidget);
+
+      await tester.tap(retryButton());
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(retryButton(), findsNothing);
+    });
+
+    test('releasing an item frees its bytes and loads it afresh', () async {
+      final cache = MediaViewerFileCache();
+      var calls = 0;
+      final item = MediaViewerItem.file(
+        MediaViewerFile.load((_) async {
+          calls++;
+          return Uint8List(1);
+        }, name: 'a.bin'),
+      );
+      await cache.bytesOf(item);
+
+      cache.release(item);
+
+      expect(cache.stateOf(item).value, isA<MediaViewerFileIdle>());
+      await cache.bytesOf(item);
+      expect(calls, 2);
+    });
+
     test(
       'the cache keys an item by identity and keeps what it loaded',
       () async {
@@ -238,16 +295,20 @@ void main() {
       await showItem(tester, 1);
       await tester.pumpAndSettle();
 
-      final file = tester.widget<StratumFile>(find.byType(StratumFile));
-      expect(file.name, 'report.pdf');
-      expect(file.details, '2 KB');
+      expect(find.text('report.pdf'), findsOneWidget);
+      expect(find.text('2 KB'), findsOneWidget);
+      expect(find.byType(FileMark), findsOneWidget);
       expect(find.text('Cannot preview'), findsOneWidget);
       expect(find.text('Open with'), findsNothing);
       expect(retryButton(), findsNothing);
       expect(
-        tester.getCenter(find.byType(StratumFile)).dx,
-        _phone.center(Offset.zero).dx,
+        tester.getCenter(find.byType(FileMark)).dy,
+        closeTo(tester.getCenter(find.text('report.pdf')).dy, 40),
       );
+      final card = tester
+          .getRect(find.byType(FileMark))
+          .expandToInclude(tester.getRect(find.text('report.pdf')));
+      expect(card.center.dx, closeTo(_phone.center(Offset.zero).dx, 1));
       expect(
         find.bySemanticsLabel(RegExp('report.pdf, .*2 KB')),
         findsOneWidget,
@@ -257,9 +318,11 @@ void main() {
 
     testWidgets('long card text wraps', (tester) async {
       final long = 'a long line of text ' * 6;
+      final longName = '${'very-long-name ' * 6}.pdf';
       final file = MediaViewerFile.load(
         (_) async => throw StateError(long),
-        name: '${'very-long-name-' * 6}.pdf',
+        name: longName,
+        byteSize: 123456789012345,
       );
       await open(
         tester,
@@ -272,7 +335,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      for (final text in [long, 'Bad state: $long']) {
+      for (final text in [long, 'Bad state: $long', longName, '123456.8 GB']) {
         final box = tester.renderObject<RenderParagraph>(find.text(text));
         expect(
           box.size.height,

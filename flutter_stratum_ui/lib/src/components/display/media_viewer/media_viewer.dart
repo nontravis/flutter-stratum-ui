@@ -348,6 +348,7 @@ class MediaViewerState extends State<MediaViewer>
         _epochs[place] = (_epochs[place] ?? 0) + 1;
       }
       _items = [..._items]..removeAt(removed);
+      _files.release(item);
       _pages.clear();
     });
     _current.value = next;

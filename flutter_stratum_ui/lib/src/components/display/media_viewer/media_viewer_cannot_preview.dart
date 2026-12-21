@@ -1,16 +1,22 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart' show SemanticsProperties;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
-import 'package:flutter_stratum_ui/src/components/display/file/file.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -20,11 +26,11 @@ const double _minTarget = 44;
 /// The card a file page shows when no preview applies: the file's kind mark,
 /// name, and size centered, with the "Cannot preview" line under them.
 ///
-/// Long text wraps and the name shortens in the middle, so nothing overflows
-/// at a large text scale. When the load failed, the failure's [error] shows
-/// as a line after the card, with a Retry button when [onRetry] is set. Each
-/// button keeps the viewer's chrome target, the platform's minimum when that
-/// is larger. Reads every dark-theme token.
+/// The name, the size, and both lines wrap, so nothing overflows at a large
+/// text scale; the mark keeps its size. When the load failed, the failure's
+/// [error] shows as a line after the card, with a Retry button when
+/// [onRetry] is set. Each button keeps the viewer's chrome target, the
+/// platform's minimum when that is larger. Reads every dark-theme token.
 class MediaViewerCannotPreview extends StatelessWidget {
   const new({
     super.key,
@@ -71,11 +77,7 @@ class MediaViewerCannotPreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               gap: theme.space.md,
               children: [
-                StratumFile(
-                  name: file.name,
-                  kind: _kindOf(file),
-                  details: _sizeText(_sizeOf(file)),
-                ),
+                _fileRow(context, theme, labels),
                 Text(
                   cannotPreviewLabel ?? labels.mediaViewerCannotPreview,
                   textAlign: TextAlign.center,
@@ -103,6 +105,63 @@ class MediaViewerCannotPreview extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// The mark beside the name and the size, as one node that reads "name,
+  /// kind, size". The name and the size wrap; the mark keeps its size.
+  Widget _fileRow(
+    BuildContext context,
+    StratumTheme theme,
+    StratumLabels labels,
+  ) {
+    final metrics = StratumFileMetrics.of(WidgetSize.large);
+    final format = fileFormatOf(file.name);
+    final kind = _kindOf(file);
+    final details = _sizeText(_sizeOf(file));
+    return RowLayout(
+      semantics: SemanticsProperties(
+        label: [
+          file.name,
+          fileKindWord(format, kind, labels),
+          ?details,
+        ].join(', '),
+      ),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      gap: theme.space.sm,
+      children: [
+        ExcludeSemantics(
+          child: FileMark(
+            format: format,
+            kind: kind,
+            markWidth: metrics.markWidth,
+            markHeight: metrics.markHeight,
+          ),
+        ),
+        Flexible(
+          child: ExcludeSemantics(
+            child: ColumnLayout(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  file.name,
+                  style: StratumTextStyle.body.s14.darkTheme.colorPrimary.build(
+                    context,
+                  ),
+                ),
+                if (details != null)
+                  Text(
+                    details,
+                    style: StratumTextStyle.body.s12.darkTheme.colorSecondary
+                        .build(context),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
