@@ -396,7 +396,7 @@ class _BareRow {
   final List<String> fixed;
 
   /// The part that gives up room last among the three the order names: the
-  /// left slot, or the back control of a search row, which never moves.
+  /// left slot or the search field, which holds its least width.
   final String slot;
 
   /// The center part that gives up room first, if the look has one.
@@ -526,8 +526,7 @@ List<_BareRow> _bareRows() => [
       'caret': _in(find.byType(StratumCaret)),
     },
     fixed: const ['back'],
-    slot: 'back',
-    center: 'field',
+    slot: 'field',
   ),
   _BareRow(
     name: 'mobile search',
@@ -548,8 +547,7 @@ List<_BareRow> _bareRows() => [
       'caret': _in(find.byType(StratumCaret)),
     },
     fixed: const ['back'],
-    slot: 'back',
-    center: 'field',
+    slot: 'field',
   ),
 ];
 
@@ -2888,7 +2886,11 @@ void main() {
             scale: test.scale,
           );
           final rightFull = wide.paintedWidth('right');
-          final slotFull = wide.paintedWidth(row.slot);
+          final slotFull = row.slot == 'field'
+              ? tester
+                    .renderObject<RenderBox>(row.parts['field']!)
+                    .getMinIntrinsicWidth(double.infinity)
+              : wide.paintedWidth(row.slot);
           for (final width in _bareWidths) {
             final reason =
                 '${row.name} ${test.direction.name} x${test.scale} '
@@ -2927,29 +2929,61 @@ void main() {
     );
 
     testWidgets(
-      'the controls beside a search field clip only after the field and the '
-      'right slot have gone',
+      'width sweep: a search row gives up its right slot first, the field then '
+      'holds its least width, and only then do the end controls clip',
       (tester) async {
         _captureReports();
-        for (final row in _bareRows().where((row) => row.center == 'field')) {
-          for (final width in _bareWidths) {
-            final shot = await _bareShot(
+        for (final row in _bareRows().where((row) => row.slot == 'field')) {
+          for (final direction in TextDirection.values) {
+            final wide = await _bareShot(
               tester,
               row,
-              width: width,
-              direction: TextDirection.ltr,
+              width: _bareWidths.first,
+              direction: direction,
               scale: 1,
             );
-            final more = shot.painted['more']!;
-            final isClipped =
-                more.width < shot.laidOut['more']!.width - _tolerance;
-            if (isClipped) {
-              expect(
-                shot.paintedWidth('field') <= _tolerance &&
-                    shot.paintedWidth('right') <= _tolerance,
-                isTrue,
-                reason: '${row.name} at $width',
+            final least = tester
+                .renderObject<RenderBox>(row.parts['field']!)
+                .getMinIntrinsicWidth(double.infinity);
+            final rightFull = wide.paintedWidth('right');
+            expect(
+              wide.paintedWidth('field'),
+              greaterThan(least),
+              reason: '${row.name} fills at the widest row',
+            );
+            for (final width in _bareWidths) {
+              final reason = '${row.name} ${direction.name} at $width';
+              final shot = await _bareShot(
+                tester,
+                row,
+                width: width,
+                direction: direction,
+                scale: 1,
               );
+              final field = shot.paintedWidth('field');
+              final rightGone = shot.paintedWidth('right') <= _tolerance;
+              final rightMoved = shot.paintedWidth('right') < rightFull - 0.5;
+              final endClipped =
+                  shot.painted['more']!.width <
+                  shot.laidOut['more']!.width - _tolerance;
+
+              if (field < least - 0.5) {
+                expect(
+                  shot.paintedWidth('more'),
+                  lessThanOrEqualTo(_tolerance),
+                  reason: '$reason: field cut only by the row edge',
+                );
+              }
+              if (rightMoved) {
+                expect(
+                  field,
+                  lessThanOrEqualTo(least + 0.5),
+                  reason: '$reason: right',
+                );
+              }
+              if (endClipped) {
+                expect(rightGone, isTrue, reason: '$reason: end after right');
+              }
             }
           }
         }

@@ -355,6 +355,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       child: TopNavigationSlots(
         gap: gap,
         centerFloor: isTall || field != null ? 0 : _centerFloor,
+        centerHoldsLeast: field != null,
         giveWay: isTitled
             ? topNavigationTitleGiveWay
             : field == null

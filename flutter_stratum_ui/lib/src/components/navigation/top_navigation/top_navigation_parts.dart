@@ -746,12 +746,12 @@ const List<TopNavigationYield> topNavigationBareGiveWay = [
   TopNavigationYield.endCell,
 ];
 
-/// The order a search row gives up room in: the right slot, then the search
-/// field, which sits in the center cell, each down to nothing; the end cell's
-/// controls clip last.
+/// The order a search row gives up room in: the right slot down to nothing,
+/// then the end cell's controls clip. The search field, which sits in the
+/// center cell, holds its least intrinsic width until then, so the row sets
+/// `centerHoldsLeast`.
 const List<TopNavigationYield> topNavigationSearchGiveWay = [
   TopNavigationYield.endSlot,
-  TopNavigationYield.center,
   TopNavigationYield.endCell,
 ];
 
@@ -776,6 +776,7 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
     super.key,
     required this.gap,
     this.centerFloor = 0,
+    this.centerHoldsLeast = false,
     this.giveWay,
     this.hasCenter = true,
     required Widget start,
@@ -791,6 +792,10 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
   /// holds until its entry comes.
   final double centerFloor;
 
+  /// Whether the center holds its least intrinsic width, not [centerFloor],
+  /// until its entry comes.
+  final bool centerHoldsLeast;
+
   /// The order the cells give up room in, or null for the plain order above.
   final List<TopNavigationYield>? giveWay;
 
@@ -802,6 +807,7 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
       RenderTopNavigationSlots(
         gap: gap,
         centerFloor: centerFloor,
+        centerHoldsLeast: centerHoldsLeast,
         giveWay: giveWay,
         hasCenter: hasCenter,
         textDirection: Directionality.of(context),
@@ -815,6 +821,7 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
     renderObject
       ..gap = gap
       ..centerFloor = centerFloor
+      ..centerHoldsLeast = centerHoldsLeast
       ..giveWay = giveWay
       ..hasCenter = hasCenter
       ..textDirection = Directionality.of(context);
@@ -853,11 +860,13 @@ class RenderTopNavigationSlots extends RenderBox
   new({
     required double gap,
     required double centerFloor,
+    required bool centerHoldsLeast,
     required List<TopNavigationYield>? giveWay,
     required bool hasCenter,
     required TextDirection textDirection,
   }) : _gap = gap,
        _centerFloor = centerFloor,
+       _centerHoldsLeast = centerHoldsLeast,
        _giveWay = giveWay,
        _hasCenter = hasCenter,
        _textDirection = textDirection;
@@ -873,6 +882,13 @@ class RenderTopNavigationSlots extends RenderBox
   set centerFloor(double value) {
     if (_centerFloor == value) return;
     _centerFloor = value;
+    markNeedsLayout();
+  }
+
+  bool _centerHoldsLeast;
+  set centerHoldsLeast(bool value) {
+    if (_centerHoldsLeast == value) return;
+    _centerHoldsLeast = value;
     markNeedsLayout();
   }
 
@@ -960,7 +976,16 @@ class RenderTopNavigationSlots extends RenderBox
       startWidths = start.widths;
       endWidths = end.widths;
     }
-    final widths = _allocate(loose.maxWidth, startWidths, endWidths);
+    final widths = _allocate(
+      loose.maxWidth,
+      startWidths,
+      endWidths,
+      centerFloor: !_hasCenter
+          ? 0
+          : _centerHoldsLeast
+          ? _center.getMinIntrinsicWidth(loose.maxHeight)
+          : _centerFloor,
+    );
     if (!dry) {
       _setShort(
         start: widths.start < startWidths.natural - _tolerance,
@@ -996,10 +1021,10 @@ class RenderTopNavigationSlots extends RenderBox
   _SlotWidths _allocate(
     double rowWidth,
     TopNavigationCellWidths start,
-    TopNavigationCellWidths end,
-  ) {
+    TopNavigationCellWidths end, {
+    required double centerFloor,
+  }) {
     final room = math.max(0.0, rowWidth - _gaps);
-    final centerFloor = _hasCenter ? _centerFloor : 0.0;
     var startWidth = start.natural;
     var endWidth = end.natural;
     var lacking = startWidth + centerFloor + endWidth - room;
