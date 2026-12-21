@@ -10,7 +10,8 @@ part 'generated/stratum_breadcrumb_item.freezed.dart';
 ///
 /// [icon] draws before the label, sized and colored by the breadcrumb; a
 /// [disabled] section dims. The last item is the page shown, so its
-/// [onPressed] and [disabled] are ignored.
+/// [onPressed] and [disabled] are ignored, unless the breadcrumb sets
+/// `endsAtParent`.
 ///
 /// An item with no [label] draws its [icon] alone and needs a [semanticLabel],
 /// the name a screen reader reads for it.

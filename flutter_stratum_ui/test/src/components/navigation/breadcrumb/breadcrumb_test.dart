@@ -2713,6 +2713,59 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a narrow row floors the last section at the tap target '
+        'width only with the option set', (tester) async {
+      Future<double> lastWidth({required bool endsAtParent}) async {
+        await tester.pumpWidget(
+          _pageHost(
+            SizedBox(
+              width: 120,
+              child: StratumBreadcrumb(
+                endsAtParent: endsAtParent,
+                metrics: StratumBreadcrumbMetrics.of(WidgetSize.medium)
+                    .copyWith(minEnds: 0),
+                items: [
+                  StratumBreadcrumbItem(
+                    label: 'Documentation',
+                    onPressed: () {},
+                  ),
+                  StratumBreadcrumbItem(label: 'Components', onPressed: () {}),
+                  StratumBreadcrumbItem(
+                    label: 'Primary button',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        return tester.getSize(_sections.last).width;
+      }
+
+      expect(
+        await lastWidth(endsAtParent: true),
+        greaterThanOrEqualTo(TapTargetSize.currentMinimum.width),
+      );
+      expect(
+        await lastWidth(endsAtParent: false),
+        lessThan(TapTargetSize.currentMinimum.width),
+      );
+    });
+
+    testWidgets('a last section with no onPressed reads as plain text with '
+        'no marker and no Tab stop', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(trail());
+
+      final data = tester.getSemantics(find.text('Shop')).getSemanticsData();
+      expect(data.label, 'Shop');
+      expect(data.flagsCollection.isLink, isFalse);
+      await tab(tester);
+      await tab(tester);
+      expect(focusIsIn(_sections.last), isFalse);
+      handle.dispose();
+    });
+
     testWidgets('with the option off the last section stays the current '
         'page', (tester) async {
       var pressed = 0;

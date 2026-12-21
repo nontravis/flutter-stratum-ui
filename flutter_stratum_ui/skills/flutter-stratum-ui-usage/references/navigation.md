@@ -22,8 +22,8 @@ StratumBreadcrumb(
 
 - **`StratumBreadcrumbItem`** — one section: `label`, `semanticLabel`, `onPressed`, `icon`, and `disabled`. Give a
   non-empty `label`, or an `icon` with a non-empty `semanticLabel` for a section that draws the icon alone; an item
-  with neither fails a debug assert. The last item is the page shown, so its `onPressed` and `disabled` are
-  ignored. An earlier section with an `onPressed` is a link; one without it is plain text with no hover, press, or
+  with neither fails a debug assert. With `endsAtParent` off, the last item is the page shown, so its `onPressed` and
+  `disabled` are ignored. An earlier section with an `onPressed` is a link; one without it is plain text with no hover, press, or
   focus.
 - `endsAtParent: true` ends the trail at a parent page, not the page shown: the last section is a link with its own
   `onPressed` and `disabled`, a Tab stop, the hover and press fills, and no `currentPageLabel` marker.

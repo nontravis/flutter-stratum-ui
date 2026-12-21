@@ -82,7 +82,8 @@ class StratumBreadcrumb extends StratumStatelessWidget {
 
   /// Whether the last section is a parent page to go back to, not the page
   /// shown: it is a link with its own `onPressed` and `disabled`, a Tab stop,
-  /// and no current page marker.
+  /// and no current page marker. A last item with no `onPressed` still draws
+  /// as plain text, like any earlier one.
   final bool endsAtParent;
 
   /// The name a screen reader gives the navigation region; null reads the
