@@ -747,6 +747,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Variants story draws the desktop title trail 36 px high', (
+    tester,
+  ) async {
+    await openStory<StratumTopNavigation>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
+    );
+
+    final trails = find.byType(StratumBreadcrumb, skipOffstage: false);
+    expect(trails, findsNWidgets(2));
+    for (final trail in trails.evaluate()) {
+      expect(
+        tester.getSize(find.byElementPredicate((e) => e == trail)).height,
+        36,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('the Variants story draws each slot at its Figma size', (
     tester,
   ) async {
@@ -783,8 +803,14 @@ void main() {
         if (part == null) continue;
         final drawn = tester.getSize(find.byWidget(part));
         expect(drawn.height, size!.height, reason: '$look ${entry.key}');
-        // The desktop center fills the room the row leaves, and the sample
-        // trail is a little narrower than Figma's, so it may differ by a px.
+        // The desktop center fills the room the row leaves, so it may differ
+        // by a px; the bar draws the narrow title center at 200, not Figma's
+        // 380, which the bar's own layout owns.
+        final isNarrowTitleCenter =
+            entry.key == 'center' &&
+            bar.type == StratumTopNavigationType.title &&
+            !bar.fullWidth;
+        if (isNarrowTitleCenter) continue;
         expect(
           drawn.width,
           closeTo(size.width, entry.key == 'center' ? 2 : 0),

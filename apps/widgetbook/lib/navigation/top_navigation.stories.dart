@@ -174,11 +174,13 @@ final _breadcrumbs = <Preset<StratumBreadcrumb>>[
   const Preset.none(),
   Preset(
     'Breadcrumb trail',
-    (context) => StratumBreadcrumb(items: _trail(context)),
+    (context) =>
+        StratumBreadcrumb(items: _trail(context), size: WidgetSize.large),
   ),
   Preset(
     'Long breadcrumb trail',
-    (context) => StratumBreadcrumb(items: _longTrail(context)),
+    (context) =>
+        StratumBreadcrumb(items: _longTrail(context), size: WidgetSize.large),
   ),
 ];
 
@@ -465,7 +467,7 @@ Widget _editorScene(BuildContext context) => _desktop(
   StratumTopNavigation(
     windowSize: WindowSize.desktop,
     fullWidth: true,
-    left: StratumBreadcrumb(items: _trail(context)),
+    left: StratumBreadcrumb(items: _trail(context), size: WidgetSize.large),
     center: _group(context, _viewLinksGroup),
     right: _group(context, _askAiIconsModeGroup),
   ),
@@ -781,6 +783,7 @@ StratumTextInput _variantSearchField(BuildContext context) => StratumTextInput(
 
 /// Figma's trail: a logo-only first section, then Development and Back-End.
 StratumBreadcrumb _iconTrail(BuildContext context) => StratumBreadcrumb(
+  size: WidgetSize.large,
   items: [
     StratumBreadcrumbItem(
       icon: _sized(_logoGroup, context, _touchIconSide, _touchIconSide),
