@@ -16,7 +16,6 @@ class TopNavigationTitleSplit extends MultiChildRenderObjectWidget {
   new({
     super.key,
     required this.gap,
-    required this.fillsRow,
     required Widget breadcrumbs,
     required Widget separator,
     required Widget title,
@@ -25,16 +24,10 @@ class TopNavigationTitleSplit extends MultiChildRenderObjectWidget {
   /// The space in px between each two of the three children.
   final double gap;
 
-  /// Whether the breadcrumbs take all the room the title leaves; when false
-  /// they stay at their least width and scroll, so a center slot keeps the
-  /// rest of the row.
-  final bool fillsRow;
-
   @override
   RenderTopNavigationTitleSplit createRenderObject(BuildContext context) =>
       RenderTopNavigationTitleSplit(
         gap: gap,
-        fillsRow: fillsRow,
         textDirection: Directionality.of(context),
       );
 
@@ -45,7 +38,6 @@ class TopNavigationTitleSplit extends MultiChildRenderObjectWidget {
   ) {
     renderObject
       ..gap = gap
-      ..fillsRow = fillsRow
       ..textDirection = Directionality.of(context);
   }
 }
@@ -84,25 +76,14 @@ class RenderTopNavigationTitleSplit extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SplitParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SplitParentData> {
-  new({
-    required double gap,
-    required bool fillsRow,
-    required TextDirection textDirection,
-  }) : _gap = gap,
-       _fillsRow = fillsRow,
-       _textDirection = textDirection;
+  new({required double gap, required TextDirection textDirection})
+    : _gap = gap,
+      _textDirection = textDirection;
 
   double _gap;
   set gap(double value) {
     if (_gap == value) return;
     _gap = value;
-    markNeedsLayout();
-  }
-
-  bool _fillsRow;
-  set fillsRow(bool value) {
-    if (_fillsRow == value) return;
-    _fillsRow = value;
     markNeedsLayout();
   }
 
@@ -167,10 +148,7 @@ class RenderTopNavigationTitleSplit extends RenderBox
       title: title,
       crumbs: math.max(
         0.0,
-        math.min(
-          _fillsRow ? _crumbs.getMaxIntrinsicWidth(height) : crumbsLeast,
-          room - title,
-        ),
+        math.min(_crumbs.getMaxIntrinsicWidth(height), room - title),
       ),
     );
   }
@@ -221,9 +199,7 @@ class RenderTopNavigationTitleSplit extends RenderBox
         scrolled: beside + extent.least,
         relaxed: crumbsLeast + beside + extent.natural,
         natural:
-            (_fillsRow
-                ? _crumbs.getMaxIntrinsicWidth(loose.maxHeight)
-                : crumbsLeast) +
+            _crumbs.getMaxIntrinsicWidth(loose.maxHeight) +
             beside +
             extent.natural,
       ),
@@ -272,9 +248,7 @@ class RenderTopNavigationTitleSplit extends RenderBox
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
-      (_fillsRow
-          ? _crumbs.getMaxIntrinsicWidth(height)
-          : _crumbs.getMinIntrinsicWidth(height)) +
+      _crumbs.getMaxIntrinsicWidth(height) +
       _gap +
       _separator.getMaxIntrinsicWidth(height) +
       _gap +

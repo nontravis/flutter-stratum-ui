@@ -2414,39 +2414,48 @@ void main() {
     );
 
     testWidgets(
-      'with a center field the breadcrumbs stay at their least width and the '
-      'center takes the rest of the row',
+      'with a center field the trail keeps its own width while the row has '
+      'room, then shrinks before the center gives up its room',
       (tester) async {
-        await _pump(
-          tester,
-          StratumTopNavigation(
-            windowSize: WindowSize.desktop,
-            type: StratumTopNavigationType.title,
-            fullWidth: true,
-            title: _title,
-            breadcrumbs: _trail(6),
-            center: _field,
-          ),
-          view: const Size(1400, 800),
+        final bar = StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          type: StratumTopNavigationType.title,
+          fullWidth: true,
+          title: _title,
+          breadcrumbs: _trail(3),
+          center: _field,
+        );
+        await _pump(tester, bar, view: const Size(1400, 800));
+        var trail = _split(tester).firstChild!;
+        final natural = trail.getMaxIntrinsicWidth(double.infinity);
+        final least = trail.getMinIntrinsicWidth(double.infinity);
+        expect(tester.takeException(), isNull);
+        expect(natural, greaterThan(least));
+        expect(trail.size.width, closeTo(natural, _tolerance));
+        expect(_in(find.text('Section number 0')).evaluate().length, 1);
+        expect(_fitRow(tester).scrolls, isFalse);
+        expect(
+          _slotRow(tester, TextDirection.ltr).center.width,
+          greaterThan(_centerFloor),
         );
 
-        final split = _split(tester);
-        final trail = split.firstChild!;
-        final slots = _slotRow(tester, TextDirection.ltr);
-        expect(tester.takeException(), isNull);
-        expect(
-          trail.size.width,
-          closeTo(trail.getMinIntrinsicWidth(double.infinity), _tolerance),
+        final start = _slotRow(tester, TextDirection.ltr).start.width;
+        final end = _slotRow(tester, TextDirection.ltr).end.width;
+        final holds = start + end + _centerFloor + 2 * _desktopGap;
+        // Narrower by less than the trail can give: the trail shrinks and the
+        // center keeps its floor.
+        await _pump(
+          tester,
+          bar,
+          view: Size(holds + 2 * 24 + 8 - (natural - least) / 2, 800),
         );
+        trail = _split(tester).firstChild!;
+        expect(trail.size.width, lessThan(natural));
+        expect(trail.size.width, greaterThan(least));
         expect(
-          split.lastChild!.size.width,
-          closeTo(
-            split.lastChild!.getMaxIntrinsicWidth(double.infinity),
-            _tolerance,
-          ),
+          _slotRow(tester, TextDirection.ltr).center.width,
+          closeTo(_centerFloor, 1),
         );
-        expect(slots.center.width, greaterThan(trail.size.width));
-        _expectCenterFills(slots, gap: _desktopGap);
       },
     );
 

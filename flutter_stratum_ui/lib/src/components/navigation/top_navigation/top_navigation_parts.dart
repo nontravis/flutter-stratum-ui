@@ -586,7 +586,6 @@ class TopNavigationParts {
           ? group
           : TopNavigationTitleSplit(
               gap: theme.space.xs4,
-              fillsRow: !(plan.center && center != null),
               breadcrumbs: crumbs,
               separator: BreadcrumbTrailingSeparator(trail: crumbs),
               title: group!,
