@@ -1,5 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data' show Uint8List;
+import 'dart:io' show HttpClient, HttpOverrides, SecurityContext;
+import 'dart:typed_data' show ByteData, Uint8List;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show ValueChanged, debugDefaultTargetPlatformOverride;
@@ -13,8 +15,13 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_svg_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -58,13 +65,14 @@ void main() {
     WidgetTester tester,
     List<MediaViewerFile> files, {
     Size window = _phone,
+    double devicePixelRatio = 1,
     double textScale = 1,
     String? cannotPreviewLabel,
     String? retryLabel,
     TargetPlatform platform = TargetPlatform.macOS,
   }) async {
     tester.view.physicalSize = window;
-    tester.view.devicePixelRatio = 1;
+    tester.view.devicePixelRatio = devicePixelRatio;
     debugDefaultTargetPlatformOverride = platform;
     addTearDown(() {
       debugDefaultTargetPlatformOverride = null;
@@ -392,4 +400,206 @@ void main() {
       handle.dispose();
     });
   });
+
+  /// A PNG of [width] by [height] px.
+  Future<Uint8List> pngOf(
+    WidgetTester tester, {
+    required int width,
+    required int height,
+  }) async {
+    var png = Uint8List(0);
+    await tester.runAsync(() async {
+      final image = await createTestImage(
+        width: width,
+        height: height,
+        cache: false,
+      );
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      png = Uint8List.sublistView(data ?? ByteData(0));
+    });
+    return png;
+  }
+
+  MediaViewerFile imageFile(Uint8List png) => MediaViewerFile.bytes(
+    png,
+    name: 'photo.png',
+    mimeType: 'image/png',
+    byteSize: png.length,
+  );
+
+  MediaViewerFile svgFile(Uint8List data) => MediaViewerFile.bytes(
+    data,
+    name: 'logo.svg',
+    mimeType: 'image/svg+xml',
+    byteSize: data.length,
+  );
+
+  Uint8List svgOf(String body) => Uint8List.fromList(
+    '<svg xmlns="http://www.w3.org/2000/svg" '
+            'xmlns:xlink="http://www.w3.org/1999/xlink" '
+            'width="10" height="10" viewBox="0 0 10 10">$body</svg>'
+        .codeUnits,
+  );
+
+  /// Lets the real async work of an image or SVG load finish.
+  Future<void> settleLoad(WidgetTester tester) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Finder filePageZoom() => find.ancestor(
+    of: find.byType(MediaViewerFilePage),
+    matching: find.byType(MediaViewerZoom),
+  );
+
+  ResizeImage decodeOf(WidgetTester tester) {
+    final image = tester
+        .widget<Image>(
+          find.descendant(
+            of: find.byType(MediaViewerFilePage),
+            matching: find.byType(Image),
+          ),
+        )
+        .image;
+    expect(image, isA<ResizeImage>());
+    return image as ResizeImage;
+  }
+
+  group('preview an image file', () {
+    testWidgets('an image file shows as a zoomable picture', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      await open(tester, [imageFile(png)]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(find.text('Cannot preview'), findsNothing);
+      final decode = decodeOf(tester);
+      expect(decode.imageProvider, isA<MemoryImage>());
+      expect((decode.imageProvider as MemoryImage).bytes, png);
+      expect(
+        tester.widget<MediaViewerZoom>(filePageZoom()).controller,
+        isNotNull,
+      );
+      expect(
+        tester
+            .widgetList<RawImage>(find.byType(RawImage))
+            .where((raw) => raw.image != null),
+        isNotEmpty,
+      );
+    });
+
+    testWidgets('a big image file decodes no wider than the zoom range needs', (
+      tester,
+    ) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      await open(
+        tester,
+        [imageFile(png)],
+        window: const Size(1200, 900),
+        devicePixelRatio: 2,
+      );
+      await showItem(tester, 1);
+
+      final decode = decodeOf(tester);
+      const widest = 1200 * MediaViewerZoomController.maxScale;
+      expect(decode.width, isNotNull);
+      expect(decode.width, lessThanOrEqualTo(widest));
+      expect(decode.width! * decode.height!, lessThanOrEqualTo(16000000));
+      expect(decode.policy, ResizeImagePolicy.fit);
+      expect(decode.allowUpscaling, isFalse);
+    });
+
+    testWidgets('a very tall image file decodes within the pixel budget', (
+      tester,
+    ) async {
+      final png = await pngOf(tester, width: 64, height: 6400);
+      await open(
+        tester,
+        [imageFile(png)],
+        window: const Size(1200, 900),
+        devicePixelRatio: 3,
+      );
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      final decode = decodeOf(tester);
+      expect(decode.height, isNotNull);
+      expect(decode.width! * decode.height!, lessThanOrEqualTo(16000000));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Cannot preview'), findsNothing);
+    });
+
+    testWidgets('an image item with no file still crossfades', (tester) async {
+      await open(tester, const []);
+
+      expect(find.byType(CoverPicture), findsOneWidget);
+      expect(find.byType(MediaViewerFilePage), findsNothing);
+    });
+  });
+
+  group('preview an SVG file', () {
+    testWidgets('an SVG file draws with zoom', (tester) async {
+      final data = svgOf('<rect width="10" height="10" fill="red"/>');
+      await open(tester, [svgFile(data)]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.text('Cannot preview'), findsNothing);
+      expect(
+        tester.widget<MediaViewerZoom>(filePageZoom()).controller,
+        isNotNull,
+      );
+    });
+
+    testWidgets('an SVG over the cap or unparsable shows the card', (
+      tester,
+    ) async {
+      final big = svgOf('<!--${'x' * kMediaViewerSvgMaxBytes}-->');
+      await open(tester, [
+        svgFile(big),
+        svgFile(Uint8List.fromList('not an svg'.codeUnits)),
+      ]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.byType(SvgPicture), findsNothing);
+
+      await showItem(tester, 2);
+      await settleLoad(tester);
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('logo.svg'), findsOneWidget);
+    });
+
+    testWidgets('an SVG with an external reference fetches nothing', (
+      tester,
+    ) async {
+      final requests = _RecordingHttp();
+      HttpOverrides.global = requests;
+      addTearDown(() => HttpOverrides.global = null);
+      final data = svgOf(
+        '<image href="https://example.com/a.png" width="10" height="10"/> '
+        '<image xlink:href="http://example.com/b.png" width="5" height="5"/>',
+      );
+      await open(tester, [svgFile(data)]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(requests.count, 0);
+      expect(find.byType(SvgPicture), findsOneWidget);
+    });
+  });
+}
+
+class _RecordingHttp extends HttpOverrides {
+  int count = 0;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    count++;
+    throw StateError('network is off');
+  }
 }

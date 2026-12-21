@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf;
@@ -12,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
@@ -26,9 +25,6 @@ import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-
-/// The most pixels the zoom detail decodes, about 64 MB as RGBA.
-const int _detailPixelBudget = 16 * 1000 * 1000;
 
 /// One item's page: its picture contained in the window, the failed look
 /// when the picture fails, and a video's poster with its badge.
@@ -182,8 +178,9 @@ class MediaViewerPage extends StatelessWidget {
         opacity: MediaViewerRoute.itemFadeOf(context),
         child: _tappable(
           MediaViewerZoom(
-            controller: null,
+            controller: _isZoomable ? zoom : null,
             handOff: handOff,
+            onDoubleTap: onDoubleTap,
             onWheelStep: onWheelStep,
             child: MediaViewerFilePage(
               item: item,
@@ -196,6 +193,17 @@ class MediaViewerPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Whether the file item previews as a picture, which zooms; the cannot-
+  /// preview card stays fixed at 1×.
+  bool get _isZoomable {
+    final file = item.file;
+    if (file == null) return false;
+    return switch (previewKindOf(file)) {
+      MediaViewerPreviewKind.image || MediaViewerPreviewKind.svg => true,
+      _ => false,
+    };
   }
 
   /// Sits above the zoom, whose double tap reads a tap a detector above it
@@ -325,25 +333,11 @@ class MediaViewerPage extends StatelessWidget {
   );
 
   /// The picture decoded at up to the highest zoom's size, capped to
-  /// [_detailPixelBudget], drawn only once it has a frame, over the same box
+  /// the pixel budget, drawn only once it has a frame, over the same box
   /// as the window-size one.
   Widget _detail(BuildContext context, ImageProvider picture) {
-    final zoomed =
-        MediaQuery.sizeOf(context) *
-        MediaQuery.devicePixelRatioOf(context) *
-        MediaViewerZoomController.maxScale;
-    final fit = math.min(
-      1.0,
-      math.sqrt(_detailPixelBudget / (zoomed.width * zoomed.height)),
-    );
-    final box = zoomed * fit;
     return Image(
-      image: ResizeImage(
-        picture,
-        width: fit < 1 ? box.width.floor() : box.width.ceil(),
-        height: fit < 1 ? box.height.floor() : box.height.ceil(),
-        policy: ResizeImagePolicy.fit,
-      ),
+      image: mediaViewerDetailImage(context, picture),
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       frameBuilder: (_, child, frame, _) =>

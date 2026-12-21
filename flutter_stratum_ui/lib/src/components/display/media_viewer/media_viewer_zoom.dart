@@ -277,6 +277,32 @@ abstract interface class MediaViewerHandOff {
   Future<void> release(double velocityX, {double? commitDistance});
 }
 
+/// The most pixels a picture decodes at for the zoom, about 64 MB as RGBA.
+const int _detailPixelBudget = 16 * 1000 * 1000;
+
+/// Wraps [picture] to decode at up to the highest zoom's size over the
+/// window, capped to a pixel budget, keeping the window's aspect ratio.
+ImageProvider mediaViewerDetailImage(
+  BuildContext context,
+  ImageProvider picture,
+) {
+  final zoomed =
+      MediaQuery.sizeOf(context) *
+      MediaQuery.devicePixelRatioOf(context) *
+      MediaViewerZoomController.maxScale;
+  final fit = math.min(
+    1.0,
+    math.sqrt(_detailPixelBudget / (zoomed.width * zoomed.height)),
+  );
+  final box = zoomed * fit;
+  return ResizeImage(
+    picture,
+    width: fit < 1 ? box.width.floor() : box.width.ceil(),
+    height: fit < 1 ? box.height.floor() : box.height.ceil(),
+    policy: ResizeImagePolicy.fit,
+  );
+}
+
 /// Draws [child] zoomable by double tap, pinch, drag, and wheel, within 1× to
 /// 4×, and stretches a pinch past a limit with resistance.
 ///
