@@ -1834,5 +1834,120 @@ void main() {
         expect(node.hasFocus, isFalse, reason: 'clipped to nothing');
       },
     );
+
+    testWidgets(
+      'end cell clips the right slot first, then the controls after it off '
+      'the end edge, then the controls before it, and a control clipped to '
+      'nothing leaves the focus order and the semantics tree',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final nodes = {
+          for (final name in ['search', 'more', 'right'])
+            name: FocusNode(debugLabel: name),
+        };
+        addTearDown(() {
+          for (final node in nodes.values) {
+            node.dispose();
+          }
+        });
+        Widget stub(String name) => Semantics(
+          label: name,
+          button: true,
+          child: Focus(
+            key: Key(name),
+            focusNode: nodes[name],
+            child: const SizedBox(width: 40, height: 40),
+          ),
+        );
+        final row = _SweepRow(
+          name: 'mobile title',
+          bar: StratumTopNavigation(
+            windowSize: WindowSize.mobile,
+            type: StratumTopNavigationType.title,
+            fullWidth: true,
+            title: _longTitle,
+            onBack: _noop,
+            searchButton: stub('search'),
+            sortButton: const StratumSortButton(
+              semanticLabel: 'sort',
+              onPressed: _noop,
+            ),
+            filterButton: const StratumFilterButton(
+              semanticLabel: 'filter',
+              onPressed: _noop,
+            ),
+            right: stub('right'),
+            moreButton: stub('more'),
+            closeButton: const StratumCloseButton(
+              semanticLabel: 'close',
+              onPressed: _noop,
+            ),
+          ),
+          parts: {
+            'search': _inBar(find.byKey(const Key('search'))),
+            'sort': _inBar(find.byType(StratumSortButton)),
+            'filter': _inBar(find.byType(StratumFilterButton)),
+            'right': _inBar(find.byKey(const Key('right'))),
+            'more': _inBar(find.byKey(const Key('more'))),
+            'close': _inBar(find.byType(StratumCloseButton)),
+          },
+        );
+        const before = ['search', 'sort', 'filter'];
+        const after = ['more', 'close'];
+        final clippedAt = <String, bool>{};
+        for (final direction in TextDirection.values) {
+          for (final focused in ['search', 'more', 'right']) {
+            for (final width in _sweepWidths) {
+              final shot = await _snapshot(
+                tester,
+                row,
+                width: width,
+                direction: direction,
+                scale: 1,
+              );
+              await tester.pump();
+              final reason = '${direction.name} $focused at $width';
+              final labels = {
+                for (final node in _nodesUnder(tester.getSemantics(_barFinder)))
+                  node.label,
+              };
+              for (final name in row.parts.keys) {
+                final isShown = shot.paintedWidth(name) > _tol;
+                expect(labels.contains(name), isShown, reason: '$name $reason');
+              }
+              if (nodes.containsKey(focused)) {
+                if (shot.paintedWidth(focused) > _tol) {
+                  nodes[focused]!.requestFocus();
+                  await tester.pump();
+                  expect(nodes[focused]!.hasFocus, isTrue, reason: reason);
+                } else {
+                  expect(nodes[focused]!.hasFocus, isFalse, reason: reason);
+                }
+              }
+              final isAfterClipped = after.any(shot.isClipped);
+              final isBeforeClipped = before.any(shot.isClipped);
+              if (isAfterClipped) {
+                expect(shot.paintedWidth('right'), 0, reason: reason);
+                clippedAt['after'] = true;
+              }
+              if (isBeforeClipped) {
+                for (final name in after) {
+                  expect(shot.paintedWidth(name), 0, reason: '$name $reason');
+                }
+                clippedAt['before'] = true;
+              }
+              if (shot.isClipped('right')) clippedAt['right'] = true;
+              if (shot.isClipped('right') && !isAfterClipped) {
+                for (final name in [...before, ...after]) {
+                  expect(shot.isClipped(name), isFalse, reason: reason);
+                }
+              }
+            }
+          }
+        }
+        expect(clippedAt.keys, containsAll(['right', 'after', 'before']));
+        handle.dispose();
+      },
+    );
   });
 }
