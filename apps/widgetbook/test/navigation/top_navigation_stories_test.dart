@@ -1,8 +1,9 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,42 +106,79 @@ Set<String> _partsOf(StratumTopNavigation bar, Set<String> among) {
   };
 }
 
-/// The names of the parts the look of [bar] draws by default: every part its
-/// plan names, the right slot, and forward on the desktop pair.
-Set<String> _defaultPartsOf(StratumTopNavigation bar) {
-  final platform = topNavigationPlatformOf(bar.windowSize!);
-  final plan = topNavigationPartPlanOf(
-    platform: platform,
-    type: bar.type,
-    position: bar.position,
-  );
-  final isRightSide =
-      platform == TopNavigationPlatform.desktop &&
-      bar.position == StratumTopNavigationPosition.rightSide;
-  return {
+const _trailingActions = {
+  'sortButton',
+  'filterButton',
+  'closeButton',
+  'moreButton',
+};
+
+const _titleExtras = {'badge', 'infoButton'};
+
+/// What a tall bar with a back control draws: the search look, then the
+/// title look, as the Figma Variants rows show them.
+const _tallSearchParts = {
+  'right',
+  'onBack',
+  'searchField',
+  'showSubMenu',
+  ..._trailingActions,
+};
+
+const _tallTitleParts = {
+  'right',
+  'title',
+  'icon',
+  'onBack',
+  'searchButton',
+  'showSubMenu',
+  ..._titleExtras,
+  ..._trailingActions,
+};
+
+/// The parts each look of the Figma set draws by default, keyed by window
+/// size, type, and position; full width changes none of them.
+const _defaultParts = <String, Set<String>>{
+  'desktop base normal': {'left', 'center', 'right', 'minimizeButton'},
+  'desktop brand normal': {'brand', 'center', 'right', 'minimizeButton'},
+  'desktop title normal': {
+    'center',
     'right',
-    if (plan.left && !plan.brandSpot) 'left',
-    if (plan.center) 'center',
-    if (plan.title) 'title',
-    if (plan.icon) 'icon',
-    if (plan.brandLogo || plan.brandSpot) 'brand',
-    if (plan.searchField) 'searchField',
-    if (plan.titleExtras) ...{'badge', 'infoButton'},
-    if (plan.breadcrumbs) 'breadcrumbs',
-    if (plan.minimize) 'minimizeButton',
-    if (plan.searchControl) 'searchButton',
-    if (plan.actions) ...{
-      'sortButton',
-      'filterButton',
-      'closeButton',
-      'moreButton',
-    },
-    if (plan.caret) 'showSubMenu',
-    if (plan.back) 'onBack',
-    if (plan.back && platform == TopNavigationPlatform.desktop && !isRightSide)
-      'onForward',
-  };
-}
+    'title',
+    'icon',
+    'onBack',
+    'onForward',
+    'breadcrumbs',
+    'minimizeButton',
+    ..._titleExtras,
+  },
+  'desktop search rightSide': _tallSearchParts,
+  'desktop title rightSide': _tallTitleParts,
+  'mobile base normal': {'left', 'center', 'right'},
+  'mobile brand normal': {
+    'right',
+    'title',
+    'brand',
+    'searchButton',
+    'showSubMenu',
+    ..._titleExtras,
+    ..._trailingActions,
+  },
+  'mobile search normal': _tallSearchParts,
+  'mobile title normal': _tallTitleParts,
+};
+
+/// The size of each slot a Variants bar passes, per window size.
+const _desktopSlotSizes = <String, Size>{
+  'left': Size(184, 48),
+  'center': Size(448, 32),
+  'right': Size(280, 32),
+};
+const _mobileSlotSizes = <String, Size>{
+  'left': Size(69, 40),
+  'center': Size(218, 40),
+  'right': Size(77, 40),
+};
 
 /// The parts every look can take apart from the three slots.
 const _extraParts = {
@@ -662,6 +700,7 @@ void main() {
 
   testWidgets('the Variants story draws every part its look draws by default, '
       'with an enabled forward arrow', (tester) async {
+    final semantics = tester.ensureSemantics();
     await openStory<StratumTopNavigation>(
       tester,
       '${_page.fullPath}/${StoryNames.variants}',
@@ -673,12 +712,11 @@ void main() {
     );
     for (final bar in bars) {
       final look =
-          '${bar.windowSize?.name} ${bar.type.name} '
-          'fullWidth=${bar.fullWidth} ${bar.position.name}';
+          '${bar.windowSize?.name} ${bar.type.name} ${bar.position.name}';
       expect(
         _partsOf(bar, {..._slotParts, ..._extraParts}),
-        _defaultPartsOf(bar),
-        reason: look,
+        _defaultParts[look],
+        reason: '$look fullWidth=${bar.fullWidth}',
       );
       final minimize = bar.minimizeButton;
       if (minimize != null) {
@@ -692,6 +730,17 @@ void main() {
         expect(first.semanticLabel, isNotEmpty, reason: look);
       }
     }
+    final forwards = find.bySemanticsLabel('Next', skipOffstage: false);
+    expect(forwards, findsNWidgets(2));
+    for (final forward in forwards.evaluate()) {
+      final node = tester.getSemantics(
+        find.byElementPredicate((e) => e == forward),
+      );
+      final data = node.getSemanticsData();
+      expect(data.flagsCollection.isEnabled, isNot(Tristate.isFalse));
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+    }
+    semantics.dispose();
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -709,12 +758,35 @@ void main() {
     );
     for (final bar in bars) {
       final isDesktop = bar.windowSize == _desktop;
-      final right = tester.getSize(find.byWidget(bar.right!));
-      expect(
-        right,
-        isDesktop ? const Size(280, 32) : const Size(77, 40),
-        reason: '${bar.windowSize?.name} ${bar.type.name} right slot',
-      );
+      final look =
+          '${bar.windowSize?.name} ${bar.type.name} '
+          '${bar.position.name}';
+      final isTall =
+          !isDesktop || bar.position == StratumTopNavigationPosition.rightSide;
+      final sizes = isDesktop ? _desktopSlotSizes : _mobileSlotSizes;
+      final expected = <Widget?, Size>{
+        bar.left: sizes['left']!,
+        bar.center: sizes['center']!,
+        bar.right: sizes['right']!,
+        bar.icon: isTall ? const Size(24, 24) : const Size(20, 20),
+        bar.brand: bar.type == StratumTopNavigationType.brand && !isDesktop
+            ? const Size(40, 40)
+            : sizes['left']!,
+        bar.infoButton: const Size(32, 32),
+        bar.searchButton: const Size(40, 40),
+        bar.moreButton: const Size(40, 40),
+      };
+      for (final entry in expected.entries) {
+        final part = entry.key;
+        if (part == null) continue;
+        final size = tester.getSize(find.byWidget(part));
+        // The center fills the room the row leaves, so only its height is a
+        // fixed Figma size.
+        expect(size.height, entry.value.height, reason: '$look $part');
+        if (part != bar.center) {
+          expect(size.width, entry.value.width, reason: '$look $part');
+        }
+      }
     }
     await tester.pumpWidget(const SizedBox());
   });
