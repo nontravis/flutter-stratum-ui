@@ -29,6 +29,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The side of the box that holds the icon.
 const double _iconSide = 24;
 
+/// The side of the box that holds the mobile brand logo.
+const double _logoSide = 40;
+
 /// The width of the sub menu caret box.
 const double _caretWidth = 16;
 
@@ -623,8 +626,8 @@ class TopNavigationParts {
 
   Widget _logoBox(Widget logo) => ContainerLayout(
     style: const WidgetStyle(
-      width: _iconSide,
-      height: _iconSide,
+      width: _logoSide,
+      height: _logoSide,
       alignment: AlignmentDirectional.center,
     ),
     child: logo,

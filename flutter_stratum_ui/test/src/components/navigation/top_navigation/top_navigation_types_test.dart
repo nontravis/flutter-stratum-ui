@@ -41,6 +41,7 @@ const _phone = Size(400, 800);
 const _title = 'Settings';
 const _actionSide = 40.0;
 const _iconBox = 24.0;
+const _logoBox = 40.0;
 const _hairline = 0.5;
 
 const _minimizeSide = 48.0;
@@ -1103,7 +1104,7 @@ void main() {
     );
 
     testWidgets(
-      'brand renders in the left spot on desktop and as a 24 px logo before '
+      'brand renders in the left spot on desktop and as a 40 px logo before '
       'the title on mobile',
       (tester) async {
         await _pump(
@@ -1128,7 +1129,7 @@ void main() {
           ),
           view: _phone,
         );
-        expect(tester.getSize(_byKey('brand')), const Size(_iconBox, _iconBox));
+        expect(tester.getSize(_byKey('brand')), const Size(_logoBox, _logoBox));
         expect(
           _startOf(tester, _byKey('brand')),
           lessThan(_startOf(tester, _in(find.text(_title)))),

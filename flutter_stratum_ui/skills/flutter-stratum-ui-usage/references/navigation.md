@@ -286,7 +286,7 @@ when that is less) before the title or the left slot takes room.
 - A part the chosen look does not draw is dropped, and a debug build reports each one in a single error that names
   the look; the bar still builds. Pick the look that draws the part:
   - `title` and `badge` and `infoButton` need the `title` type, or the mobile `brand` look; `icon` needs `title`.
-  - `searchField` needs `search`; `brand` needs `brand`.
+  - `searchField` needs `search`; `brand` needs `brand`; a mobile `brand` bar draws `brand` as a 40 px logo.
   - `sortButton`, `filterButton`, `closeButton`, and `moreButton` need a `search` bar, or a mobile or right side
     `title` or mobile `brand` look; `searchButton` needs the same, except `search`.
   - `center` needs `base` (mobile or desktop), or the desktop normal `brand` or `title` look; it drops on `search`,

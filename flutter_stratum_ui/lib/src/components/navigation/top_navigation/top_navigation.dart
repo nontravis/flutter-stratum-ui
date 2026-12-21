@@ -131,7 +131,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
   final Widget? icon;
 
   /// The brand part: the left spot of a desktop brand bar in place of
-  /// [left], or the 24 px logo before the title of a mobile brand bar; null
+  /// [left], or the 40 px logo before the title of a mobile brand bar; null
   /// hides it.
   final Widget? brand;
 
