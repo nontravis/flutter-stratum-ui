@@ -1,0 +1,485 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/fake_picture.dart';
+
+const Size _tablet = Size(800, 1000);
+const String _prompt = 'Delete this item?';
+const String _failedText = "Couldn't Delete. Try again.";
+final GlobalKey _openerKey = GlobalKey();
+
+final Finder _checkIcon = find.byIcon(PhosphorIconsFill.checkCircle);
+final Finder _errorIcon = find.byIcon(PhosphorIconsFill.warningCircle);
+
+void main() {
+  late List<MediaViewerItem> deleted;
+  late List<MediaViewerItem> shown;
+  late FutureOr<bool> Function(MediaViewerItem item) outcome;
+
+  /// Opens the viewer on [count] items titled `one`, `two`, and so on, at
+  /// [initialIndex], with a Delete action built from [confirm], [label], and
+  /// [promptLabel].
+  Future<MediaViewerState> open(
+    WidgetTester tester, {
+    int count = 3,
+    int initialIndex = 1,
+    bool confirm = true,
+    String? label,
+    String? promptLabel,
+    bool reduceMotion = false,
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = _tablet;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late ReadyPicture picture;
+    await tester.runAsync(() async {
+      picture = ReadyPicture(await createTestImage(width: 64, height: 48));
+    });
+    shown = [
+      for (var i = 0; i < count; i++)
+        MediaViewerItem.image(picture, title: _titles[i]),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        supportedLocales: const [Locale('en'), Locale('th')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: reduceMotion,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(child: child!),
+          ),
+        ),
+        home: SizedBox(key: _openerKey),
+      ),
+    );
+    unawaited(
+      showMediaViewer(
+        tester.element(find.byKey(_openerKey)),
+        items: shown,
+        initialIndex: initialIndex,
+        actions: [
+          MediaViewerAction.ready(
+            MediaViewerDeleteAction(
+              confirm: confirm,
+              label: label,
+              promptLabel: promptLabel,
+              onDelete: (item) async {
+                deleted.add(item);
+                return outcome(item);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    return tester.state<MediaViewerState>(find.byType(MediaViewer));
+  }
+
+  setUp(() {
+    deleted = [];
+    outcome = (_) => true;
+  });
+
+  Finder barDelete([String label = 'Delete']) => find.byWidgetPredicate(
+    (widget) => widget is StratumIconButton && widget.semanticLabel == label,
+  );
+
+  Finder dialogButton(String label) =>
+      find.widgetWithText(StratumButton, label);
+
+  /// Whether the focused node sits inside [owner].
+  bool hasFocusIn(Finder owner) {
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused == null) return false;
+    return find
+        .ancestor(
+          of: find.byElementPredicate((element) => element == focused),
+          matching: owner,
+        )
+        .evaluate()
+        .isNotEmpty;
+  }
+
+  /// Presses the bar's Delete and lets the confirm open; the bar button's
+  /// busy spinner runs under it, so the frames are counted, not settled.
+  Future<void> pressBarDelete(
+    WidgetTester tester, [
+    String label = 'Delete',
+  ]) async {
+    await tester.tap(barDelete(label));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+  }
+
+  /// Tabs to the bar's Delete and opens the confirm with Enter, as a keyboard
+  /// user does.
+  Future<void> openByKeyboard(WidgetTester tester) async {
+    for (var i = 0; i < 20 && !hasFocusIn(barDelete()); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(hasFocusIn(barDelete()), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+  }
+
+  /// Lets a Toast's close timer run out, so no timer outlives the test.
+  Future<void> finish(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 12));
+    await tester.pumpAndSettle();
+  }
+
+  group('confirm before deleting', () {
+    testWidgets('confirm on opens a modal with focus on Cancel', (
+      tester,
+    ) async {
+      await open(tester);
+      await pressBarDelete(tester);
+
+      expect(find.text(_prompt), findsOneWidget);
+      expect(dialogButton('Delete'), findsOneWidget);
+      expect(dialogButton('Cancel'), findsOneWidget);
+      expect(hasFocusIn(dialogButton('Cancel')), isTrue);
+      expect(deleted, isEmpty);
+    });
+
+    testWidgets('Enter presses the focused confirm button', (tester) async {
+      final viewer = await open(tester);
+      await pressBarDelete(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text(_prompt), findsNothing);
+      expect(deleted, isEmpty);
+      expect(viewer.index, 1);
+      expect(find.text('2 of 3'), findsOneWidget);
+
+      await pressBarDelete(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(hasFocusIn(dialogButton('Delete')), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(deleted, [shown[1]]);
+      expect(find.text('2 of 2'), findsOneWidget);
+    });
+
+    for (final (name, close) in <(String, Future<void> Function(WidgetTester))>[
+      ('Esc', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
+      ('Cancel', (tester) => tester.tap(dialogButton('Cancel'))),
+    ]) {
+      testWidgets('Esc or Cancel keeps the item and returns focus to Delete '
+          '($name)', (tester) async {
+        final viewer = await open(tester);
+        await openByKeyboard(tester);
+        expect(find.text(_prompt), findsOneWidget);
+
+        await close(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.text(_prompt), findsNothing);
+        expect(deleted, isEmpty);
+        expect(viewer.index, 1);
+        expect(find.text('2 of 3'), findsOneWidget);
+        expect(find.byType(MediaViewer), findsOneWidget);
+        expect(hasFocusIn(barDelete()), isTrue);
+      });
+    }
+
+    testWidgets('reduced motion fades the confirm', (tester) async {
+      await open(tester, reduceMotion: true);
+      await tester.tap(barDelete());
+      await tester.pump();
+      await tester.pump();
+
+      final fades = tester
+          .widgetList<FadeTransition>(
+            find.ancestor(
+              of: find.byType(ModalLayout),
+              matching: find.byType(FadeTransition),
+            ),
+          )
+          .map((fade) => fade.opacity.value);
+      expect(fades.any((opacity) => opacity < 1), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text(_prompt), findsOneWidget);
+    });
+
+    testWidgets('long prompt text wraps and scrolls at a high text scale', (
+      tester,
+    ) async {
+      final long = List.filled(40, 'Delete this photo for good?').join(' ');
+      await open(tester, promptLabel: long, textScale: 3);
+      await pressBarDelete(tester);
+
+      expect(tester.takeException(), isNull);
+      final text = find.text(long);
+      expect(tester.getSize(text).width, lessThan(_tablet.width));
+      expect(tester.getSize(text).height, greaterThan(100));
+      expect(
+        find.descendant(
+          of: find.byType(ModalLayout),
+          matching: find.byType(Scrollable),
+        ),
+        findsWidgets,
+      );
+      expect(dialogButton('Cancel'), findsOneWidget);
+      expect(dialogButton('Delete'), findsOneWidget);
+    });
+
+    testWidgets('confirm off runs onDelete at once', (tester) async {
+      await open(tester, confirm: false);
+      await tester.tap(barDelete());
+      await tester.pumpAndSettle();
+
+      expect(find.text(_prompt), findsNothing);
+      expect(deleted, [shown[1]]);
+    });
+  });
+
+  group('remove the item after a delete', () {
+    testWidgets('a true result removes the item and shows the next', (
+      tester,
+    ) async {
+      final viewer = await open(tester);
+      await pressBarDelete(tester);
+      await tester.tap(dialogButton('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(deleted, [shown[1]]);
+      expect(viewer.index, 1);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('three'), findsWidgets);
+      expect(find.text('two'), findsNothing);
+      expect(shown, hasLength(3));
+    });
+
+    testWidgets('removing the last item shows the previous', (tester) async {
+      final viewer = await open(tester, initialIndex: 2);
+      await pressBarDelete(tester);
+      await tester.tap(dialogButton('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 1);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('two'), findsWidgets);
+      expect(find.text('three'), findsNothing);
+    });
+
+    testWidgets('removing the only item closes the viewer', (tester) async {
+      await open(tester, count: 1, initialIndex: 0);
+      await pressBarDelete(tester);
+      await tester.tap(dialogButton('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(deleted, [shown[0]]);
+      expect(find.byType(MediaViewer), findsNothing);
+    });
+
+    testWidgets('a success shows no Toast', (tester) async {
+      await open(tester);
+      await pressBarDelete(tester);
+      await tester.tap(dialogButton('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(_checkIcon, findsNothing);
+      expect(_errorIcon, findsNothing);
+      expect(find.text(_failedText), findsNothing);
+    });
+
+    testWidgets('a delete that ends after the viewer paged on removes the '
+        'item it started on and keeps the item in view', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      final viewer = await open(tester, confirm: false);
+      await tester.tap(barDelete());
+      await tester.pump();
+
+      viewer.showItem(2);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(viewer.index, 2);
+      done.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 1);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('three'), findsWidgets);
+      expect(find.text('two'), findsNothing);
+    });
+
+    testWidgets('a delete that ends while a page settles lands on a valid '
+        'neighbor', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      final viewer = await open(tester, confirm: false);
+      await tester.tap(barDelete());
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 40));
+      done.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(viewer.index, inInclusiveRange(0, 1));
+      expect(find.text('${viewer.index + 1} of 2'), findsOneWidget);
+    });
+
+    testWidgets('a delete that ends while the strip scrubs lands on a valid '
+        'neighbor', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      final viewer = await open(
+        tester,
+        count: 20,
+        initialIndex: 8,
+        confirm: false,
+      );
+      await tester.tap(barDelete());
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(MediaViewerStrip)),
+      );
+      await gesture.moveBy(const Offset(-kTouchSlop - 2, 0));
+      for (var i = 0; i < 4; i++) {
+        await gesture.moveBy(const Offset(-8, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      done.complete(true);
+      await tester.pump();
+      for (var i = 0; i < 4; i++) {
+        await gesture.moveBy(const Offset(-8, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(viewer.index, inInclusiveRange(0, 18));
+      expect(find.text('${viewer.index + 1} of 19'), findsOneWidget);
+    });
+  });
+
+  group('keep the item when a delete fails', () {
+    for (final (name, fails)
+        in <(String, FutureOr<bool> Function(MediaViewerItem))>[
+          ('false', (_) => false),
+          ('throwing', (_) => throw StateError('no rights')),
+        ]) {
+      testWidgets('a false or throwing onDelete keeps the item and shows the '
+          'error Toast ($name)', (tester) async {
+        outcome = fails;
+        final viewer = await open(tester);
+        await pressBarDelete(tester);
+        await tester.tap(dialogButton('Delete'));
+        await tester.pumpAndSettle();
+
+        if (name == 'throwing') {
+          expect(tester.takeException(), isStateError);
+        }
+        expect(deleted, [shown[1]]);
+        expect(viewer.index, 1);
+        expect(find.text('2 of 3'), findsOneWidget);
+        expect(find.text(_failedText), findsOneWidget);
+        expect(_errorIcon, findsOneWidget);
+        await finish(tester);
+      });
+    }
+
+    testWidgets('Retry on that Toast runs onDelete again', (tester) async {
+      var attempts = 0;
+      outcome = (_) => ++attempts > 1;
+      final viewer = await open(tester);
+      await pressBarDelete(tester);
+      await tester.tap(dialogButton('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text(_failedText), findsOneWidget);
+
+      await tester.tap(dialogButton('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_prompt), findsNothing);
+      expect(deleted, [shown[1], shown[1]]);
+      expect(viewer.index, 1);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('two'), findsNothing);
+      await finish(tester);
+    });
+  });
+
+  group('word the viewer in my language', () {
+    testWidgets('the label and prompt params win on screen and in semantics', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, label: 'Remove', promptLabel: 'Remove this photo?');
+
+      expect(barDelete('Remove'), findsOneWidget);
+      expect(barDelete(), findsNothing);
+      await pressBarDelete(tester, 'Remove');
+
+      expect(find.text('Remove this photo?'), findsOneWidget);
+      expect(find.text(_prompt), findsNothing);
+      expect(dialogButton('Remove'), findsOneWidget);
+      expect(dialogButton('Delete'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ModalLayout),
+          matching: find.bySemanticsLabel('Remove'),
+        ),
+        findsWidgets,
+      );
+      expect(find.bySemanticsLabel('Remove this photo?'), findsWidgets);
+      handle.dispose();
+    });
+  });
+}
+
+const _titles = [
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+  'twenty',
+];

@@ -1354,6 +1354,15 @@ when it closes.
   icon), the action's own `successText` for any other role (none when null), an error text with Retry for `failed()`,
   and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
   viewer, which `StratumApplication` installs by default; a debug build asserts on the first press without one.
+- **`MediaViewerDeleteAction`** — the ready Delete action:
+  `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
+  the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal
+  that asks `promptLabel` (built-in "Delete this item?") with a destructive Delete button and a Cancel button, focus
+  on Cancel; Esc or Cancel keeps the item, and `confirm: false` runs `onDelete` at once. On true the viewer removes
+  the item from its own copy of the list, so your list stays yours, and shows the next item, else the previous one,
+  and closes when none is left; a success shows no Toast. A false result or a throw keeps the item and shows the
+  error Toast, whose Retry runs `onDelete` again with no second confirm. `label` replaces the "Delete" name on the
+  button and in the modal. It takes no file, so any item shows it.
 
 **Variants:** image or video item; with or without a preview, caption, title, subtitle, and tag.
 

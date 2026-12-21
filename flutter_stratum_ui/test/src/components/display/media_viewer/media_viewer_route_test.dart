@@ -785,6 +785,26 @@ void main() {
       expect(run.closed, isTrue);
     });
 
+    testWidgets('after the item in view is removed, the viewer shrinks to the '
+        'widget of the item that took its place', (tester) async {
+      await pumpApp(tester);
+      await show(tester, items(tagOf0: 'a', tagOf1: 'b'));
+      await tester.pumpAndSettle();
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).removeCurrent();
+      await tester.pump();
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+
+      final flying = tester.getRect(flightPicture());
+      expect(flying.width, greaterThan(_thumbSize.width));
+      expect(flying.width, lessThan(_window.width));
+      expect(flying.center.dx, greaterThan(_window.width / 2));
+
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
     testWidgets('after paging to an item no widget shares, the viewer fades '
         'out', (tester) async {
       await pumpApp(tester);

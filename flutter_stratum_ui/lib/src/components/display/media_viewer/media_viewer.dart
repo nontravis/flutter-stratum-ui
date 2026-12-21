@@ -71,7 +71,8 @@ class MediaViewer extends StratumStatefulWidget {
   }) : assert(items.length > 0, 'A MediaViewer needs at least one item.'),
        super(themeMode: ThemeMode.dark);
 
-  /// The items to show; at least one.
+  /// The items to show; at least one. The viewer copies the list once, so a
+  /// later change to it shows nothing, and a delete removes from the copy.
   final List<MediaViewerItem> items;
 
   /// The zero-based place of the item shown first.
@@ -166,6 +167,14 @@ class MediaViewerState extends State<MediaViewer>
   final _isDetailed = ValueNotifier<bool>(false);
   final _runner = MediaViewerActionRunner();
 
+  /// The viewer's own copy of the items, so a delete never changes the list
+  /// the app passed; a removal replaces it with a shorter list.
+  late List<MediaViewerItem> _items = List.of(widget.items);
+
+  /// Counts the removals, so the pages after one build afresh for the items
+  /// that moved into their places.
+  int _removals = 0;
+
   /// Whether the strip is being scrubbed; a page built meanwhile draws from
   /// its thumbnail, and loads its full picture once the strip rests.
   final _isScrubbing = ValueNotifier<bool>(false);
@@ -237,8 +246,8 @@ class MediaViewerState extends State<MediaViewer>
   @visibleForTesting
   void showItem(int index) {
     assert(
-      index >= 0 && index < widget.items.length,
-      'showItem index $index lies outside the ${widget.items.length} items.',
+      index >= 0 && index < _items.length,
+      'showItem index $index lies outside the ${_items.length} items.',
     );
     _jumpTo(index);
   }
@@ -303,6 +312,45 @@ class MediaViewerState extends State<MediaViewer>
     _isScrubbing.dispose();
     _runner.dispose();
     super.dispose();
+  }
+
+  /// Removes the item in view, as a successful delete does, and shows its
+  /// next neighbor, else its previous one; closes the viewer when none is
+  /// left.
+  @visibleForTesting
+  void removeCurrent() => _removeItem(_items[_current.value]);
+
+  /// Removes [item] from the viewer's own list and keeps the item in view
+  /// valid: the item that takes the removed one's place, else the previous
+  /// one, else the viewer closes.
+  ///
+  /// The item in view stays in view when another item goes, and a settle or
+  /// scrub in flight ends on the page the removal leaves.
+  void _removeItem(MediaViewerItem item) {
+    final removed = _items.indexWhere((other) => identical(other, item));
+    if (!mounted || removed < 0) return;
+    if (_items.length == 1) {
+      unawaited(_close());
+      return;
+    }
+    final shown = _current.value;
+    final next = switch (removed.compareTo(shown)) {
+      < 0 => shown - 1,
+      > 0 => shown,
+      _ => removed < _items.length - 1 ? removed : removed - 1,
+    };
+    if (removed == shown) {
+      _zoom.reset(animate: false);
+      _isDetailed.value = false;
+    }
+    _isScrubbing.value = false;
+    if (_pager.hasClients) _pager.jumpToPage(next);
+    setState(() {
+      _items = [..._items]..removeAt(removed);
+      _removals++;
+      _pages.clear();
+    });
+    _current.value = next;
   }
 
   /// Makes [page] the item in view, returns its zoom to 1×, and drops the
@@ -393,6 +441,7 @@ class MediaViewerState extends State<MediaViewer>
         case MediaViewerActionCancelled():
           return;
         case MediaViewerActionDone():
+          if (action.role == MediaViewerReadyRole.delete) _removeItem(item);
           if (successText != null) {
             _showToast(host, successText, FeedbackState.positive);
           }
@@ -479,7 +528,7 @@ class MediaViewerState extends State<MediaViewer>
 
   bool _canPageBy(int step) {
     final target = _stepBase + step;
-    return !_zoom.isZoomed && target >= 0 && target < widget.items.length;
+    return !_zoom.isZoomed && target >= 0 && target < _items.length;
   }
 
   /// Moves to [page]; a move still in flight lands at once first, so the
@@ -575,7 +624,7 @@ class MediaViewerState extends State<MediaViewer>
                             valueListenable: _isLocked,
                             builder: (context, isLocked, _) => MediaViewerPager(
                               controller: _pager,
-                              itemCount: widget.items.length,
+                              itemCount: _items.length,
                               isLocked: isLocked,
                               onSettled: _onSettled,
                               itemBuilder: _page,
@@ -594,33 +643,37 @@ class MediaViewerState extends State<MediaViewer>
     );
   }
 
-  Widget _page(BuildContext context, int index) => _pages[index] ??= _PageSlot(
-    key: ValueKey(index),
-    index: index,
-    current: _current,
-    looks: _currentLooks,
-    scrubbing: _isScrubbing,
-    builder: (context, isCurrent, scrub) => MediaViewerPageGap(
-      controller: _pager,
-      index: index,
-      child: MediaViewerPage(
-        item: widget.items[index],
-        position: index + 1,
-        count: widget.items.length,
-        zoom: isCurrent ? _zoom : null,
-        handOff: _pager,
-        isDetailed: isCurrent && _isDetailed.value,
-        isScrubbing: scrub == _Scrub.scrubbing,
-        wasScrubbed: scrub != _Scrub.none,
-        onTap: _chrome.tap,
-        onDoubleTap: _chrome.doubleTapped,
-        onWheelStep: _onWheelStep,
-        customActions: isCurrent ? _itemActions(context) : null,
-        videoBadgeLabel: widget.videoBadgeLabel,
-        positionLabelBuilder: widget.positionLabelBuilder,
-      ),
-    ),
-  );
+  Widget _page(BuildContext context, int index) =>
+      _pages[index] ??= KeyedSubtree(
+        key: ValueKey('$_removals:$index'),
+        child: _PageSlot(
+          key: ValueKey(index),
+          index: index,
+          current: _current,
+          looks: _currentLooks,
+          scrubbing: _isScrubbing,
+          builder: (context, isCurrent, scrub) => MediaViewerPageGap(
+            controller: _pager,
+            index: index,
+            child: MediaViewerPage(
+              item: _items[index],
+              position: index + 1,
+              count: _items.length,
+              zoom: isCurrent ? _zoom : null,
+              handOff: _pager,
+              isDetailed: isCurrent && _isDetailed.value,
+              isScrubbing: scrub == _Scrub.scrubbing,
+              wasScrubbed: scrub != _Scrub.none,
+              onTap: _chrome.tap,
+              onDoubleTap: _chrome.doubleTapped,
+              onWheelStep: _onWheelStep,
+              customActions: isCurrent ? _itemActions(context) : null,
+              videoBadgeLabel: widget.videoBadgeLabel,
+              positionLabelBuilder: widget.positionLabelBuilder,
+            ),
+          ),
+        ),
+      );
 
   /// The screen-reader actions of the item in view: each one the chrome's
   /// button of the same name, absent where that button is disabled or gone.
@@ -628,7 +681,7 @@ class MediaViewerState extends State<MediaViewer>
     final labels = builtInLabelsOf(context);
     final index = _current.value;
     return {
-      if (index < widget.items.length - 1)
+      if (index < _items.length - 1)
         CustomSemanticsAction(
           label: widget.nextLabel ?? labels.nextLabel,
         ): () =>
@@ -663,7 +716,7 @@ class MediaViewerState extends State<MediaViewer>
   /// screen edge: the top bar, the caption above the strip, and, with 2 or
   /// more items, the side buttons and strip.
   List<Widget> _controls(EdgeInsets insets) {
-    final hasMany = widget.items.length > 1;
+    final hasMany = _items.length > 1;
     final sides = EdgeInsets.only(left: insets.left, right: insets.right);
     return [
       if (hasMany)
@@ -673,7 +726,7 @@ class MediaViewerState extends State<MediaViewer>
             _sideOrder,
             MediaViewerSideButtons(
               index: _current,
-              count: widget.items.length,
+              count: _items.length,
               previousLabel: widget.previousLabel,
               nextLabel: widget.nextLabel,
               onPrevious: () => _pageBy(-1),
@@ -696,7 +749,7 @@ class MediaViewerState extends State<MediaViewer>
                   child: Padding(
                     padding: sides,
                     child: MediaViewerTopBar(
-                      items: widget.items,
+                      items: _items,
                       index: _current,
                       actions: widget.actions,
                       zoom: _zoom,
@@ -716,7 +769,7 @@ class MediaViewerState extends State<MediaViewer>
                   Padding(
                     padding: sides,
                     child: MediaViewerCounter(
-                      items: widget.items,
+                      items: _items,
                       index: _current,
                       positionLabelBuilder: widget.positionLabelBuilder,
                     ),
@@ -734,7 +787,7 @@ class MediaViewerState extends State<MediaViewer>
               ? _part(
                   _stripOrder,
                   MediaViewerStrip(
-                    items: widget.items,
+                    items: _items,
                     index: _current,
                     pager: _pager,
                     positionLabelBuilder: widget.positionLabelBuilder,
@@ -745,7 +798,7 @@ class MediaViewerState extends State<MediaViewer>
                 )
               : null,
           builder: (context, index, strip) {
-            final caption = widget.items[index].caption;
+            final caption = _items[index].caption;
             final hasCaption = caption != null && caption.isNotEmpty;
             if (!hasCaption && strip == null) return const SizedBox.shrink();
             return MediaViewerChromeSlide(
