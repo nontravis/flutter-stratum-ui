@@ -62,16 +62,38 @@ void main() {
   const byMime = <String, MediaViewerPreviewKind>{
     'image/jpeg': MediaViewerPreviewKind.image,
     'image/png': MediaViewerPreviewKind.image,
+    'image/gif': MediaViewerPreviewKind.image,
+    'image/webp': MediaViewerPreviewKind.image,
     'image/heic': MediaViewerPreviewKind.image,
+    'image/heif': MediaViewerPreviewKind.image,
     'image/svg+xml': MediaViewerPreviewKind.svg,
     'application/pdf': MediaViewerPreviewKind.pdf,
     'text/plain': MediaViewerPreviewKind.text,
     'text/markdown': MediaViewerPreviewKind.text,
+    'text/x-markdown': MediaViewerPreviewKind.text,
     'text/csv': MediaViewerPreviewKind.text,
     'application/json': MediaViewerPreviewKind.text,
     'application/xml': MediaViewerPreviewKind.text,
     'text/xml': MediaViewerPreviewKind.text,
+    'text/yaml': MediaViewerPreviewKind.text,
+    'text/x-yaml': MediaViewerPreviewKind.text,
+    'application/yaml': MediaViewerPreviewKind.text,
+    'application/x-yaml': MediaViewerPreviewKind.text,
+    'text/css': MediaViewerPreviewKind.text,
+    'text/javascript': MediaViewerPreviewKind.text,
+    'application/javascript': MediaViewerPreviewKind.text,
+    'text/typescript': MediaViewerPreviewKind.text,
+    'application/typescript': MediaViewerPreviewKind.text,
     'text/x-dart': MediaViewerPreviewKind.text,
+    'application/dart': MediaViewerPreviewKind.text,
+    'text/x-python': MediaViewerPreviewKind.text,
+    'text/x-java': MediaViewerPreviewKind.text,
+    'text/x-java-source': MediaViewerPreviewKind.text,
+    'text/x-c': MediaViewerPreviewKind.text,
+    'text/x-csrc': MediaViewerPreviewKind.text,
+    'text/x-c++src': MediaViewerPreviewKind.text,
+    'text/x-kotlin': MediaViewerPreviewKind.text,
+    'text/x-swift': MediaViewerPreviewKind.text,
     'video/mp4': MediaViewerPreviewKind.video,
     'video/x-unlisted': MediaViewerPreviewKind.video,
     'audio/mpeg': MediaViewerPreviewKind.audio,
@@ -104,6 +126,10 @@ void main() {
       MediaViewerPreviewKind.pdf,
     );
     expect(previewKindOf(_file('a.mp3', '')), MediaViewerPreviewKind.audio);
+    expect(
+      previewKindOf(_file('a.png', 'binary/octet-stream')),
+      MediaViewerPreviewKind.image,
+    );
   });
 
   test('an unlisted kind is none', () {

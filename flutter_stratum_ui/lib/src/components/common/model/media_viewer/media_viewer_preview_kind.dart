@@ -18,7 +18,11 @@ enum MediaViewerPreviewKind {
   static const String _audioPrefix = 'audio/';
 
   /// MIME types that name no kind; the extension decides instead.
-  static const Set<String> _genericMimeTypes = {'', 'application/octet-stream'};
+  static const Set<String> _genericMimeTypes = {
+    '',
+    'application/octet-stream',
+    'binary/octet-stream',
+  };
 
   static const Map<String, MediaViewerPreviewKind> _byExtension = {
     'jpg': image,
@@ -67,10 +71,12 @@ enum MediaViewerPreviewKind {
     'image/gif': image,
     'image/webp': image,
     'image/heic': image,
+    'image/heif': image,
     'image/svg+xml': svg,
     'application/pdf': pdf,
     'text/plain': text,
     'text/markdown': text,
+    'text/x-markdown': text,
     'text/csv': text,
     'application/json': text,
     'application/xml': text,
