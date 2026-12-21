@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
@@ -948,7 +950,7 @@ void main() {
         );
         expect(_fitRow(tester).scrolls, isTrue);
 
-        for (var step = 0; step < _sections - 1; step++) {
+        for (var step = 0; step < _sections; step++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -956,7 +958,7 @@ void main() {
         }
 
         expect(pressed, [
-          for (var index = 0; index < _sections - 1; index++) index,
+          for (var index = 0; index < _sections; index++) index,
         ]);
         expect((await _tabLabels(tester, 1)).single, 'info');
         expect(tester.takeException(), isNull);
@@ -990,5 +992,178 @@ void main() {
         handle.dispose();
       },
     );
+  });
+
+  group('StratumTopNavigation trail ends at a parent', () {
+    testWidgets(
+      'screen reader: the trail region holds neither the separator nor the '
+      'title, and the title is the heading',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(tester, _host(_crumbBar()), view: const Size(1600, 800));
+
+        final nodes = _nodesUnder(tester.getSemantics(_barFinder));
+        final region = nodes.singleWhere(
+          (node) => node.getSemanticsData().role == SemanticsRole.navigation,
+        );
+        final title = _named(tester, _longTitle);
+        expect(
+          _nodesUnder(region).where((node) => node.label == _longTitle),
+          isEmpty,
+        );
+        expect(title.getSemanticsData().flagsCollection.isHeader, isTrue);
+        expect(
+          find.descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.byType(BreadcrumbTrailingSeparator),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(BreadcrumbTrailingSeparator),
+            matching: find.byType(ExcludeSemantics),
+          ),
+          findsWidgets,
+        );
+        handle.dispose();
+      },
+    );
+
+    testWidgets('screen reader: every section is a link and no node reads the '
+        'current page marker', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, _host(_crumbBar()), view: const Size(1600, 800));
+
+      final nodes = _nodesUnder(tester.getSemantics(_barFinder));
+      final links = nodes.where(
+        (node) => node.getSemanticsData().flagsCollection.isLink,
+      );
+      expect(links, hasLength(_sections));
+      expect(
+        nodes.where((node) => node.label.contains('current page')),
+        isEmpty,
+      );
+      handle.dispose();
+    });
+
+    testWidgets(
+      'keyboard and focus: Tab runs back, forward, every trail link, then '
+      "the title group's controls",
+      (tester) async {
+        final info = FocusNode(debugLabel: 'info');
+        addTearDown(info.dispose);
+        final pressed = <String>[];
+        await _pump(
+          tester,
+          _keyboardHost(
+            StratumTopNavigation(
+              windowSize: WindowSize.desktop,
+              type: StratumTopNavigationType.title,
+              fullWidth: true,
+              title: _pageTitle,
+              infoButton: _stop(info),
+              onBack: () => pressed.add('back'),
+              onForward: () => pressed.add('forward'),
+              breadcrumbs: StratumBreadcrumb(
+                items: [
+                  for (var index = 0; index < _sections; index++)
+                    StratumBreadcrumbItem(
+                      label: 'Section number $index',
+                      onPressed: () => pressed.add('section $index'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          view: _desktopView,
+        );
+
+        for (var step = 0; step < _sections + 2; step++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump();
+        }
+
+        expect(pressed, [
+          'back',
+          'forward',
+          for (var index = 0; index < _sections; index++) 'section $index',
+        ]);
+        expect((await _tabLabels(tester, 1)).single, 'info');
+      },
+    );
+
+    testWidgets('screen reader: a one-item trail gives one link and one silent '
+        'separator', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        _host(
+          const StratumTopNavigation(
+            windowSize: WindowSize.desktop,
+            type: StratumTopNavigationType.title,
+            fullWidth: true,
+            title: _pageTitle,
+            breadcrumbs: StratumBreadcrumb(
+              items: [StratumBreadcrumbItem(label: 'Home', onPressed: _noop)],
+            ),
+          ),
+        ),
+        view: _desktopView,
+      );
+
+      final nodes = _nodesUnder(tester.getSemantics(_barFinder));
+      final links = nodes.where(
+        (node) => node.getSemanticsData().flagsCollection.isLink,
+      );
+      expect(links.map((node) => node.label), ['Home']);
+      expect(find.byType(BreadcrumbTrailingSeparator), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BreadcrumbTrailingSeparator),
+          matching: find.byType(ExcludeSemantics),
+        ),
+        findsWidgets,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the trail scrolls while the title stays put', (tester) async {
+      await _pump(tester, _host(_crumbBar()), view: const Size(520, 800));
+      expect(_fitRow(tester).scrolls, isTrue);
+
+      final scrollable = find
+          .ancestor(
+            of: find.byType(BreadcrumbFitRow),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final titleBefore = tester.getRect(
+        find.descendant(of: _barFinder, matching: find.text(_longTitle)),
+      );
+      final separatorBefore = tester.getRect(
+        find.byType(BreadcrumbTrailingSeparator),
+      );
+
+      await tester.drag(scrollable, const Offset(-200, 0));
+      await tester.pump();
+
+      expect(
+        tester.state<ScrollableState>(scrollable).position.pixels,
+        greaterThan(0),
+      );
+      expect(
+        tester.getRect(
+          find.descendant(of: _barFinder, matching: find.text(_longTitle)),
+        ),
+        titleBefore,
+      );
+      expect(
+        tester.getRect(find.byType(BreadcrumbTrailingSeparator)),
+        separatorBefore,
+      );
+    });
   });
 }

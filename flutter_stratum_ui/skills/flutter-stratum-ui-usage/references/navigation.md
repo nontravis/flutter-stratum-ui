@@ -226,7 +226,8 @@ StratumTopNavigation(
 `center`, `right`, `onBack`, `onForward`, `backLabel`, `forwardLabel`, `fullWidth`, `primary`, and `windowSize`.
 `breadcrumbs` holds the parent pages only: the desktop title look draws it after the back and forward controls,
 then one trailing separator in the breadcrumb's own separator look, then the icon and the title, so leave the
-current page out of it. With `breadcrumbs`, the title keeps its own width and the breadcrumbs shrink and scroll first; with a `center`
+current page out of it. The bar ends the trail at a parent link, so give every item, the last included, its
+`onPressed`; the last one is a link too and reads no current page marker. With `breadcrumbs`, the title keeps its own width and the breadcrumbs shrink and scroll first; with a `center`
 slot, the breadcrumbs stay at their least width and scroll, and on the desktop looks the center keeps at least
 200 px (or all the room the end cell leaves, when that is less) before the title or the left slot takes room.
 

@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_ends_at_parent.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
@@ -467,6 +468,7 @@ class TopNavigationParts {
 
   /// The breadcrumbs, one separator, then the icon or brand logo, [title],
   /// badge, and info control in drawn order, or null when none of them shows.
+  /// The trail ends at a parent link: its last section is a link too.
   Widget? titleCluster(
     StratumTheme theme,
     TopNavigationPartPlan plan, {
@@ -475,7 +477,10 @@ class TopNavigationParts {
   }) {
     final icon = this.icon;
     final logo = plan.brandLogo ? brand : null;
-    final crumbs = breadcrumbs;
+    final crumbs = switch (breadcrumbs) {
+      final trail? => breadcrumbEndingAtParent(trail),
+      null => null,
+    };
     final lead = <Widget>[
       if (icon != null) _iconBox(theme, icon),
       if (logo != null) _logoBox(logo),
