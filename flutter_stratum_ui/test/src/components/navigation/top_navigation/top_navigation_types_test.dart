@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
@@ -399,8 +401,8 @@ void main() {
     );
 
     testWidgets(
-      'desktop title draws the minimize button, icon, title, badge, info, and '
-      'breadcrumbs',
+      'desktop title draws the minimize button, breadcrumbs, icon, title, '
+      'badge, and info',
       (tester) async {
         await _pump(
           tester,
@@ -413,11 +415,11 @@ void main() {
         );
         expect(_drawnOrder(tester, _namedParts()), [
           'minimize',
+          'breadcrumbs',
           'icon',
           'title',
           'badge',
           'info',
-          'breadcrumbs',
           'right',
         ]);
       },
@@ -1670,12 +1672,12 @@ void main() {
         await _pump(
           tester,
           _titleBar(breadcrumbs: _trail(6)),
-          view: const Size(700, 800),
+          view: const Size(740, 800),
         );
 
         final split = _split(tester);
-        final group = split.firstChild!;
-        final trail = split.lastChild!;
+        final group = split.lastChild!;
+        final trail = split.firstChild!;
         final room = split.constraints.maxWidth;
         expect(tester.takeException(), isNull);
         expect(
@@ -1686,14 +1688,14 @@ void main() {
           group.size.width,
           closeTo(group.getMaxIntrinsicWidth(double.infinity), _tolerance),
         );
-        final gap = _rectOf(trail).left - _rectOf(group).right;
+        final gap = _rectOf(group).left - _rectOf(trail).right;
         expect(gap, greaterThan(0));
         expect(
           group.size.width + gap + trail.size.width,
           closeTo(room, _tolerance),
         );
         expect(split.size.width, closeTo(room, _tolerance));
-        expect(_rectOf(trail).right, closeTo(_rectOf(split).right, _tolerance));
+        expect(_rectOf(group).right, closeTo(_rectOf(split).right, _tolerance));
       },
     );
 
@@ -1703,11 +1705,11 @@ void main() {
         await _pump(
           tester,
           _titleBar(title: _longTitle, breadcrumbs: _trail(6)),
-          view: const Size(560, 800),
+          view: const Size(600, 800),
         );
 
         final split = _split(tester);
-        final trail = split.lastChild!;
+        final trail = split.firstChild!;
         expect(tester.takeException(), isNull);
         expect(
           trail.size.width,
@@ -1729,8 +1731,8 @@ void main() {
       await _pump(tester, _titleBar(breadcrumbs: _crumbs), view: _wide);
 
       final split = _split(tester);
-      final group = split.firstChild!;
-      final trail = split.lastChild!;
+      final group = split.lastChild!;
+      final trail = split.firstChild!;
       expect(
         group.size.width,
         closeTo(group.getMaxIntrinsicWidth(double.infinity), _tolerance),
@@ -1758,8 +1760,8 @@ void main() {
         expect(split.size.width, lessThanOrEqualTo(split.constraints.maxWidth));
         expect(_fitRow(tester).scrolls, isTrue);
         expect(
-          split.firstChild!.size.width,
-          closeTo(split.firstChild!.getMinIntrinsicWidth(double.infinity), 1),
+          split.lastChild!.size.width,
+          closeTo(split.lastChild!.getMinIntrinsicWidth(double.infinity), 1),
         );
       },
     );
@@ -1779,7 +1781,7 @@ void main() {
           view: const Size(430, 800),
         );
 
-        final group = _split(tester).firstChild!;
+        final group = _split(tester).lastChild!;
         expect(tester.takeException(), isNull);
         expect(
           group.size.width,
@@ -1837,7 +1839,7 @@ void main() {
           await _pump(tester, entry.value, view: const Size(720, 800));
 
           final split = _split(tester);
-          final trail = split.lastChild!;
+          final trail = split.firstChild!;
           expect(tester.takeException(), isNull, reason: entry.key);
           expect(_byKey('part'), findsOneWidget, reason: entry.key);
           expect(
@@ -1846,8 +1848,8 @@ void main() {
             reason: entry.key,
           );
           expect(
-            _rectOf(split.firstChild!).right,
-            lessThanOrEqualTo(_rectOf(trail).left),
+            _rectOf(trail).right,
+            lessThanOrEqualTo(_rectOf(split.lastChild!).left),
             reason: entry.key,
           );
           expect(
@@ -1949,7 +1951,7 @@ void main() {
         );
 
         final split = _split(tester);
-        final trail = split.lastChild!;
+        final trail = split.firstChild!;
         final slots = _slotRow(tester, TextDirection.ltr);
         expect(tester.takeException(), isNull);
         expect(
@@ -1957,9 +1959,9 @@ void main() {
           closeTo(trail.getMinIntrinsicWidth(double.infinity), _tolerance),
         );
         expect(
-          split.firstChild!.size.width,
+          split.lastChild!.size.width,
           closeTo(
-            split.firstChild!.getMaxIntrinsicWidth(double.infinity),
+            split.lastChild!.getMaxIntrinsicWidth(double.infinity),
             _tolerance,
           ),
         );
@@ -1995,9 +1997,9 @@ void main() {
             reason: '$width',
           );
           expect(
-            split.lastChild!.size.width,
+            split.firstChild!.size.width,
             closeTo(
-              split.lastChild!.getMinIntrinsicWidth(double.infinity),
+              split.firstChild!.getMinIntrinsicWidth(double.infinity),
               _tolerance,
             ),
             reason: '$width',
@@ -2151,8 +2153,8 @@ void main() {
 
           final split = _split(tester);
           final slots = _slotRow(tester, direction);
-          final group = _rectOf(split.firstChild!);
-          final trail = _rectOf(split.lastChild!);
+          final group = _rectOf(split.lastChild!);
+          final trail = _rectOf(split.firstChild!);
           expect(tester.takeException(), isNull, reason: direction.name);
           expect(
             slots.center.width,
@@ -2160,11 +2162,11 @@ void main() {
             reason: direction.name,
           );
           if (direction == TextDirection.ltr) {
-            expect(group.right, lessThan(trail.left));
-            expect(trail.right, lessThanOrEqualTo(slots.center.left));
-          } else {
             expect(trail.right, lessThan(group.left));
-            expect(slots.center.right, lessThanOrEqualTo(trail.left));
+            expect(group.right, lessThanOrEqualTo(slots.center.left));
+          } else {
+            expect(group.right, lessThan(trail.left));
+            expect(slots.center.right, lessThanOrEqualTo(group.left));
           }
         }
       },
@@ -2201,18 +2203,18 @@ void main() {
         );
 
         final split = _split(tester);
-        final group = _rectOf(split.firstChild!);
-        final trail = _rectOf(split.lastChild!);
+        final group = _rectOf(split.lastChild!);
+        final trail = _rectOf(split.firstChild!);
         final whole = _rectOf(split);
         expect(tester.takeException(), isNull, reason: direction.name);
         if (direction == TextDirection.ltr) {
-          expect(group.left, closeTo(whole.left, _tolerance));
-          expect(trail.right, closeTo(whole.right, _tolerance));
-          expect(group.right, lessThan(trail.left));
-        } else {
-          expect(group.right, closeTo(whole.right, _tolerance));
           expect(trail.left, closeTo(whole.left, _tolerance));
+          expect(group.right, closeTo(whole.right, _tolerance));
           expect(trail.right, lessThan(group.left));
+        } else {
+          expect(trail.right, closeTo(whole.right, _tolerance));
+          expect(group.left, closeTo(whole.left, _tolerance));
+          expect(group.right, lessThan(trail.left));
         }
       }
     });
@@ -2249,5 +2251,80 @@ void main() {
         expect(_in(find.byType(StratumBreadcrumb)), findsOneWidget);
       },
     );
+  });
+
+  group('the desktop title look draws the trail before the title', () {
+    StratumTopNavigation trailBar(StratumBreadcrumb trail) =>
+        StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          type: StratumTopNavigationType.title,
+          fullWidth: true,
+          title: _title,
+          icon: const Icon(Icons.home, key: Key('icon')),
+          onBack: _noop,
+          onForward: _noop,
+          breadcrumbs: trail,
+        );
+
+    testWidgets(
+      'back and forward, the trail, one separator, the icon, and the title '
+      'run start to end, and mirror right to left',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          await _pump(tester, trailBar(_crumbs), textDirection: direction);
+
+          final trailing = find.descendant(
+            of: _in(find.byType(TopNavigationTitleSplit)),
+            matching: find.byType(BreadcrumbSeparator),
+          );
+          final parts = {
+            'back and forward': _in(find.byType(StratumBackForwardButton)),
+            'trail': _in(find.byType(StratumBreadcrumb)),
+            'separator': trailing.last,
+            'icon': _byKey('icon'),
+            'title': _in(find.text(_title)),
+          };
+          final centers = {
+            for (final entry in parts.entries)
+              entry.key: tester.getCenter(entry.value.first).dx,
+          };
+          final drawn = centers.keys.toList()
+            ..sort((a, b) => centers[a]!.compareTo(centers[b]!));
+          expect(tester.takeException(), isNull, reason: direction.name);
+          expect(
+            direction == TextDirection.ltr ? drawn : drawn.reversed.toList(),
+            ['back and forward', 'trail', 'separator', 'icon', 'title'],
+            reason: direction.name,
+          );
+        }
+      },
+    );
+
+    testWidgets('a slash trail ends in a slash before the title', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        trailBar(
+          const StratumBreadcrumb(
+            separator: StratumBreadcrumbSeparator.slash(),
+            items: [
+              StratumBreadcrumbItem(label: 'Home', onPressed: _noop),
+              StratumBreadcrumbItem(label: 'Docs', onPressed: _noop),
+            ],
+          ),
+        ),
+      );
+
+      final slashes = _in(find.text('/'));
+      final mark = tester.getCenter(slashes.last).dx;
+      expect(tester.takeException(), isNull);
+      expect(slashes, findsNWidgets(2));
+      expect(
+        mark,
+        greaterThan(tester.getRect(_in(find.byType(StratumBreadcrumb))).right),
+      );
+      expect(mark, lessThan(tester.getCenter(_byKey('icon')).dx));
+    });
   });
 }

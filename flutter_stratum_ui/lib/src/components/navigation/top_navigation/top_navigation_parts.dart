@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -93,7 +94,7 @@ class TopNavigationPartPlan {
   /// Whether the badge and the info control show after the title.
   final bool titleExtras;
 
-  /// Whether the breadcrumbs show after the title.
+  /// Whether the breadcrumbs show before the title.
   final bool breadcrumbs;
 
   /// Whether the minimize button shows at the start of the bar.
@@ -320,7 +321,7 @@ class TopNavigationParts {
   /// The badge after the title.
   final StratumBadge? badge;
 
-  /// The breadcrumbs after the title.
+  /// The breadcrumbs before the title.
   final StratumBreadcrumb? breadcrumbs;
 
   /// The sort button in the trailing actions.
@@ -464,8 +465,8 @@ class TopNavigationParts {
     );
   }
 
-  /// The icon or brand logo, [title], badge, info control, and breadcrumbs in
-  /// drawn order, or null when none of them shows.
+  /// The breadcrumbs, one separator, then the icon or brand logo, [title],
+  /// badge, and info control in drawn order, or null when none of them shows.
   Widget? titleCluster(
     StratumTheme theme,
     TopNavigationPartPlan plan, {
@@ -512,15 +513,16 @@ class TopNavigationParts {
           ? TopNavigationTitleSplit(
               gap: theme.space.xs4,
               fillsRow: !(plan.center && center != null),
-              title: group,
               breadcrumbs: crumbs,
+              separator: BreadcrumbTrailingSeparator(trail: crumbs),
+              title: group,
             )
           : RowLayout(
               mainAxisSize: MainAxisSize.min,
               gap: theme.space.xs4,
               children: [
-                if (group != null) Flexible(child: group),
                 if (crumbs != null) Flexible(child: crumbs),
+                if (group != null) Flexible(child: group),
               ],
             ),
     );

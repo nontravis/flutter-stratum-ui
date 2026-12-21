@@ -132,7 +132,8 @@ class StratumTopNavigation extends StratumStatelessWidget {
   /// The badge after the title; null hides it.
   final StratumBadge? badge;
 
-  /// The breadcrumb trail after the title; null hides it.
+  /// The parent pages' breadcrumb trail, drawn before the title and followed
+  /// by one separator; null hides it.
   final StratumBreadcrumb? breadcrumbs;
 
   /// The sort button among the trailing actions; null hides it.

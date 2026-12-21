@@ -224,7 +224,9 @@ StratumTopNavigation(
 **Key props:** `type`, `position`, `title`, `icon`, `brand`, `searchField`, `badge`, `breadcrumbs`, `sortButton`,
 `filterButton`, `closeButton`, `minimizeButton`, `searchButton`, `infoButton`, `moreButton`, `showSubMenu`, `left`,
 `center`, `right`, `onBack`, `onForward`, `backLabel`, `forwardLabel`, `fullWidth`, `primary`, and `windowSize`.
-With `breadcrumbs`, the title keeps its own width and the breadcrumbs shrink and scroll first; with a `center`
+`breadcrumbs` holds the parent pages only: the desktop title look draws it after the back and forward controls,
+then one trailing separator in the breadcrumb's own separator look, then the icon and the title, so leave the
+current page out of it. With `breadcrumbs`, the title keeps its own width and the breadcrumbs shrink and scroll first; with a `center`
 slot, the breadcrumbs stay at their least width and scroll, and on the desktop looks the center keeps at least
 200 px (or all the room the end cell leaves, when that is less) before the title or the left slot takes room.
 
