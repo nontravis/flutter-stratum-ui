@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
@@ -1440,6 +1441,79 @@ void main() {
       final logo = tester.getRect(find.byKey(const Key('logo')));
       expect(tester.getRect(find.text('Title')).left - logo.right, 12);
     });
+
+    testWidgets('the minimize glyph draws at the theme tertiary icon color', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          fullWidth: true,
+          minimizeButton: StratumIconButton(
+            icon: Icons.minimize,
+            semanticLabel: 'Minimize',
+            style: StratumButtonStyle.ghost,
+            size: WidgetSize.large,
+            onPressed: _noop,
+          ),
+        ),
+        view: const Size(1200, 800),
+      );
+
+      final icon = tester.widget<Icon>(
+        find.descendant(
+          of: find.byType(StratumIconButton),
+          matching: find.byType(Icon),
+        ),
+      );
+      final theme = StratumTheme.of(
+        tester.element(find.byType(StratumIconButton)),
+      );
+      expect(icon.color, theme.color.icon.defaults.tertiary);
+    });
+
+    testWidgets(
+      'the desktop trail keeps its separator flush and 12 px before the title',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          await _pump(
+            tester,
+            const StratumTopNavigation(
+              windowSize: WindowSize.desktop,
+              type: StratumTopNavigationType.title,
+              fullWidth: true,
+              title: 'Title',
+              breadcrumbs: StratumBreadcrumb(
+                items: [
+                  StratumBreadcrumbItem(label: 'One', onPressed: _noop),
+                  StratumBreadcrumbItem(label: 'Two', onPressed: _noop),
+                ],
+              ),
+            ),
+            view: const Size(1200, 800),
+            textDirection: direction,
+          );
+
+          final trail = tester.getRect(find.byType(StratumBreadcrumb));
+          final separator = tester.getRect(
+            find.byType(BreadcrumbTrailingSeparator),
+          );
+          final title = tester.getRect(find.text('Title'));
+          final isLtr = direction == TextDirection.ltr;
+          expect(
+            isLtr ? separator.left - trail.right : trail.left - separator.right,
+            0,
+            reason: direction.name,
+          );
+          expect(
+            isLtr ? title.left - separator.right : separator.left - title.right,
+            12,
+            reason: direction.name,
+          );
+        }
+      },
+    );
 
     testWidgets('the desktop title icon box is 20 px square', (tester) async {
       await _pump(

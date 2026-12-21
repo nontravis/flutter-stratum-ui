@@ -8,7 +8,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Lays the breadcrumbs, one separator, and the title group out in one row,
 /// start to end: the title group at its own width, less only what the
 /// breadcrumbs' least width needs; the breadcrumbs in all the room the title
-/// group leaves, up to their own width; the separator at its own width.
+/// group leaves, up to their own width; the separator at its own width, flush
+/// after the breadcrumbs, like the separators inside the trail.
 ///
 /// The title must be a [TopNavigationTitleGroup]. Library-internal: the barrel
 /// never exports it; tests read it.
@@ -21,7 +22,7 @@ class TopNavigationTitleSplit extends MultiChildRenderObjectWidget {
     required Widget title,
   }) : super(children: [breadcrumbs, separator, title]);
 
-  /// The space in px between each two of the three children.
+  /// The space in px between the separator and the title group.
   final double gap;
 
   @override
@@ -138,7 +139,7 @@ class RenderTopNavigationTitleSplit extends RenderBox
     double separatorWidth,
     TopNavigationTitleExtent extent,
   ) {
-    final room = math.max(0.0, maxWidth - 2 * _gap - separatorWidth);
+    final room = math.max(0.0, maxWidth - _gap - separatorWidth);
     final crumbsLeast = _crumbs.getMinIntrinsicWidth(height);
     final title = math.max(
       extent.least,
@@ -183,7 +184,7 @@ class RenderTopNavigationTitleSplit extends RenderBox
       extent,
     );
     final crumbsLeast = _crumbs.getMinIntrinsicWidth(loose.maxHeight);
-    final beside = 2 * _gap + separator.width;
+    final beside = _gap + separator.width;
     final title = layoutChild(_title, loose.copyWith(maxWidth: widths.title));
     final crumbs = layoutChild(
       _crumbs,
@@ -205,7 +206,7 @@ class RenderTopNavigationTitleSplit extends RenderBox
       ),
       size: constraints.constrain(
         Size(
-          widths.crumbs + _gap + separator.width + _gap + widths.title,
+          widths.crumbs + separator.width + _gap + widths.title,
           math.max(separator.height, math.max(title.height, crumbs.height)),
         ),
       ),
@@ -221,7 +222,7 @@ class RenderTopNavigationTitleSplit extends RenderBox
     final plan = _plan(constraints, ChildLayoutHelper.layoutChild, dry: false);
     size = plan.size;
     _extent = plan.extent;
-    final separatorStart = plan.widths.crumbs + _gap;
+    final separatorStart = plan.widths.crumbs;
     _place(_crumbs, 0, plan.crumbs);
     _place(_separator, separatorStart, plan.separator);
     _place(_title, separatorStart + plan.separator.width + _gap, plan.title);
@@ -241,7 +242,6 @@ class RenderTopNavigationTitleSplit extends RenderBox
   @override
   double computeMinIntrinsicWidth(double height) =>
       _crumbs.getMinIntrinsicWidth(height) +
-      _gap +
       _separator.getMaxIntrinsicWidth(height) +
       _gap +
       _titleFloor(height);
@@ -249,7 +249,6 @@ class RenderTopNavigationTitleSplit extends RenderBox
   @override
   double computeMaxIntrinsicWidth(double height) =>
       _crumbs.getMaxIntrinsicWidth(height) +
-      _gap +
       _separator.getMaxIntrinsicWidth(height) +
       _gap +
       _title.getMaxIntrinsicWidth(height);
