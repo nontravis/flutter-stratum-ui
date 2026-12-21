@@ -1,4 +1,6 @@
-include: package:flutter_lints/flutter.yaml
+include:
+  - package:flutter_lints/flutter.yaml
+  - ../../flutter_stratum_ui/tools/stratum_lint/stratum_lint_options.yaml
 
 analyzer:
   errors:

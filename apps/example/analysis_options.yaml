@@ -7,7 +7,9 @@
 
 # The following line activates a set of recommended lints for Flutter apps,
 # packages, and plugins designed to encourage good coding practices.
-include: package:flutter_lints/flutter.yaml
+include:
+  - package:flutter_lints/flutter.yaml
+  - ../../flutter_stratum_ui/tools/stratum_lint/stratum_lint_options.yaml
 
 analyzer:
   exclude:

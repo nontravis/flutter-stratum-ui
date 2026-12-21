@@ -1,0 +1,7 @@
+# Shared by flutter_stratum_ui, apps/widgetbook, and apps/example through their
+# `include:` lists. `path:` resolves against this file's folder.
+plugins:
+  stratum_lint:
+    path: ../stratum_lint
+    # The first rule replaces `{}` with a block map of `<rule>: error` lines.
+    diagnostics: {}

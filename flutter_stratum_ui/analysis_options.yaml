@@ -1,4 +1,6 @@
-include: package:very_good_analysis/analysis_options.yaml
+include:
+  - package:very_good_analysis/analysis_options.yaml
+  - tools/stratum_lint/stratum_lint_options.yaml
 
 analyzer:
   language:
@@ -38,6 +40,7 @@ analyzer:
     - android/**
     # WORKAROUND: tools/icons cannot share the workspace lock (icon_font_generator needs xml ^6.2.2, the package needs xml ^7.0.1); remove when it joins the workspace.
     - "tools/icons/**"
+    - "tools/stratum_lint/**"
 
 linter:
   # The lint rules applied to this project can be customized in the
