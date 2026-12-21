@@ -18,10 +18,12 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -1286,6 +1288,68 @@ void main() {
       expect(tester.getTopLeft(find.byKey(iconKey)).dx, 54);
       expect(tester.getSize(find.byKey(iconKey)), const Size(24, 24));
       expect(tester.getTopLeft(find.text('Title')).dx, 90);
+    });
+
+    testWidgets('the right-side inset follows the mobile page-space-half', (
+      tester,
+    ) async {
+      final theme = fakeTheme.copyWith(
+        space: {
+          ...fakeTheme.space,
+          'page-space-half': StratumByWindowSize(const {
+            WindowSize.mobile: FixedDimension(12),
+            WindowSize.desktop: FixedDimension(24),
+          }),
+        },
+      );
+      await _pump(
+        tester,
+        titleBar(
+          WindowSize.desktop,
+          position: StratumTopNavigationPosition.rightSide,
+        ),
+        view: const Size(380, 800),
+        theme: theme,
+      );
+
+      expect(tester.getTopLeft(find.byType(StratumCloseDrawerButton)).dx, 12);
+    });
+
+    testWidgets('a mobile bar with an icon and no title keeps the icon 54 px '
+        'from the start edge', (tester) async {
+      await _pump(
+        tester,
+        const StratumTopNavigation(
+          windowSize: WindowSize.mobile,
+          type: StratumTopNavigationType.title,
+          fullWidth: true,
+          icon: Icon(Icons.home, key: iconKey),
+          onBack: _noop,
+        ),
+        view: const Size(380, 800),
+      );
+
+      expect(tester.getTopLeft(find.byKey(iconKey)).dx, 54);
+    });
+
+    testWidgets('the desktop title text sits 10 px after the icon box', (
+      tester,
+    ) async {
+      for (final direction in TextDirection.values) {
+        await _pump(
+          tester,
+          titleBar(WindowSize.desktop, withBack: false),
+          view: const Size(1200, 800),
+          textDirection: direction,
+        );
+
+        final icon = tester.getRect(find.byKey(iconKey));
+        final text = tester.getRect(find.text('Title'));
+        final gap = direction == TextDirection.ltr
+            ? text.left - icon.right
+            : icon.left - text.right;
+        expect(gap, 10, reason: direction.name);
+      }
     });
 
     testWidgets('the desktop title icon box is 20 px square', (tester) async {

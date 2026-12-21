@@ -38,6 +38,9 @@ const EdgeInsetsDirectional _iconFramePadding = EdgeInsetsDirectional.only(
   end: 2,
 );
 
+/// The padding before the title text in its frame on a desktop look.
+const double _desktopTitlePad = 6;
+
 /// The side of the box that holds the mobile brand logo.
 const double _logoSide = 40;
 
@@ -542,6 +545,7 @@ class TopNavigationParts {
     required TextStyle? titleStyle,
   }) {
     final lead = title == null ? <Widget>[] : titleLead(theme, plan);
+    final hasDesktopIcon = icon != null && !plan.titleInset;
     final crumbs = switch (breadcrumbs) {
       final trail? => breadcrumbEndingAtParent(trail),
       null => null,
@@ -565,7 +569,10 @@ class TopNavigationParts {
                 if (index == 0)
                   0
                 else if (index <= lead.length)
-                  theme.space.xs4
+                  theme.space.xs4 +
+                      (hasDesktopIcon && index == lead.length
+                          ? _desktopTitlePad
+                          : 0)
                 else
                   theme.space.xs2,
             ],

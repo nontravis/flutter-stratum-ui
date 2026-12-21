@@ -23,7 +23,6 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The bottom edge line of the bar.
@@ -343,7 +342,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
         padding: isTall
             ? EdgeInsetsDirectional.symmetric(
                 horizontal: isRightSide
-                    ? _rightSideInset(theme)
+                    ? theme.spaceAt(WindowSize.mobile).pageSpaceHalf
                     : theme.space.pageSpaceHalf,
               )
             : EdgeInsetsDirectional.symmetric(
@@ -369,17 +368,6 @@ class StratumTopNavigation extends StratumStatelessWidget {
         end: parts.endCell(right: right),
       ),
     );
-  }
-
-  /// The `space.page-space-half` of the mobile window, which the right-side
-  /// drawer draws at every window size; the current window's value when the
-  /// token has no fixed mobile value.
-  double _rightSideInset(StratumTheme theme) {
-    final token = theme.data.space['page-space-half'];
-    return switch (token?.valueFor(WindowSize.mobile)) {
-      FixedDimension(:final px) => px,
-      _ => theme.space.pageSpaceHalf,
-    };
   }
 
   TopNavigationParts _parts() => TopNavigationParts(
@@ -506,20 +494,26 @@ class StratumTopNavigation extends StratumStatelessWidget {
       ?back,
       ?brandSpot,
       ...parts.titleLead(theme, plan),
-      ?parts.framedIcon(theme, plan),
     ];
+    final framedIcon = parts.framedIcon(theme, plan);
+    final fixedRow = fixed.isEmpty
+        ? null
+        : RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            gap: theme.space.xs4,
+            children: fixed,
+          );
     final slot = parts.left ?? cluster;
     return TopNavigationLead(
-      fixed: fixed.isEmpty
-          ? const SizedBox.shrink()
+      fixed: framedIcon == null
+          ? fixedRow ?? const SizedBox.shrink()
           : RowLayout(
               mainAxisSize: MainAxisSize.min,
-              gap: theme.space.xs4,
-              children: fixed,
+              children: [?fixedRow, framedIcon],
             ),
       slot: slot == null
           ? const SizedBox.shrink()
-          : fixed.isEmpty
+          : fixedRow == null && framedIcon == null
           ? slot
           : ContainerLayout(
               style: WidgetStyle(

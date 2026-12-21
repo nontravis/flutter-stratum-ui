@@ -42,6 +42,7 @@ const _title = 'Settings';
 const _actionSide = 40.0;
 const _iconBox = 24.0;
 const _desktopIconBox = 20.0;
+const _desktopTitlePad = 6.0;
 const _logoBox = 40.0;
 const _hairline = 0.5;
 
@@ -2408,7 +2409,10 @@ void main() {
               ? parts[before + 1].left - parts[before].right
               : parts[before].left - parts[before + 1].right;
           expect(tester.takeException(), isNull, reason: direction.name);
-          expect(gapBetween(0), closeTo(space.xs4, _tolerance));
+          expect(
+            gapBetween(0),
+            closeTo(space.xs4 + _desktopTitlePad, _tolerance),
+          );
           expect(gapBetween(1), closeTo(space.xs2, _tolerance));
           expect(gapBetween(2), closeTo(space.xs2, _tolerance));
         }
