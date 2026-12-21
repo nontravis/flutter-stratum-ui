@@ -1,7 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -249,28 +247,30 @@ class StratumTopNavigation extends StratumStatelessWidget {
       minimize: fullWidth ? parts.minimizeCell() : null,
     );
     return TopNavigationHeight(
-      child: Semantics(
-        container: true,
-        child: ContainerLayout(
-          style: WidgetStyle(
-            backgroundColor: theme.color.background.defaults.normal,
-            minHeight: _floorOf(isTall),
-            padding: _barPadding(theme, isTall: isTall, isMobile: isMobile),
-            border: _hasHairline(isMobile: isMobile, isRightSide: isRightSide)
-                ? Border(
-                    bottom: BorderSide(
-                      color: theme.color.border.defaults.normal,
-                      width: _hairlineWidth,
-                    ),
+      child: HitOnlyRegion(
+        child: Semantics(
+          container: true,
+          child: ContainerLayout(
+            style: WidgetStyle(
+              backgroundColor: theme.color.background.defaults.normal,
+              minHeight: _floorOf(isTall),
+              padding: _barPadding(theme, isTall: isTall, isMobile: isMobile),
+              border: _hasHairline(isMobile: isMobile, isRightSide: isRightSide)
+                  ? Border(
+                      bottom: BorderSide(
+                        color: theme.color.border.defaults.normal,
+                        width: _hairlineWidth,
+                      ),
+                    )
+                  : null,
+            ),
+            child: minimizeBeside == null
+                ? RowLayout(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [Flexible(child: row)],
                   )
-                : null,
+                : _besideMinimize(minimizeBeside, row),
           ),
-          child: minimizeBeside == null
-              ? RowLayout(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [Flexible(child: row)],
-                )
-              : _besideMinimize(minimizeBeside, row),
         ),
       ),
     );
@@ -316,18 +316,17 @@ class StratumTopNavigation extends StratumStatelessWidget {
     final field = parts.searchField;
     final gap = isTall ? 0.0 : _desktopRowGap;
     final center = parts.center;
-    final desktopInset = math.max(0.0, _desktopRowInset - _tapOverhang);
     return ContainerLayout(
       style: WidgetStyle(
         maxWidth: fullWidth ? null : theme.layouts.maxWidthContent,
-        minHeight: _controlSide + 2 * _tapOverhang,
+        minHeight: _controlSide,
         padding: isTall
             ? EdgeInsetsDirectional.symmetric(
                 horizontal: theme.space.pageSpaceHalf,
               )
             : EdgeInsetsDirectional.symmetric(
                 horizontal: theme.space.pageSpace,
-                vertical: desktopInset,
+                vertical: _desktopRowInset,
               ),
       ),
       child: TopNavigationSlots(
@@ -373,12 +372,6 @@ class StratumTopNavigation extends StratumStatelessWidget {
     return title == null || title.isEmpty ? null : title;
   }
 
-  /// How far the platform's tap target reaches past the top and bottom of a
-  /// drawn control; the design measures the bar's insets to the drawn
-  /// control, so the insets give this much to it.
-  double get _tapOverhang =>
-      math.max(0, (TapTargetSize.currentMinimum.height - _controlSide) / 2);
-
   double _floorOf(bool isTall) {
     if (isTall && !primary) return _shortFloor;
     if (isTall || type == StratumTopNavigationType.brand) return _tallFloor;
@@ -393,8 +386,8 @@ class StratumTopNavigation extends StratumStatelessWidget {
     final space = theme.space;
     if (isTall) {
       return EdgeInsetsDirectional.only(
-        top: math.max(0, (primary ? space.lg : space.sm) - _tapOverhang),
-        bottom: math.max(0, space.sm - _tapOverhang),
+        top: primary ? space.lg : space.sm,
+        bottom: space.sm,
         start: isMobile && type == StratumTopNavigationType.brand
             ? space.pageSpaceHalf
             : 0,
@@ -505,27 +498,27 @@ class StratumTopNavigation extends StratumStatelessWidget {
     if (onBack == null) return null;
     final labels = builtInLabelsOf(context);
     final back = backLabel ?? labels.backLabel;
-    if (isRightSide) {
-      return StratumCloseDrawerButton(
-        semanticLabel: back,
-        edge: StratumDrawerEdge.end,
-        style: StratumButtonStyle.ghost,
-        onPressed: onBack,
-      );
-    }
-    if (platform == TopNavigationPlatform.mobile) {
-      return StratumBackButton(
-        semanticLabel: back,
-        style: StratumButtonStyle.ghost,
-        onPressed: onBack,
-      );
-    }
-    return StratumBackForwardButton(
-      previousSemanticLabel: back,
-      nextSemanticLabel: pair.forwardLabel ?? labels.nextLabel,
-      style: StratumButtonStyle.ghost,
-      onPreviousPressed: onBack,
-      onNextPressed: pair.onForward,
+    return TopNavigationHitOnlyControl(
+      child: isRightSide
+          ? StratumCloseDrawerButton(
+              semanticLabel: back,
+              edge: StratumDrawerEdge.end,
+              style: StratumButtonStyle.ghost,
+              onPressed: onBack,
+            )
+          : platform == TopNavigationPlatform.mobile
+          ? StratumBackButton(
+              semanticLabel: back,
+              style: StratumButtonStyle.ghost,
+              onPressed: onBack,
+            )
+          : StratumBackForwardButton(
+              previousSemanticLabel: back,
+              nextSemanticLabel: pair.forwardLabel ?? labels.nextLabel,
+              style: StratumButtonStyle.ghost,
+              onPreviousPressed: onBack,
+              onNextPressed: pair.onForward,
+            ),
     );
   }
 

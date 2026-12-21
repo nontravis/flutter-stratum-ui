@@ -247,6 +247,12 @@ when that is less) before the title or the left slot takes room.
 - `fullWidth` false stops the row at the theme's content width and centres it; true fills the bar. A capped row draws
   `minimizeButton` at the bar's start, beside the row; when the room there is short, the row moves toward the end just
   enough to clear it. A resize keeps focus and slot state.
+- The bar draws its back control, the back and forward pair, the close-drawer control, and the `sortButton`,
+  `filterButton`, `closeButton`, and `minimizeButton` at their drawn size on every platform (40 px, the pair 80 px),
+  growing only each one's tap area and screen-reader node to the platform minimum, and keeps the paddings and heights
+  Figma draws. The `left`, `center`, and `right` slots, the `searchButton`, `infoButton`, and `moreButton`, and the
+  breadcrumbs keep their own platform tap target; a bar holding one taller than its row draws grows to hug it and
+  clips nothing.
 - Pass the bar in the page's top slot; it spans the width its parent gives, which must be bounded (inside a `Row`,
   wrap it in `Expanded`), and is at least as high as its look draws it. The drawn bar follows its content in any
   parent, with no wrapping: a slot child that fills its height does not stretch the bar, and one that forces an

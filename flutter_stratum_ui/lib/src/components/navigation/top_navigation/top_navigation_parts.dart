@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kDebugMode, listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -47,6 +48,24 @@ const double _tolerance = 0.5;
 
 /// Where every report of a misused bar starts.
 const String _reportPrefix = 'StratumTopNavigation: ';
+
+/// Runs the control below it in hit-only mode: it keeps its drawn size and
+/// grows its tap area and screen-reader node to the platform minimum, which
+/// the bar's own `HitOnlyRegion` reaches.
+class TopNavigationHitOnlyControl extends StatelessWidget {
+  /// Creates a scope that sets [child]'s tap area to hit-only.
+  const new({super.key, required this.child});
+
+  /// The control kept at its drawn size.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ButtonBarScope(
+    tapTargetSize: TapTargetSize.hitOnly,
+    ghostBlurs: ButtonBarScope.ghostBlursOf(context),
+    child: child,
+  );
+}
 
 /// Which nested parts a bar look draws.
 class TopNavigationPartPlan {
@@ -434,15 +453,9 @@ class TopNavigationParts {
     }
   }
 
-  /// The width of the minimize cell: the drawn inset and button, plus the
-  /// part of the platform's tap target that reaches past the button's end.
-  static double get minimizeCellWidth =>
-      _minimizeInset + _minimizeSide + _minimizeOverhang;
-
-  /// How far the platform's tap target reaches past each side of the drawn
-  /// minimize button.
-  static double get _minimizeOverhang =>
-      math.max(0, (TapTargetSize.currentMinimum.width - _minimizeSide) / 2);
+  /// The width of the minimize cell: the drawn inset and button; its tap
+  /// target grows past that without taking room.
+  static double get minimizeCellWidth => _minimizeInset + _minimizeSide;
 
   /// The minimize button in its cell, or null when none shows; the button
   /// draws 8 px from the cell start whatever its tap target.
@@ -450,12 +463,10 @@ class TopNavigationParts {
     final button = minimizeButton;
     if (button == null) return null;
     return ContainerLayout(
-      style: WidgetStyle(
-        padding: EdgeInsetsDirectional.only(
-          start: math.max(0, _minimizeInset - _minimizeOverhang),
-        ),
+      style: const WidgetStyle(
+        padding: EdgeInsetsDirectional.only(start: _minimizeInset),
       ),
-      child: button,
+      child: TopNavigationHitOnlyControl(child: button),
     );
   }
 
@@ -559,13 +570,16 @@ class TopNavigationParts {
     fixed: _controls() ?? const SizedBox.shrink(),
   );
 
+  Widget? _hitOnly(Widget? control) =>
+      control == null ? null : TopNavigationHitOnlyControl(child: control);
+
   Widget? _controls() {
     final children = <Widget>[
       ?searchButton,
-      ?sortButton,
-      ?filterButton,
+      ?_hitOnly(sortButton),
+      ?_hitOnly(filterButton),
       ?moreButton,
-      ?closeButton,
+      ?_hitOnly(closeButton),
       if (showSubMenu) _caret(),
     ];
     if (children.isEmpty) return null;

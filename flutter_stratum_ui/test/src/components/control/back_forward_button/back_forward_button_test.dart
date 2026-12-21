@@ -4,6 +4,9 @@ import 'package:flutter/rendering.dart' show RenderAnimatedOpacity;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/target_split_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -353,6 +356,21 @@ Future<TestGesture> _mouse(WidgetTester tester) async {
   await gesture.addPointer(location: Offset.zero);
   addTearDown(gesture.removePointer);
   return gesture;
+}
+
+/// [node]'s rect in logical pixels of the screen, [pixelRatio] undone.
+Rect _globalRect(SemanticsNode node, double pixelRatio) {
+  var rect = node.rect;
+  for (SemanticsNode? n = node; n != null; n = n.parent) {
+    final transform = n.transform;
+    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
+  }
+  return Rect.fromLTRB(
+    rect.left / pixelRatio,
+    rect.top / pixelRatio,
+    rect.right / pixelRatio,
+    rect.bottom / pixelRatio,
+  );
 }
 
 void main() {
@@ -1664,5 +1682,121 @@ void main() {
         }
       });
     });
+  });
+
+  group('StratumBackForwardButton hit-only target', () {
+    /// The pair under the hit-only rule a bar sets, centred in a region that
+    /// reaches past it, as the bar's own does.
+    Widget hitOnlyPair({
+      required VoidCallback onPrevious,
+      required VoidCallback onNext,
+    }) => themedHost(
+      SizedBox(
+        width: 400,
+        height: 200,
+        child: HitOnlyRegion(
+          child: Center(
+            child: ButtonBarScope(
+              tapTargetSize: TapTargetSize.hitOnly,
+              child: _widget(
+                onPreviousPressed: onPrevious,
+                onNextPressed: onNext,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final (platform, reach) in [
+      (TargetPlatform.android, 4.0),
+      (TargetPlatform.iOS, 2.0),
+    ]) {
+      testWidgets('hit only: on ${platform.name} the pair keeps its drawn '
+          '80 x 40 and a tap just outside its outer edges runs the nearer '
+          'part', (tester) async {
+        await _withTargetPlatform(platform, () async {
+          var previous = 0;
+          var next = 0;
+          await tester.pumpWidget(
+            hitOnlyPair(onPrevious: () => previous++, onNext: () => next++),
+          );
+          final rect = tester.getRect(_subject);
+          final outside = reach - 1;
+
+          expect(rect.size, const Size(80, 40));
+          expect(tester.getRect(_part(0)).right, tester.getRect(_part(1)).left);
+          await tester.tapAt(rect.centerLeft - Offset(outside, 0));
+          expect((previous, next), (1, 0));
+          await tester.tapAt(rect.centerRight + Offset(outside, 0));
+          expect((previous, next), (1, 1));
+          await tester.tapAt(rect.topCenter - Offset(20, outside));
+          expect((previous, next), (2, 1));
+          await tester.tapAt(rect.bottomCenter + Offset(20, outside));
+          expect((previous, next), (2, 2));
+          await tester.tapAt(rect.centerLeft - Offset(reach + 2, 0));
+          expect((previous, next), (2, 2));
+        });
+      });
+
+      testWidgets('hit only: on ${platform.name} a tap 1 px each side of the '
+          'seam runs that part only', (tester) async {
+        await _withTargetPlatform(platform, () async {
+          var previous = 0;
+          var next = 0;
+          await tester.pumpWidget(
+            hitOnlyPair(onPrevious: () => previous++, onNext: () => next++),
+          );
+          final rect = tester.getRect(_subject);
+          final seam = rect.center.dx;
+
+          await tester.tapAt(Offset(seam - 1, rect.center.dy));
+          expect((previous, next), (1, 0));
+          await tester.tapAt(Offset(seam + 1, rect.center.dy));
+          expect((previous, next), (1, 1));
+          await tester.tapAt(Offset(seam - 1, rect.top - (reach - 1)));
+          expect((previous, next), (2, 1));
+          await tester.tapAt(Offset(seam + 1, rect.top - (reach - 1)));
+          expect((previous, next), (2, 2));
+        });
+      });
+
+      testWidgets('hit only: on ${platform.name} each part meets the tap '
+          'target guideline with its node grown away from the seam only', (
+        tester,
+      ) async {
+        await _withTargetPlatform(platform, () async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            hitOnlyPair(onPrevious: () {}, onNext: () {}),
+          );
+          await expectLater(
+            tester,
+            meetsGuideline(
+              platform == TargetPlatform.android
+                  ? androidTapTargetGuideline
+                  : iOSTapTargetGuideline,
+            ),
+          );
+          final pair = tester.getRect(_subject);
+          final previous = _globalRect(
+            tester.getSemantics(find.bySemanticsLabel(_previousLabel)),
+            tester.view.devicePixelRatio,
+          );
+          final next = _globalRect(
+            tester.getSemantics(find.bySemanticsLabel(_nextLabel)),
+            tester.view.devicePixelRatio,
+          );
+
+          expect(previous.left, pair.left - 2 * reach);
+          expect(previous.right, pair.center.dx);
+          expect(next.left, pair.center.dx);
+          expect(next.right, pair.right + 2 * reach);
+          expect(previous.height, 40 + 2 * reach);
+          expect(next.height, 40 + 2 * reach);
+          handle.dispose();
+        });
+      });
+    }
   });
 }

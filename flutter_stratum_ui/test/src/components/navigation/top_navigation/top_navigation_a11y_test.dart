@@ -961,8 +961,9 @@ void main() {
     });
 
     testWidgets(
-      'target size: the back control keeps the size of its nested button on '
-      'every platform',
+      'target size: the back control draws its own box on every platform, '
+      'never larger than its nested button, and its hit area meets the '
+      'guideline',
       (tester) async {
         final handle = tester.ensureSemantics();
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -977,16 +978,18 @@ void main() {
             final reason = '${look.name} $platform';
             await _pump(tester, _host(_bar(look: look)), view: _viewOf(look));
             final size = tester.getSize(_back(look));
-            expect(
-              size.height,
-              greaterThanOrEqualTo(_backSide),
-              reason: reason,
-            );
+            expect(size.height, _backSide, reason: reason);
             expect(size.width, greaterThanOrEqualTo(_backSide), reason: reason);
             await _pump(tester, _host(look.nested()), view: _viewOf(look));
+            final nested = tester.getSize(find.byType(look.back));
             expect(
-              size,
-              tester.getSize(find.byType(look.back)),
+              nested.height,
+              greaterThanOrEqualTo(size.height),
+              reason: reason,
+            );
+            expect(
+              nested.width,
+              greaterThanOrEqualTo(size.width),
               reason: reason,
             );
             await _pump(tester, _host(_bar(look: look)), view: _viewOf(look));
@@ -1683,7 +1686,8 @@ void main() {
               .excluding;
           expect(excluding, isTrue, reason: 'focus at $width');
         }
-        for (final width in _sweepWidths) {
+        // Steps finer than the narrowest control, so one lands inside it.
+        for (final width in [for (var w = 2000.0; w > 400; w -= 10) w]) {
           final shot = await _snapshot(
             tester,
             row,

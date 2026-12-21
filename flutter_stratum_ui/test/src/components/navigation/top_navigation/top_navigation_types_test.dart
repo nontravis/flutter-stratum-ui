@@ -1491,11 +1491,8 @@ void main() {
           for (final entry in actions.entries)
             entry.value: tester.getSize(_in(entry.key)),
         };
-        for (final entry in actions.entries) {
-          await _pump(tester, entry.value, view: _phone, textScale: 2);
-          final alone = tester.getSize(find.byWidget(entry.value));
-          expect(inBar[entry.value], alone);
-          expect(alone.shortestSide, greaterThanOrEqualTo(_actionSide));
+        for (final size in inBar.values) {
+          expect(size, const Size.square(_actionSide));
         }
       },
     );
