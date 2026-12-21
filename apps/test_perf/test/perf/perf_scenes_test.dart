@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../integration_test/perf/perf_host.dart';
 import '../../integration_test/perf/perf_kit.dart';
+import '../../integration_test/perf/budget_scenes.dart';
 import '../../integration_test/perf/perf_scenes.dart';
 
 /// A kit that fails the test when a scene draws through it.
@@ -151,20 +152,22 @@ void main() {
       },
     );
 
+    test('marks every budget scene current-only and no catalog scene', () {
+      expect(budgetScenes.every((scene) => scene.currentOnly), isTrue);
+      expect(perfScenes.any((scene) => scene.currentOnly), isFalse);
+    });
+
     for (final name in budget) {
-      for (final kit in const <PerfKit>[CurrentKit(), BaselineKit()]) {
-        testWidgets('$name opens its page and closes it again with '
-            '${kit.runtimeType}', (tester) async {
-          final scene = perfScenesNamed(name).single;
-          await tester.pumpWidget(perfHost(scene.build(kit)));
-          await tester.pump(settleTime);
+      testWidgets('$name opens its page and closes it again', (tester) async {
+        final scene = perfScenesNamed(name).single;
+        await tester.pumpWidget(perfHost(scene.build(const CurrentKit())));
+        await tester.pump(settleTime);
 
-          await scene.drive(tester);
+        await scene.drive(tester);
 
-          expect(tester.takeException(), isNull);
-          expect(find.byType(SharedElement), findsWidgets);
-        });
-      }
+        expect(tester.takeException(), isNull);
+        expect(find.byType(SharedElement), findsWidgets);
+      });
     }
   });
 }

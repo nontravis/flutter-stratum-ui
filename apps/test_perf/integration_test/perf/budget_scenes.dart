@@ -105,23 +105,27 @@ final budgetScenes = <PerfScene>[
       opener: SharedFlight.firstThumbnail,
       page: SharedFlight.detailPage,
     ),
+    currentOnly: true,
   ),
   PerfScene(
     'S11-crossfade',
     build: (kit) =>
         SharedTransitions(kit: kit, kind: SharedTransitionKind.crossfade),
     drive: _openAndCloseTransition,
+    currentOnly: true,
   ),
   PerfScene(
     'S12-container',
     build: (kit) =>
         SharedTransitions(kit: kit, kind: SharedTransitionKind.container),
     drive: _openAndCloseTransition,
+    currentOnly: true,
   ),
   PerfScene(
     'S13-container-drag',
     build: (kit) =>
         SharedTransitions(kit: kit, kind: SharedTransitionKind.containerDrag),
     drive: _openAndDragClosed,
+    currentOnly: true,
   ),
 ];

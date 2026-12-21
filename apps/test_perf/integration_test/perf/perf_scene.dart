@@ -23,7 +23,13 @@ const middleScenes = {'S3', 'S4', 'S5'};
 
 /// One benchmark scene: what it draws and how a trace drives it.
 class PerfScene {
-  const new(this.key, {required this.build, required this.drive, this.check});
+  const new(
+    this.key, {
+    required this.build,
+    required this.drive,
+    this.check,
+    this.currentOnly = false,
+  });
 
   /// The scene's name and the report key's prefix.
   final String key;
@@ -37,6 +43,10 @@ class PerfScene {
   /// Checks a precondition after the scene is pumped; may pump other
   /// widgets, and leaves the scene pumped.
   final Future<void> Function(WidgetTester tester, PerfKit kit)? check;
+
+  /// Whether the scene runs on the current side alone, against the frame
+  /// budget, with no baseline to compare with.
+  final bool currentOnly;
 }
 
 /// One test of the invocation: a scene on one side, traced in a run or
@@ -83,14 +93,15 @@ class PerfStep {
   String get name => traced ? reportKey : 'warm-up ${scene.key}.$_side';
 }
 
-/// The steps of one invocation: an untraced warm-up of every
-/// scene on both sides, then runs [first] to `first + count - 1`, each one
-/// block per scene in [scenes]' order. A block runs baseline, current, current,
-/// baseline, which yields one pair led by each side.
+/// The steps of one invocation: an untraced warm-up of every scene (both
+/// sides, or the current side alone for a [PerfScene.currentOnly] scene), then
+/// runs [first] to `first + count - 1`, each one block per scene in [scenes]'
+/// order. A block runs baseline, current, current, baseline, which yields one
+/// pair led by each side; a current-only scene's block is one current-side step.
 /// S2-plain, when listed, runs [nullBlocks] blocks per run: first, before
 /// the first of [middleScenes] (else before its last block), and last,
 /// with pairs 1 to 6. S5's block cools down before the next run, and in
-/// every run when an S2-plain block follows it.
+/// every run when an S2-plain block or a current-only scene follows it.
 List<PerfStep> runSteps(
   List<PerfScene> scenes, {
   required int first,
@@ -101,30 +112,45 @@ List<PerfStep> runSteps(
   final hasNull = scenes.any((scene) => scene.key == nullScene);
   return [
     for (final scene in scenes) ...[
-      PerfStep(scene, baseline: true),
+      if (!scene.currentOnly) PerfStep(scene, baseline: true),
       PerfStep(scene, baseline: false),
     ],
     for (var run = first; run <= last; run++)
-      for (final (index, (scene, block)) in order.indexed) ...[
-        PerfStep(
-          scene,
-          baseline: true,
-          run: run,
-          pair: 2 * block - 1,
-          startsRun: index == 0,
-        ),
-        PerfStep(scene, baseline: false, run: run, pair: 2 * block - 1),
-        PerfStep(scene, baseline: false, run: run, pair: 2 * block),
-        PerfStep(
-          scene,
-          baseline: true,
-          run: run,
-          pair: 2 * block,
-          coolDown: scene.key == coolDownScene && (hasNull || run < last),
-        ),
-      ],
+      for (final (index, (scene, block)) in order.indexed)
+        if (scene.currentOnly)
+          PerfStep(
+            scene,
+            baseline: false,
+            run: run,
+            pair: block,
+            startsRun: index == 0,
+          )
+        else ...[
+          PerfStep(
+            scene,
+            baseline: true,
+            run: run,
+            pair: 2 * block - 1,
+            startsRun: index == 0,
+          ),
+          PerfStep(scene, baseline: false, run: run, pair: 2 * block - 1),
+          PerfStep(scene, baseline: false, run: run, pair: 2 * block),
+          PerfStep(
+            scene,
+            baseline: true,
+            run: run,
+            pair: 2 * block,
+            coolDown:
+                scene.key == coolDownScene &&
+                (hasNull || run < last || _budgetFollows(order, index)),
+          ),
+        ],
   ];
 }
+
+/// Whether a current-only scene's block follows the block at [index].
+bool _budgetFollows(List<(PerfScene, int)> order, int index) =>
+    order.skip(index + 1).any((entry) => entry.$1.currentOnly);
 
 /// The blocks of one run: each scene with its block number, 1 for every
 /// scene but S2-plain, whose [nullBlocks] blocks take 1 to 3.

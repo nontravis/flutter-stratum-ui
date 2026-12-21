@@ -177,4 +177,59 @@ void main() {
       );
     });
   });
+
+  group('runSteps with a budget scene', () {
+    List<String> names(Iterable<PerfStep> steps) => [
+      for (final step in steps) step.name,
+    ];
+
+    test('warms a budget scene up on the current side and traces it once per '
+        'run on that side alone', () {
+      final steps = runSteps(
+        [perfScenesNamed('S12-container').single],
+        first: 2,
+        count: 2,
+      );
+      expect(names(steps), [
+        'warm-up S12-container.cand',
+        'r2.S12-container.cand.1',
+        'r3.S12-container.cand.1',
+      ]);
+      expect(steps.any((step) => step.baseline), isFalse);
+      expect(steps.where((step) => step.startsRun), hasLength(2));
+    });
+
+    test('leaves a catalog scene beside it as ABBA blocks', () {
+      final steps = runSteps(
+        [perfScene('S1'), perfScenesNamed('S12-container').single],
+        first: 1,
+        count: 1,
+      );
+      expect(names(steps), [
+        'warm-up S1.base',
+        'warm-up S1.cand',
+        'warm-up S12-container.cand',
+        'r1.S1.base.1',
+        'r1.S1.cand.1',
+        'r1.S1.cand.2',
+        'r1.S1.base.2',
+        'r1.S12-container.cand.1',
+      ]);
+    });
+
+    test('cools down after S5 before a budget scene, even in the last run', () {
+      final steps = runSteps(
+        [perfScene('S5'), perfScenesNamed('S12-container').single],
+        first: 1,
+        count: 1,
+      );
+      expect(
+        [
+          for (final step in steps)
+            if (step.coolDown) step.name,
+        ],
+        ['r1.S5.base.2'],
+      );
+    });
+  });
 }
