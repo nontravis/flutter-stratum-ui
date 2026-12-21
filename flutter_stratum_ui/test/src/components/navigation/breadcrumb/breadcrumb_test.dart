@@ -328,6 +328,45 @@ void main() {
       });
     }
 
+    for (final (step, kind, mark) in [
+      for (final step in _stepsOf) ...[
+        (step, const StratumBreadcrumbSeparator.slash(), '/'),
+        (step, const StratumBreadcrumbSeparator.text('•'), '•'),
+      ],
+    ]) {
+      testWidgets('a "$mark" mark at the ${step.name} size is centered on its '
+          'box and the label, and clips nothing', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(size: step, separator: kind),
+            theme: _tallLineTheme(),
+          ),
+        );
+
+        final box = find.byType(BreadcrumbSeparator).first;
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(mark).first,
+        );
+        final line = paragraph
+            .getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: mark.length),
+            )
+            .first;
+        final lineCenter =
+            paragraph.localToGlobal(Offset.zero).dy +
+            (line.top + line.bottom) / 2;
+        expect(lineCenter, closeTo(tester.getCenter(box).dy, 0.01));
+        expect(
+          tester.getCenter(box).dy,
+          closeTo(tester.getCenter(find.text('Home')).dy, 0.01),
+        );
+        expect(
+          find.descendant(of: box, matching: find.byType(ClipRect)),
+          findsNothing,
+        );
+      });
+    }
+
     testWidgets('a slash separator draws a slash in the text separator style', (
       tester,
     ) async {
@@ -2879,6 +2918,37 @@ typography:
       number: uneven
       code: uneven
       mono: uneven
+  types:
+    header: $type
+    paragraph: $type
+    number: $type
+    code: $type
+    body: $type
+''') as YamlMap;
+  return fakeStratumTheme(
+    typography: StratumTypography.fromYaml(document['typography'] as YamlMap),
+  );
+}
+
+/// The fake theme whose body 14 and 12 lines are 24 px high, as the default
+/// theme draws them, taller than the 16 px small separator box.
+StratumThemeData _tallLineTheme() {
+  const type =
+      '{ weight: 400, sizes: { s14: { spaceHeight: 10 }, '
+      's12: { spaceHeight: 12 } } }';
+  final document = loadYaml('''
+typography:
+  fonts:
+    plain: { family: Roboto }
+  families:
+    default:
+      header: plain
+      paragraph: plain
+      body: plain
+      table: plain
+      number: plain
+      code: plain
+      mono: plain
   types:
     header: $type
     paragraph: $type
