@@ -557,8 +557,10 @@ class TopNavigationParts {
         : theme.space.xs4 +
               (icon != null && !plan.titleInset ? _desktopTitlePad : 0);
     final crumbs = switch (breadcrumbs) {
-      final trail? => breadcrumbEndingAtParent(trail),
-      null => null,
+      final trail? when trail.items.isNotEmpty => breadcrumbEndingAtParent(
+        trail,
+      ),
+      _ => null,
     };
     final children = <Widget>[
       ...lead,

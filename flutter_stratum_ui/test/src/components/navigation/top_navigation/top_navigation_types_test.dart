@@ -2650,10 +2650,27 @@ void main() {
       }
     });
 
-    testWidgets('a trail of one, two, or no sections lays out without error', (
+    testWidgets('an empty trail lays out exactly like no trail', (
       tester,
     ) async {
-      for (final count in [0, 1, 2]) {
+      await _pump(tester, _titleBar(), view: const Size(500, 800));
+      final bareTitle = tester.getTopLeft(_in(find.text(_title)));
+
+      await _pump(
+        tester,
+        _titleBar(breadcrumbs: _trail(0)),
+        view: const Size(500, 800),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(_in(find.byType(BreadcrumbSeparator)), findsNothing);
+      expect(tester.getTopLeft(_in(find.text(_title))), bareTitle);
+    });
+
+    testWidgets('a trail of one or two sections lays out without error', (
+      tester,
+    ) async {
+      for (final count in [1, 2]) {
         await _pump(
           tester,
           _titleBar(breadcrumbs: _trail(count)),
