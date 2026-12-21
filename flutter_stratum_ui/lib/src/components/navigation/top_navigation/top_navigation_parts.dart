@@ -116,7 +116,7 @@ class TopNavigationPartPlan {
   /// Whether the 24 px icon shows before the title.
   final bool icon;
 
-  /// Whether the brand shows as the 24 px logo before the title.
+  /// Whether the brand shows as the 40 px logo before the title.
   final bool brandLogo;
 
   /// Whether the brand shows in the left spot in place of the left slot.
