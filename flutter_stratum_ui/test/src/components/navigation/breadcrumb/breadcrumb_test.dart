@@ -300,6 +300,34 @@ void main() {
       expect(find.byIcon(PhosphorIconsRegular.caretRight), findsNWidgets(2));
     });
 
+    for (final (step, kind, box, caret) in [
+      (WidgetSize.small, const StratumBreadcrumbSeparator.arrow(), 16.0, 16.0),
+      (WidgetSize.medium, const StratumBreadcrumbSeparator.arrow(), 16.0, 16.0),
+      (WidgetSize.large, const StratumBreadcrumbSeparator.arrow(), 16.0, 16.0),
+      (WidgetSize.small, const StratumBreadcrumbSeparator.slash(), 8.0, null),
+      (WidgetSize.medium, const StratumBreadcrumbSeparator.slash(), 8.0, null),
+      (WidgetSize.large, const StratumBreadcrumbSeparator.slash(), 8.0, null),
+    ]) {
+      testWidgets('a ${kind.runtimeType} separator box at the ${step.name} '
+          'size is ${box}px wide and its caret ${caret ?? 'none'}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(_widget(size: step, separator: kind)),
+        );
+
+        final size = tester.getSize(find.byType(BreadcrumbSeparator).first);
+        expect(size.width, box);
+        expect(size.height, step == WidgetSize.small ? 16 : 24);
+        if (caret != null) {
+          expect(
+            tester.getSize(find.byIcon(PhosphorIconsRegular.caretRight).first),
+            Size.square(caret),
+          );
+        }
+      });
+    }
+
     testWidgets('a slash separator draws a slash in the text separator style', (
       tester,
     ) async {

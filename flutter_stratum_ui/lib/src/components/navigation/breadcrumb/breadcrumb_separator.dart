@@ -24,15 +24,19 @@ class BreadcrumbSeparator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final box = metrics.separatorBox;
+    final width = switch (separator) {
+      StratumBreadcrumbArrow() => metrics.arrowWidth,
+      StratumBreadcrumbSlash() => metrics.slashWidth,
+      StratumBreadcrumbText() => null,
+    };
     return ExcludeSemantics(
       child: ContainerLayout(
-        style: WidgetStyle(minHeight: box),
+        style: WidgetStyle(width: width, height: metrics.separatorHeight),
         child: itemAlignedInMinHeight(
           child: switch (separator) {
             StratumBreadcrumbArrow() => Icon(
               PhosphorIconsRegular.caretRight,
-              size: box,
+              size: metrics.separatorIcon,
               color: theme.color.icon.defaults.tertiary,
             ),
             StratumBreadcrumbSlash() => _mark(context, theme, '/'),

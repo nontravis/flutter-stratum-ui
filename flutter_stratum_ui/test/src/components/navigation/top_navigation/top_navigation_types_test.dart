@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -2804,11 +2805,38 @@ void main() {
       expect(mark, lessThan(tester.getCenter(_byKey('icon')).dx));
     });
 
+    testWidgets('the trail separators are 16 by 24 boxes with a 16 caret', (
+      tester,
+    ) async {
+      await _pump(tester, trailBar(_crumbs));
+
+      final separators = find.descendant(
+        of: _in(find.byType(StratumBreadcrumb)),
+        matching: find.byType(BreadcrumbSeparator),
+      );
+      expect(separators, findsWidgets);
+      for (final separator in separators.evaluate()) {
+        expect(
+          tester.getSize(find.byWidget(separator.widget)),
+          const Size(16, 24),
+        );
+      }
+      expect(
+        tester.getSize(
+          find.descendant(
+            of: separators.first,
+            matching: find.byIcon(PhosphorIconsRegular.caretRight),
+          ),
+        ),
+        const Size.square(16),
+      );
+    });
+
     testWidgets('the trailing separator follows the trail metrics', (
       tester,
     ) async {
       final metrics = StratumBreadcrumbMetrics.of(WidgetSize.medium)
-          .copyWith(separatorBox: 40);
+          .copyWith(separatorHeight: 40);
       await _pump(
         tester,
         trailBar(

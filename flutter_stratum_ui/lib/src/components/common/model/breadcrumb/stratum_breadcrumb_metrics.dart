@@ -23,8 +23,17 @@ abstract class StratumBreadcrumbMetrics with _$StratumBreadcrumbMetrics {
     /// The side of the icon of a section link.
     required double icon,
 
-    /// The side of the box a separator draws in, which also sets its height.
-    required double separatorBox,
+    /// The height of the box a separator draws in.
+    required double separatorHeight,
+
+    /// The side of the caret an arrow separator draws.
+    required double separatorIcon,
+
+    /// The width of the box an arrow separator draws in.
+    required double arrowWidth,
+
+    /// The width of the box a slash separator draws in.
+    required double slashWidth,
 
     /// The least width of the first and last label while a narrow parent
     /// shrinks the row, before it scrolls.
@@ -48,7 +57,10 @@ abstract class StratumBreadcrumbMetrics with _$StratumBreadcrumbMetrics {
     height: 24,
     gap: 4,
     icon: 16,
-    separatorBox: 24,
+    separatorHeight: 16,
+    separatorIcon: 16,
+    arrowWidth: 16,
+    slashWidth: 8,
     minEnds: 48,
   );
 
@@ -56,7 +68,10 @@ abstract class StratumBreadcrumbMetrics with _$StratumBreadcrumbMetrics {
     height: 32,
     gap: 6,
     icon: 20,
-    separatorBox: 24,
+    separatorHeight: 24,
+    separatorIcon: 16,
+    arrowWidth: 16,
+    slashWidth: 8,
     minEnds: 48,
   );
 
@@ -64,7 +79,10 @@ abstract class StratumBreadcrumbMetrics with _$StratumBreadcrumbMetrics {
     height: 36,
     gap: 6,
     icon: 24,
-    separatorBox: 24,
+    separatorHeight: 24,
+    separatorIcon: 16,
+    arrowWidth: 16,
+    slashWidth: 8,
     minEnds: 48,
   );
 }
