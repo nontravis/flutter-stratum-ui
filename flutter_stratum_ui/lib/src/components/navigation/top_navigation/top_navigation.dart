@@ -297,7 +297,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
   Widget _besideMinimize(Widget minimize, Widget row, double inset) =>
       TopNavigationSlots(
         gap: 0,
-        start: TopNavigationClipFocus(child: minimize),
+        start: minimize,
         center: ContainerLayout(
           style: WidgetStyle(
             padding: EdgeInsetsDirectional.symmetric(horizontal: inset),

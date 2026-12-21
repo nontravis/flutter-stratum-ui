@@ -4,15 +4,13 @@ import 'package:material_ui/material_ui.dart';
 /// Below this much, a width is zero.
 const double _tolerance = 0.5;
 
-/// A row that clips the parts inside it at its own bounds when they reach
-/// past it, and tells listeners after each layout that may change what it
-/// clips.
+/// A row that lays parts out and clips them at its own bounds when they reach
+/// past it, and tells listeners after each layout.
 abstract interface class TopNavigationClippingRow {
   /// The row's rect on screen while it clips, else null.
   Rect? get clipOnScreen;
 
-  /// Calls [listener] after the frame of each layout that clips, or that ends
-  /// a clip.
+  /// Calls [listener] after the frame of each layout.
   void addLaidOutListener(VoidCallback listener);
 
   /// Stops calling [listener].
@@ -20,15 +18,14 @@ abstract interface class TopNavigationClippingRow {
 }
 
 /// Takes [child] out of every focus path, Tab, arrow keys, and a focus
-/// request, while every row above it clips all of its focus stops to nothing,
-/// and releases the focus a stop holds then; a stop the rows show in part
-/// keeps its place.
+/// request, while none of its focus stops shows, and releases the focus a
+/// stop holds then; a stop that shows in part keeps its place.
 ///
-/// Measures the focus rect of each stop, cut to the room the layout gives
-/// [child], after the frame of each such row's layout: a box wider than its
-/// stops never keeps them, and a stop that a part scrolled or squeezed to
-/// nothing lays outside that room counts as clipped. Library-internal: the
-/// barrel never exports it.
+/// A stop shows the part of its focus rect inside the room the row's layout
+/// gives [child] and inside every row above that clips, measured after the
+/// frame of each such row's layout: a box wider than its stops never keeps
+/// them, and a part squeezed to nothing hides its stops even where the row
+/// does not clip. Library-internal: the barrel never exports it.
 class TopNavigationClipFocus extends StatefulWidget {
   /// Creates the guard around [child].
   const new({super.key, required this.child});
@@ -65,9 +62,11 @@ class _TopNavigationClipFocusState extends State<TopNavigationClipFocus> {
   bool _showsAnyStop() {
     final probe = context.findRenderObject();
     if (probe is! _RenderRowListener) return true;
-    final rowClips = [for (final row in probe.rows) ?row.clipOnScreen];
-    if (rowClips.isEmpty) return true;
-    final clips = [...rowClips, _onScreen(probe, Offset.zero & probe.size)];
+    if (probe.rows.isEmpty) return true;
+    final clips = [
+      for (final row in probe.rows) ?row.clipOnScreen,
+      _onScreen(probe, Offset.zero & probe.size),
+    ];
     var hasStop = false;
     for (final node in _node.descendants) {
       final rect = node is _ClipFocusNode ? null : _focusRectOf(node, probe);

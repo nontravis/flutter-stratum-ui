@@ -540,6 +540,20 @@ List<_StartFocusLook> _startFocusLooks() => [
       'brand': _inBar(find.byKey(const Key('brand'))),
     },
   ),
+  _StartFocusLook(
+    name: 'desktop base',
+    bar: StratumTopNavigation(
+      windowSize: WindowSize.desktop,
+      type: StratumTopNavigationType.base,
+      fullWidth: true,
+      minimizeButton: _minimize,
+      left: _focusPart('left'),
+    ),
+    parts: {
+      'minimize': _inBar(find.byWidget(_minimize)),
+      'left': _inBar(find.byKey(const Key('left'))),
+    },
+  ),
 ];
 
 /// Pumps [bar] in a row [width] px wide under the app's keys, then the frame
@@ -585,13 +599,15 @@ bool _isWithin(Element element, Element ancestor) {
 }
 
 /// The room on screen the bar's layout gives [part].
-Rect _roomOf(WidgetTester tester, Finder part) => _boxRect(
-  tester.renderObject(
-    find
-        .ancestor(of: part, matching: find.byType(TopNavigationClipFocus))
-        .first,
-  ),
-);
+Rect _roomOf(WidgetTester tester, Finder part) {
+  final guard = find.ancestor(
+    of: part,
+    matching: find.byType(TopNavigationClipFocus),
+  );
+  return _boxRect(
+    tester.renderObject(guard.evaluate().isEmpty ? part : guard.first),
+  );
+}
 
 /// Whether [node]'s focus rect holds some width of [row].
 bool _isInRow(FocusNode node, RenderBox row) =>
@@ -1922,8 +1938,9 @@ void main() {
     );
 
     testWidgets(
-      'keyboard and focus: a start part the row clips to nothing takes no '
-      'focus, and one that shows any of itself takes it, in both directions',
+      'keyboard and focus: a start part the row clips or squeezes to nothing '
+      'takes no focus, and one that shows any of itself takes it, in both '
+      'directions',
       (tester) async {
         for (final look in _startFocusLooks()) {
           for (final direction in TextDirection.values) {
@@ -1940,17 +1957,14 @@ void main() {
               for (final MapEntry(key: name, value: partNodes)
                   in nodes.entries) {
                 expect(partNodes, isNotEmpty, reason: '${look.name} $name');
-                final room = _roomOf(tester, look.parts[name]!);
-                final isShown =
-                    !row.clipsOverflow ||
-                    partNodes.any(
-                      (node) =>
-                          node.rect
-                              .intersect(room)
-                              .intersect(_boxRect(row))
-                              .width >
-                          _tol,
-                    );
+                final part = look.parts[name]!;
+                final shows = _paintedRect(
+                  tester,
+                  part,
+                ).intersect(_roomOf(tester, part));
+                final isShown = partNodes.any(
+                  (node) => node.rect.intersect(shows).width > _tol,
+                );
                 if (!isShown) hidden.add(name);
                 for (final node in partNodes) {
                   expect(
@@ -2012,26 +2026,33 @@ void main() {
       'the row shows it',
       (tester) async {
         final look = _startFocusLooks().first;
-        await _pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
-        final info = _focusableIn(tester, look.parts['info']!).single;
+        const clippedAt = {'info': 200.0, 'minimize': 0.0};
+        for (final direction in TextDirection.values) {
+          for (final MapEntry(key: name, value: narrow) in clippedAt.entries) {
+            final at = '${direction.name} $name';
+            await tester.pumpWidget(const SizedBox());
+            await _pumpStartFocus(tester, look.bar, 1400, direction);
+            final stop = _focusableIn(tester, look.parts[name]!).first;
 
-        await _pumpStartFocus(tester, look.bar, 200, TextDirection.ltr);
-        info.requestFocus();
-        await tester.pump();
-        expect(info.hasFocus, isFalse, reason: 'a request while clipped');
+            await _pumpStartFocus(tester, look.bar, narrow, direction);
+            stop.requestFocus();
+            await tester.pump();
+            expect(stop.hasFocus, isFalse, reason: '$at: request while hidden');
 
-        await _pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
-        info.requestFocus();
-        await tester.pump();
-        expect(info.hasFocus, isTrue, reason: 'a request while shown');
+            await _pumpStartFocus(tester, look.bar, 1400, direction);
+            stop.requestFocus();
+            await tester.pump();
+            expect(stop.hasFocus, isTrue, reason: '$at: request while shown');
 
-        await _pumpStartFocus(tester, look.bar, 200, TextDirection.ltr);
-        expect(info.hasFocus, isFalse, reason: 'held while the row shrinks');
+            await _pumpStartFocus(tester, look.bar, narrow, direction);
+            expect(stop.hasFocus, isFalse, reason: '$at: held as row shrinks');
 
-        await _pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
-        info.requestFocus();
-        await tester.pump();
-        expect(info.hasFocus, isTrue, reason: 'after the row widens');
+            await _pumpStartFocus(tester, look.bar, 1400, direction);
+            stop.requestFocus();
+            await tester.pump();
+            expect(stop.hasFocus, isTrue, reason: '$at: after the row widens');
+          }
+        }
       },
     );
 

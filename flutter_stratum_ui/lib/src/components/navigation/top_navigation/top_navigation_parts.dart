@@ -862,7 +862,7 @@ class _SlotWidths {
 
 /// The render object of [TopNavigationSlots]: its children are the start,
 /// center, and end cells in that order. Each [TopNavigationClipFocus] below
-/// it hears the layouts that clip.
+/// it hears each of its layouts.
 class RenderTopNavigationSlots extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SlotParentData>,
@@ -1124,12 +1124,11 @@ class RenderTopNavigationSlots extends RenderBox
     _place(_start, sizes.start, 0);
     _place(_center, sizes.center, centerStart);
     _place(_end, sizes.end, endStart);
-    final wasClipping = _clipsOverflow;
     _clipsOverflow =
         _giveWay != null &&
         (sizes.start.width > size.width + _tolerance ||
             endStart + sizes.end.width > size.width + _tolerance);
-    if (_clipsOverflow || wasClipping) _reportLaidOut();
+    _reportLaidOut();
   }
 
   bool _clipsOverflow = false;
@@ -1306,7 +1305,9 @@ class _TopNavigationEndState extends State<TopNavigationEnd> {
 /// which shrinks and clips its content when the row is too narrow.
 ///
 /// Asks the slot for its least intrinsic width only when the row is too short
-/// for it at its own width. Library-internal: the barrel never exports it.
+/// for it at its own width. The slot leaves the focus paths while the row
+/// clips it or squeezes it to nothing. Library-internal: the barrel never
+/// exports it.
 class TopNavigationLead extends StatelessWidget {
   /// Creates the cell of [fixed] and [slot].
   const new({super.key, required this.fixed, required this.slot});
@@ -1320,7 +1321,7 @@ class TopNavigationLead extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TopNavigationEnd(
     before: fixed,
-    slot: slot,
+    slot: TopNavigationClipFocus(child: slot),
     after: const SizedBox.shrink(),
     isFixedWhole: true,
   );
@@ -1559,8 +1560,7 @@ class RenderTopNavigationEnd extends RenderBox
     return plan.before.width + plan.visibleSlot;
   }
 
-  bool _isShown(RenderBox child) =>
-      _sizeOf(child).width <= _tolerance || _shownOf(child) > _tolerance;
+  bool _isShown(RenderBox child) => _shownOf(child) > _tolerance;
 
   void _reportShown() {
     final before = _isShown(_before);
