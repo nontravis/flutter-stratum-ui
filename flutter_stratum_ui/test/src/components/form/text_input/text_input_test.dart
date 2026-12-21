@@ -40,7 +40,8 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
+import '../../common/fakes/cursor_probe.dart'
+    show enabledTapCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _parentWidth = 360.0;
@@ -2882,7 +2883,7 @@ void main() {
         await tester.pump();
         expect(
           tester.binding.mouseTracker.debugDeviceActiveCursor(1),
-          SystemMouseCursors.basic,
+          enabledTapCursor,
         );
       });
 

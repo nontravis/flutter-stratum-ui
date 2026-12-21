@@ -632,24 +632,21 @@ void main() {
   });
 
   group('StratumCloseDrawerButton accessibility gate', () {
-    testWidgets(
-      'mouse cursor: the basic cursor on a native desktop, the forbidden '
-      'cursor while disabled',
-      (tester) async {
-        await _withTargetPlatform(TargetPlatform.macOS, () async {
-          Future<SystemMouseCursor> cursor({bool disabled = false}) async {
-            await tester.pumpWidget(
-              themedHost(withCursorSentinel(_widget(disabled: disabled))),
-            );
-            await tester.pumpAndSettle();
-            return cursorAt(tester, tester.getCenter(_subject));
-          }
+    testWidgets('mouse cursor: the enabled tap cursor, the forbidden '
+        'cursor while disabled', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        Future<SystemMouseCursor> cursor({bool disabled = false}) async {
+          await tester.pumpWidget(
+            themedHost(withCursorSentinel(_widget(disabled: disabled))),
+          );
+          await tester.pumpAndSettle();
+          return cursorAt(tester, tester.getCenter(_subject));
+        }
 
-          expect(await cursor(), SystemMouseCursors.basic);
-          expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
-        });
-      },
-    );
+        expect(await cursor(), enabledTapCursor);
+        expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
+      });
+    });
 
     testWidgets(
       'contrast and labels: text contrast and labeled tap targets pass',

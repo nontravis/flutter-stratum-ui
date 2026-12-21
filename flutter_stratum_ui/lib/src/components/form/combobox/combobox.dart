@@ -1318,7 +1318,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
         Expanded(
           child: _buildGestures(
             child: MouseRegion(
-              cursor: SystemMouseCursors.text,
+              cursor: _inputCursor,
               child: SizedBox(
                 height: double.infinity,
                 child: Padding(
@@ -1364,6 +1364,12 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       ],
     );
   }
+
+  /// The text area's cursor: the tap cursor where a tap opens the sheet (none
+  /// of its own while disabled there), else the text cursor.
+  MouseCursor get _inputCursor => _showsInSheet
+      ? WidgetStateMouseCursor.adaptiveClickable
+      : SystemMouseCursors.text;
 
   /// The text's gestures: a tap opens the sheet below the tablet window size,
   /// where the typing happens in the sheet, else they select text.
@@ -1447,6 +1453,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             controller: _controller,
             focusNode: _focusNode,
             readOnly: _showsInSheet,
+            mouseCursor: _inputCursor,
             showCursor: _showsInSheet ? false : null,
             style: (isDimmed ? style.colorTertiary : style).build(context),
             cursorColor: colors.text.defaults.primary,

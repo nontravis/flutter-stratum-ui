@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride, kIsWeb;
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RendererBinding, SemanticsNode;
 import 'package:flutter/services.dart';
@@ -26,7 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart'
-    show sentinelCursor, withCursorSentinel;
+    show enabledTapCursor, sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _title = 'Filters';
@@ -1077,14 +1077,18 @@ void main() {
         sentinelCursor,
       );
 
-      // A button gives the click cursor on web only, and the link on every
-      // platform.
-      const buttonCursor = kIsWeb
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic;
-      expect(await cursorAt(tester.getCenter(_primaryButton)), buttonCursor);
-      expect(await cursorAt(tester.getCenter(_tertiaryButton)), buttonCursor);
-      expect(await cursorAt(tester.getCenter(_negativeButton)), buttonCursor);
+      expect(
+        await cursorAt(tester.getCenter(_primaryButton)),
+        enabledTapCursor,
+      );
+      expect(
+        await cursorAt(tester.getCenter(_tertiaryButton)),
+        enabledTapCursor,
+      );
+      expect(
+        await cursorAt(tester.getCenter(_negativeButton)),
+        enabledTapCursor,
+      );
       expect(await cursorAt(tester.getCenter(_link)), SystemMouseCursors.click);
     });
 

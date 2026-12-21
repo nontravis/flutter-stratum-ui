@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride, kIsWeb;
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/semantics.dart' show SemanticsNode, SemanticsRole;
@@ -27,7 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart'
-    show sentinelCursor, withCursorSentinel;
+    show enabledTapCursor, sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _title = 'Share a view';
@@ -964,13 +964,14 @@ void main() {
       final basic = await cursorAt(bubble.topLeft + const Offset(2, 2));
       expect(basic, sentinelCursor);
 
-      // The button gives the click cursor on web only; a vm run reaches the
-      // native rule, so the click branch runs when this file runs on chrome.
-      const expected = kIsWeb
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic;
-      expect(await cursorAt(tester.getCenter(_primaryButton)), expected);
-      expect(await cursorAt(tester.getCenter(_secondaryButton)), expected);
+      expect(
+        await cursorAt(tester.getCenter(_primaryButton)),
+        enabledTapCursor,
+      );
+      expect(
+        await cursorAt(tester.getCenter(_secondaryButton)),
+        enabledTapCursor,
+      );
     });
 
     testWidgets('theme look: the stroke follows the theme', (tester) async {

@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show enabledTapCursor;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/rendered_pixels.dart';
 
@@ -1611,10 +1612,10 @@ void main() {
 
     for (final (name, disabled, hasTap, cursor) in [
       (
-        'an enabled zone shows the arrow on desktop',
+        'an enabled zone shows the enabled tap cursor',
         false,
         true,
-        SystemMouseCursors.basic,
+        enabledTapCursor,
       ),
       (
         'a disabled zone shows the forbidden cursor',

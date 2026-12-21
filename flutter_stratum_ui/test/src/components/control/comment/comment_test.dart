@@ -1028,8 +1028,8 @@ void main() {
     });
 
     testWidgets(
-      'mouse cursor: a mouse on a reaction or text button shows the basic '
-      'cursor on a native desktop, and so does one with no callback',
+      'mouse cursor: a mouse on a reaction or text button shows the enabled '
+      'tap cursor, and one with no callback shows the arrow',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -1053,7 +1053,7 @@ void main() {
         ]) {
           expect(
             await cursorAt(tester, tester.getCenter(target)),
-            SystemMouseCursors.basic,
+            enabledTapCursor,
             reason: '$target',
           );
         }

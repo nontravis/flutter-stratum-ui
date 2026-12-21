@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -30,7 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart'
-    show sentinelCursor, withCursorSentinel;
+    show enabledTapCursor, sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 /// The glyph each kind shows on the large tile when its file name has no
@@ -1800,12 +1799,15 @@ void _gateRows() {
       return RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
     }
 
-    const hand = kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic;
     final pressable = StratumFile(name: 'a.pdf', onPressed: () {});
-    expect(await cursorOver(pressable, find.text('PDF')), hand, reason: 'mark');
+    expect(
+      await cursorOver(pressable, find.text('PDF')),
+      enabledTapCursor,
+      reason: 'mark',
+    );
     expect(
       await cursorOver(pressable, find.text('a.pdf')),
-      hand,
+      enabledTapCursor,
       reason: 'name',
     );
     expect(

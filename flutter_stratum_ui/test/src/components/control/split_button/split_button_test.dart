@@ -581,7 +581,7 @@ void main() {
   group('StratumSplitButton accessibility gate', () {
     testWidgets(
       'mouse cursor: a mouse on the main part and on the caret part shows the '
-      'basic cursor on a native desktop, enabled or loading, and the '
+      'enabled tap cursor, the arrow while loading, and the '
       'forbidden cursor while disabled',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.macOS, () async {
@@ -603,7 +603,7 @@ void main() {
             ];
           }
 
-          expect(await cursors(), everyElement(SystemMouseCursors.basic));
+          expect(await cursors(), everyElement(enabledTapCursor));
           expect(
             await cursors(loading: true),
             everyElement(SystemMouseCursors.basic),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart'
@@ -7,6 +8,11 @@ import 'package:flutter/widgets.dart'
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show StratumInkWell;
 import 'package:flutter_test/flutter_test.dart';
+
+/// The cursor an enabled tap surface shows on this platform.
+const SystemMouseCursor enabledTapCursor = kIsWeb
+    ? SystemMouseCursors.click
+    : SystemMouseCursors.basic;
 
 /// The cursor [withCursorSentinel] shows, one no Stratum widget uses.
 const SystemMouseCursor sentinelCursor = SystemMouseCursors.help;

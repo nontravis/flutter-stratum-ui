@@ -2813,15 +2813,56 @@ void main() {
       expect(controller.isOpen, isTrue);
     });
 
-    testWidgets("mouse cursor: the trigger's cursor is unchanged", (
-      tester,
-    ) async {
-      await tester.pumpWidget(_app(withCursorSentinel(_glyph())));
-      final bare = await cursorAt(tester, tester.getCenter(_trigger));
+    testWidgets('mouse cursor: a trigger with no cursor of its own shows the '
+        'enabled tap cursor, a disabled trigger none, and a trigger '
+        "child's own cursor wins", (tester) async {
+      Future<MouseCursor> overTrigger(
+        Widget trigger, {
+        bool disabled = false,
+      }) async {
+        await tester.pumpWidget(
+          _app(withCursorSentinel(_container(trigger, disabled: disabled))),
+        );
+        return cursorAt(tester, tester.getCenter(_trigger));
+      }
 
-      await tester.pumpWidget(_app(withCursorSentinel(_container(_glyph()))));
+      expect(await overTrigger(_plain()), enabledTapCursor);
+      expect(await overTrigger(_plain(), disabled: true), sentinelCursor);
+      expect(
+        await overTrigger(
+          const MouseRegion(
+            key: _triggerKey,
+            cursor: SystemMouseCursors.grab,
+            child: SizedBox.square(dimension: 48),
+          ),
+        ),
+        SystemMouseCursors.grab,
+      );
+    });
 
-      expect(await cursorAt(tester, tester.getCenter(_trigger)), bare);
+    testWidgets('hit test: a widget stacked behind a trigger that claims no '
+        'hit of its own is still hit under it', (tester) async {
+      const behindKey = Key('behind');
+      await tester.pumpWidget(
+        _app(
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              const MouseRegion(
+                key: behindKey,
+                child: SizedBox.square(dimension: 48),
+              ),
+              _container(_plain()),
+            ],
+          ),
+        ),
+      );
+      final hit = tester
+          .hitTestOnBinding(tester.getCenter(_trigger))
+          .path
+          .map((entry) => entry.target);
+
+      expect(hit, contains(tester.renderObject(find.byKey(behindKey))));
     });
 
     testWidgets('theme look: the popover outline follows the theme', (

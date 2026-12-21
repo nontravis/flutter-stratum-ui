@@ -1960,10 +1960,10 @@ void main() {
       expect(
         await cursorWhileMouseDrags(
           tester,
-          tester.getCenter(_subject),
-          const Offset(20, 0),
+          tester.getCenter(_knob),
+          const Offset(4, 0),
           whileHeld: (mouse) async {
-            await mouse.moveBy(const Offset(10, 0));
+            await mouse.moveBy(const Offset(2, 0));
             await tester.pump();
             expect(tester.getRect(_knob).left, greaterThan(rest.left));
           },

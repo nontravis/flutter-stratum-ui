@@ -2025,9 +2025,7 @@ void main() {
     });
 
     _test('mouse cursor: a mouse on Load more comments, Show more replies, '
-        'and the sort slot shows the basic cursor on a native desktop', (
-      tester,
-    ) async {
+        'and the sort slot shows the enabled tap cursor', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       await tester.pumpWidget(
@@ -2056,7 +2054,7 @@ void main() {
       ]) {
         expect(
           await cursorAt(tester, tester.getCenter(find.text(label))),
-          SystemMouseCursors.basic,
+          enabledTapCursor,
           reason: label,
         );
       }

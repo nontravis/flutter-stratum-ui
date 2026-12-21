@@ -1252,51 +1252,44 @@ void main() {
   });
 
   group('StratumBackForwardButton accessibility gate', () {
-    testWidgets(
-      'mouse cursor: the basic cursor on a native desktop, no cursor of its '
-      'own on a part with no callback, the forbidden cursor while disabled, on '
-      'both parts',
-      (tester) async {
-        await _withTargetPlatform(TargetPlatform.macOS, () async {
-          for (final part in _parts) {
-            Future<SystemMouseCursor> cursor({
-              bool disabled = false,
-              bool blocked = false,
-            }) async {
-              await tester.pumpWidget(
-                themedHost(
-                  withCursorSentinel(
-                    _widget(
-                      disabled: disabled,
-                      previousBlocked: blocked && part == 0,
-                      nextBlocked: blocked && part == 1,
-                    ),
+    testWidgets('mouse cursor: the enabled tap cursor, no cursor of its '
+        'own on a part with no callback, the forbidden cursor while disabled, on '
+        'both parts', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        for (final part in _parts) {
+          Future<SystemMouseCursor> cursor({
+            bool disabled = false,
+            bool blocked = false,
+          }) async {
+            await tester.pumpWidget(
+              themedHost(
+                withCursorSentinel(
+                  _widget(
+                    disabled: disabled,
+                    previousBlocked: blocked && part == 0,
+                    nextBlocked: blocked && part == 1,
                   ),
                 ),
-              );
-              await tester.pumpAndSettle();
-              return cursorAt(tester, tester.getCenter(_part(part)));
-            }
-
-            expect(
-              await cursor(),
-              SystemMouseCursors.basic,
-              reason: 'part $part',
+              ),
             );
-            expect(
-              await cursor(disabled: true),
-              SystemMouseCursors.forbidden,
-              reason: 'part $part',
-            );
-            expect(
-              await cursor(blocked: true),
-              sentinelCursor,
-              reason: 'part $part',
-            );
+            await tester.pumpAndSettle();
+            return cursorAt(tester, tester.getCenter(_part(part)));
           }
-        });
-      },
-    );
+
+          expect(await cursor(), enabledTapCursor, reason: 'part $part');
+          expect(
+            await cursor(disabled: true),
+            SystemMouseCursors.forbidden,
+            reason: 'part $part',
+          );
+          expect(
+            await cursor(blocked: true),
+            sentinelCursor,
+            reason: 'part $part',
+          );
+        }
+      });
+    });
 
     testWidgets(
       'contrast and labels: text contrast and labeled tap targets pass',

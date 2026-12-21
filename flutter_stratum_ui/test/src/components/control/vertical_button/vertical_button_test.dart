@@ -414,8 +414,8 @@ double? _labelSize(WidgetTester tester) =>
 void main() {
   group('StratumVerticalButton accessibility gate', () {
     testWidgets(
-      'mouse cursor: a mouse on the button shows the basic cursor on a native '
-      'desktop, enabled or loading, and the forbidden cursor while disabled',
+      'mouse cursor: a mouse on the button shows the enabled tap cursor, '
+      'the arrow while loading, and the forbidden cursor while disabled',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.macOS, () async {
           Future<SystemMouseCursor> cursor({
@@ -433,7 +433,7 @@ void main() {
             return cursorAt(tester, tester.getCenter(_subject));
           }
 
-          expect(await cursor(), SystemMouseCursors.basic);
+          expect(await cursor(), enabledTapCursor);
           expect(await cursor(loading: true), SystemMouseCursors.basic);
           expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
         });

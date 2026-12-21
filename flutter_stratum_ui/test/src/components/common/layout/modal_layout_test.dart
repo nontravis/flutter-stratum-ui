@@ -34,6 +34,7 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/assertion_matchers.dart';
+import '../fakes/cursor_probe.dart' show enabledTapCursor;
 import '../fakes/fake_stratum_theme.dart';
 import '../fakes/rendered_pixels.dart';
 import 'show_modal_by_type.dart';
@@ -4048,8 +4049,9 @@ void main() {
 
       for (final onClose in <VoidCallback?>[null, _noop]) {
         testWidgets(
-          'mouse cursor: an inline sheet handle keeps the basic cursor with '
-          '${onClose == null ? 'no' : 'an'} onClose',
+          'mouse cursor: an inline sheet handle shows no grab cursor, the '
+          '${onClose == null ? 'arrow with no' : 'enabled tap cursor with an'} '
+          'onClose',
           (tester) async {
             await tester.pumpWidget(
               themedHost(
@@ -4061,7 +4063,10 @@ void main() {
               ),
             );
             await mouseAt(tester, tester.getCenter(_pill));
-            expect(cursor(), SystemMouseCursors.basic);
+            expect(
+              cursor(),
+              onClose == null ? SystemMouseCursors.basic : enabledTapCursor,
+            );
           },
         );
       }
@@ -4090,7 +4095,7 @@ void main() {
       ) async {
         await _pumpApp(
           tester,
-          const _Opener(type: ModalLayoutType.modal),
+          _Opener(type: ModalLayoutType.modal, body: _tall(400)),
           size: _desktop,
         );
         await _open(tester);

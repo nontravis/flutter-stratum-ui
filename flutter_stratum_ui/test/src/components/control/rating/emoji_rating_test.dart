@@ -852,7 +852,9 @@ void main() {
         expect(after.hasPrimaryFocus, isTrue);
       });
 
-      testWidgets('a mouse over a face shows the arrow cursor', (tester) async {
+      testWidgets('mouse cursor: a mouse over a face shows the arrow cursor', (
+        tester,
+      ) async {
         await tester.pumpWidget(_host(_widget(score: 2)));
 
         expect(

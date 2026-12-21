@@ -2331,17 +2331,15 @@ void main() {
         expect(body, findsNothing);
       });
 
-      testWidgets('mouse cursor: a mouse on the header shows the basic cursor '
-          'on a native desktop, the forbidden cursor while disabled', (
-        tester,
-      ) async {
+      testWidgets('mouse cursor: a mouse on the header shows the enabled tap '
+          'cursor, the forbidden cursor while disabled', (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
         await tester.pumpWidget(themedHost(withCursorSentinel(section())));
         expect(
           await cursorAt(tester, tester.getCenter(_header)),
-          SystemMouseCursors.basic,
+          enabledTapCursor,
         );
 
         await tester.pumpWidget(

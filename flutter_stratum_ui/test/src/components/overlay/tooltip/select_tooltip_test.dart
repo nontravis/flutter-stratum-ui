@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride, kIsWeb;
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/semantics.dart' show SemanticsNode, SemanticsRole;
@@ -31,7 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart'
-    show cursorAt, sentinelCursor, withCursorSentinel;
+    show cursorAt, enabledTapCursor, sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 
 /// The drawn height of the bar body, and of each button inside it.
@@ -839,12 +839,10 @@ void main() {
         sentinelCursor,
       );
 
-      // The button gives the click cursor on web only; a vm run reaches the
-      // native rule, so the click branch runs when this file runs on chrome.
-      const expected = kIsWeb
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic;
-      expect(await cursorAt(tester.getCenter(_button('Copy'))), expected);
+      expect(
+        await cursorAt(tester.getCenter(_button('Copy'))),
+        enabledTapCursor,
+      );
     });
 
     testWidgets('theme look: the stroke follows the theme', (tester) async {
@@ -1179,12 +1177,10 @@ void main() {
         await cursorAt(tester, bar.topLeft + const Offset(0.5, 0.5)),
         sentinelCursor,
       );
-      // A row gives the click cursor on web only; a vm run reaches the native
-      // rule, so the click branch runs when this file runs on chrome.
-      const expected = kIsWeb
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic;
-      expect(await cursorAt(tester, tester.getCenter(_row('Copy'))), expected);
+      expect(
+        await cursorAt(tester, tester.getCenter(_row('Copy'))),
+        enabledTapCursor,
+      );
     });
 
     testWidgets('a list from items shows the key caps of the item shortcut '

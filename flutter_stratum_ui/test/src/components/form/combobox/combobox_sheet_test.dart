@@ -1209,6 +1209,30 @@ void main() {
       );
     });
 
+    testWidgets('mouse cursor: a sheet-mode box shows the enabled tap cursor, '
+        'and a disabled one the forbidden cursor', (tester) async {
+      _phone(tester);
+      Future<(SystemMouseCursor, SystemMouseCursor)> overBox({
+        required bool disabled,
+      }) async {
+        await tester.pumpWidget(withCursorSentinel(_app(disabled: disabled)));
+        final text = tester.getRect(_pageField);
+        return (
+          await cursorAt(tester, text.center),
+          await cursorAt(tester, text.centerLeft - const Offset(4, 0)),
+        );
+      }
+
+      expect(await overBox(disabled: false), (
+        enabledTapCursor,
+        enabledTapCursor,
+      ));
+      expect(await overBox(disabled: true), (
+        SystemMouseCursors.forbidden,
+        SystemMouseCursors.forbidden,
+      ));
+    });
+
     testWidgets('loading state: the sheet field shows a spinner while the '
         'answer to typed text is pending', (tester) async {
       _phone(tester);

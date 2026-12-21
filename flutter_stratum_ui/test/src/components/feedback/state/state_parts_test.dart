@@ -1128,8 +1128,7 @@ void main() {
           }
 
           testWidgets(
-            'mouse cursor: a mouse on a button shows the basic cursor '
-            'on a native desktop',
+            'mouse cursor: a mouse on a button shows the enabled tap cursor',
             (tester) async {
               debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
               try {
@@ -1140,7 +1139,7 @@ void main() {
                 for (final label in [_retry, _dismiss, _back]) {
                   expect(
                     await cursorAt(tester, tester.getCenter(_button(label))),
-                    SystemMouseCursors.basic,
+                    enabledTapCursor,
                     reason: label,
                   );
                 }

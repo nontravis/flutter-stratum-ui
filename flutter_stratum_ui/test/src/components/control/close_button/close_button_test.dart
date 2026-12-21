@@ -679,7 +679,7 @@ void main() {
   });
 
   group('StratumCloseButton accessibility gate', () {
-    testWidgets('mouse cursor: the basic cursor on a native desktop, the '
+    testWidgets('mouse cursor: the enabled tap cursor, the '
         'forbidden cursor while disabled', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         Future<SystemMouseCursor> cursor({bool disabled = false}) async {
@@ -690,7 +690,7 @@ void main() {
           return cursorAt(tester, tester.getCenter(_subject));
         }
 
-        expect(await cursor(), SystemMouseCursors.basic);
+        expect(await cursor(), enabledTapCursor);
         expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
       });
     });

@@ -1002,39 +1002,32 @@ void main() {
   });
 
   group('StratumBackButton accessibility gate', () {
-    testWidgets(
-      'mouse cursor: the basic cursor on a native desktop, the forbidden '
-      'cursor while disabled, in every layout',
-      (tester) async {
-        await _withTargetPlatform(TargetPlatform.macOS, () async {
-          for (final layout in _layouts) {
-            _view(tester, layout.window);
-            Future<SystemMouseCursor> cursor({bool disabled = false}) async {
-              await tester.pumpWidget(
-                themedHost(
-                  withCursorSentinel(
-                    _widget(previousTitle: layout.title, disabled: disabled),
-                  ),
+    testWidgets('mouse cursor: the enabled tap cursor, the forbidden '
+        'cursor while disabled, in every layout', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        for (final layout in _layouts) {
+          _view(tester, layout.window);
+          Future<SystemMouseCursor> cursor({bool disabled = false}) async {
+            await tester.pumpWidget(
+              themedHost(
+                withCursorSentinel(
+                  _widget(previousTitle: layout.title, disabled: disabled),
                 ),
-              );
-              await tester.pumpAndSettle();
-              return cursorAt(tester, tester.getCenter(_surface(tester)));
-            }
-
-            expect(
-              await cursor(),
-              SystemMouseCursors.basic,
-              reason: layout.name,
+              ),
             );
-            expect(
-              await cursor(disabled: true),
-              SystemMouseCursors.forbidden,
-              reason: layout.name,
-            );
+            await tester.pumpAndSettle();
+            return cursorAt(tester, tester.getCenter(_surface(tester)));
           }
-        });
-      },
-    );
+
+          expect(await cursor(), enabledTapCursor, reason: layout.name);
+          expect(
+            await cursor(disabled: true),
+            SystemMouseCursors.forbidden,
+            reason: layout.name,
+          );
+        }
+      });
+    });
 
     for (final layout in _layouts) {
       testWidgets(

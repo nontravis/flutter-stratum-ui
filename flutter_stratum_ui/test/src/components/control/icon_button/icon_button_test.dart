@@ -939,8 +939,8 @@ void main() {
     );
 
     testWidgets(
-      'mouse cursor: a mouse on the button shows the basic cursor on a '
-      'native desktop, enabled or loading, and the forbidden cursor while '
+      'mouse cursor: a mouse on the button shows the enabled tap cursor, '
+      'the arrow while loading, and the forbidden cursor while '
       'disabled',
       (tester) async {
         await _withTargetPlatform(TargetPlatform.macOS, () async {
@@ -959,7 +959,7 @@ void main() {
             return cursorAt(tester, tester.getCenter(_subject));
           }
 
-          expect(await cursor(), SystemMouseCursors.basic);
+          expect(await cursor(), enabledTapCursor);
           expect(await cursor(loading: true), SystemMouseCursors.basic);
           expect(
             tester
@@ -2620,7 +2620,7 @@ void main() {
       );
     });
 
-    testWidgets('mouse cursor: the basic cursor on a native desktop, the '
+    testWidgets('mouse cursor: the enabled tap cursor, the '
         'forbidden cursor while disabled, unchanged by the tooltip', (
       tester,
     ) async {
@@ -2628,7 +2628,7 @@ void main() {
         await tester.pumpWidget(_overlayHost(withCursorSentinel(_widget())));
         expect(
           await cursorAt(tester, tester.getCenter(_subject)),
-          SystemMouseCursors.basic,
+          enabledTapCursor,
         );
         await tester.pumpWidget(
           _overlayHost(withCursorSentinel(_widget(disabled: true))),

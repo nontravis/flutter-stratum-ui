@@ -606,14 +606,18 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
     groupId: _tapGroup,
     // A tap in the gesture arena, so a control nested in the trigger that
     // claims the press keeps it and never toggles the menu.
-    child: GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      excludeFromSemantics: true,
-      onTap: _toggle,
-      child: ListenableBuilder(
-        listenable: _controller,
-        builder: _buildTrigger,
-        child: widget.child,
+    child: MouseRegion(
+      hitTestBehavior: HitTestBehavior.translucent,
+      cursor: WidgetStateMouseCursor.adaptiveClickable,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        onTap: _toggle,
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: _buildTrigger,
+          child: widget.child,
+        ),
       ),
     ),
   );

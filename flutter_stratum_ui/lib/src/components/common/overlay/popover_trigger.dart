@@ -476,14 +476,18 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
         overlayBuilder: _buildPopover,
         child: TapRegion(
           groupId: _tapGroup,
-          child: RawGestureDetector(
-            behavior: HitTestBehavior.translucent,
-            excludeFromSemantics: true,
-            gestures: _gestures,
-            child: ListenableBuilder(
-              listenable: _controller,
-              builder: _buildTrigger,
-              child: widget.child,
+          child: MouseRegion(
+            hitTestBehavior: HitTestBehavior.translucent,
+            cursor: WidgetStateMouseCursor.adaptiveClickable,
+            child: RawGestureDetector(
+              behavior: HitTestBehavior.translucent,
+              excludeFromSemantics: true,
+              gestures: _gestures,
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: _buildTrigger,
+                child: widget.child,
+              ),
             ),
           ),
         ),

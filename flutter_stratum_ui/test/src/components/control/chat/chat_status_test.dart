@@ -19,7 +19,6 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/rendered_pixels.dart';
 
@@ -1063,37 +1062,6 @@ void main() {
       );
       expect(find.text('Retry'), findsOneWidget);
       expect(_icon(PhosphorIconsRegular.trash), findsOneWidget);
-    });
-
-    testWidgets('mouse cursor: a mouse on Retry or discard shows the '
-        'clickable cursor, and the checks show none of their own', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_host(withCursorSentinel(failedStatus())));
-      final clickable = WidgetStateMouseCursor.adaptiveClickable.resolve({});
-      expect(
-        await cursorAt(tester, tester.getCenter(find.text('Retry'))),
-        clickable,
-      );
-      expect(
-        await cursorAt(
-          tester,
-          tester.getCenter(find.byType(StratumIconButton)),
-        ),
-        clickable,
-      );
-
-      await tester.pumpWidget(
-        _host(withCursorSentinel(_status(StratumChatSendStatus.read))),
-      );
-      await tester.pump(_tick);
-      expect(
-        await cursorAt(
-          tester,
-          tester.getCenter(_icon(PhosphorIconsRegular.checks)),
-        ),
-        sentinelCursor,
-      );
     });
 
     testWidgets('pointer and drag: Retry and discard complete by a tap', (

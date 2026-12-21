@@ -2267,8 +2267,7 @@ void main() {
     for (final (shape, avatar) in _shapes) {
       testWidgets(
         'mouse cursor: a mouse on a pressable $shape avatar shows the '
-        'basic cursor on a native desktop, the forbidden cursor while '
-        'disabled',
+        'enabled tap cursor, the forbidden cursor while disabled',
         (tester) async {
           debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
           addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -2278,7 +2277,7 @@ void main() {
           );
           expect(
             await cursorAt(tester, tester.getCenter(_subject)),
-            SystemMouseCursors.basic,
+            enabledTapCursor,
           );
 
           await tester.pumpWidget(

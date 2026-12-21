@@ -1092,26 +1092,23 @@ void countedButtonSuite({
   });
 
   group('$widgetName accessibility gate', () {
-    testWidgets(
-      'mouse cursor: the basic cursor on a native desktop, the forbidden '
-      'cursor while disabled',
-      (tester) async {
-        await _withTargetPlatform(TargetPlatform.macOS, () async {
-          Future<SystemMouseCursor> cursor({bool disabled = false}) async {
-            await tester.pumpWidget(
-              themedHost(
-                withCursorSentinel(widget(count: 3, disabled: disabled)),
-              ),
-            );
-            await tester.pumpAndSettle();
-            return cursorAt(tester, tester.getCenter(subject));
-          }
+    testWidgets('mouse cursor: the enabled tap cursor, the forbidden '
+        'cursor while disabled', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        Future<SystemMouseCursor> cursor({bool disabled = false}) async {
+          await tester.pumpWidget(
+            themedHost(
+              withCursorSentinel(widget(count: 3, disabled: disabled)),
+            ),
+          );
+          await tester.pumpAndSettle();
+          return cursorAt(tester, tester.getCenter(subject));
+        }
 
-          expect(await cursor(), SystemMouseCursors.basic);
-          expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
-        });
-      },
-    );
+        expect(await cursor(), enabledTapCursor);
+        expect(await cursor(disabled: true), SystemMouseCursors.forbidden);
+      });
+    });
 
     for (final count in [0, 3]) {
       testWidgets(

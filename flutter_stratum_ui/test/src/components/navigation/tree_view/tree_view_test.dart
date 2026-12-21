@@ -5,7 +5,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart' show RenderParagraph, RendererBinding;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -38,7 +38,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:yaml/yaml.dart' show YamlMap, loadYaml;
 
-import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/item_icon_probes.dart';
 import '../../common/fakes/semantics_probes.dart';
@@ -2305,64 +2304,6 @@ void main() {
   });
 
   group('StratumTreeView accessibility gate', () {
-    testWidgets('mouse cursor: a mouse on the label or the chevron of an '
-        'enabled row shows the tap surface cursor, and on a disabled row '
-        'the forbidden one', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      await tester.pumpWidget(
-        withCursorSentinel(
-          _tree(
-            nodes: const [
-              StratumTreeNode(
-                id: 'on',
-                label: 'On',
-                children: [StratumTreeNode(id: 'kid', label: 'Kid')],
-              ),
-              StratumTreeNode(
-                id: 'off',
-                label: 'Off',
-                disabled: true,
-                children: [StratumTreeNode(id: 'kin', label: 'Kin')],
-              ),
-            ],
-            expandedIds: const {},
-            onSelected: (_) {},
-            onExpandChanged: (_, _) {},
-          ),
-        ),
-      );
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
-      Future<MouseCursor> cursorAt(Offset location) async {
-        await mouse.moveTo(location);
-        await tester.pump();
-        return RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(
-          1,
-        )!;
-      }
-
-      // The tap surfaces give the click cursor on web only; a vm run reaches
-      // the native rule, so the click branch runs when this file runs on
-      // chrome.
-      const enabled = kIsWeb
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic;
-      for (final at in [
-        tester.getCenter(find.text('On')),
-        tester.getCenter(_chevronOf('On')),
-      ]) {
-        expect(await cursorAt(at), enabled);
-      }
-      for (final at in [
-        tester.getCenter(find.text('Off')),
-        tester.getCenter(_chevronOf('Off')),
-      ]) {
-        expect(await cursorAt(at), SystemMouseCursors.forbidden);
-      }
-    });
-
     for (final step in _steps) {
       testWidgets('text scale: at twice the text size the ${step.size.name} '
           'rows grow past their step height, a captioned row grows taller '

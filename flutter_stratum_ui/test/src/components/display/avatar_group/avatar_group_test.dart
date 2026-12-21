@@ -2785,7 +2785,7 @@ void main() {
     }
 
     testWidgets('mouse cursor: a mouse on a pressable member and on the '
-        'overflow button shows the basic cursor on a native desktop, the '
+        'overflow button shows the enabled tap cursor, the '
         'forbidden cursor while the group is disabled', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -2809,11 +2809,7 @@ void main() {
 
       await tester.pumpWidget(group(disabled: false));
       for (final MapEntry(:key, :value) in targets.entries) {
-        expect(
-          await cursorAt(tester, value()),
-          SystemMouseCursors.basic,
-          reason: key,
-        );
+        expect(await cursorAt(tester, value()), enabledTapCursor, reason: key);
       }
 
       await tester.pumpWidget(group(disabled: true));

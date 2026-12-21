@@ -5394,8 +5394,9 @@ void _finalFixes() {
 
   group('a tab and its close button', () {
     testWidgets('mouse cursor: a mouse on a tab and on its close button shows '
-        'the basic cursor on a native desktop, the forbidden cursor on a '
-        'disabled tab', (tester) async {
+        'the enabled tap cursor, the forbidden cursor on a disabled tab', (
+      tester,
+    ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       await tester.pumpWidget(
@@ -5415,15 +5416,11 @@ void _finalFixes() {
       );
 
       final targets = <(String, Offset, SystemMouseCursor)>[
-        (
-          'enabled tab',
-          tester.getCenter(find.text('Open')),
-          SystemMouseCursors.basic,
-        ),
+        ('enabled tab', tester.getCenter(find.text('Open')), enabledTapCursor),
         (
           'enabled close button',
           tester.getCenter(_closeButton(0)),
-          SystemMouseCursors.basic,
+          enabledTapCursor,
         ),
         (
           'disabled tab',

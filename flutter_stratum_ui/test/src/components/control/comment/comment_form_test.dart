@@ -1443,8 +1443,8 @@ void main() {
     });
 
     testWidgets(
-      'mouse cursor: a mouse on Post, Retry, and Cancel shows the basic '
-      'cursor on a native desktop, the forbidden cursor in a disabled form',
+      'mouse cursor: a mouse on Post, Retry, and Cancel shows the enabled '
+      'tap cursor, the forbidden cursor in a disabled form',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -1464,7 +1464,7 @@ void main() {
         for (final label in ['Reply', 'Retry', 'Cancel']) {
           expect(
             await cursorAt(tester, tester.getCenter(_buttonNamed(label))),
-            SystemMouseCursors.basic,
+            enabledTapCursor,
             reason: label,
           );
         }

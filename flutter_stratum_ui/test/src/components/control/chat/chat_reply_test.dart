@@ -16,7 +16,8 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
+import '../../common/fakes/cursor_probe.dart'
+    show enabledTapCursor, withCursorSentinel;
 import 'chat_conversation_host.dart';
 
 final Finder _bar = find.byType(StratumChatReplyBar);
@@ -535,7 +536,7 @@ void main() {
     });
 
     testWidgets(
-      'mouse cursor: the quote and a chip show the arrow off the web',
+      'mouse cursor: the quote and a chip show the enabled tap cursor',
       (tester) async {
         await pumpParts(tester, around: withCursorSentinel);
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -550,7 +551,7 @@ void main() {
           await tester.pump();
           expect(
             RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-            SystemMouseCursors.basic,
+            enabledTapCursor,
           );
         }
       },

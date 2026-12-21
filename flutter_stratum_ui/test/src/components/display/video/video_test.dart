@@ -355,10 +355,8 @@ void main() {
       expect(button(), findsNothing);
     });
 
-    testWidgets('mouse cursor: a mouse on the close button shows the basic '
-        'cursor on a native desktop, the forbidden cursor while disabled', (
-      tester,
-    ) async {
+    testWidgets('mouse cursor: a mouse on the close button shows the enabled '
+        'tap cursor, the forbidden cursor while disabled', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
@@ -367,7 +365,7 @@ void main() {
       );
       expect(
         await cursorAt(tester, tester.getCenter(button())),
-        SystemMouseCursors.basic,
+        enabledTapCursor,
       );
 
       await tester.pumpWidget(

@@ -374,8 +374,8 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('mouse cursor: a mouse on the close button shows the basic '
-          'cursor on a native desktop', (tester) async {
+      testWidgets('mouse cursor: a mouse on the close button shows the '
+          'enabled tap cursor', (tester) async {
         await _onMacOs(() async {
           await tester.pumpWidget(
             _host(withCursorSentinel(build(onClose: _noop))),
@@ -383,7 +383,7 @@ void main() {
 
           expect(
             await cursorAt(tester, tester.getCenter(_close)),
-            SystemMouseCursors.basic,
+            enabledTapCursor,
           );
         });
       });

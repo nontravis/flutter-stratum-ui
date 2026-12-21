@@ -860,16 +860,17 @@ void main() {
         expect(after.hasPrimaryFocus, isTrue);
       });
 
-      testWidgets('a mouse over a symbol shows the arrow cursor', (
-        tester,
-      ) async {
-        await tester.pumpWidget(_host(_widget(score: 2)));
+      testWidgets(
+        'mouse cursor: a mouse over a symbol shows the arrow cursor',
+        (tester) async {
+          await tester.pumpWidget(_host(_widget(score: 2)));
 
-        expect(
-          await cursorAt(tester, tester.getCenter(_symbols.at(1))),
-          SystemMouseCursors.basic,
-        );
-      });
+          expect(
+            await cursorAt(tester, tester.getCenter(_symbols.at(1))),
+            SystemMouseCursors.basic,
+          );
+        },
+      );
 
       test('a change callback collects from a box height of 24 px', () {
         for (final box in const [

@@ -67,6 +67,8 @@ Widget _app({
   StratumHighContrastMode highContrast = StratumHighContrastMode.system,
   Alignment alignment = Alignment.topLeft,
   Widget? trigger,
+  bool underCursorSentinel = false,
+  Widget? behindTrigger,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -79,28 +81,49 @@ Widget _app({
     highContrast: highContrast,
     child: Directionality(
       textDirection: TextDirection.ltr,
-      child: Align(
-        alignment: alignment,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StratumPopupMenu(
-              triggerLabel: _name,
-              items: items ?? _items(pressed),
-              controller: controller,
-              disabled: disabled,
-              size: size,
-              customWidth: customWidth,
-              customHeight: customHeight,
-              child: trigger ?? _glyph(),
-            ),
-            _glyph(key: _afterKey, label: 'After'),
-          ],
+      child: _sentinelIf(
+        underCursorSentinel,
+        Align(
+          alignment: alignment,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _stackedOver(
+                behindTrigger,
+                StratumPopupMenu(
+                  triggerLabel: _name,
+                  items: items ?? _items(pressed),
+                  controller: controller,
+                  disabled: disabled,
+                  size: size,
+                  customWidth: customWidth,
+                  customHeight: customHeight,
+                  child: trigger ?? _glyph(),
+                ),
+              ),
+              _glyph(key: _afterKey, label: 'After'),
+            ],
+          ),
         ),
       ),
     ),
   ),
 );
+
+/// [menu] in front of [behind], which fills the menu's box, when given.
+Widget _stackedOver(Widget? behind, Widget menu) => behind == null
+    ? menu
+    : Stack(
+        children: [
+          Positioned.fill(child: behind),
+          menu,
+        ],
+      );
+
+/// [child] under a cursor sentinel inside the page, in front of the route's
+/// modal barrier, when [isOn].
+Widget _sentinelIf(bool isOn, Widget child) =>
+    isOn ? withCursorSentinel(child) : child;
 
 /// Whether primary focus sits on or inside [target].
 bool _hasFocusIn(Finder target) {
@@ -1817,6 +1840,66 @@ void main() {
         await cursorAt(tester, tester.getCenter(_row('Cut'))),
         sentinelCursor,
       );
+    });
+
+    testWidgets('mouse cursor: a trigger with no cursor of its own shows the '
+        "enabled tap cursor, a disabled trigger none, and a trigger child's "
+        'own cursor wins', (tester) async {
+      Future<MouseCursor> overTrigger({
+        bool disabled = false,
+        Widget? trigger,
+      }) async {
+        await tester.pumpWidget(
+          _app(
+            pressed: pressed,
+            controller: controller,
+            disabled: disabled,
+            trigger: trigger,
+            underCursorSentinel: true,
+          ),
+        );
+        return cursorAt(tester, tester.getCenter(_trigger));
+      }
+
+      const bare = Focus(
+        key: _triggerKey,
+        child: SizedBox.square(dimension: 48),
+      );
+
+      expect(await overTrigger(trigger: bare), enabledTapCursor);
+      expect(await overTrigger(disabled: true, trigger: bare), sentinelCursor);
+      expect(
+        await overTrigger(
+          trigger: const MouseRegion(
+            key: _triggerKey,
+            cursor: SystemMouseCursors.grab,
+            child: SizedBox.square(dimension: 48),
+          ),
+        ),
+        SystemMouseCursors.grab,
+      );
+    });
+
+    testWidgets('hit test: a widget stacked behind a trigger that claims no '
+        'hit of its own is still hit under it', (tester) async {
+      const behindKey = Key('behind');
+      await tester.pumpWidget(
+        _app(
+          pressed: pressed,
+          controller: controller,
+          trigger: const Focus(
+            key: _triggerKey,
+            child: SizedBox.square(dimension: 48),
+          ),
+          behindTrigger: const MouseRegion(key: behindKey),
+        ),
+      );
+      final hit = tester
+          .hitTestOnBinding(tester.getCenter(_trigger))
+          .path
+          .map((entry) => entry.target);
+
+      expect(hit, contains(tester.renderObject(find.byKey(behindKey))));
     });
 
     testWidgets('theme look: the menu surface fill differs between the light '
