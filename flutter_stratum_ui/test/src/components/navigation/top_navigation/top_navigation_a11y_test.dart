@@ -858,7 +858,7 @@ void main() {
         );
 
         final split = _split(tester);
-        final trail = split.lastChild!;
+        final trail = split.firstChild!;
         expect(tester.takeException(), isNull);
         expect(
           trail.size.width,
@@ -921,7 +921,7 @@ void main() {
           view: const Size(640, 800),
         );
 
-        final group = _split(tester).firstChild!;
+        final group = _split(tester).lastChild!;
         expect(tester.takeException(), isNull);
         expect(
           group.size.width,
@@ -933,7 +933,7 @@ void main() {
 
     testWidgets(
       'keyboard and focus: with the trail cut and scrolling, Tab still '
-      'reaches each section link from start to end, after the title '
+      'reaches each section link from start to end, before the title '
       "group's controls",
       (tester) async {
         final info = FocusNode(debugLabel: 'info');
@@ -948,7 +948,6 @@ void main() {
         );
         expect(_fitRow(tester).scrolls, isTrue);
 
-        expect((await _tabLabels(tester, 1)).single, 'info');
         for (var step = 0; step < _sections - 1; step++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
@@ -959,6 +958,7 @@ void main() {
         expect(pressed, [
           for (var index = 0; index < _sections - 1; index++) index,
         ]);
+        expect((await _tabLabels(tester, 1)).single, 'info');
         expect(tester.takeException(), isNull);
       },
     );

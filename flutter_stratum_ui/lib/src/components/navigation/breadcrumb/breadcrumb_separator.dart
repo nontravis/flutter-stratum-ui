@@ -5,7 +5,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -57,9 +56,9 @@ class BreadcrumbSeparator extends StatelessWidget {
 /// The separator of [trail] at the step the trail resolves in this context,
 /// for a bar that draws one mark after the trail.
 ///
-/// Library-internal: the barrel never exports it. It resolves the step and
-/// lengths the way [StratumBreadcrumb] does, so the mark follows the trail's
-/// separator kind, size, and metrics, and mirrors with the text direction.
+/// Library-internal: the barrel never exports it. It reads the step and
+/// lengths from the trail itself, so the mark follows the trail's separator
+/// kind, size, and metrics, and mirrors with the text direction.
 class BreadcrumbTrailingSeparator extends StatelessWidget {
   const new({super.key, required this.trail});
 
@@ -68,14 +67,9 @@ class BreadcrumbTrailingSeparator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fit = trail.resolveBoxSize(
-      context,
-      boxOf: (step) => StratumBreadcrumbMetrics.of(step).height,
-      steps: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
-    );
     return BreadcrumbSeparator(
       separator: trail.separator,
-      metrics: trail.metrics ?? StratumBreadcrumbMetrics.of(fit.step),
+      metrics: trail.lengthsOf(trail.resolveFit(context).step),
     );
   }
 }
