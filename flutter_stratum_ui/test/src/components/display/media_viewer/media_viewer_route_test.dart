@@ -7,15 +7,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +65,7 @@ void main() {
     ThemeMode mode = ThemeMode.light,
     Widget Function()? home,
     Future<void> Function()? before,
+    bool hasHost = false,
   }) async {
     tester.view.physicalSize = _window;
     tester.view.devicePixelRatio = 1;
@@ -73,11 +78,12 @@ void main() {
         supportedLocales: const [Locale('en'), Locale('th')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) {
-          final app = StratumThemeApplication(
+          final themed = StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: mode,
             child: child!,
           );
+          final app = hasHost ? StratumToastHost(child: themed) : themed;
           return media == null
               ? app
               : MediaQuery(data: media(MediaQuery.of(context)), child: app);
@@ -785,13 +791,34 @@ void main() {
       expect(run.closed, isTrue);
     });
 
-    testWidgets('after the item in view is removed, the viewer shrinks to the '
+    testWidgets('after the item in view is deleted, the viewer shrinks to the '
         'widget of the item that took its place', (tester) async {
-      await pumpApp(tester);
-      await show(tester, items(tagOf0: 'a', tagOf1: 'b'));
-      await tester.pumpAndSettle();
-      tester.state<MediaViewerState>(find.byType(MediaViewer)).removeCurrent();
+      await pumpApp(tester, hasHost: true);
+      final context = tester.element(find.byKey(_openerKey));
+      run.start(
+        showMediaViewer(
+          context,
+          items: items(tagOf0: 'a', tagOf1: 'b'),
+          actions: [
+            MediaViewerAction.ready(
+              MediaViewerDeleteAction(
+                confirm: false,
+                onDelete: (_) async => true,
+              ),
+            ),
+          ],
+        ),
+      );
       await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is StratumIconButton && widget.semanticLabel == 'Delete',
+        ),
+      );
+      await tester.pumpAndSettle();
 
       await closeByEsc(tester);
       await tester.pump(_midFlight);

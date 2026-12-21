@@ -171,9 +171,10 @@ class MediaViewerState extends State<MediaViewer>
   /// the app passed; a removal replaces it with a shorter list.
   late List<MediaViewerItem> _items = List.of(widget.items);
 
-  /// Counts the removals, so the pages after one build afresh for the items
-  /// that moved into their places.
-  int _removals = 0;
+  /// How many removals reached each page place, so a page whose place a
+  /// removal shifted builds afresh for the item that moved into it, and a page
+  /// before the removed place keeps its state.
+  final _epochs = <int, int>{};
 
   /// Whether the strip is being scrubbed; a page built meanwhile draws from
   /// its thumbnail, and loads its full picture once the strip rests.
@@ -314,12 +315,6 @@ class MediaViewerState extends State<MediaViewer>
     super.dispose();
   }
 
-  /// Removes the item in view, as a successful delete does, and shows its
-  /// next neighbor, else its previous one; closes the viewer when none is
-  /// left.
-  @visibleForTesting
-  void removeCurrent() => _removeItem(_items[_current.value]);
-
   /// Removes [item] from the viewer's own list and keeps the item in view
   /// valid: the item that takes the removed one's place, else the previous
   /// one, else the viewer closes.
@@ -346,8 +341,10 @@ class MediaViewerState extends State<MediaViewer>
     _isScrubbing.value = false;
     if (_pager.hasClients) _pager.jumpToPage(next);
     setState(() {
+      for (var place = removed; place < _items.length; place++) {
+        _epochs[place] = (_epochs[place] ?? 0) + 1;
+      }
       _items = [..._items]..removeAt(removed);
-      _removals++;
       _pages.clear();
     });
     _current.value = next;
@@ -645,7 +642,7 @@ class MediaViewerState extends State<MediaViewer>
 
   Widget _page(BuildContext context, int index) =>
       _pages[index] ??= KeyedSubtree(
-        key: ValueKey('$_removals:$index'),
+        key: ValueKey('${_epochs[index] ?? 0}:$index'),
         child: _PageSlot(
           key: ValueKey(index),
           index: index,

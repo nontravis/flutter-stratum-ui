@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
@@ -233,23 +234,30 @@ void main() {
     testWidgets('long prompt text wraps and scrolls at a high text scale', (
       tester,
     ) async {
-      final long = List.filled(40, 'Delete this photo for good?').join(' ');
+      final long = List.filled(12, 'Delete this photo for good?').join(' ');
       await open(tester, promptLabel: long, textScale: 3);
       await pressBarDelete(tester);
 
       expect(tester.takeException(), isNull);
       final text = find.text(long);
       expect(tester.getSize(text).width, lessThan(_tablet.width));
-      expect(tester.getSize(text).height, greaterThan(100));
-      expect(
-        find.descendant(
-          of: find.byType(ModalLayout),
-          matching: find.byType(Scrollable),
-        ),
-        findsWidgets,
+      expect(tester.getSize(text).height, greaterThan(_tablet.height));
+      expect(dialogButton('Delete').hitTestable(), findsNothing);
+
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byType(ModalLayout),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -5000),
       );
-      expect(dialogButton('Cancel'), findsOneWidget);
-      expect(dialogButton('Delete'), findsOneWidget);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(dialogButton('Cancel').hitTestable(), findsOneWidget);
+      expect(dialogButton('Delete').hitTestable(), findsOneWidget);
     });
 
     testWidgets('confirm off runs onDelete at once', (tester) async {
@@ -330,6 +338,48 @@ void main() {
       expect(find.text('2 of 2'), findsOneWidget);
       expect(find.text('three'), findsWidgets);
       expect(find.text('two'), findsNothing);
+    });
+
+    testWidgets('a delete of a later item that ends after the viewer paged '
+        'back keeps the item in view and the counter right', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      final viewer = await open(tester, initialIndex: 2, confirm: false);
+      await tester.tap(barDelete());
+      await tester.pump();
+
+      viewer.showItem(1);
+      await tester.pump(const Duration(milliseconds: 600));
+      done.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 1);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('two'), findsWidgets);
+      expect(find.text('three'), findsNothing);
+    });
+
+    testWidgets('a delete that ends after the viewer paged away leaves the '
+        'page in view mounted', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      final viewer = await open(tester, initialIndex: 2, confirm: false);
+      await tester.tap(barDelete());
+      await tester.pump();
+      viewer.showItem(1);
+      await tester.pump(const Duration(milliseconds: 600));
+      Element pageInView() => tester.element(
+        find.descendant(
+          of: find.byKey(const ValueKey(1)),
+          matching: find.byType(MediaViewerPage),
+        ),
+      );
+      final before = pageInView();
+
+      done.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(pageInView(), same(before));
     });
 
     testWidgets('a delete that ends while a page settles lands on a valid '
