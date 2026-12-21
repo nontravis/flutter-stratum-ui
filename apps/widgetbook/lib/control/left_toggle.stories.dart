@@ -1,5 +1,4 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toggle/stratum_toggle_custom_style.dart';
@@ -17,6 +16,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -545,135 +545,71 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _settingsScenario = 'Settings - notification switches';
-const _adminScenario = 'Admin - saving a flag';
-const _homeScenario = 'Smart home - switching a light';
-
-const _notifyAll = SampleText(
-  th: 'การแจ้งเตือนทั้งหมด',
-  en: 'All notifications',
-);
-const _notifyKinds = [
-  SampleText(th: 'อีเมล', en: 'Email'),
-  SampleText(th: 'ข้อความในแอป', en: 'In-app messages'),
-];
-const _notifyNotes = [
-  SampleText(th: 'สรุปรายสัปดาห์', en: 'A weekly summary'),
-  SampleText(th: 'เมื่อมีคนตอบกลับ', en: 'When someone replies'),
-];
-const _flagLabel = SampleText(th: 'เปิดใช้ฟีเจอร์ใหม่', en: 'New checkout');
-const _flagHelper = SampleText(
-  th: 'ผู้ใช้ทุกคนเห็นทันที',
-  en: 'Every user sees it at once',
-);
-const _flagError = SampleText(
+const _emailLabel = SampleText(th: 'การแจ้งเตือนทางอีเมล', en: 'Email alerts');
+const _emailError = SampleText(
   th: 'บันทึกไม่สำเร็จ ลองอีกครั้ง',
-  en: 'Could not save, try again',
+  en: "Couldn't save. Try again.",
 );
-const _lightLabel = SampleText(th: 'ไฟห้องนั่งเล่น', en: 'Living room light');
-const _lightHelper = SampleText(th: 'เปิดอยู่ 2 ชั่วโมง', en: 'On for 2 hours');
-
-Widget _settingsScene(BuildContext context) => _NotificationSettings(
-  all: _notifyAll.of(context),
-  kinds: [for (final kind in _notifyKinds) kind.of(context)],
-  notes: [for (final note in _notifyNotes) note.of(context)],
+const _locationLabel = SampleText(th: 'แชร์ตำแหน่ง', en: 'Location sharing');
+const _locationHelper = SampleText(
+  th: 'เพื่อนเห็นว่าคุณอยู่ที่ไหนขณะเปิดแอป',
+  en: 'Friends see where you are while the app is open',
 );
 
-class _NotificationSettings extends StatefulWidget {
-  const _NotificationSettings({
-    required this.all,
-    required this.kinds,
-    required this.notes,
-  });
+const _figmaWidth = 280.0;
 
-  final String all;
-  final List<String> kinds;
-  final List<String> notes;
-
-  @override
-  State<_NotificationSettings> createState() => _NotificationSettingsState();
-}
-
-class _NotificationSettingsState extends State<_NotificationSettings> {
-  late List<bool> _on = [true, false];
-
-  /// The master switch over [_on]: on when every kind is, mixed when some are.
-  bool? get _master {
-    if (_on.every((on) => on)) return true;
-    if (_on.any((on) => on)) return null;
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      StratumLeftToggle(
-        value: _master,
-        label: widget.all,
-        onChanged: (next) =>
-            setState(() => _on = [for (final _ in _on) next ?? false]),
-      ),
-      for (var i = 0; i < _on.length; i++)
-        StratumLeftToggle(
-          value: _on[i],
-          label: widget.kinds[i],
-          helperText: widget.notes[i],
-          size: WidgetSize.medium,
-          onChanged: (next) => setState(
-            () => _on = [
-              for (var j = 0; j < _on.length; j++)
-                j == i ? (next ?? false) : _on[j],
-            ],
-          ),
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Email alerts, save failed',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: false,
+        builder: (context, value, set) => StratumLeftToggle(
+          size: WidgetSize.large,
+          value: value,
+          label: _emailLabel.of(context),
+          errorText: _emailError.of(context),
+          onChanged: set,
         ),
-    ],
-  );
-}
-
-Widget _adminScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    StratumLeftToggle(
-      value: true,
-      label: _flagLabel.of(context),
-      helperText: _flagHelper.of(context),
-      loading: true,
-      onChanged: (_) {},
-    ),
-    StratumLeftToggle(
-      value: false,
-      label: _flagLabel.of(context),
-      errorText: _flagError.of(context),
-      onChanged: (_) {},
-    ),
-  ],
-);
-
-Widget _homeScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: _Live(
-    initial: true,
-    builder: (context, value, set) => StratumLeftToggle(
-      value: value,
-      label: _lightLabel.of(context),
-      helperText: _lightHelper.of(context),
-      size: WidgetSize.large,
-      onChanged: set,
+      ),
     ),
   ),
-);
+  (
+    caption: 'Dark mode, on',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: true,
+        builder: (context, value, set) => StratumLeftToggle(
+          size: WidgetSize.large,
+          value: value,
+          label: _darkModeLabel.of(context),
+          onChanged: set,
+        ),
+      ),
+    ),
+  ),
+  (
+    caption: 'Location sharing, off',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: false,
+        builder: (context, value, set) => StratumLeftToggle(
+          size: WidgetSize.large,
+          value: value,
+          label: _locationLabel.of(context),
+          helperText: _locationHelper.of(context),
+          onChanged: set,
+        ),
+      ),
+    ),
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-    ExampleScenario(name: _adminScenario, scene: _adminScene),
-    ExampleScenario(name: _homeScenario, scene: _homeScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

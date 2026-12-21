@@ -6,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/control/toggle/left_toggle.dar
 import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/tile_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle_group.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -18,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -459,101 +459,134 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _notifyScenario = 'Settings - a category of alerts';
-const _savingScenario = 'Admin - one flag saving';
-const _lockedScenario = 'Workplace - locked by an admin policy';
+const _notificationsLabel = SampleText(th: 'การแจ้งเตือน', en: 'Notifications');
+const _savesRightAway = SampleText(
+  th: 'บันทึกทันทีที่เปลี่ยน',
+  en: 'Changes save right away',
+);
+const _orderUpdatesLabel = SampleText(
+  th: 'ความคืบหน้าคำสั่งซื้อ',
+  en: 'Order updates',
+);
+const _orderUpdatesHelper = SampleText(
+  th: 'สถานะการจัดส่งและการส่งมอบของคำสั่งซื้อ',
+  en: 'Shipping and delivery status for your orders',
+);
+const _messagesLabel = SampleText(th: 'ข้อความ', en: 'Messages');
+const _messagesHelper = SampleText(
+  th: 'คำตอบจากผู้ขายและฝ่ายสนับสนุน',
+  en: 'Replies from sellers and support',
+);
+const _promotionsLabel = SampleText(th: 'โปรโมชัน', en: 'Promotions');
+const _promotionsHelper = SampleText(
+  th: 'ดีลและสินค้าใหม่ที่คัดมาให้คุณ',
+  en: 'Deals and new arrivals picked for you',
+);
+const _privacyLabel = SampleText(th: 'ความเป็นส่วนตัว', en: 'Privacy');
+const _saveFailed = SampleText(
+  th: 'บันทึกการเปลี่ยนแปลงไม่สำเร็จ ลองอีกครั้ง',
+  en: 'Couldn\'t save your changes. Try again.',
+);
+const _showProfileLabel = SampleText(
+  th: 'แสดงโปรไฟล์ของฉัน',
+  en: 'Show my profile',
+);
+const _showActivityLabel = SampleText(
+  th: 'แสดงกิจกรรมของฉัน',
+  en: 'Show my activity',
+);
+const _allowMessagesLabel = SampleText(
+  th: 'อนุญาตให้ส่งข้อความ',
+  en: 'Allow messages',
+);
+const _securityLabel = SampleText(th: 'ความปลอดภัย', en: 'Security');
+const _managedByOrganization = SampleText(
+  th: 'จัดการโดยองค์กรของคุณ',
+  en: 'Managed by your organization',
+);
+const _twoStepLabel = SampleText(
+  th: 'การยืนยันสองขั้นตอน',
+  en: 'Two-step verification',
+);
+const _signInAlertsLabel = SampleText(
+  th: 'แจ้งเตือนการเข้าสู่ระบบ',
+  en: 'Sign-in alerts',
+);
+const _rememberDevicesLabel = SampleText(
+  th: 'จดจำอุปกรณ์',
+  en: 'Remember devices',
+);
 
-const _kinds = [
-  SampleText(th: 'อีเมล', en: 'Email'),
-  SampleText(th: 'ข้อความในแอป', en: 'In-app messages'),
-];
-const _flagsTitle = SampleText(th: 'ฟีเจอร์ทดลอง', en: 'Experiments');
-const _flagLabels = [
-  SampleText(th: 'หน้าชำระเงินใหม่', en: 'New checkout'),
-  SampleText(th: 'โหมดมืด', en: 'Dark mode'),
-];
-const _flagError = SampleText(
-  th: 'บันทึกไม่สำเร็จ ลองอีกครั้ง',
-  en: 'Could not save, try again',
-);
-const _policyTitle = SampleText(
-  th: 'นโยบายขององค์กร',
-  en: 'Organization policy',
-);
-const _policyNote = SampleText(
-  th: 'ผู้ดูแลระบบเป็นผู้กำหนดค่านี้',
-  en: 'Your administrator sets these',
-);
+const _figmaWidth = 280.0;
 
-Widget _notifyScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: StratumToggleGroup(
-    groupLabel: _groupLabelText.of(context),
-    groupHelperText: _groupHelperText.of(context),
-    children: [
-      for (final (i, kind) in _kinds.indexed)
-        _Live(
-          key: ValueKey(i),
-          initial: i == 0,
-          builder: (context, value, set) => StratumLeftToggle(
-            value: value,
-            label: kind.of(context),
-            helperText: _options[i].helper.of(context),
-            onChanged: set,
-          ),
-        ),
-    ],
-  ),
-);
-
-Widget _savingScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: StratumToggleGroup(
-    groupLabel: _flagsTitle.of(context),
-    groupErrorText: _flagError.of(context),
-    children: [
-      StratumLeftToggle(
-        value: true,
-        label: _flagLabels[0].of(context),
-        loading: true,
-        onChanged: (_) {},
+Widget _liveRow(SampleText label, {SampleText? helper, bool on = false}) =>
+    _Live(
+      initial: on,
+      builder: (context, value, set) => StratumLeftToggle(
+        value: value,
+        label: label.of(context),
+        helperText: helper?.of(context),
+        onChanged: set,
       ),
-      _Live(
-        initial: false,
-        builder: (context, value, set) => StratumLeftToggle(
-          value: value,
-          label: _flagLabels[1].of(context),
-          onChanged: set,
-        ),
-      ),
-    ],
-  ),
-);
+    );
 
-Widget _lockedScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: StratumToggleGroup(
-    groupLabel: _policyTitle.of(context),
-    groupHelperText: _policyNote.of(context),
-    disabled: true,
-    children: [
-      for (final (i, kind) in _kinds.indexed)
-        StratumCardToggle(
-          value: i == 0,
-          label: kind.of(context),
-          icon: Icon(_options[i].icon),
-          onChanged: (_) {},
-        ),
-    ],
+Widget _lockedRow(BuildContext context, SampleText label, {bool on = false}) =>
+    StratumLeftToggle(value: on, label: label.of(context), onChanged: (_) {});
+
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Notifications',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumToggleGroup(
+        size: WidgetSize.large,
+        groupLabel: _notificationsLabel.of(context),
+        groupHelperText: _savesRightAway.of(context),
+        children: [
+          _liveRow(_orderUpdatesLabel, helper: _orderUpdatesHelper),
+          _liveRow(_messagesLabel, helper: _messagesHelper, on: true),
+          _liveRow(_promotionsLabel, helper: _promotionsHelper),
+        ],
+      ),
+    ),
   ),
-);
+  (
+    caption: 'Privacy, save failed',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumToggleGroup(
+        size: WidgetSize.large,
+        groupLabel: _privacyLabel.of(context),
+        groupErrorText: _saveFailed.of(context),
+        children: [
+          _liveRow(_showProfileLabel),
+          _liveRow(_showActivityLabel, on: true),
+          _liveRow(_allowMessagesLabel),
+        ],
+      ),
+    ),
+  ),
+  (
+    caption: 'Security, managed',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumToggleGroup(
+        size: WidgetSize.large,
+        groupLabel: _securityLabel.of(context),
+        groupHelperText: _managedByOrganization.of(context),
+        disabled: true,
+        children: [
+          _lockedRow(context, _twoStepLabel, on: true),
+          _lockedRow(context, _signInAlertsLabel, on: true),
+          _lockedRow(context, _rememberDevicesLabel),
+        ],
+      ),
+    ),
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _notifyScenario, scene: _notifyScene),
-    ExampleScenario(name: _savingScenario, scene: _savingScene),
-    ExampleScenario(name: _lockedScenario, scene: _lockedScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

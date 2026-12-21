@@ -6,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/control/radio/radio_card.dart'
 import 'package:flutter_stratum_ui/src/components/control/radio/radio_group.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio_tile.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/right_radio.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -18,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -481,118 +481,143 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _shippingScenario = 'Checkout - choosing a shipping method';
-const _planScenario = 'Subscription - plan cards in a group';
-const _formScenario = 'Form - a required question left unanswered';
+const _placeLabel = SampleText(th: 'ประเภทที่พัก', en: 'Type of place');
+const _selectOnlyOne = SampleText(
+  th: 'เลือกได้เพียงหนึ่งตัวเลือก',
+  en: 'Select only one option',
+);
+const _entirePlaceLabel = SampleText(th: 'ทั้งหลัง', en: 'Entire place');
+const _entirePlaceHelper = SampleText(
+  th: 'ที่พักทั้งหลังสำหรับคุณคนเดียว',
+  en: 'A place all to yourself',
+);
+const _sharedRoomLabel = SampleText(th: 'ห้องรวม', en: 'Shared room');
+const _sharedRoomHelper = SampleText(
+  th: 'พื้นที่นอนและพื้นที่ส่วนกลางที่อาจใช้ร่วมกับผู้อื่น',
+  en: 'A sleeping space and common areas that may be shared with others',
+);
+const _privateRoomLabel = SampleText(th: 'ห้องส่วนตัว', en: 'Private room');
+const _privateRoomHelper = SampleText(
+  th: 'ห้องของคุณเองในบ้านหรือโรงแรม พร้อมพื้นที่ส่วนกลางบางส่วน',
+  en: 'Your own room in a home or a hotel, plus some shared common spaces',
+);
+const _speedLabel = SampleText(th: 'ความเร็วในการจัดส่ง', en: 'Delivery speed');
+const _speedError = SampleText(
+  th: 'เลือกความเร็วในการจัดส่ง',
+  en: 'Choose a delivery speed',
+);
+const _standardLabel = SampleText(th: 'มาตรฐาน', en: 'Standard');
+const _expressLabel = SampleText(th: 'ด่วน', en: 'Express');
+const _sameDayLabel = SampleText(th: 'ภายในวันเดียวกัน', en: 'Same day');
+const _paymentLabel = SampleText(th: 'วิธีชำระเงิน', en: 'Payment method');
+const _paymentHelper = SampleText(
+  th: 'ล็อกไว้ขณะกำลังชำระเงิน',
+  en: 'Locked while your payment is processing',
+);
+const _cardLabel = SampleText(
+  th: 'บัตรลงท้ายด้วย 4242',
+  en: 'Card ending in 4242',
+);
+const _paypalLabel = SampleText(th: 'PayPal', en: 'PayPal');
+const _bankLabel = SampleText(th: 'โอนผ่านธนาคาร', en: 'Bank transfer');
 
-const _shippingTitle = SampleText(th: 'วิธีจัดส่ง', en: 'Shipping method');
-const _shippingOptions = [
+const _figmaWidth = 280.0;
+
+Widget _radioRow(
+  BuildContext context,
+  String value,
+  SampleText label, {
+  SampleText? helper,
+}) => StratumLeftRadio<String>(
+  value: value,
+  label: label.of(context),
+  helperText: helper?.of(context),
+);
+
+final List<GalleryExample> _figmaExamples = [
   (
-    label: SampleText(th: 'จัดส่งแบบด่วน', en: 'Express shipping'),
-    helper: SampleText(
-      th: 'ถึงภายใน 1 ถึง 2 วัน',
-      en: 'Arrives in 1 to 2 days',
+    caption: 'Type of place',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: 'shared',
+        builder: (context, pick, set) => StratumRadioGroup<String>(
+          groupValue: pick,
+          onChanged: set,
+          size: WidgetSize.large,
+          groupLabel: _placeLabel.of(context),
+          groupHelperText: _selectOnlyOne.of(context),
+          children: [
+            _radioRow(
+              context,
+              'entire',
+              _entirePlaceLabel,
+              helper: _entirePlaceHelper,
+            ),
+            _radioRow(
+              context,
+              'shared',
+              _sharedRoomLabel,
+              helper: _sharedRoomHelper,
+            ),
+            _radioRow(
+              context,
+              'private',
+              _privateRoomLabel,
+              helper: _privateRoomHelper,
+            ),
+          ],
+        ),
+      ),
     ),
   ),
   (
-    label: SampleText(th: 'จัดส่งแบบธรรมดา', en: 'Standard shipping'),
-    helper: SampleText(
-      th: 'ถึงภายใน 3 ถึง 5 วัน',
-      en: 'Arrives in 3 to 5 days',
+    caption: 'Delivery speed, nothing picked',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: null,
+        builder: (context, pick, set) => StratumRadioGroup<String>(
+          groupValue: pick,
+          onChanged: set,
+          size: WidgetSize.large,
+          groupLabel: _speedLabel.of(context),
+          groupErrorText: _speedError.of(context),
+          children: [
+            _radioRow(context, 'standard', _standardLabel),
+            _radioRow(context, 'express', _expressLabel),
+            _radioRow(context, 'same day', _sameDayLabel),
+          ],
+        ),
+      ),
     ),
   ),
   (
-    label: SampleText(th: 'รับเองที่ร้าน', en: 'Pick up in store'),
-    helper: SampleText(th: 'พร้อมรับในวันถัดไป', en: 'Ready the next day'),
+    caption: 'Payment method, locked',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: 'card',
+        builder: (context, pick, set) => StratumRadioGroup<String>(
+          groupValue: pick,
+          onChanged: set,
+          size: WidgetSize.large,
+          groupLabel: _paymentLabel.of(context),
+          groupHelperText: _paymentHelper.of(context),
+          disabled: true,
+          children: [
+            _radioRow(context, 'card', _cardLabel),
+            _radioRow(context, 'paypal', _paypalLabel),
+            _radioRow(context, 'bank', _bankLabel),
+          ],
+        ),
+      ),
+    ),
   ),
 ];
-const _planTitle = SampleText(th: 'เลือกแผน', en: 'Choose a plan');
-const _planNames = [
-  SampleText(th: 'แผนเริ่มต้น', en: 'Starter plan'),
-  SampleText(th: 'แผนทีม', en: 'Team plan'),
-];
-const _formTitle = SampleText(
-  th: 'คุณใช้ผลิตภัณฑ์บ่อยแค่ไหน',
-  en: 'How often do you use the product?',
-);
-const _formError = SampleText(
-  th: 'ตอบคำถามนี้ก่อนส่ง',
-  en: 'Answer this to submit',
-);
-const _frequency = [
-  SampleText(th: 'ทุกวัน', en: 'Every day'),
-  SampleText(th: 'ทุกสัปดาห์', en: 'Every week'),
-  SampleText(th: 'นานๆ ครั้ง', en: 'Rarely'),
-];
-
-Widget _shippingScene(BuildContext context) => _Live(
-  initial: _valueOf(0),
-  builder: (context, pick, set) => Padding(
-    padding: EdgeInsets.all(context.theme.space.md),
-    child: StratumRadioGroup<String>(
-      groupValue: pick,
-      onChanged: set,
-      groupLabel: _shippingTitle.of(context),
-      children: [
-        for (final (i, option) in _shippingOptions.indexed)
-          StratumLeftRadio<String>(
-            value: _valueOf(i),
-            label: option.label.of(context),
-            helperText: option.helper.of(context),
-          ),
-      ],
-    ),
-  ),
-);
-
-Widget _planScene(BuildContext context) => _Live(
-  initial: _valueOf(1),
-  builder: (context, pick, set) => Padding(
-    padding: EdgeInsets.all(context.theme.space.md),
-    child: StratumRadioGroup<String>(
-      groupValue: pick,
-      onChanged: set,
-      groupLabel: _planTitle.of(context),
-      children: [
-        for (final (i, name) in _planNames.indexed)
-          StratumRadioCard<String>(
-            value: _valueOf(i),
-            label: name.of(context),
-            helperText: _options[i].helper.of(context),
-            icon: Icon(_options[i].icon),
-          ),
-      ],
-    ),
-  ),
-);
-
-Widget _formScene(BuildContext context) => _Live(
-  initial: null,
-  builder: (context, pick, set) => Padding(
-    padding: EdgeInsets.all(context.theme.space.md),
-    child: StratumRadioGroup<String>(
-      groupValue: pick,
-      onChanged: set,
-      groupLabel: _formTitle.of(context),
-      groupErrorText: pick == null ? _formError.of(context) : null,
-      children: [
-        for (final (i, answer) in _frequency.indexed)
-          StratumRightRadio<String>(
-            value: _valueOf(i),
-            label: answer.of(context),
-            size: WidgetSize.small,
-          ),
-      ],
-    ),
-  ),
-);
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _shippingScenario, scene: _shippingScene),
-    ExampleScenario(name: _planScenario, scene: _planScene),
-    ExampleScenario(name: _formScenario, scene: _formScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

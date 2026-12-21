@@ -1,5 +1,4 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
@@ -20,6 +19,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -120,7 +120,6 @@ const _pairWidth = 2 * _tileWidth + 12;
 
 const _carLabel = SampleText(th: 'รถยนต์', en: 'Car');
 const _busLabel = SampleText(th: 'รถบัส', en: 'Bus');
-const _trainLabel = SampleText(th: 'รถไฟ', en: 'Train');
 const _longLabel = SampleText(
   th: 'รถรับส่งสำหรับผู้ใช้รถเข็นและมีทางลาด',
   en: 'Shuttle with a ramp for wheelchair users',
@@ -487,96 +486,54 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _commuteScenario = 'Commute - choosing how to travel';
-const _shuttleScenario = 'Airport - transfer with one unavailable';
-const _surveyScenario = 'Survey - an unanswered question';
+const _interviewsLabel = SampleText(th: 'สัมภาษณ์', en: 'Interviews');
+const _roadmapLabel = SampleText(th: 'แผนงาน', en: 'Roadmap');
+const _specsLabel = SampleText(th: 'สเปก', en: 'Specs');
 
-const _commuteTitle = SampleText(
-  th: 'คุณเดินทางอย่างไร',
-  en: 'How do you travel?',
-);
-const _transferTitle = SampleText(
-  th: 'รถรับส่งสนามบิน',
-  en: 'Airport transfer',
-);
-const _taxiLabel = SampleText(th: 'แท็กซี่', en: 'Taxi');
-const _shuttleLabel = SampleText(th: 'รถรับส่ง', en: 'Shuttle bus');
-const _surveyTitle = SampleText(
-  th: 'คุณมักเดินทางด้วยอะไร',
-  en: 'What do you usually take?',
-);
-
-Widget _commuteScene(BuildContext context) => _Live(
-  initial: 'bus',
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_commuteTitle.of(context)),
-      _grid(context, [
-        _mode(context, 'car', _carLabel, PhosphorIconsRegular.car),
-        _mode(context, 'bus', _busLabel, PhosphorIconsRegular.bus),
-        _mode(context, 'train', _trainLabel, PhosphorIconsRegular.train),
-      ]),
-    ],
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Interviews',
+    build: (context) => StratumRadioTile<String>(
+      value: 'interviews',
+      label: _interviewsLabel.of(context),
+      icon: const Icon(PhosphorIconsRegular.chatTeardropDots),
+      style: StratumFieldStyle.shaded,
+    ),
   ),
-);
-
-Widget _shuttleScene(BuildContext context) => _Live(
-  initial: 'taxi',
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_transferTitle.of(context)),
-      _grid(context, [
-        _mode(context, 'taxi', _taxiLabel, PhosphorIconsRegular.car),
-        StratumRadioTile<String>(
-          value: 'shuttle',
-          label: _shuttleLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.bus),
-          disabled: true,
-        ),
-      ]),
-    ],
+  (
+    caption: 'Roadmap, chosen',
+    build: (context) => StratumRadioTile<String>(
+      value: 'roadmap',
+      label: _roadmapLabel.of(context),
+      icon: const Icon(PhosphorIconsRegular.listChecks),
+      style: StratumFieldStyle.shaded,
+    ),
   ),
-);
-
-Widget _surveyScene(BuildContext context) => _Live(
-  initial: null,
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_surveyTitle.of(context)),
-      _grid(context, [
-        StratumRadioTile<String>(
-          value: 'car',
-          label: _carLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.car),
-          feedbackState: FeedbackState.negative,
-        ),
-        StratumRadioTile<String>(
-          value: 'train',
-          label: _trainLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.train),
-          feedbackState: FeedbackState.negative,
-        ),
-      ]),
-    ],
+  (
+    caption: 'Specs',
+    build: (context) => StratumRadioTile<String>(
+      value: 'specs',
+      label: _specsLabel.of(context),
+      icon: const Icon(PhosphorIconsRegular.compassTool),
+      style: StratumFieldStyle.shaded,
+    ),
   ),
+];
+
+/// Holds the one group value the three tiles share, starting on Roadmap,
+/// around the whole gallery.
+Widget _sharedPickSetup(
+  BuildContext context,
+  Widget child,
+  StoryArgs<Widget> args,
+) => _Live(
+  initial: 'roadmap',
+  builder: (_, _) => exampleSetup(context, child, args),
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _commuteScenario, scene: _commuteScene),
-    ExampleScenario(name: _shuttleScenario, scene: _shuttleScene),
-    ExampleScenario(name: _surveyScenario, scene: _surveyScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: exampleSetup,
+  setup: _sharedPickSetup,
 );

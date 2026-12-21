@@ -1,5 +1,4 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toggle/stratum_toggle_custom_style.dart';
@@ -18,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -588,110 +588,59 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _settingsScenario = 'Settings - notification cards';
-const _adminScenario = 'Admin - saving a flag';
-const _homeScenario = 'Smart home - a device that failed to switch';
-
-const _alertKinds = [
-  (
-    label: SampleText(th: 'การแจ้งเตือนในแอป', en: 'Push notifications'),
-    helper: SampleText(
-      th: 'แจ้งเตือนบนโทรศัพท์เครื่องนี้',
-      en: 'Alerts on this phone',
-    ),
-    icon: PhosphorIconsRegular.bell,
-  ),
-  (
-    label: SampleText(th: 'อีเมล', en: 'Email digest'),
-    helper: SampleText(th: 'สรุปรายสัปดาห์', en: 'A weekly summary'),
-    icon: PhosphorIconsRegular.envelope,
-  ),
-  (
-    label: SampleText(th: 'ข้อความ', en: 'Text messages'),
-    helper: SampleText(th: 'รหัสยืนยันเท่านั้น', en: 'Codes only'),
-    icon: PhosphorIconsRegular.chatCircle,
-  ),
-];
-const _flagLabel = SampleText(th: 'เปิดใช้ฟีเจอร์ใหม่', en: 'New checkout');
-const _flagHelper = SampleText(
-  th: 'ผู้ใช้ทุกคนเห็นทันที',
-  en: 'Every user sees it at once',
+const _socialLabel = SampleText(th: 'โซเชียลมีเดีย', en: 'Social media');
+const _socialHelper = SampleText(
+  th: 'เข้าถึงลูกค้าผ่าน Facebook, Instagram, TikTok และอื่น ๆ',
+  en: 'Reach customers through Facebook, Instagram, TikTok, and more',
 );
-const _flagError = SampleText(
-  th: 'บันทึกไม่สำเร็จ ลองอีกครั้ง',
-  en: 'Could not save, try again',
+const _marketplacesLabel = SampleText(
+  th: 'ตลาดออนไลน์',
+  en: 'Online marketplaces',
 );
-const _lightLabel = SampleText(th: 'ไฟห้องนั่งเล่น', en: 'Living room light');
-const _lightHelper = SampleText(
-  th: 'ไม่ตอบสนอง ตรวจสอบการเชื่อมต่อ',
-  en: 'Not responding, check the connection',
+const _marketplacesHelper = SampleText(
+  th: 'ลงขายสินค้าบน Google, Amazon และอื่น ๆ',
+  en: 'List products on Google, Amazon, and more',
 );
 
-Widget _settingsScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    for (final (i, kind) in _alertKinds.indexed)
-      _Live(
-        key: ValueKey(i),
-        initial: i == 0,
+const _figmaWidth = 280.0;
+
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Social media, off',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: false,
         builder: (context, value, set) => StratumCardToggle(
           value: value,
-          label: kind.label.of(context),
-          helperText: kind.helper.of(context),
-          icon: Icon(kind.icon),
+          label: _socialLabel.of(context),
+          helperText: _socialHelper.of(context),
+          icon: const Icon(PhosphorIconsRegular.tiktokLogo),
           onChanged: set,
         ),
       ),
-  ],
-);
-
-Widget _adminScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    StratumCardToggle(
-      value: true,
-      label: _flagLabel.of(context),
-      helperText: _flagHelper.of(context),
-      icon: const Icon(PhosphorIconsRegular.sparkle),
-      loading: true,
-      onChanged: (_) {},
-    ),
-    StratumCardToggle(
-      value: false,
-      label: _flagLabel.of(context),
-      errorText: _flagError.of(context),
-      icon: const Icon(PhosphorIconsRegular.sparkle),
-      onChanged: (_) {},
-    ),
-  ],
-);
-
-Widget _homeScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: _Live(
-    initial: true,
-    builder: (context, value, set) => StratumCardToggle(
-      value: value,
-      label: _lightLabel.of(context),
-      helperText: _lightHelper.of(context),
-      icon: const Icon(PhosphorIconsRegular.lightbulb),
-      feedbackState: FeedbackState.negative,
-      size: WidgetSize.large,
-      onChanged: set,
     ),
   ),
-);
+  (
+    caption: 'Online marketplaces, on',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: true,
+        builder: (context, value, set) => StratumCardToggle(
+          value: value,
+          label: _marketplacesLabel.of(context),
+          helperText: _marketplacesHelper.of(context),
+          icon: const Icon(PhosphorIconsRegular.shoppingCart),
+          onChanged: set,
+        ),
+      ),
+    ),
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-    ExampleScenario(name: _adminScenario, scene: _adminScene),
-    ExampleScenario(name: _homeScenario, scene: _homeScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

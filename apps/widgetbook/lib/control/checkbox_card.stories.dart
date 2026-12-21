@@ -1,5 +1,4 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/checkbox/stratum_checkbox_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -18,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -111,17 +111,6 @@ const _supportError = SampleText(
   th: 'เลือกส่วนเสริมอย่างน้อยหนึ่งอย่าง',
   en: 'Pick at least one add-on',
 );
-const _storageLabel = SampleText(
-  th: 'พื้นที่จัดเก็บเพิ่ม',
-  en: 'Extra storage',
-);
-const _storageHelper = SampleText(th: 'เพิ่ม 100 GB', en: 'Adds 100 GB');
-const _seatsLabel = SampleText(th: 'ที่นั่งสำหรับทีม', en: 'Team seats');
-const _seatsHelper = SampleText(
-  th: 'เชิญได้สูงสุด 10 คน',
-  en: 'Invite up to 10 people',
-);
-
 Preset<String> _sample(SampleText text) =>
     Preset(text.en, (context) => text.of(context));
 
@@ -507,125 +496,59 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _plansScenario = 'Subscription - choosing add-ons';
-const _bookingScenario = 'Booking - extras with one sold out';
-const _onboardingScenario = 'Onboarding - interests with an error';
+const _socialLabel = SampleText(th: 'โซเชียลมีเดีย', en: 'Social media');
+const _socialHelper = SampleText(
+  th: 'เข้าถึงลูกค้าผ่าน Facebook, Instagram, TikTok และอื่น ๆ',
+  en: 'Reach customers through Facebook, Instagram, TikTok, and more',
+);
+const _marketplacesLabel = SampleText(
+  th: 'ตลาดออนไลน์',
+  en: 'Online marketplaces',
+);
+const _marketplacesHelper = SampleText(
+  th: 'ลงขายสินค้าบน Google, Amazon และอื่น ๆ',
+  en: 'List products on Google, Amazon, and more',
+);
 
-const _addOnsTitle = SampleText(
-  th: 'เลือกส่วนเสริม',
-  en: 'Choose your add-ons',
-);
-const _extrasTitle = SampleText(th: 'ส่วนเสริมการเดินทาง', en: 'Trip extras');
-const _bagLabel = SampleText(th: 'กระเป๋าสัมภาระเพิ่ม', en: 'Extra bag');
-const _bagHelper = SampleText(th: 'เพิ่ม 20 กก.', en: 'Adds 20 kg');
-const _loungeLabel = SampleText(th: 'ห้องรับรอง', en: 'Lounge access');
-const _loungeFull = SampleText(th: 'เต็มแล้ว', en: 'Sold out');
-const _interestsTitle = SampleText(
-  th: 'คุณสนใจเรื่องอะไร',
-  en: 'What are you interested in?',
-);
-const _interestError = SampleText(
-  th: 'เลือกอย่างน้อยหนึ่งเรื่อง',
-  en: 'Pick at least one topic',
-);
-const _travelLabel = SampleText(th: 'การเดินทาง', en: 'Travel');
-const _foodLabel = SampleText(th: 'อาหาร', en: 'Food');
+const _figmaWidth = 280.0;
 
-Widget _plansScene(BuildContext context) => _Live(
-  initial: true,
-  builder: (context, support, setSupport) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_addOnsTitle.of(context)),
-      StratumCheckboxCard(
-        value: support,
-        label: _supportLabel.of(context),
-        helperText: _supportHelper.of(context),
-        icon: const Icon(PhosphorIconsRegular.headset),
-        onChanged: setSupport,
-      ),
-      _Live(
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Social media, unticked',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
         initial: false,
-        builder: (context, storage, setStorage) => StratumCheckboxCard(
-          value: storage,
-          label: _storageLabel.of(context),
-          helperText: _storageHelper.of(context),
-          icon: const Icon(PhosphorIconsRegular.database),
-          onChanged: setStorage,
+        builder: (context, value, set) => StratumCheckboxCard(
+          value: value,
+          label: _socialLabel.of(context),
+          helperText: _socialHelper.of(context),
+          icon: const Icon(PhosphorIconsRegular.tiktokLogo),
+          onChanged: set,
         ),
       ),
-      _Live(
-        initial: false,
-        builder: (context, seats, setSeats) => StratumCheckboxCard(
-          value: seats,
-          label: _seatsLabel.of(context),
-          helperText: _seatsHelper.of(context),
-          icon: const Icon(PhosphorIconsRegular.users),
-          onChanged: setSeats,
-        ),
-      ),
-    ],
+    ),
   ),
-);
-
-Widget _bookingScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_extrasTitle.of(context)),
-    _Live(
-      initial: true,
-      builder: (context, bag, setBag) => StratumCheckboxCard(
-        value: bag,
-        label: _bagLabel.of(context),
-        helperText: _bagHelper.of(context),
-        icon: const Icon(PhosphorIconsRegular.package),
-        onChanged: setBag,
+  (
+    caption: 'Online marketplaces, ticked',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: true,
+        builder: (context, value, set) => StratumCheckboxCard(
+          value: value,
+          label: _marketplacesLabel.of(context),
+          helperText: _marketplacesHelper.of(context),
+          icon: const Icon(PhosphorIconsRegular.shoppingCart),
+          onChanged: set,
+        ),
       ),
     ),
-    StratumCheckboxCard(
-      value: false,
-      label: _loungeLabel.of(context),
-      helperText: _loungeFull.of(context),
-      icon: const Icon(PhosphorIconsRegular.sparkle),
-      disabled: true,
-      onChanged: (_) {},
-    ),
-  ],
-);
-
-Widget _onboardingScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_interestsTitle.of(context)),
-    StratumCheckboxCard(
-      value: false,
-      label: _travelLabel.of(context),
-      errorText: _interestError.of(context),
-      icon: const Icon(PhosphorIconsRegular.airplane),
-      onChanged: (_) {},
-    ),
-    StratumCheckboxCard(
-      value: false,
-      label: _foodLabel.of(context),
-      icon: const Icon(PhosphorIconsRegular.storefront),
-      feedbackState: FeedbackState.negative,
-      onChanged: (_) {},
-    ),
-  ],
-);
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _plansScenario, scene: _plansScene),
-    ExampleScenario(name: _bookingScenario, scene: _bookingScene),
-    ExampleScenario(name: _onboardingScenario, scene: _onboardingScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

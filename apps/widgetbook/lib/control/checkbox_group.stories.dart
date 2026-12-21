@@ -6,8 +6,6 @@ import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox_grou
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox_tile.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/left_checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/right_checkbox.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -19,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -468,112 +467,122 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _surveyScenario = 'Survey - select all that apply';
-const _consentScenario = 'Checkout - consent left unticked';
-const _savingScenario = 'Settings - locked while a plan is changing';
-
-const _topicsTitle = SampleText(
-  th: 'หัวข้อที่สนใจ',
-  en: 'Which topics interest you?',
+const _placeLabel = SampleText(th: 'ประเภทที่พัก', en: 'Type of place');
+const _selectAtLeastOne = SampleText(
+  th: 'เลือกอย่างน้อยหนึ่งข้อ',
+  en: 'Select at least one',
 );
-const _topics = [
-  SampleText(th: 'การเดินทาง', en: 'Travel'),
-  SampleText(th: 'อาหาร', en: 'Food'),
-  SampleText(th: 'เทคโนโลยี', en: 'Technology'),
+const _entirePlaceLabel = SampleText(th: 'ทั้งหลัง', en: 'Entire place');
+const _entirePlaceHelper = SampleText(
+  th: 'ที่พักทั้งหลังสำหรับคุณคนเดียว',
+  en: 'A place all to yourself',
+);
+const _sharedRoomLabel = SampleText(th: 'ห้องรวม', en: 'Shared room');
+const _sharedRoomHelper = SampleText(
+  th: 'พื้นที่นอนและพื้นที่ส่วนกลางที่อาจใช้ร่วมกับผู้อื่น',
+  en: 'A sleeping space and common areas that may be shared with others',
+);
+const _privateRoomLabel = SampleText(th: 'ห้องส่วนตัว', en: 'Private room');
+const _privateRoomHelper = SampleText(
+  th: 'ห้องของคุณเองในบ้านหรือโรงแรม พร้อมพื้นที่ส่วนกลางบางส่วน',
+  en: 'Your own room in a home or a hotel, plus some shared common spaces',
+);
+const _dietLabel = SampleText(th: 'ความต้องการด้านอาหาร', en: 'Dietary needs');
+const _vegetarianLabel = SampleText(th: 'มังสวิรัติ', en: 'Vegetarian');
+const _veganLabel = SampleText(th: 'วีแกน', en: 'Vegan');
+const _glutenFreeLabel = SampleText(th: 'ปราศจากกลูเตน', en: 'Gluten-free');
+const _addOnsLabel = SampleText(th: 'ส่วนเสริม', en: 'Add-ons');
+const _addOnsHelper = SampleText(
+  th: 'ล็อกไว้ขณะกำลังเปลี่ยนแผน',
+  en: 'Locked while your plan is changing',
+);
+const _storageLabel = SampleText(
+  th: 'พื้นที่เก็บข้อมูลเพิ่ม',
+  en: 'Extra storage',
+);
+const _supportLabel = SampleText(
+  th: 'บริการช่วยเหลือเร่งด่วน',
+  en: 'Priority support',
+);
+const _backupsLabel = SampleText(th: 'สำรองข้อมูลรายวัน', en: 'Daily backups');
+
+const _figmaWidth = 280.0;
+
+Widget _liveRow(SampleText label, {SampleText? helper, bool ticked = false}) =>
+    _Live(
+      initial: ticked,
+      builder: (context, value, set) => StratumLeftCheckbox(
+        value: value,
+        label: label.of(context),
+        helperText: helper?.of(context),
+        onChanged: (next) => set(next ?? false),
+      ),
+    );
+
+Widget _lockedRow(
+  BuildContext context,
+  SampleText label, {
+  bool ticked = false,
+}) => StratumLeftCheckbox(
+  value: ticked,
+  label: label.of(context),
+  onChanged: (_) {},
+);
+
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Type of place',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumCheckboxGroup(
+        size: WidgetSize.large,
+        groupLabel: _placeLabel.of(context),
+        groupHelperText: _selectAtLeastOne.of(context),
+        children: [
+          _liveRow(_entirePlaceLabel, helper: _entirePlaceHelper),
+          _liveRow(_sharedRoomLabel, helper: _sharedRoomHelper, ticked: true),
+          _liveRow(_privateRoomLabel, helper: _privateRoomHelper),
+        ],
+      ),
+    ),
+  ),
+  (
+    caption: 'Dietary needs, nothing picked',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumCheckboxGroup(
+        size: WidgetSize.large,
+        groupLabel: _dietLabel.of(context),
+        groupErrorText: _selectAtLeastOne.of(context),
+        children: [
+          _liveRow(_vegetarianLabel),
+          _liveRow(_veganLabel),
+          _liveRow(_glutenFreeLabel),
+        ],
+      ),
+    ),
+  ),
+  (
+    caption: 'Add-ons, locked',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumCheckboxGroup(
+        size: WidgetSize.large,
+        groupLabel: _addOnsLabel.of(context),
+        groupHelperText: _addOnsHelper.of(context),
+        disabled: true,
+        children: [
+          _lockedRow(context, _storageLabel, ticked: true),
+          _lockedRow(context, _supportLabel),
+          _lockedRow(context, _backupsLabel),
+        ],
+      ),
+    ),
+  ),
 ];
-const _consentTitle = SampleText(th: 'ก่อนชำระเงิน', en: 'Before you pay');
-const _consentError = SampleText(
-  th: 'ต้องยอมรับข้อตกลงก่อนชำระเงิน',
-  en: 'Accept the terms to pay',
-);
-const _termsLabel = SampleText(
-  th: 'ฉันยอมรับข้อตกลงการใช้งาน',
-  en: 'I accept the terms of use',
-);
-const _newsLabel = SampleText(
-  th: 'รับข่าวสารทางอีเมล',
-  en: 'Send me news by email',
-);
-const _lockedTitle = SampleText(
-  th: 'เปลี่ยนแผนอยู่',
-  en: 'Plan change in progress',
-);
-const _lockedNote = SampleText(
-  th: 'แก้ไขได้เมื่อเปลี่ยนแผนเสร็จ',
-  en: 'You can edit these when the change finishes',
-);
-
-Widget _surveyScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: StratumCheckboxGroup(
-    groupLabel: _topicsTitle.of(context),
-    groupHelperText: _groupHelperText.of(context),
-    children: [
-      for (final (i, topic) in _topics.indexed)
-        _Live(
-          key: ValueKey(i),
-          initial: i == 0,
-          builder: (context, value, set) => StratumLeftCheckbox(
-            value: value,
-            label: topic.of(context),
-            onChanged: (next) => set(next ?? false),
-          ),
-        ),
-    ],
-  ),
-);
-
-Widget _consentScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: StratumCheckboxGroup(
-    groupLabel: _consentTitle.of(context),
-    groupErrorText: _consentError.of(context),
-    children: [
-      _Live(
-        initial: false,
-        builder: (context, value, set) => StratumLeftCheckbox(
-          value: value,
-          label: _termsLabel.of(context),
-          feedbackState: FeedbackState.negative,
-          onChanged: (next) => set(next ?? false),
-        ),
-      ),
-      _Live(
-        initial: true,
-        builder: (context, value, set) => StratumLeftCheckbox(
-          value: value,
-          label: _newsLabel.of(context),
-          onChanged: (next) => set(next ?? false),
-        ),
-      ),
-    ],
-  ),
-);
-
-Widget _savingScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: StratumCheckboxGroup(
-    groupLabel: _lockedTitle.of(context),
-    groupHelperText: _lockedNote.of(context),
-    disabled: true,
-    children: [
-      for (final (i, topic) in _topics.indexed)
-        StratumCheckboxCard(
-          value: i == 0,
-          label: topic.of(context),
-          icon: Icon(_options[i].icon),
-          onChanged: (_) {},
-        ),
-    ],
-  ),
-);
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _surveyScenario, scene: _surveyScene),
-    ExampleScenario(name: _consentScenario, scene: _consentScene),
-    ExampleScenario(name: _savingScenario, scene: _savingScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
