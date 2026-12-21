@@ -8,6 +8,7 @@ import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/close_drawer_button/stratum_drawer_edge.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_forward_button/back_forward_button.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -42,6 +44,8 @@ void _noop() {}
 const _minimize = StratumIconButton(
   icon: Icons.minimize,
   semanticLabel: 'Minimize',
+  style: StratumButtonStyle.ghost,
+  size: WidgetSize.large,
   onPressed: _noop,
 );
 

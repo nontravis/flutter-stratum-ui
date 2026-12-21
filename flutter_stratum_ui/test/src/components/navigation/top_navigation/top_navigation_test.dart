@@ -150,20 +150,6 @@ final List<_Lone> _loneControls = [
     finder: find.byType(StratumCloseButton),
     size: const Size(40, 40),
   ),
-  (
-    name: 'the minimize button',
-    bar: (tap) => StratumTopNavigation(
-      windowSize: WindowSize.desktop,
-      fullWidth: true,
-      minimizeButton: StratumIconButton(
-        icon: Icons.minimize,
-        semanticLabel: 'Minimize',
-        onPressed: tap,
-      ),
-    ),
-    finder: find.byType(StratumIconButton),
-    size: const Size(40, 40),
-  ),
 ];
 
 Widget _pairBar({
@@ -230,6 +216,8 @@ final List<_Path> _paths = [
       minimizeButton: const StratumIconButton(
         icon: Icons.minimize,
         semanticLabel: 'Minimize',
+        style: StratumButtonStyle.ghost,
+        size: WidgetSize.large,
         onPressed: _noop,
       ),
       left: slot,

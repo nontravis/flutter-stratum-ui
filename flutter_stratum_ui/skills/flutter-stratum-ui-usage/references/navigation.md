@@ -245,10 +245,13 @@ when that is less) before the title or the left slot takes room.
 - `primary` true, the default, draws the bar at the top of the screen; pass `false` for a bar inside a modal or sheet,
   which trims the top inset and height floor of the mobile and right-side looks from 20 and 72 px to 12 and 64 px.
 - `fullWidth` false stops the row at the theme's content width and centres it; true fills the bar. A capped row draws
-  `minimizeButton` at the bar's start, beside the row; when the room there is short, the row moves toward the end just
-  enough to clear it. A resize keeps focus and slot state.
+  `minimizeButton` outside the row, 8 px in from the bar's start edge and centred in height; when the room there is
+  short, the row moves toward the end just enough to clear it. A full-width bar draws it as the row's first part and
+  pushes the rest along. Pass `minimizeButton` as a `StratumIconButton` with `style: StratumButtonStyle.ghost` and
+  `size: WidgetSize.large`; any other look asserts in debug and still draws. A resize keeps focus and slot state.
 - The bar draws its back control, the back and forward pair, the close-drawer control, and the `sortButton`,
-  `filterButton`, `closeButton`, and `minimizeButton` at their drawn size on every platform (40 px, the pair 80 px),
+  `filterButton`, and `closeButton` at their drawn size on every platform (40 px, the pair 80 px) and `minimizeButton`
+  at its own 48 px,
   growing only each one's tap area and screen-reader node to the platform minimum, and keeps the paddings and heights
   Figma draws. The `left`, `center`, and `right` slots, the `searchButton`, `infoButton`, and `moreButton`, and the
   breadcrumbs keep their own platform tap target; a bar holding one taller than its row draws grows to hug it and

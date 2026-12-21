@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -42,8 +43,10 @@ const _actionSide = 40.0;
 const _iconBox = 24.0;
 const _hairline = 0.5;
 
+const _minimizeSide = 48.0;
+
 /// Where the drawn minimize button's center sits from its cell's start.
-const double _minimizeDrawnCenter = 8 + _actionSide / 2;
+const double _minimizeDrawnCenter = 8 + _minimizeSide / 2;
 const _reportPrefix = 'StratumTopNavigation: ';
 const _field = StratumTextInput(placeholder: 'Search', size: WidgetSize.medium);
 
@@ -60,6 +63,8 @@ const _close = StratumCloseButton(semanticLabel: 'Close', onPressed: _noop);
 const _minimize = StratumIconButton(
   icon: Icons.minimize,
   semanticLabel: 'Minimize',
+  style: StratumButtonStyle.ghost,
+  size: WidgetSize.large,
   onPressed: _noop,
 );
 const _badge = StratumBadge(label: 'Beta');
@@ -266,6 +271,7 @@ StratumTopNavigation _titleBar({
   Widget? icon,
   StratumBadge? badge,
   Widget? infoButton,
+  StratumIconButton? minimizeButton,
   WindowSize window = WindowSize.desktop,
 }) => StratumTopNavigation(
   windowSize: window,
@@ -276,7 +282,16 @@ StratumTopNavigation _titleBar({
   badge: badge,
   infoButton: infoButton,
   breadcrumbs: breadcrumbs,
+  minimizeButton: minimizeButton,
 );
+
+StratumTopNavigation _minimizeBar(StratumIconButton button) =>
+    StratumTopNavigation(
+      windowSize: WindowSize.desktop,
+      type: StratumTopNavigationType.title,
+      title: _title,
+      minimizeButton: button,
+    );
 
 RenderTopNavigationTitleSplit _split(WidgetTester tester) =>
     tester.renderObject<RenderTopNavigationTitleSplit>(
@@ -799,6 +814,76 @@ void main() {
     });
 
     testWidgets(
+      'the minimize button draws 8 px in from the bar start edge when the row '
+      'is capped, leads the row when it is full, and centres in height',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          final insets = <double>[];
+          for (final fullWidth in [false, true]) {
+            await _pump(
+              tester,
+              _bar(
+                window: WindowSize.desktop,
+                type: StratumTopNavigationType.title,
+                parts: const {'title', 'minimize'},
+                fullWidth: fullWidth,
+              ),
+              textDirection: direction,
+            );
+            final bar = tester.getRect(_barFinder);
+            final minimize = tester.getRect(_in(find.byWidget(_minimize)));
+            expect(minimize.size, const Size.square(_minimizeSide));
+            expect(
+              minimize.center.dy,
+              closeTo(bar.center.dy, _tolerance),
+              reason: '${direction.name} fullWidth $fullWidth',
+            );
+            insets.add(
+              direction == TextDirection.ltr
+                  ? minimize.left - bar.left
+                  : bar.right - minimize.right,
+            );
+          }
+          final space = StratumTheme.of(tester.element(_barFinder)).space;
+          expect(insets.first, closeTo(space.xs2 + 8, _tolerance));
+          expect(insets.last, greaterThan(insets.first));
+        }
+      },
+    );
+
+    testWidgets(
+      'a minimize button on a full-width bar beside a long title keeps the '
+      'title ellipsized with no overlap, in both directions',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          await _pump(
+            tester,
+            _titleBar(title: _longTitle, minimizeButton: _minimize),
+            view: const Size(420, 800),
+            textDirection: direction,
+          );
+          expect(tester.takeException(), isNull);
+          final bar = tester.getRect(_barFinder);
+          final minimize = tester.getRect(_in(find.byWidget(_minimize)));
+          final titleFinder = _in(find.text(_longTitle));
+          final title = tester.getRect(titleFinder);
+          expect(
+            tester.renderObject<RenderParagraph>(titleFinder).didExceedMaxLines,
+            isTrue,
+            reason: direction.name,
+          );
+          expect(minimize.overlaps(title), isFalse, reason: direction.name);
+          expect(bar.contains(title.topLeft), isTrue, reason: direction.name);
+          expect(
+            bar.contains(title.bottomRight),
+            isTrue,
+            reason: direction.name,
+          );
+        }
+      },
+    );
+
+    testWidgets(
       'base draws only its slots on mobile, and the minimize button as well on '
       'desktop',
       (tester) async {
@@ -1197,6 +1282,54 @@ void main() {
         );
         expect(reports.join(), allOf(contains('searchField'), contains(wrong)));
         expect(find.byWidget(field), findsOneWidget);
+        reports.clear();
+      }
+    });
+
+    testWidgets('a minimize button that is not ghost and large asserts', (
+      tester,
+    ) async {
+      final reports = _captureReports();
+      const drawn = StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        style: StratumButtonStyle.ghost,
+        size: WidgetSize.large,
+        onPressed: _noop,
+      );
+      await _pump(tester, _minimizeBar(drawn));
+      expect(reports, isEmpty);
+
+      const filled = StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        size: WidgetSize.large,
+        onPressed: _noop,
+      );
+      const small = StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        style: StratumButtonStyle.ghost,
+        size: WidgetSize.medium,
+        onPressed: _noop,
+      );
+      const unsized = StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        style: StratumButtonStyle.ghost,
+        onPressed: _noop,
+      );
+      for (final (button, wrong) in [
+        (filled, 'style'),
+        (small, 'size'),
+        (unsized, 'size'),
+      ]) {
+        await _pump(tester, _minimizeBar(button));
+        expect(
+          reports.join(),
+          allOf(contains('minimizeButton'), contains(wrong)),
+        );
+        expect(find.byWidget(button), findsOneWidget);
         reports.clear();
       }
     });

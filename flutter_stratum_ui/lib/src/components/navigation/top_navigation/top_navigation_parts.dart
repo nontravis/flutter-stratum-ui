@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
@@ -383,6 +384,12 @@ class TopNavigationParts {
       drawn: plan.searchField,
     );
     if (field != null) _flagFieldLook(field, misuse);
+    final minimizeDrawn = misuse.drop(
+      'minimizeButton',
+      minimizeButton,
+      drawn: plan.minimize,
+    );
+    if (minimizeDrawn != null) _flagMinimizeLook(minimizeDrawn, misuse);
     return TopNavigationParts(
       title: misuse.drop('title', title, drawn: plan.title),
       left: misuse.drop(
@@ -408,11 +415,7 @@ class TopNavigationParts {
         drawn: plan.actions,
       ),
       closeButton: misuse.drop('closeButton', closeButton, drawn: plan.actions),
-      minimizeButton: misuse.drop(
-        'minimizeButton',
-        minimizeButton,
-        drawn: plan.minimize,
-      ),
+      minimizeButton: minimizeDrawn,
       searchButton: misuse.drop(
         'searchButton',
         searchButton,
@@ -446,6 +449,23 @@ class TopNavigationParts {
       misuse.flag(
         'searchField',
         'uses size ${size.name}; it should use the medium size.',
+      );
+    }
+  }
+
+  void _flagMinimizeLook(StratumIconButton button, TopNavigationMisuse misuse) {
+    if (button.style != StratumButtonStyle.ghost) {
+      misuse.flag(
+        'minimizeButton',
+        'uses style ${button.style.name}; it should use the ghost style.',
+      );
+    }
+    final size = button.size;
+    if (size != WidgetSize.large) {
+      misuse.flag(
+        'minimizeButton',
+        'uses size ${size?.name ?? 'the default'}; it should use the large '
+            'size.',
       );
     }
   }
