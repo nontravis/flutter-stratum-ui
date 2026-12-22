@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'guarded_picture_fixtures.dart';
@@ -35,6 +36,15 @@ void main() {
   late MediaViewerHeldBytes held;
 
   setUp(() => held = MediaViewerHeldBytes(Uint8List(8)));
+
+  test('clearing the holder drops the header with the bytes', () {
+    final picture = MediaViewerHeldBytes(hostilePng(64, 48));
+    expect(picture.header, isA<MediaViewerImageSize>());
+
+    picture.clear();
+
+    expect(picture.header, isNull);
+  });
 
   group('the codecs made from held bytes', () {
     test('clearing the holder disposes an animated codec', () {

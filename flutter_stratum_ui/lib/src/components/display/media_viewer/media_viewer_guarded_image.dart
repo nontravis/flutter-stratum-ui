@@ -42,8 +42,8 @@ bool isRefusedHeader(MediaViewerImageHeader header) => switch (header) {
 /// The header is read before any pixel is allocated: in Dart from the bytes
 /// of a [MemoryImage] or a [MediaViewerHeldImage], then, off the web, by the
 /// engine, which stays the authority. The Dart read comes first since some
-/// platforms decode a HEIF or AVIF picture in full to read its header. Held
-/// bytes of a format the Dart reader does not know are refused; a
+/// platforms decode a HEIF picture in full to read its header. Held bytes of a
+/// format the Dart reader does not know, such as AVIF, are refused; a
 /// [MemoryImage] of one goes on to the engine. A refusal ends the load with a
 /// [StateError], the error path a picture that fails to decode takes.
 ///
@@ -153,16 +153,15 @@ class MediaViewerGuardedImage
   /// Throws when the bytes of [inner] show a header the guard refuses, else
   /// returns the size they declare, if any.
   MediaViewerImageSize? _refuseOverBudget() {
-    final bytes = switch (inner) {
-      MemoryImage(:final bytes) => bytes,
+    final header = switch (inner) {
+      MemoryImage(:final bytes) => readMediaViewerImageHeader(bytes),
       // Bytes let go since the load began must not reach the decode unread.
       MediaViewerHeldImage(:final held) =>
-        held.bytes ??
+        held.header ??
             (throw StateError('The bytes of the picture were let go.')),
       _ => null,
     };
-    if (bytes == null) return null;
-    final header = readMediaViewerImageHeader(bytes);
+    if (header == null) return null;
     final isUnknownFile =
         inner is MediaViewerHeldImage && header is MediaViewerImageUnknown;
     if (isUnknownFile || isRefusedHeader(header)) throw _overBudget();

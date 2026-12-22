@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
 
 /// The bytes of one load of a file and the animated codecs made from them,
 /// which [clear] lets go of.
@@ -16,10 +17,18 @@ class MediaViewerHeldBytes {
   new(Uint8List bytes) : _bytes = bytes;
 
   Uint8List? _bytes;
+  MediaViewerImageHeader? _header;
   final _codecs = <_HeldCodec>{};
 
   /// The bytes, or null after [clear].
   Uint8List? get bytes => _bytes;
+
+  /// What the header of the bytes says, read once, or null after [clear].
+  MediaViewerImageHeader? get header {
+    final bytes = _bytes;
+    if (bytes == null) return null;
+    return _header ??= readMediaViewerImageHeader(bytes);
+  }
 
   /// How many animated codecs made from the bytes are not disposed.
   @visibleForTesting
@@ -43,6 +52,7 @@ class MediaViewerHeldBytes {
   /// Lets go of the bytes and disposes every animated codec made from them.
   void clear() {
     _bytes = null;
+    _header = null;
     for (final codec in _codecs.toList()) {
       codec.dispose();
     }

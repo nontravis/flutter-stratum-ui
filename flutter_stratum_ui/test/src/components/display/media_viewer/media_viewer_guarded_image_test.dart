@@ -335,34 +335,44 @@ void main() {
     );
   });
 
-  for (final (name, bytes) in [
-    ('a HEIC photo', tiledHeic(16384, 16384)),
-    ('an AVIF picture', plainAvif(16384, 16384)),
-  ]) {
-    test(
-      '$name over the budget is refused before the engine reads it',
-      () async {
-        for (final inner in <ImageProvider>[
-          MemoryImage(bytes),
-          MediaViewerHeldImage(MediaViewerHeldBytes(bytes)),
-        ]) {
-          final (decode, calls) = countingDecode();
+  test(
+    'a HEIC photo over the budget is refused before the engine reads it',
+    () async {
+      final bytes = tiledHeic(16384, 16384);
+      for (final inner in <ImageProvider>[
+        MemoryImage(bytes),
+        MediaViewerHeldImage(MediaViewerHeldBytes(bytes)),
+      ]) {
+        final (decode, calls) = countingDecode();
 
-          final outcome = await loadOutcome(
-            MediaViewerGuardedImage(inner),
-            decode,
-          );
+        final outcome = await loadOutcome(
+          MediaViewerGuardedImage(inner),
+          decode,
+        );
 
-          expect(calls(), 0);
-          expect(
-            outcome,
-            isA<StateError>(),
-            reason: 'the engine rejects these bytes with another error',
-          );
-        }
-      },
+        expect(calls(), 0);
+        expect(
+          outcome,
+          isA<StateError>(),
+          reason: 'the engine rejects these bytes with another error',
+        );
+      }
+    },
+  );
+
+  test('an AVIF file is refused, and an AVIF memory picture is left to the '
+      'engine', () async {
+    final avif = plainAvif(64, 32);
+    Future<Object?> outcomeOf(ImageProvider inner) =>
+        loadOutcome(MediaViewerGuardedImage(inner), countingDecode().$1);
+
+    expect(
+      await outcomeOf(MediaViewerHeldImage(MediaViewerHeldBytes(avif))),
+      isA<StateError>(),
     );
-  }
+    // Off the web the engine rejects a picture with no data of its own accord.
+    expect(await outcomeOf(MemoryImage(avif)), isNot(isA<StateError>()));
+  });
 
   test('two guards over one picture are one cache entry', () async {
     final inner = MemoryImage(Uint8List(8));
@@ -464,6 +474,21 @@ void main() {
       );
 
       expect(calls(), 0);
+      expect(outcome, isA<StateError>());
+    });
+
+    test('the header of a file is read once, however often it loads', () async {
+      final bytes = hostilePng(16000, 16000);
+      final picture = heldImage(bytes);
+      await loadOutcome(MediaViewerGuardedImage(picture), decode);
+
+      // A second read would see the small size and pass it on.
+      bytes.setAll(0, hostilePng(64, 48));
+      final outcome = await loadOutcome(
+        MediaViewerGuardedImage(picture),
+        decode,
+      );
+
       expect(outcome, isA<StateError>());
     });
 

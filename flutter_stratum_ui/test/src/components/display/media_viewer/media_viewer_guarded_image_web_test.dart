@@ -37,7 +37,7 @@ void main() {
 
   test('in a browser, a file and a memory picture over the budget never reach '
       'the decoder', () async {
-    for (final bytes in [hostilePng(16000, 16000), plainAvif(16384, 16384)]) {
+    for (final bytes in [hostilePng(16000, 16000), plainHeic(16384, 16384)]) {
       for (final MapEntry(:key, :value) in _sources(bytes).entries) {
         final (decode, calls) = countingDecode();
 
@@ -50,6 +50,18 @@ void main() {
         expect(outcome, isA<StateError>(), reason: key);
       }
     }
+  });
+
+  test('in a browser, an AVIF file never reaches the decoder and an AVIF '
+      'memory picture does', () async {
+    final outcomes = <String, Object?>{};
+    for (final MapEntry(:key, :value) in _sources(plainAvif(64, 32)).entries) {
+      final (decode, _) = countingDecode();
+      outcomes[key] = await loadOutcome(MediaViewerGuardedImage(value), decode);
+    }
+
+    expect(outcomes['file'], isA<StateError>());
+    expect(outcomes['memory picture'], isA<Decoded>());
   });
 
   test('in a browser, a memory picture of no known format passes to the '

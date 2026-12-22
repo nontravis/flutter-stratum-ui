@@ -120,24 +120,57 @@ Uint8List isoFile(
 Uint8List plainAvif(int width, int height) => isoFile(
   brand: 'avif',
   compatible: const ['avif', 'mif1', 'miaf', 'MA1B'],
-  [
-    ...isoFullBox('meta', [
-      ..._pictureHandler,
-      ...isoFullBox('pitm', _be16(1)),
-      ...isoFullBox('iloc', [
-        0x44, 0, ..._be16(1), // 4 byte offsets and lengths, one item
-        ..._be16(1), ..._be16(0), ..._be16(1), ..._be32(0), ..._be32(16),
-      ]),
-      ...isoFullBox('iinf', [..._be16(1), ..._itemInfo(1, 'av01')]),
-      ...isoProperties([
-        ...isoSizeBox(width, height),
-        ...isoFullBox('pixi', [3, 8, 8, 8]),
-        ...isoBox('av1C', [0x81, 0, 0x0C, 0]),
+  _still(
+    width,
+    height,
+    itemType: 'av01',
+    settings: isoBox('av1C', [0x81, 0, 0x0C, 0]),
+  ),
+);
+
+/// A HEIC still of one untiled picture that declares [width] by [height]
+/// pixels, laid out as a desktop converter writes it, with no picture data a
+/// decoder would accept.
+///
+/// Its one item is of [itemType], which a HEIC writes as `hvc1`.
+Uint8List plainHeic(int width, int height, {String itemType = 'hvc1'}) =>
+    isoFile(
+      _still(
+        width,
+        height,
+        itemType: itemType,
+        settings: isoBox('hvcC', List.filled(23, 1)),
+      ),
+    );
+
+List<int> _still(
+  int width,
+  int height, {
+  required String itemType,
+  required List<int> settings,
+}) => [
+  ...isoFullBox('meta', [
+    ..._pictureHandler,
+    ...isoBox('dinf', [
+      ...isoFullBox('dref', [
+        ..._be32(1),
+        ...isoBox('url ', [0, 0, 0, 1]),
       ]),
     ]),
-    ...isoBox('mdat', List.filled(16, 0)),
-  ],
-);
+    ...isoFullBox('pitm', _be16(1)),
+    ...isoFullBox('iloc', [
+      0x44, 0, ..._be16(1), // 4 byte offsets and lengths, one item
+      ..._be16(1), ..._be16(0), ..._be16(1), ..._be32(0), ..._be32(16),
+    ]),
+    ...isoItemInfos([isoItemInfo(1, itemType)]),
+    ...isoProperties([
+      ...isoSizeBox(width, height),
+      ...isoFullBox('pixi', [3, 8, 8, 8]),
+      ...settings,
+    ]),
+  ]),
+  ...isoBox('mdat', List.filled(16, 0)),
+];
 
 /// A HEIC photo laid out as a phone writes it: 512 by 512 tiles, joined by a
 /// grid that declares [width] by [height] pixels.
@@ -174,12 +207,11 @@ Uint8List tiledHeic(
     ...isoFullBox('meta', [
       ..._pictureHandler,
       ...isoFullBox('pitm', _be16(gridItem)),
-      ...isoFullBox('iinf', [
-        ..._be16(4),
-        ..._itemInfo(1, 'hvc1'),
-        ..._itemInfo(2, 'hvc1'),
-        ..._itemInfo(gridItem, derivedType),
-        ..._itemInfo(exifItem, 'Exif'),
+      ...isoItemInfos([
+        isoItemInfo(1, 'hvc1'),
+        isoItemInfo(2, 'hvc1'),
+        isoItemInfo(gridItem, derivedType),
+        isoItemInfo(exifItem, 'Exif'),
       ]),
       ...isoFullBox('iref', [
         ...isoBox('dimg', [
@@ -213,7 +245,15 @@ final List<int> _pictureHandler = isoFullBox('hdlr', [
   ..._be32(0), ...'pict'.codeUnits, ...List.filled(13, 0), //
 ]);
 
-List<int> _itemInfo(int item, String type) => isoFullBox('infe', version: 2, [
+/// The box that lists the pictures and metadata of a file, one per
+/// [isoItemInfo] in [infos].
+List<int> isoItemInfos(List<List<int>> infos) => isoFullBox('iinf', [
+  ..._be16(infos.length),
+  for (final info in infos) ...info,
+]);
+
+/// The box that names the [type] of [item].
+List<int> isoItemInfo(int item, String type) => isoFullBox('infe', version: 2, [
   ..._be16(item), ..._be16(0), ...type.codeUnits, 0, //
 ]);
 

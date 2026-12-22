@@ -481,6 +481,24 @@ Uint8List _bmp({
   return data.buffer.asUint8List();
 }
 
+/// A file whose `udta` holds an item table that runs on into the `free` box
+/// after it, where a 16384 by 16384 size box lies, ahead of a 64 by 48 still.
+Uint8List _overrunningItemTable() {
+  const hex =
+      '000000186674797068656963000000006d696631686569630000006f75647461'
+      '0000000e7069746d0000000000010000002369696e6600000000000100000015'
+      '696e6665020000000001000068766331000000001e696c6f6300000000440000'
+      '01000100000001000000000000001000000048697072700000002c6970636f00'
+      '00001061626364000000306672656500000014697370650000000000004000'
+      '000040000000001469706d61000000000000000100010102000000406d657461'
+      '0000000000000034697072700000001c6970636f000000146973706500000000'
+      '00000040000000300000001069706d610000000000000000';
+  return Uint8List.fromList([
+    for (var i = 0; i < hex.length; i += 2)
+      int.parse(hex.substring(i, i + 2), radix: 16),
+  ]);
+}
+
 void main() {
   group('a PNG', () {
     test('declares its size in the header chunk', () {
@@ -776,57 +794,45 @@ void main() {
     });
   });
 
-  group('a HEIF or AVIF file', () {
+  group('a HEIF file', () {
     final Matcher isUnreadable = isA<MediaViewerImageUnreadable>();
 
     /// The box that lists [boxes] of a file's pictures.
     List<int> meta(List<int> boxes) => isoFullBox('meta', boxes);
 
-    /// A track whose header declares [width] by [height] and whose one sample
-    /// entry declares [entryWidth] by [entryHeight].
-    List<int> movie({
-      int width = 0,
-      int height = 0,
-      int version = 0,
-      int entryWidth = 0,
-      int entryHeight = 0,
-    }) => isoBox('moov', [
-      ...isoBox('trak', [
-        ...isoFullBox('tkhd', version: version, [
-          ...List.filled(version == 0 ? 72 : 84, 0),
-          width >> 8, width & 0xFF, 0, 0, //
-          height >> 8, height & 0xFF, 0, 0,
-        ]),
-        ...isoBox('mdia', [
-          ...isoBox('minf', [
-            ...isoBox('stbl', [
-              ...isoFullBox('stsd', [
-                0, 0, 0, 1, //
-                ...isoBox('hvc1', [
-                  ...List.filled(24, 0),
-                  entryWidth >> 8, entryWidth & 0xFF, //
-                  entryHeight >> 8, entryHeight & 0xFF,
-                  ...List.filled(50, 0),
-                ]),
-              ]),
-            ]),
-          ]),
-        ]),
-      ]),
+    /// [picture] with [boxes] after its own.
+    Uint8List followedBy(Uint8List picture, List<int> boxes) =>
+        Uint8List.fromList([...picture, ...boxes]);
+
+    /// A video sample entry of 65535 by 65535 pixels.
+    final hugeEntry = isoBox('hvc1', [
+      ...List.filled(24, 0),
+      0xFF, 0xFF, 0xFF, 0xFF, //
+      ...List.filled(50, 0),
     ]);
 
     test('from a phone reads the size of its tile grid', () {
       expect(sizeOf(tiledHeic(4032, 3024)), (width: 4032, height: 3024));
     });
 
-    test('of one AVIF picture reads its size', () {
-      expect(sizeOf(plainAvif(1920, 1080)), (width: 1920, height: 1080));
+    test('of one untiled picture reads its size', () {
+      expect(sizeOf(plainHeic(4032, 3024)), (width: 4032, height: 3024));
+    });
+
+    test('with a motion clip and a trailer after it reads the size of its '
+        'still', () {
+      final clip = [...isoBox('ftyp', 'mp42'.codeUnits), ...hugeEntry];
+      final photo = followedBy(tiledHeic(4032, 3024), [
+        ...isoBox('mpvd', clip),
+        ...isoBox('sefd', 'SEFT'.codeUnits),
+      ]);
+      expect(sizeOf(photo), (width: 4032, height: 3024));
     });
 
     test('is known by a compatible brand', () {
       final boxes = meta(isoProperties(isoSizeBox(30, 20)));
       expect(
-        sizeOf(isoFile(boxes, brand: 'isom', compatible: ['mp41', 'avis'])),
+        sizeOf(isoFile(boxes, brand: 'isom', compatible: ['mp41', 'msf1'])),
         (width: 30, height: 20),
       );
       expect(
@@ -835,6 +841,29 @@ void main() {
         ),
         isA<MediaViewerImageUnknown>(),
       );
+    });
+
+    test('with an AVIF brand or an AV1 picture is of no known format', () {
+      final boxes = meta(isoProperties(isoSizeBox(64, 32)));
+      final files = {
+        'an AVIF still': plainAvif(64, 32),
+        'a compatible AVIF sequence brand': isoFile(
+          boxes,
+          compatible: ['mif1', 'avis'],
+        ),
+        'an AV1 picture under a HEIF brand': plainHeic(
+          64,
+          32,
+          itemType: 'av01',
+        ),
+      };
+      for (final MapEntry(:key, :value) in files.entries) {
+        expect(
+          readMediaViewerImageHeader(value),
+          isA<MediaViewerImageUnknown>(),
+          reason: key,
+        );
+      }
     });
 
     test('reads the largest width and height any size box declares', () {
@@ -888,26 +917,6 @@ void main() {
       expect(readMediaViewerImageHeader(heic), isUnreadable);
     });
 
-    test('reads the size a track declares', () {
-      final still = meta(isoProperties(isoSizeBox(64, 48)));
-      expect(
-        sizeOf(isoFile([...still, ...movie(width: 16000, height: 9000)])),
-        (width: 16000, height: 9000),
-      );
-      expect(
-        sizeOf(
-          isoFile([...still, ...movie(version: 1, width: 1600, height: 900)]),
-        ),
-        (width: 1600, height: 900),
-      );
-      expect(
-        sizeOf(
-          isoFile([...still, ...movie(entryWidth: 16000, entryHeight: 9000)]),
-        ),
-        (width: 16000, height: 9000),
-      );
-    });
-
     test('is read through a 64 bit length and a length to the end', () {
       final body = [0, 0, 0, 0, ...isoProperties(isoSizeBox(30, 20))];
       final long = [
@@ -930,18 +939,35 @@ void main() {
       );
     });
 
-    test('cut short anywhere is unreadable', () {
-      final avif = plainAvif(30, 20);
+    test('cut short inside its header boxes is unreadable', () {
+      final heic = plainHeic(30, 20);
       const mediaDataLength = 24;
-      for (var length = 8; length < avif.length; length++) {
-        // Whole up to the media data, every box still fits.
-        if (length == avif.length - mediaDataLength) continue;
+      for (var length = 8; length < heic.length - mediaDataLength; length++) {
         expect(
-          readMediaViewerImageHeader(avif.sublist(0, length)),
+          readMediaViewerImageHeader(heic.sublist(0, length)),
           isUnreadable,
           reason: 'cut at $length',
         );
       }
+      expect(
+        readMediaViewerImageHeader(heic.sublist(0, heic.length - 1)),
+        isUnreadable,
+      );
+    });
+
+    test('with stray bytes too few for a box after the last one reads its '
+        'size', () {
+      for (final count in [1, 7]) {
+        expect(sizeOf(followedBy(plainHeic(30, 20), List.filled(count, 0))), (
+          width: 30,
+          height: 20,
+        ), reason: '$count bytes');
+      }
+      final insideParent = meta([
+        ...isoProperties(isoSizeBox(30, 20)),
+        0, 0, 0, 0, //
+      ]);
+      expect(readMediaViewerImageHeader(isoFile(insideParent)), isUnreadable);
     });
 
     test('with a box length that does not fit is unreadable', () {
@@ -976,31 +1002,135 @@ void main() {
       }
     });
 
-    test('with a size box where the reader does not look is unreadable', () {
-      final still = meta(isoProperties(isoSizeBox(30, 20)));
+    test('outside the one plain layout is unreadable', () {
+      final properties = isoProperties(isoSizeBox(64, 48));
+      final still = meta(properties);
       final hidden = isoProperties(isoSizeBox(16000, 16000));
+      List<int> track(List<int> boxes) => isoBox('moov', isoBox('trak', boxes));
+      final files = {
+        'an item table that runs out of its box': _overrunningItemTable(),
+        'an item table outside the header boxes': [
+          ...still,
+          ...isoBox('udta', hidden),
+        ],
+        'a track': [...still, ...track(hugeEntry)],
+        'a sample entry in user data': [
+          ...still,
+          ...track(isoBox('udta', hugeEntry)),
+        ],
+        'a sample entry inside a sound entry': [
+          ...still,
+          ...track(
+            isoFullBox('stsd', [
+              0, 0, 0, 1, //
+              ...isoBox('mp4a', isoBox('wave', hugeEntry)),
+            ]),
+          ),
+        ],
+        'a second meta': [...still, ...still],
+        'a second iprp': meta([...properties, ...properties]),
+        'a second ipco': meta(
+          isoBox('iprp', [...isoBox('ipco', []), ...isoBox('ipco', [])]),
+        ),
+        'an unknown box in iprp': meta(
+          isoBox('iprp', [
+            ...isoBox('ipco', isoSizeBox(64, 48)),
+            ...isoBox('wave', hugeEntry),
+          ]),
+        ),
+        'an unknown box in meta': meta([
+          ...properties,
+          ...isoBox('udta', hidden),
+        ]),
+        'a dinf with more than its dref': meta([
+          ...properties,
+          ...isoBox('dinf', hugeEntry),
+        ]),
+        'a reference that runs out of its box': meta([
+          ...properties,
+          ...isoFullBox('iref', [0, 0, 0, 60, ...'dimg'.codeUnits]),
+        ]),
+        'a group that runs out of its box': meta([
+          ...properties,
+          ...isoBox('grpl', [0, 0, 0, 60, ...'altr'.codeUnits]),
+        ]),
+        'a property that scales a picture': meta(
+          isoProperties([
+            ...isoSizeBox(64, 48),
+            ...isoFullBox('iscl', [0, 200, 0, 1, 0, 200, 0, 1]),
+          ]),
+        ),
+        'a meta with flags': isoFullBox('meta', version: 1, properties),
+      };
+      for (final MapEntry(:key, :value) in files.entries) {
+        final bytes = value is Uint8List ? value : isoFile(value);
+        expect(readMediaViewerImageHeader(bytes), isUnreadable, reason: key);
+      }
+    });
+
+    test('with an item that may hold a size of its own is unreadable', () {
+      List<int> withItems(List<List<int>> infos) =>
+          meta([...isoItemInfos(infos), ...isoProperties(isoSizeBox(64, 48))]);
+      final tables = {
+        'an item of another codec': withItems([isoItemInfo(1, 'jpeg')]),
+        'an item of no named type': withItems([
+          isoFullBox('infe', [0, 1, 0, 0, 0]),
+        ]),
+        'a box that is no item': withItems([isoBox('wave', hugeEntry)]),
+        'a grid with no location': withItems([isoItemInfo(1, 'grid')]),
+      };
+      for (final MapEntry(:key, :value) in tables.entries) {
+        expect(
+          readMediaViewerImageHeader(isoFile(value)),
+          isUnreadable,
+          reason: key,
+        );
+      }
+    });
+
+    test('is not searched where no decoder opens a box', () {
+      final hidden = isoProperties(isoSizeBox(16000, 16000));
+      final still = meta([
+        ...isoItemInfos([
+          for (final type in ['hvc1', 'iden', 'tmap', 'Exif', 'mime', 'uri '])
+            isoItemInfo(1, type),
+        ]),
+        ...isoBox('idat', hidden),
+        ...isoBox('grpl', isoFullBox('altr', hidden)),
+        ...isoProperties(isoSizeBox(30, 20)),
+      ]);
+      for (final type in ['mdat', 'free', 'skip', 'uuid', 'mpvd', 'sefd']) {
+        expect(sizeOf(isoFile([...isoBox(type, hidden), ...still])), (
+          width: 30,
+          height: 20,
+        ), reason: type);
+      }
+    });
+
+    test('with a brand list longer than any writer makes is unreadable', () {
+      final boxes = meta(isoProperties(isoSizeBox(30, 20)));
       expect(
         readMediaViewerImageHeader(
-          isoFile([...still, ...isoBox('udta', hidden)]),
+          isoFile(boxes, compatible: List.filled(1100, 'mif1')),
         ),
         isUnreadable,
       );
-      // An editor leaves an old header behind as free space.
-      expect(sizeOf(isoFile([...still, ...isoBox('free', hidden)])), (
-        width: 30,
-        height: 20,
-      ));
     });
 
-    test('nested without end is unreadable and quick to refuse', () {
-      const levels = 20000;
-      final bytes = isoFile([
-        for (var level = levels; level > 0; level--) ...[
-          (level * 8) >> 24, ((level * 8) >> 16) & 0xFF, //
-          ((level * 8) >> 8) & 0xFF, (level * 8) & 0xFF, ...'trak'.codeUnits,
-        ],
+    test('of more boxes than any photo has is unreadable', () {
+      const maxBoxes = 16384;
+      final still = meta(isoProperties(isoSizeBox(30, 20)));
+      const stillBoxes = 6; // ftyp, meta, iprp, ipco, ispe, ipma
+      Uint8List withFree(int count) => isoFile([
+        for (var i = 0; i < count; i++) ...isoBox('free', const []),
+        ...still,
       ]);
-      expect(readMediaViewerImageHeader(bytes), isUnreadable);
+
+      expect(sizeOf(withFree(maxBoxes - stillBoxes)), (width: 30, height: 20));
+      expect(
+        readMediaViewerImageHeader(withFree(maxBoxes - stillBoxes + 1)),
+        isUnreadable,
+      );
     });
   });
 
