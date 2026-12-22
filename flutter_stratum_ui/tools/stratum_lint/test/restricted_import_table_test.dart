@@ -15,12 +15,11 @@ String? _layerProblem(String from, String target) =>
 String? _uriProblem(
   String uri, {
   String from = _category,
-  bool isExport = false,
   List<String>? shownNames,
   StratumApp app = StratumApp.library,
 }) => importProblem(
   StratumFile(app, from),
-  ImportEdge(uri: uri, isExport: isExport, shownNames: shownNames),
+  ImportEdge(uri: uri, shownNames: shownNames),
 );
 
 void main() {
@@ -151,6 +150,13 @@ void main() {
       );
     });
 
+    test('a top-level lib file may not import it either', () {
+      expect(
+        _uriProblem('package:flutter/material.dart', from: 'lib/testing.dart'),
+        contains('material_ui'),
+      );
+    });
+
     test('a test file and another app may import it', () {
       expect(
         _uriProblem('package:flutter/material.dart', from: 'test/a_test.dart'),
@@ -250,7 +256,6 @@ void main() {
         _uriProblem(
           'package:flutter_chat_core/flutter_chat_core.dart',
           from: view,
-          isExport: true,
         ),
         isNull,
       );
@@ -267,13 +272,13 @@ void main() {
       );
     });
 
-    test('an export outside chat/view is refused', () {
+    test('a top-level lib file may not export the chat engine', () {
       expect(
         _uriProblem(
           'package:flutter_chat_ui/flutter_chat_ui.dart',
-          isExport: true,
+          from: 'lib/flutter_stratum_ui.dart',
         ),
-        isNotNull,
+        contains('chat/view/'),
       );
     });
   });

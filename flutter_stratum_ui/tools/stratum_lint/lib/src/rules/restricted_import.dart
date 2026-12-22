@@ -58,12 +58,7 @@ const Set<String> themesMayImportFromCommon = {
 /// One import or export, as the rows of [importProblem] see it.
 final class ImportEdge {
   /// Creates an edge to [uri].
-  const ImportEdge({
-    required this.uri,
-    this.targetPath,
-    this.isExport = false,
-    this.shownNames,
-  });
+  const ImportEdge({required this.uri, this.targetPath, this.shownNames});
 
   /// The URI as written.
   final String uri;
@@ -72,14 +67,10 @@ final class ImportEdge {
   /// package.
   final String? targetPath;
 
-  /// Whether the directive is an `export`.
-  final bool isExport;
-
   /// The `show` names; null with no `show`.
   final List<String>? shownNames;
 }
 
-const _libSrc = 'lib/src/';
 const _engineFolder = 'lib/src/components/display/chart_graph/engine/';
 const _markdownFolder = 'lib/src/components/control/chat/markdown/';
 const _chatViewFolder = 'lib/src/components/control/chat/view/';
@@ -110,9 +101,7 @@ String? _layerProblem(StratumFile from, ImportEdge edge) {
 }
 
 String? _packageProblem(StratumFile from, ImportEdge edge) {
-  if (from.app != StratumApp.library || !from.path.startsWith(_libSrc)) {
-    return null;
-  }
+  if (from.app != StratumApp.library || !from.isLib) return null;
   final uri = edge.uri;
   final path = from.path;
   if (uri == 'package:flutter/material.dart') {
@@ -202,21 +191,17 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitImportDirective(ImportDirective node) =>
-      _visit(node, node.libraryImport?.uri, isExport: false);
+      _visit(node, node.libraryImport?.uri);
 
   @override
   void visitExportDirective(ExportDirective node) =>
-      _visit(node, node.libraryExport?.uri, isExport: true);
+      _visit(node, node.libraryExport?.uri);
 
-  void _visit(
-    NamespaceDirective node,
-    DirectiveUri? resolved, {
-    required bool isExport,
-  }) {
+  void _visit(NamespaceDirective node, DirectiveUri? resolved) {
     final shown = _shownNames(node);
-    _check(node.uri, resolved, shown, isExport);
+    _check(node.uri, resolved, shown);
     for (final configuration in node.configurations) {
-      _check(configuration.uri, configuration.resolvedUri, shown, isExport);
+      _check(configuration.uri, configuration.resolvedUri, shown);
     }
   }
 
@@ -224,14 +209,12 @@ class _Visitor extends SimpleAstVisitor<void> {
     StringLiteral literal,
     DirectiveUri? resolved,
     List<String>? shown,
-    bool isExport,
   ) {
     final uri = literal.stringValue;
     if (uri == null) return;
     final edge = ImportEdge(
       uri: uri,
       targetPath: _targetPath(resolved),
-      isExport: isExport,
       shownNames: shown,
     );
     final problem = importProblem(file, edge);
