@@ -1,56 +1,22 @@
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
-import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-
-/// The empty-file line on the text page's ground.
-class _EmptyText extends StatelessWidget {
-  const new(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = StratumTheme.of(context, themeMode: ThemeMode.dark);
-    return ContainerLayout(
-      style: WidgetStyle(
-        backgroundColor: theme.color.background.defaults.normal,
-      ),
-      child: Center(
-        child: Semantics(
-          container: true,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: StratumTextStyle.body.s14.darkTheme.colorSecondary.build(
-              context,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// The page of a file item: a centered spinner while its file loads, then the
 /// file's preview.
@@ -131,15 +97,6 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// alone and a file that loads again draws afresh.
   MediaViewerHeldBytes? _undrawn;
 
-  /// Scrolls a text file's page.
-  final _scroll = ScrollController();
-
-  /// The bytes [_text] was read from, so a rebuild reads them once.
-  MediaViewerHeldBytes? _textSource;
-
-  /// The text of [_textSource]; null when it is not valid UTF-8.
-  MediaViewerTextContent? _text;
-
   /// Moves the one shared mark between the page's center and the card, so a
   /// flight keeps its element.
   final GlobalKey _markKey = GlobalKey();
@@ -157,7 +114,6 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   @override
   void dispose() {
     _claim.giveBack();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -318,41 +274,17 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
           return _card(isShared: false);
         }),
       ),
-      MediaViewerPreviewKind.text => _textPage(held),
-      _ => _fixed(_card()),
-    };
-  }
-
-  /// The text of [held] inside the zoom, the empty-file line for no bytes, or
-  /// the card for bytes that are not text.
-  Widget _textPage(MediaViewerHeldBytes held) {
-    if (!identical(held, _textSource)) {
-      final bytes = held.bytes;
-      if (bytes == null) return _fixed(const SizedBox.shrink());
-      _textSource = held;
-      _text = MediaViewerTextContent.read(bytes);
-    }
-    final text = _text;
-    if (text == null) return _fixed(_card());
-    // The viewer words both lines, the app's own text winning.
-    final viewer = context.findAncestorStateOfType<MediaViewerState>();
-    final labels = builtInLabelsOf(context);
-    if (held.bytes?.isEmpty ?? false) {
-      return _fixed(
-        _EmptyText(viewer?.emptyFileLabel ?? labels.mediaViewerEmptyFile),
-      );
-    }
-    return _zoomed(
-      MediaViewerTextPage(
-        content: text,
-        scroll: _scroll,
+      MediaViewerPreviewKind.text => MediaViewerTextFile(
+        key: ObjectKey(held),
+        held: held,
+        fixedBuilder: _fixed,
+        zoomedBuilder: (child, scroll) => _zoomed(child, scroller: scroll),
+        cardBuilder: () => _card(isShared: false),
         zoom: widget.zoom,
         handOff: widget.handOff,
-        onTap: viewer?.tapItem,
-        tooLongLabel: viewer?.tooLongLabel ?? labels.mediaViewerTooLong,
       ),
-      scroller: _scroll,
-    );
+      _ => _fixed(_card()),
+    };
   }
 
   /// Moves the card out of the zoom, after the frame that found the bytes in

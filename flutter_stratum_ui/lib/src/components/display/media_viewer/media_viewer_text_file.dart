@@ -1,0 +1,264 @@
+import 'dart:async' show Timer;
+import 'dart:convert' show Utf8Decoder, utf8;
+import 'dart:math' as math;
+import 'dart:typed_data' show Uint8List;
+
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The most bytes of a text file the text page shows.
+const int kMediaViewerTextMaxBytes = 512 * 1024;
+
+/// The bytes checked in one event-loop turn, so a frame can run between two.
+const int kMediaViewerTextSliceBytes = 256 * 1024;
+
+/// The most UTF-16 units of text one block lays out; one more when a code point
+/// crosses that length.
+const int kMediaViewerTextBlockLength = 1000;
+
+/// A loaded text file: a spinner while its bytes are checked, then its text,
+/// the empty-file line, or the card for bytes that are not UTF-8.
+///
+/// The check reads the whole file once, a slice per event-loop turn, and stops
+/// when the page leaves. Give each file its own key.
+class MediaViewerTextFile extends StatefulWidget {
+  const new({
+    super.key,
+    required this.held,
+    required this.fixedBuilder,
+    required this.zoomedBuilder,
+    required this.cardBuilder,
+    this.zoom,
+    this.handOff,
+  });
+
+  final MediaViewerHeldBytes held;
+
+  /// Holds a child at 1x.
+  final Widget Function(Widget child) fixedBuilder;
+
+  /// Puts the text inside the zoom, which reads its scroll controller.
+  final Widget Function(Widget child, ScrollController scroll) zoomedBuilder;
+
+  /// Draws the cannot-preview card.
+  final Widget Function() cardBuilder;
+
+  /// The zoom around the page; null on a page that is not in view.
+  final MediaViewerZoomController? zoom;
+
+  /// The pager a sideways drag on the text goes to.
+  final MediaViewerHandOff? handOff;
+
+  @override
+  State<MediaViewerTextFile> createState() => _MediaViewerTextFileState();
+}
+
+class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
+  final _scroll = ScrollController();
+
+  /// Stands in for the chrome of a page shown outside a viewer.
+  final _noChrome = MediaViewerChromeExtents();
+
+  /// Runs the check's next slice; null once the check has ended.
+  Timer? _nextSlice;
+
+  /// The file's text; null while it is checked, and when it is not UTF-8.
+  _TextContent? _content;
+
+  @override
+  void initState() {
+    super.initState();
+    final bytes = widget.held.bytes;
+    if (bytes == null) return;
+    final check = const Utf8Decoder().startChunkedConversion(_DiscardSink());
+    var start = 0;
+
+    void checkSlice() {
+      _nextSlice = null;
+      final end = math.min(start + kMediaViewerTextSliceBytes, bytes.length);
+      try {
+        check.addSlice(bytes, start, end, false);
+        if (end == bytes.length) check.close();
+      } on FormatException {
+        return;
+      }
+      start = end;
+      if (end < bytes.length) {
+        _nextSlice = Timer(Duration.zero, () {
+          checkSlice();
+          if (_nextSlice == null) setState(() {});
+        });
+      } else {
+        _content = _TextContent.of(bytes);
+      }
+    }
+
+    checkSlice();
+  }
+
+  @override
+  void dispose() {
+    _nextSlice?.cancel();
+    _scroll.dispose();
+    _noChrome.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.held.bytes == null) {
+      return widget.fixedBuilder(const SizedBox.shrink());
+    }
+    if (_nextSlice != null) {
+      return widget.fixedBuilder(
+        const Center(
+          child: StratumSpinner(
+            type: StratumSpinnerType.indeterminate,
+            themeMode: ThemeMode.dark,
+          ),
+        ),
+      );
+    }
+    final content = _content;
+    if (content == null) return widget.fixedBuilder(widget.cardBuilder());
+    // The viewer words both lines, the app's own text winning.
+    final viewer = context.findAncestorStateOfType<MediaViewerState>();
+    final labels = builtInLabelsOf(context);
+    if (content.blocks.isEmpty) {
+      return widget.fixedBuilder(
+        _EmptyText(viewer?.emptyFileLabel ?? labels.mediaViewerEmptyFile),
+      );
+    }
+    final chrome = viewer?.chromeExtents ?? _noChrome;
+    return MediaViewerScrollbar(
+      controller: _scroll,
+      insets: chrome,
+      child: widget.zoomedBuilder(
+        MediaViewerTextPage(
+          blocks: content.blocks,
+          tooLongLabel: content.isCut
+              ? viewer?.tooLongLabel ?? labels.mediaViewerTooLong
+              : null,
+          scroll: _scroll,
+          chrome: chrome,
+          zoom: widget.zoom,
+          handOff: widget.handOff,
+          onTap: viewer?.tapItem,
+          onMultiClick: viewer?.dropItemTap,
+        ),
+        _scroll,
+      ),
+    );
+  }
+}
+
+/// What the check made of a file's bytes; it never leaves this page.
+class _TextContent {
+  const new({required this.blocks, required this.isCut});
+
+  /// The text of [bytes], valid UTF-8, up to the last whole character under
+  /// the cap.
+  factory of(Uint8List bytes) {
+    final isCut = bytes.length > kMediaViewerTextMaxBytes;
+    var end = isCut ? kMediaViewerTextMaxBytes : bytes.length;
+    // A continuation byte at the cut belongs to a character past it.
+    while (isCut && end > 0 && bytes[end] & 0xC0 == 0x80) {
+      end--;
+    }
+    final text = utf8
+        .decode(Uint8List.sublistView(bytes, 0, end))
+        .replaceAll(_carriageReturn, '\n');
+    return _TextContent(blocks: _blocksOf(text), isCut: isCut);
+  }
+
+  /// The text in pieces that lay out alone; one that ends a line keeps its
+  /// line end, and one cut inside a long line has none.
+  final List<String> blocks;
+
+  /// Whether the file goes on past the cap.
+  final bool isCut;
+
+  static List<String> _blocksOf(String text) {
+    final blocks = <String>[];
+    var start = 0;
+    while (start < text.length) {
+      final end = _blockEnd(text, start);
+      blocks.add(text.substring(start, end));
+      start = end;
+    }
+    return blocks;
+  }
+
+  /// The end of the block at [start]: past the last line end in reach, else
+  /// before the character that reaches the limit.
+  static int _blockEnd(String text, int start) {
+    var limit = start + kMediaViewerTextBlockLength;
+    if (limit >= text.length) return text.length;
+    if (_isHighSurrogate(text.codeUnitAt(limit - 1))) limit++;
+    final window = text.substring(start, limit);
+    final lineEnd = window.lastIndexOf('\n');
+    if (lineEnd >= 0) return start + lineEnd + 1;
+    final before = CharacterRange.at(
+      window,
+      window.length - 1,
+    ).stringBeforeLength;
+    if (before > 0) return start + before;
+    // No written character is this long. Laid out whole, a crafted run of
+    // combining marks stalls the app, so it is cut between two code points.
+    return limit;
+  }
+
+  static bool _isHighSurrogate(int unit) => unit & 0xFC00 == 0xD800;
+}
+
+/// A Windows line end, or an old Mac one.
+final _carriageReturn = RegExp('\r\n?');
+
+/// The empty-file line on the text page's ground.
+class _EmptyText extends StatelessWidget {
+  const new(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: ThemeMode.dark);
+    return ContainerLayout(
+      style: WidgetStyle(
+        backgroundColor: theme.color.background.defaults.normal,
+      ),
+      child: Center(
+        child: Semantics(
+          container: true,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: StratumTextStyle.body.s14.darkTheme.colorSecondary.build(
+              context,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DiscardSink implements Sink<String> {
+  @override
+  void add(String data) {}
+
+  @override
+  void close() {}
+}
