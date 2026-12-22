@@ -27,6 +27,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'guarded_picture_fixtures.dart';
 
 const Size _window = Size(390, 844);
 const Size _thumbSize = Size(40, 40);
@@ -143,12 +144,7 @@ void main() {
   }
 
   Finder pictureOf(int index) => find.byWidgetPredicate(
-    (widget) =>
-        widget is Image &&
-        (widget.image == pictures[index] ||
-            (widget.image is ResizeImage &&
-                (widget.image as ResizeImage).imageProvider ==
-                    pictures[index])),
+    (widget) => widget is Image && sourceOf(widget.image) == pictures[index],
   );
 
   Finder flightPicture() => find.descendant(
