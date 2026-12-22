@@ -47,7 +47,8 @@ abstract final class PatchedFontMetrics {
       _plainFamilies.contains(family);
 
   /// Whether text in the patched [family] draws more than [maxBaselineRise]
-  /// above where its metrics place it; false while its metrics are unknown.
+  /// above where its metrics place it; false while its metrics are unknown
+  /// or its units per em are 0.
   ///
   /// The engine paints a line at its baseline rounded to a whole logical
   /// pixel; under `TextLeadingDistribution.even` that baseline is
@@ -61,7 +62,9 @@ abstract final class PatchedFontMetrics {
     required double lineBox,
   }) {
     final metrics = _byFamily[family];
-    if (metrics == null || metrics.unitsPerEm == 0) return false;
+    // Units per em of 0 make the rise NaN, which compares false, so the
+    // patched face stays.
+    if (metrics == null) return false;
     final baselineBelowCenter =
         (metrics.ascender + metrics.descender) *
         fontSize /

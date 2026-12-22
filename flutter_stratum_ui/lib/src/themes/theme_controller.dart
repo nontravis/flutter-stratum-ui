@@ -19,7 +19,6 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_weights.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
-import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 
 /// A registered theme's parse source id and its folder in the bundle.
@@ -49,10 +48,6 @@ class StratumThemeNotFoundException implements Exception {
 /// `StratumThemeApplication.controlled`. It holds the choice in memory
 /// only: the app saves the id `onThemeChanged` reports and passes it back
 /// as `initialThemeId` at the next start.
-///
-/// It also notifies when a Google font's patched metrics or plain face
-/// arrive after a text resolved, since that text may now draw in the other
-/// face (`PatchedFontMetrics`).
 class StratumThemeController extends ChangeNotifier {
   new _(
     this._bundle,
@@ -65,7 +60,6 @@ class StratumThemeController extends ChangeNotifier {
     if (kFlutterMemoryAllocationsEnabled) {
       ChangeNotifier.maybeDispatchObjectCreation(this);
     }
-    PatchedFontMetrics.changes.addListener(notifyListeners);
   }
 
   /// The parse id of the package default theme file; the app's own
@@ -379,7 +373,6 @@ class StratumThemeController extends ChangeNotifier {
     // this controller shows after dispose, so its art goes.
     IllustrationArtCache.retainOnly(const {});
     _bundle.clear();
-    PatchedFontMetrics.changes.removeListener(notifyListeners);
     super.dispose();
   }
 
