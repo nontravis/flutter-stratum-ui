@@ -5,6 +5,8 @@ import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart'
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+const String _svgMime = 'image/svg+xml';
+
 /// The height of the mark a page shows, in logical px.
 const double mediaViewerPageMarkSize = 128;
 
@@ -14,6 +16,21 @@ bool isPlayableFile(MediaViewerFile file) {
   final kind = previewKindOf(file);
   return kind == MediaViewerPreviewKind.video ||
       kind == MediaViewerPreviewKind.audio;
+}
+
+/// The glyph family of [file]'s mark, for a name whose extension has no mark
+/// of its own.
+StratumFileKind mediaViewerMarkKindOf(MediaViewerFile file) {
+  final mime = file.mimeType?.split(';').first.trim().toLowerCase();
+  if (mime == _svgMime) return StratumFileKind.vector;
+  return switch (previewKindOf(file)) {
+    MediaViewerPreviewKind.image => StratumFileKind.bitmap,
+    MediaViewerPreviewKind.video => StratumFileKind.video,
+    MediaViewerPreviewKind.audio => StratumFileKind.music,
+    MediaViewerPreviewKind.pdf ||
+    MediaViewerPreviewKind.text => StratumFileKind.docs,
+    MediaViewerPreviewKind.none => StratumFileKind.other,
+  };
 }
 
 /// The mark of [file], [size] logical px tall, or scaled into the box its
@@ -36,18 +53,11 @@ class MediaViewerFileMark extends StatelessWidget {
     height: size,
     child: FittedBox(
       child: MediaQuery.withNoTextScaling(
-        child: FileMark(format: fileFormatOf(file.name), kind: _kind),
+        child: FileMark(
+          format: fileFormatOf(file.name),
+          kind: mediaViewerMarkKindOf(file),
+        ),
       ),
     ),
   );
-
-  /// The glyph family for a name whose extension has no mark of its own.
-  StratumFileKind get _kind => switch (previewKindOf(file)) {
-    MediaViewerPreviewKind.image => StratumFileKind.bitmap,
-    MediaViewerPreviewKind.video => StratumFileKind.video,
-    MediaViewerPreviewKind.audio => StratumFileKind.music,
-    MediaViewerPreviewKind.pdf ||
-    MediaViewerPreviewKind.text => StratumFileKind.docs,
-    MediaViewerPreviewKind.none => StratumFileKind.other,
-  };
 }

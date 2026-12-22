@@ -7,23 +7,20 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The smallest side of a card button's tap target, in logical px.
 const double _minTarget = 44;
-
-const String _svgMime = 'image/svg+xml';
 
 /// The card a file page shows when no preview applies: the file's kind mark,
 /// name, and size centered, with the "Cannot preview" line under them.
@@ -119,7 +116,7 @@ class MediaViewerCannotPreview extends StatelessWidget {
   ) {
     final metrics = StratumFileMetrics.of(WidgetSize.large);
     final format = fileFormatOf(file.name);
-    final kind = _kindOf(file);
+    final kind = mediaViewerMarkKindOf(file);
     final details = _sizeText(_sizeOf(file));
     return RowLayout(
       semantics: SemanticsProperties(
@@ -166,23 +163,6 @@ class MediaViewerCannotPreview extends StatelessWidget {
       ],
     );
   }
-
-  /// The glyph family of the file's preview kind, for a name whose extension
-  /// has no mark of its own.
-  static StratumFileKind _kindOf(MediaViewerFile file) {
-    if (_isSvgMime(file.mimeType)) return StratumFileKind.vector;
-    return switch (previewKindOf(file)) {
-      MediaViewerPreviewKind.image => StratumFileKind.bitmap,
-      MediaViewerPreviewKind.video => StratumFileKind.video,
-      MediaViewerPreviewKind.audio => StratumFileKind.music,
-      MediaViewerPreviewKind.pdf ||
-      MediaViewerPreviewKind.text => StratumFileKind.docs,
-      MediaViewerPreviewKind.none => StratumFileKind.other,
-    };
-  }
-
-  static bool _isSvgMime(String? mimeType) =>
-      mimeType?.split(';').first.trim().toLowerCase() == _svgMime;
 
   /// The size the file declares, else the length of bytes it holds.
   static int? _sizeOf(MediaViewerFile file) =>

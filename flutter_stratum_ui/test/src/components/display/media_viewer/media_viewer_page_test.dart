@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -793,6 +794,27 @@ void main() {
       await tester.pump();
 
       expect(find.byType(FileMark), findsOneWidget);
+    });
+
+    testWidgets('an SVG file named only by its MIME type has the vector mark', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(
+            Uint8List(8),
+            name: 'logo',
+            mimeType: 'image/svg+xml',
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        tester.widget<FileMark>(find.byType(FileMark)).kind,
+        StratumFileKind.vector,
+      );
     });
   });
 }
