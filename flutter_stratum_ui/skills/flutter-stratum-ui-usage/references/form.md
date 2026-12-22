@@ -912,6 +912,14 @@ labelled screen-reader node, paste menu, focus look, or caret yet.
   `semanticLabel` is required and not empty. `length` sets the number of cells, 4 to 8 and 6 by default; a debug build
   asserts outside that range. `controller` holds the code and `focusNode` moves and reports the focus; with none the
   field keeps its own. The cells draw the ASCII digits of the controller text, up to `length`, and nothing else in it.
+  `autofocus` true takes the focus when the field first shows; later, request it on `focusNode`.
+- **Reading the code** — `onChanged` gets the whole code after each edit of the user: typing, Backspace, or autofill. A
+  write to `controller` or a selection change makes no call. `onCompleted` gets the code once when it goes from fewer
+  digits than `length` to `length`, by the user or by the app; it does not repeat while the code stays full, and a
+  shorter `length` alone makes no call. The field then keeps its focus, keyboard, and digits.
+- **Controller value** — text that holds anything but digits, or more than `length` of them, is written back as the
+  cells draw it: at once for a later write, and after the frame at first show, after a new `controller`, or after a
+  shorter `length`.
 - **Typing and autofill** — the field opens the number keyboard and takes `0` to `9` only; a digit past the last cell is
   dropped. It offers the platform's one-time-code autofill, which replaces the whole code, and never asks the platform to
   save it. The caret stays after the last digit, so Backspace empties the last filled cell. A tap anywhere on the row,
@@ -932,10 +940,10 @@ labelled screen-reader node, paste menu, focus look, or caret yet.
   `reference` must not be empty.
 - **`disabled`** — true fades the whole field, error row and reference line included, at the theme's disabled opacity.
 
-**Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, controller: codeController)`
+**Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, onCompleted: verifyCode)`
 
-**Key props:** `semanticLabel`, `length`, `controller`, `focusNode`, `secure`, `errorText`, `reference`, `referenceLabel`,
-`style`, and `disabled`, each described above.
+**Key props:** `semanticLabel`, `length`, `controller`, `focusNode`, `autofocus`, `secure`, `errorText`, `reference`,
+`referenceLabel`, `style`, `disabled`, `onChanged`, and `onCompleted`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `secure`, the error look, and `disabled`.
 

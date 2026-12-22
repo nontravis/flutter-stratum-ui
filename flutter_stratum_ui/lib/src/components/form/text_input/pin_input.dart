@@ -31,12 +31,15 @@ class StratumPinInput extends StratumStatefulWidget {
     this.length = 6,
     this.controller,
     this.focusNode,
+    this.autofocus = false,
     this.secure = true,
     this.errorText,
     this.reference,
     this.referenceLabel,
     this.style = StratumFieldStyle.outline,
     super.disabled,
+    this.onChanged,
+    this.onCompleted,
   }) : assert(semanticLabel != '', 'semanticLabel must not be empty.'),
        assert(
          length >= _minLength && length <= _maxLength,
@@ -57,6 +60,9 @@ class StratumPinInput extends StratumStatefulWidget {
   /// Moves and reports the field's focus; null makes the field keep its own.
   final FocusNode? focusNode;
 
+  /// Whether the field takes the focus when it first shows.
+  final bool autofocus;
+
   /// Whether a filled cell shows a dot in place of its digit, and the
   /// platform treats the code as a password.
   final bool secure;
@@ -74,6 +80,16 @@ class StratumPinInput extends StratumStatefulWidget {
   /// Builds the whole reference line from [reference], in place of the
   /// built-in English or Thai text; it must not return empty text.
   final String Function(String reference)? referenceLabel;
+
+  /// Gets the whole code after each edit of the user: typing, Backspace, or
+  /// autofill. A write to [controller] makes no call.
+  final ValueChanged<String>? onChanged;
+
+  /// Gets the code once when it goes from fewer digits than [length] to
+  /// [length], by the user or by a write to [controller]; a shorter [length]
+  /// alone makes no call. It comes after [onChanged] with the same code, even
+  /// when that one cleared the controller.
+  final ValueChanged<String>? onCompleted;
 
   @override
   State<StratumPinInput> createState() => _StratumPinInputState();
@@ -100,10 +116,20 @@ class _StratumPinInputState extends State<StratumPinInput> {
   /// The text the row last drew.
   late String _code;
 
+  /// Whether the code last seen filled every cell.
+  late bool _isFull;
+
+  /// Whether the change the controller is about to report is the user's edit.
+  bool _isUserEdit = false;
+
   @override
   void initState() {
     super.initState();
     _listen();
+    // A full code the app hands over in rule is not news to it.
+    _isFull =
+        _code.length == widget.length && codeOf(_code, widget.length) == _code;
+    _syncAfterFrame();
   }
 
   @override
@@ -113,7 +139,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
       _ownFocusNode?.dispose();
       _ownFocusNode = null;
     }
-    if (_listened != _controller) {
+    final isSwapped = _listened != _controller;
+    final isResized = oldWidget.length != widget.length;
+    if (isSwapped) {
       _listened.removeListener(_onText);
       if (widget.controller != null) {
         _ownController?.dispose();
@@ -121,6 +149,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
       }
       _listen();
     }
+    // A new length is no entry of the user, so it reports nothing.
+    if (isResized && !isSwapped) _turnsFull(codeOf(_code, widget.length));
+    if (isSwapped || isResized) _syncAfterFrame();
   }
 
   @override
@@ -153,9 +184,61 @@ class _StratumPinInputState extends State<StratumPinInput> {
   }
 
   void _onText() {
+    // The write calls back here with the code in rule.
+    if (_writeBack()) return;
     _keepCaretAtEnd();
+    final isUserEdit = _isUserEdit;
+    _isUserEdit = false;
     if (_listened.text == _code) return;
     setState(() => _code = _listened.text);
+    // A user's edit reports from [_onUserEdit], after the change callback.
+    if (!isUserEdit) _reportCompletion();
+  }
+
+  /// Puts the code back in the controller when its text breaks the digit or
+  /// length rule, and returns whether it did.
+  bool _writeBack() {
+    final text = _listened.text;
+    final code = codeOf(text, widget.length);
+    if (text == code) return false;
+    _listened.value = TextEditingValue(
+      text: code,
+      selection: TextSelection.collapsed(offset: code.length),
+    );
+    return true;
+  }
+
+  /// Brings the controller into rule after the frame: a write during the build
+  /// would rebuild the app's own listeners inside it and throw.
+  void _syncAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _writeBack();
+      _keepCaretAtEnd();
+      // A swapped controller may hold a code its listener never saw change.
+      _reportCompletion();
+    });
+  }
+
+  /// The one transition of [_isFull]: records [code] and returns whether it has
+  /// just filled every cell.
+  bool _turnsFull(String code) {
+    final wasFull = _isFull;
+    _isFull = code.length == widget.length;
+    return _isFull && !wasFull;
+  }
+
+  void _reportCompletion() {
+    final code = codeOf(_listened.text, widget.length);
+    if (_turnsFull(code)) widget.onCompleted?.call(code);
+  }
+
+  /// Hands over the [code] captured at the edit, since the app may clear the
+  /// controller inside the change callback.
+  void _onUserEdit(String code) {
+    final isNowFull = _turnsFull(code);
+    widget.onChanged?.call(code);
+    if (isNowFull) widget.onCompleted?.call(code);
   }
 
   /// Undoes every move of the caret, by a key, a focus gain, assistive
@@ -221,6 +304,8 @@ class _StratumPinInputState extends State<StratumPinInput> {
         key: editableTextKey,
         controller: _controller,
         focusNode: _focusNode,
+        autofocus: widget.autofocus,
+        onChanged: _onUserEdit,
         style: StratumTextStyle.header.s24
             .build(context)
             .copyWith(color: transparent),
@@ -246,6 +331,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
     TextEditingValue after,
   ) {
     final code = codeAfterEdit(before.text, after.text, widget.length);
+    _isUserEdit = code != before.text;
     return TextEditingValue(
       text: code,
       selection: TextSelection.collapsed(offset: code.length),
