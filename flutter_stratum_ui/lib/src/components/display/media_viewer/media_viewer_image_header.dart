@@ -32,12 +32,14 @@ final class MediaViewerImageUnreadable extends MediaViewerImageHeader {
 
 /// Reads the pixel size [bytes] declare, without decoding any pixel.
 ///
-/// Reads PNG (APNG too), JPEG, GIF, WebP (lossy, lossless, and extended), and
-/// BMP. Every read is bounds-checked: bytes that run out, or a JPEG segment
-/// shorter than its own length field, give [MediaViewerImageUnreadable]; any
-/// other magic gives [MediaViewerImageUnknown]. Never throws.
+/// Reads PNG (APNG too), JPEG, GIF, WebP (lossy, lossless, and extended), BMP,
+/// HEIF, and AVIF; any other magic gives [MediaViewerImageUnknown]. Every read
+/// is bounds-checked: bytes that run out, or a length field that does not fit,
+/// give [MediaViewerImageUnreadable]. A HEIF or AVIF file reads as the largest
+/// width and the largest height it declares anywhere. Never throws.
 MediaViewerImageHeader readMediaViewerImageHeader(Uint8List bytes) {
   final view = ByteData.sublistView(bytes);
+  if (_startsWith(bytes, _isoFileType, 4)) return _readIsoFile(view);
   if (_startsWith(bytes, _pngSignature)) return _readPng(view);
   if (_startsWith(bytes, _jpegSignature)) return _readJpeg(view);
   if (_startsWith(bytes, _gifSignature)) return _readGif(view);
@@ -52,6 +54,7 @@ const List<int> _pngSignature = [
 const List<int> _jpegSignature = [0xFF, 0xD8];
 const List<int> _gifSignature = [0x47, 0x49, 0x46, 0x38]; // GIF8
 const List<int> _bmpSignature = [0x42, 0x4D]; // BM
+const List<int> _isoFileType = [0x66, 0x74, 0x79, 0x70]; // ftyp
 
 bool _startsWith(Uint8List bytes, List<int> prefix, [int offset = 0]) {
   if (bytes.length < offset + prefix.length) return false;
@@ -246,5 +249,324 @@ MediaViewerImageHeader _readJpeg(ByteData view) {
       return _sizeOf(view.getUint16(offset + 5), view.getUint16(offset + 3));
     }
     offset += segmentLength;
+  }
+}
+
+/// The brands that mark an ISO base media file as a HEIF or AVIF picture.
+const _isoPictureBrands = {
+  'heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', //
+  'mif1', 'msf1', 'avif', 'avis',
+};
+
+MediaViewerImageHeader _readIsoFile(ByteData view) {
+  try {
+    return _IsoFileReader(view).read();
+  } on _MalformedIsoFile {
+    return const MediaViewerImageUnreadable();
+  }
+}
+
+/// A box whose length, version, or place decoders could read apart.
+class _MalformedIsoFile implements Exception {
+  const new();
+}
+
+/// One box of an ISO base media file: its type and where its body lies.
+class _IsoBox {
+  const new(this.type, this.start, this.end);
+
+  final String type;
+  final int start;
+  final int end;
+}
+
+/// Reads the size of a HEIF or AVIF file from its boxes.
+///
+/// Decoders pick the size from different boxes, so this takes the largest
+/// width and height over all of them: it can refuse a picture, never pass one
+/// as smaller than it is.
+class _IsoFileReader {
+  new(this._view);
+
+  final ByteData _view;
+
+  int _width = 0;
+  int _height = 0;
+
+  /// The deepest nesting a size sits at: a sample entry inside a track.
+  static const _maxDepth = 8;
+
+  static const _sizeBoxType = 'ispe';
+  static const _boxHeaderLength = 8;
+  static const _longBoxHeaderLength = 16;
+  static const _fullBoxHeaderLength = 4;
+
+  MediaViewerImageHeader read() {
+    final fileType = _boxAt(0, _view.lengthInBytes, isTopLevel: true);
+    if (!_isPicture(fileType)) return const MediaViewerImageUnknown();
+    _readBoxes(fileType.end, _view.lengthInBytes, 0);
+    return _sizeOf(_width, _height);
+  }
+
+  bool _isPicture(_IsoBox fileType) {
+    const minorVersionOffset = 4;
+    for (var at = fileType.start; at + 4 <= fileType.end; at += 4) {
+      final isMinorVersion = at == fileType.start + minorVersionOffset;
+      if (isMinorVersion) continue;
+      if (_isoPictureBrands.contains(_type(at, fileType.end))) return true;
+    }
+    return false;
+  }
+
+  // MARK: - Boxes
+
+  void _readBoxes(int start, int end, int depth) {
+    if (depth > _maxDepth) throw const _MalformedIsoFile();
+    for (final box in _boxes(start, end, isTopLevel: depth == 0)) {
+      switch (box.type) {
+        case 'moov' || 'trak' || 'mdia' || 'minf' || 'stbl' || 'iprp' || 'ipco':
+          _readBoxes(box.start, box.end, depth + 1);
+        case 'meta':
+          // Decoders disagree on whether one with flags holds plain boxes.
+          if (_uint(box.start, 4, box.end) != 0) {
+            throw const _MalformedIsoFile();
+          }
+          final children = box.start + _fullBoxHeaderLength;
+          _readBoxes(children, box.end, depth + 1);
+          _readDerivedPictures(children, box.end);
+        case _sizeBoxType:
+          _growBySides(box.start + _fullBoxHeaderLength, 4, box.end);
+        case 'tkhd':
+          _readTrackHeader(box);
+        case 'stsd':
+          _readSampleEntries(box);
+        case 'mdat' || 'free' || 'skip' || 'uuid':
+          // No decoder looks for boxes in here.
+          break;
+        case 'mini':
+          // A header with no boxes, which holds a size of its own.
+          throw const _MalformedIsoFile();
+        default:
+          _refuseHiddenSize(box);
+      }
+    }
+  }
+
+  /// The boxes from [start] to [end], which they must fill exactly.
+  Iterable<_IsoBox> _boxes(
+    int start,
+    int end, {
+    bool isTopLevel = false,
+  }) sync* {
+    var offset = start;
+    // Each box is at least its own header long, so the walk ends.
+    while (offset < end) {
+      final box = _boxAt(offset, end, isTopLevel: isTopLevel);
+      yield box;
+      offset = box.end;
+    }
+  }
+
+  _IsoBox _boxAt(int offset, int end, {required bool isTopLevel}) {
+    final declared = _uint(offset, 4, end);
+    final type = _type(offset + 4, end);
+    final (length, headerLength) = switch (declared) {
+      // To the end of the file. Inside a parent decoders read it apart.
+      0 when isTopLevel => (end - offset, _boxHeaderLength),
+      1 => (_uint(offset + _boxHeaderLength, 8, end), _longBoxHeaderLength),
+      _ => (declared, _boxHeaderLength),
+    };
+    if (length < headerLength || length > end - offset) {
+      throw const _MalformedIsoFile();
+    }
+    return _IsoBox(type, offset + headerLength, offset + length);
+  }
+
+  /// Refuses a [box] this reader does not open when it holds a size box, since
+  /// some decoder may open it.
+  void _refuseHiddenSize(_IsoBox box) {
+    const sizeBoxLength = 20;
+    final type = _sizeBoxType.codeUnits;
+    for (var at = box.start + 4; at + type.length <= box.end; at++) {
+      if (_view.getUint8(at) != type.first) continue;
+      if (!_hasAsciiAt(_view, at, _sizeBoxType)) continue;
+      final length = _uint(at - 4, 4, box.end);
+      final fits = length >= sizeBoxLength && length <= box.end - (at - 4);
+      if (fits || length == 1) throw const _MalformedIsoFile();
+    }
+  }
+
+  // MARK: - Tracks
+
+  void _readTrackHeader(_IsoBox box) {
+    final sides = switch (_uint(box.start, 1, box.end)) {
+      0 => box.start + 76,
+      1 => box.start + 88,
+      _ => throw const _MalformedIsoFile(),
+    };
+    // 16.16 fixed point numbers, whose whole part comes first.
+    _grow(_uint(sides, 2, box.end), _uint(sides + 4, 2, box.end));
+  }
+
+  void _readSampleEntries(_IsoBox box) {
+    const entriesOffset = 8;
+    const sidesOffset = 24;
+    const sidesLength = 4;
+    for (final entry in _boxes(box.start + entriesOffset, box.end)) {
+      final sides = entry.start + sidesOffset;
+      if (sides + sidesLength > entry.end) continue;
+      final width = _uint(sides, 2, entry.end);
+      final height = _uint(sides + 2, 2, entry.end);
+      // A sound entry holds its sample rate here, whose second half is 0.
+      if (width > 0 && height > 0) _grow(width, height);
+    }
+    _refuseHiddenSize(box);
+  }
+
+  // MARK: - Derived pictures
+
+  /// Reads the canvas of each grid and overlay the header boxes from [start]
+  /// to [end] list: their data declares it apart from their size box, and a
+  /// decoder may allocate by either.
+  void _readDerivedPictures(int start, int end) {
+    _IsoBox? infos;
+    _IsoBox? locations;
+    _IsoBox? data;
+    for (final box in _boxes(start, end)) {
+      switch (box.type) {
+        case 'iinf' when infos == null:
+          infos = box;
+        case 'iloc' when locations == null:
+          locations = box;
+        case 'idat' when data == null:
+          data = box;
+        case 'iinf' || 'iloc' || 'idat':
+          throw const _MalformedIsoFile();
+      }
+    }
+    if (infos == null) return;
+    // The length of the fields ahead of the canvas, by item.
+    final canvasOffsets = _derivedItems(infos);
+    if (canvasOffsets.isEmpty) return;
+    if (locations == null) throw const _MalformedIsoFile();
+    final located = _readLocations(locations, data, canvasOffsets);
+    if (located.length < canvasOffsets.length) throw const _MalformedIsoFile();
+  }
+
+  /// How far into its data each grid and overlay in [infos] holds its canvas.
+  Map<int, int> _derivedItems(_IsoBox infos) {
+    const gridCanvasOffset = 4;
+    const overlayCanvasOffset = 10;
+    final countLength = _uint(infos.start, 1, infos.end) == 0 ? 2 : 4;
+    final entries = infos.start + _fullBoxHeaderLength + countLength;
+    final items = <int, int>{};
+    for (final entry in _boxes(entries, infos.end)) {
+      final version = _uint(entry.start, 1, entry.end);
+      // Entries of the first two versions name no item type.
+      if (entry.type != 'infe' || version < 2) continue;
+      final idLength = version == 2 ? 2 : 4;
+      final id = entry.start + _fullBoxHeaderLength;
+      final type = _type(id + idLength + 2, entry.end);
+      if (type != 'grid' && type != 'iovl') continue;
+      items[_uint(id, idLength, entry.end)] = type == 'grid'
+          ? gridCanvasOffset
+          : overlayCanvasOffset;
+    }
+    return items;
+  }
+
+  /// Reads the canvas of every item in [canvasOffsets] that [box] locates, and
+  /// returns those items. [data] is the box that holds data beside it.
+  Set<int> _readLocations(
+    _IsoBox box,
+    _IsoBox? data,
+    Map<int, int> canvasOffsets,
+  ) {
+    final end = box.end;
+    final version = _uint(box.start, 1, end);
+    if (version > 2) throw const _MalformedIsoFile();
+    var at = box.start + _fullBoxHeaderLength;
+    int next(int length) {
+      final value = _uint(at, length, end);
+      at += length;
+      return value;
+    }
+
+    final lengths = next(1);
+    final moreLengths = next(1);
+    final offsetLength = lengths >> 4;
+    final lengthLength = lengths & 0xF;
+    final baseLength = moreLengths >> 4;
+    final indexLength = version == 0 ? 0 : moreLengths & 0xF;
+    final idLength = version == 2 ? 4 : 2;
+    final located = <int>{};
+    // Each item takes at least 6 bytes, so the reads run out before a forged
+    // count does.
+    for (var left = next(idLength); left > 0; left--) {
+      final item = next(idLength);
+      final method = version == 0 ? 0 : next(2) & 0xF;
+      next(2); // the file the data lies in
+      final base = next(baseLength);
+      final extents = next(2);
+      final canvasOffset = canvasOffsets[item];
+      if (canvasOffset == null) {
+        at += extents * (indexLength + offsetLength + lengthLength);
+        continue;
+      }
+      if (extents != 1) throw const _MalformedIsoFile();
+      next(indexLength);
+      final offset = base + next(offsetLength);
+      next(lengthLength);
+      final source = switch (method) {
+        0 => _IsoBox('', 0, _view.lengthInBytes),
+        1 when data != null => data,
+        _ => throw const _MalformedIsoFile(),
+      };
+      _readCanvas(source.start + offset, canvasOffset, source.end);
+      located.add(item);
+    }
+    return located;
+  }
+
+  void _readCanvas(int start, int canvasOffset, int end) {
+    if (_uint(start, 1, end) != 0) throw const _MalformedIsoFile();
+    final hasWideSides = _uint(start + 1, 1, end) & 1 != 0;
+    _growBySides(start + canvasOffset, hasWideSides ? 4 : 2, end);
+  }
+
+  // MARK: - Reads
+
+  /// Grows the size by a width and a height of [length] bytes each at
+  /// [offset].
+  void _growBySides(int offset, int length, int end) =>
+      _grow(_uint(offset, length, end), _uint(offset + length, length, end));
+
+  void _grow(int width, int height) {
+    _width = math.max(_width, width);
+    _height = math.max(_height, height);
+  }
+
+  String _type(int offset, int end) {
+    _checkRoom(offset, 4, end);
+    return String.fromCharCodes([
+      for (var i = 0; i < 4; i++) _view.getUint8(offset + i),
+    ]);
+  }
+
+  /// The number in the [length] bytes at [offset], 0 for no bytes.
+  int _uint(int offset, int length, int end) {
+    // More than the bytes of any file, and still exact on the web.
+    const limit = 0x10000000000;
+    _checkRoom(offset, length, end);
+    var value = 0;
+    for (var i = 0; i < length; i++) {
+      value = value * 256 + _view.getUint8(offset + i);
+      if (value > limit) throw const _MalformedIsoFile();
+    }
+    return value;
+  }
+
+  void _checkRoom(int offset, int length, int end) {
+    if (offset + length > end) throw const _MalformedIsoFile();
   }
 }

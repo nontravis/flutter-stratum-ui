@@ -23,7 +23,8 @@ const int _pixelBudget = kMediaViewerMaxDecodedBytes ~/ _bytesPerPixel;
 bool engineReadsHeader({required bool isWeb}) => !isWeb;
 
 /// Whether a picture of [header] decodes over the budget or cannot be
-/// read, so the guard refuses it. An unknown format is never refused here.
+/// read, so the guard refuses it. An unknown format is not refused here; the
+/// guard itself refuses it for a [MediaViewerHeldImage].
 bool isRefusedHeader(MediaViewerImageHeader header) => switch (header) {
   // A side over the budget alone settles it before the product can overflow.
   MediaViewerImageSize(:final width, :final height) =>
@@ -40,9 +41,11 @@ bool isRefusedHeader(MediaViewerImageHeader header) => switch (header) {
 ///
 /// The header is read before any pixel is allocated: in Dart from the bytes
 /// of a [MemoryImage] or a [MediaViewerHeldImage], then, off the web, by the
-/// engine, which stays the authority. A small file that declares a huge picture
-/// never reaches the allocation. A refusal ends the load with a [StateError],
-/// the error path a picture that fails to decode takes.
+/// engine, which stays the authority. The Dart read comes first since some
+/// platforms decode a HEIF or AVIF picture in full to read its header. Held
+/// bytes of a format the Dart reader does not know are refused; a
+/// [MemoryImage] of one goes on to the engine. A refusal ends the load with a
+/// [StateError], the error path a picture that fails to decode takes.
 ///
 /// With a [maxAnimatedSize], a picture of more than one frame whose header
 /// is wider or taller than it is refused too, since a shrunk decode of it
@@ -160,7 +163,9 @@ class MediaViewerGuardedImage
     };
     if (bytes == null) return null;
     final header = readMediaViewerImageHeader(bytes);
-    if (isRefusedHeader(header)) throw _overBudget();
+    final isUnknownFile =
+        inner is MediaViewerHeldImage && header is MediaViewerImageUnknown;
+    if (isUnknownFile || isRefusedHeader(header)) throw _overBudget();
     return header is MediaViewerImageSize ? header : null;
   }
 
