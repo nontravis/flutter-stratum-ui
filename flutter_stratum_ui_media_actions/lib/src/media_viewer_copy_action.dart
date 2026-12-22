@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
@@ -7,6 +8,10 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipbo
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:pasteboard/pasteboard.dart';
+
+/// The largest picture Android copies. The plugin encodes it again on the Java
+/// heap, where running out of memory ends the app.
+const int _maxAndroidPixels = 16 * 1000 * 1000;
 
 /// Copies the item's file to the clipboard: a picture as a picture, a text
 /// file as text. It hides for every other kind and on Linux.
@@ -78,38 +83,43 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       await Clipboard.setData(ClipboardData(text: utf8.decode(await read())));
       return;
     }
+    // Only a picture the engine has decoded reaches a clipboard, as PNG: a
+    // broken one would otherwise empty it and still report success.
+    final png = _readPicture(read);
     if (platform.isWeb) {
-      // A browser's clipboard takes no picture format but PNG.
       final write = _writeWebImage ?? writePictureToBrowserClipboard;
-      return write(_readPicture(read, asPng: true));
+      return write(png);
     }
-    // Windows reads neither WebP nor HEIC, and fails only after it has
-    // emptied the clipboard.
-    final picture = await _readPicture(
-      read,
-      asPng: platform.targetPlatform == TargetPlatform.windows,
-    );
-    await (_writeImage ?? Pasteboard.writeImage)(picture);
+    await (_writeImage ?? Pasteboard.writeImage)(await png);
   }
 
-  /// The bytes come from a stranger, and both the re-encode and the plugin
-  /// decode them at full size.
-  Future<Uint8List> _readPicture(
-    Future<Uint8List> Function() read, {
-    required bool asPng,
-  }) async {
+  /// The bytes come from a stranger, and the decode takes its full size.
+  Future<Uint8List> _readPicture(Future<Uint8List> Function() read) async {
     final bytes = await read();
     if (!canDecodeMediaPicture(bytes)) {
       throw StateError(
         'The file is no picture, or it is too large to decode safely.',
       );
     }
-    return asPng ? _encodePng(bytes) : bytes;
+    final isAndroidApp =
+        !platform.isWeb && platform.targetPlatform == TargetPlatform.android;
+    return _encodePng(
+      bytes,
+      maxPixels: isAndroidApp ? _maxAndroidPixels : null,
+    );
   }
 }
 
-Future<Uint8List> _encodePng(Uint8List bytes) async {
-  final codec = await ui.instantiateImageCodec(bytes);
+/// Encodes the first frame of [bytes] as PNG, scaled down to [maxPixels].
+Future<Uint8List> _encodePng(Uint8List bytes, {int? maxPixels}) async {
+  // A browser decodes at full size only, so it takes the plain call.
+  final codec = maxPixels == null
+      ? await ui.instantiateImageCodec(bytes)
+      : await ui.instantiateImageCodecWithSize(
+          await ui.ImmutableBuffer.fromUint8List(bytes),
+          getTargetSize: (width, height) =>
+              _sizeWithin(maxPixels, width, height),
+        );
   try {
     final image = (await codec.getNextFrame()).image;
     try {
@@ -122,4 +132,20 @@ Future<Uint8List> _encodePng(Uint8List bytes) async {
   } finally {
     codec.dispose();
   }
+}
+
+/// The size a [width] by [height] picture is decoded at to hold no more than
+/// [maxPixels], in the same shape.
+ui.TargetImageSize _sizeWithin(int maxPixels, int width, int height) {
+  final pixels = width * height;
+  if (pixels <= maxPixels) return const ui.TargetImageSize();
+  final scale = math.sqrt(maxPixels / pixels);
+  final targetWidth = math.max(1, (width * scale).floor());
+  return ui.TargetImageSize(
+    width: targetWidth,
+    height: math.max(
+      1,
+      math.min((height * scale).floor(), maxPixels ~/ targetWidth),
+    ),
+  );
 }

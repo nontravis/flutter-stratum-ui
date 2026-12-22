@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
@@ -16,6 +17,22 @@ final Uint8List _gif = base64Decode(
 );
 
 const List<int> _pngSignature = [0x89, 0x50, 0x4E, 0x47];
+
+/// A one-color PNG of the given size.
+Future<Uint8List> _png(int width, int height) async {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawColor(const Color(0xFF336699), BlendMode.src);
+  final image = await recorder.endRecording().toImage(width, height);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+/// The width and height a PNG's header declares.
+(int, int) _sizeOf(Uint8List png) {
+  final header = ByteData.sublistView(png, 16, 24);
+  return (header.getUint32(0), header.getUint32(4));
+}
 
 MediaViewerItem _item(String name, Uint8List bytes) =>
     MediaViewerItem.file(MediaViewerFile.bytes(bytes, name: name));
@@ -81,17 +98,73 @@ void main() {
     expect(await run(copy(), _item('a.gif', _gif), _gif), done);
     expect(await run(copy(), _item('a.txt', text), text), done);
 
-    expect(pictures, [_gif]);
+    expect(pictures.single.take(4), _pngSignature);
     expect(strings, ['สวัสดี']);
   });
 
-  testWidgets('the web copies the image as PNG', (tester) async {
-    final outcome = await tester.runAsync(
-      () => run(copy(isWeb: true), _item('a.gif', _gif), _gif),
-    );
+  test('every platform gets a picture as PNG', () async {
+    final actions = [
+      copy(platform: TargetPlatform.android),
+      copy(platform: TargetPlatform.iOS),
+      copy(),
+      copy(platform: TargetPlatform.windows),
+      copy(isWeb: true),
+    ];
 
-    expect(outcome, const MediaViewerActionOutcome.done());
-    expect(pictures.single.take(4), _pngSignature);
+    for (final action in actions) {
+      expect(
+        await run(action, _item('a.webp', _gif), _gif),
+        const MediaViewerActionOutcome.done(),
+      );
+    }
+
+    expect(pictures, hasLength(actions.length));
+    for (final picture in pictures) {
+      expect(picture.take(4), _pngSignature);
+    }
+  });
+
+  test('a picture with a good header and a broken body reaches no '
+      'clipboard', () async {
+    // The first 24 bytes of a 1x1 PNG.
+    final broken = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB');
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {};
+    addTearDown(() => FlutterError.onError = onError);
+    expect(canDecodeMediaPicture(broken), isTrue);
+
+    for (final action in [
+      copy(platform: TargetPlatform.android),
+      copy(platform: TargetPlatform.iOS),
+      copy(),
+      copy(platform: TargetPlatform.windows),
+      copy(isWeb: true),
+    ]) {
+      expect(
+        await run(action, _item('a.png', broken), broken),
+        isA<MediaViewerActionFailed>(),
+      );
+    }
+
+    expect(pictures, isEmpty);
+  });
+
+  test('Android copies a large photo smaller, at no more than 16 '
+      'megapixels, and others copy it whole', () async {
+    final photo = await _png(5000, 4000);
+
+    await run(
+      copy(platform: TargetPlatform.android),
+      _item('a.png', photo),
+      photo,
+    );
+    await run(copy(), _item('a.png', photo), photo);
+
+    final (width, height) = _sizeOf(pictures.first);
+    expect(width * height, lessThanOrEqualTo(16 * 1000 * 1000));
+    expect(width * height, greaterThan(15 * 1000 * 1000));
+    expect(width / height, closeTo(1.25, 0.01));
+    expect(_sizeOf(pictures.last), (5000, 4000));
   });
 
   test('the web starts the write before the file arrives, and a refusal fails '
@@ -199,19 +272,6 @@ void main() {
 
     expect(pictures, isEmpty);
     expect(reported, hasLength(10));
-  });
-
-  testWidgets('Windows copies the image as PNG', (tester) async {
-    final outcome = await tester.runAsync(
-      () => run(
-        copy(platform: TargetPlatform.windows),
-        _item('a.webp', _gif),
-        _gif,
-      ),
-    );
-
-    expect(outcome, const MediaViewerActionOutcome.done());
-    expect(pictures.single.take(4), _pngSignature);
   });
 
   test('copy() lists the ready action, with the given label', () {

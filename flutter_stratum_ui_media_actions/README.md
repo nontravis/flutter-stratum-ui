@@ -76,8 +76,10 @@ for every other kind of file, and on Linux. It ends in a "Copied" Toast, or in a
 A picture that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose header it cannot read)
 ends in the error Toast, and the clipboard is left as it was.
 
-On the web and on Windows the picture is copied as PNG. On the web the action writes it through the browser's own
-clipboard and waits for the answer, so a refusal, for example without permission, ends in the error Toast.
+A picture is copied as PNG on every platform, and only after it has decoded, so a broken file leaves the clipboard as it
+was. An animated picture copies its first frame. On Android a picture over 16 megapixels is copied smaller, since a
+larger one can run the app out of memory. On the web the action writes through the browser's own clipboard and waits for
+the answer, so a refusal, for example without permission, ends in the error Toast.
 
 ### Android
 
