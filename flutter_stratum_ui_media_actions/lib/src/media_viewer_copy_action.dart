@@ -13,6 +13,14 @@ import 'package:pasteboard/pasteboard.dart';
 /// heap, where running out of memory ends the app.
 const int _maxAndroidPixels = 16 * 1000 * 1000;
 
+/// The longest text file Copy takes, in bytes. Android hands the clipboard
+/// over in one message of about 1 MiB, and drops a larger one without an error.
+const int _maxAndroidTextBytes = 256 * 1024;
+
+/// The longest text file Copy takes elsewhere, in bytes: the whole text is held
+/// several times over while it is copied.
+const int _maxTextBytes = 8 * 1024 * 1024;
+
 /// Copies the item's file to the clipboard: a picture as a picture, a text
 /// file as text. It hides for every other kind and on Linux.
 class MediaViewerCopyAction extends MediaViewerReadyAction {
@@ -65,7 +73,7 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       );
     }
     try {
-      await _copy(previewKindOf(file), run.file);
+      await _copy(file, run.file);
       return const MediaViewerActionOutcome.done();
     } on Object catch (error, stack) {
       reportActionError(error, stack, action: 'Copy');
@@ -76,12 +84,11 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
   /// Nothing is awaited before the browser's write, which must start while
   /// the press is being handled.
   Future<void> _copy(
-    MediaViewerPreviewKind kind,
+    MediaViewerFile file,
     Future<Uint8List> Function() read,
   ) async {
-    if (kind == MediaViewerPreviewKind.text) {
-      await Clipboard.setData(ClipboardData(text: utf8.decode(await read())));
-      return;
+    if (previewKindOf(file) == MediaViewerPreviewKind.text) {
+      return _copyText(file.byteSize, read);
     }
     // Only a picture the engine has decoded reaches a clipboard, as PNG: a
     // broken one would otherwise empty it and still report success.
@@ -93,6 +100,25 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
     await (_writeImage ?? Pasteboard.writeImage)(await png);
   }
 
+  Future<void> _copyText(
+    int? byteSize,
+    Future<Uint8List> Function() read,
+  ) async {
+    final maxBytes = _isAndroidApp ? _maxAndroidTextBytes : _maxTextBytes;
+    void check(int length) {
+      if (length > maxBytes) throw StateError('The text is too long to copy.');
+    }
+
+    // A known size spares reading a file that would be refused.
+    if (byteSize != null) check(byteSize);
+    final bytes = await read();
+    check(bytes.length);
+    await Clipboard.setData(ClipboardData(text: utf8.decode(bytes)));
+  }
+
+  bool get _isAndroidApp =>
+      !platform.isWeb && platform.targetPlatform == TargetPlatform.android;
+
   /// The bytes come from a stranger, and the decode takes its full size.
   Future<Uint8List> _readPicture(Future<Uint8List> Function() read) async {
     final bytes = await read();
@@ -101,11 +127,9 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
         'The file is no picture, or it is too large to decode safely.',
       );
     }
-    final isAndroidApp =
-        !platform.isWeb && platform.targetPlatform == TargetPlatform.android;
     return _encodePng(
       bytes,
-      maxPixels: isAndroidApp ? _maxAndroidPixels : null,
+      maxPixels: _isAndroidApp ? _maxAndroidPixels : null,
     );
   }
 }

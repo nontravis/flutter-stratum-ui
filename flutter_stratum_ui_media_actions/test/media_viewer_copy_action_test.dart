@@ -274,6 +274,57 @@ void main() {
     expect(reported, hasLength(10));
   });
 
+  test('a text over the byte cap fails the copy, and one whose size is known '
+      'is never read', () async {
+    const androidCap = 256 * 1024;
+    const otherCap = 8 * 1024 * 1024;
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {};
+    addTearDown(() => FlutterError.onError = onError);
+
+    for (final (platform, isWeb, cap) in [
+      (TargetPlatform.android, false, androidCap),
+      (TargetPlatform.iOS, false, otherCap),
+      // A browser on Android is no Android app.
+      (TargetPlatform.android, true, otherCap),
+    ]) {
+      final action = copy(platform: platform, isWeb: isWeb);
+      final fits = Uint8List(cap)..fillRange(0, cap, 0x61);
+      final over = Uint8List(cap + 1)..fillRange(0, cap + 1, 0x61);
+
+      expect(
+        await run(action, _item('a.txt', fits), fits),
+        const MediaViewerActionOutcome.done(),
+      );
+      expect(
+        await run(action, _item('a.txt', over), over),
+        isA<MediaViewerActionFailed>(),
+      );
+      var isRead = false;
+      final outcome = await action.run(
+        MediaViewerActionRun(
+          context: _UnreadContext(),
+          item: MediaViewerItem.file(
+            MediaViewerFile.bytes(
+              Uint8List(0),
+              name: 'a.txt',
+              byteSize: cap + 1,
+            ),
+          ),
+          file: () async {
+            isRead = true;
+            return fits;
+          },
+          anchor: Rect.zero,
+        ),
+      );
+      expect(outcome, isA<MediaViewerActionFailed>());
+      expect(isRead, isFalse);
+      expect(strings.map((text) => text.length), [cap]);
+      strings.clear();
+    }
+  });
+
   test('copy() lists the ready action, with the given label', () {
     expect(
       MediaViewerActions.copy(label: 'Take'),

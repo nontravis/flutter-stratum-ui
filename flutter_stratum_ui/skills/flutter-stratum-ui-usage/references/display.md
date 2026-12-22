@@ -1374,8 +1374,9 @@ when it closes.
   the document picker on iOS, through a Save As dialog on desktop, and as a browser download on the web. It shows on an
   item with a file, and `label` replaces "Download". Its README lists the iOS, Android, and macOS setup.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
-  platform; Android copies one over 16 megapixels smaller) and a UTF-8 text file as text. A picture that
-  `canDecodeMediaPicture` refuses, or that does not decode, fails. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
+  platform; Android copies one over 16 megapixels smaller) and a UTF-8 text file as text, up to 256 KiB on
+  Android and 8 MiB elsewhere. A longer text fails, as does a picture that `canDecodeMediaPicture` refuses or that does
+  not decode. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
   the file provider its README lists.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes

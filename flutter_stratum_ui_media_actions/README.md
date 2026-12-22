@@ -73,6 +73,9 @@ As dialog picks. Add it to `DebugProfile.entitlements` and `Release.entitlements
 `MediaViewerActions.copy()` puts a picture file on the clipboard as a picture, and a UTF-8 text file as text. It hides
 for every other kind of file, and on Linux. It ends in a "Copied" Toast, or in an error Toast with Retry.
 
+A text file over 256 KiB on Android, or 8 MiB elsewhere, ends in the error Toast: Android drops a longer clipboard
+without saying so.
+
 A picture that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose header it cannot read)
 ends in the error Toast, and the clipboard is left as it was.
 
