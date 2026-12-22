@@ -6,12 +6,10 @@ import 'dart:typed_data' show Uint8List;
 import 'package:flutter/gestures.dart'
     show
         DragStartBehavior,
-        GestureBinding,
         PointerDeviceKind,
         PointerScrollEvent,
         PointerSignalEvent,
         VelocityTracker;
-import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
@@ -179,8 +177,8 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
     MediaViewerTextContent content,
   ) {
     final style = StratumTextStyle.body.s14.darkTheme;
-    // The wheel with Ctrl or Cmd zooms; taking it here, below the list, keeps
-    // the list from scrolling on it.
+    // The list's own scroll would else take a wheel that zooms or pages, so
+    // the zoom hears it here first, below the list.
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerSignal: _onSignal,
@@ -350,9 +348,7 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
 
   void _onSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
-    final keyboard = HardwareKeyboard.instance;
-    if (!keyboard.isControlPressed && !keyboard.isMetaPressed) return;
-    GestureBinding.instance.pointerSignalResolver.register(event, (_) {});
+    context.findAncestorStateOfType<MediaViewerZoomState>()?.claimWheel(event);
   }
 }
 

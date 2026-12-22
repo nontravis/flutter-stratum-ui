@@ -540,6 +540,41 @@ void main() {
     done();
   });
 
+  testWidgets('a diagonal trackpad scroll on a zoomed text scrolls it and pans '
+      'it sideways', (tester) async {
+    await openText(tester, _lines(200), platform: TargetPlatform.macOS);
+    viewer(tester).zoom.zoomIn();
+    await tester.pumpAndSettle();
+    final before = viewer(tester).zoom.transformation.value.getTranslation();
+    final trackpad = TestPointer(9, PointerDeviceKind.trackpad)
+      ..hover(tester.getCenter(page));
+
+    await tester.sendEventToBinding(trackpad.scroll(const Offset(30, 40)));
+    await tester.pumpAndSettle();
+
+    final after = viewer(tester).zoom.transformation.value.getTranslation();
+    expect(after.x, moreOrLessEquals(before.x - 30));
+    expect(after.y, before.y);
+    expect(scroll(tester).pixels, 40);
+    done();
+  });
+
+  testWidgets('a mostly sideways scroll at 1x pages and never scrolls the '
+      'text', (tester) async {
+    await openText(tester, _lines(200), platform: TargetPlatform.macOS);
+    final wheel = TestPointer(9, PointerDeviceKind.mouse)
+      ..hover(tester.getCenter(page));
+
+    await tester.sendEventToBinding(wheel.scroll(const Offset(150, 10)));
+    await tester.pumpAndSettle();
+
+    expect(viewer(tester).index, 2);
+    viewer(tester).showItem(1);
+    await tester.pumpAndSettle();
+    expect(scroll(tester).pixels, 0);
+    done();
+  });
+
   testWidgets('text scale: text at twice the size scrolls with no overflow', (
     tester,
   ) async {
