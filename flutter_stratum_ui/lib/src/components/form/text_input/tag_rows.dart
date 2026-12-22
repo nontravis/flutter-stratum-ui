@@ -57,8 +57,9 @@ class TagRows extends StatelessWidget {
   /// such a drag to the page.
   final bool isDragEnabled;
 
-  /// The space around the rows inside the scroll view; the box height is the
-  /// rows' plus its vertical part.
+  /// The space around the rows inside the scroll view, its end at least the
+  /// room the scrollbar takes; the box height is the rows' plus its vertical
+  /// part.
   final EdgeInsetsGeometry padding;
 
   /// The wrap, or a widget holding one, whose runs set the height.

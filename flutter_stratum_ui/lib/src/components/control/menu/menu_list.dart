@@ -626,6 +626,7 @@ class _MenuListState extends State<MenuList> {
     return ContainerLayout(
       scroll: const Scroll(),
       style: menuSurfaceStyle(
+        context,
         theme,
         step,
         width: widget.customWidth,
@@ -721,6 +722,7 @@ class _MenuListState extends State<MenuList> {
               ? null
               : WidgetStyle(padding: widget.listPadding))
         : menuSurfaceStyle(
+            context,
             theme,
             step,
             width: customWidth ?? fitWidth,
@@ -729,12 +731,12 @@ class _MenuListState extends State<MenuList> {
     final padding = isBare
         ? widget.listPadding.top
         : menuSurfacePadding(theme, step);
+    final inset = isBare
+        ? widget.listPadding.horizontal
+        : _surfaceInset(theme, step);
     return _scoped(
       LayoutBuilder(
         builder: (context, constraints) {
-          final inset = isBare
-              ? widget.listPadding.horizontal
-              : 2 * (padding + theme.border.sm);
           _extentPadding = padding;
           final width = customWidth ?? fitWidth;
           final isMeasuredAgain = _refreshExtents(
@@ -775,7 +777,12 @@ class _MenuListState extends State<MenuList> {
   List<Object>? _fitKeys;
   TextScaler? _fitScaler;
   WidgetSize? _fitStep;
+  double? _fitInset;
   double _fitWidth = menuMinWidth;
+
+  /// What the surface's padding and border take from a row's width.
+  double _surfaceInset(StratumTheme theme, WidgetSize step) =>
+      menuSurfaceInsets(context, theme, step).horizontal + 2 * theme.border.sm;
 
   /// The width of the whole surface for a list that fits its widest row: that
   /// row's width and the surface's padding and border, at least
@@ -791,13 +798,16 @@ class _MenuListState extends State<MenuList> {
       if (rows.isNotEmpty) rows.first.measureThemeKey(context),
       for (final row in rows) row.measureKey(context),
     ];
+    final inset = _surfaceInset(theme, step);
     if (_fitStep == step &&
+        _fitInset == inset &&
         _fitScaler == scaler &&
         listEquals(_fitKeys, keys)) {
       return _fitWidth;
     }
     _fitKeys = keys;
     _fitStep = step;
+    _fitInset = inset;
     _fitScaler = scaler;
     var widest = 0.0;
     for (final row in rows) {
@@ -808,7 +818,6 @@ class _MenuListState extends State<MenuList> {
       }
       widest = math.max(widest, width);
     }
-    final inset = 2 * (menuSurfacePadding(theme, step) + theme.border.sm);
     return _fitWidth = math.max(menuMinWidth, widest + inset);
   }
 

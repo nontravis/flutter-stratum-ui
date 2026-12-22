@@ -68,9 +68,10 @@ class StratumTextAreaEditor extends StatefulWidget {
   /// Whether the text is fixed: no edit and no caret.
   final bool readOnly;
 
-  /// The space between the editor's edge and the text and placeholder; null
-  /// takes the text area's own metrics.
-  final EdgeInsetsGeometry? textPadding;
+  /// The space between the editor's edge and the text and placeholder, grown
+  /// where a macOS or Windows scrollbar needs more; null takes the text area's
+  /// own metrics.
+  final EdgeInsetsDirectional? textPadding;
 
   /// Where the text sits when the editor is taller than its text.
   final AlignmentGeometry contentAlignment;
@@ -139,12 +140,18 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
 
   @override
   Widget build(BuildContext context) {
-    final textPadding =
-        widget.textPadding ??
-        EdgeInsetsDirectional.symmetric(
-          horizontal: _metrics.horizontalPadding,
-          vertical: _metrics.verticalPadding,
-        );
+    // The app-wide look decides the room, disabled or not, so turning the
+    // field off never moves its text.
+    final textPadding = clearOfScrollbar(
+      context,
+      widget.textPadding ??
+          EdgeInsetsDirectional.symmetric(
+            horizontal: _metrics.horizontalPadding,
+            vertical: _metrics.verticalPadding,
+          ),
+      // An editable text of one line scrolls sideways.
+      axis: widget.maxLines == 1 ? Axis.horizontal : Axis.vertical,
+    );
     return SelectTooltipEditorScope(
       editableTextKey: editableTextKey,
       child: selectionGestures.buildGestureDetector(

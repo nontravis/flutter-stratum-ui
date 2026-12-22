@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
@@ -30,6 +31,19 @@ double menuSurfacePadding(StratumTheme theme, WidgetSize step) =>
       WidgetSize.extraHuge => theme.space.xs2,
     };
 
+/// The padding of the Menu surface of [step]: [menuSurfacePadding] on every
+/// side, its end grown to the room a macOS or Windows scrollbar takes.
+///
+/// Internal: no barrel exports this file.
+EdgeInsetsDirectional menuSurfaceInsets(
+  BuildContext context,
+  StratumTheme theme,
+  WidgetSize step,
+) => clearOfScrollbar(
+  context,
+  EdgeInsetsDirectional.all(menuSurfacePadding(theme, step)),
+);
+
 /// The corner radius Figma draws on the Menu surface of [step]: 16 at large
 /// and medium, and 12 at small; the undrawn sizes take the nearest.
 ///
@@ -49,6 +63,7 @@ double menuSurfaceRadius(StratumTheme theme, WidgetSize step) => switch (step) {
 ///
 /// Internal: no barrel exports this file.
 WidgetStyle menuSurfaceStyle(
+  BuildContext context,
   StratumTheme theme,
   WidgetSize step, {
   double? width,
@@ -58,7 +73,7 @@ WidgetStyle menuSurfaceStyle(
   width: width,
   maxHeight: maxHeight,
   minWidth: minWidth,
-  padding: EdgeInsetsDirectional.all(menuSurfacePadding(theme, step)),
+  padding: menuSurfaceInsets(context, theme, step),
   backgroundColor: theme.color.background.control.popover,
   border: Border.all(
     color: theme.color.border.defaults.normal,

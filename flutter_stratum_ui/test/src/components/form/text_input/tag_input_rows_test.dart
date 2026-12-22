@@ -5,10 +5,14 @@ import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_rows.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -60,8 +64,16 @@ Widget _host(
   double? pageHeight,
   TextDirection textDirection = TextDirection.ltr,
   bool desktop = false,
+  StratumScrollbarStyle scrollbar = const StratumScrollbarStyle(),
 }) {
-  final field = SizedBox(width: width, child: child);
+  final field = SizedBox(
+    width: width,
+    child: StratumComponentDefaults(
+      styles: const {},
+      parts: {StratumScrollbar: scrollbar},
+      child: child,
+    ),
+  );
   final media = MediaQuery(
     data: MediaQueryData(
       textScaler: TextScaler.linear(scale),
@@ -105,7 +117,9 @@ Widget _field({
   double width = _parentWidth,
   TextDirection textDirection = TextDirection.ltr,
   bool desktop = false,
+  StratumScrollbarStyle scrollbar = const StratumScrollbarStyle(),
 }) => _host(
+  scrollbar: scrollbar,
   textDirection: textDirection,
   desktop: desktop,
   width: width,
@@ -739,40 +753,77 @@ void main() {
       return thumb!.outerRect.shift(tester.getTopLeft(bar));
     }
 
-    testWidgets('the scrollbar draws at the box edge and covers no tag', (
-      tester,
-    ) async {
-      await _pump(tester, _field(value: many(), desktop: true));
-      final rows = tester.getRect(_rows);
-      final strip = Rect.fromLTRB(
-        rows.right -
-            StratumScrollbarMetrics.of(StratumScrollbarLook.custom)
-                .barThickness,
-        rows.top,
-        rows.right,
-        rows.bottom,
-      );
-      final thumbRect = await showThumb(tester);
+    for (final look in StratumScrollbarLook.values) {
+      testWidgets('the ${look.name} scrollbar draws at the box edge and covers '
+          'no tag', (tester) async {
+        await _pump(
+          tester,
+          _field(
+            value: many(),
+            desktop: true,
+            scrollbar: StratumScrollbarStyle(look: look),
+          ),
+        );
+        final rows = tester.getRect(_rows);
+        final strip = Rect.fromLTRB(
+          rows.right - StratumScrollbarMetrics.of(look).barThickness,
+          rows.top,
+          rows.right,
+          rows.bottom,
+        );
+        final thumbRect = await showThumb(tester);
 
-      expect(
-        strip.inflate(0.01).expandToInclude(thumbRect),
-        strip.inflate(0.01),
-        reason: 'the thumb stays in the strip at the end edge',
-      );
-      for (var i = 0; i < _tags.evaluate().length; i++) {
-        final tag = tester.getRect(_tags.at(i));
-        expect(tag.overlaps(strip), isFalse, reason: 'tag $i under the bar');
-        expect(tag.overlaps(thumbRect), isFalse);
-      }
-    });
+        expect(
+          strip.inflate(0.01).expandToInclude(thumbRect),
+          strip.inflate(0.01),
+          reason: 'the thumb stays in the strip at the end edge',
+        );
+        for (var i = 0; i < _tags.evaluate().length; i++) {
+          final tag = tester.getRect(_tags.at(i));
+          expect(tag.overlaps(strip), isFalse, reason: 'tag $i under the bar');
+          expect(tag.overlaps(thumbRect), isFalse);
+        }
+      });
+    }
 
-    for (final size in [
-      WidgetSize.large,
-      WidgetSize.medium,
-      WidgetSize.small,
+    for (final (look, size) in [
+      for (final look in StratumScrollbarLook.values)
+        for (final size in [
+          WidgetSize.large,
+          WidgetSize.medium,
+          WidgetSize.small,
+        ])
+          (look, size),
     ]) {
+      testWidgets('a press near the end of a row-wide tag removes it beside a '
+          'shown ${look.name} bar at ${size.name}', (tester) async {
+        final value = ['w' * 120, ..._values(40)];
+        List<String>? changed;
+        await _pump(
+          tester,
+          _host(
+            scrollbar: StratumScrollbarStyle(
+              look: look,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+            StratumTagInput(
+              label: 'Emails',
+              value: value,
+              size: size,
+              onChanged: (next) => changed = next,
+            ),
+          ),
+        );
+        final tag = tester.getRect(_tags.first);
+
+        await tester.tapAt(tag.centerRight - const Offset(6, 0));
+        await tester.pumpAndSettle();
+
+        expect(changed, value.skip(1));
+      });
+
       for (final direction in TextDirection.values) {
-        testWidgets('the bar meets the box end edge with no right '
+        testWidgets('the ${look.name} bar meets the box end edge with no right '
             'item and short tags that leave each row short of the width at '
             '${size.name} $direction', (tester) async {
           await _pump(
@@ -782,14 +833,14 @@ void main() {
               desktop: true,
               size: size,
               textDirection: direction,
+              scrollbar: StratumScrollbarStyle(look: look),
             ),
           );
           final box = tester.getRect(_box);
           const border = 0.0;
           final thumbRect = await showThumb(tester);
           // The thumb stands the bar's cross padding in from the bar's edge.
-          final gap = StratumScrollbarMetrics.of(StratumScrollbarLook.custom)
-              .crossPadding;
+          final gap = StratumScrollbarMetrics.of(look).crossPadding;
 
           if (direction == TextDirection.ltr) {
             expect(

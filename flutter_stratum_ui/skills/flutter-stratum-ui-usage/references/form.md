@@ -87,7 +87,8 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   hugs its content (the text, the clear button, and the arrow button), and a parent that forces a width keeps the box
   that wide. The list hugs its rows from the field's width or 200 px, whichever is wider, up to the window edge;
   `customHeight` sets the height of the box, at least 24 px (a smaller value asserts in debug and draws 24 px), and
-  picks the step that fits it.
+  picks the step that fits it. Under an app-wide macOS or Windows scrollbar look the list's end padding widens to the
+  bar's 15 or 16 px, so the bar covers no row.
 - **`StratumComboboxMetrics`** — `StratumComboboxMetrics.of(size)` holds the sizes the field draws: `height`,
   `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`, `clearInset`,
   `dividerThickness`, `horizontalPadding`, `gap` (the space after the text), `iconGap`, `leadingSpacer` (the space at the box's start, before the lead),
@@ -155,7 +156,8 @@ a status message. A list the user filters by typing takes Combobox, and a list o
   shows `placeholder` in the box in place of a label; write it as a prompt, never as a real option.
 - **The list** — a tap, Enter, Space, or Down Arrow opens it, as wide as the field and no taller than the window, and
   scrolls inside past that. It opens on the picked row, else on the first row that is not disabled, with focus on that
-  row. Rows are built as they scroll into view, so a list of hundreds of options opens at once. Esc or a tap outside
+  row. Under an app-wide macOS or Windows scrollbar look its end padding widens to the bar's 15 or 16 px.
+  Rows are built as they scroll into view, so a list of hundreds of options opens at once. Esc or a tap outside
   closes it with no change, and so does Tab in the list beside the field; in the list sheet Tab never closes it.
 - **Picking** — a pick closes the list, puts focus back on the field, and calls `onChanged` with the option's value
   once; picking the value the field already holds sends nothing. You hold the pick: the field shows `value`.
@@ -641,6 +643,9 @@ planned Rich text editor.
   never in place of the label. Text taller than the box scrolls inside it under the Stratum scrollbar, which shows
   while the text scrolls, with the arrow cursor over the bar; by default the box never grows by itself. Enter inserts a
   line break and never submits a form.
+- **Room for the scrollbar** — under an app-wide macOS or Windows scrollbar look the end padding grows from 12 px to the
+  bar's 15 or 16 px, so the bar covers no text. A box with `maxLines: 1` scrolls sideways and grows its bottom padding
+  from 8 px instead. The custom look keeps both paddings.
 - **Growing with the text** — `minLines` or `maxLines` (each at least 1, `minLines` no more than `maxLines`) makes the
   box grow with its text, from `minLines` lines (one when only `maxLines` is set) up to `maxLines` lines (no limit when
   only `minLines` is set), then the text scrolls inside. Such a box draws no resize corner and takes `customHeight` as
@@ -804,7 +809,8 @@ removable tag in the field. One value takes `StratumTextInput`; values picked fr
 - **Rows** — `maxLines` (default 3, at least 1; a debug build asserts below 1) is the most rows the box grows to, one
   row at a time, at every text scale. Past it the box keeps its height and the rows scroll, with no "+N" count. The
   box's padding scrolls away with the rows: the rows clip at the box's inner edge, a row at either end sits one padding
-  from it, and the scrollbar draws at the box's end edge, clear of every tag. Typed
+  from it, and the scrollbar draws at the box's end edge, clear of every tag; under an
+  app-wide macOS or Windows look the end padding widens to the bar's 15 or 16 px. Typed
   text that wraps onto many lines (a long URL) counts as one row and scrolls inside the rows. A drag
   scrolls the rows only while the field has focus, so a drag before focus scrolls the page; the wheel and a trackpad
   scroll them at any time. Typing or selecting a tag scrolls its row into view, with no animation under reduced motion.

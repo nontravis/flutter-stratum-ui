@@ -11,6 +11,52 @@ import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 
+/// The app-wide style under [StratumScrollbar] in componentPartDefaults, then
+/// [customStyle], field by field.
+StratumScrollbarStyle _styleOf(
+  BuildContext context, [
+  StratumScrollbarStyle? customStyle,
+]) =>
+    (StratumComponentDefaults.partsOf<StratumScrollbarStyle>(
+              context,
+              StratumScrollbar,
+            ) ??
+            const StratumScrollbarStyle())
+        .merge(customStyle);
+
+/// The look a bar at [context] draws: its own [look], then its
+/// [customStyle]'s, then the app-wide one, then custom.
+///
+/// Internal: `utility.dart` hides it.
+StratumScrollbarLook scrollbarLookOf(
+  BuildContext context, {
+  StratumScrollbarLook? look,
+  StratumScrollbarStyle? customStyle,
+}) =>
+    look ?? _styleOf(context, customStyle).look ?? StratumScrollbarLook.custom;
+
+/// [padding] with room for a bar in the app-wide look beside the content: at
+/// the end of a vertical [axis] and the bottom of a horizontal one.
+///
+/// A custom bar takes no room of its own: it draws over [padding] as given.
+///
+/// Internal: `utility.dart` hides it.
+EdgeInsetsDirectional clearOfScrollbar(
+  BuildContext context,
+  EdgeInsetsDirectional padding, {
+  Axis axis = Axis.vertical,
+}) {
+  final look = scrollbarLookOf(context);
+  if (look == StratumScrollbarLook.custom) return padding;
+  final thickness = StratumScrollbarMetrics.of(look).barThickness;
+  return switch (axis) {
+    Axis.vertical => padding.copyWith(end: math.max(padding.end, thickness)),
+    Axis.horizontal => padding.copyWith(
+      bottom: math.max(padding.bottom, thickness),
+    ),
+  };
+}
+
 /// Draws a scrollbar over the scroll view it wraps, in one of three looks.
 ///
 /// By default the thumb and track show while the content scrolls and fade out
@@ -150,21 +196,12 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     if (hidden != _hidden) setState(() => _hidden = hidden);
   }
 
-  /// The app-wide style under [StratumScrollbar] in componentPartDefaults,
-  /// then the bar's own `customStyle`, field by field.
-  StratumScrollbarStyle _resolveStyle() =>
-      (StratumComponentDefaults.partsOf<StratumScrollbarStyle>(
-                context,
-                StratumScrollbar,
-              ) ??
-              const StratumScrollbarStyle())
-          .merge(widget.customStyle);
-
   /// Follows [StratumScrollbarStyle.visibility]; a bar with none runs
   /// on-scroll.
   void _resolveMode() {
     final mode =
-        _resolveStyle().visibility ?? StratumScrollbarVisibility.onScroll;
+        _styleOf(context, widget.customStyle).visibility ??
+        StratumScrollbarVisibility.onScroll;
     final previous = _mode;
     if (mode == previous) return;
     _mode = mode;
@@ -243,14 +280,15 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     return false;
   }
 
-  /// The look in force; [style] is the resolved one, where `customStyle`
-  /// already wins over the app-wide style.
-  StratumScrollbarLook _lookOf(StratumScrollbarStyle style) =>
-      widget.look ?? style.look ?? StratumScrollbarLook.custom;
+  /// The look in force.
+  StratumScrollbarLook get _look => scrollbarLookOf(
+    context,
+    look: widget.look,
+    customStyle: widget.customStyle,
+  );
 
   bool get _needsMetrics =>
-      _lookOf(_resolveStyle()) == StratumScrollbarLook.windows ||
-      widget.customHeight != null;
+      _look == StratumScrollbarLook.windows || widget.customHeight != null;
 
   /// Whether the bar has a scroll position of its own to draw: the given
   /// controller always has, and the primary one only while [position], the
@@ -322,8 +360,8 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       ),
       'unreachable: debugCheckNoComponentStyle either returns true or throws',
     );
-    final style = _resolveStyle();
-    final look = _lookOf(style);
+    final style = _styleOf(context, widget.customStyle);
+    final look = _look;
     final metrics = StratumScrollbarMetrics.of(look);
     final barThickness = widget.customWidth ?? metrics.barThickness;
     final thumbThickness = math.max(

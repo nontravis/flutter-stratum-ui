@@ -2,7 +2,7 @@ export 'caret.dart' hide CaretPainter;
 export 'focus_border.dart' hide focusBorderOutsideReach, focusStyleOver;
 export 'focus_builder.dart';
 export 'hover_builder.dart';
-export 'scrollbar.dart';
+export 'scrollbar.dart' hide clearOfScrollbar, scrollbarLookOf;
 export 'select_background.dart' hide selectBackgroundFill;
 export 'show.dart';
 export 'slot.dart';

@@ -1935,6 +1935,7 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
       style: widget.isBare
           ? WidgetStyle(padding: widget.listPadding)
           : menuSurfaceStyle(
+              context,
               theme,
               rowStep,
               maxHeight: widget.metrics.popupMaxHeight,
@@ -1963,6 +1964,7 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   List<String>? _fitLabels;
   TextScaler? _fitScaler;
   WidgetSize? _fitStep;
+  double? _fitInset;
   double _fitWidth = 0;
 
   /// The width of the surface that fits its widest row in view: that row's
@@ -1970,7 +1972,8 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   /// measured. Only the rows the list can show at once are measured, so a long
   /// answer costs the same as a short one, and a row that scrolls in later
   /// ellipsizes inside the width. A row is measured by its text, and only when
-  /// the labels, the step, or the text scale differ from the last measure.
+  /// the labels, the step, the text scale, or the padding differ from the last
+  /// measure.
   double _fitWidthOf(
     BuildContext context,
     StratumTheme theme,
@@ -1986,13 +1989,18 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
     for (final row in widget.rows.take(inView)) {
       labels.add(row.option == null ? noResults : widget.displayOf(row));
     }
+    final inset =
+        menuSurfaceInsets(context, theme, rowStep).horizontal +
+        2 * theme.border.sm;
     if (_fitStep == rowStep &&
+        _fitInset == inset &&
         _fitScaler == scaler &&
         listEquals(_fitLabels, labels)) {
       return _fitWidth;
     }
     _fitLabels = labels;
     _fitStep = rowStep;
+    _fitInset = inset;
     _fitScaler = scaler;
     var widest = 0.0;
     for (final label in labels) {
@@ -2007,7 +2015,6 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
       if (width == null) return _fitWidth = 0;
       widest = math.max(widest, width);
     }
-    final inset = 2 * (menuSurfacePadding(theme, rowStep) + theme.border.sm);
     return _fitWidth = widest + inset;
   }
 

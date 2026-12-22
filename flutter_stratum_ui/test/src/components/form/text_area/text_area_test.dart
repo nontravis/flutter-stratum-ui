@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -514,6 +515,90 @@ void main() {
         expect(tester.getRect(_corner).bottomLeft, box.bottomLeft);
       },
     );
+
+    for (final look in StratumScrollbarLook.values) {
+      final thickness = StratumScrollbarMetrics.of(look).barThickness;
+
+      /// [area] under an app-wide always-shown bar of [look].
+      Widget underLook(
+        Widget area, {
+        TextDirection textDirection = TextDirection.ltr,
+      }) => _host(
+        textDirection: textDirection,
+        StratumComponentDefaults(
+          styles: const {},
+          parts: {
+            StratumScrollbar: StratumScrollbarStyle(
+              look: look,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          },
+          child: area,
+        ),
+      );
+
+      for (final direction in TextDirection.values) {
+        testWidgets('scrolling: the ${look.name} bar leaves the text and the '
+            'placeholder clear in $direction', (tester) async {
+          await tester.pumpWidget(
+            underLook(
+              textDirection: direction,
+              _area(
+                controller: TextEditingController(text: _manyLines),
+                placeholder: 'Your message',
+              ),
+            ),
+          );
+          final bar = tester.getRect(find.byType(StratumScrollbar));
+          final text = tester.getRect(_editable);
+          final (start, end) = direction == TextDirection.ltr
+              ? (text.left - bar.left, bar.right - text.right)
+              : (bar.right - text.right, text.left - bar.left);
+
+          expect(start, 12);
+          expect(end, look == StratumScrollbarLook.custom ? 12 : thickness);
+        });
+      }
+
+      testWidgets('scrolling: the ${look.name} bar of a one-line box leaves '
+          'its line clear', (tester) async {
+        await tester.pumpWidget(
+          underLook(
+            _area(
+              controller: TextEditingController(text: 'long words ' * 40),
+              maxLines: 1,
+            ),
+          ),
+        );
+        final bar = tester.getRect(find.byType(StratumScrollbar));
+        final text = tester.getRect(_editable);
+
+        expect(text.top - bar.top, 8);
+        expect(
+          bar.bottom - text.bottom,
+          look == StratumScrollbarLook.custom ? 8 : thickness,
+        );
+        expect(bar.right - text.right, 12);
+      });
+
+      testWidgets('disabled: turning it off under the ${look.name} look moves '
+          'no text', (tester) async {
+        Future<Rect> textRect({required bool disabled}) async {
+          await tester.pumpWidget(
+            underLook(
+              _area(
+                controller: TextEditingController(text: _manyLines),
+                disabled: disabled,
+              ),
+            ),
+          );
+          return tester.getRect(_editable);
+        }
+
+        final enabled = await textRect(disabled: false);
+        expect(await textRect(disabled: true), enabled);
+      });
+    }
 
     testWidgets('resize: the scrollbar thumb at the end of the text stays '
         'above the corner', (tester) async {
@@ -1802,7 +1887,7 @@ void main() {
   group('StratumTextAreaEditor text padding', () {
     Future<Offset> textOrigin(
       WidgetTester tester, {
-      EdgeInsetsGeometry? textPadding,
+      EdgeInsetsDirectional? textPadding,
     }) async {
       final controller = TextEditingController();
       final focusNode = FocusNode();

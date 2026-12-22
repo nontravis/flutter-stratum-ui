@@ -9,6 +9,9 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -69,6 +72,7 @@ Widget _app({
   Widget? trigger,
   bool underCursorSentinel = false,
   Widget? behindTrigger,
+  StratumScrollbarLook? scrollbarLook,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -79,6 +83,9 @@ Widget _app({
     themes: defaultThemeSet,
     themeMode: themeMode,
     highContrast: highContrast,
+    componentPartDefaults: (_) => {
+      StratumScrollbar: StratumScrollbarStyle(look: scrollbarLook),
+    },
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: _sentinelIf(
@@ -917,6 +924,42 @@ void main() {
 
       expect(tester.getSize(_surface).height, 120);
     });
+
+    for (final (look, size, padding) in [
+      for (final look in StratumScrollbarLook.values)
+        for (final (size, padding) in const [
+          (WidgetSize.large, 8.0),
+          (WidgetSize.medium, 6.0),
+          (WidgetSize.small, 4.0),
+        ])
+          (look, size, padding),
+    ]) {
+      testWidgets('the ${look.name} scrollbar has the room it needs beside the '
+          'rows of a ${size.name} menu', (tester) async {
+        _platform(TargetPlatform.macOS);
+        await tester.pumpWidget(
+          _app(
+            pressed: pressed,
+            controller: controller,
+            items: _plainRows(30),
+            size: size,
+            scrollbarLook: look,
+          ),
+        );
+        await _openByTap(tester);
+
+        final bar = tester.getRect(find.byType(StratumScrollbar));
+        final row = tester.getRect(find.byType(MenuItemRow).first);
+        expect(row.left - bar.left, padding);
+        expect(row.top - bar.top, padding);
+        expect(
+          bar.right - row.right,
+          look == StratumScrollbarLook.custom
+              ? padding
+              : StratumScrollbarMetrics.of(look).barThickness,
+        );
+      });
+    }
 
     testWidgets('rows past the window edge scroll inside the menu in the '
         'Stratum scrollbar', (tester) async {
