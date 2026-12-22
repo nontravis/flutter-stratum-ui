@@ -3,12 +3,15 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_wrap.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -19,10 +22,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [ModalLayout].
 ///
 /// Also called: Alert dialog, Confirm dialog. It draws a graphic, the [title],
-/// and the [description], or [content] in their place. [feedbackState] picks
-/// the kind of the graphic's mark, `positive` when null. Inside another modal
-/// layout, such as a pushed page, it draws its content alone, and that
-/// layout's close button and size apply.
+/// and the [description], or [content] in their place, then its buttons, or
+/// [actions] in theirs. [feedbackState] picks the kind of the graphic's mark,
+/// `positive` when null. A press runs the button's own handler and leaves the
+/// alert open. Inside another modal layout, such as a pushed page, it draws its
+/// content alone, and that layout's close button and size apply.
 ///
 /// ## Use when
 ///
@@ -44,6 +48,11 @@ class StratumAlertModal extends StratumStatefulWidget {
     this.illustration,
     this.showGraphic = true,
     this.align = StratumAlertModalAlign.center,
+    this.primaryButton,
+    this.secondaryButton,
+    this.tertiaryButton,
+    this.actions,
+    this.actionsPosition = StratumAlertModalActionsPosition.fullWidth,
     this.showClose = true,
     this.layoutSize = ModalLayoutSize.medium,
     super.feedbackState,
@@ -78,6 +87,21 @@ class StratumAlertModal extends StratumStatefulWidget {
 
   /// Where the graphic and the text sit across the card.
   final StratumAlertModalAlign align;
+
+  /// The main action; unset style and size are filled brand and large.
+  final StratumButton? primaryButton;
+
+  /// The dismiss or second action; unset style and size are outline and large.
+  final StratumButton? secondaryButton;
+
+  /// A third action; unset style and size are ghost and large.
+  final StratumButton? tertiaryButton;
+
+  /// Drawn in place of the buttons.
+  final Widget? actions;
+
+  /// Where the buttons sit; a row too narrow for them stacks them.
+  final StratumAlertModalActionsPosition actionsPosition;
 
   /// Whether the centered modal shows its close button.
   final bool showClose;
@@ -148,7 +172,8 @@ class _AlertContent extends StatelessWidget {
     final content = alert.content;
     final drawsIllustration =
         content == null && alert.showGraphic && alert.illustration != null;
-    return ContainerLayout(
+    final body = ContainerLayout(
+      key: const ValueKey('alertBody'),
       style: WidgetStyle(
         padding: SpaceDirectional.insetOnly(
           start: space.xl,
@@ -158,6 +183,50 @@ class _AlertContent extends StatelessWidget {
         ),
       ),
       child: content ?? _messageOf(context, theme),
+    );
+    final actions = alert.actions ?? _buttonRowOf(theme);
+    final floating =
+        ModalLayoutScope.maybeOf(context)?.type == ModalLayoutType.floating;
+    // A column even with no actions, so the body keeps its state when they
+    // come or go.
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        body,
+        if (actions != null)
+          ContainerLayout(
+            key: const ValueKey('actionsSlot'),
+            style: WidgetStyle(
+              padding: SpaceDirectional.insetOnly(
+                start: space.xl,
+                end: space.xl,
+                bottom: floating ? space.xl3 : space.xl,
+              ),
+            ),
+            child: actions,
+          ),
+      ],
+    );
+  }
+
+  Widget? _buttonRowOf(StratumTheme theme) {
+    final position = alert.actionsPosition;
+    return ModalActionRow.maybe(
+      primary: alert.primaryButton,
+      secondary: alert.secondaryButton,
+      tertiary: alert.tertiaryButton,
+      flow: switch (position) {
+        StratumAlertModalActionsPosition.start => ModalActionsFlow.start,
+        StratumAlertModalActionsPosition.end => ModalActionsFlow.end,
+        StratumAlertModalActionsPosition.center => ModalActionsFlow.center,
+        StratumAlertModalActionsPosition.fullWidth => ModalActionsFlow.fill,
+        StratumAlertModalActionsPosition.fullWidthStacked =>
+          ModalActionsFlow.stack,
+      },
+      primaryLast: position != StratumAlertModalActionsPosition.start,
+      gap: theme.space.md,
+      stackGap: theme.space.sm,
     );
   }
 

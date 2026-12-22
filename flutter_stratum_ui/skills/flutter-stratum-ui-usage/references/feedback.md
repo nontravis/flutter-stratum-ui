@@ -1087,7 +1087,13 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   `customStyle` draws nothing when the alert sits inside another modal layout.
 - **Inside another modal layout**, such as a pushed `ModalPage`, the alert draws its content alone; open it there with
   `showClose` and `layoutSize` left to the outer layout.
-- It has no buttons yet.
+- **Buttons** — `primaryButton:`, `secondaryButton:`, and `tertiaryButton:` take a `StratumButton`; a button that sets no
+  `style` or `size` draws filled brand, outline, or ghost, all large. A press runs the button's own `onPressed` and
+  leaves the alert open. `actions:` draws a widget in the buttons' place.
+- **Button position** — `actionsPosition:` (`StratumAlertModalActionsPosition`): `fullWidth` (default, equal widths),
+  `fullWidthStacked`, `start`, `end`, or `center`. In one row, `start` draws primary, secondary, tertiary; the others
+  draw tertiary, secondary, primary.
+- **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
 
 **Related:** `ModalLayout` and the show calls in [layout.md](layout.md).
 
@@ -1105,7 +1111,13 @@ belongs on `StratumAlert` or `StratumAlertModal`.
 - **Width** — the card fills its parent up to 560 for the icon, 600 for the illustration, and 880 for media at the
   start or end, and up to 560 on top. `customWidth:` replaces that limit; `customHeight:` is a minimum height.
 - **Surface** — `customStyle:` (`WidgetStyle`) lays over the card surface, and `themeMode:` picks the theme.
-- It has no buttons and no close button yet, and a narrow card keeps its position.
+- **Buttons** — `primaryButton:`, `secondaryButton:`, and `tertiaryButton:` take a `StratumButton`; a button that sets no
+  `style` or `size` draws filled brand, outline, or ghost, all large. A press runs the button's own `onPressed`.
+  `actions:` draws a widget in the buttons' place. Both sit below `content`.
+- **Button position** — `actionsPosition:` (`StratumMarketingModalActionsPosition`): `start` (default), `center`,
+  `fullWidth` (equal widths), or `fullWidthStacked`. One row draws primary, secondary, tertiary.
+- **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
+- It has no close button yet, and a narrow card keeps its position.
 
 **Catalog path:** Feedback / Marketing modal
 

@@ -1,18 +1,24 @@
 import 'dart:async';
 
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -74,6 +80,56 @@ StratumAlertModal _alert({
   feedbackState: kind,
   themeMode: themeMode,
   customStyle: customStyle,
+);
+
+const _actionsKey = Key('actions');
+const _buttonLabels = ['Delete', 'Cancel', 'Help'];
+
+typedef _Buttons = (StratumButton?, StratumButton?, StratumButton?);
+
+_Buttons _buttons({
+  VoidCallback? onPrimary,
+  VoidCallback? onSecondary,
+  VoidCallback? onTertiary,
+}) => (
+  StratumButton(label: _buttonLabels[0], onPressed: onPrimary ?? () {}),
+  StratumButton(label: _buttonLabels[1], onPressed: onSecondary ?? () {}),
+  StratumButton(label: _buttonLabels[2], onPressed: onTertiary ?? () {}),
+);
+
+/// The drawn fill, border, and box height of the button labelled [label].
+(Color?, BoxBorder?, double) _lookOf(WidgetTester tester, String label) {
+  final button = find.widgetWithText(StratumButton, label);
+  final box = find.descendant(
+    of: button,
+    matching: find.byType(ContainerLayout),
+  );
+  final style = tester.widget<ContainerLayout>(box.first).style!;
+  // The button's own size holds the tap target, so read the drawn box.
+  final drawn = find.descendant(
+    of: button,
+    matching: find.byType(ConstrainedBox),
+  );
+  return (
+    style.backgroundColor,
+    style.border,
+    tester.getSize(drawn.first).height,
+  );
+}
+
+StratumAlertModal _actionAlert({
+  (StratumButton?, StratumButton?, StratumButton?) buttons = (null, null, null),
+  Widget? actions,
+  StratumAlertModalActionsPosition position =
+      StratumAlertModalActionsPosition.fullWidth,
+}) => StratumAlertModal(
+  title: _title,
+  description: _description,
+  primaryButton: buttons.$1,
+  secondaryButton: buttons.$2,
+  tertiaryButton: buttons.$3,
+  actions: actions,
+  actionsPosition: position,
 );
 
 Finder get _layout => find.byType(ModalLayout);
@@ -157,6 +213,28 @@ Widget _pageHost(Widget child, {required StratumThemeData theme}) => themedHost(
   ColoredBox(color: theme.color.background.defaults.normal, child: child),
   theme: theme,
 );
+
+/// Holds a state, so a test can see whether a rebuild remounted it.
+class _Stateful extends StatefulWidget {
+  const new({super.key});
+
+  @override
+  State<_Stateful> createState() => _StatefulState();
+}
+
+class _StatefulState extends State<_Stateful> {
+  @override
+  Widget build(BuildContext context) => const SizedBox(height: 48);
+}
+
+/// Focuses the first control Tab reaches and returns its node.
+Future<FocusNode> _focusFirst(WidgetTester tester) async {
+  final node = FocusManager.instance.rootScope.traversalDescendants.first
+    ..requestFocus();
+  await tester.pump();
+  expect(node.hasPrimaryFocus, isTrue);
+  return node;
+}
 
 void main() {
   testWidgets('draws the mark of its kind', (tester) async {
@@ -504,7 +582,294 @@ void main() {
     expect(_surface(tester).color, dark.background.defaults.normal);
   });
 
+  testWidgets('places the buttons by the actions position', (tester) async {
+    for (final position in StratumAlertModalActionsPosition.values) {
+      await tester.pumpWidget(
+        themedHost(_actionAlert(buttons: _buttons(), position: position)),
+      );
+      final row = tester.widget<ModalActionRow>(find.byType(ModalActionRow));
+
+      expect(
+        (row.flow, row.primaryLast),
+        switch (position) {
+          StratumAlertModalActionsPosition.start => (
+            ModalActionsFlow.start,
+            false,
+          ),
+          StratumAlertModalActionsPosition.end => (ModalActionsFlow.end, true),
+          StratumAlertModalActionsPosition.center => (
+            ModalActionsFlow.center,
+            true,
+          ),
+          StratumAlertModalActionsPosition.fullWidth => (
+            ModalActionsFlow.fill,
+            true,
+          ),
+          StratumAlertModalActionsPosition.fullWidthStacked => (
+            ModalActionsFlow.stack,
+            true,
+          ),
+        },
+        reason: '$position',
+      );
+    }
+  });
+
+  testWidgets('spaces the button row by the drawn look', (tester) async {
+    void expectSpacing({required bool floating}) {
+      final space = StratumTheme.of(tester.element(_layout)).space;
+      final row = tester.getRect(find.byType(ModalActionRow));
+      final column = find.ancestor(
+        of: find.byType(ModalActionRow),
+        matching: find.byType(ColumnLayout),
+      );
+      final body = tester.getRect(column.first);
+      final drawn = tester.widget<ModalActionRow>(find.byType(ModalActionRow));
+
+      expect(
+        row.top - tester.getRect(find.text(_description)).bottom,
+        space.xl,
+      );
+      expect(row.left - body.left, space.xl);
+      expect(body.right - row.right, space.xl);
+      expect(body.bottom - row.bottom, floating ? space.xl3 : space.xl);
+      expect((drawn.gap, drawn.stackGap), (space.md, space.sm));
+    }
+
+    await tester.pumpWidget(themedHost(_actionAlert(buttons: _buttons())));
+    expectSpacing(floating: false);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpApp(tester);
+    unawaited(
+      showFloatModal<void>(
+        _homeContext(tester),
+        builder: (_) => _actionAlert(buttons: _buttons()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expectSpacing(floating: true);
+  });
+
+  testWidgets('gives each button the look of its slot unless the button sets '
+      'one', (tester) async {
+    Future<(Color?, BoxBorder?, double)> reference(
+      StratumButtonStyle style,
+      WidgetSize size,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          StratumButton(
+            label: 'Reference',
+            style: style,
+            size: size,
+            onPressed: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return _lookOf(tester, 'Reference');
+    }
+
+    final slots = [
+      await reference(StratumButtonStyle.filledBrand, WidgetSize.large),
+      await reference(StratumButtonStyle.outline, WidgetSize.large),
+      await reference(StratumButtonStyle.ghost, WidgetSize.large),
+    ];
+    final own = await reference(
+      StratumButtonStyle.destructive,
+      WidgetSize.medium,
+    );
+
+    await tester.pumpWidget(themedHost(_actionAlert(buttons: _buttons())));
+    await tester.pumpAndSettle();
+    for (final (index, label) in _buttonLabels.indexed) {
+      expect(_lookOf(tester, label), slots[index], reason: label);
+    }
+
+    await tester.pumpWidget(
+      themedHost(
+        _actionAlert(
+          buttons: (
+            StratumButton(
+              label: _buttonLabels.first,
+              style: StratumButtonStyle.destructive,
+              size: WidgetSize.medium,
+              onPressed: () {},
+            ),
+            null,
+            null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_lookOf(tester, _buttonLabels.first), own);
+  });
+
+  testWidgets('draws no row and no gap for one when no button is passed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(themedHost(_actionAlert()));
+    final bare = tester.getSize(_layout).height;
+    expect(find.byType(ModalActionRow), findsNothing);
+    expect(
+      tester.getRect(_layout).bottom -
+          tester.getRect(find.text(_description)).bottom,
+      StratumTheme.of(tester.element(_layout)).space.xl,
+    );
+
+    await tester.pumpWidget(themedHost(_actionAlert(buttons: _buttons())));
+    expect(find.byType(ModalActionRow), findsOneWidget);
+    expect(tester.getSize(_layout).height, greaterThan(bare));
+  });
+
+  testWidgets('draws the actions widget in place of the buttons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      themedHost(
+        _actionAlert(
+          buttons: _buttons(),
+          actions: const SizedBox(key: _actionsKey, height: 48),
+        ),
+      ),
+    );
+
+    expect(find.byKey(_actionsKey), findsOneWidget);
+    expect(find.byType(ModalActionRow), findsNothing);
+    expect(find.byType(StratumButton), findsNothing);
+  });
+
+  testWidgets('gives the actions widget the full width of the content', (
+    tester,
+  ) async {
+    for (final align in StratumAlertModalAlign.values) {
+      await tester.pumpWidget(
+        themedHost(
+          StratumAlertModal(
+            title: _title,
+            description: _description,
+            align: align,
+            actions: const SizedBox(key: _actionsKey, height: 48),
+          ),
+        ),
+      );
+      final space = StratumTheme.of(tester.element(_layout)).space;
+
+      expect(
+        tester.getSize(find.byKey(_actionsKey)).width,
+        tester.getSize(_layout).width - 2 * space.xl,
+        reason: '$align',
+      );
+    }
+  });
+
+  testWidgets('keeps the focus of a button while the graphic is toggled', (
+    tester,
+  ) async {
+    Future<void> pump({required bool showGraphic}) => tester.pumpWidget(
+      themedHost(
+        StratumAlertModal(
+          title: _title,
+          description: _description,
+          showGraphic: showGraphic,
+          primaryButton: _buttons().$1,
+        ),
+      ),
+    );
+    await pump(showGraphic: true);
+    final node = await _focusFirst(tester);
+
+    for (final showGraphic in [false, true]) {
+      await pump(showGraphic: showGraphic);
+      await tester.pump();
+
+      expect(FocusManager.instance.primaryFocus, same(node));
+    }
+  });
+
+  testWidgets('keeps the state of the content while the buttons come and go', (
+    tester,
+  ) async {
+    const content = _Stateful(key: _contentKey);
+    Future<void> pump({StratumButton? button}) => tester.pumpWidget(
+      themedHost(
+        StratumAlertModal(
+          title: _title,
+          description: _description,
+          content: content,
+          primaryButton: button,
+        ),
+      ),
+    );
+    await pump();
+    final state = tester.state(find.byKey(_contentKey));
+
+    for (final button in [_buttons().$1, null]) {
+      await pump(button: button);
+
+      expect(tester.state(find.byKey(_contentKey)), same(state));
+    }
+  });
+
+  testWidgets("runs the button's own handler and stays open", (tester) async {
+    var presses = 0;
+    await _pumpApp(tester);
+    unawaited(
+      showCenterModal<void>(
+        _homeContext(tester),
+        builder: (_) =>
+            _actionAlert(buttons: _buttons(onPrimary: () => presses++)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(_buttonLabels.first));
+    await tester.pumpAndSettle();
+
+    expect(presses, 1);
+    expect(_layout, findsOneWidget);
+  });
+
   group('StratumAlertModal accessibility gate', () {
+    testWidgets('target size: every target meets the platform size', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(_actionAlert(buttons: _buttons())));
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(
+        tester,
+        meetsGuideline(
+          const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('pointer and drag: a tap runs each button', (tester) async {
+      final pressed = <int>[];
+      await tester.pumpWidget(
+        themedHost(
+          _actionAlert(
+            buttons: _buttons(
+              onPrimary: () => pressed.add(0),
+              onSecondary: () => pressed.add(1),
+              onTertiary: () => pressed.add(2),
+            ),
+          ),
+        ),
+      );
+      for (final label in _buttonLabels) {
+        await tester.tap(find.text(label));
+      }
+
+      expect(pressed, [0, 1, 2]);
+    });
+
     testWidgets('text scale: twice the text size shows no overflow', (
       tester,
     ) async {

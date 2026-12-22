@@ -3,21 +3,25 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A promotional card that delivers one message in the page, with no backdrop.
 ///
-/// It draws a graphic, the [title], the [description], and [content] below
-/// them. The graphic is the one slot passed among [icon], [illustration], and
-/// [media]; with none, a lightbulb in the brand circle. The card fills its
-/// parent up to the greatest width of its look.
+/// It draws a graphic, the [title], the [description], [content] below them,
+/// then its buttons, or [actions] in their place. The graphic is the one slot
+/// passed among [icon], [illustration], and [media]; with none, a lightbulb in
+/// the brand circle. The card fills its parent up to the greatest width of its
+/// look.
 ///
 /// ## Use when
 ///
@@ -37,6 +41,11 @@ class StratumMarketingModal extends StratumStatefulWidget {
     this.illustration,
     this.media,
     this.position = StratumMarketingModalPosition.start,
+    this.primaryButton,
+    this.secondaryButton,
+    this.tertiaryButton,
+    this.actions,
+    this.actionsPosition,
     super.customWidth,
     super.customHeight,
     super.themeMode,
@@ -76,6 +85,22 @@ class StratumMarketingModal extends StratumStatefulWidget {
   /// Where the graphic sits; start and end follow the text direction.
   final StratumMarketingModalPosition position;
 
+  /// The main action; unset style and size are filled brand and large.
+  final StratumButton? primaryButton;
+
+  /// The low-commitment exit; unset style and size are outline and large.
+  final StratumButton? secondaryButton;
+
+  /// A third action; unset style and size are ghost and large.
+  final StratumButton? tertiaryButton;
+
+  /// Drawn in place of the buttons.
+  final Widget? actions;
+
+  /// Where the buttons sit, at the start when null; a row too narrow for them
+  /// stacks them.
+  final StratumMarketingModalActionsPosition? actionsPosition;
+
   /// The card's surface styles, over its own.
   final WidgetStyle? customStyle;
 
@@ -102,7 +127,7 @@ class _MarketingCard extends StatelessWidget {
   /// The space between the title and the description.
   static const double _textGap = 8;
 
-  /// The space between the text and the content.
+  /// The space between the text, the content, and the actions.
   static const double _contentGap = 24;
 
   final StratumMarketingModal modal;
@@ -296,6 +321,7 @@ class _MarketingCard extends StatelessWidget {
         ? CrossAxisAlignment.center
         : CrossAxisAlignment.stretch;
     final content = modal.content;
+    final actions = modal.actions ?? _buttonRowOf(theme);
     final message = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: cross,
@@ -317,12 +343,39 @@ class _MarketingCard extends StatelessWidget {
         ),
       ],
     );
-    if (content == null) return message;
+    if (content == null && actions == null) return message;
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: cross,
       gap: _contentGap,
-      children: [message, content],
+      children: [
+        message,
+        // A centered column would hand a slot a loose width. Each key keeps
+        // its slot's state while the other comes or goes.
+        for (final (key, slot) in [
+          ('contentSlot', content),
+          ('actionsSlot', actions),
+        ])
+          if (slot != null)
+            SizedBox(key: ValueKey(key), width: double.infinity, child: slot),
+      ],
     );
   }
+
+  Widget? _buttonRowOf(StratumTheme theme) => ModalActionRow.maybe(
+    primary: modal.primaryButton,
+    secondary: modal.secondaryButton,
+    tertiary: modal.tertiaryButton,
+    flow: switch (modal.actionsPosition) {
+      null ||
+      StratumMarketingModalActionsPosition.start => ModalActionsFlow.start,
+      StratumMarketingModalActionsPosition.center => ModalActionsFlow.center,
+      StratumMarketingModalActionsPosition.fullWidth => ModalActionsFlow.fill,
+      StratumMarketingModalActionsPosition.fullWidthStacked =>
+        ModalActionsFlow.stack,
+    },
+    primaryLast: false,
+    gap: theme.space.md,
+    stackGap: theme.space.sm,
+  );
 }
