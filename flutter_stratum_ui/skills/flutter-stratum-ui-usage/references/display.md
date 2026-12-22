@@ -1321,6 +1321,7 @@ when it closes.
 - **`MediaViewerFile`** — the file an item carries: `MediaViewerFile.bytes(bytes, name:)`,
   `MediaViewerFile.path(path, name:)`, or `MediaViewerFile.load((onProgress) async => bytes, name:)`, each with an
   optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.
+  Never build a path from a stranger's input, and resolve links first: an action saves whatever the path leads to.
   The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
   recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF, AVIF)
@@ -1372,7 +1373,9 @@ when it closes.
 - **`MediaViewerActions.download()`** — from the opt-in package `flutter_stratum_ui_media_actions` (same repository,
   path `flutter_stratum_ui_media_actions`): saves the item's file to the gallery or Downloads on Android, to Photos or
   the document picker on iOS, through a Save As dialog on desktop, and as a browser download on the web. It shows on an
-  item with a file, and `label` replaces "Download". Its README lists the iOS, Android, and macOS setup.
+  item with a file, and `label` replaces "Download". It cleans the file's name, adds the right extension to a picture,
+  video, audio, or PDF file that carries another, and marks a file saved on Windows as downloaded. Its README lists the
+  iOS, Android, and macOS setup.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
   platform; Android copies one over 16 megapixels smaller) and a UTF-8 text file as text, up to 256 KiB on
   Android and 8 MiB elsewhere. A longer text fails, as does a picture that `canDecodeMediaPicture` refuses or that does

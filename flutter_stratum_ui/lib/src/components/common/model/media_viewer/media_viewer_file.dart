@@ -20,6 +20,9 @@ sealed class MediaViewerFile with _$MediaViewerFile {
   }) = MediaViewerBytesFile;
 
   /// A file on the device, read from [path] when needed.
+  ///
+  /// Never build [path] from a stranger's input, and resolve links first: an
+  /// action saves whatever the path leads to.
   const factory path(
     String path, {
     required String name,
