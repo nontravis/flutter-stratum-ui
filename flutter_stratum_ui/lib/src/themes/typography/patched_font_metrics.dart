@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/font_metrics_patch.dart';
 
-/// The metrics of each registered optical-center family, and the choice
-/// between that patched face and its plain copy for one paragraph.
+/// The metrics of each registered optical-center family, which plain Google
+/// faces are registered, and the choice between a patched face and its plain
+/// copy for one paragraph.
 ///
 /// Kept out of every barrel, like `GoogleFontsLookup`: the loader records,
 /// the resolver reads.
@@ -11,19 +12,39 @@ abstract final class PatchedFontMetrics {
   /// patched face before the plain face draws it instead.
   static const maxBaselineRise = 0.3;
 
+  /// Float error in the rise, so a rise of exactly [maxBaselineRise] keeps
+  /// the patched face.
+  static const _riseSlack = 1e-9;
+
   static final _byFamily = <String, FontVerticalMetrics>{};
+  static final _plainFamilies = <String>{};
+  static final _changes = _Changes();
   static var _generation = 0;
 
   /// Moves on every change, so a cache of earlier choices can tell it is
   /// stale.
   static int get generation => _generation;
 
+  /// Tells its listeners after each new metrics or plain face, so text
+  /// resolved earlier can pick its face again.
+  static Listenable get changes => _changes;
+
+  @visibleForTesting
   static FontVerticalMetrics? of(String family) => _byFamily[family];
 
   static void record(String family, FontVerticalMetrics metrics) {
     _byFamily[family] = metrics;
-    _generation++;
+    _changed();
   }
+
+  /// Notes that the plain Google face [family] is registered with the
+  /// engine, so text can draw in it.
+  static void recordPlain(String family) {
+    if (_plainFamilies.add(family)) _changed();
+  }
+
+  static bool isPlainRegistered(String family) =>
+      _plainFamilies.contains(family);
 
   /// Whether text in the patched [family] draws more than [maxBaselineRise]
   /// above where its metrics place it; false while its metrics are unknown.
@@ -48,12 +69,22 @@ abstract final class PatchedFontMetrics {
         2;
     final baseline = lineBox / 2 + baselineBelowCenter;
     final painted = (baseline + 0.5).floorToDouble();
-    return baseline - painted > maxBaselineRise;
+    return baseline - painted > maxBaselineRise + _riseSlack;
   }
 
   @visibleForTesting
   static void clear() {
     _byFamily.clear();
+    _plainFamilies.clear();
     _generation++;
   }
+
+  static void _changed() {
+    _generation++;
+    _changes.notify();
+  }
+}
+
+class _Changes extends ChangeNotifier {
+  void notify() => notifyListeners();
 }

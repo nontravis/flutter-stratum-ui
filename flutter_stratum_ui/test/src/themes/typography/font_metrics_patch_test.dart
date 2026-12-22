@@ -180,8 +180,8 @@ void main() {
       'no head table': () => edit((d, at) => rename(d, at, 'head')),
       'no hhea table': () => edit((d, at) => rename(d, at, 'hhea')),
       'no OS/2 table': () => edit((d, at) => rename(d, at, 'OS/2')),
-      'a head table under 12 bytes': () =>
-          edit((d, at) => d.setUint32(at['head record']! + 12, 11)),
+      'a head table too short to hold its units per em': () =>
+          edit((d, at) => d.setUint32(at['head record']! + 12, 19)),
       'an hhea table under 8 bytes': () =>
           edit((d, at) => d.setUint32(at['hhea record']! + 12, 7)),
       'an OS/2 table of version 1': () =>

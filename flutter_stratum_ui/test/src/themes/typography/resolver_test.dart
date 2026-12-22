@@ -1179,12 +1179,14 @@ typography:
 
       setUp(() {
         GoogleFontsLookup.exists = (name) => true;
-        GoogleFontsLookup.family = (
-          name, {
-          required weight,
-          required style,
-          required opticalCenter,
-        }) => '$name ${opticalCenter ? 'patched' : 'plain'}';
+        GoogleFontsLookup.family =
+            (name, {required weight, required style, required opticalCenter}) =>
+                [
+                  name,
+                  weight.value,
+                  if (style == FontStyle.italic) 'italic',
+                  if (opticalCenter) 'patched' else 'plain',
+                ].join(' ');
         theme = _theme('''
 typography:
   fonts:
@@ -1198,12 +1200,13 @@ typography:
       body: inter
       table: inter
   types:
-    header: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    header: { weight: 500, sizes: { s16: { spaceHeight: 8 } } }
     paragraph: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
     number: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
     code: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
     body:
       weight: 400
+      scaleByWindowSize: { mobile: 0, desktop: 1 }
       sizes:
         s14: { spaceHeight: 10 }
         s16: { spaceHeight: 8 }
@@ -1211,21 +1214,89 @@ typography:
       });
       tearDown(PatchedFontMetrics.clear);
 
-      test('names the plain family for body s14 in a 24 px line once the '
-          'patched metrics are known, and the patched one for body s16', () {
-        PatchedFontMetrics.record('Inter patched', patchedInter);
+      /// Knows the patched metrics of [face] and registers its plain copy.
+      void ready(String face) {
+        PatchedFontMetrics.record('$face patched', patchedInter);
+        PatchedFontMetrics.recordPlain('$face plain');
+      }
 
-        expect(resolve(StratumTextStyle.body.s14).fontFamily, 'Inter plain');
-        expect(resolve(StratumTextStyle.body.s16).fontFamily, 'Inter patched');
+      test('names the plain family for body s14 in a 24 px line once the '
+          'patched metrics are known and the plain face is registered, and '
+          'the patched one for body s16', () {
+        ready('Inter 400');
+
+        expect(
+          resolve(StratumTextStyle.body.s14).fontFamily,
+          'Inter 400 plain',
+        );
+        expect(
+          resolve(StratumTextStyle.body.s16).fontFamily,
+          'Inter 400 patched',
+        );
+      });
+
+      test('keeps the patched family while the plain face is not '
+          'registered, and switches once it is', () {
+        PatchedFontMetrics.record('Inter 400 patched', patchedInter);
+        final before = resolve(StratumTextStyle.body.s14).fontFamily;
+
+        PatchedFontMetrics.recordPlain('Inter 400 plain');
+
+        expect(before, 'Inter 400 patched');
+        expect(
+          resolve(StratumTextStyle.body.s14).fontFamily,
+          'Inter 400 plain',
+        );
       });
 
       test('drops a style resolved before the patched metrics arrived', () {
+        PatchedFontMetrics.recordPlain('Inter 400 plain');
         final before = resolve(StratumTextStyle.body.s14).fontFamily;
 
-        PatchedFontMetrics.record('Inter patched', patchedInter);
+        PatchedFontMetrics.record('Inter 400 patched', patchedInter);
 
-        expect(before, 'Inter patched');
-        expect(resolve(StratumTextStyle.body.s14).fontFamily, 'Inter plain');
+        expect(before, 'Inter 400 patched');
+        expect(
+          resolve(StratumTextStyle.body.s14).fontFamily,
+          'Inter 400 plain',
+        );
+      });
+
+      test('decides at the text-scaled size and line box: body s16 at text '
+          'scale 1.25 draws plain', () {
+        ready('Inter 400');
+
+        // 20 px in a 28 px line puts the baseline 0.37 px above the pixel.
+        expect(
+          resolve(
+            StratumTextStyle.body.s16,
+            textScaler: const TextScaler.linear(1.25),
+          ).fontFamily,
+          'Inter 400 plain',
+        );
+      });
+
+      test('decides at the window-scaled size: body s16 on desktop, 1 px '
+          'larger, draws plain', () {
+        ready('Inter 400');
+
+        // 17 px in a 24 px line puts the baseline 0.41 px above the pixel.
+        expect(
+          resolve(
+            StratumTextStyle.body.s16,
+            windowSize: WindowSize.desktop,
+          ).fontFamily,
+          'Inter 400 plain',
+        );
+      });
+
+      test('names the plain face of the same weight and style', () {
+        ready('Inter 500 italic');
+
+        expect(
+          resolve(StratumTextStyle.body.s14.medium.italic).fontFamily,
+          'Inter 500 italic plain',
+        );
       });
     });
 

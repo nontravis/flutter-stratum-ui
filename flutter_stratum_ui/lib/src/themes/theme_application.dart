@@ -41,7 +41,7 @@ class StratumThemeApplication
 
   /// Publishes [controller]'s active theme set, with the same body as the
   /// unnamed constructor, and rebuilds every dependent once per switch of
-  /// [controller].
+  /// [controller], and again when a Google font's face choice can change.
   new controlled({
     super.key,
     required StratumThemeController controller,

@@ -23,11 +23,13 @@ void main() {
       (request) async => http.Response('', 400),
     );
     GoogleFontLoader.assetManifest = () async => const _FakeManifest([]);
+    PatchedFontMetrics.clear();
   });
   tearDown(() async {
     await _settleFonts();
     GoogleFonts.config.httpClient = savedClient;
     GoogleFontLoader.reset();
+    PatchedFontMetrics.clear();
   });
 
   test('registers a Google font through the package loader and never '
@@ -343,7 +345,6 @@ void main() {
     test('records the patched metrics under the patched family only', () async {
       final source = File('test/fixtures/fonts/Inter-Regular.ttf')
           .readAsBytesSync();
-      addTearDown(PatchedFontMetrics.clear);
       GoogleFontLoader.loadAsset = (path) async => source;
       GoogleFontLoader.register = (family, bytes) async {};
 
@@ -363,6 +364,34 @@ void main() {
       expect(recorded?.descender, expected.descender);
       expect(recorded?.unitsPerEm, expected.unitsPerEm);
       expect(PatchedFontMetrics.of('Inter_regular'), isNull);
+    });
+
+    test('records the plain copy as registered only once it registers, and '
+        'never when its registration fails', () async {
+      final source = File('test/fixtures/fonts/Inter-Regular.ttf')
+          .readAsBytesSync();
+      GoogleFontLoader.assetManifest = () async => const _FakeManifest([
+        interRegular,
+        'google_fonts/Inter-SemiBold.ttf',
+      ]);
+      GoogleFontLoader.loadAsset = (path) async => source;
+      GoogleFontLoader.register = (family, bytes) async {
+        if (family == 'Inter_600') throw StateError('engine refused');
+      };
+
+      for (final weight in [FontWeight.w400, FontWeight.w600]) {
+        GoogleFontLoader.family(
+          'Inter',
+          weight: weight,
+          style: FontStyle.normal,
+        );
+      }
+      final beforeLoad = PatchedFontMetrics.isPlainRegistered('Inter_regular');
+      await GoogleFontLoader.pending();
+
+      expect(beforeLoad, isFalse);
+      expect(PatchedFontMetrics.isPlainRegistered('Inter_regular'), isTrue);
+      expect(PatchedFontMetrics.isPlainRegistered('Inter_600'), isFalse);
     });
 
     test('registers patched bytes for an opted-in font, its italic face '

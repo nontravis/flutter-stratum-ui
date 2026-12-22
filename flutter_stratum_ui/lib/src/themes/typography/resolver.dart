@@ -135,8 +135,9 @@ abstract final class TypographyResolver {
     );
   }
 
-  /// Clears every theme's cache once `PatchedFontMetrics` learns a family,
-  /// so a style resolved before its font's metrics arrived picks again.
+  /// Clears every theme's cache once `PatchedFontMetrics` learns a family's
+  /// metrics or plain face, so a style resolved before either arrived picks
+  /// again.
   static void _dropCachesOnNewMetrics() {
     if (_cachedGeneration == PatchedFontMetrics.generation) return;
     _caches = Expando('TypographyResolver cache');
@@ -146,7 +147,8 @@ abstract final class TypographyResolver {
   /// [font]'s family as [_familyOf] names it, except that a patched Google
   /// face whose baseline rounding lifts text too high at [fontSize] in a
   /// [lineBox] line gives way to its plain face
-  /// (`PatchedFontMetrics.roundsTooHigh`).
+  /// (`PatchedFontMetrics.roundsTooHigh`) once that face is registered; until
+  /// then, or for good when its load fails, the patched face draws.
   static String _primaryFamilyOf(
     StratumFontData font,
     FontWeight weight,
@@ -165,12 +167,13 @@ abstract final class TypographyResolver {
           lineBox: lineBox,
         );
     if (!tooHigh) return family;
-    return GoogleFontsLookup.family(
+    final plain = GoogleFontsLookup.family(
       font.family,
       weight: weight,
       style: style,
       opticalCenter: false,
     );
+    return PatchedFontMetrics.isPlainRegistered(plain) ? plain : family;
   }
 
   /// [font]'s family at [weight] and [style]: its `qualifiedFamily` for an

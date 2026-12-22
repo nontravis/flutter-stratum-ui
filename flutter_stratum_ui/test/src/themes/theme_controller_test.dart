@@ -12,9 +12,11 @@ import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_installer.dart
 import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_parse.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/font_metrics_patch.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_weights.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -1132,6 +1134,41 @@ typography:
         expect(controller!.activeId, 'brand');
         expect(done, isTrue);
       });
+    });
+  });
+
+  group('a Google font face choice that changes after the theme shows', () {
+    const patchedInter = FontVerticalMetrics(
+      ascender: 1891,
+      descender: -587,
+      unitsPerEm: 2048,
+    );
+    setUp(PatchedFontMetrics.clear);
+    tearDown(PatchedFontMetrics.clear);
+
+    test('notifies once for patched metrics and once for a plain face that '
+        'arrive late, so text resolved earlier picks its face again', () async {
+      final (controller, _) = await startController(FakeThemeBundle());
+      addTearDown(controller.dispose);
+      var notified = 0;
+      controller.addListener(() => notified++);
+
+      PatchedFontMetrics.record('Late_regular_oc', patchedInter);
+      PatchedFontMetrics.recordPlain('Late_regular');
+
+      expect(notified, 2);
+    });
+
+    test('a disposed controller hears no later face change', () async {
+      final (controller, _) = await startController(FakeThemeBundle());
+      var notified = 0;
+      controller
+        ..addListener(() => notified++)
+        ..dispose();
+
+      PatchedFontMetrics.record('Late_regular_oc', patchedInter);
+
+      expect(notified, 0);
     });
   });
 
