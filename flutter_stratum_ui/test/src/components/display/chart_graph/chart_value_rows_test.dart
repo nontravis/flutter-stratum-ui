@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
@@ -305,6 +306,29 @@ void main() {
         final rtl = tester.getTopLeft(find.text('10')).dx;
         final rtlFrame = tester.getRect(find.byType(ChartEstimateLine).first);
         expect(rtl, greaterThan(rtlFrame.center.dx));
+      });
+
+      testWidgets("a row's number takes the tertiary text color at 10 px on "
+          'the $name', (tester) async {
+        await tester.pumpWidget(themedHost(chart([4, 10])));
+
+        final style = tester.widget<Text>(find.text('10')).style!;
+        final expected = StratumTextStyle.body.s10.regular
+            .color(fakeTheme.color.text.defaults.tertiary)
+            .build(tester.element(find.text('10')));
+        expect(style.color, fakeTheme.color.text.defaults.tertiary);
+        expect(style.fontSize, expected.fontSize);
+      });
+
+      testWidgets('the number column is at least 32 wide on the $name', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(chart([0, 1], showGridRows: false)));
+
+        final column = find.byWidgetPredicate(
+          (widget) => widget is SizedBox && widget.child is Text,
+        );
+        expect(tester.getSize(column.first).width, 32);
       });
     }
 

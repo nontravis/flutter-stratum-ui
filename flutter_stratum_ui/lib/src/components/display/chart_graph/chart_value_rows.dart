@@ -20,7 +20,7 @@ const int _fullTickCount = 5;
 const int _compactTickCount = 3;
 
 /// The narrowest a number column draws.
-const double _minNumberWidth = 40;
+const double _minNumberWidth = 32;
 
 /// The share of the frame's height the plot keeps, when no compare marker
 /// shows, before a date row gives way.
@@ -88,6 +88,14 @@ class ChartGrid {
 TextStyle chartNumberStyle(BuildContext context, ThemeMode? themeMode) {
   final colors = StratumTheme.of(context, themeMode: themeMode).color.text;
   return StratumTextStyle.body.s10.regular
+      .color(colors.defaults.tertiary)
+      .build(context);
+}
+
+/// The text style of a date label.
+TextStyle chartDateStyle(BuildContext context, ThemeMode? themeMode) {
+  final colors = StratumTheme.of(context, themeMode: themeMode).color.text;
+  return StratumTextStyle.body.s12.regular
       .color(colors.defaults.secondary)
       .build(context);
 }
@@ -265,7 +273,7 @@ class ChartValueRows extends StatelessWidget {
           ),
       ],
     );
-    final style = chartNumberStyle(context, grid.themeMode);
+    final style = chartDateStyle(context, grid.themeMode);
     double costOf(ChartDates? dates) => dates == null
         ? 0
         : theme.space.xs3 +

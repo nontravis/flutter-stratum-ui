@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
@@ -22,12 +23,14 @@ typedef _ChartBuilder = Widget Function({
   bool showTopDates,
   bool showBottomDates,
   double? customHeight,
+  StratumChartLayout layout,
 });
 
 Widget _line({
   bool showTopDates = true,
   bool showBottomDates = true,
   double? customHeight,
+  StratumChartLayout layout = StratumChartLayout.full,
 }) => SizedBox(
   width: 400,
   child: StratumLineChart(
@@ -45,6 +48,7 @@ Widget _line({
     showTopDates: showTopDates,
     showBottomDates: showBottomDates,
     customHeight: customHeight,
+    layout: layout,
   ),
 );
 
@@ -52,6 +56,7 @@ Widget _bar({
   bool showTopDates = true,
   bool showBottomDates = true,
   double? customHeight,
+  StratumChartLayout layout = StratumChartLayout.full,
 }) => SizedBox(
   width: 400,
   child: StratumBarChart(
@@ -64,6 +69,7 @@ Widget _bar({
     showTopDates: showTopDates,
     showBottomDates: showBottomDates,
     customHeight: customHeight,
+    layout: layout,
   ),
 );
 
@@ -118,6 +124,41 @@ void main() {
         expect(find.text('Jan 1, 2026'), findsNWidgets(2));
         expect(find.text('Jan 11, 2026'), findsNWidgets(2));
       });
+
+      testWidgets('dates take the secondary text color at 12 px', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(chart()));
+
+        for (final row in _dateRows()) {
+          final style = tester.widget<Text>(_in(row, 'Jan 1, 2026')).style!;
+          expect(style.color, fakeTheme.color.text.defaults.secondary);
+          expect(
+            style.fontSize,
+            StratumTextStyle.body.s12.regular
+                .build(tester.element(_in(row, 'Jan 1, 2026')))
+                .fontSize,
+          );
+        }
+      });
+
+      testWidgets(
+        'at text scale 2.6 a compact frame hides the date rows before the plot '
+        'falls under half',
+        (tester) async {
+          await tester.pumpWidget(
+            _host(
+              chart(customHeight: 150, layout: StratumChartLayout.compact),
+              textScale: 2.6,
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(ChartDateRow), findsNothing);
+          expect(_plotHeight(tester, name), greaterThanOrEqualTo(150 / 2));
+          expect(tester.getSize(find.byType(ChartFrame)).height, 150);
+        },
+      );
 
       testWidgets('top dates hide on request', (tester) async {
         await tester.pumpWidget(_host(chart()));

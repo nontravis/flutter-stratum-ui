@@ -124,11 +124,11 @@ double _ratio(Color a, Color b) {
 
 /// The contrast ratio of every text the chart paints, by its string, over
 /// [page]; a translucent text color blends over [page], and a text painted in
-/// [except] is left out.
+/// a color of [except] is left out.
 Map<String, double> _paintedTextRatios(
   WidgetTester tester,
   Color page, {
-  Color? except,
+  Set<Color> except = const {},
 }) {
   final texts = find.descendant(
     of: find.byType(StratumLineChart),
@@ -136,7 +136,7 @@ Map<String, double> _paintedTextRatios(
   );
   return {
     for (final element in texts.evaluate())
-      if ((element.widget as RichText).text.style!.color != except)
+      if (!except.contains((element.widget as RichText).text.style!.color))
         (element.widget as RichText).text.toPlainText(): _ratio(
           Color.alphaBlend(
             (element.widget as RichText).text.style!.color!,
@@ -156,7 +156,7 @@ Widget _chartWithAllText(List<StratumLineSeries> series) =>
 Map<String, double> _lowContrastText(
   WidgetTester tester,
   Color page, {
-  Color? except,
+  Set<Color> except = const {},
 }) =>
     Map.of(_paintedTextRatios(tester, page, except: except))
       ..removeWhere((_, ratio) => ratio >= 4.5);
@@ -1619,11 +1619,31 @@ void main() {
         await tester.pumpAndSettle();
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         final page = theme.color.background.defaults.normal;
-        // The light theme draws the secondary text token under 4.5:1 as
-        // Figma does; every other painted text and theme meets it.
-        final except = theme == defaultThemeSet.light
-            ? theme.color.text.defaults.secondary
-            : null;
+        // The default theme draws these text tokens under 4.5:1 as Figma
+        // does; every other painted text and theme meets it.
+        final except = switch (theme) {
+          _ when theme == defaultThemeSet.light => {
+            theme.color.text.defaults.secondary,
+            theme.color.text.defaults.tertiary,
+          },
+          _ when theme == defaultThemeSet.dark => {
+            theme.color.text.defaults.tertiary,
+          },
+          _ => const <Color>{},
+        };
+        for (final (token, ratio) in [
+          if (theme == defaultThemeSet.light) ...[
+            (theme.color.text.defaults.secondary, '3.98'),
+            (theme.color.text.defaults.tertiary, '1.83'),
+          ],
+          if (theme == defaultThemeSet.dark)
+            (theme.color.text.defaults.tertiary, '2.25'),
+        ]) {
+          expect(
+            _ratio(Color.alphaBlend(token, page), page).toStringAsFixed(2),
+            ratio,
+          );
+        }
         expect(_lowContrastText(tester, page, except: except), isEmpty);
       }
       handle.dispose();
