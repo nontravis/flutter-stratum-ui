@@ -231,9 +231,6 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
   final StratumFieldStyle style;
 
   @override
-  bool get dimsWhenDisabled => false;
-
-  @override
   State<StratumCombobox<T>> createState() => _StratumComboboxState<T>();
 }
 
@@ -363,15 +360,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   /// disabled and no disabled component above already fades it.
   bool _isDimmed(BuildContext context) =>
       StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
-
-  /// [child] at the theme's disabled opacity while [_isDimmed].
-  Widget _fadeWhenDisabled(
-    BuildContext context,
-    StratumTheme theme,
-    Widget child,
-  ) => _isDimmed(context)
-      ? Opacity(opacity: theme.data.opacity.disabled, child: child)
-      : child;
 
   /// Whether the list shows now.
   final ValueNotifier<bool> _isOpen = ValueNotifier(false);
@@ -1347,17 +1335,13 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                     padding: EdgeInsetsDirectional.only(
                       end: metrics.clearInset,
                     ),
-                    child: _fadeWhenDisabled(
-                      context,
-                      theme,
-                      ClearButton(
-                        label: labels.clearLabel,
-                        onPressed: _clear,
-                        size: step,
-                        side: metrics.clearSide,
-                        glyphSize: metrics.clearGlyphSize,
-                        boxHeight: height,
-                      ),
+                    child: ClearButton(
+                      label: labels.clearLabel,
+                      onPressed: _clear,
+                      size: step,
+                      side: metrics.clearSide,
+                      glyphSize: metrics.clearGlyphSize,
+                      boxHeight: height,
                     ),
                   ),
           ),
@@ -1404,24 +1388,19 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       least: fieldLeadSide(step) + metrics.iconGap,
       child: RowLayout(
         gap: metrics.iconGap,
-        children: [_buildLead(context, theme, step, lead), editor],
+        children: [_buildLead(step, lead), editor],
       ),
     );
   }
 
-  Widget _buildLead(
-    BuildContext context,
-    StratumTheme theme,
-    WidgetSize step,
-    StratumIconContent lead,
-  ) => ExcludeSemantics(
-    child: FieldLead(
-      content: lead,
-      style: widget.leadStyle,
-      fieldStep: step,
-      opacity: _isDimmed(context) ? theme.data.opacity.disabled : 1,
-    ),
-  );
+  Widget _buildLead(WidgetSize step, StratumIconContent lead) =>
+      ExcludeSemantics(
+        child: FieldLead(
+          content: lead,
+          style: widget.leadStyle,
+          fieldStep: step,
+        ),
+      );
 
   Widget _buildEditor(
     BuildContext context,
@@ -1440,7 +1419,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       WidgetSize.extraHuge => StratumTextStyle.body.s16,
     };
     final placeholder = widget.placeholder;
-    final isDimmed = _isDimmed(context);
     return StackLayout(
       alignment: AlignmentDirectional.centerStart,
       children: [
@@ -1455,7 +1433,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             readOnly: _showsInSheet,
             mouseCursor: _inputCursor,
             showCursor: _showsInSheet ? false : null,
-            style: (isDimmed ? style.colorTertiary : style).build(context),
+            style: style.build(context),
             cursorColor: colors.text.defaults.primary,
             cursorWidth: fieldCaretWidth,
             cursorHeight: fieldCaretHeight(
@@ -1496,9 +1474,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                     placeholder,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style:
-                        (isDimmed ? style.colorTertiary : style.colorSecondary)
-                            .build(context),
+                    style: style.colorSecondary.build(context),
                   ),
                 ),
               );

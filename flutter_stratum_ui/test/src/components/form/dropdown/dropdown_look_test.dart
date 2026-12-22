@@ -136,7 +136,7 @@ void main() {
       ),
       (
         DropdownLookState.disabled,
-        color.background.control.inputDisabled,
+        color.background.control.inputOutlined,
         null,
         color.border.defaults.normal,
       ),
@@ -174,7 +174,7 @@ void main() {
       ),
       (
         DropdownLookState.disabled,
-        color.background.control.inputDisabled,
+        color.button.shaded.normal,
         color.border.control.shaded,
       ),
       (
@@ -220,8 +220,8 @@ void main() {
     for (final (state, isFilled, ink) in [
       (DropdownLookState.normal, false, color.text.defaults.secondary),
       (DropdownLookState.normal, true, color.text.defaults.primary),
-      (DropdownLookState.disabled, true, color.text.defaults.tertiary),
-      (DropdownLookState.disabled, false, color.text.defaults.tertiary),
+      (DropdownLookState.disabled, true, color.text.defaults.primary),
+      (DropdownLookState.disabled, false, color.text.defaults.secondary),
     ]) {
       testWidgets('text: ${isFilled ? 'a picked' : 'an empty'} ${state.name} '
           'field reads in its own ink', (tester) async {
@@ -344,18 +344,6 @@ void main() {
         short.inputPadding.vertical,
         lessThan(plain.inputPadding.vertical),
       );
-    });
-
-    testWidgets('opacity: only a disabled box fades its parts, at the '
-        'disabled level', (tester) async {
-      final enabled = await _resolve(tester);
-      final disabled = await _resolve(
-        tester,
-        state: DropdownLookState.disabled,
-      );
-
-      expect(enabled.partOpacity, 1);
-      expect(disabled.partOpacity, fakeTheme.opacity.disabled);
     });
   });
 
@@ -539,19 +527,22 @@ void main() {
       );
     });
 
-    testWidgets('caret: it takes the tertiary ink alone while disabled, with '
-        'no fade over it', (tester) async {
+    testWidgets('caret: it keeps the secondary ink while disabled', (
+      tester,
+    ) async {
       await tester.pumpWidget(field(disabled: true));
-      final caret = find.descendant(
-        of: _subject,
-        matching: find.byType(StratumCaret),
-      );
 
       expect(
-        tester.widget<StratumCaret>(caret).customColor,
-        fakeTheme.color.icon.defaults.tertiary,
+        tester
+            .widget<StratumCaret>(
+              find.descendant(
+                of: _subject,
+                matching: find.byType(StratumCaret),
+              ),
+            )
+            .customColor,
+        fakeTheme.color.icon.defaults.secondary,
       );
-      expect(_fadeAbove(tester, caret), 1);
     });
 
     testWidgets('label: it draws the 14 point type at the small step too', (
@@ -638,7 +629,7 @@ void main() {
     });
 
     testWidgets('disabled: the icon, the required mark, and the shortcut '
-        'fade to the disabled level and the focus ring stays off', (
+        'fade under the one field fade and the focus ring stays off', (
       tester,
     ) async {
       final focusNode = FocusNode();
@@ -648,10 +639,10 @@ void main() {
       );
       focusNode.requestFocus();
       await tester.pump();
-      final fade = fakeTheme.opacity.disabled;
-
-      expect(_fadeAbove(tester, find.byType(StratumIcon)), fade);
-      expect(_fadeAbove(tester, find.text('✱')), fade);
+      for (final part in [find.byType(StratumIcon), find.text('✱')]) {
+        expect(_fadeAbove(tester, part), 1);
+        expect(StratumDisabled.fadesOf(tester.element(part)), isTrue);
+      }
       expect(
         StratumDisabled.fadesOf(
           tester.element(find.byType(StratumShortcutGroup)),
@@ -671,15 +662,14 @@ void main() {
       );
     });
 
-    testWidgets('disabled: the loading arc fades to the disabled level', (
+    testWidgets('disabled: the loading arc fades under the one field fade', (
       tester,
     ) async {
       await tester.pumpWidget(field(disabled: true, loading: true));
+      final arc = find.byType(StratumSpinnerIndeterminate);
 
-      expect(
-        _fadeAbove(tester, find.byType(StratumSpinnerIndeterminate)),
-        fakeTheme.opacity.disabled,
-      );
+      expect(_fadeAbove(tester, arc), 1);
+      expect(StratumDisabled.fadesOf(tester.element(arc)), isTrue);
     });
 
     testWidgets('shortcut: the caps resolved for macOS show before the caret '

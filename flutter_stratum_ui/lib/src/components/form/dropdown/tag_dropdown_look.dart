@@ -1,10 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled;
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -50,7 +47,6 @@ final class TagDropdownLook {
     required this.placeholderStyle,
     required this.tagSize,
     required this.itemSize,
-    required this.partOpacity,
     required this.spinnerSize,
     required this.spinnerEndPadding,
     required this.requiredMarkEndPadding,
@@ -85,12 +81,9 @@ final class TagDropdownLook {
       ),
       placeholderStyle: metrics.textStyle
           .build(context)
-          .copyWith(color: _ink(context, tokens, state: state)),
+          .copyWith(color: tokens.color.text.defaults.secondary),
       tagSize: size <= WidgetSize.small ? WidgetSize.small : WidgetSize.medium,
       itemSize: size,
-      partOpacity: state == TagDropdownLookState.disabled
-          ? StratumThemeApplication.of(context).opacity.disabled
-          : 1,
       spinnerSize: isLarge ? _largeSpinnerSize : metrics.spinnerSize,
       spinnerEndPadding: switch (size) {
         WidgetSize.large => tokens.space.xs2,
@@ -134,11 +127,6 @@ final class TagDropdownLook {
   /// The step the left and right items draw at.
   final WidgetSize itemSize;
 
-  /// The opacity of the tags, the caret, the loading arc, and the shortcut
-  /// keys; the field applies it only where no disabled component above
-  /// already fades it.
-  final double partOpacity;
-
   /// The side of the loading arc.
   final double spinnerSize;
 
@@ -159,7 +147,6 @@ final class TagDropdownLook {
     final control = tokens.color.background.control;
     final subtle = tokens.color.background.subtle;
     return switch (state) {
-      TagDropdownLookState.disabled => control.inputDisabled,
       _ when isShaded => control.inputShaded,
       TagDropdownLookState.negative => subtle.negative,
       TagDropdownLookState.warning => subtle.warning,
@@ -183,20 +170,5 @@ final class TagDropdownLook {
       TagDropdownLookState.focused => border.defaults.active,
       _ => rest,
     };
-  }
-
-  /// The disabled ink, else the secondary one. Under a disabled ancestor that
-  /// already fades the field, the ancestor's fade is the only disabled look.
-  static Color _ink(
-    BuildContext context,
-    StratumTheme tokens, {
-    required TagDropdownLookState state,
-  }) {
-    final colors = tokens.color.text.defaults;
-    if (state == TagDropdownLookState.disabled &&
-        !StratumDisabled.fadesOf(context)) {
-      return colors.tertiary;
-    }
-    return colors.secondary;
   }
 }

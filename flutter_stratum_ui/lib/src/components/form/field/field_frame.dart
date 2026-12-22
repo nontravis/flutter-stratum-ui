@@ -95,7 +95,9 @@ class StratumFieldFrame extends StatefulWidget {
   /// Whether the box takes the field look of the design: its border outside
   /// the box, except for a shaded box at rest or disabled, and its status
   /// message 2 points below the box; false keeps the border inside and the
-  /// message flush, for a box that is no field in the design.
+  /// message flush, for a box that is no field in the design and that, with
+  /// no disabled component above fading it, also draws a disabled look of its
+  /// own.
   final bool usesFieldLook;
 
   /// Draws the box from the frame's look, inside the focus ring.
@@ -171,9 +173,10 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     final disabled = StratumDisabledScope.of(context);
     final status = widget.status;
     final shaded = widget.style == StratumFieldStyle.shaded;
-    final fill = disabled
+    final fillStatus = disabled ? null : status;
+    final fill = _drawsOwnDisabledLook(context)
         ? colors.background.control.inputDisabled
-        : switch (status) {
+        : switch (fillStatus) {
             StratumFieldStatus.error when !shaded =>
               colors.background.subtle.negative,
             StratumFieldStatus.warning when !shaded =>
@@ -245,12 +248,18 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     );
   }
 
-  /// Draws [child] at [opacity] while the field is disabled and no
-  /// disabled component above already fades it, so the part's own opacity
-  /// replaces that fade and never multiplies with it.
-  Widget _partFade(BuildContext context, double opacity, Widget child) {
+  /// Whether the frame draws a disabled fill and part fades of its own: only
+  /// for a box that is no field in the design, and only where no disabled
+  /// component above fades it. A field keeps its enabled look there.
+  bool _drawsOwnDisabledLook(BuildContext context) {
     final disabled = StratumDisabledScope.of(context);
-    if (!disabled || StratumDisabled.fadesOf(context)) return child;
+    final faded = StratumDisabled.fadesOf(context);
+    return !widget.usesFieldLook && disabled && !faded;
+  }
+
+  /// Draws [child] at [opacity] where [_drawsOwnDisabledLook].
+  Widget _partFade(BuildContext context, double opacity, Widget child) {
+    if (!_drawsOwnDisabledLook(context)) return child;
     return Opacity(opacity: opacity, child: child);
   }
 

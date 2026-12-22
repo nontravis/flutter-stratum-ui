@@ -130,7 +130,7 @@ void main() {
       ),
       (
         TagDropdownLookState.disabled,
-        color.background.control.inputDisabled,
+        color.background.control.inputOutlined,
         color.border.defaults.normal,
       ),
       (
@@ -164,7 +164,7 @@ void main() {
       ),
       (
         TagDropdownLookState.disabled,
-        color.background.control.inputDisabled,
+        color.background.control.inputShaded,
         color.border.control.shaded,
       ),
       (
@@ -195,7 +195,7 @@ void main() {
 
     for (final (state, ink) in [
       (TagDropdownLookState.normal, color.text.defaults.secondary),
-      (TagDropdownLookState.disabled, color.text.defaults.tertiary),
+      (TagDropdownLookState.disabled, color.text.defaults.secondary),
     ]) {
       testWidgets('text: the placeholder of a ${state.name} field reads in '
           'its own ink', (tester) async {
@@ -263,18 +263,6 @@ void main() {
         expect(StratumDropdownMetrics.of(size).itemGap, itemGap);
       });
     }
-
-    testWidgets('opacity: only a disabled box fades its parts, at the '
-        'disabled level', (tester) async {
-      final enabled = await _resolve(tester);
-      final disabled = await _resolve(
-        tester,
-        state: TagDropdownLookState.disabled,
-      );
-
-      expect(enabled.partOpacity, 1);
-      expect(disabled.partOpacity, fakeTheme.opacity.disabled);
-    });
   });
 
   group('StratumTagDropdown look', () {
@@ -609,37 +597,35 @@ void main() {
     });
 
     testWidgets('disabled: the label, helper, tag, caret, and loading arc '
-        'fade to their levels', (tester) async {
+        'fade under the one field fade', (tester) async {
       await tester.pumpWidget(
         field(disabled: true, value: const {0}, helper: 'Pick some'),
       );
 
-      expect(_fadeAbove(tester, find.text('Skills')), 0.4);
-      expect(_fadeAbove(tester, find.text('Pick some')), 0.7);
-      expect(
-        _fadeAbove(tester, find.byType(StratumTag)),
-        fakeTheme.opacity.disabled,
-      );
-      expect(
-        _fadeAbove(tester, find.byType(StratumCaret)),
-        fakeTheme.opacity.disabled,
-      );
+      for (final part in [
+        find.text('Skills'),
+        find.text('Pick some'),
+        find.byType(StratumTag),
+        find.byType(StratumCaret),
+      ]) {
+        expect(_fadeAbove(tester, part), 1);
+        expect(StratumDisabled.fadesOf(tester.element(part)), isTrue);
+      }
 
       await tester.pumpWidget(field(disabled: true, loading: true));
-      expect(
-        _fadeAbove(tester, find.byType(StratumSpinnerIndeterminate)),
-        fakeTheme.opacity.disabled,
-      );
+      final arc = find.byType(StratumSpinnerIndeterminate);
+      expect(_fadeAbove(tester, arc), 1);
+      expect(StratumDisabled.fadesOf(tester.element(arc)), isTrue);
     });
 
-    testWidgets('disabled: the required mark reads in the tertiary ink', (
+    testWidgets('disabled: the required mark reads in the secondary ink', (
       tester,
     ) async {
       await tester.pumpWidget(field(disabled: true));
 
       expect(
         tester.widget<Text>(find.text('✱')).style!.color,
-        fakeTheme.color.text.defaults.tertiary,
+        fakeTheme.color.text.defaults.secondary,
       );
     });
 

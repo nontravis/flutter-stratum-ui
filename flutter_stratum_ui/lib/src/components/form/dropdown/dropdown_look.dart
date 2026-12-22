@@ -1,12 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled;
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -45,7 +42,6 @@ final class DropdownLook {
     required this.inputPadding,
     required this.radius,
     required this.valueStyle,
-    required this.partOpacity,
   });
 
   /// Reads each value from the theme's tokens: the fill and border of the
@@ -85,11 +81,10 @@ final class DropdownLook {
       valueStyle: metrics.textStyle
           .build(context)
           .copyWith(
-            color: _ink(context, tokens, state: state, isFilled: isFilled),
+            color: isFilled
+                ? tokens.color.text.defaults.primary
+                : tokens.color.text.defaults.secondary,
           ),
-      partOpacity: state == DropdownLookState.disabled
-          ? StratumThemeApplication.of(context).opacity.disabled
-          : 1,
     );
   }
 
@@ -114,11 +109,6 @@ final class DropdownLook {
   /// The text style of the picked label and the placeholder, color included.
   final TextStyle valueStyle;
 
-  /// The opacity of the lead, the loading arc, the shortcut keys, and the
-  /// required mark; the field applies it only where no disabled component
-  /// above already fades it.
-  final double partOpacity;
-
   /// [fill] with [tint] laid over it.
   Color get composedFill {
     final tint = this.tint;
@@ -133,7 +123,6 @@ final class DropdownLook {
     final color = tokens.color;
     final shaded = color.button.shaded;
     return switch (state) {
-      DropdownLookState.disabled => color.background.control.inputDisabled,
       DropdownLookState.hovered when isShaded => shaded.hover,
       DropdownLookState.focused when isShaded => shaded.active,
       _ when isShaded => shaded.normal,
@@ -168,23 +157,6 @@ final class DropdownLook {
       DropdownLookState.focused => border.defaults.active,
       _ => border.defaults.normal,
     };
-  }
-
-  /// The disabled ink, else the one of a picked or an empty field. Under a
-  /// disabled ancestor that already fades the field, the ancestor's fade is
-  /// the only disabled look.
-  static Color _ink(
-    BuildContext context,
-    StratumTheme tokens, {
-    required DropdownLookState state,
-    required bool isFilled,
-  }) {
-    final colors = tokens.color.text.defaults;
-    if (state == DropdownLookState.disabled &&
-        !StratumDisabled.fadesOf(context)) {
-      return colors.tertiary;
-    }
-    return isFilled ? colors.primary : colors.secondary;
   }
 
   /// The space before the value: the design's spacer of the icon slot, which

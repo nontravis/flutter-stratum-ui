@@ -208,9 +208,6 @@ class StratumDropdown<T extends Object> extends StratumStatefulWidget {
   final VoidCallback? onCleared;
 
   @override
-  bool get dimsWhenDisabled => false;
-
-  @override
   State<StratumDropdown<T>> createState() => _StratumDropdownState<T>();
 }
 
@@ -454,28 +451,19 @@ class _StratumDropdownState<T extends Object>
             child: _buildLeadAndText(context, look, metrics, step, picked),
           ),
           if (widget.loading)
-            _buildSpinner(context, look, metrics)
+            _buildSpinner(metrics)
           else if (widget.isRequired && picked == null)
-            _buildRequiredMark(context, look, metrics),
+            _buildRequiredMark(context, metrics),
           if (_showsShortcut(hint)) _buildShortcut(hint, metrics),
           if (_showsClear(context))
             SizedBox(width: metrics.clearSide + metrics.clearInset),
           StratumCaret(
             customSize: dropdownCaretBox,
-            customColor: _caretInk(context, theme),
+            customColor: theme.color.icon.defaults.secondary,
           ),
         ],
       ),
     );
-  }
-
-  /// The caret's ink: the tertiary one is the whole disabled look, unless a
-  /// disabled component above fades it, which then takes the usual ink.
-  Color _caretInk(BuildContext context, StratumTheme theme) {
-    final ink = theme.color.icon.defaults;
-    final isDimmedHere =
-        _isDisabled(context) && !StratumDisabled.fadesOf(context);
-    return isDimmedHere ? ink.tertiary : ink.secondary;
   }
 
   /// Where the box border sits: a shaded box keeps it inside until a status
@@ -504,17 +492,6 @@ class _StratumDropdownState<T extends Object>
   bool _isDisabled(BuildContext context) =>
       widget.disabled || StratumDisabledScope.of(context);
 
-  /// [child] at the look's disabled opacity while the field is disabled and
-  /// no disabled component above already fades it.
-  Widget _fadeWhenDisabled(
-    BuildContext context,
-    DropdownLook look,
-    Widget child,
-  ) {
-    final fades = _isDisabled(context) && !StratumDisabled.fadesOf(context);
-    return fades ? Opacity(opacity: look.partOpacity, child: child) : child;
-  }
-
   /// The value, behind the lead when one shows: the value gives way first,
   /// and the lead clips only once the value has nothing left.
   Widget _buildLeadAndText(
@@ -531,7 +508,7 @@ class _StratumDropdownState<T extends Object>
       least: fieldLeadSide(step) + metrics.iconEndPadding,
       child: RowLayout(
         children: [
-          _buildLead(context, look, metrics, step, lead),
+          _buildLead(metrics, step, lead),
           Expanded(child: text),
         ],
       ),
@@ -563,13 +540,11 @@ class _StratumDropdownState<T extends Object>
   }
 
   Widget _buildLead(
-    BuildContext context,
-    DropdownLook look,
     StratumDropdownMetrics metrics,
     WidgetSize step,
     StratumIconContent lead,
   ) {
-    final slot = ExcludeSemantics(
+    return ExcludeSemantics(
       child: Padding(
         padding: EdgeInsetsDirectional.only(end: metrics.iconEndPadding),
         child: FieldLead(
@@ -579,7 +554,6 @@ class _StratumDropdownState<T extends Object>
         ),
       ),
     );
-    return _fadeWhenDisabled(context, look, slot);
   }
 
   /// Whether the box leaves room for the caps: no value is picked and the
@@ -633,24 +607,18 @@ class _StratumDropdownState<T extends Object>
     return parts.isEmpty ? null : parts.join('\n');
   }
 
-  Widget _buildSpinner(
-    BuildContext context,
-    DropdownLook look,
-    StratumDropdownMetrics metrics,
-  ) {
-    final arc = Padding(
+  Widget _buildSpinner(StratumDropdownMetrics metrics) {
+    return Padding(
       padding: EdgeInsetsDirectional.only(end: metrics.spinnerEndPadding),
       child: StratumSpinnerIndeterminate(customSize: metrics.spinnerSize),
     );
-    return _fadeWhenDisabled(context, look, arc);
   }
 
   Widget _buildRequiredMark(
     BuildContext context,
-    DropdownLook look,
     StratumDropdownMetrics metrics,
   ) {
-    final mark = ExcludeSemantics(
+    return ExcludeSemantics(
       child: Padding(
         padding: EdgeInsetsDirectional.only(
           end: metrics.requiredMarkEndPadding,
@@ -665,6 +633,5 @@ class _StratumDropdownState<T extends Object>
         ),
       ),
     );
-    return _fadeWhenDisabled(context, look, mark);
   }
 }

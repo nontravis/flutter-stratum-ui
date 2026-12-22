@@ -5,7 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled, StratumDisabledScope;
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -154,9 +154,6 @@ class StratumStepper extends StratumStatefulWidget {
   final StratumFieldStyle style;
 
   @override
-  bool get dimsWhenDisabled => false;
-
-  @override
   State<StratumStepper> createState() => _StratumStepperState();
 }
 
@@ -249,7 +246,7 @@ class _StratumStepperState extends State<StratumStepper> {
     final outline = widget.style == StratumFieldStyle.outline;
     final labels = builtInLabelsOf(context);
     final target = _targetName(context);
-    final looks = _ButtonLooks.of(theme, state, outline: outline);
+    final looks = _ButtonLooks.of(theme, outline: outline);
     final isDelete = _isDeleteMode;
     Widget divider() => ContainerLayout(
       style: WidgetStyle(
@@ -282,7 +279,6 @@ class _StratumStepperState extends State<StratumStepper> {
       borderRadius: outline ? null : state.borderRadius,
       glyphColor: glyphColor ?? theme.color.icon.defaults.primary,
       dimmedOpacity: theme.data.opacity.disabled,
-      isDimmed: _dimmed(context),
       isDisabled: StratumDisabledScope.of(context),
       animationStyle: state.animationStyle,
     );
@@ -349,11 +345,6 @@ class _StratumStepperState extends State<StratumStepper> {
     );
   }
 
-  /// Whether the stepper draws its own disabled look: it is disabled and no
-  /// disabled component above already fades it.
-  bool _dimmed(BuildContext context) =>
-      StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
-
   Widget _buildNumber(
     BuildContext context,
     StratumFieldFrameState state,
@@ -395,9 +386,7 @@ class _StratumStepperState extends State<StratumStepper> {
         step: widget.step,
         selectionActionsBuilder: widget.selectionActionsBuilder,
         contextMenuBuilder: widget.contextMenuBuilder,
-        style: _dimmed(context)
-            ? style.colorTertiary.build(context)
-            : style.build(context),
+        style: style.build(context),
         textAlign: TextAlign.center,
         forceLine: false,
         semanticsLabel: _hasLabel || _hasUnit
@@ -465,16 +454,10 @@ class _ButtonLooks {
   const new({required this.idle, required this.hovered, required this.pressed});
 
   /// The fills over the box's own: the style's button fill, with the hover
-  /// and press tints laid on it. A disabled box keeps its own disabled fill.
-  factory of(
-    StratumTheme theme,
-    StratumFieldFrameState state, {
-    required bool outline,
-  }) {
+  /// and press tints laid on it.
+  factory of(StratumTheme theme, {required bool outline}) {
     final colors = theme.color;
-    final idle = state.isDisabled
-        ? state.fill
-        : outline
+    final idle = outline
         ? colors.background.control.inputOutlined
         : colors.button.shaded.normal;
     return _ButtonLooks(
@@ -508,7 +491,6 @@ class _StepperButton extends StatefulWidget {
     required this.borderRadius,
     required this.glyphColor,
     required this.dimmedOpacity,
-    required this.isDimmed,
     required this.isDisabled,
     required this.animationStyle,
   });
@@ -538,10 +520,6 @@ class _StepperButton extends StatefulWidget {
 
   /// The opacity of the button while [onPressed] is null.
   final double dimmedOpacity;
-
-  /// Whether the field is disabled and draws its own disabled look, which
-  /// fades the button once.
-  final bool isDimmed;
 
   /// Whether a disabled scope above covers the button, so a missing press
   /// handler adds no limit fade of its own.
@@ -654,7 +632,7 @@ class _StepperButtonState extends State<_StepperButton> {
               : looks.idle,
           border: widget.border,
           borderRadius: widget.borderRadius,
-          opacity: widget.isDimmed || (!isEnabled && !widget.isDisabled)
+          opacity: !isEnabled && !widget.isDisabled
               ? widget.dimmedOpacity
               : null,
           animationStyle: widget.animationStyle,

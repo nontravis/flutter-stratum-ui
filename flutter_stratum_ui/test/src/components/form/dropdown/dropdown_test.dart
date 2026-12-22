@@ -2609,6 +2609,95 @@ void main() {
     });
 
     group('disabled:', () {
+      testWidgets('disabled: the whole field fades once at the theme disabled '
+          'opacity', (tester) async {
+        final ink = fakeTheme.color.text.defaults;
+        final icons = fakeTheme.color.icon.defaults;
+        Widget field({required StratumFieldStyle style, String? value}) =>
+            _host(
+              StratumDropdown<String>(
+                label: _label,
+                helperText: _helper,
+                placeholder: _placeholder,
+                options: _options,
+                value: value,
+                style: style,
+                isRequired: true,
+                lead: _glyphLead,
+                disabled: true,
+              ),
+            );
+        for (final (style, fill) in [
+          (
+            StratumFieldStyle.outline,
+            fakeTheme.color.background.control.inputOutlined,
+          ),
+          (StratumFieldStyle.shaded, fakeTheme.color.button.shaded.normal),
+        ]) {
+          await tester.pumpWidget(field(style: style, value: 'de'));
+          await tester.pumpAndSettle();
+          final disabledOpacity = StratumThemeApplication.of(
+            tester.element(_subject),
+          ).opacity.disabled;
+          final fadedLayers = find.ancestor(
+            of: _box,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  (widget is Opacity && widget.opacity < 1) ||
+                  (widget is AnimatedOpacity && widget.opacity < 1),
+            ),
+          );
+          expect(fadedLayers, findsOneWidget, reason: style.name);
+          expect(
+            find.descendant(
+              of: find.descendant(
+                of: _subject,
+                matching: find.byType(StratumDisabled),
+              ),
+              matching: fadedLayers,
+            ),
+            findsOneWidget,
+          );
+          expect(
+            tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+            disabledOpacity,
+          );
+          for (final part in [
+            _box,
+            _lead,
+            find.text('Germany'),
+            find.text(_label),
+            find.text(_helper),
+            find.byType(StratumCaret),
+          ]) {
+            expect(_opacityAbove(tester, part), disabledOpacity);
+          }
+          expect(_fill(tester), isSameColorAs(fill), reason: style.name);
+          expect(
+            tester.widget<Text>(find.text('Germany')).style!.color,
+            ink.primary,
+          );
+          expect(
+            tester.widget<StratumCaret>(find.byType(StratumCaret)).customColor,
+            icons.secondary,
+          );
+          expect(
+            tester.widget<StratumIcon>(_lead).customStyle?.foreground,
+            icons.secondary,
+          );
+
+          await tester.pumpWidget(field(style: style));
+          await tester.pumpAndSettle();
+          expect(
+            tester.widget<Text>(find.text(_placeholder)).style!.color,
+            ink.secondary,
+          );
+          final mark = find.text(_requiredMark);
+          expect(tester.widget<Text>(mark).style!.color, ink.secondary);
+          expect(_opacityAbove(tester, mark), disabledOpacity);
+        }
+      });
+
       testWidgets('the field draws faded, takes no focus, and reads as '
           'disabled', (tester) async {
         final handle = tester.ensureSemantics();
@@ -2626,7 +2715,7 @@ void main() {
         );
 
         expect(_opacityAbove(tester, find.text(_label)), lessThan(1));
-        expect(_fill(tester), fakeTheme.color.background.control.inputDisabled);
+        expect(_fill(tester), fakeTheme.color.background.control.inputOutlined);
         focusNode.requestFocus();
         await tester.pump();
         expect(focusNode.hasFocus, isFalse);

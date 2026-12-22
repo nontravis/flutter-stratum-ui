@@ -3530,6 +3530,106 @@ void main() {
     });
 
     group('disabled:', () {
+      testWidgets('disabled: the whole field fades once at the theme disabled '
+          'opacity', (tester) async {
+        final ink = fakeTheme.color.text.defaults;
+        final icons = fakeTheme.color.icon.defaults;
+        const leadIcon = IconData(0xe001);
+        Widget field({
+          required StratumFieldStyle style,
+          Set<int> value = const {},
+          bool loading = false,
+        }) => _host(
+          StratumTagDropdown<int>(
+            label: _label,
+            helperText: _helper,
+            placeholder: _placeholder,
+            options: _five,
+            value: value,
+            style: style,
+            isRequired: true,
+            loading: loading,
+            leftItem: const StratumTextInputLeftItem.icon(icon: leadIcon),
+            disabled: true,
+          ),
+        );
+        for (final (style, fill) in [
+          (
+            StratumFieldStyle.outline,
+            fakeTheme.color.background.control.inputOutlined,
+          ),
+          (
+            StratumFieldStyle.shaded,
+            fakeTheme.color.background.control.inputShaded,
+          ),
+        ]) {
+          await tester.pumpWidget(field(style: style, value: const {0}));
+          await tester.pumpAndSettle();
+          final disabledOpacity = StratumThemeApplication.of(
+            tester.element(_subject),
+          ).opacity.disabled;
+          final fadedLayers = find.ancestor(
+            of: _box,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  (widget is Opacity && widget.opacity < 1) ||
+                  (widget is AnimatedOpacity && widget.opacity < 1),
+            ),
+          );
+          expect(fadedLayers, findsOneWidget, reason: style.name);
+          expect(
+            find.descendant(
+              of: find.descendant(
+                of: _subject,
+                matching: find.byType(StratumDisabled),
+              ),
+              matching: fadedLayers,
+            ),
+            findsOneWidget,
+          );
+          expect(
+            tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+            disabledOpacity,
+          );
+          for (final part in [
+            _box,
+            _tag('Design'),
+            find.byIcon(leadIcon),
+            find.text(_label),
+            find.text(_helper),
+            find.byType(StratumCaret),
+          ]) {
+            expect(_opacityAbove(tester, part), disabledOpacity);
+          }
+          expect(_fill(tester), isSameColorAs(fill), reason: style.name);
+          expect(
+            tester.widget<StratumCaret>(find.byType(StratumCaret)).customColor,
+            icons.secondary,
+          );
+          expect(
+            tester.widget<Icon>(find.byIcon(leadIcon)).color,
+            icons.secondary,
+          );
+
+          await tester.pumpWidget(field(style: style));
+          await tester.pumpAndSettle();
+          for (final words in [_placeholder, _requiredMark]) {
+            expect(
+              tester.widget<Text>(find.text(words)).style!.color,
+              ink.secondary,
+              reason: words,
+            );
+            expect(_opacityAbove(tester, find.text(words)), disabledOpacity);
+          }
+
+          await tester.pumpWidget(field(style: style, loading: true));
+          expect(
+            _opacityAbove(tester, find.byType(StratumSpinnerIndeterminate)),
+            disabledOpacity,
+          );
+        }
+      });
+
       testWidgets('the field draws faded, takes no focus, and reads as '
           'disabled', (tester) async {
         final handle = tester.ensureSemantics();
@@ -3543,7 +3643,7 @@ void main() {
 
         expect(_opacityAbove(tester, find.text(_label)), lessThan(1));
         expect(_opacityAbove(tester, _tag('Design')), lessThan(1));
-        expect(_fill(tester), fakeTheme.color.background.control.inputDisabled);
+        expect(_fill(tester), fakeTheme.color.background.control.inputOutlined);
         focusNode.requestFocus();
         await tester.pump();
         expect(focusNode.hasFocus, isFalse);

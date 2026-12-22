@@ -36,9 +36,11 @@ StratumFieldFrame(
 - **Focus ring** — the frame draws it inside the box on any focus, by click, tap, or Tab. Disabled follows the
   `StratumDisabled` above the frame, which also keeps the box out of Tab order and refuses its taps.
 - **Look** — in both styles, hover and focus take the hover and active border, and a status takes its status border. A
-  status fills the box with the subtle status color in `outline`, and keeps the shaded fill in `shaded`. Disabled draws
-  the label at 0.4 and the helper text at 0.7, in place of the fade of a `StratumDisabled` above that dims its subtree: put
-  `dims: false` on it, or `dimsWhenDisabled` false on a component, to show them.
+  status fills the box with the subtle status color in `outline`, and keeps the shaded fill in `shaded`. Under a
+  `StratumDisabled` that fades its subtree, a disabled frame draws its enabled fill and rest border, status or not, and
+  the fade dims the whole field once. With no fade above (`dims: false` on the `StratumDisabled`, or `dimsWhenDisabled`
+  false on a component), a disabled frame keeps that same enabled look. A frame with `usesFieldLook` false, for a box
+  that is no field, then draws the disabled fill, the label at 0.4, and the helper text at 0.7.
 - **Screen reader** — the frame is one node: the `label` is its name, unless you set `semanticLabel`, which the screen reader reads as the name in its place; the status message (else the helper text) is its
   hint, and the semantics of your box join it, so keep the box's `Semantics` out of `container: true`. A status message is
   announced once when it appears or changes, never for one already set when the field mounts. A change of look runs on the theme's `fast` level and jumps under reduced motion.
@@ -92,8 +94,9 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`, `clearInset`,
   `dividerThickness`, `horizontalPadding`, `gap` (the space after the text), `iconGap`, `leadingSpacer` (the space at the box's start, before the lead),
   `popupOffset`, and `popupMaxHeight`.
-- **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the arrow
-  and clear buttons included; the mouse shows the forbidden cursor over the box.
+- **Disabled** — `disabled: true` fades the whole field once at the theme's disabled opacity, takes it out of Tab
+  order, and refuses its pointer input, the arrow and clear buttons included; the input box, text, placeholder, and lead
+  keep their enabled colors under that fade, and the mouse shows the forbidden cursor over the box.
 - **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead of
   beside the field. Its top holds a text field that shares the field's text, so typing there filters the same list; the
   same keys work in it, Esc or Alt+Up closes the sheet and keeps the text, and focus returns to the field. There the
@@ -169,8 +172,8 @@ a status message. A list the user filters by typing takes Combobox, and a list o
   opens the list, and leaves an open one open. The button takes no Tab stop and a tap of at least 24 × 24 px on every platform; a screen
   reader reads `clearButtonLabel` (else the built-in "Clear") and then the field's name. You hold the value, so set it
   to null in `onChanged`.
-- **Disabled** — `disabled: true` draws the box with the disabled fill, the text in the tertiary color, and the label
-  and helper text faded by the Figma opacities; the field takes no focus and no tap, does not open, and reads as
+- **Disabled** — `disabled: true` fades the whole field once at the theme's disabled opacity; the box, text, lead, and
+  caret keep their enabled colors under that fade. The field takes no focus and no tap, does not open, and reads as
   disabled to a screen reader.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high), and the theme's default
   applies when null; the box grows taller with large text. `customHeight` sets the box height, at least 24 px (a smaller value asserts in debug and draws 24 px), and picks the
@@ -388,7 +391,8 @@ removable tag in the field. One value takes `StratumDropdown`; a list the user f
   "No options". `loading: true` draws the spinner at the end of the box and opens the list with three loading rows; a
   screen reader reads the field's name, then `loadingLabel` (else "Loading"), as busy. You set `loading` back to false
   when the options arrive.
-- **Disabled** — `disabled: true` fades the box and its tags, takes no focus and no tap, does not open, and reads as
+- **Disabled** — `disabled: true` fades the whole field once at the theme's disabled opacity; the box, tags, items, and
+  caret keep their enabled colors under that fade. The field takes no focus and no tap, does not open, and reads as
   disabled to a screen reader.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high) and the tags are small in a small field and medium in the larger steps;
   `customHeight` and `customWidth` work as on `StratumDropdown`, `customHeight` at least 24 px.
@@ -522,8 +526,9 @@ input, and a value that only steps within a narrow fixed range and is never type
 - **`StratumNumberInputMetrics`** — `StratumNumberInputMetrics.of(size)` holds the sizes the field draws: `width`,
   `height`, `chipWidth`, `chipHeight`, `shadedChipHeight`, `shadedInset`, `shadedGap`, `glyphSize`, `dividerThickness`, `spinnerSize`,
   `startPadding`, and `endPadding`.
-- **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the chips
-  included; the mouse shows the forbidden cursor over the box.
+- **Disabled** — `disabled: true` fades the whole field once at the theme's disabled opacity, takes it out of Tab
+  order, and refuses its pointer input, the chips included; the box, the number, the caret, and the chips keep their
+  enabled colors under that fade. The mouse shows the forbidden cursor over the box.
 - **Needs an `Overlay`** — a text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
   `Navigator` provides; a test host adds one with `Overlay.wrap`.
 
@@ -599,8 +604,9 @@ wide range, or a number the user mostly types, takes Number input.
 - **Right to left** — the stepper mirrors: the minus button sits on the right and the plus button on the left.
 - **`StratumStepperMetrics`** — `StratumStepperMetrics.of(size)` holds the sizes the stepper draws: `width`, `height`,
   `buttonWidth`, `glyphSize`, `dividerThickness`, `shadedGap`, and `numberPadding`.
-- **Disabled** — `disabled: true` dims the stepper, takes it out of Tab order, and refuses its pointer input, the
-  buttons included; the mouse shows the forbidden cursor over the box.
+- **Disabled** — `disabled: true` fades the whole stepper once at the theme's disabled opacity, takes it out of Tab
+  order, and refuses its pointer input, the buttons included; the box, the number, the caret, and the buttons keep
+  their enabled colors under that fade. The mouse shows the forbidden cursor over the box.
 
 **Short example:** `StratumStepper(unit: 'guests', value: guests, min: 1, max: 10, errorText: guestsError, onChanged:
 (next) => setState(() => guests = next))`; in a cart row, add `onRemovePressed: () => removeLine(line)`.
@@ -658,8 +664,9 @@ planned Rich text editor.
   field at its own height, drawn past the parent's edge, with no overflow error; give it room.
 - **`StratumTextAreaMetrics`** — `StratumTextAreaMetrics.standard` holds the sizes the field draws: `width`,
   `minHeight`, `verticalPadding`, `horizontalPadding`, `cornerGlyphSize`, `cornerInset`, and `cornerHitSize`.
-- **Disabled** — `disabled: true` dims the field, takes it out of Tab order, and refuses its pointer input, the corner
-  included; the mouse shows the forbidden cursor over the box.
+- **Disabled** — `disabled: true` fades the whole field once at the theme's disabled opacity, takes it out of Tab
+  order, and refuses its pointer input, the corner included; the box, the text, the placeholder, the caret, and the
+  resize corner keep their enabled colors under that fade. The mouse shows the forbidden cursor over the box.
 - **Needs an `Overlay`** — a text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
   `Navigator` provides; a test host adds one with `Overlay.wrap`.
 
@@ -737,10 +744,9 @@ Number input.
   `StratumTextInputRightSuffix`, `StratumTextInputRightButton`, `StratumTextInputRightDropdown`).
 - **Required** — `isRequired: true` reads the field as required and draws a ✱ at the end of the box while the value is
   empty; a tap on the mark focuses the field, and a screen reader hears no extra node for it.
-- **Disabled** — `disabled: true` takes the field out of Tab order and refuses its pointer input; the box takes the
-  disabled fill, the value, placeholder, and mark take the tertiary text color at a quarter, and the frame fades the
-  label and the helper text by the Figma opacities instead of fading the whole field. The mouse shows the forbidden
-  cursor over the box.
+- **Disabled** — `disabled: true` fades the whole field once at the theme's disabled opacity, takes it out of Tab
+  order, and refuses its pointer input; the box, the value, the placeholder, the caret, and the items keep their enabled
+  colors under that fade. The mouse shows the forbidden cursor over the box.
 - **Clear button** — `isClearable: true` shows a clear button while an enabled field holds a value, whether the user
   typed it or your code set it on the `controller`. One press empties the value, keeps focus in the field, then calls
   `onChanged('')` and `onCleared`. It takes no Tab stop (a keyboard user selects all and deletes) and reads "Clear" plus
@@ -749,13 +755,13 @@ Number input.
 - **Loading** — `loading: true` draws a spinner at the end of the box in place of the clear button and the required
   mark, whether or not the field holds a value; the field stays editable. The spinner adds no node: the field reads its
   `label`, then "Loading" (`loadingLabel` replaces it), and announces nothing when loading starts or ends. A disabled
-  loading field draws the spinner at half opacity.
+  loading field fades the spinner with the rest.
 - **Shortcut** — `shortcut` (a `StratumKeyboardShortcut` a `StratumShortcutScope` above declares) draws the shortcut's
   resolved key caps as a subtle group at the end of the box, while the field is empty and has no focus. The field binds
   no key and a tap focuses it and never runs the shortcut: the scope runs the shortcut, so its `onInvoked` calls
   `focusNode.requestFocus()`. The screen reader name of the field ends with the key names after a comma while the caps
-  are allowed to show, a value or focus included. A disabled field and a disabled shortcut draw the keys at half
-  opacity.
+  are allowed to show, a value or focus included. A disabled field fades the keys with the rest; a disabled
+  shortcut fades them alone.
 - **Needs an `Overlay`** — a text selection menu and handles open on one, which a `MaterialApp`, a `WidgetsApp`, or a
   `Navigator` provides; a test host adds one with `Overlay.wrap`.
 

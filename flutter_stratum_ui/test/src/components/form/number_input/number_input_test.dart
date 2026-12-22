@@ -496,33 +496,62 @@ void main() {
   group('StratumNumberInput disabled look', () {
     final tokens = fakeTheme.color;
 
-    for (final style in StratumFieldStyle.values) {
-      testWidgets(
-        '${style.name}: the box draws the disabled fill of the '
-        'frame with no fade over it, and the number reads in the tertiary ink',
-        (tester) async {
-          await tester.pumpWidget(_host(_input(style: style, disabled: true)));
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
+      final off = fakeTheme.opacity.disabled;
+      for (final (style, fill) in [
+        (StratumFieldStyle.outline, tokens.background.control.inputOutlined),
+        (StratumFieldStyle.shaded, tokens.background.control.inputShaded),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(_input(style: style, helper: _helper, disabled: true)),
+        );
 
+        final fadedLayers = find.ancestor(
+          of: _box,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                (widget is Opacity && widget.opacity < 1) ||
+                (widget is AnimatedOpacity && widget.opacity < 1),
+          ),
+        );
+        expect(fadedLayers, findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.descendant(
+              of: _subject,
+              matching: find.byType(StratumDisabled),
+            ),
+            matching: fadedLayers,
+          ),
+          findsOneWidget,
+        );
+        expect(tester.widget<AnimatedOpacity>(fadedLayers).opacity, off);
+        for (final part in [
+          _box,
+          find.text(_label),
+          find.text(_helper),
+          _editable,
+          _up,
+          _down,
+        ]) {
+          expect(_opacityAbove(tester, part), moreOrLessEquals(off));
+        }
+        expect(
+          tester.widget<ContainerLayout>(_box).style!.backgroundColor,
+          fill,
+        );
+        final editable = tester.widget<EditableText>(_editable);
+        expect(editable.style.color, tokens.text.defaults.primary);
+        expect(editable.cursorColor, tokens.text.defaults.primary);
+        for (final glyph in [_up, _down]) {
           expect(
-            tester.widget<ContainerLayout>(_box).style!.backgroundColor,
-            tokens.background.control.inputDisabled,
+            tester.widget<StratumCaret>(glyph).customColor,
+            tokens.icon.defaults.secondary,
           );
-          expect(_opacityAbove(tester, _box), 1);
-          expect(
-            tester.widget<EditableText>(_editable).style.color,
-            tokens.text.defaults.tertiary,
-          );
-        },
-      );
-    }
-
-    testWidgets('the glyphs fade once: the caret chips by none of their own', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_host(_input(disabled: true)));
-
-      expect(_opacityAbove(tester, _up), 1);
-      expect(_opacityAbove(tester, _down), 1);
+        }
+      }
     });
 
     testWidgets('under a fading ancestor the number keeps its usual ink and '
@@ -540,21 +569,8 @@ void main() {
       expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
       expect(
         tester.widget<ContainerLayout>(_box).style!.backgroundColor,
-        tokens.background.control.inputDisabled,
+        tokens.background.control.inputOutlined,
       );
-    });
-
-    testWidgets('the shaded chips fade once while disabled and the outline '
-        'chips keep their ink', (tester) async {
-      await tester.pumpWidget(
-        _host(_input(style: StratumFieldStyle.shaded, disabled: true)),
-      );
-      expect(_opacityAbove(tester, _up), fakeTheme.opacity.disabled);
-      expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
-
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(_host(_input(disabled: true)));
-      expect(_opacityAbove(tester, _up), 1);
     });
 
     testWidgets('under a fading ancestor the shaded chips take that one fade '
@@ -576,8 +592,8 @@ void main() {
         'disabled editable one', (tester) async {
       await tester.pumpWidget(_host(_input(readOnly: true, disabled: true)));
 
-      expect(_opacityAbove(tester, _up), 1);
-      expect(_opacityAbove(tester, _down), 1);
+      expect(_opacityAbove(tester, _up), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
     });
   });
 

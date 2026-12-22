@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled, StratumDisabledScope;
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -154,9 +154,6 @@ class StratumNumberInput extends StratumStatefulWidget {
   final StratumFieldStyle style;
 
   @override
-  bool get dimsWhenDisabled => false;
-
-  @override
   State<StratumNumberInput> createState() => _StratumNumberInputState();
 }
 
@@ -285,11 +282,6 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
     );
   }
 
-  /// Whether the field draws its own disabled look: it is disabled and no
-  /// disabled component above already fades it.
-  bool _dimmed(BuildContext context) =>
-      StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
-
   Widget _buildEditor(
     BuildContext context,
     StratumNumberInputMetrics metrics,
@@ -313,9 +305,7 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
       step: widget.step,
       selectionActionsBuilder: widget.selectionActionsBuilder,
       contextMenuBuilder: widget.contextMenuBuilder,
-      style: _dimmed(context)
-          ? style.colorTertiary.build(context)
-          : style.build(context),
+      style: style.build(context),
       textAlign: Directionality.of(context) == TextDirection.rtl
           ? TextAlign.right
           : TextAlign.left,
@@ -386,10 +376,6 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
           glyphColor: theme.color.icon.defaults.secondary,
           dimmedOpacity: theme.data.opacity.disabled,
           isDisabled: StratumDisabledScope.of(context),
-          fadesWhenDisabled:
-              !outline &&
-              StratumDisabledScope.of(context) &&
-              !StratumDisabled.fadesOf(context),
         );
     final column = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
@@ -468,7 +454,6 @@ class _NumberButton extends StatefulWidget {
     required this.glyphColor,
     required this.dimmedOpacity,
     required this.isDisabled,
-    required this.fadesWhenDisabled,
   });
 
   /// Whether the chip's caret points up.
@@ -501,13 +486,9 @@ class _NumberButton extends StatefulWidget {
   /// The opacity of the chip while [onPressed] is null.
   final double dimmedOpacity;
 
-  /// Whether the field is disabled: its one disabled look fades the chip as
-  /// much as it is faded, so a chip with no action adds no fade of its own.
+  /// Whether the field is disabled: its one disabled look covers the chip,
+  /// so a chip with no action adds no fade of its own.
   final bool isDisabled;
-
-  /// Whether the chip fades by the disabled opacity with the field: the
-  /// shaded chips do, the outline ones keep their ink.
-  final bool fadesWhenDisabled;
 
   @override
   State<_NumberButton> createState() => _NumberButtonState();
@@ -624,9 +605,7 @@ class _NumberButtonState extends State<_NumberButton> {
                 ? widget.looks.hovered
                 : widget.looks.idle,
             borderRadius: widget.borderRadius,
-            opacity:
-                widget.fadesWhenDisabled ||
-                    (widget.onPressed == null && !widget.isDisabled)
+            opacity: widget.onPressed == null && !widget.isDisabled
                 ? widget.dimmedOpacity
                 : null,
           ),

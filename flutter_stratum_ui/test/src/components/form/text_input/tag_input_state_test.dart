@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -21,6 +22,8 @@ import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _label = 'Emails';
+const _helper = 'Helper words';
+const _placeholder = 'Add emails';
 const _disabledOpacity = 0.31;
 
 Finder get _subject => find.byType(StratumTagInput);
@@ -389,6 +392,111 @@ void main() {
       expect(calls, isEmpty);
       expect(_selected(tester), isEmpty);
       expect(_tags, findsNWidgets(2));
+    });
+
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
+      Widget field(List<String> value) => _host(
+        StratumTagInput(
+          label: _label,
+          helperText: _helper,
+          placeholder: _placeholder,
+          value: value,
+          disabled: true,
+          leftItem: const StratumTextInputLeftItem.icon(icon: IconData(0xe001)),
+          onChanged: (_) {},
+        ),
+      );
+      await tester.pumpWidget(field(const ['a']));
+      await tester.pumpAndSettle();
+      final box = find
+          .descendant(of: _subject, matching: find.byType(ContainerLayout))
+          .first;
+      final fadedLayers = find.ancestor(
+        of: box,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              (widget is Opacity && widget.opacity < 1) ||
+              (widget is AnimatedOpacity && widget.opacity < 1),
+        ),
+      );
+      expect(fadedLayers, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: _subject,
+            matching: find.byType(StratumDisabled),
+          ),
+          matching: fadedLayers,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+        _disabledOpacity,
+      );
+      for (final part in [
+        find.text(_label),
+        find.text(_helper),
+        _tag('a'),
+        find.byType(TextInputItem),
+      ]) {
+        expect(_opacityOf(part), _disabledOpacity);
+      }
+      final ink = _theme.color.text.defaults;
+      expect(
+        tester.widget<ContainerLayout>(box).style!.backgroundColor,
+        _theme.color.background.control.inputOutlined,
+      );
+      final editable = tester.widget<EditableText>(_input);
+      expect(editable.style.color, ink.primary);
+      expect(editable.cursorColor, ink.primary);
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(
+                of: find.byType(TextInputItem),
+                matching: find.byType(Icon),
+              ),
+            )
+            .color,
+        _theme.color.icon.defaults.secondary,
+      );
+
+      await tester.pumpWidget(field(const []));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.text(_placeholder)).style!.color,
+        ink.secondary,
+      );
+    });
+
+    testWidgets('toggling disabled keeps the typed text, the tags, and the '
+        'open-able list', (tester) async {
+      final calls = <List<String>>[];
+      Widget field({required bool disabled}) =>
+          _host(_field(disabled: disabled, onChanged: calls.add));
+      await tester.pumpWidget(field(disabled: false));
+      await tester.enterText(_input, 'ann');
+      await tester.pump();
+
+      await tester.pumpWidget(field(disabled: true));
+      await tester.pumpAndSettle();
+      expect(_typed(tester), 'ann');
+      expect(_tags, findsNWidgets(2));
+      expect(calls, isEmpty);
+      expect(_opacityOf(_input), _disabledOpacity);
+
+      await tester.pumpWidget(field(disabled: false));
+      await tester.pumpAndSettle();
+      expect(_typed(tester), 'ann');
+      expect(_opacityOf(_input), 1);
+      await tester.showKeyboard(_input);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(calls, [
+        ['a', 'b', 'ann'],
+      ]);
     });
 
     testWidgets('disabled keeps the remove buttons drawn and they take no '

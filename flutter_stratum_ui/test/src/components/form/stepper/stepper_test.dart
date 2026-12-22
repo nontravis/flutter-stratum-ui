@@ -267,40 +267,96 @@ void main() {
   group('StratumStepper disabled look', () {
     final tokens = fakeTheme.color;
 
-    for (final style in StratumFieldStyle.values) {
-      testWidgets(
-        '${style.name}: the box draws the disabled fill of the '
-        'frame with no fade over it, and the number reads in the tertiary ink',
-        (tester) async {
-          await tester.pumpWidget(
-            _host(_stepper(style: style, disabled: true)),
-          );
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
+      final off = fakeTheme.opacity.disabled;
+      for (final style in StratumFieldStyle.values) {
+        final outline = style == StratumFieldStyle.outline;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(_stepper(style: style, min: 3, error: _error, disabled: true)),
+        );
 
-          final box = style == StratumFieldStyle.outline
-              ? find
-                    .descendant(of: _subject, matching: find.byType(RowLayout))
-                    .first
-              : _cell;
-          final fill = style == StratumFieldStyle.outline
-              ? tester.widget<RowLayout>(box).style!.backgroundColor
-              : tester.widget<ContainerLayout>(box).style!.backgroundColor;
-          expect(fill, tokens.background.control.inputDisabled);
-          expect(_opacityAbove(tester, box), 1);
+        final box = outline
+            ? find
+                  .descendant(of: _subject, matching: find.byType(RowLayout))
+                  .first
+            : _cell;
+        final fadedLayers = find.ancestor(
+          of: box,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                (widget is Opacity && widget.opacity < 1) ||
+                (widget is AnimatedOpacity && widget.opacity < 1),
+          ),
+        );
+        expect(fadedLayers, findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.descendant(
+              of: _subject,
+              matching: find.byType(StratumDisabled),
+            ),
+            matching: fadedLayers,
+          ),
+          findsOneWidget,
+        );
+        expect(tester.widget<AnimatedOpacity>(fadedLayers).opacity, off);
+        // The minus button sits at its bound and takes no second fade.
+        for (final part in [
+          box,
+          find.textContaining(_error),
+          _editable,
+          _minus,
+          _plus,
+        ]) {
+          expect(_opacityAbove(tester, part), moreOrLessEquals(off));
+        }
+        final fill = outline
+            ? tester.widget<RowLayout>(box).style!.backgroundColor
+            : tester.widget<ContainerLayout>(box).style!.backgroundColor;
+        expect(
+          fill,
+          outline
+              ? tokens.background.control.inputOutlined
+              : tokens.background.control.inputShaded,
+        );
+        final editable = tester.widget<EditableText>(_editable);
+        expect(editable.style.color, tokens.text.defaults.primary);
+        expect(editable.cursorColor, tokens.text.defaults.primary);
+        for (final glyph in [_minus, _plus]) {
           expect(
-            tester.widget<EditableText>(_editable).style.color,
-            tokens.text.defaults.tertiary,
+            tester.widget<Icon>(glyph).color,
+            tokens.icon.defaults.primary,
           );
-        },
-      );
-    }
+          expect(
+            _fillOf(tester, glyph),
+            outline
+                ? tokens.background.control.inputOutlined
+                : tokens.button.shaded.normal,
+          );
+        }
+      }
+    });
 
-    testWidgets('the buttons fade once at the disabled opacity', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_host(_stepper(disabled: true)));
+    testWidgets('disabled: in the dark theme the buttons rest on the enabled '
+        'fill of their style', (tester) async {
+      final dark = defaultThemeSet.dark!;
+      for (final (style, rest) in [
+        (
+          StratumFieldStyle.outline,
+          dark.color.background.control.inputOutlined,
+        ),
+        (StratumFieldStyle.shaded, dark.color.button.shaded.normal),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(_stepper(style: style, disabled: true), theme: dark),
+        );
 
-      expect(_opacityAbove(tester, _plus), fakeTheme.opacity.disabled);
-      expect(_opacityAbove(tester, _minus), fakeTheme.opacity.disabled);
+        expect(_fillOf(tester, _minus), rest);
+        expect(_fillOf(tester, _plus), rest);
+      }
     });
 
     testWidgets('under a fading ancestor the number keeps its usual ink and '
@@ -325,7 +381,7 @@ void main() {
             )
             .style!
             .backgroundColor,
-        tokens.background.control.inputDisabled,
+        tokens.background.control.inputOutlined,
       );
     });
 
@@ -479,7 +535,7 @@ void main() {
       await tester.tap(_minus, warnIfMissed: false);
       await tester.pump();
       expect(log, isEmpty);
-      // The box keeps its disabled fill; each button fades once.
+      // Each button sits under the field's one fade.
       expect(_opacityAbove(tester, _plus), fakeTheme.opacity.disabled);
       expect(_opacityAbove(tester, _minus), fakeTheme.opacity.disabled);
     });

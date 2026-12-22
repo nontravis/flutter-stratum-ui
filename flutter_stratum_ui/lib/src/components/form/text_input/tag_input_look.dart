@@ -1,12 +1,9 @@
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled;
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag_input/stratum_tag_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -50,7 +47,6 @@ final class TagInputLook {
     required this.placeholderStyle,
     required this.tagSize,
     required this.itemSize,
-    required this.partOpacity,
     required this.spinnerSize,
     required this.spinnerPadding,
     required this.requiredMarkPadding,
@@ -75,8 +71,6 @@ final class TagInputLook {
     final metrics = StratumTagInputMetrics.of(step);
     final type = _typeOf(step, isFilled: isFilled).build(context);
     final ink = tokens.color.text.defaults;
-    final isDisabled = state == TagInputLookState.disabled;
-    final fadesItself = isDisabled && !StratumDisabled.fadesOf(context);
     return TagInputLook(
       fill: _fill(tokens, isShaded: isShaded, state: state),
       border: BorderSide(
@@ -105,15 +99,10 @@ final class TagInputLook {
       },
       tagGap: step == WidgetSize.large ? tokens.space.xs2 : tokens.space.xs3,
       rowGap: step == WidgetSize.small ? tokens.space.xs2 : tokens.space.xs3,
-      textStyle: type.copyWith(color: fadesItself ? ink.tertiary : ink.primary),
-      placeholderStyle: type.copyWith(
-        color: fadesItself ? ink.tertiary : ink.secondary,
-      ),
+      textStyle: type.copyWith(color: ink.primary),
+      placeholderStyle: type.copyWith(color: ink.secondary),
       tagSize: step == WidgetSize.small ? WidgetSize.small : WidgetSize.medium,
       itemSize: step,
-      partOpacity: isDisabled
-          ? StratumThemeApplication.of(context).opacity.disabled
-          : 1,
       spinnerSize: StratumTextInputMetrics.of(step).spinnerSize,
       spinnerPadding: EdgeInsetsDirectional.only(
         top: metrics.spinnerInset,
@@ -159,9 +148,6 @@ final class TagInputLook {
 
   /// The step the left and right items draw at.
   final WidgetSize itemSize;
-
-  /// The opacity of the box's parts; 1 unless the field is disabled.
-  final double partOpacity;
 
   /// The side of the loading arc.
   final double spinnerSize;
@@ -210,7 +196,6 @@ final class TagInputLook {
     final control = tokens.color.background.control;
     final subtle = tokens.color.background.subtle;
     return switch (state) {
-      TagInputLookState.disabled => control.inputDisabled,
       _ when isShaded => control.inputShaded,
       TagInputLookState.negative => subtle.negative,
       TagInputLookState.warning => subtle.warning,

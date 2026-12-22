@@ -1,7 +1,5 @@
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -37,10 +35,9 @@ Future<TagInputLook> _resolve(
   bool isFilled = false,
   StratumThemeData? theme,
   TextDirection textDirection = TextDirection.ltr,
-  bool underDisabled = false,
 }) async {
   late TagInputLook look;
-  Widget probe = Builder(
+  final probe = Builder(
     builder: (context) {
       _tokens = StratumTheme.of(context);
       _context = context;
@@ -54,7 +51,6 @@ Future<TagInputLook> _resolve(
       return const SizedBox.shrink();
     },
   );
-  if (underDisabled) probe = StratumDisabled(disabled: true, child: probe);
   await tester.pumpWidget(
     themedHost(probe, theme: theme, textDirection: textDirection),
   );
@@ -93,7 +89,7 @@ void main() {
       ),
       (
         TagInputLookState.disabled,
-        color.background.control.inputDisabled,
+        color.background.control.inputOutlined,
         color.border.defaults.normal,
       ),
       (
@@ -127,7 +123,7 @@ void main() {
       ),
       (
         TagInputLookState.disabled,
-        color.background.control.inputDisabled,
+        color.background.control.inputShaded,
         color.border.control.shaded,
       ),
       (
@@ -258,39 +254,16 @@ void main() {
       });
     }
 
-    testWidgets('opacity: only a disabled state fades the parts, at the '
-        'disabled level', (tester) async {
-      for (final state in TagInputLookState.values) {
-        final look = await _resolve(tester, state: state);
-
-        expect(
-          look.partOpacity,
-          state == TagInputLookState.disabled ? fakeTheme.opacity.disabled : 1,
-          reason: state.name,
-        );
-      }
-    });
-
-    testWidgets('ink: a disabled field reads in the tertiary ink and a '
-        'field under a disabled component keeps the secondary one', (
-      tester,
-    ) async {
-      final enabled = await _resolve(tester);
+    testWidgets('ink: a disabled field reads in the same ink as an enabled '
+        'one', (tester) async {
       final disabled = await _resolve(
         tester,
         state: TagInputLookState.disabled,
       );
-      final faded = await _resolve(
-        tester,
-        state: TagInputLookState.disabled,
-        underDisabled: true,
-      );
       final ink = _tokens.color.text.defaults;
 
-      expect(enabled.placeholderStyle.color, ink.secondary);
-      expect(disabled.placeholderStyle.color, ink.tertiary);
-      expect(disabled.textStyle.color, ink.tertiary);
-      expect(faded.placeholderStyle.color, ink.secondary);
+      expect(disabled.textStyle.color, ink.primary);
+      expect(disabled.placeholderStyle.color, ink.secondary);
     });
 
     testWidgets('right-to-left: the input padding mirrors', (tester) async {
@@ -327,14 +300,12 @@ void main() {
         },
         radius: {...fakeTheme.radius, 'md': dimension(35), 'sm': dimension(36)},
         border: StratumBorderTokens.fromMap({'sm': 1, 'md': 5, 'lg': 6}),
-        opacity: StratumOpacityTokens.fromMap({'disabled': 0.31, 'scrim': 0.5}),
       );
 
       final large = await _resolve(tester, theme: changed);
       final small = await _resolve(
         tester,
         size: WidgetSize.small,
-        state: TagInputLookState.disabled,
         theme: changed,
       );
 
@@ -351,7 +322,6 @@ void main() {
       expect(large.requiredMarkPadding.end, 31);
       expect(small.radius, BorderRadius.circular(36));
       expect(small.inputPadding.top, 33);
-      expect(small.partOpacity, 0.31);
     });
   });
 
