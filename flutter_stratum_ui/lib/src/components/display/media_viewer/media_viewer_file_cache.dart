@@ -56,6 +56,10 @@ class MediaViewerFileClaim {
   /// Where the claimed file stands.
   ValueListenable<MediaViewerFileState> get state => _entry.state;
 
+  /// The byte count the last load told, kept after the file is dropped; null
+  /// before the first load.
+  int? get loadedSize => _entry.loadedSize;
+
   /// Ends the claim; a second call does nothing. It notifies no listener
   /// before it returns, so a page may call it while it unmounts.
   void giveBack() {
@@ -197,7 +201,9 @@ class MediaViewerFileCache {
       });
       // A released item's entry is gone, so nothing would let its bytes go.
       if (!_isDisposed && identical(_entries[entry.item], entry)) {
-        entry.state.value = MediaViewerFileReady(bytes);
+        entry
+          ..loadedSize = bytes.length
+          ..state.value = MediaViewerFileReady(bytes);
         _trim();
       }
       return bytes;
@@ -255,6 +261,9 @@ class _Entry {
   final MediaViewerItem item;
   final ValueNotifier<MediaViewerFileState> state;
   Future<Uint8List>? running;
+
+  /// See [MediaViewerFileClaim.loadedSize].
+  int? loadedSize;
 
   /// The view counter when the item was last named by
   /// [MediaViewerFileCache.keep] or its file last requested.

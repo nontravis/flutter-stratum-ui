@@ -34,6 +34,9 @@ import 'guarded_picture_fixtures.dart';
 const Size _phone = Size(390, 844);
 final GlobalKey _openerKey = GlobalKey();
 
+/// Bytes of a text file that loads and then shows the card, not being UTF-8.
+Uint8List _notText(int length) => Uint8List(length)..[0] = 0xFF;
+
 /// The mark of the cannot-preview card, apart from the strip's mark tiles.
 Finder cardMark() => find.descendant(
   of: find.byType(MediaViewerCannotPreview),
@@ -56,7 +59,7 @@ void main() {
   /// A file whose loader waits on the returned completer, reporting progress
   /// through the captured callback.
   (MediaViewerFile, Completer<Uint8List>, List<ValueChanged<double>>) pending({
-    String name = 'slide.pdf',
+    String name = 'slide.txt',
     List<int>? calls,
   }) {
     final completer = Completer<Uint8List>();
@@ -73,7 +76,7 @@ void main() {
   MediaViewerFile counted(
     List<int> calls,
     Uint8List Function() data, {
-    String name = 'slide.pdf',
+    String name = 'slide.txt',
     String? mimeType,
   }) => MediaViewerFile.load(
     (_) async {
@@ -148,6 +151,28 @@ void main() {
     (widget) => widget is StratumButton && widget.label == 'Retry',
   );
 
+  /// Pumps one page of [item] alone, as a page beside the current one.
+  Future<void> pumpPage(
+    WidgetTester tester,
+    MediaViewerItem item,
+    MediaViewerFileCache cache, {
+    bool isScrubbing = false,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      home: StratumThemeApplication(
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.dark,
+        child: MediaViewerPage(
+          item: item,
+          position: 1,
+          count: 1,
+          files: cache,
+          isScrubbing: isScrubbing,
+        ),
+      ),
+    ),
+  );
+
   group('load a file only when needed', () {
     testWidgets('a loader runs only when its page shows', (tester) async {
       final calls = <int>[];
@@ -157,7 +182,7 @@ void main() {
 
       await showItem(tester, 1);
       expect(calls, hasLength(1));
-      completer.complete(Uint8List(0));
+      completer.complete(_notText(1));
       await tester.pumpAndSettle();
     });
 
@@ -181,7 +206,7 @@ void main() {
       expect(determinate.type, StratumSpinnerType.progress);
       expect(determinate.value, 0.4);
 
-      completer.complete(Uint8List(0));
+      completer.complete(_notText(1));
       await tester.pumpAndSettle();
       expect(spinner, findsNothing);
     });
@@ -190,7 +215,7 @@ void main() {
         'reason and a Retry button', (tester) async {
       final file = MediaViewerFile.load(
         (_) async => throw StateError('no network'),
-        name: 'slide.pdf',
+        name: 'slide.txt',
       );
       await open(tester, [file]);
       await showItem(tester, 1);
@@ -207,8 +232,8 @@ void main() {
       final file = MediaViewerFile.load((_) async {
         calls++;
         if (calls == 1) throw StateError('first try');
-        return Uint8List(0);
-      }, name: 'slide.pdf');
+        return _notText(1);
+      }, name: 'slide.txt');
       await open(tester, [file]);
       await showItem(tester, 1);
       await tester.pumpAndSettle();
@@ -227,7 +252,7 @@ void main() {
       final (file, completer, _) = pending(calls: calls);
       await open(tester, [file]);
       await showItem(tester, 1);
-      completer.complete(Uint8List(0));
+      completer.complete(_notText(1));
       await tester.pumpAndSettle();
 
       await showItem(tester, 0);
@@ -248,7 +273,7 @@ void main() {
       await showItem(tester, 0);
       await showItem(tester, 1);
 
-      completer.complete(Uint8List(0));
+      completer.complete(_notText(1));
       await tester.pumpAndSettle();
 
       expect(calls, hasLength(1));
@@ -263,8 +288,8 @@ void main() {
       final file = MediaViewerFile.load((_) {
         calls++;
         if (calls == 1) throw StateError('first try');
-        return Future.syncValue(Uint8List(0));
-      }, name: 'slide.pdf');
+        return Future.syncValue(_notText(1));
+      }, name: 'slide.txt');
       await open(tester, [file]);
       await showItem(tester, 1);
       await tester.pumpAndSettle();
@@ -328,15 +353,15 @@ void main() {
         final completer = Completer<Uint8List>();
         reloads.add(completer);
         return completer.future;
-      }, name: 'slide.pdf');
+      }, name: 'slide.txt');
       final big = <int>[];
       await open(tester, [
         dropped,
-        counted(big, () => Uint8List(40 << 20)),
-        counted(big, () => Uint8List(40 << 20)),
+        counted(big, () => _notText(40 << 20)),
+        counted(big, () => _notText(40 << 20)),
       ]);
       await showItem(tester, 1);
-      reloads.single.complete(Uint8List(1 << 20));
+      reloads.single.complete(_notText(1 << 20));
       await tester.pumpAndSettle();
       await showItem(tester, 2);
       await showItem(tester, 3);
@@ -346,7 +371,7 @@ void main() {
 
       expect(calls, hasLength(2));
       expect(find.byType(StratumSpinner), findsOneWidget);
-      reloads.last.complete(Uint8List(1 << 20));
+      reloads.last.complete(_notText(1 << 20));
       await tester.pumpAndSettle();
       expect(find.byType(StratumSpinner), findsNothing);
       expect(find.text('Cannot preview'), findsOneWidget);
@@ -355,8 +380,8 @@ void main() {
     testWidgets('paging to a neighbor reloads nothing', (tester) async {
       final calls = <int>[];
       await open(tester, [
-        counted(calls, () => Uint8List(40 << 20)),
-        counted(calls, () => Uint8List(40 << 20)),
+        counted(calls, () => _notText(40 << 20)),
+        counted(calls, () => _notText(40 << 20)),
       ]);
       await showItem(tester, 1);
       await tester.pumpAndSettle();
@@ -373,6 +398,49 @@ void main() {
   });
 
   group('show the cannot-preview card', () {
+    testWidgets('a kind with no preview shows its card from the first frame '
+        'and runs no loader, and reads the size an action loads', (
+      tester,
+    ) async {
+      final calls = <int>[];
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final item = MediaViewerItem.file(
+        counted(calls, () => Uint8List(2048), name: 'slide.pdf'),
+      );
+
+      await pumpPage(tester, item, cache);
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('2 KB'), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      expect(calls, isEmpty);
+
+      await cache.bytesOf(item);
+      await tester.pump();
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('2 KB'), findsOneWidget);
+    });
+
+    testWidgets('an action whose load fails leaves the card of a kind with no '
+        'preview as it is', (tester) async {
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final item = MediaViewerItem.file(
+        MediaViewerFile.load(
+          (_) async => throw StateError('no network'),
+          name: 'slide.pdf',
+        ),
+      );
+      await pumpPage(tester, item, cache);
+
+      await expectLater(cache.bytesOf(item), throwsStateError);
+      await tester.pump();
+
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('Bad state: no network'), findsNothing);
+      expect(retryButton(), findsNothing);
+    });
+
     testWidgets('a card shows the kind mark, name, and size with no Open with '
         'when none is listed', (tester) async {
       final handle = tester.ensureSemantics();
@@ -403,7 +471,7 @@ void main() {
 
     testWidgets('long card text wraps', (tester) async {
       final long = 'a long line of text ' * 6;
-      final longName = '${'very-long-name ' * 6}.pdf';
+      final longName = '${'very-long-name ' * 6}.txt';
       final file = MediaViewerFile.load(
         (_) async => throw StateError(long),
         name: longName,
@@ -437,7 +505,7 @@ void main() {
           '$platform', (tester) async {
         final file = MediaViewerFile.load(
           (_) async => throw StateError('x'),
-          name: 'slide.pdf',
+          name: 'slide.txt',
         );
         await open(tester, [file], platform: platform);
         await showItem(tester, 1);
@@ -457,7 +525,7 @@ void main() {
       final handle = tester.ensureSemantics();
       final file = MediaViewerFile.load(
         (_) async => throw StateError('x'),
-        name: 'slide.pdf',
+        name: 'slide.txt',
       );
       await open(
         tester,
@@ -529,28 +597,6 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  /// Pumps one page of [item] alone, as a page beside the current one.
-  Future<void> pumpPage(
-    WidgetTester tester,
-    MediaViewerItem item,
-    MediaViewerFileCache cache, {
-    bool isScrubbing = false,
-  }) => tester.pumpWidget(
-    MaterialApp(
-      home: StratumThemeApplication(
-        themes: defaultThemeSet,
-        themeMode: ThemeMode.dark,
-        child: MediaViewerPage(
-          item: item,
-          position: 1,
-          count: 1,
-          files: cache,
-          isScrubbing: isScrubbing,
-        ),
-      ),
-    ),
-  );
-
   /// The zoom the file page draws its current state in.
   Finder pageZoom() => find.descendant(
     of: find.byType(MediaViewerFilePage),
@@ -589,8 +635,8 @@ void main() {
       var calls = 0;
       final file = MediaViewerFile.load((_) async {
         calls++;
-        return Uint8List(70 << 20);
-      }, name: 'slide.pdf');
+        return _notText(70 << 20);
+      }, name: 'slide.txt');
 
       await open(tester, [], first: MediaViewerItem.file(file));
 
@@ -602,8 +648,8 @@ void main() {
   group('keep the file of a page on screen', () {
     MediaViewerFile big(List<int> calls) => MediaViewerFile.load((_) async {
       calls.add(calls.length);
-      return Uint8List(40 << 20);
-    }, name: 'slide.pdf');
+      return _notText(40 << 20);
+    }, name: 'slide.txt');
 
     testWidgets('a page that takes another item gives up the file it held', (
       tester,
@@ -664,8 +710,8 @@ void main() {
           mimeType: 'image/gif',
         ),
         MediaViewerFile.load(
-          (_) async => Uint8List(70 << 20),
-          name: 'slide.pdf',
+          (_) async => _notText(70 << 20),
+          name: 'slide.txt',
         ),
         MediaViewerFile.bytes(Uint8List(1), name: 'note.bin'),
       ]);
@@ -706,8 +752,8 @@ void main() {
       await open(tester, [
         counted(calls, () => Uint8List.fromList(png)),
         counted(neighborCalls, () => Uint8List.fromList(png)),
-        counted(big, () => Uint8List(70 << 20)),
-        counted(big, () => Uint8List(70 << 20)),
+        counted(big, () => _notText(70 << 20)),
+        counted(big, () => _notText(70 << 20)),
       ]);
       await showItem(tester, 1);
       await settleLoad(tester);
@@ -765,8 +811,8 @@ void main() {
     );
 
     MediaViewerFile big() => MediaViewerFile.load(
-      (_) async => Uint8List(70 << 20),
-      name: 'slide.pdf',
+      (_) async => _notText(70 << 20),
+      name: 'slide.txt',
     );
 
     ui.Image frameOf(WidgetTester tester) => tester

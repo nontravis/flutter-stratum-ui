@@ -446,14 +446,17 @@ void main() {
   });
 
   group('keep the files beside the item in view after a delete', () {
+    /// Bytes that load and then show the card, not being UTF-8.
+    Uint8List notText() => Uint8List(40 << 20)..[0] = 0xFF;
+
     /// A 40 MiB file whose loader counts its runs in [calls] and, with
     /// [gate], waits for it.
     MediaViewerItem big(List<int> calls, [Completer<Uint8List>? gate]) =>
         MediaViewerItem.file(
           MediaViewerFile.load((_) {
             calls.add(calls.length);
-            return gate?.future ?? Future.syncValue(Uint8List(40 << 20));
-          }, name: 'slide.pdf'),
+            return gate?.future ?? Future.syncValue(notText());
+          }, name: 'slide.txt'),
         );
 
     MediaViewerItem small() => MediaViewerItem.file(
@@ -521,7 +524,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      gate.complete(Uint8List(40 << 20));
+      gate.complete(notText());
       await tester.pumpAndSettle();
       await show(tester, state, 1);
 

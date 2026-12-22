@@ -5,8 +5,6 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -39,6 +37,8 @@ class MediaViewerTextFile extends StatefulWidget {
     required this.held,
     required this.fixedBuilder,
     required this.zoomedBuilder,
+    required this.loadingBuilder,
+    required this.onChecked,
     required this.cardBuilder,
     this.zoom,
     this.handOff,
@@ -51,6 +51,12 @@ class MediaViewerTextFile extends StatefulWidget {
 
   /// Puts the text inside the zoom, which reads its scroll controller.
   final Widget Function(Widget child, ScrollController scroll) zoomedBuilder;
+
+  /// Draws the spinner of a check that runs on after the first frame.
+  final Widget Function() loadingBuilder;
+
+  /// Runs once a check that ran on after the first frame has ended.
+  final VoidCallback onChecked;
 
   /// Draws the cannot-preview card.
   final Widget Function() cardBuilder;
@@ -98,7 +104,9 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
       if (end < bytes.length) {
         _nextSlice = Timer(Duration.zero, () {
           checkSlice();
-          if (_nextSlice == null) setState(() {});
+          if (_nextSlice != null) return;
+          setState(() {});
+          widget.onChecked();
         });
       } else {
         _content = _TextContent.of(bytes);
@@ -122,14 +130,7 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
       return widget.fixedBuilder(const SizedBox.shrink());
     }
     if (_nextSlice != null) {
-      return widget.fixedBuilder(
-        const Center(
-          child: StratumSpinner(
-            type: StratumSpinnerType.indeterminate,
-            themeMode: ThemeMode.dark,
-          ),
-        ),
-      );
+      return widget.fixedBuilder(widget.loadingBuilder());
     }
     final content = _content;
     if (content == null) return widget.fixedBuilder(widget.cardBuilder());

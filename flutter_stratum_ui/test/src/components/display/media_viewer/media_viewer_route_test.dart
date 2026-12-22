@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -2218,6 +2219,153 @@ void main() {
       'a picture file': () => MediaViewerFile.bytes(png, name: 'photo.png'),
     };
 
+    Finder cardMark() => find.descendant(
+      of: find.byType(MediaViewerCannotPreview),
+      matching: find.byType(FileMark),
+    );
+
+    /// The mark at the page's center, apart from the card's own.
+    Finder centerMark() => find.byElementPredicate(
+      (element) =>
+          element.widget is FileMark &&
+          element.findAncestorWidgetOfExactType<MediaViewerPager>() != null &&
+          element.findAncestorWidgetOfExactType<MediaViewerCannotPreview>() ==
+              null,
+    );
+
+    testWidgets('a PDF from a loader lands on the mark of its card at once, '
+        'and runs no loader', (tester) async {
+      var calls = 0;
+      await pumpApp(tester);
+      await show(tester, [
+        item(
+          MediaViewerFile.load((_) {
+            calls++;
+            return Completer<Uint8List>().future;
+          }, name: 'report.pdf'),
+        ),
+        ...items(),
+      ]);
+      expect(centerMark(), findsNothing);
+      final rest = tester.getRect(cardMark());
+      await tester.pump(_midFlight);
+      expect(flownMark(), findsOneWidget);
+      expect(
+        tester.getSize(flownMark()).height,
+        lessThanOrEqualTo(math.max(rest.height, _thumbSize.height) + 1),
+      );
+
+      await tester.pumpAndSettle();
+      expect(centerMark(), findsNothing);
+      expect(tester.getRect(cardMark()), rest);
+      expect(calls, 0);
+    });
+
+    testWidgets('a file that fails after the mark has landed fades from the '
+        'center mark into the card, and a retry leaves the center to the '
+        'spinner', (tester) async {
+      final loads = [Completer<Uint8List>(), Completer<Uint8List>()];
+      var calls = 0;
+      await pumpApp(tester);
+      await show(tester, [
+        item(
+          MediaViewerFile.load((_) => loads[calls++].future, name: 'notes.txt'),
+        ),
+        ...items(),
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      final landed = tester.getRect(centerMark());
+
+      loads.first.completeError(StateError('offline'));
+      await tester.pump();
+      expect(_opacityOver(centerMark().evaluate().single), 1);
+      expect(_opacityOver(cardMark().evaluate().single), 0);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getRect(centerMark()), landed);
+      expect(
+        _opacityOver(centerMark().evaluate().single),
+        inExclusiveRange(0, 1),
+      );
+      final card = tester.getRect(cardMark());
+      expect(
+        _opacityOver(cardMark().evaluate().single),
+        inExclusiveRange(0, 1),
+      );
+
+      await tester.pumpAndSettle();
+      expect(centerMark(), findsNothing);
+      expect(tester.getRect(cardMark()), card);
+      expect(_opacityOver(cardMark().evaluate().single), 1);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(calls, 2);
+      expect(_opacityOver(centerMark().evaluate().single), 0);
+      expect(
+        tester.getCenter(find.byType(StratumSpinner)),
+        (Offset.zero & _window).center,
+      );
+      loads.last.complete(Uint8List.fromList('hello'.codeUnits));
+      await tester.pumpAndSettle();
+      expect(find.text('hello'), findsOneWidget);
+    });
+
+    testWidgets('reduced motion: a file that fails shows its card at once', (
+      tester,
+    ) async {
+      final load = Completer<Uint8List>();
+      await pumpApp(
+        tester,
+        media: (data) => data.copyWith(disableAnimations: true),
+      );
+      await show(tester, [
+        item(MediaViewerFile.load((_) => load.future, name: 'notes.txt')),
+        ...items(),
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      load.completeError(StateError('offline'));
+      // Nothing animates, so the failure must arrive before the frame.
+      await tester.idle();
+      await tester.pump();
+
+      expect(centerMark(), findsNothing);
+      expect(_opacityOver(cardMark().evaluate().single), 1);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the mark stays over a long text until its check ends', (
+      tester,
+    ) async {
+      final load = Completer<Uint8List>();
+      await pumpApp(tester);
+      await show(tester, [
+        item(MediaViewerFile.load((_) => load.future, name: 'notes.txt')),
+        ...items(),
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      load.complete(
+        Uint8List(kMediaViewerTextSliceBytes * 3)
+          ..fillRange(0, kMediaViewerTextSliceBytes * 3, 0x0A),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(_opacityOver(centerMark().evaluate().single), 1);
+      expect(
+        tester.getRect(find.byType(StratumSpinner)).top,
+        greaterThanOrEqualTo(tester.getRect(centerMark()).bottom),
+      );
+
+      await tester.pumpAndSettle();
+      expect(_opacityOver(centerMark().evaluate().single), 0);
+      expect(find.byType(StratumSpinner), findsNothing);
+    });
+
     // A picture file whose bytes do not draw ends on the card.
     for (final entry in {
       'a PDF': () => MediaViewerFile.bytes(Uint8List(8), name: 'report.pdf'),
@@ -2227,8 +2375,10 @@ void main() {
           MediaViewerFile.bytes(Uint8List(8), name: 'photo.png'),
       'a file that fails to load': () => MediaViewerFile.load(
         (_) async => throw const FormatException('offline'),
-        name: 'data.bin',
+        name: 'notes.txt',
       ),
+      'a text file that is not UTF-8': () =>
+          MediaViewerFile.bytes(Uint8List.fromList([0xFF]), name: 'notes.txt'),
     }.entries) {
       testWidgets('${entry.key} flies its mark to the mark of the card and '
           'back', (tester) async {
@@ -2239,10 +2389,7 @@ void main() {
         expect(flownMark(), findsOneWidget);
         await tester.pumpAndSettle();
         expect(flownMark(), findsNothing);
-        final card = find.descendant(
-          of: find.byType(MediaViewerCannotPreview),
-          matching: find.byType(FileMark),
-        );
+        final card = cardMark();
         expect(markOnPage(), findsOneWidget);
         expect(card, findsOneWidget);
         final rest = tester.getRect(card);
@@ -2320,7 +2467,7 @@ void main() {
       expect(opacityOfPageMark(), 0);
     });
 
-    for (final name in ['report.pdf', 'notes.txt']) {
+    for (final name in ['photo.png', 'notes.txt']) {
       testWidgets('a tagged file item with a cover flies no mark and keeps '
           'its spinner at the center ($name)', (tester) async {
         final bytes = Completer<Uint8List>();

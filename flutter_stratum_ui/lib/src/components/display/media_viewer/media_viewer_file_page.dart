@@ -18,20 +18,18 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The page of a file item: a centered spinner while its file loads, then the
-/// file's preview.
+/// The page of a file item: its preview, or the cannot-preview card.
 ///
-/// Asks [files] for the file once the page shows, never while the strip
-/// scrubs past it, and reads the same cached file on every later view. A file
-/// that fails to load shows the cannot-preview card with the failure and a
-/// Retry button. A ready image draws inside the zoom only while it decodes;
-/// the spinner, the load-failure card, and the card of a file that loaded but
-/// does not draw stay fixed at 1x. An image draws through [imageBuilder] and a
-/// UTF-8 text file as a text page. A video or audio file loads nothing and
-/// shows its file mark; every other kind shows the cannot-preview card. When
-/// a tagged item has no cover, its mark flies as a shared element: it lands on
-/// the card's own mark, else at the page's center. There it shows only when a
-/// flight can pair, stays while the file loads, and fades into the content.
+/// Only an image or a UTF-8 text file loads for its page: from [files], once
+/// the page shows, never while the strip scrubs past it. A centered spinner
+/// shows meanwhile. A load that fails shows the card with the failure and a
+/// Retry button. Only a ready image and text zoom; the rest stays at 1x. A
+/// video or audio file shows its file mark, and every other kind the card.
+///
+/// When a tagged item has no cover, its mark flies as a shared element. It
+/// lands on the card's own mark when the kind has no preview, else at the
+/// page's center, where it stays while the file loads and fades into the
+/// content, or into the card when there is none to draw.
 class MediaViewerFilePage extends StatefulWidget {
   const new({
     super.key,
@@ -101,8 +99,12 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// flight keeps its element.
   final GlobalKey _markKey = GlobalKey();
 
-  /// Whether the card of this build holds the shared mark.
-  bool _isMarkInCard = false;
+  /// The bytes of a long text whose check has ended.
+  MediaViewerHeldBytes? _checked;
+
+  /// Whether a card has taken the shared mark over from the page's center,
+  /// where it then never shows again.
+  bool _hasHandedOver = false;
 
   @override
   void initState() {
@@ -127,23 +129,34 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       final old = _claim;
       _claim = widget.files.claim(widget.item);
       old.giveBack();
+      _hasHandedOver = false;
     }
     if (isNew || oldWidget.isScrubbing) _loadUnlessScrubbing();
   }
 
   void _loadUnlessScrubbing() {
     final file = widget.item.file;
-    if (widget.isScrubbing || (file != null && isPlayableFile(file))) return;
+    if (widget.isScrubbing || file == null || !_isLoadedToDraw(file)) return;
     widget.files.bytesOf(widget.item).ignore();
   }
+
+  static bool _isLoadedToDraw(MediaViewerFile file) =>
+      switch (previewKindOf(file)) {
+        MediaViewerPreviewKind.image || MediaViewerPreviewKind.text => true,
+        _ => false,
+      };
 
   @override
   Widget build(BuildContext context) {
     final file = widget.item.file;
-    if (file != null && isPlayableFile(file)) return _fixed(_playable(file));
+    if (file == null) return _fixed(const SizedBox.shrink());
+    if (isPlayableFile(file)) return _fixed(_playable(file));
     return ValueListenableBuilder(
       valueListenable: _claim.state,
-      builder: (context, state, _) => _loaded(state),
+      // An action may load a file with no preview, which tells its size.
+      builder: (context, state, _) => _isLoadedToDraw(file)
+          ? _loaded(file, state)
+          : _fixed(_card(file, isShared: true)),
     );
   }
 
@@ -168,70 +181,89 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// with a cover, whose cover is its picture.
   Object? get _markTag => widget.item.picture == null ? widget.item.tag : null;
 
-  /// Whether the mark at the page's center can be flown to, so it shows.
-  bool get _isLandingShown {
+  /// Whether the mark shows at the page's center: a flight can pair with it,
+  /// and no card has taken it over.
+  bool get _isLanding {
     final tag = _markTag;
     return tag != null &&
+        !_hasHandedOver &&
         !context.reducesMotion &&
         MediaViewerRoute.hasSourceOf(context, tag);
   }
 
-  /// What [state] draws, with the landing mark over it when the mark flies and
-  /// no card holds it.
-  Widget _loaded(MediaViewerFileState state) {
-    _isMarkInCard = false;
+  /// What [state] draws, with the landing mark over it until a card holds the
+  /// mark.
+  Widget _loaded(MediaViewerFile file, MediaViewerFileState state) {
+    final isCard = switch (state) {
+      MediaViewerFileFailed() => true,
+      MediaViewerFileReady(:final held) => identical(held, _undrawn),
+      _ => false,
+    };
     final content = switch (state) {
       MediaViewerFileIdle() => _fixed(const SizedBox.shrink()),
-      MediaViewerFileLoading(:final progress) => _fixed(
-        Center(
-          // A landing mark holds the center, so the spinner sits below.
-          child: Transform.translate(
-            offset: Offset(0, _isLandingShown ? mediaViewerPageMarkSize : 0),
-            child: StratumSpinner(
-              type: progress == null
-                  ? StratumSpinnerType.indeterminate
-                  : StratumSpinnerType.progress,
-              value: progress,
-              themeMode: ThemeMode.dark,
-            ),
-          ),
+      MediaViewerFileLoading(:final progress) => _fixed(_spinner(progress)),
+      MediaViewerFileReady() when isCard => _fixed(_arrivingCard(file)),
+      MediaViewerFileReady(:final held) => _preview(file, held),
+      MediaViewerFileFailed(:final error) => _fixed(
+        _arrivingCard(
+          file,
+          error: error,
+          onRetry: () => widget.files.retry(widget.item),
         ),
       ),
-      MediaViewerFileReady(:final held) => _preview(held),
-      MediaViewerFileFailed(:final error) => _fixed(
-        _card(error: error, onRetry: () => widget.files.retry(widget.item)),
-      ),
     };
-    final file = widget.item.file;
     final tag = _markTag;
-    if (file == null || tag == null) return content;
+    if (tag == null) return content;
     return StackLayout(
       fit: StackFit.expand,
       children: [
         content,
-        if (!_isMarkInCard)
-          _landingMark(file, tag, isArrived: state is MediaViewerFileReady),
+        if (!isCard || _isLanding)
+          _landingMark(file, tag, isArrived: isCard || _isArrived(file, state)),
       ],
     );
   }
 
-  /// The mark at the page's center, which fades out once the content has
-  /// arrived and the route has opened, so it is never faded mid-flight. With
-  /// no flight to pair it stays mounted and unseen, for a close whose source
-  /// shows up later.
+  /// Whether [state] has content to show; a long text has once it is checked.
+  bool _isArrived(MediaViewerFile file, MediaViewerFileState state) =>
+      switch (state) {
+        MediaViewerFileReady(:final bytes, :final held) =>
+          previewKindOf(file) != MediaViewerPreviewKind.text ||
+              bytes.length <= kMediaViewerTextSliceBytes ||
+              identical(held, _checked),
+        _ => false,
+      };
+
+  /// The spinner at the center, or below the landing mark that holds it.
+  Widget _spinner(double? progress) => Center(
+    child: Transform.translate(
+      offset: Offset(0, _isLanding ? mediaViewerPageMarkSize : 0),
+      child: StratumSpinner(
+        type: progress == null
+            ? StratumSpinnerType.indeterminate
+            : StratumSpinnerType.progress,
+        value: progress,
+        themeMode: ThemeMode.dark,
+      ),
+    ),
+  );
+
+  /// The mark at the page's center, which fades out once [isArrived] and the
+  /// route has opened, so it is never faded mid-flight. With no flight to pair
+  /// it stays mounted and unseen, for a close whose source shows up later.
   Widget _landingMark(
     MediaViewerFile file,
     Object tag, {
     required bool isArrived,
   }) {
     final motion = StratumTheme.of(context).animation.normal;
-    final isShown = _isLandingShown;
+    final isLanding = _isLanding;
     return IgnorePointer(
       child: Center(
         child: ValueListenableBuilder<bool>(
           valueListenable: MediaViewerRoute.isOpenedOf(context),
           builder: (context, isOpened, child) => AnimatedOpacity(
-            opacity: !isShown || (isArrived && isOpened) ? 0 : 1,
+            opacity: !isLanding || (isArrived && isOpened) ? 0 : 1,
             duration: durationOf(motion),
             curve: curveOf(motion),
             // A flight starts only from an element its page still paints.
@@ -243,6 +275,41 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
             tag,
           ),
         ),
+      ),
+    );
+  }
+
+  /// The card of a file that was to preview. It fades in as the landing mark
+  /// fades out, then takes the shared mark, so a close flies from the card;
+  /// with no landing mark it shows at once. [isInZoom] is the one frame before
+  /// the page knows the bytes do not draw, while the center holds the mark.
+  Widget _arrivingCard(
+    MediaViewerFile file, {
+    Object? error,
+    VoidCallback? onRetry,
+    bool isInZoom = false,
+  }) {
+    final motion = StratumTheme.of(context).animation.normal;
+    final isLanding = _isLanding;
+    return ValueListenableBuilder<bool>(
+      valueListenable: MediaViewerRoute.isOpenedOf(context),
+      builder: (context, isOpened, card) => TweenAnimationBuilder<double>(
+        tween: Tween(
+          begin: isLanding ? 0 : 1,
+          end: isLanding && !isOpened ? 0 : 1,
+        ),
+        duration: durationOf(motion),
+        curve: curveOf(motion),
+        onEnd: () => setState(() => _hasHandedOver = true),
+        builder: (context, opacity, card) =>
+            Opacity(opacity: opacity, child: card),
+        child: card,
+      ),
+      child: _card(
+        file,
+        error: error,
+        onRetry: onRetry,
+        isShared: !isLanding && !isInZoom,
       ),
     );
   }
@@ -264,27 +331,26 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     child: SizedBox.expand(child: child),
   );
 
-  Widget _preview(MediaViewerHeldBytes held) {
-    final file = widget.item.file;
-    if (file == null) return _fixed(const SizedBox.shrink());
-    return switch (previewKindOf(file)) {
-      MediaViewerPreviewKind.image when !identical(held, _undrawn) => _zoomed(
-        widget.imageBuilder(context, held, (_) {
-          _markUndrawn(held);
-          return _card(isShared: false);
-        }),
-      ),
-      MediaViewerPreviewKind.text => MediaViewerTextFile(
-        key: ObjectKey(held),
-        held: held,
-        fixedBuilder: _fixed,
-        zoomedBuilder: (child, scroll) => _zoomed(child, scroller: scroll),
-        cardBuilder: () => _card(isShared: false),
-        zoom: widget.zoom,
-        handOff: widget.handOff,
-      ),
-      _ => _fixed(_card()),
-    };
+  Widget _preview(MediaViewerFile file, MediaViewerHeldBytes held) {
+    Widget undrawn() {
+      _markUndrawn(held);
+      return _arrivingCard(file, isInZoom: true);
+    }
+
+    if (previewKindOf(file) == MediaViewerPreviewKind.image) {
+      return _zoomed(widget.imageBuilder(context, held, (_) => undrawn()));
+    }
+    return MediaViewerTextFile(
+      key: ObjectKey(held),
+      held: held,
+      fixedBuilder: _fixed,
+      zoomedBuilder: (child, scroll) => _zoomed(child, scroller: scroll),
+      loadingBuilder: () => _spinner(null),
+      onChecked: () => setState(() => _checked = held),
+      cardBuilder: undrawn,
+      zoom: widget.zoom,
+      handOff: widget.handOff,
+    );
   }
 
   /// Moves the card out of the zoom, after the frame that found the bytes in
@@ -298,13 +364,16 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// The cannot-preview card; [isShared] gives it the shared mark, which only
   /// one place may hold.
-  Widget _card({Object? error, VoidCallback? onRetry, bool isShared = true}) {
-    final file = widget.item.file;
-    if (file == null) return const SizedBox.shrink();
+  Widget _card(
+    MediaViewerFile file, {
+    Object? error,
+    VoidCallback? onRetry,
+    required bool isShared,
+  }) {
     final tag = isShared ? _markTag : null;
-    if (tag != null) _isMarkInCard = true;
     return MediaViewerCannotPreview(
       file: file,
+      loadedSize: _claim.loadedSize,
       error: error,
       onRetry: onRetry,
       cannotPreviewLabel: widget.cannotPreviewLabel,

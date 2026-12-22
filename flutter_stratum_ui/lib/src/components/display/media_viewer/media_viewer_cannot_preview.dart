@@ -33,6 +33,7 @@ class MediaViewerCannotPreview extends StatelessWidget {
   const new({
     super.key,
     required this.file,
+    this.loadedSize,
     this.error,
     this.onRetry,
     this.cannotPreviewLabel,
@@ -42,6 +43,9 @@ class MediaViewerCannotPreview extends StatelessWidget {
 
   /// The file the card names.
   final MediaViewerFile file;
+
+  /// The byte count a load of [file] told, shown when the file names none.
+  final int? loadedSize;
 
   /// Why the load failed; null shows no error line.
   final Object? error;
@@ -125,7 +129,7 @@ class MediaViewerCannotPreview extends StatelessWidget {
       size: metrics.markHeight,
       tile: Size(metrics.markWidth, metrics.markHeight),
     );
-    final details = _sizeText(_sizeOf(file));
+    final details = _sizeText(_size);
     return RowLayout(
       semantics: SemanticsProperties(
         label: [
@@ -165,12 +169,13 @@ class MediaViewerCannotPreview extends StatelessWidget {
     );
   }
 
-  /// The size the file declares, else the length of bytes it holds.
-  static int? _sizeOf(MediaViewerFile file) =>
+  /// The size the file declares, else the length of bytes it holds, else what
+  /// a load told.
+  int? get _size =>
       file.byteSize ??
       switch (file) {
         MediaViewerBytesFile(:final bytes) => bytes.length,
-        _ => null,
+        _ => loadedSize,
       };
 
   /// [size] as `512 B`, `1.5 KB`, `2 MB`, or `3.2 GB`; null for no size.
