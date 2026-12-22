@@ -572,6 +572,89 @@ void main() {
   MediaViewerZoomController zoomOf(WidgetTester tester) =>
       tester.state<MediaViewerState>(find.byType(MediaViewer)).zoom;
 
+  group('reload a dropped file', () {
+    /// An item of [mib] MiB held in memory by a loader that runs [load].
+    MediaViewerItem sized(
+      int mib,
+      Future<Uint8List> Function(int run) load, {
+      String name = 'slide.pdf',
+      String? mimeType,
+      List<int>? calls,
+    }) => MediaViewerItem.file(
+      MediaViewerFile.load(
+        (_) {
+          calls?.add(calls.length);
+          return load(calls?.length ?? 1);
+        },
+        name: name,
+        mimeType: mimeType,
+      ),
+    );
+
+    testWidgets('a mounted page whose file was dropped loads it again when '
+        'the window comes back to it', (tester) async {
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final calls = <int>[];
+      final reload = Completer<Uint8List>();
+      final item = sized(
+        40,
+        (run) =>
+            run == 1 ? Future.syncValue(Uint8List(40 << 20)) : reload.future,
+        calls: calls,
+      );
+      final other = sized(40, (_) async => Uint8List(40 << 20));
+      cache.keep([item]);
+      await pumpPage(tester, item, cache);
+      await tester.pump();
+      cache.keep([other]);
+      await cache.bytesOf(other);
+      expect(cache.stateOf(item).value, isA<MediaViewerFileIdle>());
+
+      cache.keep([item]);
+      await tester.pump();
+
+      expect(calls, hasLength(2));
+      expect(find.byType(StratumSpinner), findsOneWidget);
+      reload.complete(Uint8List(40 << 20));
+      await tester.pump();
+      expect(find.byType(StratumSpinner), findsNothing);
+    });
+
+    testWidgets('a picture file that did not draw draws afresh when the same '
+        'page loads it again after a drop', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final calls = <int>[];
+      final picture = sized(
+        0,
+        (run) async => run == 1 ? corruptPng() : png,
+        name: 'photo.png',
+        mimeType: 'image/png',
+        calls: calls,
+      );
+      final other = sized(70, (_) async => Uint8List(70 << 20));
+      cache.keep([picture]);
+      await pumpPage(tester, picture, cache);
+      await tester.pump();
+      await settleLoad(tester);
+      expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
+      expect(decodesOf(tester), isEmpty);
+      cache.keep([other]);
+      await cache.bytesOf(other);
+      expect(cache.stateOf(picture).value, isA<MediaViewerFileIdle>());
+
+      cache.keep([picture]);
+      await tester.pump();
+      await settleLoad(tester);
+
+      expect(calls, hasLength(2));
+      expect(find.byType(MediaViewerCannotPreview), findsNothing);
+      expect(decodesOf(tester), hasLength(1));
+    });
+  });
+
   group('preview an image file', () {
     testWidgets('an image file shows as a zoomable picture', (tester) async {
       final png = await pngOf(tester, width: 64, height: 48);
@@ -718,38 +801,6 @@ void main() {
         );
       },
     );
-
-    testWidgets('a picture file that did not draw draws afresh when it '
-        'reloads after a drop', (tester) async {
-      final png = await pngOf(tester, width: 64, height: 48);
-      final calls = <int>[];
-      final picture = counted(
-        calls,
-        () => calls.length == 1 ? corruptPng() : png,
-        name: 'photo.png',
-        mimeType: 'image/png',
-      );
-      final big = <int>[];
-      await open(tester, [
-        picture,
-        counted(big, () => Uint8List(40 << 20)),
-        counted(big, () => Uint8List(40 << 20)),
-      ]);
-      await showItem(tester, 1);
-      await settleLoad(tester);
-      expect(find.text('Cannot preview'), findsOneWidget);
-      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNull);
-      await showItem(tester, 2);
-      await showItem(tester, 3);
-      await tester.pumpAndSettle();
-
-      await showItem(tester, 1);
-      await settleLoad(tester);
-
-      expect(calls, hasLength(2));
-      expect(find.text('Cannot preview'), findsNothing);
-      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNotNull);
-    });
 
     testWidgets('an image file that does not decode shows the card', (
       tester,

@@ -3,7 +3,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:desktop_drop/desktop_drop.dart' show XFile;
 import 'package:flutter/foundation.dart'
-    show ValueChanged, ValueListenable, ValueNotifier;
+    show Listenable, ValueChanged, ValueListenable, ValueNotifier;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 
@@ -56,8 +56,12 @@ const int kMediaViewerFileCacheBytes = 64 * 1024 * 1024;
 class MediaViewerFileCache {
   final _entries = Map<MediaViewerItem, _Entry>.identity();
   final _window = Set<MediaViewerItem>.identity();
-  int _views = 0;
+  final _views = ValueNotifier<int>(0);
   bool _isDisposed = false;
+
+  /// Notifies after each [keep], so a page beside the item in view can load a
+  /// file the cache dropped while the item stood outside the window.
+  Listenable get windowChanges => _views;
 
   /// Tells where [item]'s file stands; a file already in memory is ready from
   /// the first read, so its page draws no spinner frame.
@@ -87,11 +91,12 @@ class MediaViewerFileCache {
     _window
       ..clear()
       ..addAll(items);
-    _views++;
+    final view = _views.value + 1;
     for (final item in _window) {
-      _entryOf(item).lastViewed = _views;
+      _entryOf(item).lastViewed = view;
     }
     _trim();
+    _views.value = view;
   }
 
   /// Whether [item] is in view or beside it, so the cache never drops its
@@ -114,6 +119,7 @@ class MediaViewerFileCache {
     }
     _entries.clear();
     _window.clear();
+    _views.dispose();
   }
 
   _Entry _entryOf(MediaViewerItem item) => _entries.putIfAbsent(item, () {
