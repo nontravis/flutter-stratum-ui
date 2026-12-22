@@ -1,5 +1,7 @@
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:stratum_lint/src/rules/elek_path_reader_listed.dart';
+import 'package:stratum_lint/src/rules/leak_tracking_helper.dart';
+import 'package:stratum_lint/src/rules/no_deprecated_before_release.dart';
 import 'package:stratum_lint/src/rules/no_own_barrel_import.dart';
 import 'package:stratum_lint/src/rules/restricted_import.dart';
 import 'package:stratum_lint/src/rules/value_model.dart';
@@ -10,4 +12,6 @@ final List<AbstractAnalysisRule> stratumRules = [
   ElekPathReaderListed(),
   RestrictedImport(),
   ValueModel(),
+  NoDeprecatedBeforeRelease(),
+  LeakTrackingHelper(),
 ];

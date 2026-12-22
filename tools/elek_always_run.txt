@@ -12,7 +12,6 @@ flutter_stratum_ui/test/src/themes/typography/typography_test.dart
 apps/widgetbook/test/display/illustration_stories_test.dart
 
 # Dart sources scanned as text, or analyzed in a child process, without being imported.
-flutter_stratum_ui/test/src/components/common/deprecated_aliases_test.dart
 flutter_stratum_ui/test/src/components/common/deep_link/no_router_dependency_test.dart
 flutter_stratum_ui/test/src/components/display/avatar_group/avatar_group_exports_test.dart
 flutter_stratum_ui/test/src/components/common/base/base_props_source_test.dart
@@ -25,7 +24,6 @@ flutter_stratum_ui/test/src/themes/flutter_free_imports_test.dart
 flutter_stratum_ui/test/src/themes/value_model_test.dart
 flutter_stratum_ui/test/src/components/display/icon_logo/stratum_artwork_unknown_name_test.dart
 flutter_stratum_ui/test/src/themes/icons/phosphor_icons_unknown_name_test.dart
-flutter_stratum_ui/test/src/leak_tracking_usage_test.dart
 apps/widgetbook/test/matrix/knob_convention_test.dart
 apps/widgetbook/test/render/render_sections_test.dart
 flutter_stratum_ui/test/src/components/navigation/tabs/tabs_exports_test.dart
