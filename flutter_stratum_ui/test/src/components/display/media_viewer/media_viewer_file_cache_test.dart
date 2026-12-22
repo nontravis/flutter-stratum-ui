@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:typed_data' show Uint8List;
+import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'guarded_picture_fixtures.dart';
 
 const int _mib = 1024 * 1024;
 
@@ -174,6 +177,20 @@ void main() {
       cache.release(a);
 
       expect(held.bytes, isNull);
+    });
+
+    test('a released item leaves no animated codec behind', () async {
+      final a = loaded(1);
+      await view(a);
+      final codec = await ui.instantiateImageCodec(
+        animatedGif(4, 3, loops: true),
+      );
+      final held = heldOf(a)..own(codec);
+      expect(held.liveCodecs, 1);
+
+      cache.release(a);
+
+      expect(held.liveCodecs, 0);
     });
 
     test("a closed cache leaves no bytes in any holder, the app's own "
