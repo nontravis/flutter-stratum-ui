@@ -279,6 +279,35 @@ void main() {
     expect(await dialogName('blob', mimeType: 'application/x-own'), 'blob');
   });
 
+  test('a file shown as media or a PDF never keeps an extension of another '
+      'type', () async {
+    final names = {
+      ('holiday.hta', 'image/gif'): 'holiday.hta.gif',
+      ('song.exe', 'audio/mpeg'): 'song.exe.mp3',
+      ('clip.scr', 'video/mp4'): 'clip.scr.mp4',
+      ('paper.js', 'application/pdf'): 'paper.js.pdf',
+      ('.hta', 'image/gif'): '.hta.gif',
+      // A type with no extension of its own still loses a foreign one.
+      ('clip.bat', 'video/x-own'): 'clip.bat.mp4',
+      ('clip.mkv', 'video/x-own'): 'clip.mkv',
+      ('photo.JPEG', 'image/jpeg'): 'photo.JPEG',
+      ('photo.heif', 'image/heic'): 'photo.heif',
+      ('song.wav', 'audio/x-wav'): 'song.wav',
+      // Text stays as named, since a source file is honest as plain text.
+      ('main.rs', 'text/plain'): 'main.rs',
+      ('tool.exe', 'application/x-own'): 'tool.exe',
+    };
+
+    for (final MapEntry(:key, :value) in names.entries) {
+      final (name, mimeType) = key;
+      expect(
+        await dialogName(name, mimeType: mimeType),
+        value,
+        reason: '$name as $mimeType',
+      );
+    }
+  });
+
   test('a long name is cut to 255 bytes with its extension, whole characters '
       'only', () async {
     // Each cluster is a consonant and a vowel mark, 6 bytes in UTF-8.
