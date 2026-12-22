@@ -61,12 +61,14 @@ class _CountingCodec implements ui.Codec {
 /// What a load ended in: its error, or null when a picture arrived.
 Future<Object?> _loadOutcome(
   ImageProvider provider,
-  ImageDecoderCallback decode,
-) async {
+  ImageDecoderCallback decode, {
+  void Function()? onStarted,
+}) async {
   final key = await provider.obtainKey(ImageConfiguration.empty);
   final done = Completer<Object?>();
   // ignore: invalid_use_of_protected_member, the stub decode needs loadImage.
   final stream = provider.loadImage(key, decode);
+  onStarted?.call();
   late final ImageStreamListener listener;
   listener = ImageStreamListener(
     (info, _) {
@@ -470,14 +472,30 @@ void main() {
       },
     );
 
-    test('bytes cleared while a decode starts are refused, never decoded '
+    test('bytes cleared once a load has started are refused, never decoded '
         'unchecked', () async {
       final picture = heldImage(hostilePng(16000, 16000));
-      final done = _loadOutcome(MediaViewerGuardedImage(picture), decode);
-      await null;
-      picture.held.clear();
+      var decodes = 0;
 
-      expect(await done, isA<StateError>());
+      final outcome = await _loadOutcome(MediaViewerGuardedImage(picture), (
+        buffer, {
+        getTargetSize,
+      }) {
+        decodes++;
+        return decode(buffer);
+      }, onStarted: picture.held.clear);
+
+      expect(decodes, 0);
+      expect(outcome, isA<StateError>());
+    });
+
+    test('a header cut short is refused by the header read', () async {
+      final outcome = await _loadOutcome(
+        MediaViewerGuardedImage(heldImage(hostilePng(10, 10).sublist(0, 20))),
+        decode,
+      );
+
+      expect(outcome, isA<StateError>());
     });
 
     test('its cache key is the holder, never the bytes', () async {
