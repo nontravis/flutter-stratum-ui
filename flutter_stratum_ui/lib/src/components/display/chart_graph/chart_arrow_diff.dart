@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -92,10 +93,17 @@ class StratumChartArrowDiff extends StratumStatelessWidget {
         : rises
         ? theme.color.text.color.positive
         : theme.color.text.color.negative;
-    final text = Text(
-      isZero ? '$digits%' : '${rises ? '+' : _minusSign}$digits%',
-      textAlign: TextAlign.center,
-      style: StratumTextStyle.number.s10.color(textColor).build(context),
+    // A slot narrower than the percent keeps it on one line, spilling evenly
+    // past both sides so it stays centered on the arrow.
+    final text = OverflowBox(
+      maxWidth: double.infinity,
+      fit: OverflowBoxFit.deferToChild,
+      child: Text(
+        isZero ? '$digits%' : '${rises ? '+' : _minusSign}$digits%',
+        softWrap: false,
+        textAlign: TextAlign.center,
+        style: StratumTextStyle.number.s10.color(textColor).build(context),
+      ),
     );
     final box = resolveStyle(context, const WidgetStyle(), customStyle);
     return Semantics(

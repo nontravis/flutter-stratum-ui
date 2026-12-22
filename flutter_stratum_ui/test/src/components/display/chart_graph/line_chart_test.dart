@@ -168,7 +168,7 @@ Future<double> _dateRowGap(WidgetTester tester) async {
     themedHost(
       Builder(
         builder: (context) {
-          gap = StratumTheme.of(context).space.xs3;
+          gap = StratumTheme.of(context).space.sm;
           return const SizedBox.shrink();
         },
       ),
@@ -824,7 +824,7 @@ void main() {
           await _dateRowGap(tester);
       final markerHeight = await _markerHeight(tester, 150);
       // The bottom row fits above half the frame, the top row does not.
-      final height = rowCost * 3;
+      final height = rowCost * 2.25;
       expect(height, lessThan(markerHeight));
 
       await tester.pumpWidget(

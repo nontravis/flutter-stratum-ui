@@ -273,10 +273,36 @@ void main() {
         for (final row in _dateRows()) {
           final first = tester.getRect(_in(row, 'Jan 1, 2026'));
           final last = tester.getRect(_in(row, 'Jan 11, 2026'));
-          expect(first.right, closeTo(plot.right, 1));
+          // The dates start 10 before the plot.
+          expect(first.right, closeTo(plot.right + 10, 1));
           expect(last.left, closeTo(plot.left, 1));
         }
       });
+
+      for (final (layout, gap) in [
+        (StratumChartLayout.full, 12.0),
+        (StratumChartLayout.compact, 8.0),
+      ]) {
+        testWidgets('a ${layout.name} frame counts the $gap gap of each date '
+            'row before the plot falls under half', (tester) async {
+          await tester.pumpWidget(_host(chart(layout: layout)));
+          final row = tester.getSize(find.byType(ChartDateRow).first).height;
+          // Two rows and their gaps take exactly half of this height.
+          final height = 4 * (row + gap);
+
+          await tester.pumpWidget(
+            _host(chart(layout: layout, customHeight: height)),
+          );
+          expect(find.byType(ChartDateRow), findsNWidgets(2));
+          expect(_plotHeight(tester, name), height / 2);
+
+          await tester.pumpWidget(
+            _host(chart(layout: layout, customHeight: height - 1)),
+          );
+          expect(find.byType(ChartDateRow), findsOneWidget);
+          expect(tester.getSize(find.byType(ChartFrame)).height, height - 1);
+        });
+      }
 
       testWidgets('both date rows fit a custom height at twice the text size', (
         tester,
@@ -294,11 +320,11 @@ void main() {
         'frame',
         (tester) async {
           await tester.pumpWidget(
-            _host(chart(customHeight: 130), textScale: 2),
+            _host(chart(customHeight: 140), textScale: 2),
           );
 
           expect(tester.takeException(), isNull);
-          expect(tester.getSize(find.byType(ChartFrame)).height, 130);
+          expect(tester.getSize(find.byType(ChartFrame)).height, 140);
           expect(find.byType(ChartDateRow), findsOneWidget);
           expect(
             tester.getRect(find.byType(ChartDateRow)).top,
@@ -310,7 +336,7 @@ void main() {
                   .bottom,
             ),
           );
-          expect(_plotHeight(tester, name), greaterThanOrEqualTo(130 / 2));
+          expect(_plotHeight(tester, name), greaterThanOrEqualTo(140 / 2));
         },
       );
 
@@ -393,12 +419,12 @@ void main() {
       });
 
       testWidgets('labels reserve their scaled size', (tester) async {
-        await tester.pumpWidget(_host(chart()));
+        await tester.pumpWidget(_host(chart(customHeight: 300)));
         final frame = tester.getSize(find.byType(ChartFrame)).height;
         final plot = _plotHeight(tester, name);
         final label = tester.getSize(find.text('Jan 1, 2026').first).height;
 
-        await tester.pumpWidget(_host(chart(), textScale: 2));
+        await tester.pumpWidget(_host(chart(customHeight: 300), textScale: 2));
 
         final scaled = tester.getSize(find.text('Jan 1, 2026').first).height;
         expect(scaled, greaterThan(label));

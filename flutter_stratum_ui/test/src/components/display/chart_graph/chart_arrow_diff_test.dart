@@ -166,6 +166,35 @@ void main() {
       );
     });
 
+    for (final direction in TextDirection.values) {
+      testWidgets('the percent stays on one line, centered on the arrow, in a '
+          'narrower slot in ${direction.name}', (tester) async {
+        final text = find.descendant(of: _subject, matching: find.byType(Text));
+        await tester.pumpWidget(
+          themedHost(_diff(123456.78), textDirection: direction),
+        );
+        final line = tester.getSize(text);
+
+        await tester.pumpWidget(
+          themedHost(
+            SizedBox(width: 6, child: _diff(123456.78)),
+            textDirection: direction,
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(text), line);
+        expect(
+          tester.getCenter(text).dx,
+          closeTo(tester.getCenter(_arrow).dx, 0.01),
+        );
+        expect(
+          tester.getSize(_subject),
+          Size(6, line.height + StratumChartArrowDiff.arrowHeight),
+        );
+      });
+    }
+
     testWidgets(
       'the percent text takes the number style at its smallest size',
       (tester) async {

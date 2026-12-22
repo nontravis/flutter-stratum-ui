@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
@@ -7,7 +8,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_lin
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -113,6 +116,35 @@ Color? _lineColorOf(WidgetTester tester, int index) {
 }
 
 int _rowCount() => find.byType(ChartEstimateLine).evaluate().length;
+
+/// The rects the chart paints at: the frame, the plot, the first grid line,
+/// and the two date rows.
+({Rect frame, Rect plot, Rect line, Rect top, Rect bottom}) _painted(
+  WidgetTester tester,
+) => (
+  frame: tester.getRect(find.byType(ChartFrame)),
+  plot: tester.getRect(
+    find.byWidgetPredicate(
+      (widget) => widget is LineChart || widget is BarChart,
+    ),
+  ),
+  line: tester.getRect(
+    find
+        .descendant(
+          of: find.byType(ChartEstimateLine),
+          matching: find.byType(ContainerLayout),
+        )
+        .first,
+  ),
+  top: tester.getRect(find.byType(ChartDateRow).first),
+  bottom: tester.getRect(find.byType(ChartDateRow).last),
+);
+
+/// The distance from the start edge of [frame] to the start edge of [part].
+double _inset(Rect frame, Rect part, TextDirection direction) =>
+    direction == TextDirection.ltr
+    ? part.left - frame.left
+    : frame.right - part.right;
 
 void main() {
   group('chart value rows', () {
@@ -333,10 +365,103 @@ void main() {
         await tester.pumpWidget(themedHost(chart([0, 1], showGridRows: false)));
 
         final column = find.byWidgetPredicate(
-          (widget) => widget is SizedBox && widget.child is Text,
+          (widget) => widget is ConstrainedBox && widget.child is Text,
         );
         expect(tester.getSize(column.first).width, 32);
       });
+    }
+
+    for (final entry in _charts.entries) {
+      final name = entry.key;
+      final chart = entry.value;
+
+      for (final (layout, gap) in [
+        (StratumChartLayout.full, 12.0),
+        (StratumChartLayout.compact, 8.0),
+      ]) {
+        testWidgets('each date row of a ${layout.name} $name sits '
+            '${gap.toInt()} from the plot', (tester) async {
+          await tester.pumpWidget(themedHost(chart([4, 10], layout: layout)));
+
+          final painted = _painted(tester);
+          expect(painted.plot.top - painted.top.bottom, gap);
+          expect(painted.bottom.top - painted.plot.bottom, gap);
+        });
+      }
+
+      for (final direction in TextDirection.values) {
+        for (final (described, layout, numbers, line, plot, dates) in [
+          ('full', StratumChartLayout.full, true, 38.0, 46.0, 36.0),
+          ('full unnumbered', StratumChartLayout.full, false, 0.0, 8.0, 4.0),
+          ('compact', StratumChartLayout.compact, true, 0.0, 4.0, 4.0),
+        ]) {
+          testWidgets('the $described $name insets its lines, plot, and date '
+              'rows from the start in ${direction.name}', (tester) async {
+            await tester.pumpWidget(
+              themedHost(
+                chart([4, 10], layout: layout, showNumbers: numbers),
+                textDirection: direction,
+              ),
+            );
+
+            final painted = _painted(tester);
+            expect(_inset(painted.frame, painted.line, direction), line);
+            expect(_inset(painted.frame, painted.plot, direction), plot);
+            expect(painted.plot.width, painted.frame.width - plot);
+            for (final row in [painted.top, painted.bottom]) {
+              expect(_inset(painted.frame, row, direction), dates);
+              expect(row.width, painted.frame.width - dates);
+            }
+            expect(
+              tester.getRect(find.byType(ChartReadingOverlay)),
+              painted.plot,
+            );
+          });
+        }
+      }
+    }
+
+    for (final entry in _charts.entries) {
+      final name = entry.key;
+      final chart = entry.value;
+
+      for (final direction in TextDirection.values) {
+        testWidgets('a $name grid line starts after a number wider than its '
+            'capped column in ${direction.name}', (tester) async {
+          const label = '12345678901234';
+          await tester.pumpWidget(
+            themedHost(
+              chart([4, 10], width: 360, formatValue: (_) => label),
+              textDirection: direction,
+            ),
+          );
+
+          final painted = _painted(tester);
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(label).first,
+          );
+          final box = paragraph.getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: label.length),
+          );
+          final number = MatrixUtils.transformRect(
+            paragraph.getTransformTo(null),
+            box
+                .map((part) => part.toRect())
+                .reduce((a, b) => a.expandToInclude(b)),
+          );
+          final numberEnd = direction == TextDirection.ltr
+              ? number.right - painted.frame.left
+              : painted.frame.right - number.left;
+          expect(number.width, greaterThan(360 * 0.4 - 8 - 6));
+          expect(_inset(painted.frame, number, direction), closeTo(0, 0.1));
+          expect(
+            _inset(painted.frame, painted.line, direction),
+            closeTo(numberEnd + 6, 0.1),
+          );
+          // The plot keeps its share of the width.
+          expect(painted.plot.width, closeTo(360 * 0.6, 0.01));
+        });
+      }
     }
 
     testWidgets('contrast in every theme: axis numbers hold the text floor', (
