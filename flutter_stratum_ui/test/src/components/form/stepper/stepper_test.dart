@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/stepper/stepper.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -144,6 +145,31 @@ Widget _pageHost(Widget child, {StratumThemeData? theme}) {
   );
 }
 
+/// [fakeTheme] with its default motion level, which the disabled fade runs on,
+/// apart from the `fast` level of a field's own changes.
+final StratumThemeData _slowDefault = fakeTheme.copyWith(
+  animation: fakeTheme.animation.copyWith(
+    defaultLevel: StratumMotionLevel.normal,
+  ),
+);
+
+/// The motion settings a disabled toggle runs under: whether the app disables
+/// animations, and what the platform asks for.
+const _motions = [
+  ('motion on', false, FakeAccessibilityFeatures()),
+  ('app disables animations', true, FakeAccessibilityFeatures()),
+  (
+    'platform reduces motion',
+    false,
+    FakeAccessibilityFeatures(reduceMotion: true),
+  ),
+  (
+    'platform disables animations',
+    false,
+    FakeAccessibilityFeatures(disableAnimations: true),
+  ),
+];
+
 /// The product of every opacity above [target].
 double _opacityAbove(WidgetTester tester, Finder target) {
   var product = 1.0;
@@ -206,10 +232,15 @@ Future<void> _leave(WidgetTester tester) async {
 Color? _fillOf(WidgetTester tester, Finder glyph) =>
     tester.widget<ContainerLayout>(_button(glyph)).style?.backgroundColor;
 
-double _opacityOf(WidgetTester tester, Finder glyph) {
-  final style = tester.widget<ContainerLayout>(_button(glyph)).style;
-  return style?.opacity ?? 1;
-}
+/// The opacity the button around [glyph] dims to: the nearest animated fade
+/// around its fill box.
+double _opacityOf(WidgetTester tester, Finder glyph) => tester
+    .widget<AnimatedOpacity>(
+      find
+          .ancestor(of: _button(glyph), matching: find.byType(AnimatedOpacity))
+          .first,
+    )
+    .opacity;
 
 /// The WCAG contrast ratio of [ink], laid over the opaque [page].
 double _contrast(Color ink, Color page) {
@@ -338,6 +369,49 @@ void main() {
         }
       }
     });
+
+    for (final style in StratumFieldStyle.values) {
+      for (final (motion, appDisables, platform) in _motions) {
+        for (final turns in ['disabled', 'enabled']) {
+          testWidgets('the ${style.name} button at a bound keeps between its '
+              'two looks as the stepper turns $turns, $motion', (tester) async {
+            tester.platformDispatcher.accessibilityFeaturesTestValue = platform;
+            addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+            );
+            final off = _slowDefault.opacity.disabled;
+            // Two tweens of one timing cross a little above the dim both
+            // end on.
+            final peak = off + (1 - off) * (1 - off) / 4;
+            Widget field({required bool disabled}) => _host(
+              MediaQuery(
+                data: MediaQueryData(disableAnimations: appDisables),
+                child: _stepper(
+                  value: 0,
+                  min: 0,
+                  style: style,
+                  disabled: disabled,
+                ),
+              ),
+              theme: _slowDefault,
+            );
+            final disabled = turns == 'disabled';
+            await tester.pumpWidget(field(disabled: !disabled));
+            await tester.pumpAndSettle();
+
+            await tester.pumpWidget(field(disabled: disabled));
+            for (var at = 0; at <= 250; at += 25) {
+              expect(
+                _opacityAbove(tester, _minus),
+                inInclusiveRange(off - 0.001, peak + 0.001),
+                reason: '$at ms',
+              );
+              await tester.pump(const Duration(milliseconds: 25));
+            }
+          });
+        }
+      }
+    }
 
     testWidgets('disabled: in the dark theme the buttons rest on the enabled '
         'fill of their style', (tester) async {
@@ -631,6 +705,81 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(log, [2, 1]);
+    });
+
+    for (final (moment, held, byAncestor) in [
+      ('before the repeat starts', const Duration(milliseconds: 300), false),
+      ('while it repeats', const Duration(milliseconds: 650), false),
+      ('by an ancestor mid-repeat', const Duration(milliseconds: 650), true),
+    ]) {
+      testWidgets('hold: a stepper that turns disabled $moment sends no '
+          'further step, also once enabled under the same press', (
+        tester,
+      ) async {
+        final log = <num>[];
+        num value = 3;
+        var isOff = false;
+        late StateSetter rebuild;
+        await tester.pumpWidget(
+          _host(
+            StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                final field = _stepper(
+                  value: value,
+                  disabled: !byAncestor && isOff,
+                  onChanged: (next) {
+                    log.add(next);
+                    setState(() => value = next);
+                  },
+                );
+                return byAncestor
+                    ? StratumDisabled(disabled: isOff, child: field)
+                    : field;
+              },
+            ),
+          ),
+        );
+        Color? fill() => _fillOf(tester, _plus);
+        final idle = fill();
+        final gesture = await tester.startGesture(tester.getCenter(_plus));
+        await tester.pump(held);
+        expect(fill(), isNot(idle));
+        final sent = [...log];
+
+        rebuild(() => isOff = true);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(log, sent);
+        expect(fill(), idle);
+
+        rebuild(() => isOff = false);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(fill(), idle);
+        await gesture.up();
+        await tester.pump();
+        expect(log, sent);
+      });
+    }
+
+    testWidgets('hold: a stepper the app removes under a held press sends no '
+        'further step and takes the release without an error', (tester) async {
+      final log = <num>[];
+      await tester.pumpWidget(_host(_controlled(log)));
+      final gesture = await tester.startGesture(tester.getCenter(_plus));
+      await tester.pump(const Duration(milliseconds: 450));
+      final sent = [...log];
+      expect(sent, isNotEmpty);
+
+      await tester.pumpWidget(_host(const SizedBox()));
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      // The tap surface waits this long for a second tap.
+      await tester.pump(kDoubleTapTimeout);
+
+      expect(tester.takeException(), isNull);
+      expect(log, sent);
     });
 
     testWidgets('hold: a drag that starts on a button scrolls and never '

@@ -4,8 +4,10 @@ library;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
+    show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -280,7 +282,9 @@ class _StratumStepperState extends State<StratumStepper> {
       glyphColor: glyphColor ?? theme.color.icon.defaults.primary,
       dimmedOpacity: theme.data.opacity.disabled,
       isDisabled: StratumDisabledScope.of(context),
+      isFaded: StratumDisabled.fadesOf(context),
       animationStyle: state.animationStyle,
+      dimStyle: theme.animation.defaultStyle,
     );
     // A mouse press anywhere on the box, a button included, focuses the
     // number so the keys work at once; a touch on a button leaves the
@@ -492,7 +496,9 @@ class _StepperButton extends StatefulWidget {
     required this.glyphColor,
     required this.dimmedOpacity,
     required this.isDisabled,
+    required this.isFaded,
     required this.animationStyle,
+    required this.dimStyle,
   });
 
   final IconData glyph;
@@ -521,13 +527,21 @@ class _StepperButton extends StatefulWidget {
   /// The opacity of the button while [onPressed] is null.
   final double dimmedOpacity;
 
-  /// Whether a disabled scope above covers the button, so a missing press
-  /// handler adds no limit fade of its own.
+  /// Whether the button is disabled, by its field or above, which ends a press
+  /// under way.
   final bool isDisabled;
 
-  /// How the fill and the dim change: the theme's `fast` level, or none under
-  /// reduced motion.
+  /// Whether a disabled fade covers the button, so a button with no action adds
+  /// no dim of its own.
+  final bool isFaded;
+
+  /// How the fill changes: the theme's `fast` level, or none under reduced
+  /// motion.
   final AnimationStyle animationStyle;
+
+  /// How the dim changes: the timing of the disabled fade it crosses, the
+  /// theme's default level, under reduced motion too.
+  final AnimationStyle dimStyle;
 
   @override
   State<_StepperButton> createState() => _StepperButtonState();
@@ -555,11 +569,18 @@ class _StepperButtonState extends State<_StepperButton> {
   @override
   void didUpdateWidget(_StepperButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.onPressed == null || !widget.repeats) _stop();
+    // Disabling ends a press under way: the fill goes back to rest and no
+    // tick follows, also once enabled again before the release.
+    if (widget.isDisabled) _isPressed = false;
+    if (widget.isDisabled || widget.onPressed == null || !widget.repeats) {
+      _stop();
+    }
   }
 
   @override
   void dispose() {
+    // The release still reaches [_handleEnd] once this state is gone.
+    _isPressed = false;
     _stop();
     super.dispose();
   }
@@ -620,36 +641,39 @@ class _StepperButtonState extends State<_StepperButton> {
       onPointerMove: _handleMove,
       onPointerUp: _handleEnd,
       onPointerCancel: _handleEnd,
-      child: ContainerLayout(
-        style: WidgetStyle(
-          width: widget.width,
-          height: widget.height,
-          alignment: Alignment.center,
-          backgroundColor: isEnabled && _isPressed
-              ? looks.pressed
-              : isEnabled && _isHovered
-              ? looks.hovered
-              : looks.idle,
-          border: widget.border,
-          borderRadius: widget.borderRadius,
-          opacity: !isEnabled && !widget.isDisabled
-              ? widget.dimmedOpacity
-              : null,
-          animationStyle: widget.animationStyle,
-        ),
-        interaction: Interaction(
-          onTap: _handleTap,
-          onHover: (hovered) => setState(() => _isHovered = hovered),
-          disabledPressAnimation: true,
-          disabled: !isEnabled,
-          canRequestFocus: false,
-          tapTargetSize: TapTargetSize.shrinkWrap,
-        ),
-        semantics: SemanticsProperties(label: widget.label),
-        child: Icon(
-          widget.glyph,
-          size: widget.glyphSize,
-          color: widget.glyphColor,
+      child: AnimatedOpacity(
+        opacity: !isEnabled && !widget.isFaded ? widget.dimmedOpacity : 1,
+        duration: durationOf(widget.dimStyle),
+        curve: curveOf(widget.dimStyle),
+        alwaysIncludeSemantics: true,
+        child: ContainerLayout(
+          style: WidgetStyle(
+            width: widget.width,
+            height: widget.height,
+            alignment: Alignment.center,
+            backgroundColor: isEnabled && _isPressed
+                ? looks.pressed
+                : isEnabled && _isHovered
+                ? looks.hovered
+                : looks.idle,
+            border: widget.border,
+            borderRadius: widget.borderRadius,
+            animationStyle: widget.animationStyle,
+          ),
+          interaction: Interaction(
+            onTap: _handleTap,
+            onHover: (hovered) => setState(() => _isHovered = hovered),
+            disabledPressAnimation: true,
+            disabled: !isEnabled,
+            canRequestFocus: false,
+            tapTargetSize: TapTargetSize.shrinkWrap,
+          ),
+          semantics: SemanticsProperties(label: widget.label),
+          child: Icon(
+            widget.glyph,
+            size: widget.glyphSize,
+            color: widget.glyphColor,
+          ),
         ),
       ),
     );

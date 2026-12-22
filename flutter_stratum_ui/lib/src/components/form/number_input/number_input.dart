@@ -1,8 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
+    show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
+    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -376,6 +378,8 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
           glyphColor: theme.color.icon.defaults.secondary,
           dimmedOpacity: theme.data.opacity.disabled,
           isDisabled: StratumDisabledScope.of(context),
+          isFaded: StratumDisabled.fadesOf(context),
+          dimStyle: theme.animation.defaultStyle,
         );
     final column = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
@@ -454,6 +458,8 @@ class _NumberButton extends StatefulWidget {
     required this.glyphColor,
     required this.dimmedOpacity,
     required this.isDisabled,
+    required this.isFaded,
+    required this.dimStyle,
   });
 
   /// Whether the chip's caret points up.
@@ -486,9 +492,17 @@ class _NumberButton extends StatefulWidget {
   /// The opacity of the chip while [onPressed] is null.
   final double dimmedOpacity;
 
-  /// Whether the field is disabled: its one disabled look covers the chip,
-  /// so a chip with no action adds no fade of its own.
+  /// Whether the chip is disabled, by its field or above, which ends a press
+  /// under way.
   final bool isDisabled;
+
+  /// Whether a disabled fade covers the chip, so a chip with no action adds
+  /// no dim of its own.
+  final bool isFaded;
+
+  /// How the dim changes: the timing of the disabled fade it crosses, the
+  /// theme's default level, under reduced motion too.
+  final AnimationStyle dimStyle;
 
   @override
   State<_NumberButton> createState() => _NumberButtonState();
@@ -516,11 +530,16 @@ class _NumberButtonState extends State<_NumberButton> {
   @override
   void didUpdateWidget(_NumberButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.onPressed == null) _stop();
+    // Disabling ends a press under way: the fill goes back to rest and no
+    // tick follows, also once enabled again before the release.
+    if (widget.isDisabled) _isPressed = false;
+    if (widget.isDisabled || widget.onPressed == null) _stop();
   }
 
   @override
   void dispose() {
+    // The release still reaches [_handleEnd] once this state is gone.
+    _isPressed = false;
     _stop();
     super.dispose();
   }
@@ -594,27 +613,30 @@ class _NumberButtonState extends State<_NumberButton> {
           tapTargetSize: TapTargetSize.shrinkWrap,
         ),
         semantics: SemanticsProperties(label: widget.label),
-        child: ContainerLayout(
-          style: WidgetStyle(
-            width: widget.width,
-            height: widget.height,
-            alignment: Alignment.center,
-            backgroundColor: isEnabled && _isPressed
-                ? widget.looks.pressed
-                : isEnabled && _isHovered
-                ? widget.looks.hovered
-                : widget.looks.idle,
-            borderRadius: widget.borderRadius,
-            opacity: widget.onPressed == null && !widget.isDisabled
-                ? widget.dimmedOpacity
-                : null,
-          ),
-          child: StratumCaret(
-            direction: widget.isUp
-                ? StratumCaretDirection.up
-                : StratumCaretDirection.down,
-            customSize: widget.glyphSize,
-            customColor: widget.glyphColor,
+        child: AnimatedOpacity(
+          opacity: !isEnabled && !widget.isFaded ? widget.dimmedOpacity : 1,
+          duration: durationOf(widget.dimStyle),
+          curve: curveOf(widget.dimStyle),
+          alwaysIncludeSemantics: true,
+          child: ContainerLayout(
+            style: WidgetStyle(
+              width: widget.width,
+              height: widget.height,
+              alignment: Alignment.center,
+              backgroundColor: isEnabled && _isPressed
+                  ? widget.looks.pressed
+                  : isEnabled && _isHovered
+                  ? widget.looks.hovered
+                  : widget.looks.idle,
+              borderRadius: widget.borderRadius,
+            ),
+            child: StratumCaret(
+              direction: widget.isUp
+                  ? StratumCaretDirection.up
+                  : StratumCaretDirection.down,
+              customSize: widget.glyphSize,
+              customColor: widget.glyphColor,
+            ),
           ),
         ),
       ),

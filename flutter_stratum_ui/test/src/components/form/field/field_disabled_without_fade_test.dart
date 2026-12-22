@@ -91,6 +91,10 @@ final _fields = <String, Widget Function()>{
     value: 3,
     onChanged: (_) {},
   ),
+  'number input at its bound': () =>
+      StratumNumberInput(label: _label, value: 0, min: 0, onChanged: (_) {}),
+  'stepper at its bound': () =>
+      StratumStepper(label: _label, value: 0, min: 0, onChanged: (_) {}),
   'stepper': () => StratumStepper(label: _label, value: 3, onChanged: (_) {}),
   'shaded stepper': () => StratumStepper(
     label: _label,
