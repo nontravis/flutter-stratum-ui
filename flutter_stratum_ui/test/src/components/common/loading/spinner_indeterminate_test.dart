@@ -661,8 +661,8 @@ void main() {
       ].nonNulls;
       // WORKAROUND: the plain arc takes icon.default.tertiary by the Owner's
       // ruling, 1.84:1 in the default light theme and as low in the others,
-      // under the 3:1 non-text line; remove when that token reaches 3:1 or the
-      // ruling changes, along with the plain skip.
+      // under the 3:1 non-text line, so the loop skips the plain arc;
+      // remove when that token reaches 3:1 or the ruling changes.
       for (final theme in themes) {
         for (final colored in [false, true]) {
           if (!colored) continue;

@@ -9,9 +9,10 @@ import 'package:stratum_lint/src/stratum_file.dart';
 
 /// A shaped doc ID or a private doc path fragment.
 final RegExp _docReference = RegExp(
-  r'\b(?:PV|US|FR|FO|CO|F)-\d{2,}\b'
+  r'\b(?:PV|US|FR|FO|CO|F|BR|SD|PG)-\d{2,}\b'
   r'|\bNFR-[A-Z][a-z]?\d{2,}\b'
-  r'|docs/prds|docs/specs|IMPLEMENTATION\.md|FEATURE\.md',
+  r'|docs/prds|docs/specs|docs/superpowers|memory/ROADMAP\.md'
+  r'|IMPLEMENTATION\.md|FEATURE\.md|FEATURES\.md|GNFR\.md',
 );
 
 /// Reports a comment or string that names a private doc.

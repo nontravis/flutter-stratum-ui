@@ -54,8 +54,18 @@ class NoDocReferenceTest extends _DocTest {
       assertReported('// see US-99\n', ['US-99']);
 
   Future<void> test_everyIdPrefixIsReported() => assertReported(
-    '// PV-99 US-99 FR-99 FO-99 CO-99 F-99\n',
-    ['PV-99', 'US-99', 'FR-99', 'FO-99', 'CO-99', 'F-99'],
+    '// PV-99 US-99 FR-99 FO-99 CO-99 F-99 BR-99 SD-99 PG-99\n',
+    [
+      'PV-99',
+      'US-99',
+      'FR-99',
+      'FO-99',
+      'CO-99',
+      'F-99',
+      'BR-99',
+      'SD-99',
+      'PG-99',
+    ],
   );
 
   Future<void> test_nfrIdIsReported() =>
@@ -67,6 +77,18 @@ class NoDocReferenceTest extends _DocTest {
     ["'docs/prds/x.md'", 'docs/specs', 'IMPLEMENTATION.md', 'FEATURE.md'],
     names: ['docs/prds', 'docs/specs', 'IMPLEMENTATION.md', 'FEATURE.md'],
   );
+
+  Future<void> test_planFolderPathIsReported() =>
+      assertReported('// docs/superpowers/x\n', ['docs/superpowers']);
+
+  Future<void> test_roadmapPathIsReported() =>
+      assertReported('// memory/ROADMAP.md\n', ['memory/ROADMAP.md']);
+
+  Future<void> test_featureMapNameIsReported() =>
+      assertReported('// FEATURES.md\n', ['FEATURES.md']);
+
+  Future<void> test_qualityDocNameIsReported() =>
+      assertReported('// GNFR.md\n', ['GNFR.md']);
 
   Future<void> test_requirementIdInAStringIsReported() =>
       assertReported("const a = 'FR-99';\n", ["'FR-99'"], names: ['FR-99']);
