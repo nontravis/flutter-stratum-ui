@@ -86,6 +86,18 @@ class ValueModelTest extends AnalysisRuleTest {
     ]);
   }
 
+  Future<void> test_prefixedFreezedBesideAValueModelIsReported() {
+    const libPath = 'src/themes/a.dart';
+    final source = _model(
+      libPath,
+      annotation: '@valueModel\nclass B {}\n\n@fa.freezed',
+      imports: "import 'package:test/annotations.dart' as fa;\n",
+    );
+    return assertDiagnosticsInFile(_path(libPath), [
+      lint(source.indexOf('@fa.freezed'), '@fa.freezed'.length),
+    ]);
+  }
+
   Future<void> test_byWindowSizeMayKeepFreezed() {
     const libPath = 'src/themes/config/by_window_size.dart';
     _model(libPath, annotation: '@Freezed()');
