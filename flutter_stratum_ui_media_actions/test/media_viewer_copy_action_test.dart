@@ -179,23 +179,26 @@ void main() {
     final huge = base64Decode('iVBORw0KGgoAAAANSUhEUgAATiAAAE4g');
     final noPicture = utf8.encode('not a picture');
 
-    for (final platform in [
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-      TargetPlatform.macOS,
-      TargetPlatform.windows,
+    for (final action in [
+      copy(platform: TargetPlatform.android),
+      copy(platform: TargetPlatform.iOS),
+      copy(),
+      copy(platform: TargetPlatform.windows),
+      copy(isWeb: true),
     ]) {
       for (final bytes in [huge, noPicture]) {
         expect(
-          await run(copy(platform: platform), _item('a.png', bytes), bytes),
+          await run(action, _item('a.png', bytes), bytes),
           isA<MediaViewerActionFailed>(),
-          reason: platform.name,
+          reason:
+              '${action.platform.targetPlatform.name} '
+              'web ${action.platform.isWeb}',
         );
       }
     }
 
     expect(pictures, isEmpty);
-    expect(reported, hasLength(8));
+    expect(reported, hasLength(10));
   });
 
   testWidgets('Windows copies the image as PNG', (tester) async {
