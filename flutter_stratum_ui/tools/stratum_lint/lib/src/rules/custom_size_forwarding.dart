@@ -245,45 +245,85 @@ class _Component {
 
   static bool _isPublic(String? name) => !(name?.startsWith('_') ?? false);
 
-  /// Whether [constructor] forwards the custom size, following a hand-over to
-  /// the constructor that does the work, private ones included. A missing or
-  /// already seen target counts as forwarding.
+  /// Whether [constructor] forwards the custom size, following every hand-over
+  /// to the constructor that does the work, private ones included. A missing
+  /// or already seen target counts as forwarding.
   bool _reachesBase(_Constructor constructor, Set<_Constructor> seen) {
-    final handOver = _handOverOf(constructor);
-    if (handOver == null) return constructor.forwardsItself(name);
-    final target = handOver.target?.baseElement;
-    for (final other in constructors) {
-      if (target != null && other.element == target) {
-        return !seen.add(constructor) || _reachesBase(other, seen);
+    if (!seen.add(constructor)) return true;
+    final handOvers = _handOversOf(constructor);
+    if (handOvers == null) return constructor.forwardsItself(name);
+    return handOvers.every((handOver) {
+      final target = handOver.target?.baseElement;
+      for (final other in constructors) {
+        if (target != null && other.element == target) {
+          return _reachesBase(other, seen);
+        }
       }
-    }
-    return true;
+      return true;
+    });
   }
 
   /// Where [constructor] hands over: `: this(...)`, a factory's redirect, or
-  /// a factory's `=>` body, a dot shorthand included, when each builds this
-  /// same class; null otherwise.
-  _HandOver? _handOverOf(_Constructor constructor) {
+  /// each result of a factory's body, when all of them build this same class;
+  /// null otherwise.
+  List<_HandOver>? _handOversOf(_Constructor constructor) {
     for (final initializer in constructor.initializers) {
       if (initializer is RedirectingConstructorInvocation) {
-        return _HandOver(initializer.element);
+        return [_HandOver(initializer.element)];
       }
     }
     final declaration = constructor.declaration;
-    if (declaration?.factoryKeyword == null) return null;
-    final body = declaration!.body;
-    final created = body is ExpressionFunctionBody ? body.expression : null;
-    // A `=> .new()` body builds the factory's own class.
-    if (created is DotShorthandConstructorInvocation) {
-      final shorthand = created.constructorName.element;
+    if (declaration == null || declaration.factoryKeyword == null) return null;
+    final redirected = declaration.redirectedConstructor;
+    final handOvers = redirected != null
+        ? [_handOverTo(redirected)]
+        : _resultsOf(declaration.body).map(_handOverAt).toList();
+    if (handOvers.isEmpty || handOvers.contains(null)) return null;
+    return handOvers.nonNulls.toList();
+  }
+
+  _HandOver? _handOverAt(Expression result) {
+    // A `.new()` result builds the factory's own class.
+    if (result is DotShorthandConstructorInvocation) {
+      final shorthand = result.constructorName.element;
       return shorthand is ConstructorElement ? _HandOver(shorthand) : null;
     }
-    final target =
-        declaration.redirectedConstructor ??
-        (created is InstanceCreationExpression
-            ? created.constructorName
-            : null);
-    if (target == null || target.type.element != element) return null;
-    return _HandOver(target.element);
+    return result is InstanceCreationExpression
+        ? _handOverTo(result.constructorName)
+        : null;
   }
+
+  _HandOver? _handOverTo(ConstructorName target) =>
+      target.type.element == element ? _HandOver(target.element) : null;
+
+  /// What [body] can return, with each conditional split into its branches.
+  static Iterable<Expression> _resultsOf(FunctionBody body) {
+    if (body is ExpressionFunctionBody) return _branchesOf(body.expression);
+    final returns = _Returns();
+    body.accept(returns);
+    return returns.values.expand(_branchesOf);
+  }
+
+  static Iterable<Expression> _branchesOf(Expression expression) =>
+      switch (expression.unParenthesized) {
+        ConditionalExpression(:final thenExpression, :final elseExpression) => [
+          ..._branchesOf(thenExpression),
+          ..._branchesOf(elseExpression),
+        ],
+        final result => [result],
+      };
+}
+
+/// The returned values of one function body, its closures left out.
+class _Returns extends RecursiveAstVisitor<void> {
+  final List<Expression> values = [];
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    final value = node.expression;
+    if (value != null) values.add(value);
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
 }

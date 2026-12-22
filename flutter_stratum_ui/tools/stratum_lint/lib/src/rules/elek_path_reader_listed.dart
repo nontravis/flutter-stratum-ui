@@ -154,13 +154,15 @@ class _Visitor extends SimpleAstVisitor<void> {
     final arguments = node.argumentList.arguments;
     if (arguments.isEmpty) return;
     final literal = arguments.first;
-    if (literal is! SimpleStringLiteral || !_isReadPath(literal.value)) return;
+    if (literal is! StringLiteral) return;
+    final read = _textOf(literal);
+    if (!_isReadPath(read)) return;
     if (_importedFiles(node).contains(
-      scope.path.normalize(scope.path.join(scope.packageRoot, literal.value)),
+      scope.path.normalize(scope.path.join(scope.packageRoot, read)),
     )) {
       return;
     }
-    _report(literal, literal.value);
+    _report(literal, read);
   }
 
   @override
@@ -191,6 +193,16 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (entry == null) return;
     rule.reportAtNode(node, arguments: [read, entry]);
   }
+
+  /// The text of [literal], with each interpolation as `$`.
+  static String _textOf(StringLiteral literal) => switch (literal) {
+    SimpleStringLiteral() => literal.value,
+    AdjacentStrings() => literal.strings.map(_textOf).join(),
+    StringInterpolation() => [
+      for (final element in literal.elements)
+        element is InterpolationString ? element.value : r'$',
+    ].join(),
+  };
 
   static bool _isReadPath(String value) =>
       _readRoots.any((root) => value == root || value.startsWith('$root/')) ||

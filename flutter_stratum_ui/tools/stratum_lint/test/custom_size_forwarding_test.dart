@@ -345,6 +345,118 @@ class _Other extends StratumThing {
 
   /// A redirect cycle is a compile error, so only the lint is asserted on: the
   /// rule must return rather than follow it for ever.
+  Future<void> test_blockBodyFactoryReturningAForwardingConstructorPasses() =>
+      _expect('''
+class StratumThing extends StratumStatelessWidget {
+  const StratumThing({super.size, super.customWidth, super.customHeight});
+  const StratumThing._() : super();
+  factory StratumThing.a(bool b) {
+    if (b) {
+      return const StratumThing();
+    }
+    return const StratumThing(size: 1);
+  }
+}
+class _Other extends StratumThing {
+  _Other() : super();
+}
+''');
+
+  Future<void> test_conditionalFactoryOfForwardingConstructorsPasses() =>
+      _expect('''
+class StratumThing extends StratumStatelessWidget {
+  const StratumThing({super.size, super.customWidth, super.customHeight});
+  const StratumThing._() : super();
+  factory StratumThing.a(bool b) =>
+      b ? const StratumThing() : const StratumThing(size: 1);
+}
+class _Other extends StratumThing {
+  _Other() : super();
+}
+''');
+
+  Future<void> test_blockBodyFactoryWithOneDroppingResultIsReported() =>
+      _expect(
+        '''
+class StratumThing extends StratumStatelessWidget {
+  const StratumThing({super.size, super.customWidth, super.customHeight});
+  const StratumThing._() : super();
+  factory StratumThing.a(bool b) {
+    if (b) return const StratumThing();
+    return const StratumThing._();
+  }
+}
+class _Other extends StratumThing {
+  _Other() : super();
+}
+''',
+        reported: ['StratumThing'],
+      );
+
+  Future<void> test_conditionalFactoryWithOneDroppingResultIsReported() =>
+      _expect(
+        '''
+class StratumThing extends StratumStatelessWidget {
+  const StratumThing({super.size, super.customWidth, super.customHeight});
+  const StratumThing._() : super();
+  factory StratumThing.a(bool b) =>
+      b ? const StratumThing() : StratumThing._();
+}
+class _Other extends StratumThing {
+  _Other() : super();
+}
+''',
+        reported: ['StratumThing'],
+      );
+
+  Future<void> test_conditionalFactoryWithAnotherClassAsAResultIsReported() =>
+      _expect(
+        '''
+class StratumThing extends StratumStatelessWidget {
+  const StratumThing({super.size, super.customWidth, super.customHeight});
+  const StratumThing._() : super();
+  factory StratumThing.a(bool b) => b ? const StratumThing() : _Other();
+}
+class _Other extends StratumThing {
+  _Other() : super();
+}
+''',
+        reported: ['StratumThing'],
+      );
+
+  Future<void> test_blockBodyFactoryReturningAVariableIsReported() => _expect(
+    '''
+class StratumThing extends StratumStatelessWidget {
+  const StratumThing({super.size, super.customWidth, super.customHeight});
+  const StratumThing._() : super();
+  factory StratumThing.a(StratumThing other) {
+    return other;
+  }
+}
+class _Other extends StratumThing {
+  _Other() : super();
+}
+''',
+    reported: ['StratumThing'],
+  );
+
+  Future<void> test_returnInsideAClosureIsNotAFactoryResult() => _expect('''
+class StratumThing extends StratumStatelessWidget {
+  const StratumThing({super.size, super.customWidth, super.customHeight});
+  const StratumThing._() : super();
+  factory StratumThing.a() {
+    StratumThing closure() {
+      return StratumThing._();
+    }
+    closure();
+    return const StratumThing();
+  }
+}
+class _Other extends StratumThing {
+  _Other() : super();
+}
+''');
+
   Future<void> test_redirectCycleTerminates() async {
     final path = '$testPackageLibPath/src/components/thing.dart';
     newFile(path, '''

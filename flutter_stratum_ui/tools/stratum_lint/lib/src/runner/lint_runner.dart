@@ -8,6 +8,7 @@ import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/dart/analysis/analysis_context.dart';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:analyzer/src/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/src/dart/analysis/byte_store.dart';
@@ -15,6 +16,7 @@ import 'package:analyzer/src/dart/analysis/file_byte_store.dart';
 import 'package:analyzer/src/ignore_comments/ignore_info.dart';
 import 'package:analyzer/src/lint/registry.dart';
 import 'package:stratum_lint/src/runner/lint_finding.dart';
+import 'package:stratum_lint/src/runner/package_resolution.dart';
 
 const _pluginName = 'stratum_lint';
 const _memoryCacheBytes = 256 * 1024 * 1024;
@@ -36,13 +38,24 @@ final class NoAnalysisContextException implements Exception {
 String? uncheckedReason(Object errors) =>
     errors is ErrorsResult ? null : 'analyzer returned ${errors.runtimeType}';
 
+/// Whether [path] is [base] or lies under it. [separator] is that of the
+/// analyzer's paths, which are the platform's.
+bool isSameOrWithin(String path, String base, {String? separator}) {
+  final slash =
+      separator ?? PhysicalResourceProvider.INSTANCE.pathContext.separator;
+  final prefix = base.endsWith(slash) ? base : '$base$slash';
+  return path == base || path.startsWith(prefix);
+}
+
 /// Runs [rules] over the Dart files of each of [roots] and returns the
 /// findings sorted by path, line, and column.
 ///
 /// [storeFolder] must exist; null keeps the analysis cache in memory. A file
 /// the analyzer cannot check goes to [onUnchecked] with the reason.
 ///
-/// Throws [NoAnalysisContextException] for a root that is no package root.
+/// Throws [UnresolvedRootException] for a root whose package is not resolved in
+/// this checkout, [NoAnalysisContextException] for a root that is no package
+/// root, and whatever a rule throws.
 Future<List<LintFinding>> runLint({
   required List<String> roots,
   required String repoRoot,
@@ -56,6 +69,7 @@ Future<List<LintFinding>> runLint({
   };
   // Without registration a warm run drops every cached diagnostic.
   rules.forEach(Registry.ruleRegistry.registerLintRule);
+  roots.forEach(checkResolved);
 
   final fileStore = storeFolder == null ? null : FileByteStore(storeFolder);
   final collection = AnalysisContextCollectionImpl(
@@ -72,6 +86,8 @@ Future<List<LintFinding>> runLint({
           ..warning = false
           ..lint = true
           ..lintRules = rules
+          // Else a rule that throws leaves its file with no finding.
+          ..propagateLinterExceptions = true
           ..unignorableDiagnosticCodeNames = codeNames,
   );
 
@@ -81,14 +97,16 @@ Future<List<LintFinding>> runLint({
       for (final context in collection.contexts) context.contextRoot.root.path,
     };
     for (final root in roots) {
-      if (!contextRoots.any((base) => _isWithin(root, base))) {
+      if (!contextRoots.any((base) => isSameOrWithin(root, base))) {
         throw NoAnalysisContextException(root);
       }
     }
     for (final context in collection.contexts) {
       final base = context.contextRoot.root.path;
       // A package nested under a root is not part of the root.
-      if (roots.any((root) => base != root && _isWithin(base, root))) continue;
+      if (roots.any((root) => base != root && isSameOrWithin(base, root))) {
+        continue;
+      }
       findings.addAll(
         await _lintContext(
           collection,
@@ -121,9 +139,15 @@ Future<List<LintFinding>> _lintContext(
   for (final path in context.contextRoot.analyzedFiles()) {
     if (!path.endsWith('.dart')) continue;
     // A pub workspace is one context over several packages; keep the roots'.
-    if (!roots.any((root) => _isWithin(path, root))) continue;
+    if (!roots.any((root) => isSameOrWithin(path, root))) continue;
     // A nested package is a context of its own; its files are not this root's.
     if (collection.contextFor(path) != context) continue;
+    // The analyzer reads such a file as empty and reports nothing.
+    final unreadable = _unreadableReason(path);
+    if (unreadable != null) {
+      onUnchecked?.call(path, unreadable);
+      continue;
+    }
     final errors = await session.getErrors(path);
     final reason = uncheckedReason(errors);
     if (reason != null || errors is! ErrorsResult) {
@@ -141,8 +165,8 @@ Future<List<LintFinding>> _lintContext(
     }
     final ignores = IgnoreInfo.forDart(parsed.unit, parsed.content);
     for (final d in ours) {
-      if (ignores.ignored(d, pluginName: _pluginName)) continue;
       final location = errors.lineInfo.getLocation(d.offset);
+      if (_isIgnored(ignores, d, location.lineNumber)) continue;
       findings.add(
         LintFinding(
           path: _relative(path, repoRoot),
@@ -158,8 +182,28 @@ Future<List<LintFinding>> _lintContext(
   return findings;
 }
 
-bool _isWithin(String path, String base) =>
-    path == base || path.startsWith('$base/');
+String? _unreadableReason(String path) {
+  try {
+    File(path).readAsStringSync();
+    return null;
+  } on FileSystemException catch (error) {
+    return error.message;
+  }
+}
+
+/// Whether an ignore comment names [diagnostic] as `stratum_lint/<rule>`.
+///
+/// `IgnoreInfo.ignored` also honors `type=lint`, which would silence every
+/// rule at once.
+bool _isIgnored(IgnoreInfo ignores, Diagnostic diagnostic, int line) =>
+    [
+      ...ignores.ignoredForFile,
+      ...?ignores.ignoredOnLine[line],
+    ].whereType<IgnoredDiagnosticName>().any(
+      (ignored) =>
+          ignored.pluginName == _pluginName &&
+          ignored.name == diagnostic.diagnosticCode.lowerCaseName,
+    );
 
 String _relative(String path, String repoRoot) {
   final posix = path.replaceAll(r'\', '/');

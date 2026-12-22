@@ -7,10 +7,10 @@ import 'package:analyzer/error/error.dart';
 import 'package:stratum_lint/src/comments.dart';
 import 'package:stratum_lint/src/stratum_file.dart';
 
-const _marker = 'WORKAROUND';
+const _marker = 'WORKAROUND:';
 const _condition = 'remove when';
 
-/// Reports a WORKAROUND comment that does not say when to remove it.
+/// Reports a `WORKAROUND:` comment that does not say when to remove it.
 class WorkaroundShape extends AnalysisRule {
   /// Creates the rule.
   WorkaroundShape()
@@ -49,7 +49,8 @@ class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitCompilationUnit(CompilationUnit node) {
     for (final block in commentBlocks(node, node.lineInfo)) {
-      if (block.text.contains(_marker) && !block.text.contains(_condition)) {
+      if (block.text.contains(_marker) &&
+          !block.text.toLowerCase().contains(_condition)) {
         rule.reportAtOffset(block.offset, block.end - block.offset);
       }
     }

@@ -27,6 +27,11 @@ void main() {
     );
     fx = '${repo.path}/fx';
     _write('$fx/pubspec.yaml', 'name: fx\nenvironment:\n  sdk: ^3.14.0\n');
+    _write(
+      '$fx/.dart_tool/package_config.json',
+      '{"configVersion": 2, "packages": [{"name": "fx", '
+          '"rootUri": "../", "packageUri": "lib/"}]}',
+    );
   });
 
   tearDown(() => repo.deleteSync(recursive: true));
@@ -220,6 +225,46 @@ void main() {
     expect(await run(['--no-cache', fx], out, StringBuffer()), 0);
     expect(out.toString(), isEmpty);
   });
+
+  test('exits 2 and names a root that has no package config', () async {
+    _write('$fx/lib/b.dart', "import 'dart:io';\n");
+    Directory('$fx/.dart_tool').deleteSync(recursive: true);
+    final out = StringBuffer();
+    final err = StringBuffer();
+    expect(await run(['--no-cache', fx], out, err), 2);
+    expect(out.toString(), isEmpty);
+    expect(err.toString(), allOf(contains(fx), contains('dart pub get')));
+  });
+
+  test('exits 2 on a root that would skip a default root', () async {
+    Directory('${repo.path}/apps/widgetbook').createSync(recursive: true);
+    for (final root in [repo.path, '${repo.path}/apps']) {
+      final err = StringBuffer();
+      expect(await run(['--no-cache', root], StringBuffer(), err), 2);
+      expect(err.toString(), contains('would skip'));
+    }
+  });
+
+  test(
+    'names a file that is not UTF-8 or cannot be read as unchecked',
+    () async {
+      File('$fx/lib/binary.dart')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([0x2f, 0x2f, 0x20, 0xff, 0x0a]);
+      _write('$fx/lib/locked.dart', 'class Locked {}\n');
+      Process.runSync('chmod', ['000', '$fx/lib/locked.dart']);
+      final err = StringBuffer();
+      expect(await run(['--no-cache', fx], StringBuffer(), err), 1);
+      expect(
+        err.toString().trim().split('\n'),
+        unorderedEquals([
+          startsWith('unchecked: $fx/lib/binary.dart: '),
+          startsWith('unchecked: $fx/lib/locked.dart: '),
+        ]),
+      );
+    },
+    testOn: '!windows',
+  );
 
   test('exits 2 on an unknown flag', () async {
     final err = StringBuffer();

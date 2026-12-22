@@ -102,6 +102,37 @@ final a = File('lib/src/a.dart');''');
 const dir = 'x';
 final a = [File('assets/themes/a.yaml'), File('$dir/lib.dart')];''');
 
+  Future<void> test_interpolatedPathUnderAReadRootIsReported() => expectLints(
+    r'''
+const n = 'x';
+final a = [
+  File('lib/src/$n.dart'),
+  File('../apps/example/assets/remote_themes/$n/theme.yaml'),
+  File('../apps/$n/a.yaml'),
+  Directory('tools/${n}'),
+];''',
+    [
+      r"'lib/src/$n.dart'",
+      r"'../apps/example/assets/remote_themes/$n/theme.yaml'",
+      r"'../apps/$n/a.yaml'",
+      r"'tools/${n}'",
+    ],
+  );
+
+  Future<void> test_adjacentStringsUnderAReadRootAreReported() => expectLints(
+    r'''
+const n = 'x';
+final a = [File('lib/src/' 'a.dart'), File('li' 'b/$n.dart')];''',
+    [r"'lib/src/' 'a.dart'", r"'li' 'b/$n.dart'"],
+  );
+
+  Future<void> test_interpolationThatOnlyExtendsARootNameIsNotARead() =>
+      expectClean(
+        r'''
+const n = 'x';
+final a = [File('lib$n'), File('li' 'brary/a.dart'), File('$n/lib/a.dart')];''',
+      );
+
   Future<void> test_pathOnlyStartingLikeARootIsNotARead() =>
       expectClean("final a = [File('library/a.dart'), File('toolsbox')];");
 
@@ -160,6 +191,16 @@ class ElekPathReaderListedInWidgetbookTest extends _RuleTestBase {
     "final a = File('../../flutter_stratum_ui/lib/a.dart');",
     ["'../../flutter_stratum_ui/lib/a.dart'"],
   );
+
+  Future<void> test_relativeBarrelNamedByACatalogTestIsReported() {
+    const source = '''
+const s = \'\'\'
+export '../../../flutter_stratum_ui/lib/src/src.dart';
+\'\'\';''';
+    return expectLints(source, [
+      "'''\nexport '../../../flutter_stratum_ui/lib/src/src.dart';\n'''",
+    ]);
+  }
 
   Future<void> test_readOfAnImportedSisterFileIsNotARead() {
     newFile('$workspaceRootPath/flutter_stratum_ui/lib/a.dart', 'class A {}');

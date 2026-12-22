@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:stratum_lint/src/runner/lint_finding.dart';
 import 'package:stratum_lint/src/runner/lint_runner.dart';
+import 'package:stratum_lint/src/runner/package_resolution.dart';
 import 'package:test/test.dart';
 
 import 'fixture_rules.dart';
@@ -23,6 +24,7 @@ void main() {
     store = '${tmp.path}/store';
     Directory('$store').createSync();
     _write('$fx/pubspec.yaml', 'name: fx\nenvironment:\n  sdk: ^3.14.0\n');
+    _write('$fx/.dart_tool/package_config.json', _config('../', name: 'fx'));
   });
 
   tearDown(() => tmp.deleteSync(recursive: true));
@@ -45,6 +47,84 @@ void main() {
     expect(finding.rule, 'test_dart_io_import');
   });
 
+  group('a root that the analyzer cannot resolve', () {
+    test('fails when no package config is above it', () async {
+      Directory('$fx/.dart_tool').deleteSync(recursive: true);
+      await expectLater(
+        run(),
+        throwsA(
+          isA<UnresolvedRootException>().having(
+            (e) => e.toString(),
+            'message',
+            allOf(contains(fx), contains('dart pub get')),
+          ),
+        ),
+      );
+    });
+
+    test('fails when the config above belongs to another checkout', () async {
+      final nested = '${tmp.path}/.worktrees/w/fx';
+      _write(
+        '$nested/pubspec.yaml',
+        'name: fx\nenvironment:\n  sdk: ^3.14.0\n'
+            'dependencies:\n  flutter:\n    sdk: flutter\n',
+      );
+      _write(
+        '${tmp.path}/.dart_tool/package_config.json',
+        _config('../fx', name: 'fx'),
+      );
+      await expectLater(
+        runLint(
+          roots: [nested],
+          repoRoot: tmp.path,
+          rules: [DartIoImportRule()],
+          storeFolder: store,
+        ),
+        throwsA(
+          isA<UnresolvedRootException>().having(
+            (e) => e.toString(),
+            'message',
+            allOf(contains(nested), contains('flutter pub get')),
+          ),
+        ),
+      );
+    });
+
+    test('resolves a subfolder through the config of its package', () async {
+      _write('$fx/lib/b.dart', "import 'dart:io';\n");
+      final findings = await runLint(
+        roots: ['$fx/lib'],
+        repoRoot: tmp.path,
+        rules: [DartIoImportRule()],
+        storeFolder: store,
+      );
+      expect(findings.map((f) => f.path), ['fx/lib/b.dart']);
+    });
+  });
+
+  test('a rule that throws fails the run', () async {
+    _write('$fx/lib/b.dart', "import 'dart:io';\n");
+    await expectLater(
+      runLint(
+        roots: [fx],
+        repoRoot: tmp.path,
+        rules: [ThrowingRule()],
+        storeFolder: store,
+      ),
+      throwsA(predicate((e) => '$e'.contains('ThrowingRule fails'))),
+    );
+  });
+
+  test('a path is within a folder by the platform separator', () {
+    expect(
+      isSameOrWithin(r'C:\r\lib\a.dart', r'C:\r', separator: r'\'),
+      isTrue,
+    );
+    expect(isSameOrWithin(r'C:\r', r'C:\r', separator: r'\'), isTrue);
+    expect(isSameOrWithin(r'C:\rx\a.dart', r'C:\r', separator: r'\'), isFalse);
+    expect(isSameOrWithin('/r/a.dart', '/', separator: '/'), isTrue);
+  });
+
   test('suppresses only the stratum_lint ignore forms', () async {
     _write(
       '$fx/lib/a.dart',
@@ -58,8 +138,17 @@ void main() {
       '$fx/lib/d.dart',
       "// ignore: test_dart_io_import\nimport 'dart:io';\n",
     );
+    _write('$fx/lib/e.dart', "// ignore: type=lint\nimport 'dart:io';\n");
+    _write(
+      '$fx/lib/f.dart',
+      "// ignore_for_file: type=lint\nimport 'dart:io';\n",
+    );
     final findings = await run();
-    expect(findings.map((f) => f.path), ['fx/lib/d.dart']);
+    expect(findings.map((f) => f.path), [
+      'fx/lib/d.dart',
+      'fx/lib/e.dart',
+      'fx/lib/f.dart',
+    ]);
   });
 
   test('reports again on a warm run', () async {
@@ -117,6 +206,7 @@ void main() {
   });
 
   test('analyzes a root that belongs to a pub workspace above it', () async {
+    Directory('$fx/.dart_tool').deleteSync(recursive: true);
     _write(
       '${tmp.path}/pubspec.yaml',
       'name: ws\nenvironment:\n  sdk: ^3.14.0\nworkspace:\n  - fx\n',
@@ -127,8 +217,7 @@ void main() {
     );
     _write(
       '${tmp.path}/.dart_tool/package_config.json',
-      '{"configVersion": 2, "packages": [{"name": "fx", '
-          '"rootUri": "../fx", "packageUri": "lib/"}]}',
+      _config('../fx', name: 'fx'),
     );
     _write('$fx/lib/b.dart', "import 'dart:io';\n");
     _write('${tmp.path}/other/lib/o.dart', "import 'dart:io';\n");
@@ -150,6 +239,11 @@ void main() {
     expect(await run(), isEmpty);
   });
 }
+
+/// A package config, in `.dart_tool`, with [name] at [rootUri].
+String _config(String rootUri, {required String name}) =>
+    '{"configVersion": 2, "packages": [{"name": "$name", '
+    '"rootUri": "$rootUri", "packageUri": "lib/"}]}';
 
 void _write(String path, String content) {
   File(path)

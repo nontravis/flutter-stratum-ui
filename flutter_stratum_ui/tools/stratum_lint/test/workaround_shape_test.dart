@@ -54,6 +54,15 @@ class WorkaroundShapeTest extends _ShapeTest {
   Future<void> test_blockCommentConditionSplitAcrossStarLinesPasses() =>
       assertNotReported('/*\n * WORKAROUND: x; remove\n * when y\n */\n');
 
+  Future<void> test_conditionInAnyCasePasses() =>
+      assertNotReported('// WORKAROUND: x. Remove When y\n');
+
+  Future<void> test_bareMentionOfAMarkerIsNotAWorkaround() =>
+      assertNotReported('// Same cause as the WORKAROUND above.\n');
+
+  Future<void> test_markerAfterOtherTextIsChecked() =>
+      assertReported('// Why. WORKAROUND: x\n', '// Why. WORKAROUND: x');
+
   Future<void> test_workaroundWithoutConditionIsReported() =>
       assertReported('// WORKAROUND: x\nconst a = 1;\n', '// WORKAROUND: x');
 

@@ -80,3 +80,31 @@ class _EmptyFileVisitor extends SimpleAstVisitor<void> {
     }
   }
 }
+
+/// Throws on the first import it visits.
+class ThrowingRule extends AnalysisRule {
+  ThrowingRule() : super(name: 'test_throwing', description: 'Test rule.');
+
+  static const LintCode code = LintCode(
+    'test_throwing',
+    'Never reported.',
+    correctionMessage: 'None.',
+  );
+
+  @override
+  DiagnosticCode get diagnosticCode => code;
+
+  @override
+  void registerNodeProcessors(
+    RuleVisitorRegistry registry,
+    RuleContext context,
+  ) {
+    registry.addImportDirective(this, _ThrowingVisitor());
+  }
+}
+
+class _ThrowingVisitor extends SimpleAstVisitor<void> {
+  @override
+  void visitImportDirective(ImportDirective node) =>
+      throw StateError('ThrowingRule fails');
+}

@@ -28,8 +28,10 @@ String normalizeEntry(String entry) {
   return parts.join('/');
 }
 
-/// Drops the always-run rule's findings for paths on [listed]; the runner and
-/// the plugin entry share it, so the list stays out of the analysis cache.
+/// Drops the always-run rule's findings for paths on [listed].
+///
+/// Only the runner applies it, after the analysis, so the list stays out of the
+/// analysis cache; the plugin entry reports a listed test too.
 List<LintFinding> withoutListed(
   List<LintFinding> findings,
   Set<String> listed,
