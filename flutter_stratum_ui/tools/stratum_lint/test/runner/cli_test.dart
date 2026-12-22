@@ -58,6 +58,26 @@ void main() {
     expect(code, 1);
   });
 
+  test('exits 2 and names a missing folder inside a pub workspace', () async {
+    _write(
+      '${repo.path}/pubspec.yaml',
+      'name: ws\nenvironment:\n  sdk: ^3.14.0\nworkspace:\n  - fx\n',
+    );
+    _write(
+      '$fx/pubspec.yaml',
+      'name: fx\nenvironment:\n  sdk: ^3.14.0\nresolution: workspace\n',
+    );
+    _write(
+      '${repo.path}/.dart_tool/package_config.json',
+      '{"configVersion": 2, "packages": [{"name": "fx", '
+          '"rootUri": "../fx", "packageUri": "lib/"}]}',
+    );
+    final missing = '$fx/zzmissing';
+    final err = StringBuffer();
+    expect(await run(['--no-cache', missing], StringBuffer(), err), 2);
+    expect(err.toString(), contains(missing));
+  });
+
   test('a package subfolder is analyzed as a root of its own', () async {
     _write('$fx/lib/b.dart', "import 'dart:io';\n");
     expect(

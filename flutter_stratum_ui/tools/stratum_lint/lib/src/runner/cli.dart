@@ -33,6 +33,12 @@ Future<int> runCli(
   final roots = operands.isEmpty
       ? [for (final root in _defaultRoots) '$repo/$root']
       : [for (final root in operands) _normalize(root)];
+  for (final root in roots) {
+    if (!Directory(root).existsSync()) {
+      err.writeln('$_usage\nno such folder: $root');
+      return 2;
+    }
+  }
   final ruleLib = '$repo/$_rulePackage/lib';
   final store = noCache
       ? null
