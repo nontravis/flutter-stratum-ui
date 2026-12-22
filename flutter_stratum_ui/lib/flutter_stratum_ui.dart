@@ -22,5 +22,6 @@ export 'src/animations/animations.dart';
 export 'src/application/application.dart';
 export 'src/components/common/l10n/stratum_labels.dart' show StratumLabels;
 export 'src/components/components.dart';
+export 'src/components/display/media_viewer/media_viewer_picture_check.dart';
 export 'src/extensions/extensions.dart';
 export 'src/themes/themes.dart';

@@ -1323,6 +1323,8 @@ when it closes.
   optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.
   The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
   recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
+- **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF, AVIF)
+  within the viewer's 256 MiB decode budget; ask it before you decode a stranger's picture yourself.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. A `mimeType` that names a kind decides; an empty or
   `application/octet-stream` one falls through to the extension of `name`.
