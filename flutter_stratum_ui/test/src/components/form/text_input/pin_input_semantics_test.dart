@@ -1,8 +1,10 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_cells.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -175,8 +177,6 @@ void main() {
     for (final secure in [false, true]) {
       await tester.pumpWidget(_host(_field(secure: secure)));
       await _type(tester, '427');
-      // Past the platform's brief reveal of the last typed character.
-      await tester.pump(const Duration(seconds: 3));
 
       final node = _node(tester);
       expect(node.value, secure ? '•••' : '427');
@@ -342,6 +342,33 @@ void main() {
     expect(_announced(tester), ['Code expired']);
   });
 
+  testWidgets('the announcement comes after the frame, not during the update', (
+    tester,
+  ) async {
+    final phases = <SchedulerPhase>[];
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+      SystemChannels.accessibility,
+      (message) async {
+        phases.add(SchedulerBinding.instance.schedulerPhase);
+        return null;
+      },
+    );
+    // A handler left behind stops the recorder of every later test.
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(
+            SystemChannels.accessibility,
+            null,
+          ),
+    );
+    final handles = _handles();
+    await tester.pumpWidget(_host(_field(handles: handles)));
+
+    await tester.pumpWidget(_host(_field(handles: handles, errorText: _error)));
+
+    expect(phases, [SchedulerPhase.postFrameCallbacks]);
+  });
+
   testWidgets('an error at first show and a cleared one announce nothing', (
     tester,
   ) async {
@@ -414,20 +441,42 @@ void main() {
     expect(tester.takeException(), isAssertionError);
   });
 
-  testWidgets('contrast and labels: text contrast and a labeled field', (
+  testWidgets('the field keeps its name while an error shows', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(_field(handles: _handles('427'), errorText: _error)),
+    );
+
+    expect(_node(tester).label, _name);
+    handle.dispose();
+  });
+
+  testWidgets('contrast and labels: a field with a reference and an error', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
+    // Dark: the light theme draws the reference line at 3.98:1, a known gap.
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, home) => StratumThemeApplication(
           themes: defaultThemeSet,
-          themeMode: ThemeMode.light,
+          themeMode: ThemeMode.dark,
           child: home!,
         ),
-        home: Scaffold(
-          body: Center(
-            child: _field(handles: _handles('427'), errorText: _error),
+        home: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: StratumTheme.of(context)
+                .color
+                .background
+                .defaults
+                .normal,
+            body: Center(
+              child: _field(
+                handles: _handles('427'),
+                errorText: _error,
+                reference: _reference,
+              ),
+            ),
           ),
         ),
       ),

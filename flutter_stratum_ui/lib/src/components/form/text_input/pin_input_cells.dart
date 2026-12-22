@@ -1,11 +1,19 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_ring.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_look.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -53,6 +61,10 @@ class PinInputCells extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fast = context.reducesMotion
+        ? AnimationStyle.noAnimation
+        : StratumTheme.of(context).animation.fast
+              .copyWith(curve: Curves.easeInOutSine);
     return ExcludeSemantics(
       child: Directionality(
         textDirection: TextDirection.ltr,
@@ -78,6 +90,8 @@ class PinInputCells extends StatelessWidget {
                       state: _stateOf(index),
                       isNegative: isNegative,
                     ),
+                    animationStyle: fast,
+                    caretCode: index == caretIndex ? code : null,
                   ),
                 ),
               ),
@@ -95,14 +109,26 @@ class PinInputCells extends StatelessWidget {
 
 /// One box of the row, with its digit or dot.
 class _PinCell extends StatelessWidget {
-  const new({required this.glyph, required this.look});
+  const new({
+    required this.glyph,
+    required this.look,
+    required this.animationStyle,
+    required this.caretCode,
+  });
 
   static const _height = 58.0;
+  static const _caretHeight = 18.0;
 
   /// The character drawn; null leaves the box empty.
   final String? glyph;
 
   final PinCellLook look;
+
+  /// The motion of a change to the look and the ring.
+  final AnimationStyle animationStyle;
+
+  /// The code the caret follows; null in every cell but the caret cell.
+  final String? caretCode;
 
   @override
   Widget build(BuildContext context) {
@@ -121,27 +147,122 @@ class _PinCell extends StatelessWidget {
     final line =
         MediaQuery.textScalerOf(context).scale(text.fontSize!) * text.height!;
     final glyph = this.glyph;
-    return ContainerLayout(
-      style: WidgetStyle(
-        minHeight: _height,
-        padding: EdgeInsets.symmetric(vertical: padding),
-        backgroundColor: look.fill,
-        border: Border.all(
-          color: look.borderColor,
-          width: look.borderWidth,
-          strokeAlign: look.borderAlign,
-        ),
-        borderRadius: look.radius,
+    final caretCode = this.caretCode;
+    final caret = caretCode == null
+        ? null
+        : _PinCaret(
+            code: caretCode,
+            height:
+                _caretHeight *
+                MediaQuery.textScalerOf(context).scale(text.fontSize!) /
+                text.fontSize!,
+          );
+    return StratumFocusBorder(
+      state: caret == null ? FullWidgetState.normal : FullWidgetState.focused,
+      borderRadius: look.radius,
+      customStyle: insideFocusRing.copyWith(
+        motion: WidgetStatePropertyAll(animationStyle),
       ),
-      child: SizedBox(
-        height: line,
-        child: glyph == null
-            ? null
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(glyph, maxLines: 1, style: text),
-              ),
+      child: ContainerLayout(
+        style: WidgetStyle(
+          minHeight: _height,
+          padding: EdgeInsets.symmetric(vertical: padding),
+          backgroundColor: look.fill,
+          border: Border.all(
+            color: look.borderColor,
+            width: look.borderWidth,
+            strokeAlign: look.borderAlign,
+          ),
+          borderRadius: look.radius,
+          animationStyle: animationStyle,
+        ),
+        child: SizedBox(
+          height: line,
+          child: glyph == null
+              ? Center(child: caret)
+              : Center(
+                  // The caret lies over the digit's box, past its end, so
+                  // the digit never shifts.
+                  child: StackLayout(
+                    clipBehavior: Clip.none,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(glyph, maxLines: 1, style: text),
+                      ),
+                      if (caret != null)
+                        Positioned(
+                          top: 0,
+                          bottom: 0,
+                          right: -fieldCaretWidth,
+                          child: Center(child: caret),
+                        ),
+                    ],
+                  ),
+                ),
+        ),
       ),
     );
+  }
+}
+
+/// The blinking bar that marks where the next digit goes; it stays on, with no
+/// timer, under reduced motion.
+class _PinCaret extends StatefulWidget {
+  const new({required this.code, required this.height});
+
+  /// The code of the field; a change shows the caret at once.
+  final String code;
+
+  final double height;
+
+  @override
+  State<_PinCaret> createState() => _PinCaretState();
+}
+
+class _PinCaretState extends State<_PinCaret> {
+  static const _blink = Duration(milliseconds: 500);
+
+  Timer? _timer;
+
+  bool _isShown = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _restart();
+  }
+
+  @override
+  void didUpdateWidget(_PinCaret oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.code != oldWidget.code) _restart();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: fieldCaretWidth,
+      height: widget.height,
+      child: _isShown
+          ? ColoredBox(
+              color: StratumTheme.of(context).color.text.defaults.primary,
+            )
+          : null,
+    );
+  }
+
+  void _restart() {
+    _timer?.cancel();
+    _isShown = true;
+    _timer = context.reducesMotion
+        ? null
+        : Timer.periodic(_blink, (_) => setState(() => _isShown = !_isShown));
   }
 }

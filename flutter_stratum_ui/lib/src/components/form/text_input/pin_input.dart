@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsService;
@@ -15,6 +16,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/st
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/select_tooltip_input.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/browser_paste/browser_paste_none.dart'
@@ -47,6 +50,13 @@ const Set<PointerDeviceKind> _longPressDevices = {
 /// line sit under the cells. The cells share the parent's width, so the parent
 /// must bound it. A screen reader reads the field as one text field as large as
 /// the row, its error as the hint, and hears a new error once.
+///
+/// While focused, one cell, the next to fill or the last of a full code, draws
+/// the focus ring and a blinking caret; the caret stays steady and colors
+/// change at once under reduced motion. A pointer over the row draws the hover
+/// border and the text cursor. A disabled field, by [disabled] or a disabled
+/// component above, fades, takes no focus or input, and shows the forbidden
+/// cursor.
 class StratumPinInput extends StratumStatefulWidget {
   /// A code field named [semanticLabel].
   const new({
@@ -161,6 +171,11 @@ class _StratumPinInputState extends State<StratumPinInput> {
 
   bool _announcePending = false;
 
+  /// Whether a disabled component above the field disables it.
+  bool _isUnderDisabled = false;
+
+  bool get _isDisabled => widget.disabled || _isUnderDisabled;
+
   @override
   void initState() {
     super.initState();
@@ -169,6 +184,12 @@ class _StratumPinInputState extends State<StratumPinInput> {
     _isFull =
         _code.length == widget.length && codeOf(_code, widget.length) == _code;
     _syncAfterFrame();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isUnderDisabled = StratumDisabledScope.of(context);
   }
 
   @override
@@ -212,7 +233,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
       mainAxisSize: MainAxisSize.min,
       gap: theme.space.sm,
       children: [
-        _buildRow(context, isNegative: errorText != null),
+        _buildRow(context, isNegative: errorText != null && !_isDisabled),
         _errorRow(context, theme, errorText),
         if (reference != null) _referenceLine(context, reference),
       ],
@@ -334,7 +355,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
   /// Replaces the code with the digits of [text]; a text without any digit
   /// keeps the code.
   void _pasteText(String text) {
-    if (widget.disabled) return;
+    if (_isDisabled) return;
     final code = codeOf(text, widget.length);
     // An unchanged value makes the editor take the focus back, which a late
     // clipboard read must not do.
@@ -380,6 +401,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
   ];
 
   Future<void> _openPasteMenu() async {
+    if (_isDisabled) return;
     _focusField();
     final editor = editableTextKey.currentState;
     if (editor == null) return;
@@ -397,6 +419,8 @@ class _StratumPinInputState extends State<StratumPinInput> {
     _keepCaretAtEnd();
     _stopBrowserPaste?.call();
     _stopBrowserPaste = hasFocus ? listenToBrowserPaste(_pasteText) : null;
+    // The caret cell follows the focus.
+    setState(() {});
   }
 
   /// The cells over the hidden editor, as one tap target.
@@ -404,29 +428,27 @@ class _StratumPinInputState extends State<StratumPinInput> {
     return SelectTooltipInputScope(
       onMenuKey: () => unawaited(_openPasteMenu()),
       child: TextFieldTapRegion(
-        child: GestureDetector(
-          excludeFromSemantics: true,
-          supportedDevices: _longPressDevices,
-          onLongPress: () => unawaited(_openPasteMenu()),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: _focusField,
-            onSecondaryTap: () => unawaited(_openPasteMenu()),
-            child: StackLayout(
-              children: [
-                // Painted, never hidden: the selection menu anchors to it.
-                Positioned.fill(child: _buildFieldNode(context)),
-                PinInputCells(
-                  code: codeOf(_code, widget.length),
-                  length: widget.length,
-                  secure: widget.secure,
-                  style: widget.style,
-                  caretIndex: null,
-                  isHovered: false,
-                  isNegative: isNegative,
+        child: FieldCursorRegion(
+          child: MouseRegion(
+            cursor: SystemMouseCursors.text,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              supportedDevices: _longPressDevices,
+              onLongPress: () => unawaited(_openPasteMenu()),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: _focusField,
+                onSecondaryTap: () => unawaited(_openPasteMenu()),
+                child: StackLayout(
+                  children: [
+                    // Painted, never hidden: the selection menu anchors to
+                    // it.
+                    Positioned.fill(child: _buildFieldNode(context)),
+                    _buildCells(isNegative: isNegative),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -434,10 +456,28 @@ class _StratumPinInputState extends State<StratumPinInput> {
     );
   }
 
+  Widget _buildCells({required bool isNegative}) {
+    final code = codeOf(_code, widget.length);
+    final caretIndex = !_isDisabled && _focusNode.hasFocus
+        ? math.min(code.length, widget.length - 1)
+        : null;
+    return HoverBuilder(
+      builder: (context, isHovered, _) => PinInputCells(
+        code: code,
+        length: widget.length,
+        secure: widget.secure,
+        style: widget.style,
+        caretIndex: caretIndex,
+        isHovered: isHovered,
+        isNegative: isNegative,
+      ),
+    );
+  }
+
   /// The hidden editor as the one screen-reader node of the field, as large
   /// as the row.
   Widget _buildFieldNode(BuildContext context) {
-    final disabled = widget.disabled || StratumDisabledScope.of(context);
+    final disabled = _isDisabled;
     final lengthText =
         widget.codeLengthLabel?.call(widget.length) ??
         builtInLabelsOf(context).pinCodeLengthLabel(widget.length);

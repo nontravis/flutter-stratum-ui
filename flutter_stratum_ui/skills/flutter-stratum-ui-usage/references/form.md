@@ -905,14 +905,19 @@ adds a glyph beside its color.
 ## Pin input
 
 **When to use and not:** Show a code of a fixed length, one digit per cell, such as a one-time password or a PIN. A value
-whose length varies, such as a password, takes `StratumTextInput`. It takes typed, autofilled, and pasted digits, and
-has no focus look or caret yet.
+whose length varies, such as a password, takes `StratumTextInput`. It takes typed, autofilled, and pasted digits.
 
 - **`StratumPinInput`** — `StratumPinInput(semanticLabel: 'Verification code', controller: codeController)`.
   `semanticLabel` is required and not empty. `length` sets the number of cells, 4 to 8 and 6 by default; a debug build
   asserts outside that range. `controller` holds the code and `focusNode` moves and reports the focus; with none the
   field keeps its own. The cells draw the ASCII digits of the controller text, up to `length`, and nothing else in it.
   `autofocus` true takes the focus when the field first shows; later, request it on `focusNode`.
+- **Focus and pointer** — while focused, the next cell to fill, or the last cell of a full code, draws the focus ring
+  and a blinking caret; the caret stays steady and colors change at once under reduced motion. A pointer over the row
+  draws the hover border on every cell and the text cursor.
+- **Disabled** — `disabled`, or a disabled component above, fades the whole field, error and reference lines included,
+  drops focus and closes the keyboard, takes no input, and shows the forbidden cursor. The cells draw no error or hover
+  look then, and a screen reader still reads the error text as the hint.
 - **Screen-reader name** — `semanticLabel`, then the number of digits, `6-digit code` in English or Thai by the app's
   locale. `codeLengthLabel` builds that second part from `length` and must not return empty text.
 - **Reading the code** — `onChanged` gets the whole code after each edit of the user: typing, Backspace, autofill, or a
