@@ -38,6 +38,10 @@ An action shows only on an item that carries a file.
 | macOS, Windows, Linux | Save As dialog       | Save As dialog       |
 | Web                   | Browser download     | Browser download     |
 
+The file is saved under the last part of the item's name, without control or text-direction characters. Characters and
+names that Windows refuses are replaced, a name with no extension gets one from its MIME type, and a long name is cut to
+255 bytes.
+
 It ends in a "Saved" Toast, in nothing when the dialog is cancelled, or in an error Toast with Retry.
 
 ### iOS

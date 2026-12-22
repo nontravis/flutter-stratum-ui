@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_saver/file_saver.dart';
@@ -213,6 +214,60 @@ void main() {
       'dialog file  application/octet-stream',
       'dialog file  application/octet-stream',
     ]);
+  });
+
+  /// The name and extension the save dialog gets for a file called [name].
+  Future<String> dialogName(String name, {String? mimeType}) async {
+    await save(TargetPlatform.windows, _item(name, mimeType: mimeType));
+    final parts = saver.calls.removeLast().split(' ');
+    final kept = parts.sublist(1, parts.length - 1);
+    return kept.last.isEmpty
+        ? kept.sublist(0, kept.length - 1).join(' ')
+        : '${kept.sublist(0, kept.length - 1).join(' ')}.${kept.last}';
+  }
+
+  test('a name Windows refuses is made one it takes', () async {
+    final names = {
+      'Screenshot 10:30.png': 'Screenshot 10_30.png',
+      'a<b>c"d|e?f*g.p?g': 'a_b_c_d_e_f_g.p_g',
+      'CON': '_CON',
+      'nul.txt': '_nul.txt',
+      'Com1.tar.gz': '_Com1.tar.gz',
+      'console.txt': 'console.txt',
+      'report. . ': 'report',
+    };
+
+    for (final MapEntry(:key, :value) in names.entries) {
+      expect(await dialogName(key), value, reason: key);
+    }
+  });
+
+  test('a name with no extension gets the one its MIME type names', () async {
+    expect(
+      await dialogName('IMG_1234', mimeType: 'image/jpeg'),
+      'IMG_1234.jpg',
+    );
+    expect(
+      await dialogName('notes', mimeType: 'text/plain; charset=utf-8'),
+      'notes.txt',
+    );
+    expect(await dialogName('blob', mimeType: 'application/x-own'), 'blob');
+  });
+
+  test('a long name is cut to 255 bytes with its extension, whole characters '
+      'only', () async {
+    // Each cluster is a consonant and a vowel mark, 6 bytes in UTF-8.
+    final name = await dialogName('${'กิ' * 60}.png');
+
+    expect(name, '${'กิ' * 41}.png');
+    expect(utf8.encode(name).length, lessThanOrEqualTo(255));
+  });
+
+  test('bidirectional controls never reach the dialog', () async {
+    expect(
+      await dialogName('photo\u202Egpj\u2066\u2069\u200F.exe'),
+      'photogpj.exe',
+    );
   });
 
   test('a cancelled picker shows nothing', () async {

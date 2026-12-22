@@ -1,5 +1,6 @@
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 
 /// Saves the item's file by the platform's own route: the gallery or
@@ -54,8 +55,9 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
   /// Returns false when the EndUser closed the picker or the dialog.
   Future<bool> _save(MediaViewerFile file, Uint8List bytes) async {
     final saver = _saver ?? FileSaver.instance;
-    final (:name, :extension) = _safeNameOf(file.name);
-    final mimeType = _mimeTypeOf(file.mimeType, extension);
+    final declared = file.mimeType?.split(';').first.trim().toLowerCase() ?? '';
+    final (:name, :extension) = safeFileName(file.name, mimeType: declared);
+    final mimeType = _mimeTypeOf(declared, extension);
     final kind = previewKindOf(file);
     final isMedia =
         kind == MediaViewerPreviewKind.image ||
@@ -116,10 +118,7 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
   }
 }
 
-const String _fallbackName = 'file';
 const String _unknownMimeType = 'application/octet-stream';
-final RegExp _pathSeparator = RegExp(r'[/\\]');
-final RegExp _controlCharacters = RegExp(r'[\x00-\x1F\x7F-\x9F]');
 
 /// The pictures and clips the viewer knows by extension, which the gallery
 /// takes only with a media type.
@@ -138,31 +137,11 @@ const Map<String, String> _mediaMimeTypes = {
   'avi': 'video/x-msvideo',
 };
 
-/// Splits the last path segment of a stranger's [fileName] into a name and an
-/// extension safe to hand to a plugin.
-({String name, String extension}) _safeNameOf(String fileName) {
-  final segment = fileName
-      .split(_pathSeparator)
-      .last
-      .replaceAll(_controlCharacters, '')
-      .trim();
-  if (segment.isEmpty || segment == '.' || segment == '..') {
-    return (name: _fallbackName, extension: '');
-  }
-  final dot = segment.lastIndexOf('.');
-  if (dot <= 0) return (name: segment, extension: '');
-  return (
-    name: segment.substring(0, dot),
-    extension: segment.substring(dot + 1),
-  );
-}
-
-String _mimeTypeOf(String? declared, String extension) {
-  final mimeType = declared?.split(';').first.trim().toLowerCase() ?? '';
+String _mimeTypeOf(String declared, String extension) {
   final isGeneric =
-      mimeType.isEmpty ||
-      mimeType == _unknownMimeType ||
-      mimeType == 'binary/octet-stream';
-  if (!isGeneric) return mimeType;
+      declared.isEmpty ||
+      declared == _unknownMimeType ||
+      declared == 'binary/octet-stream';
+  if (!isGeneric) return declared;
   return _mediaMimeTypes[extension.toLowerCase()] ?? _unknownMimeType;
 }
