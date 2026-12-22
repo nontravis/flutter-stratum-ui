@@ -580,20 +580,19 @@ Size _panelSizeOf(BuildContext context) {
   return Size(_panelSize.width, _panelSize.height * math.max(1, textScale));
 }
 
-/// One Figma panel: [child] in a bordered box, the border over the bar as
-/// Figma strokes a frame.
+/// One Figma panel: [child] filling a bordered box of the panel size, the
+/// border over the bar as Figma strokes a frame.
 Widget _panel(BuildContext context, Widget child) => DecoratedBox(
   position: DecorationPosition.foreground,
   decoration: BoxDecoration(
     border: Border.all(color: context.theme.color.border.defaults.normal),
   ),
-  child: child,
+  child: SizedBox.fromSize(size: _panelSizeOf(context), child: child),
 );
 
 Widget _mailboxPanel(BuildContext context) => _panel(
   context,
   _BarDemo(
-    size: _panelSizeOf(context),
     padding: const EdgeInsetsDirectional.only(top: 4, end: 8, bottom: 4),
     itemCount: _mailboxes.length,
     itemBuilder: (context, index) => ContainerLayout(
@@ -608,23 +607,26 @@ Widget _mailboxPanel(BuildContext context) => _panel(
   ),
 );
 
-/// A single block of lines that does not wrap, scrolling sideways.
+/// A single block of code or log lines that does not wrap, scrolling sideways;
+/// it reads left to right on a right-to-left page too.
 Widget _linesBlock(
   BuildContext context, {
   required EdgeInsets padding,
   required List<Widget> lines,
-}) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: 4,
-  style: WidgetStyle(padding: padding),
-  children: lines,
+}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: 4,
+    style: WidgetStyle(padding: padding),
+    children: lines,
+  ),
 );
 
 Widget _codePanel(BuildContext context) => _panel(
   context,
   _BarDemo(
     content: ScrollbarContent.horizontalList,
-    size: _panelSizeOf(context),
     itemCount: 1,
     itemBuilder: (context, _) => _linesBlock(
       context,
@@ -644,7 +646,6 @@ Widget _notePanel(BuildContext context) => _panel(
   context,
   _BarDemo(
     look: StratumScrollbarLook.macOs,
-    size: _panelSizeOf(context),
     initialFraction: 0.4,
     itemCount: 1,
     itemBuilder: (context, _) => ColumnLayout(
@@ -701,7 +702,6 @@ Widget _tablePanel(BuildContext context) => _panel(
   _BarDemo(
     look: StratumScrollbarLook.macOs,
     content: ScrollbarContent.horizontalList,
-    size: _panelSizeOf(context),
     itemCount: 1,
     itemBuilder: (context, _) => ContainerLayout(
       style: const WidgetStyle(
@@ -735,7 +735,6 @@ Widget _filesPanel(BuildContext context) => _panel(
   context,
   _BarDemo(
     look: StratumScrollbarLook.windows,
-    size: _panelSizeOf(context),
     initialFraction: 0.5,
     padding: const EdgeInsetsDirectional.only(top: 4, end: 16, bottom: 4),
     itemCount: _files.length,
@@ -764,7 +763,6 @@ Widget _logPanel(BuildContext context) => _panel(
   _BarDemo(
     look: StratumScrollbarLook.windows,
     content: ScrollbarContent.horizontalList,
-    size: _panelSizeOf(context),
     initialFraction: 0.3,
     itemCount: 1,
     itemBuilder: (context, _) => _linesBlock(
