@@ -74,9 +74,12 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
     final (:name, :extension) = safeFileName(file.name, mimeType: declared);
     final mimeType = _mimeTypeOf(declared, extension);
     final kind = previewKindOf(file);
+    // A name such as `.png` reads as a picture but gives no type, and the
+    // gallery refuses a file without one.
     final isMedia =
-        kind == MediaViewerPreviewKind.image ||
-        kind == MediaViewerPreviewKind.video;
+        (kind == MediaViewerPreviewKind.image ||
+            kind == MediaViewerPreviewKind.video) &&
+        (mimeType.startsWith('image/') || mimeType.startsWith('video/'));
 
     Future<bool> saveInBrowser() async {
       await saver.saveFile(

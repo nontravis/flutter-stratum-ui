@@ -226,6 +226,17 @@ void main() {
     });
   });
 
+  test('a file whose type is no picture or video stays out of the gallery, '
+      'whatever its name reads as', () async {
+    await save(TargetPlatform.android, _item('.png'));
+    await save(TargetPlatform.iOS, _item('.png'));
+
+    expect(saver.calls, [
+      'downloads .png  application/octet-stream',
+      'dialog .png  application/octet-stream',
+    ]);
+  });
+
   test("a stranger's file name keeps only its last segment", () async {
     for (final name in ['../../x.png', 'a/b\\c\u0000.txt', '', '..']) {
       await save(TargetPlatform.macOS, _item(name));
