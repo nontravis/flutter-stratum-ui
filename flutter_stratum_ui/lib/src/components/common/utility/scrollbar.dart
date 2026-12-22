@@ -325,8 +325,30 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       barThickness,
       thumbThickness + metrics.hoverThumbThickness - metrics.thumbThickness,
     );
-    final trackColor = style.trackColor ?? metrics.trackColor;
-    final borderColor = metrics.borderColor;
+    final misc = theme.color.misc;
+    // Each look's theme colors; null draws nothing.
+    final (:thumb, :track, :border, :arrow) = switch (widget.look) {
+      StratumScrollbarLook.custom => (
+        thumb: misc.scrollbar,
+        track: null,
+        border: null,
+        arrow: null,
+      ),
+      StratumScrollbarLook.macOs => (
+        thumb: misc.scrollbarMacosThumb,
+        track: null,
+        border: misc.scrollbarMacosBorder,
+        arrow: null,
+      ),
+      StratumScrollbarLook.windows => (
+        thumb: misc.scrollbarWindowsThumb,
+        track: misc.scrollbarWindowsTrack,
+        border: null,
+        arrow: misc.scrollbarWindowsArrow,
+      ),
+    };
+    final trackColor = style.trackColor ?? metrics.trackColor ?? track;
+    final borderColor = metrics.borderColor ?? border;
     final motion = theme.animation.fast;
     final axisDirection = _axisDirection;
     final vertical =
@@ -344,8 +366,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       timeToFade: Duration.zero,
       radius: Radius.circular(style.thumbRadius ?? metrics.thumbRadius),
       thickness: thumbThickness,
-      thumbColor:
-          style.thumbColor ?? metrics.thumbColor ?? theme.color.misc.scrollbar,
+      thumbColor: style.thumbColor ?? metrics.thumbColor ?? thumb,
       trackVisibility: draws && (trackColor != null || borderColor != null),
       trackColor: trackColor ?? const Color(0x00000000),
       trackBorderColor: borderColor,
@@ -389,6 +410,8 @@ class _StratumScrollbarState extends State<StratumScrollbar>
                 barThickness: barThickness,
                 inset: inset,
                 fill: trackColor ?? const Color(0x00000000),
+                arrowColor:
+                    metrics.arrowColor ?? arrow ?? const Color(0x00000000),
                 vertical: vertical,
                 isRtl: Directionality.of(context) == TextDirection.rtl,
               ),
@@ -405,6 +428,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     required double barThickness,
     required double inset,
     required Color fill,
+    required Color arrowColor,
     required bool vertical,
     required bool isRtl,
   }) {
@@ -414,6 +438,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       metrics: metrics,
       thickness: barThickness,
       fill: fill,
+      arrowColor: arrowColor,
       shown: _shown,
       hidden: _hidden,
       onHoverChanged: _onArrowHeldChanged,
@@ -755,6 +780,7 @@ class _WindowsArrowButton extends StatefulWidget {
     required this.metrics,
     required this.thickness,
     required this.fill,
+    required this.arrowColor,
     required this.shown,
     required this.hidden,
     required this.onHoverChanged,
@@ -771,6 +797,9 @@ class _WindowsArrowButton extends StatefulWidget {
 
   /// The button's background.
   final Color fill;
+
+  /// The arrow glyph's color.
+  final Color arrowColor;
 
   /// How much of the button shows, 0 to 1.
   final Animation<double> shown;
@@ -859,7 +888,7 @@ class _WindowsArrowButtonState extends State<_WindowsArrowButton> {
             painter: _ArrowPainter(
               arrow: widget.arrow,
               fill: widget.fill,
-              color: widget.metrics.arrowColor ?? const Color(0xFF000000),
+              color: widget.arrowColor,
               width: widget.metrics.arrowWidth,
               height: widget.metrics.arrowHeight,
               shown: widget.shown,

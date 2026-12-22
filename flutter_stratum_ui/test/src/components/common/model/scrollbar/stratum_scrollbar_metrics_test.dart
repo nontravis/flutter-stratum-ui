@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,8 +20,6 @@ void main() {
         thumbThickness: 11,
         hoverThumbThickness: 13,
         thumbRadius: 11,
-        thumbColor: Color(0x3D000000),
-        borderColor: Color(0xFFDEDEDE),
       ),
       StratumScrollbarLook.windows: const StratumScrollbarMetrics(
         barThickness: 16,
@@ -31,12 +28,9 @@ void main() {
         thumbThickness: 16,
         hoverThumbThickness: 16,
         thumbRadius: 0,
-        thumbColor: Color(0xFFC1C1C1),
-        trackColor: Color(0xFFF1F1F1),
         buttonLength: 18,
         arrowWidth: 10,
         arrowHeight: 5,
-        arrowColor: Color(0xFF505050),
       ),
     }.entries) {
       test('${look.name} look gives the bar, padding, border, and thumb sizes '
@@ -45,11 +39,14 @@ void main() {
       });
     }
 
-    test('custom look names no thumb color, so the theme token colors it', () {
-      expect(
-        StratumScrollbarMetrics.of(StratumScrollbarLook.custom).thumbColor,
-        isNull,
-      );
-    });
+    for (final look in StratumScrollbarLook.values) {
+      test('${look.name} look names no color, so the theme roles paint', () {
+        final metrics = StratumScrollbarMetrics.of(look);
+        expect(metrics.thumbColor, isNull);
+        expect(metrics.trackColor, isNull);
+        expect(metrics.borderColor, isNull);
+        expect(metrics.arrowColor, isNull);
+      });
+    }
   });
 }

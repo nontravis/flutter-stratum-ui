@@ -2736,11 +2736,15 @@ range.
   shown thumb, track, or Windows arrow shows the arrow cursor, even inside a text field. It takes no focus and adds no
   screen reader node.
 - **`StratumScrollbarLook`** — `custom` is the Stratum bar: an 8 px bar with a 4 px thumb colored by the theme's
-  `misc.scrollbar` token; `macOs` is a 15 px bar with an 11 px pill thumb and a hairline edge; `windows` is a 16 px bar
-  with a filled track, a square thumb, and arrow buttons.
-- **`StratumScrollbarMetrics`** — `StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)` gives the sizes and colors a
+  `misc.scrollbar` token; `macOs` is a 15 px bar with an 11 px pill thumb (`misc.scrollbar-macos-thumb`) and a hairline
+  edge (`misc.scrollbar-macos-border`) over no track; `windows` is a 16 px bar with a square thumb
+  (`misc.scrollbar-windows-thumb`), a filled track and arrow buttons (`misc.scrollbar-windows-track`), and arrow glyphs
+  (`misc.scrollbar-windows-arrow`). Each look takes the mode's colors.
+- **`StratumScrollbarMetrics`** — `StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)` gives the sizes a
   look draws: `barThickness`, `crossPadding`, `mainPadding`, `thumbThickness`, `hoverThumbThickness`, `thumbRadius`,
   and, for the Windows arrows, `buttonLength`, `arrowStep`, `arrowRepeatDelay`, and `arrowRepeatInterval`.
+  Its color fields (`thumbColor`, `trackColor`, `borderColor`, `arrowColor`) are null on every look; the theme roles
+  above paint.
 - **`StratumScrollbarStyle`** — `StratumScrollbarStyle(thumbColor: color, trackColor: color, thumbRadius: 0,
   visibility: StratumScrollbarVisibility.always)` sets this bar's own thumb color, track fill, thumb radius, and
   visibility; a field left null takes the app-wide value below, then the look's, and a `visibility` null at both levels

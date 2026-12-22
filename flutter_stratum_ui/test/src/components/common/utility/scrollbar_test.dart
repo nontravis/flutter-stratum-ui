@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -107,6 +108,33 @@ final Finder _bar = find
   final thumb = _thumb(tester);
   return thumb != null && thumb.color.a > 0 ? thumb : null;
 }
+
+/// The colors of every [method] call [finder]'s painter makes, each read from
+/// the paint at argument [paintAt].
+List<Color> _paintedColors(
+  WidgetTester tester,
+  Finder finder,
+  Symbol method,
+  int paintAt,
+) {
+  final colors = <Color>[];
+  final pattern = paints
+    ..something((name, arguments) {
+      if (name == method) colors.add((arguments[paintAt] as Paint).color);
+      return false;
+    });
+  (pattern as Matcher).matches(tester.renderObject(finder), {});
+  return colors;
+}
+
+/// The first Windows arrow button's painter.
+final Finder _arrowButton = find
+    .byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.runtimeType.toString() == '_ArrowPainter',
+    )
+    .first;
 
 Offset _thumbCenter(WidgetTester tester) =>
     tester.getTopLeft(_bar) + _thumb(tester)!.rrect.center;
@@ -1625,6 +1653,34 @@ void main() {
         expect(_thumb(tester)!.color, isSameColorAs(ownColor));
       });
 
+      for (final look in [
+        StratumScrollbarLook.macOs,
+        StratumScrollbarLook.windows,
+      ]) {
+        testWidgets("a bar's own thumb and track colors win on ${look.name}", (
+          tester,
+        ) async {
+          final controller = _controller();
+          const thumbColor = Color(0xFF123456);
+          const trackColor = Color(0xFF654321);
+          await _pump(
+            tester,
+            controller,
+            look: look,
+            customStyle: const StratumScrollbarStyle(
+              thumbColor: thumbColor,
+              trackColor: trackColor,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          );
+          expect(_thumb(tester)!.color, isSameColorAs(thumbColor));
+          expect(
+            _paintedColors(tester, _bar, #drawRect, 1).single,
+            isSameColorAs(trackColor),
+          );
+        });
+      }
+
       testWidgets('an app-wide mode changed at run time reaches a mounted '
           'bar', (tester) async {
         final controller = _controller();
@@ -2048,6 +2104,70 @@ void main() {
           expect(_shownThumb(tester)!.color, isNot(isSameColorAs(light)));
         },
       );
+
+      final dark = defaultThemeSet.dark!;
+      for (final (mode, theme, thumbMac, edge, thumbWin, track, arrow)
+          in <(String, StratumThemeData, Color, Color, Color, Color, Color)>[
+            (
+              'light',
+              defaultThemeSet.light,
+              const Color(0x3D000000),
+              const Color(0xFFDEDEDE),
+              const Color(0xFFC1C1C1),
+              const Color(0xFFF1F1F1),
+              const Color(0xFF505050),
+            ),
+            (
+              'dark',
+              dark,
+              dark.color.misc.scrollbarMacosThumb,
+              dark.color.misc.scrollbarMacosBorder,
+              dark.color.misc.scrollbarWindowsThumb,
+              dark.color.misc.scrollbarWindowsTrack,
+              dark.color.misc.scrollbarWindowsArrow,
+            ),
+          ]) {
+        testWidgets(
+          'theme look: the macOS and Windows parts follow the theme roles in '
+          '$mode',
+          (tester) async {
+            final controller = _controller();
+            Widget host(Widget child) => themedHost(child, theme: theme);
+            await _pump(
+              tester,
+              controller,
+              look: StratumScrollbarLook.macOs,
+              customStyle: _always,
+              host: host,
+            );
+            expect(_thumb(tester)!.color, isSameColorAs(thumbMac));
+            expect(
+              _paintedColors(tester, _bar, #drawLine, 2).single,
+              isSameColorAs(edge),
+            );
+            await _pump(
+              tester,
+              controller,
+              look: StratumScrollbarLook.windows,
+              customStyle: _always,
+              host: host,
+            );
+            expect(_thumb(tester)!.color, isSameColorAs(thumbWin));
+            expect(
+              _paintedColors(tester, _bar, #drawRect, 1).single,
+              isSameColorAs(track),
+            );
+            expect(
+              _paintedColors(tester, _arrowButton, #drawRect, 1).single,
+              isSameColorAs(track),
+            );
+            expect(
+              _paintedColors(tester, _arrowButton, #drawPath, 1).single,
+              isSameColorAs(arrow),
+            );
+          },
+        );
+      }
 
       testWidgets(
         'custom style: one field shows and a second keeps the theme default',

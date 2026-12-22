@@ -21,14 +21,15 @@ mixin _$StratumScrollbarMetrics {
  double get mainPadding;/// The thumb's thickness at rest.
  double get thumbThickness;/// The thumb's thickness while the pointer is over the bar or drags it.
  double get hoverThumbThickness;/// The thumb's corner radius.
- double get thumbRadius;/// The thumb's color at rest; null reads the theme's scrollbar color.
- Color? get thumbColor;/// The track's fill; null draws none.
- Color? get trackColor;/// The hairline along the bar's content side; null draws none.
+ double get thumbRadius;/// The thumb's color at rest; null reads the look's theme color.
+ Color? get thumbColor;/// The track's fill; null reads the look's theme color, if it has one.
+ Color? get trackColor;/// The hairline along the bar's content side; null reads the look's theme
+/// color, if it has one.
  Color? get borderColor;/// The length along the scroll axis of an arrow button at each end; 0
 /// draws no buttons.
  double get buttonLength;/// The arrow glyph's size across the scroll axis.
  double get arrowWidth;/// The arrow glyph's size along the scroll axis.
- double get arrowHeight;/// The arrow glyph's color.
+ double get arrowHeight;/// The arrow glyph's color; null reads the look's theme color.
  Color? get arrowColor;/// How far one arrow press scrolls.
  double get arrowStep;/// How long a held arrow waits before it repeats its step.
  Duration get arrowRepeatDelay;/// The time between repeated steps of a held arrow.
@@ -134,11 +135,12 @@ class _StratumScrollbarMetrics extends StratumScrollbarMetrics {
 @override final  double hoverThumbThickness;
 /// The thumb's corner radius.
 @override final  double thumbRadius;
-/// The thumb's color at rest; null reads the theme's scrollbar color.
+/// The thumb's color at rest; null reads the look's theme color.
 @override final  Color? thumbColor;
-/// The track's fill; null draws none.
+/// The track's fill; null reads the look's theme color, if it has one.
 @override final  Color? trackColor;
-/// The hairline along the bar's content side; null draws none.
+/// The hairline along the bar's content side; null reads the look's theme
+/// color, if it has one.
 @override final  Color? borderColor;
 /// The length along the scroll axis of an arrow button at each end; 0
 /// draws no buttons.
@@ -147,7 +149,7 @@ class _StratumScrollbarMetrics extends StratumScrollbarMetrics {
 @override@JsonKey() final  double arrowWidth;
 /// The arrow glyph's size along the scroll axis.
 @override@JsonKey() final  double arrowHeight;
-/// The arrow glyph's color.
+/// The arrow glyph's color; null reads the look's theme color.
 @override final  Color? arrowColor;
 /// How far one arrow press scrolls.
 @override@JsonKey() final  double arrowStep;

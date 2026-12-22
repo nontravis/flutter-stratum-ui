@@ -30,13 +30,14 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
     /// The thumb's corner radius.
     required double thumbRadius,
 
-    /// The thumb's color at rest; null reads the theme's scrollbar color.
+    /// The thumb's color at rest; null reads the look's theme color.
     Color? thumbColor,
 
-    /// The track's fill; null draws none.
+    /// The track's fill; null reads the look's theme color, if it has one.
     Color? trackColor,
 
-    /// The hairline along the bar's content side; null draws none.
+    /// The hairline along the bar's content side; null reads the look's theme
+    /// color, if it has one.
     Color? borderColor,
 
     /// The length along the scroll axis of an arrow button at each end; 0
@@ -49,7 +50,7 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
     /// The arrow glyph's size along the scroll axis.
     @Default(0.0) double arrowHeight,
 
-    /// The arrow glyph's color.
+    /// The arrow glyph's color; null reads the look's theme color.
     Color? arrowColor,
 
     /// How far one arrow press scrolls.
@@ -94,8 +95,6 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
     thumbThickness: 11,
     hoverThumbThickness: 13,
     thumbRadius: 11,
-    thumbColor: Color(0x3D000000),
-    borderColor: Color(0xFFDEDEDE),
   );
 
   static const _windows = StratumScrollbarMetrics(
@@ -105,11 +104,8 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
     thumbThickness: 16,
     hoverThumbThickness: 16,
     thumbRadius: 0,
-    thumbColor: Color(0xFFC1C1C1),
-    trackColor: Color(0xFFF1F1F1),
     buttonLength: 18,
     arrowWidth: 10,
     arrowHeight: 5,
-    arrowColor: Color(0xFF505050),
   );
 }
