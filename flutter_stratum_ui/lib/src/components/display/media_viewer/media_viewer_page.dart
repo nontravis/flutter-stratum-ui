@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
@@ -30,8 +31,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// when the picture fails, and a video's poster with its badge.
 ///
 /// A file item draws as a file page when [files] is set: it loads its file on
-/// demand and shows the preview, else the cannot-preview card. With no
-/// [files] it draws its cover as a picture.
+/// demand and shows the preview, else the cannot-preview card. A video or
+/// audio file with a cover draws it as a picture instead, with no badge. With
+/// no [files] a file item draws its cover, else its file mark.
 ///
 /// The picture shows the preview until it arrives, then crossfades to it on
 /// the theme's normal motion. The page reads as one image node named by the
@@ -128,7 +130,12 @@ class MediaViewerPage extends StatelessWidget {
     final labels = builtInLabelsOf(context);
     final isVideo = item.isVideo;
     final files = this.files;
-    if (item.isFile && files != null) return _filePage(context, labels, files);
+    final file = item.file;
+    final isCoveredClip =
+        item.picture != null && file != null && isPlayableFile(file);
+    if (item.isFile && files != null && !isCoveredClip) {
+      return _filePage(context, labels, files);
+    }
     final tag = item.tag;
     final picture = _picture(context, theme, labels, isVideo);
     return Semantics(
@@ -248,8 +255,8 @@ class MediaViewerPage extends StatelessWidget {
     WidgetBuilder? onFailed,
   }) {
     final unguarded = source ?? item.picture;
-    // A file item with no cover has no picture to draw yet.
-    if (unguarded == null) return const SizedBox.shrink();
+    // Only a file item with no cover has no picture.
+    if (unguarded == null) return _mark();
     // Every decode of the picture below sits over this one guard.
     final picture = mediaViewerGuardedImage(context, unguarded);
     final preview = item.preview;
@@ -266,7 +273,7 @@ class MediaViewerPage extends StatelessWidget {
     // A file item's bytes never decode as its thumbnail, only its cover does.
     final cover = item.picture;
     Widget thumbnail() => cover == null
-        ? const SizedBox.shrink()
+        ? _mark()
         : _thumbnailPicture(
             context,
             theme,
@@ -327,6 +334,14 @@ class MediaViewerPage extends StatelessWidget {
         fit: StackFit.expand,
         children: [shown, if (isDetailed) _detail(context, picture)],
       ),
+    );
+  }
+
+  Widget _mark() {
+    final file = item.file;
+    if (file == null) return const SizedBox.shrink();
+    return Center(
+      child: MediaViewerFileMark(file: file, size: mediaViewerPageMarkSize),
     );
   }
 

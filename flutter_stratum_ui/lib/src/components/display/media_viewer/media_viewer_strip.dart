@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/loading/loading_fractio
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
@@ -804,10 +805,13 @@ class _StripThumbnailState extends State<_StripThumbnail> {
           );
     // The picture loads once the route has opened, so the open's frames
     // fetch and decode nothing beyond the page in view.
+    final file = item.file;
     final crop = ClipRRect(
       borderRadius: radius,
       child: widget.isFailed
           ? _failedLook()
+          : picture == null && file != null
+          ? MediaViewerFileMark(file: file, size: widget.height)
           : ValueListenableBuilder<bool>(
               valueListenable: MediaViewerRoute.isOpenedOf(context),
               builder: (context, isOpened, _) => !isOpened

@@ -8,9 +8,11 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
@@ -1991,6 +1993,169 @@ void main() {
       expect(groundAlpha(tester), inExclusiveRange(0, 1));
       expect(chromeOpacity(tester), closeTo(0, 0.01));
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('fly the file mark', () {
+    MediaViewerItem song({String? tag}) => MediaViewerItem.file(
+      MediaViewerFile.bytes(Uint8List(8), name: 'song.mp3'),
+      tag: tag,
+    );
+
+    Finder flownMark() => find.descendant(
+      of: find.byType(SharedElementFlightView),
+      matching: find.byType(FileMark),
+    );
+
+    Rect pageMarkRect(WidgetTester tester) => tester.getRect(
+      find.descendant(
+        of: find.byType(MediaViewerPager),
+        matching: find.byType(FileMark),
+      ),
+    );
+
+    void expectFlying(WidgetTester tester, Rect from, Rect to) {
+      final flying = tester.getRect(flownMark());
+      expect(flying.width, greaterThan(from.width));
+      expect(flying.width, lessThan(to.width));
+    }
+
+    testWidgets('a tagged file item with no cover flies its mark', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await show(tester, [song(tag: 'a'), ...items()]);
+      await tester.pump(_midFlight);
+
+      final opening = tester.getRect(flownMark());
+      expect(opening.height, greaterThan(_thumbSize.height));
+      expect(opening.height, lessThan(120));
+      expect(opening.center.dx, lessThan(_window.width / 2));
+
+      await tester.pumpAndSettle();
+      expect(flownMark(), findsNothing);
+      final rest = pageMarkRect(tester);
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+
+      expectFlying(tester, _thumbARect, rest);
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('an untagged file item with no cover fades in and out', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await show(tester, [song(), ...items()]);
+      await tester.pump(_midFlight);
+
+      expect(flownMark(), findsNothing);
+      await tester.pumpAndSettle();
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+      expect(flownMark(), findsNothing);
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('reduced motion: a tagged file mark fades in place on the '
+        'open and the close', (tester) async {
+      await pumpApp(
+        tester,
+        media: (data) => data.copyWith(disableAnimations: true),
+      );
+      await show(tester, [song(tag: 'a'), ...items()]);
+      final opening = pageMarkRect(tester);
+      await tester.pumpAndSettle();
+      expect(flownMark(), findsNothing);
+      expect(pageMarkRect(tester), opening);
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+
+      expect(flownMark(), findsNothing);
+      expect(pageMarkRect(tester), opening);
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('after paging to a tagged file mark, the viewer shrinks the '
+        'mark to its thumbnail', (tester) async {
+      await pumpApp(tester);
+      await show(tester, [...items(tagOf0: 'a'), song(tag: 'b')]);
+      await tester.pumpAndSettle();
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(4);
+      await tester.pumpAndSettle();
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+
+      expect(flownMark(), findsOneWidget);
+      expect(
+        tester.getRect(flownMark()).center.dx,
+        greaterThan(_window.width / 2),
+      );
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('after paging away from a tagged file mark to an item no '
+        'widget shares, the viewer fades out', (tester) async {
+      await pumpApp(tester);
+      await show(tester, [song(tag: 'a'), ...items()]);
+      await tester.pumpAndSettle();
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+      await tester.pumpAndSettle();
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+
+      expect(flownMark(), findsNothing);
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('after a file mark item is deleted, the viewer shrinks to the '
+        'widget of the item that took its place', (tester) async {
+      await pumpApp(tester, hasHost: true);
+      run.start(
+        showMediaViewer(
+          tester.element(find.byKey(_openerKey)),
+          items: [
+            song(tag: 'a'),
+            ...items(tagOf0: 'b'),
+          ],
+          actions: [
+            MediaViewerAction.ready(
+              MediaViewerDeleteAction(
+                confirm: false,
+                onDelete: (_) async => true,
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is StratumIconButton && widget.semanticLabel == 'Delete',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+
+      expect(flownMark(), findsNothing);
+      final flying = tester.getRect(flightPicture());
+      expect(flying.center.dx, greaterThan(_window.width / 2));
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
     });
   });
 

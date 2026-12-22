@@ -1,6 +1,8 @@
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
@@ -9,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
@@ -53,8 +56,9 @@ class _EmptyText extends StatelessWidget {
 /// Retry button. A ready image draws inside the zoom only while it decodes;
 /// the spinner, the load-failure card, and the card of a file that loaded but
 /// does not draw stay fixed at 1x. An image draws through [imageBuilder] and a
-/// UTF-8 text file as a text page; every other kind shows the cannot-preview
-/// card.
+/// UTF-8 text file as a text page. A video or audio file loads nothing and
+/// shows its file mark, which flies as a shared element when the item carries
+/// a tag. Every other kind shows the cannot-preview card.
 class MediaViewerFilePage extends StatefulWidget {
   const new({
     super.key,
@@ -158,11 +162,37 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   }
 
   void _loadUnlessScrubbing() {
-    if (!widget.isScrubbing) widget.files.bytesOf(widget.item).ignore();
+    final file = widget.item.file;
+    if (widget.isScrubbing || (file != null && isPlayableFile(file))) return;
+    widget.files.bytesOf(widget.item).ignore();
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
+  Widget build(BuildContext context) {
+    final file = widget.item.file;
+    if (file != null && isPlayableFile(file)) return _fixed(_mark(file));
+    return _loaded();
+  }
+
+  /// The mark is up from the first frame, so a tagged one flies on the open.
+  Widget _mark(MediaViewerFile file) {
+    final tag = widget.item.tag;
+    final mark = MediaViewerFileMark(file: file, size: mediaViewerPageMarkSize);
+    return Center(
+      child: tag == null
+          ? mark
+          : SharedElement(
+              tag: tag,
+              borderRadius: BorderRadius.zero,
+              fit: BoxFit.contain,
+              // The opener's picture is no part of the mark's flight.
+              flyDestinationAlone: true,
+              child: mark,
+            ),
+    );
+  }
+
+  Widget _loaded() => ValueListenableBuilder(
     valueListenable: _claim.state,
     builder: (context, state, _) => switch (state) {
       MediaViewerFileIdle() => _fixed(const SizedBox.shrink()),
