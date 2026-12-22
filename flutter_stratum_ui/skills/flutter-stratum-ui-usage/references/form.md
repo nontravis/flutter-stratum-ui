@@ -902,6 +902,41 @@ adds a glyph beside its color.
 
 **Catalog path:** Form / Text input / Tag input
 
+## Pin input
+
+**When to use and not:** Show a code of a fixed length, one digit per cell, such as a one-time password or a PIN. A value
+whose length varies, such as a password, takes `StratumTextInput`. It draws the code from its controller and takes no
+typing, focus, or screen-reader node yet.
+
+- **`StratumPinInput`** — `StratumPinInput(semanticLabel: 'Verification code', controller: codeController)`.
+  `semanticLabel` is required and not empty. `length` sets the number of cells, 4 to 8 and 6 by default; a debug build
+  asserts outside that range. `controller` holds the code; with none the field keeps its own. The app's controller text
+  should hold digits only: each cell draws one character of it, and characters past `length` draw nothing.
+- **Cells** — a filled cell shows a dot while `secure` is true, its default, and its digit while `secure` is false; an
+  empty cell shows its box alone. The cells stay left to right under right-to-left text.
+- **Width and height** — the cells share the parent's width with a 12 px gap, each at most 48 px wide, and the row is
+  centered. The parent must bound the width, as for `StratumTextInput`; a narrow parent shrinks the cells and the row
+  never wraps. A cell is 58 px high and grows with the text scale; a digit wider than its cell shrinks to fit it.
+- **Style** — `style` (`StratumFieldStyle.outline`, the default, or `.shaded`) sets how the cells are filled and
+  bordered.
+- **`disabled`** — true fades the field at the theme's disabled opacity.
+
+**Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, controller: codeController)`
+
+**Key props:** `semanticLabel`, `length`, `controller`, `secure`, `style`, and `disabled`, each described above.
+
+**Variants:** `style` (`outline` or `shaded`), `secure`, and `disabled`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The drawn cells add no screen-reader node.
+
+**Related:** `StratumTextInput` takes one value of any length.
+
+**Catalog path:** —
+
 ## Drop zone
 
 **When to use and not:** Show a wide area that tells the user where to drop files, with the upload list shown
