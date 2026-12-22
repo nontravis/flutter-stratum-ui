@@ -190,11 +190,13 @@ class _StratumBarChartState extends State<StratumBarChart> {
     final motion = ChartMotion.of(context, theme.animation);
     final values = [for (final bar in widget.bars) _finite(bar.value)];
     // A loading chart draws placeholder rods that stand on the plot's bottom,
-    // so its rows come from no values and the base row sits there too.
+    // so its rows come from no values and the base row sits there too. The
+    // frame's direction still follows the bars, so its height holds.
     final scaled = widget.loading ? const <double>[] : values;
     final grid = ChartGrid(
       low: _lowest(scaled),
       high: _highest(scaled),
+      isMirrored: _lowest(values) < 0,
       layout: widget.layout,
       showNumbers: widget.showNumbers,
       showGridRows: widget.showGridRows,

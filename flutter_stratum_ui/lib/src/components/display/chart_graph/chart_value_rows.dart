@@ -49,7 +49,9 @@ class ChartGrid {
     this.showBaseRow = true,
     this.formatValue,
     this.themeMode,
-  }) : ticks = chartTicks(
+    bool? isMirrored,
+  }) : _isMirrored = isMirrored,
+       ticks = chartTicks(
          low,
          high,
          layout == StratumChartLayout.compact
@@ -57,6 +59,7 @@ class ChartGrid {
              : _fullTickCount,
        );
 
+  final bool? _isMirrored;
   final List<num> ticks;
   final StratumChartLayout layout;
   final bool showNumbers;
@@ -71,8 +74,9 @@ class ChartGrid {
   /// The highest value the plot shows.
   double get maxY => ticks.last.toDouble();
 
-  /// Whether the ticks run below zero: the plot is mirrored about zero.
-  bool get isMirrored => minY < 0;
+  /// Whether the frame takes the mirrored height: the value given, else
+  /// whether the ticks run below zero.
+  bool get isMirrored => _isMirrored ?? minY < 0;
 
   /// Where the zero row sits from 0 at the top of the plot to 1 at the bottom.
   double get zeroFraction => maxY > minY ? (maxY / (maxY - minY)) : 1;

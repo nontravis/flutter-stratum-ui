@@ -1133,6 +1133,18 @@ void main() {
       expect(tester.getSize(find.byType(StratumLineChart)), normal);
     });
 
+    testWidgets('loading chart with a negative value keeps the mirrored '
+        'height', (tester) async {
+      final series = [
+        _series([-4, 2, 6]),
+      ];
+      await tester.pumpWidget(themedHost(_chart(series, loading: true)));
+      expect(tester.getSize(find.byType(StratumLineChart)).height, 474);
+
+      await tester.pumpWidget(themedHost(_chart(series)));
+      expect(tester.getSize(find.byType(StratumLineChart)).height, 474);
+    });
+
     test('an empty loading or no-data label asserts', () {
       expect(
         () => StratumLineChart(
@@ -1582,6 +1594,10 @@ void main() {
         // The default theme draws these text tokens under 4.5:1 as Figma
         // does; every other painted text and theme meets it.
         expectListedTextGapRatios(theme);
+        expect(
+          paintedTextRatios(page, within: find.byType(StratumLineChart)),
+          hasLength(greaterThan(4)),
+        );
         expect(
           lowContrastText(
             page,

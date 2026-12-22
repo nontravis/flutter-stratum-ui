@@ -551,6 +551,37 @@ void main() {
       expect(tester.getSize(find.byType(StratumBarChart)), normal);
     });
 
+    for (final (layout, height) in [
+      (StratumChartLayout.full, 474.0),
+      (StratumChartLayout.compact, 300.0),
+    ]) {
+      testWidgets('loading chart with a negative bar keeps the ${layout.name} '
+          'mirrored height', (tester) async {
+        const bars = [
+          StratumBar(label: 'a', value: -4),
+          StratumBar(label: 'b', value: 6),
+        ];
+        await tester.pumpWidget(
+          themedHost(_chart(bars, layout: layout, loading: true)),
+        );
+        expect(tester.getSize(find.byType(StratumBarChart)).height, height);
+
+        await tester.pumpWidget(themedHost(_chart(bars, layout: layout)));
+        expect(tester.getSize(find.byType(StratumBarChart)).height, height);
+      });
+    }
+
+    testWidgets('loading chart with only positive bars keeps the unmirrored '
+        'height', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart(const [StratumBar(label: 'a', value: 6)], loading: true),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(StratumBarChart)).height, 268);
+    });
+
     test('an empty loading or no-data label asserts', () {
       expect(
         () => StratumBarChart(
