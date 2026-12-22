@@ -9,8 +9,10 @@ import 'package:analyzer/src/summary/api_signature.dart';
 /// `pubspec.lock`, and [dartVersion].
 ///
 /// The analyzer's cache key holds rule names only, so a store lives under this
-/// salt: a changed rule starts a fresh store. A rule reads no file outside the
-/// one it analyzes, so no repository file belongs in the salt.
+/// salt: a changed rule starts a fresh store. The salt covers the rule package
+/// only. A rule also reads files it does not analyze (the barrel an import
+/// names, the list that marks the repository root), and the cache does not
+/// track them, so run a release tag's gate with `--no-cache`.
 String cacheSalt({required String ruleLibDir, String? dartVersion}) {
   final signature = ApiSignature();
   final sources =
