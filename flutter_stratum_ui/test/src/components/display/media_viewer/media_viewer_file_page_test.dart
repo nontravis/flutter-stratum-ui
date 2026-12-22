@@ -34,6 +34,12 @@ import 'guarded_picture_fixtures.dart';
 const Size _phone = Size(390, 844);
 final GlobalKey _openerKey = GlobalKey();
 
+/// The mark of the cannot-preview card, apart from the strip's mark tiles.
+Finder cardMark() => find.descendant(
+  of: find.byType(MediaViewerCannotPreview),
+  matching: find.byType(FileMark),
+);
+
 void main() {
   late ReadyPicture picture;
   late MediaViewerFile bytes;
@@ -376,16 +382,16 @@ void main() {
 
       expect(find.text('report.pdf'), findsOneWidget);
       expect(find.text('2 KB'), findsOneWidget);
-      expect(find.byType(FileMark), findsOneWidget);
+      expect(cardMark(), findsOneWidget);
       expect(find.text('Cannot preview'), findsOneWidget);
       expect(find.text('Open with'), findsNothing);
       expect(retryButton(), findsNothing);
       expect(
-        tester.getCenter(find.byType(FileMark)).dy,
+        tester.getCenter(cardMark()).dy,
         closeTo(tester.getCenter(find.text('report.pdf')).dy, 40),
       );
       final card = tester
-          .getRect(find.byType(FileMark))
+          .getRect(cardMark())
           .expandToInclude(tester.getRect(find.text('report.pdf')));
       expect(card.center.dx, closeTo(_phone.center(Offset.zero).dx, 1));
       expect(
@@ -1187,10 +1193,7 @@ void main() {
       await showItem(tester, 1);
       await settleLoad(tester);
 
-      expect(
-        tester.widget<FileMark>(find.byType(FileMark)).format,
-        FileFormat.svg,
-      );
+      expect(tester.widget<FileMark>(cardMark()).format, FileFormat.svg);
     });
 
     testWidgets('an SVG file with no extension keeps the vector mark', (
@@ -1206,10 +1209,7 @@ void main() {
       await showItem(tester, 1);
       await settleLoad(tester);
 
-      expect(
-        tester.widget<FileMark>(find.byType(FileMark)).kind,
-        StratumFileKind.vector,
-      );
+      expect(tester.widget<FileMark>(cardMark()).kind, StratumFileKind.vector);
     });
   });
 }
