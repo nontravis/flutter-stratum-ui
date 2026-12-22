@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:stratum_lint/src/rules.dart';
 import 'package:stratum_lint/src/runner/lint_cache.dart';
+import 'package:stratum_lint/src/runner/lint_finding.dart';
 import 'package:stratum_lint/src/runner/lint_runner.dart';
 
 const _usage = 'usage: stratum_lint [--no-cache] [<root>...]';
@@ -31,7 +32,7 @@ Future<int> runCli(
 
   final roots = operands.isEmpty
       ? [for (final root in _defaultRoots) '$repo/$root']
-      : [for (final root in operands) Directory(root).absolute.path];
+      : [for (final root in operands) _normalize(root)];
   final ruleLib = '$repo/$_rulePackage/lib';
   final store = noCache
       ? null
@@ -44,14 +45,32 @@ Future<int> runCli(
           ),
         );
 
-  final findings = await runLint(
-    roots: roots,
-    repoRoot: repo,
-    rules: rules ?? stratumRules,
-    storeFolder: store?.path,
-  );
+  final unchecked = <String>[];
+  final List<LintFinding> findings;
+  try {
+    findings = await runLint(
+      roots: roots,
+      repoRoot: repo,
+      rules: rules ?? stratumRules,
+      storeFolder: store?.path,
+      onUnchecked: (path, reason) => unchecked.add('$path: $reason'),
+    );
+  } on NoAnalysisContextException catch (error) {
+    err.writeln('$_usage\n$error');
+    return 2;
+  }
   findings.map((finding) => finding.format()).forEach(out.writeln);
-  return findings.isEmpty ? 0 : 1;
+  unchecked.map((line) => 'unchecked: $line').forEach(err.writeln);
+  return findings.isEmpty && unchecked.isEmpty ? 0 : 1;
+}
+
+String _normalize(String root) {
+  final path = Uri.file(Directory(root).absolute.path)
+      .normalizePath()
+      .toFilePath();
+  return path.length > 1 && path.endsWith(Platform.pathSeparator)
+      ? path.substring(0, path.length - 1)
+      : path;
 }
 
 String? _repoRoot(String workingDirectory) {

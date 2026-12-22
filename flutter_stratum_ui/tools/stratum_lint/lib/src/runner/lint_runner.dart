@@ -19,15 +19,36 @@ import 'package:stratum_lint/src/runner/lint_finding.dart';
 const _pluginName = 'stratum_lint';
 const _memoryCacheBytes = 256 * 1024 * 1024;
 
+/// Thrown when a requested root is not the root of any analysis context.
+final class NoAnalysisContextException implements Exception {
+  /// Creates the exception for [root].
+  const NoAnalysisContextException(this.root);
+
+  /// The requested root that matched no context.
+  final String root;
+
+  @override
+  String toString() =>
+      'no analysis context has the root $root; pass a package root';
+}
+
+/// Describes why [errors] is not a usable result; null when it is one.
+String? uncheckedReason(Object errors) =>
+    errors is ErrorsResult ? null : 'analyzer returned ${errors.runtimeType}';
+
 /// Runs [rules] over the Dart files of each of [roots] and returns the
 /// findings sorted by path, line, and column.
 ///
-/// [storeFolder] must exist; null keeps the analysis cache in memory.
+/// [storeFolder] must exist; null keeps the analysis cache in memory. A file
+/// the analyzer cannot check goes to [onUnchecked] with the reason.
+///
+/// Throws [NoAnalysisContextException] for a root that is no package root.
 Future<List<LintFinding>> runLint({
   required List<String> roots,
   required String repoRoot,
   required List<AbstractAnalysisRule> rules,
   required String? storeFolder,
+  void Function(String path, String reason)? onUnchecked,
 }) async {
   final codeNames = {
     for (final rule in rules)
@@ -56,14 +77,26 @@ Future<List<LintFinding>> runLint({
 
   final findings = <LintFinding>[];
   try {
+    final contextRoots = {
+      for (final context in collection.contexts) context.contextRoot.root.path,
+    };
+    for (final root in roots) {
+      if (!contextRoots.any((base) => _isWithin(root, base))) {
+        throw NoAnalysisContextException(root);
+      }
+    }
     for (final context in collection.contexts) {
-      if (!roots.contains(context.contextRoot.root.path)) continue;
+      final base = context.contextRoot.root.path;
+      // A package nested under a root is not part of the root.
+      if (roots.any((root) => base != root && _isWithin(base, root))) continue;
       findings.addAll(
         await _lintContext(
           collection,
           context,
+          roots: roots,
           repoRoot: repoRoot,
           codeNames: codeNames,
+          onUnchecked: onUnchecked,
         ),
       );
     }
@@ -78,23 +111,34 @@ Future<List<LintFinding>> runLint({
 Future<List<LintFinding>> _lintContext(
   AnalysisContextCollection collection,
   AnalysisContext context, {
+  required List<String> roots,
   required String repoRoot,
   required Set<String> codeNames,
+  required void Function(String path, String reason)? onUnchecked,
 }) async {
   final session = context.currentSession;
   final findings = <LintFinding>[];
   for (final path in context.contextRoot.analyzedFiles()) {
     if (!path.endsWith('.dart')) continue;
+    // A pub workspace is one context over several packages; keep the roots'.
+    if (!roots.any((root) => _isWithin(path, root))) continue;
     // A nested package is a context of its own; its files are not this root's.
     if (collection.contextFor(path) != context) continue;
     final errors = await session.getErrors(path);
-    if (errors is! ErrorsResult) continue;
+    final reason = uncheckedReason(errors);
+    if (reason != null || errors is! ErrorsResult) {
+      onUnchecked?.call(path, reason ?? 'no errors result');
+      continue;
+    }
     final ours = errors.diagnostics.where(
       (d) => codeNames.contains(d.diagnosticCode.lowerCaseName),
     );
     if (ours.isEmpty) continue;
     final parsed = session.getParsedUnit(path);
-    if (parsed is! ParsedUnitResult) continue;
+    if (parsed is! ParsedUnitResult) {
+      onUnchecked?.call(path, 'analyzer returned ${parsed.runtimeType}');
+      continue;
+    }
     final ignores = IgnoreInfo.forDart(parsed.unit, parsed.content);
     for (final d in ours) {
       if (ignores.ignored(d, pluginName: _pluginName)) continue;
@@ -113,6 +157,9 @@ Future<List<LintFinding>> _lintContext(
   }
   return findings;
 }
+
+bool _isWithin(String path, String base) =>
+    path == base || path.startsWith('$base/');
 
 String _relative(String path, String repoRoot) {
   final posix = path.replaceAll(r'\', '/');

@@ -37,6 +37,25 @@ void main() {
     expect(salt(), isNot(second));
   });
 
+  test(
+    'the salt moves when the rule package lock or the Dart version changes',
+    () {
+      String salt({String version = 'v1'}) => cacheSalt(
+        ruleLibDir: lib,
+        repoRoot: repo,
+        readFiles: const [],
+        dartVersion: version,
+      );
+      final first = salt();
+      expect(salt(version: 'v2'), isNot(first));
+      File('${tmp.path}/pubspec.lock').writeAsStringSync('analyzer 14.8.0');
+      final locked = salt();
+      expect(locked, isNot(first));
+      File('${tmp.path}/pubspec.lock').writeAsStringSync('analyzer 14.9.0');
+      expect(salt(), isNot(locked));
+    },
+  );
+
   test('a missing read file hashes as empty', () {
     final salt = cacheSalt(
       ruleLibDir: lib,

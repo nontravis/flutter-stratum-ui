@@ -15,6 +15,10 @@ void main() {
       '${repo.path}/flutter_stratum_ui/tools/stratum_lint/pubspec.yaml',
       'name: stratum_lint\n',
     );
+    _write(
+      '${repo.path}/flutter_stratum_ui/tools/stratum_lint/lib/rule.dart',
+      'class Rule {}\n',
+    );
     fx = '${repo.path}/fx';
     _write('$fx/pubspec.yaml', 'name: fx\nenvironment:\n  sdk: ^3.14.0\n');
   });
@@ -42,6 +46,44 @@ void main() {
     final lines = out.toString().trim().split('\n');
     expect(lines, hasLength(1));
     expect(lines.single, endsWith('[test_dart_io_import]'));
+  });
+
+  test('accepts a root with a trailing slash', () async {
+    _write('$fx/lib/b.dart', "import 'dart:io';\n");
+    final code = await run(
+      ['--no-cache', '$fx/'],
+      StringBuffer(),
+      StringBuffer(),
+    );
+    expect(code, 1);
+  });
+
+  test('a package subfolder is analyzed as a root of its own', () async {
+    _write('$fx/lib/b.dart', "import 'dart:io';\n");
+    expect(
+      await run(['--no-cache', '$fx/lib'], StringBuffer(), StringBuffer()),
+      1,
+    );
+  });
+
+  test('exits 2 and names a root that matches no analysis context', () async {
+    final err = StringBuffer();
+    final missing = '${repo.path}/nowhere';
+    expect(await run(['--no-cache', missing], StringBuffer(), err), 2);
+    expect(err.toString(), contains(missing));
+  });
+
+  test('prints the same lines on a cached rerun and keeps one store', () async {
+    _write('$fx/lib/b.dart', "import 'dart:io';\n");
+    final first = StringBuffer();
+    final second = StringBuffer();
+    expect(await run([fx], first, StringBuffer()), 1);
+    expect(await run([fx], second, StringBuffer()), 1);
+    expect(second.toString(), first.toString());
+    final stores = Directory(
+      '${repo.path}/flutter_stratum_ui/tools/stratum_lint/.dart_tool/stratum_lint_cache',
+    ).listSync().where((e) => e.path.contains('store-'));
+    expect(stores, hasLength(1));
   });
 
   test('exits 0 and prints nothing on a clean root', () async {

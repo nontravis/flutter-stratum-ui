@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/results.dart';
 import 'package:stratum_lint/src/runner/lint_finding.dart';
 import 'package:stratum_lint/src/runner/lint_runner.dart';
 import 'package:test/test.dart';
@@ -78,6 +79,29 @@ void main() {
     expect(warm, isEmpty);
   });
 
+  test(
+    'a part file is covered through its library, not left unchecked',
+    () async {
+      _write('$fx/lib/m.dart', "import 'dart:io';\npart 'p.dart';\n");
+      _write('$fx/lib/p.dart', "part of 'm.dart';\n");
+      final unchecked = <String>[];
+      final findings = await runLint(
+        roots: [fx],
+        repoRoot: tmp.path,
+        rules: [DartIoImportRule()],
+        storeFolder: store,
+        onUnchecked: (path, reason) => unchecked.add(path),
+      );
+      expect(findings.map((f) => f.path), ['fx/lib/m.dart']);
+      expect(unchecked, isEmpty);
+    },
+  );
+
+  test('a result that is not a success names why the file went unchecked', () {
+    expect(uncheckedReason(InvalidPathResult()), contains('InvalidPathResult'));
+    expect(uncheckedReason(UnspecifiedInvalidResult()), isNotNull);
+  });
+
   test("skips a file under the root's analyzer exclude", () async {
     _write(
       '$fx/analysis_options.yaml',
@@ -85,6 +109,26 @@ void main() {
     );
     _write('$fx/lib/gen/g.dart', "import 'dart:io';\n");
     expect(await run(), isEmpty);
+  });
+
+  test('analyzes a root that belongs to a pub workspace above it', () async {
+    _write(
+      '${tmp.path}/pubspec.yaml',
+      'name: ws\nenvironment:\n  sdk: ^3.14.0\nworkspace:\n  - fx\n',
+    );
+    _write(
+      '$fx/pubspec.yaml',
+      'name: fx\nenvironment:\n  sdk: ^3.14.0\nresolution: workspace\n',
+    );
+    _write(
+      '${tmp.path}/.dart_tool/package_config.json',
+      '{"configVersion": 2, "packages": [{"name": "fx", '
+          '"rootUri": "../fx", "packageUri": "lib/"}]}',
+    );
+    _write('$fx/lib/b.dart', "import 'dart:io';\n");
+    _write('${tmp.path}/other/lib/o.dart', "import 'dart:io';\n");
+    final findings = await run();
+    expect(findings.map((f) => f.path), ['fx/lib/b.dart']);
   });
 
   test('skips a nested package under the root', () async {
