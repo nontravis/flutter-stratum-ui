@@ -599,6 +599,24 @@ void main() {
       return Uint8List(40 << 20);
     }, name: 'slide.pdf');
 
+    testWidgets('a page that takes another item gives up the file it held', (
+      tester,
+    ) async {
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final calls = <int>[];
+      final first = MediaViewerItem.file(big(calls));
+      final second = MediaViewerItem.file(big(calls));
+      await pumpPage(tester, first, cache);
+      await tester.pump();
+
+      await pumpPage(tester, second, cache);
+      await tester.pump();
+
+      expect(cache.stateOf(first).value, isA<MediaViewerFileIdle>());
+      expect(cache.stateOf(second).value, isA<MediaViewerFileReady>());
+    });
+
     testWidgets('a page reached by a second swipe before the first settles '
         'keeps its file and loads it once', (tester) async {
       final near = <int>[];
