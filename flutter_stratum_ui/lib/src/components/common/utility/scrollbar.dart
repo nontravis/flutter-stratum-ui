@@ -133,6 +133,9 @@ class _StratumScrollbarState extends State<StratumScrollbar>
   /// How long an on-scroll bar stays shown after the scroll stops.
   static const _hideDelay = Duration(milliseconds: 1200);
 
+  /// The least length of the thumb along the scroll axis, in logical px.
+  static const _minThumbLength = 18.0;
+
   /// 0 hidden, 1 shown; an always bar holds 1.
   late final AnimationController _shown;
 
@@ -362,7 +365,12 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     );
     final style = _styleOf(context, widget.customStyle);
     final look = _look;
-    final metrics = StratumScrollbarMetrics.of(look);
+    final length = widget.customHeight;
+    final inset = length == null || _viewportExtent == 0
+        ? 0.0
+        : math.max(0.0, _viewportExtent - length);
+    final trackLength = _viewportExtent - inset;
+    final metrics = _fitted(StratumScrollbarMetrics.of(look), trackLength);
     final barThickness = widget.customWidth ?? metrics.barThickness;
     final thumbThickness = math.max(
       1.0,
@@ -400,10 +408,6 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     final vertical =
         axisDirection == null ||
         axisDirectionToAxis(axisDirection) == Axis.vertical;
-    final length = widget.customHeight;
-    final inset = length == null || _viewportExtent == 0
-        ? 0.0
-        : math.max(0.0, _viewportExtent - length);
     final bar = _StratumRawScrollbar(
       controller: widget.controller,
       thumbVisibility: draws,
@@ -412,6 +416,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       timeToFade: Duration.zero,
       radius: Radius.circular(style.thumbRadius ?? metrics.thumbRadius),
       thickness: thumbThickness,
+      minThumbLength: _minThumbLength,
       thumbColor: style.thumbColor ?? thumb,
       trackVisibility: draws && (trackColor != null || border != null),
       trackColor: trackColor ?? const Color(0x00000000),
@@ -458,7 +463,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
                 barThickness: barThickness,
                 // A horizontal track lies at the start side of the viewport.
                 trackStart: vertical || !isRtl ? 0 : inset,
-                trackLength: _viewportExtent - inset,
+                trackLength: trackLength,
                 fill: trackColor ?? const Color(0x00000000),
                 arrowColor: arrow,
                 vertical: vertical,
@@ -467,6 +472,19 @@ class _StratumScrollbarState extends State<StratumScrollbar>
         ),
       ),
     );
+  }
+
+  /// [metrics] for a track [trackLength] long: on one too short for both arrow
+  /// buttons and the least thumb, the buttons split it and leave the thumb no
+  /// room, so none draws.
+  static StratumScrollbarMetrics _fitted(
+    StratumScrollbarMetrics metrics,
+    double trackLength,
+  ) {
+    final isShort = trackLength < 2 * metrics.buttonLength + _minThumbLength;
+    return metrics.buttonLength > 0 && trackLength > 0 && isShort
+        ? metrics.copyWith(buttonLength: trackLength / 2)
+        : metrics;
   }
 
   /// The two arrow buttons at the ends of the track, each pointing at the
@@ -536,6 +554,7 @@ class _StratumRawScrollbar extends RawScrollbar {
     super.timeToFade,
     super.radius,
     super.thickness,
+    super.minThumbLength,
     super.thumbColor,
     super.trackVisibility,
     super.trackColor,

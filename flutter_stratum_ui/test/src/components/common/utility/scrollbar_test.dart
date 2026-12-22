@@ -880,6 +880,65 @@ void main() {
       });
     }
 
+    for (final (name, axis, host) in [
+      ('vertical', Axis.vertical, _ltrHost),
+      ('horizontal', Axis.horizontal, _ltrHost),
+      ('horizontal right-to-left', Axis.horizontal, _rtlHost),
+    ]) {
+      testWidgets('a $name track too short for a thumb is split between the '
+          'Windows arrows, which still scroll', (tester) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          look: StratumScrollbarLook.windows,
+          customStyle: _always,
+          customHeight: 32,
+          axis: axis,
+          host: host,
+        );
+        await tester.pump();
+
+        final [first, last] = _arrowRects(tester);
+        final (firstSize, lastSize) = axis == Axis.vertical
+            ? (first.height, last.height)
+            : (first.width, last.width);
+        expect((firstSize, lastSize), (16.0, 16.0));
+        expect(
+          axis == Axis.vertical ? first.bottomLeft : first.topRight,
+          last.topLeft,
+        );
+        expect(_thumb(tester), isNull);
+
+        final rtl = host == _rtlHost;
+        await tester.tapAt((rtl ? first : last).center);
+        await tester.pump();
+        expect(
+          controller.offset,
+          StratumScrollbarMetrics.of(StratumScrollbarLook.windows).arrowStep,
+        );
+      });
+    }
+
+    testWidgets('a Windows bar draws a thumb from the length that holds its '
+        'arrows and the least thumb', (tester) async {
+      final controller = _controller();
+      Future<void> pumpLength(double length) => _pump(
+        tester,
+        controller,
+        look: StratumScrollbarLook.windows,
+        customStyle: _always,
+        customHeight: length,
+      );
+      await pumpLength(53);
+      expect(_thumb(tester), isNull);
+      expect(_arrowRects(tester).first.height, 26.5);
+
+      await pumpLength(54);
+      expect(_thumb(tester)!.rrect.height, 18);
+      expect(_arrowRects(tester).first.height, 18);
+    });
+
     testWidgets('an arrow press scrolls nothing when the view refuses input', (
       tester,
     ) async {

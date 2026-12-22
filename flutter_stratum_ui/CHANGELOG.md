@@ -14,6 +14,8 @@
 - The far arrow button of a Windows scrollbar now ends where its track ends when the scroll view has padding around it,
   and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner. In the smallest box the
   Windows thumb had only 2 px to travel.
+- A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its
+  two arrow buttons and draws no thumb. The buttons overlapped below 36 px.
 - The scrollbar no longer paints a faint grey track edge on the Windows look, or on a custom bar with a track color.
 - In dark mode, an opaque scrollbar thumb now grows lighter, not darker, on hover and drag.
 - Breaking: `StratumScrollbarMetrics` drops `thumbColor`, `trackColor`, `borderColor`, and `arrowColor`; it holds sizes

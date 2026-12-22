@@ -2733,7 +2733,8 @@ range.
   thumb thickens and grows stronger under the pointer, and stronger still while dragged, darker in light mode and
   lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`, and jumps under reduced motion. Pressing the track scrolls one viewport toward the press. The
   `windows` look adds an arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and
-  the arrows keep their physical direction in a right-to-left app. `customWidth` (logical px, finite and above 0) sets
+  the arrows keep their physical direction in a right-to-left app; a track shorter than 54 px, with no room for a thumb,
+  is split between the two arrows. `customWidth` (logical px, finite and above 0) sets
   the bar's thickness, which the thumb follows; `customHeight` sets the bar's length along the scroll axis, shorter than
   the viewport; `customStyle` sets this bar's own look. The bar hides the scroll view's built-in scrollbar. A mouse over the
   shown thumb, track, or Windows arrow shows the arrow cursor, even inside a text field. It takes no focus and adds no
