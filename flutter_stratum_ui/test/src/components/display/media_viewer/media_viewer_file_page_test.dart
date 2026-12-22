@@ -688,6 +688,26 @@ void main() {
       );
     });
 
+    testWidgets('an animated file over the zoom range shows the card', (
+      tester,
+    ) async {
+      final gif = animatedGif(5000, 5000);
+      await open(tester, [
+        MediaViewerFile.bytes(
+          gif,
+          name: 'photo.gif',
+          mimeType: 'image/gif',
+          byteSize: gif.length,
+        ),
+      ]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('photo.gif'), findsOneWidget);
+    });
+
     for (final (name, data) in [
       ('does not decode', Uint8List.fromList('not a picture'.codeUnits)),
       ('has a header over the budget', hostilePng(16000, 16000)),

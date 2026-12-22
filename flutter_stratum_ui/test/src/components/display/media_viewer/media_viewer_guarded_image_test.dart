@@ -37,6 +37,26 @@ class _BytesImage extends ImageProvider<_BytesImage> {
   );
 }
 
+/// A codec that holds no pictures and counts its disposals.
+class _CountingCodec implements ui.Codec {
+  new({required this.frameCount});
+
+  @override
+  final int frameCount;
+
+  /// How many times [dispose] ran.
+  int disposals = 0;
+
+  @override
+  int get repetitionCount => 0;
+
+  @override
+  Future<ui.FrameInfo> getNextFrame() => throw UnimplementedError();
+
+  @override
+  void dispose() => disposals++;
+}
+
 /// What a load ended in: its error, or null when a picture arrived.
 Future<Object?> _loadOutcome(
   ImageProvider provider,
@@ -60,6 +80,39 @@ Future<Object?> _loadOutcome(
   final outcome = await done.future;
   stream.removeListener(listener);
   return outcome;
+}
+
+/// What a load of [bytes] ended in: its error, or null once a frame arrived;
+/// a load that does neither in time ends in a [TimeoutException].
+/// A multi-frame picture shows its first frame only on a frame callback, so
+/// the test pumps while the engine decodes.
+Future<Object?> _animatedOutcome(
+  WidgetTester tester,
+  Uint8List bytes,
+  Size? box,
+) async {
+  var hasFrame = false;
+  Object? error;
+  final stream = MediaViewerGuardedImage(
+    MemoryImage(bytes),
+    maxAnimatedSize: box,
+  ).resolve(ImageConfiguration.empty);
+  final listener = ImageStreamListener((info, _) {
+    info.image.dispose();
+    hasFrame = true;
+  }, onError: (exception, _) => error = exception);
+  stream.addListener(listener);
+  for (var turn = 0; turn < 50 && !hasFrame && error == null; turn++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  stream.removeListener(listener);
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 20)),
+  );
+  return error ?? (hasFrame ? null : TimeoutException('no frame arrived'));
 }
 
 /// A real PNG of [width] by [height] pixels.
@@ -227,6 +280,118 @@ void main() {
 
     expect(calls, 1);
     expect(outcome, isNull);
+  });
+
+  group('with a box for an animated picture', () {
+    const box = Size(1200, 900);
+
+    Future<ui.Codec> realDecode(
+      ui.ImmutableBuffer buffer, {
+      ui.TargetImageSizeCallback? getTargetSize,
+    }) => ui.instantiateImageCodecFromBuffer(buffer);
+
+    testWidgets('a multi-frame picture bigger than the box decodes nothing', (
+      tester,
+    ) async {
+      final outcome = await tester.runAsync(
+        () => _loadOutcome(
+          MediaViewerGuardedImage(
+            MemoryImage(animatedGif(5000, 5000)),
+            maxAnimatedSize: box,
+          ),
+          realDecode,
+        ),
+      );
+
+      expect(outcome, isA<StateError>());
+    });
+
+    testWidgets('a multi-frame picture within the box decodes', (tester) async {
+      final outcome = await _animatedOutcome(
+        tester,
+        animatedGif(600, 400),
+        box,
+      );
+
+      expect(outcome, isNull);
+    });
+
+    testWidgets('a single-frame picture bigger than the box still decodes', (
+      tester,
+    ) async {
+      final png = (await tester.runAsync(() => _realPng(2000, 1500)))!;
+
+      final outcome = await tester.runAsync(
+        () => _loadOutcome(
+          MediaViewerGuardedImage(MemoryImage(png), maxAnimatedSize: box),
+          realDecode,
+        ),
+      );
+
+      expect(outcome, isNull);
+    });
+
+    testWidgets('a multi-frame picture with no box decodes as before', (
+      tester,
+    ) async {
+      final outcome = await _animatedOutcome(
+        tester,
+        animatedGif(5000, 5000),
+        null,
+      );
+
+      expect(outcome, isNull);
+    });
+
+    testWidgets('a multi-frame refusal disposes its codec', (tester) async {
+      final codec = _CountingCodec(frameCount: 2);
+      Future<ui.Codec> decode(
+        ui.ImmutableBuffer buffer, {
+        ui.TargetImageSizeCallback? getTargetSize,
+      }) async {
+        buffer.dispose();
+        return codec;
+      }
+
+      final outcome = await tester.runAsync(
+        () => _loadOutcome(
+          MediaViewerGuardedImage(
+            MemoryImage(animatedGif(5000, 5000)),
+            maxAnimatedSize: box,
+          ),
+          decode,
+        ),
+      );
+
+      expect(outcome, isA<StateError>());
+      expect(codec.disposals, 1);
+    });
+
+    test('a box rounded to whole pixels is part of the cache key', () async {
+      final inner = MemoryImage(Uint8List(8));
+      final one = MediaViewerGuardedImage(
+        inner,
+        maxAnimatedSize: const Size(1200.2, 900),
+      );
+      final same = MediaViewerGuardedImage(inner, maxAnimatedSize: box);
+      final other = MediaViewerGuardedImage(
+        inner,
+        maxAnimatedSize: const Size(1300, 900),
+      );
+
+      expect(one, same);
+      expect(one.hashCode, same.hashCode);
+      expect(
+        await one.obtainKey(ImageConfiguration.empty),
+        await same.obtainKey(ImageConfiguration.empty),
+      );
+      expect(one, isNot(other));
+      expect(
+        await one.obtainKey(ImageConfiguration.empty),
+        isNot(await other.obtainKey(ImageConfiguration.empty)),
+      );
+      expect(one, isNot(MediaViewerGuardedImage(inner)));
+    });
   });
 
   test('two guards over one picture are one cache entry', () async {

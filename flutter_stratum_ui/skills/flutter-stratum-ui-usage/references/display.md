@@ -1330,7 +1330,9 @@ when it closes.
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
   GIF (up to its first frame), WebP, or BMP header; a GIF whose graphic control or loop count block has a length
   browsers read apart is refused on every platform. On the web that is the only check: any other picture decodes
-  unchecked there.
+  unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
+  the zoom range needs also shows the failed look or the card, since shrinking it would still hold every frame; on
+  the web that rule applies only to an in-memory picture.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the

@@ -39,17 +39,35 @@ bool isRefusedHeader(MediaViewerImageHeader header) => switch (header) {
 /// of a [MemoryImage], then, off the web, by the engine, which stays the
 /// authority. A small file that declares a huge picture never reaches the
 /// allocation. A refusal ends the load with a [StateError], the error path a
-/// picture that fails to decode takes. Wrap the picture innermost, inside any
-/// [ResizeImage], so every decode of it is guarded. A provider that builds
-/// its codec without the `decode` callback it is given is not guarded.
+/// picture that fails to decode takes.
+///
+/// With a [maxAnimatedSize], a picture of more than one frame whose header
+/// is wider or taller than it is refused too, since a shrunk decode of it
+/// still holds every frame. The header size is the one the Dart reader gave,
+/// else the engine's; with neither, as for a picture that is no [MemoryImage]
+/// on the web, the animated rule is skipped. Wrap the picture innermost,
+/// inside any [ResizeImage], so every decode of it is guarded. A provider
+/// that builds its codec without the `decode` callback it is given is not
+/// guarded.
 @immutable
 class MediaViewerGuardedImage
     extends ImageProvider<MediaViewerGuardedImageKey> {
   /// Guards the decode of [inner].
-  const new(this.inner);
+  const new(this.inner, {this.maxAnimatedSize});
 
   /// The provider that fetches and decodes the picture.
   final ImageProvider inner;
+
+  /// The widest and tallest, in device pixels, a picture of more than one
+  /// frame may be; null leaves such a picture unrestricted.
+  final Size? maxAnimatedSize;
+
+  Size? get _wholePixelBox {
+    final box = maxAnimatedSize;
+    return box == null
+        ? null
+        : Size(box.width.roundToDouble(), box.height.roundToDouble());
+  }
 
   @override
   Future<MediaViewerGuardedImageKey> obtainKey(
@@ -60,7 +78,7 @@ class MediaViewerGuardedImage
     unawaited(
       inner.obtainKey(configuration).then(
         (innerKey) {
-          final key = MediaViewerGuardedImageKey(innerKey);
+          final key = MediaViewerGuardedImageKey(innerKey, _wholePixelBox);
           if (completer == null) {
             result = SynchronousFuture<MediaViewerGuardedImageKey>(key);
           } else {
@@ -86,11 +104,13 @@ class MediaViewerGuardedImage
       ui.ImmutableBuffer buffer, {
       ui.TargetImageSizeCallback? getTargetSize,
     }) async {
+      MediaViewerImageSize? size;
       try {
-        _refuseOverBudget();
+        size = _refuseOverBudget();
         if (engineReadsHeader(isWeb: kIsWeb)) {
           final descriptor = await ui.ImageDescriptor.encoded(buffer);
           final pixels = descriptor.width * descriptor.height;
+          size ??= MediaViewerImageSize(descriptor.width, descriptor.height);
           descriptor.dispose();
           if (pixels > _pixelBudget) throw _overBudget();
         }
@@ -98,7 +118,16 @@ class MediaViewerGuardedImage
         buffer.dispose();
         rethrow;
       }
-      return decode(buffer, getTargetSize: getTargetSize);
+      final codec = await decode(buffer, getTargetSize: getTargetSize);
+      final box = key.maxAnimatedSize;
+      if (box != null &&
+          size != null &&
+          codec.frameCount > 1 &&
+          (size.width > box.width || size.height > box.height)) {
+        codec.dispose();
+        throw _overAnimatedBox();
+      }
+      return codec;
     }
 
     final completer = inner.loadImage(key.innerKey, decodeWithinBudget);
@@ -111,14 +140,20 @@ class MediaViewerGuardedImage
     return completer;
   }
 
-  /// Throws when the bytes of [inner] show a header the guard refuses.
-  void _refuseOverBudget() {
+  /// Throws when the bytes of [inner] show a header the guard refuses, else
+  /// returns the size they declare, if any.
+  MediaViewerImageSize? _refuseOverBudget() {
     final inner = this.inner;
-    if (inner is! MemoryImage) return;
-    if (isRefusedHeader(readMediaViewerImageHeader(inner.bytes))) {
-      throw _overBudget();
-    }
+    if (inner is! MemoryImage) return null;
+    final header = readMediaViewerImageHeader(inner.bytes);
+    if (isRefusedHeader(header)) throw _overBudget();
+    return header is MediaViewerImageSize ? header : null;
   }
+
+  static StateError _overAnimatedBox() => StateError(
+    'The picture has more than one frame and its header is bigger than the '
+    'zoom range needs.',
+  );
 
   static StateError _overBudget() => StateError(
     'The picture declares more than $_pixelBudget pixels, over the '
@@ -130,26 +165,34 @@ class MediaViewerGuardedImage
   bool operator ==(Object other) =>
       other is MediaViewerGuardedImage &&
       other.runtimeType == runtimeType &&
-      other.inner == inner;
+      other.inner == inner &&
+      other._wholePixelBox == _wholePixelBox;
 
   @override
-  int get hashCode => Object.hash(MediaViewerGuardedImage, inner);
+  int get hashCode =>
+      Object.hash(MediaViewerGuardedImage, inner, _wholePixelBox);
 }
 
 /// What the image cache keys a [MediaViewerGuardedImage] by: the inner
-/// provider's own key.
+/// provider's own key and its animated box.
 @immutable
 class MediaViewerGuardedImageKey {
   /// Creates a key over [innerKey].
-  const new(this.innerKey);
+  const new(this.innerKey, this.maxAnimatedSize);
 
   /// The key the inner provider gave.
   final Object innerKey;
 
-  @override
-  bool operator ==(Object other) =>
-      other is MediaViewerGuardedImageKey && other.innerKey == innerKey;
+  /// The animated box of the guard, in whole pixels.
+  final Size? maxAnimatedSize;
 
   @override
-  int get hashCode => Object.hash(MediaViewerGuardedImageKey, innerKey);
+  bool operator ==(Object other) =>
+      other is MediaViewerGuardedImageKey &&
+      other.innerKey == innerKey &&
+      other.maxAnimatedSize == maxAnimatedSize;
+
+  @override
+  int get hashCode =>
+      Object.hash(MediaViewerGuardedImageKey, innerKey, maxAnimatedSize);
 }

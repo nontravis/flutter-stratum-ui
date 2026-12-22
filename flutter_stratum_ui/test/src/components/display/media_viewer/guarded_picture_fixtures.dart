@@ -50,6 +50,28 @@ Uint8List hostilePng(int width, int height) =>
 /// so only the decode fails.
 Uint8List corruptPng() => _png(64, 48, List<int>.filled(40, 0xA5));
 
+List<int> _le16(int value) => [value & 0xFF, value >> 8];
+
+/// One 1 by 1 frame of a GIF, with a graphic control extension before it.
+const List<int> _gifFrame = [
+  0x21, 0xF9, 4, 0, 10, 0, 0, 0, // graphic control
+  0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, // image descriptor
+  2, 2, 0x44, 1, 0, // LZW data: one pixel
+];
+
+/// A GIF of two frames whose logical screen declares [width] by [height]
+/// pixels, so a few bytes claim a big animation.
+Uint8List animatedGif(int width, int height) => Uint8List.fromList([
+  ...'GIF89a'.codeUnits,
+  ..._le16(width),
+  ..._le16(height),
+  0x80, 0, 0, // two-color table, background, aspect
+  0, 0, 0, 255, 255, 255, // the color table
+  ..._gifFrame,
+  ..._gifFrame,
+  0x3B,
+]);
+
 /// [provider] without the guards and resizes the viewer wraps it in.
 ImageProvider sourceOf(ImageProvider provider) => switch (provider) {
   ResizeImage(:final imageProvider) => sourceOf(imageProvider),

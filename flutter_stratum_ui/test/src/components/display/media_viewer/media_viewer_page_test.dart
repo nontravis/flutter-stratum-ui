@@ -233,6 +233,46 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('an animated image item over the zoom range shows the '
+        'failed look', (tester) async {
+      var granted = 0;
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(
+          DecodeGrantedMemoryImage(
+            animatedGif(5000, 5000),
+            onGranted: () => granted++,
+          ),
+        ),
+        isDetailed: true,
+      );
+      await _letLoadsFinish(tester);
+
+      expect(granted, 0);
+      expect(find.byType(MediaPlaceholder), findsOneWidget);
+      expect(find.text('Image unavailable'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an animated image within the zoom range shows as a '
+        'picture', (tester) async {
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(MemoryImage(animatedGif(40, 30))),
+        isDetailed: true,
+      );
+      await _letLoadsFinish(tester);
+
+      expect(find.byType(MediaPlaceholder), findsNothing);
+      expect(
+        tester
+            .widgetList<RawImage>(find.byType(RawImage))
+            .where((raw) => raw.image != null),
+        isNotEmpty,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a strip thumbnail whose picture is over the budget shows '
         'the failed look and throws nothing', (tester) async {
       tester.view.physicalSize = _window;

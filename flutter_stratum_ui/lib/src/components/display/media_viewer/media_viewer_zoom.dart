@@ -281,13 +281,9 @@ abstract interface class MediaViewerHandOff {
 /// The most pixels a picture decodes at for the zoom, about 64 MB as RGBA.
 const int _detailPixelBudget = 16 * 1000 * 1000;
 
-/// Wraps [picture] to decode at up to the highest zoom's size over the
-/// window, capped to a pixel budget, keeping the window's aspect ratio.
-/// The decode is guarded against a header that declares a huge picture.
-ImageProvider mediaViewerDetailImage(
-  BuildContext context,
-  ImageProvider picture,
-) {
+/// The size, in whole device pixels, the highest zoom needs over the window,
+/// capped to a pixel budget, keeping the window's aspect ratio.
+Size _detailBox(BuildContext context) {
   final zoomed =
       MediaQuery.sizeOf(context) *
       MediaQuery.devicePixelRatioOf(context) *
@@ -297,12 +293,33 @@ ImageProvider mediaViewerDetailImage(
     math.sqrt(_detailPixelBudget / (zoomed.width * zoomed.height)),
   );
   final box = zoomed * fit;
+  return fit < 1
+      ? Size(box.width.floorToDouble(), box.height.floorToDouble())
+      : Size(box.width.ceilToDouble(), box.height.ceilToDouble());
+}
+
+/// Guards the decode of [picture] against a header that declares a huge
+/// picture, and refuses a picture of more than one frame bigger than the
+/// size the zoom range needs.
+ImageProvider mediaViewerGuardedImage(
+  BuildContext context,
+  ImageProvider picture,
+) => MediaViewerGuardedImage(picture, maxAnimatedSize: _detailBox(context));
+
+/// Wraps [picture] to decode at up to the highest zoom's size over the
+/// window, capped to a pixel budget, keeping the window's aspect ratio.
+/// The decode is guarded as [mediaViewerGuardedImage] guards it.
+ImageProvider mediaViewerDetailImage(
+  BuildContext context,
+  ImageProvider picture,
+) {
+  final box = _detailBox(context);
   return ResizeImage(
     picture is MediaViewerGuardedImage
         ? picture
-        : MediaViewerGuardedImage(picture),
-    width: fit < 1 ? box.width.floor() : box.width.ceil(),
-    height: fit < 1 ? box.height.floor() : box.height.ceil(),
+        : mediaViewerGuardedImage(context, picture),
+    width: box.width.toInt(),
+    height: box.height.toInt(),
     policy: ResizeImagePolicy.fit,
   );
 }

@@ -4626,7 +4626,7 @@ void main() {
       );
       final item = viewer.widget.items[0].picture!;
       final detail = ResizeImage(
-        MediaViewerGuardedImage(item),
+        _guardedForViewer(item),
         width: (_window.width * 4).ceil(),
         height: (_window.height * 4).ceil(),
         policy: ResizeImagePolicy.fit,
@@ -4801,10 +4801,15 @@ class _Drifting extends ImageProvider<_Drifting> {
       );
 }
 
+/// [picture] guarded as the viewer guards it in [_window] at a pixel ratio of
+/// 1: the guard with the zoom range's box.
+ImageProvider _guardedForViewer(ImageProvider picture) =>
+    MediaViewerGuardedImage(picture, maxAnimatedSize: _window * 4);
+
 /// Whether [picture] was asked for at the size a page draws it in the
 /// window: the decode a full picture takes, not a thumbnail's.
 Future<bool> _isFullyDecoded(ImageProvider picture) async {
-  final guarded = MediaViewerGuardedImage(picture);
+  final guarded = _guardedForViewer(picture);
   final covering = CoverResizeImage(guarded, box: _window, devicePixelRatio: 1);
   final key = await ResizeImage(
     guarded,
@@ -4819,7 +4824,7 @@ Future<bool> _isFullyDecoded(ImageProvider picture) async {
 /// Whether [picture] was asked for at a strip thumbnail's box.
 Future<bool> _isThumbnailDecoded(ImageProvider picture) async {
   final key = await CoverResizeImage(
-    MediaViewerGuardedImage(picture),
+    _guardedForViewer(picture),
     box: const Size(2 * 42, 56),
     devicePixelRatio: 1,
   ).obtainKey(ImageConfiguration.empty);
