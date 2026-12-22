@@ -466,8 +466,15 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _closeSheetWhenDisabled();
+  }
+
+  @override
   void didUpdateWidget(StratumCombobox<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _closeSheetWhenDisabled();
     if (!_isSameOption(
       widget.value,
       widget.displayStringForOption,
@@ -593,9 +600,21 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     return _currentQuery.isEmpty ? null : [const _Row.none()];
   }
 
+  /// Closes an open sheet once the field is disabled, by its own prop or from
+  /// above, as the sheet's route sits outside what the disabled wrapper blocks.
+  void _closeSheetWhenDisabled() {
+    final sheet = _sheet;
+    if (!isSelectionDisabled || sheet == null) return;
+    // The build may be running, so the sheet closes after it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && isSelectionDisabled) sheet.close();
+    });
+  }
+
   /// Closes the sheet's state at its pop, however it closed, and hands focus
   /// back to the field once the sheet has left the screen, so the text field
-  /// keeps focus and the rows stay while it slides away.
+  /// keeps focus and the rows stay while it slides away. A disabled field
+  /// takes no focus back.
   void _onSheetClosed(_ListSheet sheet) {
     if (!identical(_sheet, sheet) || !mounted) return;
     _sheet = null;
@@ -610,7 +629,12 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     unawaited(
       sheet.ended.whenComplete(() {
         if (!mounted) return;
-        _focusNode.requestFocus();
+        // With no focus to hand back, no return is under way.
+        if (isSelectionDisabled) {
+          _isSheetReturn = false;
+        } else {
+          _focusNode.requestFocus();
+        }
       }),
     );
   }
