@@ -2044,6 +2044,38 @@ void main() {
       expect(run.closed, isTrue);
     });
 
+    testWidgets('a mark flown in a light app keeps the dark tile of the page', (
+      tester,
+    ) async {
+      Color tileOf(Finder mark) => tester
+          .widget<ContainerLayout>(
+            find
+                .descendant(of: mark, matching: find.byType(ContainerLayout))
+                .first,
+          )
+          .style!
+          .backgroundColor!;
+      final onPage = find.descendant(
+        of: find.byType(MediaViewerPager),
+        matching: find.byType(FileMark),
+      );
+      await pumpApp(tester);
+      await show(tester, [song(tag: 'a'), ...items()]);
+      await tester.pump(_midFlight);
+
+      final opening = tileOf(flownMark());
+      await tester.pumpAndSettle();
+      final resting = tileOf(onPage);
+      expect(resting.computeLuminance(), lessThan(0.5));
+      expect(opening, resting);
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+
+      expect(tileOf(flownMark()), resting);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('an untagged file item with no cover fades in and out', (
       tester,
     ) async {
