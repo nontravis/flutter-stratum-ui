@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
@@ -161,6 +162,7 @@ class MediaViewerState extends State<MediaViewer>
   late final _zoom = MediaViewerZoomController(vsync: this);
   late final _pager = MediaViewerPagerController(initialPage: _current.value);
   final _chrome = MediaViewerChromeVisibility();
+  final _extents = MediaViewerChromeExtents();
   final _itemFocus = FocusNode(skipTraversal: true);
   final _isLocked = ValueNotifier<bool>(false);
   final _canZoomIn = ValueNotifier<bool>(true);
@@ -219,8 +221,14 @@ class MediaViewerState extends State<MediaViewer>
       widget.actionFailedLabelBuilder?.call(action) ??
       builtInLabelsOf(context).mediaViewerActionFailed(action);
 
+  /// How far the chrome reaches over the item in view, shown or hidden.
+  MediaViewerChromeExtents get chromeExtents => _extents;
+
   /// Reads a tap on an item whose own gestures keep it from the page.
   void tapItem() => _chrome.tap();
+
+  /// Takes back the taps of a double or triple click the item used itself.
+  void dropItemTap() => _chrome.doubleTapped();
 
   /// The text page's line for an empty file.
   String get emptyFileLabel =>
@@ -310,6 +318,7 @@ class MediaViewerState extends State<MediaViewer>
       ..removeListener(_onPagerChanged)
       ..dispose();
     _chrome.dispose();
+    _extents.dispose();
     _itemFocus.dispose();
     _current.dispose();
     _isLocked.dispose();
@@ -759,90 +768,101 @@ class MediaViewerState extends State<MediaViewer>
         ),
       Align(
         alignment: Alignment.topCenter,
-        child: MediaViewerChromeSlide(
-          visibility: _chrome,
+        child: MediaViewerChromeExtent(
+          extents: _extents,
           isTop: true,
-          child: _part(
-            _topOrder,
-            ColumnLayout(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MediaViewerBand(
-                  child: Padding(
-                    padding: sides,
-                    child: MediaViewerTopBar(
-                      items: _items,
-                      index: _current,
-                      actions: widget.actions,
-                      zoom: _zoom,
-                      canZoomIn: _canZoomIn,
-                      canZoomOut: _canZoomOut,
-                      onClose: _close,
-                      runner: _runner,
-                      onReadyPressed: (action, item, anchor) =>
-                          unawaited(_runReady(action, item, anchor)),
-                      zoomInLabel: widget.zoomInLabel,
-                      zoomOutLabel: widget.zoomOutLabel,
-                      moreLabel: widget.moreLabel,
+          child: MediaViewerChromeSlide(
+            visibility: _chrome,
+            isTop: true,
+            child: _part(
+              _topOrder,
+              ColumnLayout(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MediaViewerBand(
+                    child: Padding(
+                      padding: sides,
+                      child: MediaViewerTopBar(
+                        items: _items,
+                        index: _current,
+                        actions: widget.actions,
+                        zoom: _zoom,
+                        canZoomIn: _canZoomIn,
+                        canZoomOut: _canZoomOut,
+                        onClose: _close,
+                        runner: _runner,
+                        onReadyPressed: (action, item, anchor) =>
+                            unawaited(_runReady(action, item, anchor)),
+                        zoomInLabel: widget.zoomInLabel,
+                        zoomOutLabel: widget.zoomOutLabel,
+                        moreLabel: widget.moreLabel,
+                      ),
                     ),
                   ),
-                ),
-                if (hasMany)
-                  Padding(
-                    padding: sides,
-                    child: MediaViewerCounter(
-                      items: _items,
-                      index: _current,
-                      positionLabelBuilder: widget.positionLabelBuilder,
+                  if (hasMany)
+                    Padding(
+                      padding: sides,
+                      child: MediaViewerCounter(
+                        items: _items,
+                        index: _current,
+                        positionLabelBuilder: widget.positionLabelBuilder,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
       Align(
         alignment: Alignment.bottomCenter,
-        child: ValueListenableBuilder<int>(
-          valueListenable: _current,
-          child: hasMany
-              ? _part(
-                  _stripOrder,
-                  MediaViewerStrip(
-                    items: _items,
-                    index: _current,
-                    pager: _pager,
-                    positionLabelBuilder: widget.positionLabelBuilder,
-                    onPicked: _moveTo,
-                    onScrubbed: _jumpTo,
-                    onScrubbingChanged: (value) => _isScrubbing.value = value,
-                  ),
-                )
-              : null,
-          builder: (context, index, strip) {
-            final caption = _items[index].caption;
-            final hasCaption = caption != null && caption.isNotEmpty;
-            if (!hasCaption && strip == null) return const SizedBox.shrink();
-            return MediaViewerChromeSlide(
-              visibility: _chrome,
-              isTop: false,
-              child: MediaViewerBand(
-                child: Padding(
-                  padding: insets,
-                  child: ColumnLayout(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (hasCaption)
-                        _part(_captionOrder, MediaViewerCaption(text: caption)),
-                      ?strip,
-                    ],
+        child: MediaViewerChromeExtent(
+          extents: _extents,
+          isTop: false,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _current,
+            child: hasMany
+                ? _part(
+                    _stripOrder,
+                    MediaViewerStrip(
+                      items: _items,
+                      index: _current,
+                      pager: _pager,
+                      positionLabelBuilder: widget.positionLabelBuilder,
+                      onPicked: _moveTo,
+                      onScrubbed: _jumpTo,
+                      onScrubbingChanged: (value) => _isScrubbing.value = value,
+                    ),
+                  )
+                : null,
+            builder: (context, index, strip) {
+              final caption = _items[index].caption;
+              final hasCaption = caption != null && caption.isNotEmpty;
+              if (!hasCaption && strip == null) return const SizedBox.shrink();
+              return MediaViewerChromeSlide(
+                visibility: _chrome,
+                isTop: false,
+                child: MediaViewerBand(
+                  child: Padding(
+                    padding: insets,
+                    child: ColumnLayout(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (hasCaption)
+                          _part(
+                            _captionOrder,
+                            MediaViewerCaption(text: caption),
+                          ),
+                        ?strip,
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     ];

@@ -404,7 +404,7 @@ class MediaViewerZoom extends StatefulWidget {
 }
 
 /// The state of [MediaViewerZoom], which an item that scrolls asks about its
-/// wheel.
+/// touches and its wheel.
 class MediaViewerZoomState extends State<MediaViewerZoom> {
   final GlobalKey _doubleTapKey = GlobalKey();
 
@@ -773,6 +773,10 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
       isZoom ? _swallow : _onBurstEvent,
     );
   }
+
+  /// Turns a [global] position into one on the viewport, whatever its zoom.
+  Offset toViewport(Offset global) =>
+      (context.findRenderObject()! as RenderBox).globalToLocal(global);
 
   /// Whether [event] belongs to a burst that began sideways at 1x, which pages
   /// whatever vertical travel it carries.

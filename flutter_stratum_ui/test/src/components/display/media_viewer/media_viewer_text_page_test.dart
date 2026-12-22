@@ -6,13 +6,19 @@ import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderParagraph, RendererBinding;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, MethodCall, SystemChannels;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -48,6 +54,9 @@ void main() {
     String? emptyFileLabel,
     String? tooLongLabel,
     bool isFirst = false,
+    bool isAccessible = false,
+    bool settles = true,
+    String? caption,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -64,8 +73,10 @@ void main() {
         supportedLocales: const [Locale('en'), Locale('th')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            accessibleNavigation: isAccessible,
+          ),
           child: StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.light,
@@ -77,6 +88,7 @@ void main() {
     );
     final file = MediaViewerItem.file(
       MediaViewerFile.bytes(Uint8List.fromList(bytes), name: 'notes.txt'),
+      caption: caption,
     );
     unawaited(
       showMediaViewer(
@@ -91,7 +103,12 @@ void main() {
         tooLongLabel: tooLongLabel,
       ),
     );
-    await tester.pumpAndSettle();
+    if (settles) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+      await tester.pump();
+    }
   }
 
   /// [text] as UTF-8, opened as the viewer's item in view.
@@ -132,6 +149,83 @@ void main() {
           matching: find.byType(RichText),
         ),
       );
+
+  /// The texts the page has built, in order.
+  List<String> built(WidgetTester tester) => [
+    for (final text in tester.widgetList<Text>(
+      find.descendant(of: page, matching: find.byType(Text)),
+    ))
+      text.data!,
+  ];
+
+  /// Scrolls to the end, whose place a lazy list only estimates.
+  Future<void> scrollToEnd(WidgetTester tester) async {
+    final position = scroll(tester);
+    while (position.pixels < position.maxScrollExtent) {
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  /// The text selected in the block that shows [text].
+  String selected(WidgetTester tester, Pattern text) {
+    final block = paragraph(tester, text);
+    final all = block.text.toPlainText();
+    return block.selections.map((s) => s.textInside(all)).join();
+  }
+
+  /// The place on screen of the character at [offset] of the block that shows
+  /// [text].
+  Offset placeOf(WidgetTester tester, Pattern text, int offset) {
+    final block = paragraph(tester, text);
+    final box = block
+        .getBoxesForSelection(
+          TextSelection(baseOffset: offset, extentOffset: offset + 1),
+        )
+        .first
+        .toRect();
+    return block.localToGlobal(box.center);
+  }
+
+  Future<void> click(WidgetTester tester, Offset at) async {
+    await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  /// Runs out the double-tap window, then every animation.
+  Future<void> settleClicks(WidgetTester tester) =>
+      tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+  /// Copies by the platform's shortcut and returns the clipboard's text.
+  Future<String?> copy(WidgetTester tester) async {
+    String? text;
+    final messenger = tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call case MethodCall(
+          method: 'Clipboard.setData',
+          arguments: {'text': final String copied},
+        )) {
+          text = copied;
+        }
+        return null;
+      });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pump();
+    return text;
+  }
+
+  Future<void> selectAll(WidgetTester tester) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pump();
+  }
 
   /// A platform override must be unset before a test body ends.
   void done() => debugDefaultTargetPlatformOverride = null;
@@ -174,13 +268,14 @@ void main() {
   testWidgets('a file over the cap shows its start and the too-long line', (
     tester,
   ) async {
-    final text = 'start ${_sized(kMediaViewerTextMaxBytes)}';
-    await openText(tester, text);
+    await openText(
+      tester,
+      'start ${_sized(kMediaViewerTextMaxBytes - 6)}past the cap',
+    );
 
-    final shown = tester.widget<Text>(find.textContaining('start x'));
-    expect(shown.data, hasLength(kMediaViewerTextMaxBytes));
-    scroll(tester).jumpTo(scroll(tester).maxScrollExtent);
-    await tester.pumpAndSettle();
+    expect(find.textContaining('start x'), findsOneWidget);
+    await scrollToEnd(tester);
+    expect(find.textContaining('past the cap'), findsNothing);
     expect(
       find.text(
         'Showing the start only. This file is too long to show in full.',
@@ -193,21 +288,22 @@ void main() {
   testWidgets('a file at the cap shows whole, with no too-long line', (
     tester,
   ) async {
-    await openText(tester, _sized(kMediaViewerTextMaxBytes));
+    await openText(tester, '${_sized(kMediaViewerTextMaxBytes - 4)} end');
 
-    scroll(tester).jumpTo(scroll(tester).maxScrollExtent);
-    await tester.pumpAndSettle();
+    await scrollToEnd(tester);
+    expect(find.textContaining(' end'), findsOneWidget);
     expect(find.textContaining('too long'), findsNothing);
     done();
   });
 
   testWidgets('an over-cap file with a multi-byte character across the cap '
       'shows its start, not the card', (tester) async {
-    final head = _sized(kMediaViewerTextMaxBytes - 1);
+    final head = '${_sized(kMediaViewerTextMaxBytes - 5)} end';
     await openText(tester, '$head\u{1F600} tail');
 
     expect(find.byType(MediaViewerCannotPreview), findsNothing);
-    expect(tester.widget<Text>(find.textContaining('xxx')).data, head);
+    await scrollToEnd(tester);
+    expect(built(tester).reversed.elementAt(1), endsWith(' end'));
     done();
   });
 
@@ -264,8 +360,7 @@ void main() {
     tester,
   ) async {
     await openText(tester, _lines(200));
-    scroll(tester).jumpTo(scroll(tester).maxScrollExtent);
-    await tester.pumpAndSettle();
+    await scrollToEnd(tester);
 
     await tester.drag(page, const Offset(0, -400));
     await tester.pumpAndSettle();
@@ -315,24 +410,107 @@ void main() {
     done();
   });
 
-  testWidgets('a pinch zooms the text page', (tester) async {
+  for (final (name, step, leads) in const [
+    ('a slow pinch', 2.0, 0),
+    ('a fast pinch', 20.0, 0),
+    ('a fast pinch the first finger starts', 20.0, 1),
+    ('a fast pinch the second finger starts', 20.0, 2),
+  ]) {
+    testWidgets('$name zooms the text page and never scrolls it', (
+      tester,
+    ) async {
+      await openText(tester, _lines(200));
+      final center = tester.getCenter(page);
+
+      final first = await tester.startGesture(center - const Offset(0, 20));
+      if (leads == 1) await first.moveBy(Offset(0, -step));
+      final second = await tester.startGesture(center + const Offset(0, 20));
+      if (leads == 2) await second.moveBy(Offset(0, step));
+      for (var moved = 0.0; moved < 120; moved += step) {
+        await first.moveBy(Offset(0, -step));
+        await second.moveBy(Offset(0, step));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await first.up();
+      await second.up();
+      await tester.pumpAndSettle();
+
+      expect(viewer(tester).zoom.scale, greaterThan(1.5));
+      expect(scroll(tester).pixels, 0);
+      expect(isChromeShown(tester), isTrue);
+      done();
+    });
+  }
+
+  testWidgets('a second finger landing mid-scroll zooms, and the one left '
+      'scrolls again', (tester) async {
     await openText(tester, _lines(200));
     final center = tester.getCenter(page);
 
-    final first = await tester.startGesture(center - const Offset(0, 20));
-    final second = await tester.startGesture(center + const Offset(0, 20));
-    // A finger moves a few pixels a frame, so the span grows past its slop
-    // before one finger passes the list's.
-    for (var i = 0; i < 15; i++) {
-      await first.moveBy(const Offset(0, -8));
-      await second.moveBy(const Offset(0, 8));
+    final first = await tester.startGesture(center);
+    for (var i = 0; i < 6; i++) {
+      await first.moveBy(const Offset(0, -20));
       await tester.pump(const Duration(milliseconds: 16));
     }
+    final scrolled = scroll(tester).pixels;
+    expect(scrolled, greaterThan(0));
+
+    final second = await tester.startGesture(center);
+    for (var i = 0; i < 8; i++) {
+      await second.moveBy(const Offset(0, 20));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(viewer(tester).zoom.scale, greaterThan(1.5));
+    expect(scroll(tester).pixels, scrolled);
+
+    await second.up();
+    final zoomed = viewer(tester).zoom.scale;
+    for (var i = 0; i < 6; i++) {
+      await first.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(scroll(tester).pixels, greaterThan(scrolled));
+    expect(viewer(tester).zoom.scale, zoomed);
+    await first.up();
+    await tester.pumpAndSettle();
+    done();
+  });
+
+  testWidgets('a pinch keeps the text between the fingers between them', (
+    tester,
+  ) async {
+    await openText(tester, _lines(200));
+    final at = tester.getCenter(page) + const Offset(0, 100);
+
+    final first = await tester.startGesture(at - const Offset(0, 40));
+    final second = await tester.startGesture(at + const Offset(0, 40));
+    final before = page.evaluate().single.renderObject! as RenderBox;
+    final held = before.globalToLocal(at);
+    for (var i = 0; i < 8; i++) {
+      await first.moveBy(const Offset(0, -10));
+      await second.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(before.localToGlobal(held), offsetMoreOrLessEquals(at, epsilon: 1));
     await first.up();
     await second.up();
     await tester.pumpAndSettle();
+    done();
+  });
 
-    expect(viewer(tester).zoom.scale, greaterThan(1.5));
+  testWidgets('a tap that stops a fling leaves the chrome', (tester) async {
+    await openText(tester, _lines(1000));
+    await tester.fling(page, const Offset(0, -300), 3000);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tapAt(tester.getCenter(page));
+    await tester.pump();
+    final stopped = scroll(tester).pixels;
+    await settleClicks(tester);
+
+    expect(scroll(tester).pixels, stopped);
+    expect(isChromeShown(tester), isTrue);
     done();
   });
 
@@ -540,6 +718,279 @@ void main() {
     done();
   });
 
+  testWidgets('text scale: text at twice the size draws twice as high and '
+      'scrolls with no overflow', (tester) async {
+    await open(tester, utf8.encode(_lines(20)));
+    final once = paragraph(tester, 'Line number 0').size.height;
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    await open(tester, utf8.encode(_lines(20)), textScale: 2);
+
+    expect(tester.takeException(), isNull);
+    expect(
+      paragraph(tester, 'Line number 0').size.height,
+      greaterThanOrEqualTo(once * 1.9),
+    );
+    done();
+  });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('screen reader: with the chrome always shown, both ends of the '
+        'text scroll clear of it at ${scale}x text', (tester) async {
+      await open(
+        tester,
+        utf8.encode('first\n${_lines(200)}\nlast'),
+        isAccessible: true,
+        textScale: scale,
+        caption: 'A caption of the file, long enough to wrap to a second line',
+      );
+
+      expect(
+        tester.getTopLeft(find.textContaining('first')).dy,
+        greaterThan(tester.getBottomLeft(find.byType(MediaViewerCounter)).dy),
+      );
+      await scrollToEnd(tester);
+      expect(
+        tester.getBottomLeft(find.textContaining('last')).dy,
+        lessThan(tester.getTopLeft(find.byType(MediaViewerCaption)).dy),
+      );
+      done();
+    });
+  }
+
+  testWidgets('the text stays in place as a tap hides the status bar', (
+    tester,
+  ) async {
+    const inset = FakeViewPadding(top: 47);
+    tester.view
+      ..viewPadding = inset
+      ..padding = inset;
+    await openText(tester, _lines(200));
+    final before = tester.getTopLeft(find.textContaining('number 0'));
+
+    await tester.tapAt(tester.getCenter(page));
+    await tester.pump(const Duration(milliseconds: 400));
+    tester.view
+      ..viewPadding = FakeViewPadding.zero
+      ..padding = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+
+    expect(isChromeShown(tester), isFalse);
+    expect(tester.getTopLeft(find.textContaining('number 0')), before);
+    done();
+  });
+
+  final bar = find.byType(StratumScrollbar);
+
+  testWidgets('drag alternative: on touch the scrollbar shows between the '
+      'chrome, and a press on its track scrolls one screen', (tester) async {
+    await openText(tester, _lines(400));
+
+    expect(bar, findsOneWidget);
+    final track = tester.getRect(bar);
+    expect(track.top, tester.getBottomLeft(find.byType(MediaViewerCounter)).dy);
+    expect(track.bottom, lessThan(_phone.height));
+
+    await tester.tapAt(track.bottomCenter - const Offset(0, 20));
+    await tester.pumpAndSettle();
+    expect(scroll(tester).pixels, _phone.height);
+    expect(isChromeShown(tester), isTrue);
+    done();
+  });
+
+  testWidgets('the scrollbar stays in reach on a zoomed text, and its thumb '
+      'drags the text', (tester) async {
+    await openText(tester, _lines(400));
+    final before = tester.getRect(bar);
+    viewer(tester).zoom.zoomIn();
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(bar), before);
+    await tester.dragFrom(
+      before.topCenter + const Offset(0, 10),
+      const Offset(0, 100),
+    );
+    await tester.pumpAndSettle();
+    expect(scroll(tester).pixels, greaterThan(500));
+    done();
+  });
+
+  testWidgets('a text that fits shows no scrollbar', (tester) async {
+    await openText(tester, 'short');
+
+    expect(bar, findsNothing);
+    done();
+  });
+
+  testWidgets('a big file shows the spinner while its check runs, then its '
+      'text', (tester) async {
+    final bytes = utf8.encode(_sized(kMediaViewerTextSliceBytes * 3));
+    await open(tester, bytes, settles: false);
+
+    final spinner = find.descendant(
+      of: find.byType(MediaViewerTextFile),
+      matching: find.byType(StratumSpinner),
+    );
+    expect(spinner, findsOneWidget);
+    expect(page, findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(spinner, findsNothing);
+    expect(page, findsOneWidget);
+    done();
+  });
+
+  testWidgets('the check of a big file stops when its page leaves', (
+    tester,
+  ) async {
+    final bytes = utf8.encode(_sized(kMediaViewerTextSliceBytes * 3));
+    await open(tester, bytes, settles: false);
+    expect(page, findsNothing);
+
+    // The test fails at its end when a slice is still scheduled.
+    await tester.pumpWidget(const SizedBox.shrink());
+    done();
+  });
+
+  for (final (name, text) in [
+    ('of ordinary lines', _sized(kMediaViewerTextMaxBytes)),
+    ('of one unbroken line', 'x' * kMediaViewerTextMaxBytes),
+    ('of one character with endless marks', 'a${'\u0301' * 100000}'),
+  ]) {
+    testWidgets('a long text $name lays out only what is near the screen', (
+      tester,
+    ) async {
+      await openText(tester, text);
+
+      expect(built(tester).join().length, lessThan(20000));
+      done();
+    });
+  }
+
+  testWidgets('a long line is cut at a character edge, never inside one', (
+    tester,
+  ) async {
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+    final head = 'x' * (kMediaViewerTextBlockLength - 4);
+    await openText(tester, '$head$family tail');
+
+    expect(built(tester).first, head);
+    await scrollToEnd(tester);
+    expect(built(tester).last, '$family tail');
+    done();
+  });
+
+  testWidgets('Windows and old Mac line ends, tabs, right-to-left, and Thai '
+      'text draw with no error', (tester) async {
+    await openText(
+      tester,
+      'one\r\ntwo\rthree\tfour\n'
+      '\u0645\u0631\u062D\u0628\u0627\n'
+      '\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48',
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(
+      built(tester).single,
+      'one\ntwo\nthree\tfour\n'
+      '\u0645\u0631\u062D\u0628\u0627\n'
+      '\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48',
+    );
+    done();
+  });
+
+  testWidgets('the copy shortcut copies the selection with every line end', (
+    tester,
+  ) async {
+    final long = 'word ' * 250;
+    final text = 'one\ntwo\n$long\n\n$long\nend';
+    // Selecting all takes the blocks built, so the window holds them all.
+    await open(
+      tester,
+      utf8.encode(text),
+      platform: TargetPlatform.macOS,
+      window: const Size(1200, 2000),
+    );
+    await click(tester, placeOf(tester, 'one', 0));
+
+    await selectAll(tester);
+
+    expect(await copy(tester), text);
+    await settleClicks(tester);
+    done();
+  });
+
+  testWidgets('a double click selects a word, a triple click its line, and '
+      'neither toggles the chrome', (tester) async {
+    await openText(tester, _lines(20), platform: TargetPlatform.macOS);
+    final at = placeOf(tester, 'number 0', 6);
+
+    await click(tester, at);
+    await click(tester, at);
+    expect(selected(tester, 'number 0'), 'number');
+    await click(tester, at);
+    expect(selected(tester, 'number 0').trim(), 'Line number 0 of the log');
+
+    await settleClicks(tester);
+    expect(isChromeShown(tester), isTrue);
+    expect(viewer(tester).zoom.scale, 1);
+    done();
+  });
+
+  testWidgets('a click toggles the chrome, and a shift click extends the '
+      'selection and keeps it', (tester) async {
+    await openText(tester, _lines(20), platform: TargetPlatform.macOS);
+
+    await click(tester, placeOf(tester, 'number 0', 0));
+    await settleClicks(tester);
+    expect(isChromeShown(tester), isFalse);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await click(tester, placeOf(tester, 'number 0', 11));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await settleClicks(tester);
+    expect(selected(tester, 'number 0'), startsWith('ine numbe'));
+    expect(isChromeShown(tester), isFalse);
+    done();
+  });
+
+  testWidgets('a slow sideways mouse drag selects and never pages', (
+    tester,
+  ) async {
+    await openText(tester, _lines(20), platform: TargetPlatform.macOS);
+
+    final mouse = await tester.startGesture(
+      placeOf(tester, 'number 0', 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 60; i++) {
+      await mouse.moveBy(const Offset(1.5, 0));
+    }
+    await mouse.up();
+    await tester.pumpAndSettle();
+
+    expect(selected(tester, 'number 0'), isNotEmpty);
+    expect(viewer(tester).index, 1);
+    done();
+  });
+
+  testWidgets('a selection is gone after paging away and back', (tester) async {
+    await openText(tester, _lines(200));
+    await tester.longPressAt(tester.getCenter(page));
+    await tester.pumpAndSettle();
+
+    viewer(tester).showItem(2);
+    await tester.pumpAndSettle();
+    viewer(tester).showItem(1);
+    await tester.pumpAndSettle();
+
+    expect(
+      paragraph(tester, 'number 0 ').selections.where((s) => !s.isCollapsed),
+      isEmpty,
+    );
+    done();
+  });
+
   testWidgets('a diagonal trackpad scroll on a zoomed text scrolls it and pans '
       'it sideways', (tester) async {
     await openText(tester, _lines(200), platform: TargetPlatform.macOS);
@@ -575,21 +1026,10 @@ void main() {
     done();
   });
 
-  testWidgets('text scale: text at twice the size scrolls with no overflow', (
-    tester,
-  ) async {
-    await open(tester, utf8.encode(_lines(200)), textScale: 2);
-
-    expect(tester.takeException(), isNull);
-    expect(scroll(tester).maxScrollExtent, greaterThan(0));
-    done();
-  });
-
   testWidgets('contrast and labels: the text and the too-long line pass the '
       'text contrast guideline', (tester) async {
     await openText(tester, 'short ${_sized(kMediaViewerTextMaxBytes)}');
-    scroll(tester).jumpTo(scroll(tester).maxScrollExtent);
-    await tester.pumpAndSettle();
+    await scrollToEnd(tester);
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     done();
@@ -620,8 +1060,7 @@ void main() {
       utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
       tooLongLabel: 'Cut off',
     );
-    scroll(tester).jumpTo(scroll(tester).maxScrollExtent);
-    await tester.pumpAndSettle();
+    await scrollToEnd(tester);
     expect(find.text('Cut off'), findsOneWidget);
     expect(find.bySemanticsLabel('Cut off'), findsOneWidget);
     handle.dispose();
