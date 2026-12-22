@@ -1,23 +1,96 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
-/// The bytes of one load of a file, which [clear] lets go of.
+/// The bytes of one load of a file and the animated codecs made from them,
+/// which [clear] lets go of.
 ///
 /// A picture decoded from them is keyed by this holder, so no cache key keeps
-/// the bytes after the clear.
+/// the bytes after the clear. An animated codec keeps its own copy of them
+/// for as long as the image cache keeps its stream, so the holder disposes
+/// it.
 class MediaViewerHeldBytes {
   /// Holds [bytes].
   new(Uint8List bytes) : _bytes = bytes;
 
   Uint8List? _bytes;
+  final _codecs = <_HeldCodec>{};
 
   /// The bytes, or null after [clear].
   Uint8List? get bytes => _bytes;
 
-  /// Lets go of the bytes.
-  void clear() => _bytes = null;
+  /// How many animated codecs made from the bytes are not disposed.
+  @visibleForTesting
+  int get liveCodecs => _codecs.length;
+
+  /// Returns [codec] as one that [clear] can dispose; a codec of one frame
+  /// comes back unchanged, since its stream disposes it after that frame.
+  ///
+  /// A codec that arrives after the clear is disposed at once.
+  ui.Codec own(ui.Codec codec) {
+    if (codec.frameCount <= 1) return codec;
+    final owned = _HeldCodec(codec, _codecs.remove);
+    if (_bytes == null) {
+      owned.dispose();
+    } else {
+      _codecs.add(owned);
+    }
+    return owned;
+  }
+
+  /// Lets go of the bytes and disposes every animated codec made from them.
+  void clear() {
+    _bytes = null;
+    for (final codec in _codecs.toList()) {
+      codec.dispose();
+    }
+  }
+}
+
+/// An animated codec that may be disposed by its holder while its stream
+/// still has it.
+class _HeldCodec implements ui.Codec {
+  new(ui.Codec codec, this._onDisposed)
+    : _codec = codec,
+      frameCount = codec.frameCount,
+      repetitionCount = codec.repetitionCount;
+
+  ui.Codec? _codec;
+  final void Function(_HeldCodec) _onDisposed;
+
+  // The stream reads both after each frame, past a dispose.
+  @override
+  final int frameCount;
+
+  @override
+  final int repetitionCount;
+
+  /// The next frame; fails with a [StateError] after [dispose], and never
+  /// completes when [dispose] runs while the frame decodes.
+  @override
+  Future<ui.FrameInfo> getNextFrame() async {
+    final codec = _codec;
+    if (codec == null) throw StateError('The codec was let go.');
+    try {
+      final frame = await codec.getNextFrame();
+      if (_codec != null) return frame;
+      frame.image.dispose();
+    } on Object {
+      if (_codec != null) rethrow;
+    }
+    return Completer<ui.FrameInfo>().future;
+  }
+
+  @override
+  void dispose() {
+    final codec = _codec;
+    if (codec == null) return;
+    _codec = null;
+    codec.dispose();
+    _onDisposed(this);
+  }
 }
 
 /// Draws the picture in [held]; two providers over one holder are one cache
@@ -51,7 +124,9 @@ class MediaViewerHeldImage extends ImageProvider<MediaViewerHeldImage> {
     if (bytes == null) {
       throw StateError('The bytes of the picture were let go.');
     }
-    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+    return held.own(
+      await decode(await ui.ImmutableBuffer.fromUint8List(bytes)),
+    );
   }
 
   @override

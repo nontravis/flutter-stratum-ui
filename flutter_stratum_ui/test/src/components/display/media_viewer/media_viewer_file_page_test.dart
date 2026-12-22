@@ -745,6 +745,88 @@ void main() {
     });
   });
 
+  group('let go of an animated picture file', () {
+    /// An animated file that loads from a loader, so the viewer may drop it.
+    MediaViewerFile animated() => MediaViewerFile.load(
+      (_) async => animatedGif(40, 30, loops: true),
+      name: 'photo.gif',
+      mimeType: 'image/gif',
+    );
+
+    MediaViewerFile big() => MediaViewerFile.load(
+      (_) async => Uint8List(70 << 20),
+      name: 'slide.pdf',
+    );
+
+    ui.Image frameOf(WidgetTester tester) => tester
+        .widgetList<RawImage>(
+          find.descendant(
+            of: find.byType(MediaViewerFilePage),
+            matching: find.byType(RawImage),
+          ),
+        )
+        .map((raw) => raw.image)
+        .nonNulls
+        .first
+        .clone();
+
+    testWidgets('a dropped animated file leaves no codec behind', (
+      tester,
+    ) async {
+      await open(tester, [animated(), big(), big()]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+      final held = heldOf(decodesOf(tester).single);
+      expect(held.liveCodecs, 1);
+
+      await showItem(tester, 2);
+      await showItem(tester, 3);
+      await settleLoad(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(held.bytes, isNull);
+      expect(held.liveCodecs, 0);
+    });
+
+    testWidgets('closing the viewer leaves no codec behind', (tester) async {
+      await open(tester, [animated()]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+      final held = heldOf(decodesOf(tester).single);
+      expect(held.liveCodecs, 1);
+
+      Navigator.of(tester.element(find.byType(MediaViewer))).pop();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(held.liveCodecs, 0);
+    });
+
+    testWidgets('an animated file in view keeps playing while other files are '
+        'dropped', (tester) async {
+      await open(tester, [big(), animated()]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+      await showItem(tester, 2);
+      await settleLoad(tester);
+      final held = heldOf(decodesOf(tester).single);
+      final cache = tester
+          .widget<MediaViewerFilePage>(find.byType(MediaViewerFilePage))
+          .files;
+      final first = frameOf(tester);
+      addTearDown(first.dispose);
+
+      await cache.bytesOf(MediaViewerItem.file(big()));
+      await settleLoad(tester);
+      await settleLoad(tester);
+
+      final later = frameOf(tester);
+      addTearDown(later.dispose);
+      expect(held.liveCodecs, 1);
+      expect(later.isCloneOf(first), isFalse);
+    });
+  });
+
   group('preview an image file', () {
     testWidgets('an image file shows as a zoomable picture', (tester) async {
       final png = await pngOf(tester, width: 64, height: 48);
