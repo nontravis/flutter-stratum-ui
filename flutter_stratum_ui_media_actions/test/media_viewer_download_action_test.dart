@@ -506,6 +506,34 @@ void main() {
     });
   });
 
+  test(
+    'removing a left-behind copy follows no link out of its folder',
+    () async {
+      final own = ownFile();
+      final outside = ownFile();
+
+      await inOwnTemp((temp) async {
+        saver.dialogPath = null;
+        await saveUnread(own.path, TargetPlatform.macOS);
+        final left = Directory(File(saver.sources.single).parent.path)
+          ..createSync();
+        Link('${left.path}/folder').createSync(outside.parent.path);
+        Link('${left.path}/file').createSync(outside.path);
+
+        await withPrivateCopy(
+          own.path,
+          (_) async {},
+          now: DateTime.now().add(const Duration(days: 2)),
+        );
+
+        expect(left.existsSync(), isFalse);
+      });
+
+      expect(outside.readAsBytesSync(), _bytes);
+    },
+    testOn: '!windows',
+  );
+
   test('a temporary folder that cannot be listed still saves, and is reported '
       'as silent', () async {
     final own = ownFile();
