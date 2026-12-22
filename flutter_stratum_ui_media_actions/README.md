@@ -99,8 +99,8 @@ A picture that the viewer's decode budget refuses (over 256 MiB decoded, or a fo
 ends in the error Toast, and the clipboard is left as it was.
 
 A picture is copied as PNG on every platform, and only after it has decoded, so a broken file leaves the clipboard as it
-was. An animated picture copies its first frame. On Android a picture over 16 megapixels is copied smaller, since a
-larger one can run the app out of memory. Off the web, a side longer than 8192 pixels is cut to that, with the other in
+was. An animated picture copies its first frame. On Android and iOS a picture over 16 megapixels is copied smaller,
+since a larger one can run the app out of memory. Off the web, a side longer than 8192 pixels is cut to that, with the other in
 proportion. On the web the action writes through the browser's own clipboard and waits for
 the answer, so a refusal, for example without permission, ends in the error Toast.
 

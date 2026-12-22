@@ -166,21 +166,24 @@ void main() {
     expect(pictures, isEmpty);
   });
 
-  test('Android copies a large photo smaller, at no more than 16 '
-      'megapixels, and others copy it whole', () async {
+  test('a phone copies a large photo smaller, at no more than 16 megapixels, '
+      'and a desktop copies it whole', () async {
     final photo = await _png(5000, 4000);
 
-    await run(
-      copy(platform: TargetPlatform.android),
-      _item('a.png', photo),
-      photo,
-    );
-    await run(copy(), _item('a.png', photo), photo);
+    for (final platform in [
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    ]) {
+      await run(copy(platform: platform), _item('a.png', photo), photo);
+    }
 
-    final (width, height) = _sizeOf(pictures.first);
-    expect(width * height, lessThanOrEqualTo(16 * 1000 * 1000));
-    expect(width * height, greaterThan(15 * 1000 * 1000));
-    expect(width / height, closeTo(1.25, 0.01));
+    for (final phonePicture in pictures.take(2)) {
+      final (width, height) = _sizeOf(phonePicture);
+      expect(width * height, lessThanOrEqualTo(16 * 1000 * 1000));
+      expect(width * height, greaterThan(15 * 1000 * 1000));
+      expect(width / height, closeTo(1.25, 0.01));
+    }
     expect(_sizeOf(pictures.last), (5000, 4000));
     // Encoding 20 megapixels twice is slow on a busy machine.
   }, timeout: const Timeout(Duration(minutes: 3)));
@@ -395,7 +398,7 @@ void main() {
     final animated = _animatedGif(5000, 4000);
     expect(animated.length, lessThan(100));
 
-    for (final platform in [TargetPlatform.android]) {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
       pictures.clear();
 
       expect(

@@ -9,9 +9,10 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.d
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:pasteboard/pasteboard.dart';
 
-/// The largest picture Android copies. The plugin encodes it again on the Java
-/// heap, where running out of memory ends the app.
-const int _maxAndroidPixels = 16 * 1000 * 1000;
+/// The largest picture a phone copies. The system ends an app that runs out of
+/// memory, and the plugin decodes the picture again; Android's does so on the
+/// Java heap.
+const int _maxPhonePixels = 16 * 1000 * 1000;
 
 /// The longest side of a picture copied off the web. A wider or taller one
 /// than the graphics chip takes is cut on that side alone, which squashes it.
@@ -149,6 +150,10 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
   bool get _isAndroidApp =>
       !platform.isWeb && platform.targetPlatform == TargetPlatform.android;
 
+  bool get _isPhoneApp =>
+      _isAndroidApp ||
+      (!platform.isWeb && platform.targetPlatform == TargetPlatform.iOS);
+
   /// The bytes come from a stranger, and the decode takes its full size.
   Future<Uint8List> _readPicture(Future<Uint8List> Function() read) async {
     final bytes = await read();
@@ -162,7 +167,7 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       return await _encodePng(
         bytes,
         maxSide: platform.isWeb ? null : _maxSide,
-        maxPixels: _isAndroidApp ? _maxAndroidPixels : null,
+        maxPixels: _isPhoneApp ? _maxPhonePixels : null,
       );
     } on Exception catch (error, stack) {
       Error.throwWithStackTrace(
