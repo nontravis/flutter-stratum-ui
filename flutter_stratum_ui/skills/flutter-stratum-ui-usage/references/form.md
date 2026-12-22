@@ -919,19 +919,28 @@ typing, focus, or screen-reader node yet.
   never wraps. A cell is 58 px high and grows with the text scale; a digit wider than its cell shrinks to fit it.
 - **Style** — `style` (`StratumFieldStyle.outline`, the default, or `.shaded`) sets how the cells are filled and
   bordered.
-- **`disabled`** — true fades the field at the theme's disabled opacity.
+- **Error** — `errorText` set turns every cell negative (a shaded cell keeps its fill) and shows the text centered under
+  the row, with no glyph. The app clears it. The row under the cells holds at least 24 px and one line of the error
+  style even with no error, so a one-line error moves nothing; a longer text wraps and grows the row. It must not be
+  empty.
+- **Reference** — `reference` set draws one centered line under the error row, `Reference: {reference}` in English or
+  Thai by the app's locale. `referenceLabel` builds the whole line in place of it and must not return empty text.
+  `reference` must not be empty.
+- **`disabled`** — true fades the whole field, error row and reference line included, at the theme's disabled opacity.
 
 **Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, controller: codeController)`
 
-**Key props:** `semanticLabel`, `length`, `controller`, `secure`, `style`, and `disabled`, each described above.
+**Key props:** `semanticLabel`, `length`, `controller`, `secure`, `errorText`, `reference`, `referenceLabel`, `style`,
+and `disabled`, each described above.
 
-**Variants:** `style` (`outline` or `shaded`), `secure`, and `disabled`.
+**Variants:** `style` (`outline` or `shaded`), `secure`, the error look, and `disabled`.
 
 **Slots:** —
 
 **Responsive props:** —
 
-**Accessibility:** The drawn cells add no screen-reader node.
+**Accessibility:** The drawn cells and the error text add no screen-reader node; the reference line reads as its own
+text. In the light theme the reference line measures 3.98:1 on the page: that is the Figma look.
 
 **Related:** `StratumTextInput` takes one value of any length.
 

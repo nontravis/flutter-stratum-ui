@@ -146,6 +146,46 @@ void main() {
       },
     );
 
+    testWidgets(
+      'a negative cell takes the negative border, and the negative fill only '
+      'when outlined',
+      (tester) async {
+        late BuildContext context;
+        await tester.pumpWidget(
+          themedHost(
+            Builder(
+              builder: (builderContext) {
+                context = builderContext;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+        final colors = StratumTheme.of(context).color;
+
+        for (final style in StratumFieldStyle.values) {
+          for (final state in PinCellState.values) {
+            final look = PinCellLook.resolve(
+              context,
+              style: style,
+              state: state,
+              isNegative: true,
+            );
+
+            final row = '${style.name} ${state.name}';
+            expect(look.borderColor, colors.border.color.negative, reason: row);
+            expect(
+              look.fill,
+              style == StratumFieldStyle.shaded
+                  ? colors.background.control.inputShaded
+                  : colors.background.subtle.negative,
+              reason: row,
+            );
+          }
+        }
+      },
+    );
+
     testWidgets('a shaded field paints the shaded cell', (tester) async {
       await tester.pumpWidget(
         themedHost(
