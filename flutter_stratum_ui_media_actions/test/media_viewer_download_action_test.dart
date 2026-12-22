@@ -324,6 +324,9 @@ void main() {
       // Text stays as named, since a source file is honest as plain text.
       ('main.rs', 'text/plain'): 'main.rs',
       ('tool.exe', 'application/x-own'): 'tool.exe',
+      // A picture type the viewer does not draw keeps the name it came with.
+      ('favicon.ico', 'image/x-icon'): 'favicon.ico',
+      ('shot.dng', 'image/x-adobe-dng'): 'shot.dng',
     };
 
     for (final MapEntry(:key, :value) in names.entries) {

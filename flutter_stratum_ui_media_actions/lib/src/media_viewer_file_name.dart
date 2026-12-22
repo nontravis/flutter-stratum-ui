@@ -66,9 +66,9 @@ const Map<String, List<String>> _extensionsByMimeType = {
   'text/csv': ['csv'],
 };
 
-/// The extension a media type that the table lacks adds to a foreign one.
+/// The extension a clip or a sound that the table lacks adds to a foreign one.
+/// The viewer plays any such type but draws only pictures the table holds.
 const Map<String, String> _fallbackExtensions = {
-  'image': 'png',
   'video': 'mp4',
   'audio': 'mp3',
 };
@@ -82,7 +82,7 @@ List<String>? _requiredExtensions(String mimeType) {
   final family = mimeType.split('/').first;
   final fallback = _fallbackExtensions[family];
   if (fallback == null) {
-    return mimeType == 'application/pdf'
+    return family == 'image' || mimeType == 'application/pdf'
         ? _extensionsByMimeType[mimeType]
         : null;
   }
