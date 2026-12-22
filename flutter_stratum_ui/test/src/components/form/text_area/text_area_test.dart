@@ -9,11 +9,15 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area_editor.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -237,6 +241,38 @@ RRect? _shownThumb(WidgetTester tester) {
   if (!(pattern as Matcher).matches(tester.renderObject(bar), {})) return null;
   return visible ? rrect : null;
 }
+
+/// The colors with some opacity that the text area's scrollbar painter draws:
+/// thumb, track, and track edge.
+List<Color> _barInk(WidgetTester tester) {
+  final ink = <Color>[];
+  final pattern = paints
+    ..something((method, arguments) {
+      for (final paint in arguments.whereType<Paint>()) {
+        if (paint.color.a > 0) ink.add(paint.color);
+      }
+      return false;
+    });
+  final bar = find
+      .descendant(
+        of: _subject,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.foregroundPainter is ScrollbarPainter,
+        ),
+      )
+      .first;
+  (pattern as Matcher).matches(tester.renderObject(bar), {});
+  return ink;
+}
+
+/// The painters of the Windows arrow buttons.
+final Finder _arrowPainters = find.byWidgetPredicate(
+  (widget) =>
+      widget is CustomPaint &&
+      widget.painter.runtimeType.toString() == '_ArrowPainter',
+);
 
 Color _inkOf(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style!.color!;
@@ -943,6 +979,58 @@ void main() {
       expect(await thumbAfterScroll(disabled: false), isNotNull);
       expect(await thumbAfterScroll(disabled: true), isNull);
     });
+
+    for (final (name, appWide, arrows) in const [
+      (
+        'the Windows look',
+        StratumScrollbarStyle(look: StratumScrollbarLook.windows),
+        2,
+      ),
+      (
+        'the macOS look',
+        StratumScrollbarStyle(look: StratumScrollbarLook.macOs),
+        0,
+      ),
+      (
+        'a track color',
+        StratumScrollbarStyle(trackColor: Color(0xFF654321)),
+        0,
+      ),
+    ]) {
+      testWidgets('disabled: an app-wide $name paints no scrollbar part, '
+          'which an enabled area paints', (tester) async {
+        Future<void> pumpArea({required bool disabled}) async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpWidget(
+            _host(
+              StratumComponentDefaults(
+                styles: const {},
+                parts: {
+                  StratumScrollbar: appWide.merge(
+                    const StratumScrollbarStyle(
+                      visibility: StratumScrollbarVisibility.always,
+                    ),
+                  ),
+                },
+                child: _area(
+                  controller: TextEditingController(text: _manyLines),
+                  disabled: disabled,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await pumpArea(disabled: false);
+        expect(_barInk(tester), isNotEmpty);
+        expect(_arrowPainters, findsNWidgets(arrows));
+
+        await pumpArea(disabled: true);
+        expect(_barInk(tester), isEmpty);
+        expect(_arrowPainters, findsNothing);
+      });
+    }
 
     testWidgets('disabled: a tap on the box does not focus the field', (
       tester,
