@@ -393,6 +393,75 @@ void main() {
       },
     );
 
+    for (final (mode, theme, look, hover, drag)
+        in <(String, StratumThemeData, StratumScrollbarLook, Color, Color)>[
+          (
+            'light',
+            defaultThemeSet.light,
+            StratumScrollbarLook.windows,
+            const Color(0xFF919191),
+            const Color(0xFF616161),
+          ),
+          (
+            'light',
+            defaultThemeSet.light,
+            StratumScrollbarLook.macOs,
+            const Color(0x6E000000),
+            const Color(0x9E000000),
+          ),
+          (
+            'light',
+            defaultThemeSet.light,
+            StratumScrollbarLook.custom,
+            const Color(0x66000000),
+            const Color(0x99000000),
+          ),
+          (
+            'dark',
+            defaultThemeSet.dark!,
+            StratumScrollbarLook.windows,
+            const Color(0xFF8E8E8E),
+            const Color(0xFFB4B4B4),
+          ),
+          (
+            'dark',
+            defaultThemeSet.dark!,
+            StratumScrollbarLook.macOs,
+            const Color(0xFF909090),
+            const Color(0xFFB5B5B5),
+          ),
+          (
+            'dark',
+            defaultThemeSet.dark!,
+            StratumScrollbarLook.custom,
+            const Color(0x66FFFFFF),
+            const Color(0x99FFFFFF),
+          ),
+        ]) {
+      testWidgets(
+        'hover and drag strengthen the ${look.name} thumb in $mode mode',
+        (tester) async {
+          final controller = _controller();
+          await _pump(
+            tester,
+            controller,
+            look: look,
+            customStyle: _always,
+            host: (child) => themedHost(child, theme: theme),
+          );
+          final mouse = await _mouse(tester);
+          await mouse.moveTo(_thumbCenter(tester));
+          await tester.pumpAndSettle();
+          expect(_thumb(tester)!.color, isSameColorAs(hover));
+          await mouse.down(_thumbCenter(tester));
+          await mouse.moveBy(const Offset(0, 20));
+          await tester.pumpAndSettle();
+          expect(_thumb(tester)!.color, isSameColorAs(drag));
+          await mouse.up();
+        },
+      );
+    }
+
     testWidgets('pressing the track below the thumb scrolls one viewport', (
       tester,
     ) async {

@@ -379,6 +379,9 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       hoverThickness: hoverThickness,
       hoverEmphasis: metrics.hoverEmphasis,
       dragEmphasis: metrics.dragEmphasis,
+      strongEnd: theme.themeMode == ThemeMode.dark
+          ? const Color(0xFFFFFFFF)
+          : const Color(0xFF000000),
       motionDuration: motion.duration ?? Duration.zero,
       motionCurve: motion.curve ?? Curves.easeInOutSine,
       shown: _shown,
@@ -474,7 +477,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
   }
 }
 
-/// A [RawScrollbar] whose thumb darkens and thickens under the pointer and
+/// A [RawScrollbar] whose thumb strengthens and thickens under the pointer and
 /// while dragged, and whose track press pages one whole viewport.
 class _StratumRawScrollbar extends RawScrollbar {
   const new({
@@ -497,6 +500,7 @@ class _StratumRawScrollbar extends RawScrollbar {
     required this.hoverThickness,
     required this.hoverEmphasis,
     required this.dragEmphasis,
+    required this.strongEnd,
     required this.motionDuration,
     required this.motionCurve,
     required this.shown,
@@ -514,6 +518,10 @@ class _StratumRawScrollbar extends RawScrollbar {
 
   /// How far the thumb color moves toward full contrast while dragged.
   final double dragEmphasis;
+
+  /// The full-contrast color of the theme's mode, which an opaque thumb moves
+  /// toward.
+  final Color strongEnd;
 
   /// The time the thumb takes to change look.
   final Duration motionDuration;
@@ -602,7 +610,10 @@ class _StratumRawScrollbarState
     scrollbarPainter
       ..thickness = thickness
       ..crossAxisMargin = (widget.barThickness - thickness) / 2
-      ..color = _fade(_emphasize(widget.thumbColor!, emphasis), shown)
+      ..color = _fade(
+        _emphasize(widget.thumbColor!, emphasis, widget.strongEnd),
+        shown,
+      )
       ..trackColor = _fade(scrollbarPainter.trackColor, shown)
       ..trackBorderColor = _fade(scrollbarPainter.trackBorderColor, shown)
       // A hidden bar takes no touch or pen: the painter refuses the pointer, so
@@ -614,10 +625,11 @@ class _StratumRawScrollbarState
       color.withValues(alpha: color.a * shown);
 
   /// [rest] moved [amount] of the way to full contrast: a translucent color
-  /// gains opacity, an opaque one darkens.
-  static Color _emphasize(Color rest, double amount) => rest.a < 1
+  /// gains opacity, an opaque one moves toward [strongEnd].
+  static Color _emphasize(Color rest, double amount, Color strongEnd) =>
+      rest.a < 1
       ? rest.withValues(alpha: rest.a + (1 - rest.a) * amount)
-      : Color.lerp(rest, const Color(0xFF000000), amount)!;
+      : Color.lerp(rest, strongEnd, amount)!;
 
   @override
   void handleHover(PointerHoverEvent event) {
