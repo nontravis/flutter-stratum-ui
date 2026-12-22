@@ -41,6 +41,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../fakes/assertion_matchers.dart';
 import '../fakes/cursor_probe.dart';
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/windows_arrow_finder.dart';
 
 class _BouncingBehavior extends ScrollBehavior {
   const new();
@@ -625,14 +626,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is CustomPaint &&
-              widget.painter.runtimeType.toString() == '_ArrowPainter',
-        ),
-        findsNWidgets(2),
-      );
+      expect(windowsArrowPainters, findsNWidgets(2));
     });
 
     testWidgets('a list with showScrollbar false draws none', (tester) async {

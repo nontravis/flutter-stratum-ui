@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/windows_arrow_finder.dart';
 
 const _viewport = 200.0;
 const _itemCount = 20;
@@ -143,19 +144,12 @@ Rect? _track(WidgetTester tester) {
 
 /// The two Windows arrow buttons on the screen, top or left first.
 List<Rect> _arrowRects(WidgetTester tester) => [
-  for (final arrow in _arrowPainters.evaluate())
+  for (final arrow in windowsArrowPainters.evaluate())
     tester.getRect(find.byElementPredicate((element) => element == arrow)),
 ]..sort((a, b) => (a.top + a.left).compareTo(b.top + b.left));
 
-/// The painters of the Windows arrow buttons.
-final Finder _arrowPainters = find.byWidgetPredicate(
-  (widget) =>
-      widget is CustomPaint &&
-      widget.painter.runtimeType.toString() == '_ArrowPainter',
-);
-
 /// The first Windows arrow button's painter.
-final Finder _arrowButton = _arrowPainters.first;
+final Finder _arrowButton = windowsArrowPainters.first;
 
 Offset _thumbCenter(WidgetTester tester) =>
     tester.getTopLeft(_bar) + _thumb(tester)!.rrect.center;
@@ -1038,20 +1032,13 @@ void main() {
       /// The alpha the top arrow's triangle paints with now.
       double arrowAlpha(WidgetTester tester) {
         Color? color;
-        final finder = find
-            .byWidgetPredicate(
-              (widget) =>
-                  widget is CustomPaint &&
-                  widget.painter.runtimeType.toString() == '_ArrowPainter',
-            )
-            .first;
         final pattern = paints
           ..something((method, arguments) {
             if (method != #drawPath) return false;
             color = (arguments[1] as Paint).color;
             return true;
           });
-        (pattern as Matcher).matches(tester.renderObject(finder), {});
+        (pattern as Matcher).matches(tester.renderObject(_arrowButton), {});
         return color!.a;
       }
 
@@ -1985,7 +1972,7 @@ void main() {
             host: (child) => appWideHost(always, child),
           );
           expect(thumbWidth(tester), widthOf(StratumScrollbarLook.custom));
-          expect(_arrowPainters, findsNothing);
+          expect(windowsArrowPainters, findsNothing);
         },
         variant: const TargetPlatformVariant({
           TargetPlatform.macOS,
@@ -2002,7 +1989,7 @@ void main() {
           host: (child) =>
               appWideHost(styled(StratumScrollbarLook.macOs), child),
         );
-        expect(_arrowPainters, findsNothing);
+        expect(windowsArrowPainters, findsNothing);
         await _pump(
           tester,
           controller,
@@ -2010,7 +1997,7 @@ void main() {
               appWideHost(styled(StratumScrollbarLook.windows), child),
         );
         expect(thumbWidth(tester), widthOf(StratumScrollbarLook.windows));
-        expect(_arrowPainters, findsNWidgets(2));
+        expect(windowsArrowPainters, findsNWidgets(2));
       });
 
       testWidgets('a widget style under the scrollbar in the styles map '

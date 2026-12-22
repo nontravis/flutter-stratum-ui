@@ -27,6 +27,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/windows_arrow_finder.dart';
 
 const _label = 'Message';
 const _placeholder = 'Your message';
@@ -267,13 +268,6 @@ List<Color> _barInk(WidgetTester tester) {
   (pattern as Matcher).matches(tester.renderObject(bar), {});
   return ink;
 }
-
-/// The painters of the Windows arrow buttons.
-final Finder _arrowPainters = find.byWidgetPredicate(
-  (widget) =>
-      widget is CustomPaint &&
-      widget.painter.runtimeType.toString() == '_ArrowPainter',
-);
 
 Color _inkOf(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style!.color!;
@@ -659,7 +653,7 @@ void main() {
       await tester.pump();
 
       expect(
-        tester.getRect(_arrowPainters.last).bottom,
+        tester.getRect(windowsArrowPainters.last).bottom,
         tester.getRect(_corner).top,
       );
     });
@@ -1173,11 +1167,11 @@ void main() {
 
         await pumpArea(disabled: false);
         expect(_barInk(tester), isNotEmpty);
-        expect(_arrowPainters, findsNWidgets(arrows));
+        expect(windowsArrowPainters, findsNWidgets(arrows));
 
         await pumpArea(disabled: true);
         expect(_barInk(tester), isEmpty);
-        expect(_arrowPainters, findsNothing);
+        expect(windowsArrowPainters, findsNothing);
       });
     }
 
