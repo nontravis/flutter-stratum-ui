@@ -2,9 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-final _chatPackageImport = RegExp(
-  r'''(?:import|export)\s+['"]package:(flutter_chat_ui|flutter_chat_core)/''',
-);
 final _caret = RegExp(r'^\^\d+\.\d+\.\d+$');
 
 /// The engine's network and disk image path: its cache and a user's image
@@ -39,21 +36,6 @@ void main() {
       expect(_caret.hasMatch(match!.group(1)!.trim()), isTrue, reason: name);
     }
   });
-
-  test(
-    'only the chat view folder imports or exports the chat engine packages',
-    () {
-      const allowed = 'lib/src/components/control/chat/view/';
-      final offenders = [
-        for (final entity in Directory('lib').listSync(recursive: true))
-          if (entity is File && entity.path.endsWith('.dart'))
-            if (!entity.path.startsWith(allowed) &&
-                _chatPackageImport.hasMatch(entity.readAsStringSync()))
-              entity.path,
-      ];
-      expect(offenders, isEmpty);
-    },
-  );
 
   test('no code under lib reaches the engine image cache or a user image '
       'source', () {

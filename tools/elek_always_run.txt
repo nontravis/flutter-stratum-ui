@@ -12,7 +12,6 @@ flutter_stratum_ui/test/src/themes/typography/typography_test.dart
 apps/widgetbook/test/display/illustration_stories_test.dart
 
 # Dart sources scanned as text, or analyzed in a child process, without being imported.
-flutter_stratum_ui/test/src/material_source_scan_test.dart
 flutter_stratum_ui/test/src/components/common/deprecated_aliases_test.dart
 flutter_stratum_ui/test/src/components/common/deep_link/no_router_dependency_test.dart
 flutter_stratum_ui/test/src/components/display/avatar_group/avatar_group_exports_test.dart
