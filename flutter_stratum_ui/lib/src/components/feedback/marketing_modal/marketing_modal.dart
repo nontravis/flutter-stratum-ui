@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
@@ -21,7 +22,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// then its buttons, or [actions] in their place. The graphic is the one slot
 /// passed among [icon], [illustration], and [media]; with none, a lightbulb in
 /// the brand circle. The card fills its parent up to the greatest width of its
-/// look.
+/// look. With its graphic at the start or end and less width than that, it
+/// takes the whole look of [StratumMarketingModalPosition.top]. It reports no
+/// intrinsic size, so it cannot sit under [IntrinsicWidth] or
+/// [IntrinsicHeight].
 ///
 /// ## Use when
 ///
@@ -97,8 +101,9 @@ class StratumMarketingModal extends StratumStatefulWidget {
   /// Drawn in place of the buttons.
   final Widget? actions;
 
-  /// Where the buttons sit, at the start when null; a row too narrow for them
-  /// stacks them.
+  /// Where the buttons sit; when null, at the center with the graphic on top
+  /// and at the start with it beside the text. A row too narrow for them stacks
+  /// them.
   final StratumMarketingModalActionsPosition? actionsPosition;
 
   /// The card's surface styles, over its own.
@@ -109,8 +114,15 @@ class StratumMarketingModal extends StratumStatefulWidget {
 }
 
 class _StratumMarketingModalState extends State<StratumMarketingModal> {
+  /// Carries the text and its slots, with their state, between looks.
+  final GlobalKey _textKey = GlobalKey();
+
+  /// Carries the passed graphic, with its state, between looks.
+  final GlobalKey _graphicKey = GlobalKey();
+
   @override
-  Widget build(BuildContext context) => _MarketingCard(modal: widget);
+  Widget build(BuildContext context) =>
+      _MarketingCard(modal: widget, textKey: _textKey, graphicKey: _graphicKey);
 }
 
 /// The card of a marketing modal.
@@ -118,7 +130,11 @@ class _StratumMarketingModalState extends State<StratumMarketingModal> {
 /// Its context sits under the modal's given theme mode, which the modal's own
 /// `State` context does not.
 class _MarketingCard extends StatelessWidget {
-  const new({required this.modal});
+  const new({
+    required this.modal,
+    required this.textKey,
+    required this.graphicKey,
+  });
 
   static const double _mediaRatio = 16 / 10;
   static const double _iconSide = 40;
@@ -131,6 +147,8 @@ class _MarketingCard extends StatelessWidget {
   static const double _contentGap = 24;
 
   final StratumMarketingModal modal;
+  final GlobalKey textKey;
+  final GlobalKey graphicKey;
 
   MarketingGraphic get _graphic {
     if (modal.media != null) return MarketingGraphic.media;
@@ -139,33 +157,80 @@ class _MarketingCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = StratumTheme.of(context);
-    final look = MarketingModalLook.of(
-      theme,
-      position: modal.position,
-      graphic: _graphic,
-    );
-    final onTop = look.arrangement == MarketingArrangement.stacked;
-    final mediaBeside = !onTop && _graphic == MarketingGraphic.media;
-    final base = WidgetStyle(
+  Widget build(BuildContext context) => LayoutBuilder(builder: _cardOf);
+
+  /// The look of the modal's position, or the top one when the card draws
+  /// narrower than that.
+  MarketingModalLook _lookOf(
+    BuildContext context,
+    StratumTheme theme,
+    BoxConstraints constraints,
+  ) {
+    MarketingModalLook lookAt(StratumMarketingModalPosition position) =>
+        MarketingModalLook.of(theme, position: position, graphic: _graphic);
+    final look = lookAt(modal.position);
+    final style = _surfaceOf(context, theme, look);
+    return _drawnWidth(context, style, constraints) < look.maxWidth
+        ? lookAt(StratumMarketingModalPosition.top)
+        : look;
+  }
+
+  /// The width [style] draws at in a parent of [constraints], sized as a
+  /// `Container` sizes it.
+  double _drawnWidth(
+    BuildContext context,
+    WidgetStyle style,
+    BoxConstraints constraints,
+  ) {
+    final margin = style.margin?.resolve(Directionality.of(context));
+    return BoxConstraints(
+          minWidth: style.minWidth ?? 0,
+          maxWidth: style.maxWidth ?? double.infinity,
+        )
+        .normalize()
+        .tighten(width: style.width)
+        .enforce(constraints.deflate(margin ?? EdgeInsets.zero))
+        .maxWidth;
+  }
+
+  bool _mediaBeside(MarketingModalLook look) =>
+      look.arrangement != MarketingArrangement.stacked &&
+      _graphic == MarketingGraphic.media;
+
+  /// The card's surface in [look], with the modal's own style over it,
+  /// resolved for the window size. A width from either custom input replaces
+  /// the look's greatest width.
+  WidgetStyle _surfaceOf(
+    BuildContext context,
+    StratumTheme theme,
+    MarketingModalLook look,
+  ) {
+    final custom = modal.customStyle?.resolvedIn(context);
+    final hasWidth = modal.customWidth != null || custom?.width != null;
+    return WidgetStyle(
       width: modal.customWidth ?? double.infinity,
-      maxWidth: modal.customWidth == null ? look.maxWidth : null,
+      maxWidth: hasWidth ? null : look.maxWidth,
       minHeight: modal.customHeight,
-      padding: mediaBeside ? null : look.padding,
+      padding: _mediaBeside(look) ? null : look.padding,
       backgroundColor: theme.color.background.control.popover,
       borderRadius: BorderRadius.circular(theme.radius.xl3),
       dropShadow: theme.shadow.level6,
       clipBehavior: Clip.antiAlias,
-    );
+    ).merge(custom);
+  }
+
+  Widget _cardOf(BuildContext context, BoxConstraints constraints) {
+    final theme = StratumTheme.of(context);
+    final look = _lookOf(context, theme, constraints);
+    final onTop = look.arrangement == MarketingArrangement.stacked;
     return Semantics(
       container: true,
       explicitChildNodes: true,
       child: ContainerLayout(
-        style: base.merge(modal.customStyle),
+        style: _surfaceOf(context, theme, look),
         child: onTop
             ? _stacked(context, theme, look)
-            : mediaBeside
+            : _mediaBeside(look)
             ? _besideMedia(context, theme, look)
             : _beside(context, theme, look),
       ),
@@ -264,8 +329,11 @@ class _MarketingCard extends StatelessWidget {
       clipBehavior: Clip.hardEdge,
       backgroundColor: theme.color.background.defaults.surface,
     ),
-    child: modal.media,
+    child: _keptGraphic(modal.media!),
   );
+
+  Widget _keptGraphic(Widget graphic) =>
+      KeyedSubtree(key: graphicKey, child: graphic);
 
   /// The illustration in its box, or the icon in the brand circle.
   Widget _markOf(StratumTheme theme, MarketingModalLook look) {
@@ -274,7 +342,10 @@ class _MarketingCard extends StatelessWidget {
       return ExcludeSemantics(
         child: IllustrationTint(
           color: look.iconColor,
-          child: SizedBox.fromSize(size: look.graphicSize, child: illustration),
+          child: SizedBox.fromSize(
+            size: look.graphicSize,
+            child: _keptGraphic(illustration),
+          ),
         ),
       );
     }
@@ -297,13 +368,14 @@ class _MarketingCard extends StatelessWidget {
           data: IconThemeData(size: _iconSide, color: look.iconColor),
           child: SizedBox.square(
             dimension: _iconSide,
-            child:
-                modal.icon ??
-                Icon(
-                  PhosphorIconsFill.lightbulbFilament,
-                  size: _iconSide,
-                  color: look.iconColor,
-                ),
+            child: _keptGraphic(
+              modal.icon ??
+                  Icon(
+                    PhosphorIconsFill.lightbulbFilament,
+                    size: _iconSide,
+                    color: look.iconColor,
+                  ),
+            ),
           ),
         ),
       ),
@@ -321,7 +393,7 @@ class _MarketingCard extends StatelessWidget {
         ? CrossAxisAlignment.center
         : CrossAxisAlignment.stretch;
     final content = modal.content;
-    final actions = modal.actions ?? _buttonRowOf(theme);
+    final actions = modal.actions ?? _buttonRowOf(theme, look);
     final message = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: cross,
@@ -343,31 +415,44 @@ class _MarketingCard extends StatelessWidget {
         ),
       ],
     );
-    if (content == null && actions == null) return message;
-    return ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: cross,
-      gap: _contentGap,
-      children: [
-        message,
-        // A centered column would hand a slot a loose width. Each key keeps
-        // its slot's state while the other comes or goes.
-        for (final (key, slot) in [
-          ('contentSlot', content),
-          ('actionsSlot', actions),
-        ])
-          if (slot != null)
-            SizedBox(key: ValueKey(key), width: double.infinity, child: slot),
-      ],
+    return KeyedSubtree(
+      key: textKey,
+      child: content == null && actions == null
+          ? message
+          : ColumnLayout(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: cross,
+              gap: _contentGap,
+              children: [
+                message,
+                // A centered column would hand a slot a loose width. Each key
+                // keeps its slot's state while the other comes or goes.
+                for (final (key, slot) in [
+                  ('contentSlot', content),
+                  ('actionsSlot', actions),
+                ])
+                  if (slot != null)
+                    SizedBox(
+                      key: ValueKey(key),
+                      width: double.infinity,
+                      child: slot,
+                    ),
+              ],
+            ),
     );
   }
 
-  Widget? _buttonRowOf(StratumTheme theme) => ModalActionRow.maybe(
+  Widget? _buttonRowOf(
+    StratumTheme theme,
+    MarketingModalLook look,
+  ) => ModalActionRow.maybe(
     primary: modal.primaryButton,
     secondary: modal.secondaryButton,
     tertiary: modal.tertiaryButton,
-    flow: switch (modal.actionsPosition) {
-      null ||
+    flow: switch (modal.actionsPosition ??
+        (look.arrangement == MarketingArrangement.stacked
+            ? StratumMarketingModalActionsPosition.center
+            : StratumMarketingModalActionsPosition.start)) {
       StratumMarketingModalActionsPosition.start => ModalActionsFlow.start,
       StratumMarketingModalActionsPosition.center => ModalActionsFlow.center,
       StratumMarketingModalActionsPosition.fullWidth => ModalActionsFlow.fill,

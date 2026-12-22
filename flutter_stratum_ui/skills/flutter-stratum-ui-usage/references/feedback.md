@@ -1109,15 +1109,21 @@ belongs on `StratumAlert` or `StratumAlertModal`.
 - **Position** — `position:` (`StratumMarketingModalPosition`): `start` (default), `end`, or `top`; start and end
   follow the text direction.
 - **Width** — the card fills its parent up to 560 for the icon, 600 for the illustration, and 880 for media at the
-  start or end, and up to 560 on top. `customWidth:` replaces that limit; `customHeight:` is a minimum height.
+  start or end, and up to 560 on top. `customWidth:` or a `customStyle:` `width` replaces that limit, and only a
+  `customStyle:` `maxWidth` then caps it; `customHeight:` is a minimum height.
+- **Narrow card** — a card at `start` or `end` that draws narrower than its limit above (560, 600, or 880) takes the
+  whole `top` look. Its own width decides, never the window's: the `width`, `minWidth`, `maxWidth`, and `margin` of
+  `customStyle:`, then `customWidth:`, then the parent's width. `content:`, `actions:`, and the graphic keep their state.
+  The card cannot sit under `IntrinsicWidth` or `IntrinsicHeight`.
 - **Surface** — `customStyle:` (`WidgetStyle`) lays over the card surface, and `themeMode:` picks the theme.
 - **Buttons** — `primaryButton:`, `secondaryButton:`, and `tertiaryButton:` take a `StratumButton`; a button that sets no
   `style` or `size` draws filled brand, outline, or ghost, all large. A press runs the button's own `onPressed`.
   `actions:` draws a widget in the buttons' place. Both sit below `content`.
-- **Button position** — `actionsPosition:` (`StratumMarketingModalActionsPosition`): `start` (default), `center`,
-  `fullWidth` (equal widths), or `fullWidthStacked`. One row draws primary, secondary, tertiary.
+- **Button position** — `actionsPosition:` (`StratumMarketingModalActionsPosition`): `start`, `center`, `fullWidth`
+  (equal widths), or `fullWidthStacked`. Left unset, the buttons center in the `top` look and sit at the start beside the
+  graphic. One row draws primary, secondary, tertiary.
 - **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
-- It has no close button yet, and a narrow card keeps its position.
+- It has no close button yet.
 
 **Catalog path:** Feedback / Marketing modal
 

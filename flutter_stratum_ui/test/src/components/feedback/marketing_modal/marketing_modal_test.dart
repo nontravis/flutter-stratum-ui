@@ -945,7 +945,7 @@ void main() {
     ) async {
       const filler = SizedBox(key: _contentKey, height: 48);
       // Tall enough for the tallest look with both a slot and a button.
-      _useView(tester, const Size(800, 1200));
+      _useView(tester, const Size(1000, 1200));
       for (final position in StratumMarketingModalPosition.values) {
         for (final graphic in _Graphic.values) {
           final reason = '$position $graphic';
@@ -1092,4 +1092,364 @@ void main() {
 
     expect(pressed, [0, 1, 2]);
   });
+
+  testWidgets('takes the top look when its side look does not fit', (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+    Future<void> pump(StratumMarketingModal modal, double parentWidth) =>
+        tester.pumpWidget(
+          themedHost(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: parentWidth),
+              child: modal,
+            ),
+          ),
+        );
+    TextAlign? align() => tester.widget<Text>(find.text(_longText)).textAlign;
+
+    void expectTopLook(_Graphic graphic, String reason) {
+      final (size, top, gap, bottom, inset) = _topCells[graphic]!;
+      final card = tester.getRect(_card);
+      final art = tester.getRect(_graphicOf(graphic));
+      final title = tester.getRect(find.text(_title));
+      final description = tester.getRect(find.text(_longText));
+      final artWidth = graphic == _Graphic.media ? card.width : size.width;
+
+      expect(art.width, artWidth, reason: reason);
+      expect(art.top - card.top, top, reason: reason);
+      expect(art.center.dx, card.center.dx, reason: reason);
+      expect(title.top - art.bottom, gap, reason: reason);
+      expect(title.center.dx, card.center.dx, reason: reason);
+      expect(description.left - card.left, inset, reason: reason);
+      expect(card.right - description.right, inset, reason: reason);
+      expect(card.bottom - description.bottom, bottom, reason: reason);
+      expect(align(), TextAlign.center, reason: reason);
+    }
+
+    for (final MapEntry(key: (position, graphic), value: cell)
+        in _besideCells.entries) {
+      final reason = '$position $graphic';
+      final modal = _modal(
+        position: position,
+        graphic: graphic,
+        description: _longText,
+      );
+
+      await pump(modal, cell.maxWidth);
+      final card = tester.getRect(_card);
+      expect(
+        tester.getRect(find.text(_title)).left - card.left,
+        cell.textStart,
+        reason: reason,
+      );
+      expect(align(), TextAlign.start, reason: reason);
+
+      await pump(modal, cell.maxWidth - 1);
+      expect(
+        tester.getSize(_card).width,
+        cell.maxWidth - 1 < 560 ? cell.maxWidth - 1 : 560,
+        reason: reason,
+      );
+      expectTopLook(graphic, reason);
+    }
+
+    // A custom width decides in the parent's place, as far as the parent lets
+    // the card take it.
+    for (final (customWidth, parentWidth) in [
+      (599.0, 1000.0),
+      (700.0, 400.0),
+    ]) {
+      await pump(
+        _modal(
+          graphic: _Graphic.illustration,
+          description: _longText,
+          customWidth: customWidth,
+        ),
+        parentWidth,
+      );
+      expectTopLook(_Graphic.illustration, 'custom width $customWidth');
+    }
+  });
+
+  testWidgets('centers unset buttons in the narrow look and keeps a chosen '
+      'position', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+
+    for (final chosen in [
+      null,
+      ...StratumMarketingModalActionsPosition.values,
+    ]) {
+      for (final (position, parentWidth, onTop) in [
+        (StratumMarketingModalPosition.start, 560.0, false),
+        (StratumMarketingModalPosition.end, 560.0, false),
+        (StratumMarketingModalPosition.start, 559.0, true),
+        (StratumMarketingModalPosition.end, 559.0, true),
+        (StratumMarketingModalPosition.top, 1000.0, true),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: parentWidth),
+              child: StratumMarketingModal(
+                title: _title,
+                description: _description,
+                position: position,
+                primaryButton: _buttons().$1,
+                actionsPosition: chosen,
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          tester.widget<ModalActionRow>(find.byType(ModalActionRow)).flow,
+          switch (chosen) {
+            null when onTop => ModalActionsFlow.center,
+            null || StratumMarketingModalActionsPosition.start =>
+              ModalActionsFlow.start,
+            StratumMarketingModalActionsPosition.center =>
+              ModalActionsFlow.center,
+            StratumMarketingModalActionsPosition.fullWidth =>
+              ModalActionsFlow.fill,
+            StratumMarketingModalActionsPosition.fullWidthStacked =>
+              ModalActionsFlow.stack,
+          },
+          reason: '$chosen $position $parentWidth',
+        );
+      }
+    }
+  });
+
+  testWidgets('keeps the text of its fields when it changes look', (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+
+    for (final (position, graphic) in _besideCells.keys) {
+      Future<State> stateAt(double parentWidth) async {
+        await tester.pumpWidget(
+          themedHost(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: parentWidth),
+              child: _modal(
+                position: position,
+                graphic: graphic,
+                content: const _Stateful(key: _contentKey),
+              ),
+            ),
+          ),
+        );
+        return tester.state(find.byKey(_contentKey));
+      }
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      final wide = await stateAt(900);
+      final reason = '$position $graphic';
+
+      expect(await stateAt(320), same(wide), reason: reason);
+      expect(await stateAt(900), same(wide), reason: reason);
+    }
+  });
+
+  testWidgets('fits a 320 px parent at twice the text size with no overflow', (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 4000));
+
+    for (final position in StratumMarketingModalPosition.values) {
+      for (final graphic in _Graphic.values) {
+        final reason = '$position $graphic';
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              SizedBox(
+                width: 320,
+                child: StratumMarketingModal(
+                  title: _title,
+                  description: _longText,
+                  position: position,
+                  illustration: graphic == _Graphic.illustration
+                      ? const SizedBox.expand()
+                      : null,
+                  media: graphic == _Graphic.media
+                      ? const SizedBox.expand()
+                      : null,
+                  content: const SizedBox(height: 48),
+                  primaryButton: _buttons().$1,
+                  secondaryButton: _buttons().$2,
+                  tertiaryButton: _buttons().$3,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull, reason: reason);
+        expect(tester.getSize(_card).width, 320, reason: reason);
+      }
+    }
+  });
+
+  testWidgets('takes the top look when its custom style narrows it', (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+
+    for (final (name, style) in [
+      ('width', const WidgetStyle(width: 320)),
+      ('max width', const WidgetStyle(maxWidth: 320)),
+      ('margin', const WidgetStyle(margin: EdgeInsets.all(340))),
+    ]) {
+      await tester.pumpWidget(
+        themedHost(_modal(graphic: _Graphic.media, customStyle: style)),
+      );
+
+      final title = tester.getRect(find.text(_title));
+      expect(
+        title.top - tester.getRect(find.byKey(_mediaKey)).bottom,
+        32,
+        reason: name,
+      );
+      expect(title.width, greaterThan(0), reason: name);
+    }
+
+    await tester.pumpWidget(
+      themedHost(
+        _modal(
+          graphic: _Graphic.media,
+          customWidth: 320,
+          customStyle: const WidgetStyle(width: 900),
+        ),
+      ),
+    );
+    expect(tester.widget<Text>(find.text(_title)).textAlign, TextAlign.start);
+  });
+
+  testWidgets('keeps the state of its graphic when it changes look', (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+    const graphic = _Stateful(key: _mediaKey);
+
+    for (final (position, slot) in [
+      for (final position in [
+        StratumMarketingModalPosition.start,
+        StratumMarketingModalPosition.end,
+      ])
+        for (final slot in _Graphic.values) (position, slot),
+    ]) {
+      Future<State> stateAt(double parentWidth) async {
+        await tester.pumpWidget(
+          themedHost(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: parentWidth),
+              child: StratumMarketingModal(
+                title: _title,
+                description: _description,
+                position: position,
+                icon: slot == _Graphic.icon ? graphic : null,
+                illustration: slot == _Graphic.illustration ? graphic : null,
+                media: slot == _Graphic.media ? graphic : null,
+              ),
+            ),
+          ),
+        );
+        return tester.state(find.byKey(_mediaKey));
+      }
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      final wide = await stateAt(900);
+      final reason = '$position $slot';
+
+      expect(await stateAt(320), same(wide), reason: reason);
+      expect(await stateAt(900), same(wide), reason: reason);
+    }
+  });
+
+  testWidgets('keeps the focus of a button when it changes look', (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+    Future<void> pump(double parentWidth) => tester.pumpWidget(
+      themedHost(
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: parentWidth),
+          child: _actionModal(buttons: _buttons()),
+        ),
+      ),
+    );
+    await pump(900);
+    final node = await _focusFirst(tester);
+
+    for (final width in [320.0, 900.0]) {
+      await pump(width);
+      await tester.pump();
+
+      expect(FocusManager.instance.primaryFocus, same(node), reason: '$width');
+    }
+  });
+
+  testWidgets(
+    'draws a custom style width past the greatest width of its look',
+    (tester) async {
+      _useView(tester, const Size(1200, 2000));
+
+      for (final (name, graphic, style, width, align) in [
+        (
+          'top look',
+          _Graphic.media,
+          const WidgetStyle(width: 700),
+          700.0,
+          TextAlign.center,
+        ),
+        (
+          'side look',
+          _Graphic.icon,
+          const WidgetStyle(width: 1000),
+          1000.0,
+          TextAlign.start,
+        ),
+        (
+          'window size override',
+          _Graphic.media,
+          const WidgetStyle().at(watch: const WidgetStyle(width: 700)),
+          700.0,
+          TextAlign.center,
+        ),
+        (
+          'max width',
+          _Graphic.media,
+          const WidgetStyle(width: 700, maxWidth: 600),
+          600.0,
+          TextAlign.center,
+        ),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(_modal(graphic: graphic, customStyle: style)),
+        );
+
+        expect(tester.getSize(_card).width, width, reason: name);
+        expect(
+          tester.widget<Text>(find.text(_title)).textAlign,
+          align,
+          reason: name,
+        );
+      }
+
+      // A minimum width wins over the narrower custom width.
+      await tester.pumpWidget(
+        themedHost(
+          _modal(
+            graphic: _Graphic.media,
+            customWidth: 320,
+            customStyle: const WidgetStyle(minWidth: 900),
+          ),
+        ),
+      );
+      expect(tester.getSize(_card).width, 900);
+      expect(tester.widget<Text>(find.text(_title)).textAlign, TextAlign.start);
+    },
+  );
 }
