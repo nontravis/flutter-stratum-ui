@@ -219,6 +219,9 @@ class MediaViewerState extends State<MediaViewer>
       widget.actionFailedLabelBuilder?.call(action) ??
       builtInLabelsOf(context).mediaViewerActionFailed(action);
 
+  /// Reads a tap on an item whose own gestures keep it from the page.
+  void tapItem() => _chrome.tap();
+
   /// The text page's line for an empty file.
   String get emptyFileLabel =>
       widget.emptyFileLabel ?? builtInLabelsOf(context).mediaViewerEmptyFile;
@@ -603,7 +606,11 @@ class MediaViewerState extends State<MediaViewer>
                   child: Listener(
                     onPointerSignal: _onViewerSignal,
                     child: MediaViewerDismiss(
-                      isEnabled: () => !_zoom.isZoomed,
+                      // An item that scrolls closes only from its start.
+                      isEnabled: () =>
+                          !_zoom.isZoomed &&
+                          !_zoom.isSelecting &&
+                          !_zoom.canScrollBy(-1),
                       onClose: _close,
                       overlay: MediaViewerChromeFade(
                         visibility: _chrome,
