@@ -16,10 +16,12 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/checkbox/stratum_checkbox_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/counter/stratum_counter_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/radio/stratum_radio_metrics.dart';
@@ -40,6 +42,7 @@ import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
@@ -118,7 +121,7 @@ class _RowParts {
     required this.label,
     this.description,
     this.lead,
-    this.badgeCount,
+    this.badge,
     this.shortcut,
     this.right,
     this.hasSubmenu = false,
@@ -139,7 +142,7 @@ class _RowParts {
           label: item.label,
           description: item.description,
           lead: item.lead,
-          badgeCount: item.badgeCount,
+          badge: item.badge,
           shortcut: item.shortcut,
           right: item.right,
           hasSubmenu: item.submenu != null,
@@ -153,7 +156,7 @@ class _RowParts {
           label: item.label,
           description: item.description,
           lead: item.lead,
-          badgeCount: item.badgeCount,
+          badge: item.badge,
           shortcut: item.shortcut,
           disabled: item.disabled,
           loading: item.loading,
@@ -165,7 +168,7 @@ class _RowParts {
           label: item.label,
           description: item.description,
           lead: item.lead,
-          badgeCount: item.badgeCount,
+          badge: item.badge,
           shortcut: item.shortcut,
           disabled: item.disabled,
           loading: item.loading,
@@ -177,7 +180,7 @@ class _RowParts {
           label: item.label,
           description: item.description,
           lead: item.lead,
-          badgeCount: item.badgeCount,
+          badge: item.badge,
           shortcut: item.shortcut,
           disabled: item.disabled,
           loading: item.loading,
@@ -191,7 +194,7 @@ class _RowParts {
   final String label;
   final String? description;
   final StratumMenuItemLead? lead;
-  final int? badgeCount;
+  final StratumMenuItemBadge? badge;
   final StratumKeyboardShortcut? shortcut;
   final Widget? right;
   final bool hasSubmenu;
@@ -419,7 +422,7 @@ class MenuItemRow extends StratumStatelessWidget {
     };
     if (!isMeasured || moreButton != null) return null;
     final row = _RowParts.of(item);
-    if (row.loading || row.badgeCount != null || _drawsCaps(context, row)) {
+    if (row.loading || row.badge != null || _drawsCaps(context, row)) {
       return null;
     }
     return row;
@@ -519,7 +522,7 @@ class MenuItemRow extends StratumStatelessWidget {
       row?.description,
       row?.lead != null,
       row?.loading,
-      row?.badgeCount != null,
+      row?.badge != null,
       row == null ? null : _drawsCaps(context, row),
       row?.right != null,
       row?.hasSubmenu,
@@ -578,11 +581,11 @@ class MenuItemRow extends StratumStatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     return switch (item) {
-      StratumMenuItemGroupHeading(:final label, :final badgeCount) => _heading(
+      StratumMenuItemGroupHeading(:final label, :final badge) => _heading(
         context,
         theme,
         label,
-        badgeCount,
+        badge,
       ),
       StratumMenuItemDivider() => _divider(theme),
       final StratumMenuItemTextField field => _textField(theme, field),
@@ -606,19 +609,19 @@ class MenuItemRow extends StratumStatelessWidget {
     onPressed?.call();
   }
 
-  /// What a screen reader reads of a pressable row: its label, its badge count
-  /// as the value, its description as the hint, and whether it is enabled,
-  /// since a disabled row has no press to report it. In a menu it also reads
-  /// by its kind as a menu role, with the checked state of a checkbox or
-  /// radio, or the on state of a toggle. Its label ends with the key names of
-  /// the shortcut whose caps it draws.
+  /// What a screen reader reads of a pressable row: its label, its shown badge
+  /// text as the value unless it is loading, its description as the hint, and
+  /// whether it is enabled, since a disabled row has no press to report it. In
+  /// a menu it also reads by its kind as a menu role, with the checked state of
+  /// a checkbox or radio, or the on state of a toggle. Its label ends with the
+  /// key names of the shortcut whose caps it draws.
   SemanticsProperties _semanticsOf(_RowParts row, ShortcutHint hint) {
     final blocked = row.disabled || row.loading;
     final selection = isInMenu && isSelected == null ? row.selection : null;
     return SemanticsProperties(
       label: '${row.label}${row.loading ? '' : hint.nameSuffix ?? ''}',
       hint: row.description,
-      value: row.badgeCount?.toString(),
+      value: row.loading ? null : row.badge?.shownText,
       enabled: !blocked,
       expanded: isExpanded,
       selected: isSelected,
@@ -771,7 +774,7 @@ class MenuItemRow extends StratumStatelessWidget {
     BuildContext context,
     StratumTheme theme,
     String label,
-    int? badgeCount,
+    StratumMenuItemBadge? badge,
   ) {
     final space = theme.space;
     final padding = _drawn == WidgetSize.large
@@ -791,7 +794,7 @@ class MenuItemRow extends StratumStatelessWidget {
       container: true,
       header: true,
       label: label,
-      value: badgeCount?.toString(),
+      value: badge?.shownText,
       child: ExcludeSemantics(
         child: _face(
           theme,
@@ -810,13 +813,7 @@ class MenuItemRow extends StratumStatelessWidget {
                     style: _labelType.colorSecondary.build(context),
                   ),
                 ),
-                if (badgeCount != null)
-                  StratumBadge(
-                    label: '$badgeCount',
-                    size: _menuBadgeSize(_drawn, isHeading: true),
-                    variant: StratumBadgeVariant.subtle,
-                    color: StratumBadgeColor.black,
-                  ),
+                if (badge != null) _badge(badge, isHeading: true),
               ],
             ),
           ),
@@ -1080,7 +1077,7 @@ class MenuItemRow extends StratumStatelessWidget {
     ShortcutHint hint,
     FullWidgetState controlState,
   ) {
-    final badgeCount = row.badgeCount;
+    final badge = row.badge;
     final caps = hint.capsKeys;
     final showsExtras = !row.loading;
     final selection = row.selection;
@@ -1091,17 +1088,14 @@ class MenuItemRow extends StratumStatelessWidget {
         gap: theme.space.xs2,
         children: [
           Expanded(child: ExcludeSemantics(child: _label(context, theme, row))),
-          if (showsExtras && badgeCount != null)
+          if (showsExtras && badge != null)
             ExcludeSemantics(
               child: _dimmed(
                 row.disabled,
-                StratumBadge(
-                  label: '$badgeCount',
-                  size: _menuBadgeSize(_drawn, isHeading: false),
-                  variant: StratumBadgeVariant.subtle,
-                  color: row.isDestructive
-                      ? StratumBadgeColor.red
-                      : StratumBadgeColor.black,
+                _badge(
+                  badge,
+                  isHeading: false,
+                  isDestructive: row.isDestructive,
                 ),
               ),
             ),
@@ -1119,6 +1113,33 @@ class MenuItemRow extends StratumStatelessWidget {
         ],
       ),
     );
+  }
+
+  /// [badge] as a row or heading draws it, at the size the row picks: a text in
+  /// a subtle black badge, red with [isDestructive], and a number in a filled
+  /// red counter on every row.
+  Widget _badge(
+    StratumMenuItemBadge badge, {
+    required bool isHeading,
+    bool isDestructive = false,
+  }) {
+    final size = _menuBadgeSize(_drawn, isHeading: isHeading);
+    return switch (badge) {
+      StratumMenuItemBadgeText(:final label) => StratumBadge(
+        label: label,
+        maxLines: 1,
+        size: size,
+        variant: StratumBadgeVariant.subtle,
+        color: isDestructive ? StratumBadgeColor.red : StratumBadgeColor.black,
+      ),
+      StratumMenuItemBadgeCount(:final count, :final max) => StratumCounter(
+        count: count,
+        max: max,
+        size: size,
+        variant: StratumCounterVariant.filled,
+        color: StratumBadgeColor.red,
+      ),
+    };
   }
 
   /// The control of a selection row, drawn only: it takes no press, focus, or

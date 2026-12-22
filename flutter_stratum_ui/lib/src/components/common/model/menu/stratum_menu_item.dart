@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -9,9 +10,10 @@ part 'generated/stratum_menu_item.freezed.dart';
 /// One row of a menu.
 ///
 /// Each kind takes only the parts it draws, so a part a kind never shows
-/// cannot be passed. A null optional part is hidden. A `badgeCount` is a
-/// number only. A `shortcut` is declared and run by a scope above the menu;
-/// the row shows its resolved keys and binds none.
+/// cannot be passed. A null optional part is hidden. A `badge` is a short word
+/// or a number, and the row picks its size and color. A `shortcut` is declared
+/// and run by a scope above the menu; the row shows its resolved keys and
+/// binds none.
 @valueModel
 sealed class StratumMenuItem with _$StratumMenuItem {
   /// A command or destination, closing the menu on press.
@@ -43,7 +45,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     required String label,
     String? description,
     StratumMenuItemLead? lead,
-    int? badgeCount,
+    StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
     Widget? right,
     List<StratumMenuItem>? submenu,
@@ -60,7 +62,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     required String label,
     String? description,
     StratumMenuItemLead? lead,
-    int? badgeCount,
+    StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
     required bool value,
     @Default(false) bool disabled,
@@ -75,7 +77,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     required String label,
     String? description,
     StratumMenuItemLead? lead,
-    int? badgeCount,
+    StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
     required bool value,
     @Default(false) bool disabled,
@@ -88,7 +90,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     required String label,
     String? description,
     StratumMenuItemLead? lead,
-    int? badgeCount,
+    StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
     required bool value,
     @Default(false) bool disabled,
@@ -106,7 +108,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   }) = StratumMenuItemTextField;
 
   /// A title over a group of rows; it takes no focus and no tap.
-  const factory groupHeading(String label, {int? badgeCount}) =
+  const factory groupHeading(String label, {StratumMenuItemBadge? badge}) =
       StratumMenuItemGroupHeading;
 
   /// A line between groups; it takes no focus.

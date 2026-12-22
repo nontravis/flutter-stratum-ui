@@ -4,12 +4,13 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
-import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -142,7 +143,7 @@ StratumMenuItem _item(
   String label = 'Copy',
   String? description,
   StratumKeyboardShortcut? shortcut,
-  int? badgeCount,
+  StratumMenuItemBadge? badge,
   bool value = false,
   bool disabled = false,
   bool loading = false,
@@ -152,7 +153,7 @@ StratumMenuItem _item(
     label: label,
     description: description,
     shortcut: shortcut,
-    badgeCount: badgeCount,
+    badge: badge,
     value: value,
     disabled: disabled,
     loading: loading,
@@ -162,7 +163,7 @@ StratumMenuItem _item(
     label: label,
     description: description,
     shortcut: shortcut,
-    badgeCount: badgeCount,
+    badge: badge,
     value: value,
     disabled: disabled,
     loading: loading,
@@ -172,7 +173,7 @@ StratumMenuItem _item(
     label: label,
     description: description,
     shortcut: shortcut,
-    badgeCount: badgeCount,
+    badge: badge,
     value: value,
     disabled: disabled,
     loading: loading,
@@ -477,7 +478,12 @@ void main() {
         for (final kind in [_Kind.checkbox, _Kind.radio]) {
           await tester.pumpWidget(
             _host(
-              _item(kind, shortcut: shortcut, badgeCount: 3, onChanged: (_) {}),
+              _item(
+                kind,
+                shortcut: shortcut,
+                badge: const StratumMenuItemBadge.count(3),
+                onChanged: (_) {},
+              ),
               size: step.size,
             ),
           );
@@ -485,7 +491,7 @@ void main() {
           final label = tester.getRect(find.text('Copy')).center.dy;
           final control = tester.getRect(_controlOf(kind)).center.dy;
           final shortcutBox = tester.getRect(find.byType(StratumShortcutGroup));
-          final badge = tester.getRect(find.byType(StratumBadge));
+          final badge = tester.getRect(find.byType(StratumCounter));
           expect(shortcutBox.center.dy, closeTo(label, 0.5), reason: '$kind');
           expect(badge.center.dy, closeTo(label, 0.5), reason: '$kind');
           expect(control, closeTo(label, 0.5), reason: '$kind');
@@ -497,13 +503,17 @@ void main() {
         for (final kind in _Kind.values) {
           await tester.pumpWidget(
             _host(
-              _item(kind, badgeCount: 3, onChanged: (_) {}),
+              _item(
+                kind,
+                badge: const StratumMenuItemBadge.count(3),
+                onChanged: (_) {},
+              ),
               size: step.size,
             ),
           );
 
           expect(
-            tester.widget<StratumBadge>(find.byType(StratumBadge)).size,
+            tester.widget<StratumCounter>(find.byType(StratumCounter)).size,
             step.size == WidgetSize.large
                 ? WidgetSize.medium
                 : WidgetSize.small,
@@ -518,7 +528,12 @@ void main() {
         for (final kind in _Kind.values) {
           await tester.pumpWidget(
             _host(
-              _item(kind, shortcut: shortcut, badgeCount: 3, onChanged: (_) {}),
+              _item(
+                kind,
+                shortcut: shortcut,
+                badge: const StratumMenuItemBadge.count(3),
+                onChanged: (_) {},
+              ),
               size: step.size,
             ),
           );
@@ -526,7 +541,7 @@ void main() {
           final control = tester.getRect(_controlOf(kind));
           final label = tester.getRect(find.text('Copy'));
           final shortcutBox = tester.getRect(find.byType(StratumShortcutGroup));
-          final badge = tester.getRect(find.byType(StratumBadge));
+          final badge = tester.getRect(find.byType(StratumCounter));
 
           if (kind == _Kind.toggle) {
             expect(control.left, greaterThanOrEqualTo(shortcutBox.right));

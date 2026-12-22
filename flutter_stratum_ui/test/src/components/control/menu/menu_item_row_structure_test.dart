@@ -3,12 +3,14 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -201,7 +203,10 @@ void main() {
 
         await tester.pumpWidget(
           _host(
-            const StratumMenuItem.groupHeading('Favorites', badgeCount: 3),
+            const StratumMenuItem.groupHeading(
+              'Favorites',
+              badge: StratumMenuItemBadge.count(3),
+            ),
             size: step.size,
           ),
         );
@@ -214,7 +219,10 @@ void main() {
             '${direction.name}', (tester) async {
           await tester.pumpWidget(
             _host(
-              const StratumMenuItem.groupHeading('Favorites', badgeCount: 3),
+              const StratumMenuItem.groupHeading(
+                'Favorites',
+                badge: StratumMenuItemBadge.count(3),
+              ),
               size: step.size,
               textDirection: direction,
             ),
@@ -222,7 +230,7 @@ void main() {
           final padding = step.heading(_theme(tester));
           final row = _rowRect(tester);
           final label = tester.getRect(find.text('Favorites'));
-          final badge = tester.getRect(find.byType(StratumBadge));
+          final badge = tester.getRect(find.byType(StratumCounter));
           final ltr = direction == TextDirection.ltr;
 
           expect(
@@ -260,26 +268,32 @@ void main() {
           'medium and small at small', (tester) async {
         await tester.pumpWidget(_host(heading, size: step.size));
 
-        expect(find.byType(StratumBadge), findsNothing);
+        expect(find.byType(StratumCounter), findsNothing);
 
         await tester.pumpWidget(
           _host(
-            const StratumMenuItem.groupHeading('Favorites', badgeCount: 12),
+            const StratumMenuItem.groupHeading(
+              'Favorites',
+              badge: StratumMenuItemBadge.count(12),
+            ),
             size: step.size,
           ),
         );
 
         expect(find.text('12'), findsOneWidget);
         expect(
-          tester.widget<StratumBadge>(find.byType(StratumBadge)).size,
+          tester.widget<StratumCounter>(find.byType(StratumCounter)).size,
           step.size == WidgetSize.small ? WidgetSize.small : WidgetSize.medium,
         );
       });
 
-      testWidgets('draws its badge subtle and black', (tester) async {
+      testWidgets('draws a text badge subtle and black', (tester) async {
         await tester.pumpWidget(
           _host(
-            const StratumMenuItem.groupHeading('Favorites', badgeCount: 3),
+            const StratumMenuItem.groupHeading(
+              'Favorites',
+              badge: StratumMenuItemBadge.text('New'),
+            ),
             size: step.size,
           ),
         );
@@ -292,7 +306,10 @@ void main() {
       testWidgets('draws no caret and takes no press or focus', (tester) async {
         await tester.pumpWidget(
           _host(
-            const StratumMenuItem.groupHeading('Favorites', badgeCount: 3),
+            const StratumMenuItem.groupHeading(
+              'Favorites',
+              badge: StratumMenuItemBadge.count(3),
+            ),
             size: step.size,
           ),
         );
@@ -316,7 +333,10 @@ void main() {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
           _host(
-            const StratumMenuItem.groupHeading('Favorites', badgeCount: 3),
+            const StratumMenuItem.groupHeading(
+              'Favorites',
+              badge: StratumMenuItemBadge.count(3),
+            ),
             size: step.size,
           ),
         );
@@ -637,7 +657,7 @@ void main() {
     final items = <String, StratumMenuItem>{
       'heading': const StratumMenuItem.groupHeading(
         'A rather long group heading that must wrap or clip, never overflow',
-        badgeCount: 12,
+        badge: StratumMenuItemBadge.count(12),
       ),
       'divider': const StratumMenuItem.divider(),
       'text field': const StratumMenuItem.textField(
@@ -657,7 +677,10 @@ void main() {
     }
 
     testWidgets('the heading row grows taller', (tester) async {
-      const heading = StratumMenuItem.groupHeading('Favorites', badgeCount: 3);
+      const heading = StratumMenuItem.groupHeading(
+        'Favorites',
+        badge: StratumMenuItemBadge.count(3),
+      );
       await tester.pumpWidget(_host(heading));
       final normal = _rowRect(tester).height;
 

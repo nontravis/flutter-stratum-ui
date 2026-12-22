@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -1413,8 +1414,14 @@ void main() {
 
   group('StratumPopupMenu screen reader', () {
     List<StratumMenuItem> kinds() => [
-      const StratumMenuItem.groupHeading('Favorites', badgeCount: 3),
-      const StratumMenuItem.action(label: 'Copy', badgeCount: 7),
+      const StratumMenuItem.groupHeading(
+        'Favorites',
+        badge: StratumMenuItemBadge.count(3),
+      ),
+      const StratumMenuItem.action(
+        label: 'Copy',
+        badge: StratumMenuItemBadge.count(7),
+      ),
       StratumMenuItem.checkbox(label: 'Core', value: true, onChanged: (_) {}),
       StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
       StratumMenuItem.toggle(

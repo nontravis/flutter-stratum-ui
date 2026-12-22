@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
@@ -332,14 +334,14 @@ void main() {
 
       for (final destructive in [false, true]) {
         testWidgets('draws the ${destructive ? 'destructive' : 'plain'} row '
-            'badge subtle and ${destructive ? 'red' : 'black'}', (
+            'text badge subtle and ${destructive ? 'red' : 'black'}', (
           tester,
         ) async {
           await tester.pumpWidget(
             _host(
               StratumMenuItem.action(
                 label: 'Copy',
-                badgeCount: 3,
+                badge: const StratumMenuItemBadge.text('New'),
                 isDestructive: destructive,
               ),
               size: step.size,
@@ -365,7 +367,7 @@ void main() {
                 label: 'Copy',
                 description: _description,
                 lead: const StratumMenuItemLead.icon(Icons.copy),
-                badgeCount: 3,
+                badge: const StratumMenuItemBadge.count(3),
                 shortcut: _copyShortcut(),
                 isDestructive: destructive,
                 disabled: true,
@@ -382,7 +384,7 @@ void main() {
           expect(paintedOpacity(tester, find.text('Copy')), 0.4);
           expect(paintedOpacity(tester, find.text(_description)), description);
           expect(paintedOpacity(tester, find.byType(Icon)), 0.5);
-          expect(paintedOpacity(tester, find.byType(StratumBadge)), 0.5);
+          expect(paintedOpacity(tester, find.byType(StratumCounter)), 0.5);
           expect(
             paintedOpacity(tester, find.byType(StratumShortcutGroup)),
             0.5,
@@ -398,7 +400,7 @@ void main() {
               label: 'Copy',
               description: _description,
               lead: const StratumMenuItemLead.icon(Icons.copy),
-              badgeCount: 3,
+              badge: const StratumMenuItemBadge.count(3),
               shortcut: _copyShortcut(),
             ),
             size: step.size,
@@ -407,7 +409,7 @@ void main() {
 
         expect(paintedOpacity(tester, find.text('Copy')), 1);
         expect(paintedOpacity(tester, find.byType(Icon)), 1);
-        expect(paintedOpacity(tester, find.byType(StratumBadge)), 1);
+        expect(paintedOpacity(tester, find.byType(StratumCounter)), 1);
         expect(paintedOpacity(tester, find.byType(StratumShortcutGroup)), 1);
       });
 
@@ -419,7 +421,7 @@ void main() {
               label: 'Copy',
               description: _description,
               lead: const StratumMenuItemLead.icon(Icons.copy),
-              badgeCount: 3,
+              badge: const StratumMenuItemBadge.count(3),
               shortcut: _copyShortcut(),
               submenu: [const StratumMenuItem.action(label: 'Inner')],
               loading: true,
@@ -440,7 +442,7 @@ void main() {
         expect(find.text('Copy'), findsNothing);
         expect(find.text(_description), findsNothing);
         expect(find.byType(Icon), findsNothing);
-        expect(find.byType(StratumBadge), findsNothing);
+        expect(find.byType(StratumCounter), findsNothing);
         expect(find.byType(StratumShortcutGroup), findsNothing);
         expect(find.byType(StratumCaret), findsNothing);
       });
@@ -631,7 +633,7 @@ void main() {
                 'A description that wraps onto a second line when '
                 'the text grows to twice its size',
             lead: const StratumMenuItemLead.avatar(name: 'Jane Cooper'),
-            badgeCount: 12,
+            badge: const StratumMenuItemBadge.count(12),
             shortcut: _copyShortcut(),
             submenu: [const StratumMenuItem.action(label: 'Inner')],
           ),

@@ -47,13 +47,13 @@ $StratumMenuItemCopyWith(StratumMenuItem _, $Res Function(StratumMenuItem) __);
 
 
 class StratumMenuItemAction implements StratumMenuItem {
-  const StratumMenuItemAction({required this.label, this.description, this.lead, this.badgeCount, this.shortcut, this.right,  List<StratumMenuItem>? submenu, this.morePopover, this.moreButtonLabel, this.isDestructive = false, this.disabled = false, this.loading = false, this.onPressed}): assert(morePopover == null || (moreButtonLabel != null && moreButtonLabel.length > 0), 'A more popover needs a moreButtonLabel'),assert(submenu == null || onPressed == null, 'A row with a submenu runs no onPressed of its own'),assert(submenu == null || morePopover == null, 'A row takes a submenu or a more popover, not both'),_submenu = submenu;
+  const StratumMenuItemAction({required this.label, this.description, this.lead, this.badge, this.shortcut, this.right,  List<StratumMenuItem>? submenu, this.morePopover, this.moreButtonLabel, this.isDestructive = false, this.disabled = false, this.loading = false, this.onPressed}): assert(morePopover == null || (moreButtonLabel != null && moreButtonLabel.length > 0), 'A more popover needs a moreButtonLabel'),assert(submenu == null || onPressed == null, 'A row with a submenu runs no onPressed of its own'),assert(submenu == null || morePopover == null, 'A row takes a submenu or a more popover, not both'),_submenu = submenu;
   
 
  final  String label;
  final  String? description;
  final  StratumMenuItemLead? lead;
- final  int? badgeCount;
+ final  StratumMenuItemBadge? badge;
  final  StratumKeyboardShortcut? shortcut;
  final  Widget? right;
  final  List<StratumMenuItem>? _submenu;
@@ -82,18 +82,18 @@ $StratumMenuItemActionCopyWith<StratumMenuItemAction> get copyWith => _$StratumM
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemAction&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.badgeCount, badgeCount) || other.badgeCount == badgeCount)&&(identical(other.shortcut, shortcut) || other.shortcut == shortcut)&&(identical(other.right, right) || other.right == right)&&const DeepCollectionEquality().equals(other.submenu, _submenu)&&(identical(other.morePopover, morePopover) || other.morePopover == morePopover)&&(identical(other.moreButtonLabel, moreButtonLabel) || other.moreButtonLabel == moreButtonLabel)&&(identical(other.isDestructive, isDestructive) || other.isDestructive == isDestructive)&&(identical(other.disabled, disabled) || other.disabled == disabled)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.onPressed, onPressed) || other.onPressed == onPressed));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemAction&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.badge, badge) || other.badge == badge)&&(identical(other.shortcut, shortcut) || other.shortcut == shortcut)&&(identical(other.right, right) || other.right == right)&&const DeepCollectionEquality().equals(other.submenu, _submenu)&&(identical(other.morePopover, morePopover) || other.morePopover == morePopover)&&(identical(other.moreButtonLabel, moreButtonLabel) || other.moreButtonLabel == moreButtonLabel)&&(identical(other.isDestructive, isDestructive) || other.isDestructive == isDestructive)&&(identical(other.disabled, disabled) || other.disabled == disabled)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.onPressed, onPressed) || other.onPressed == onPressed));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,label,description,lead,badgeCount,shortcut,right,const DeepCollectionEquality().hash(_submenu),morePopover,moreButtonLabel,isDestructive,disabled,loading,onPressed);
+    return Object.hash(runtimeType,label,description,lead,badge,shortcut,right,const DeepCollectionEquality().hash(_submenu),morePopover,moreButtonLabel,isDestructive,disabled,loading,onPressed);
 }
 
 @override
 String toString() {
-    return 'StratumMenuItem.action(label: $label, description: $description, lead: $lead, badgeCount: $badgeCount, shortcut: $shortcut, right: $right, submenu: $submenu, morePopover: $morePopover, moreButtonLabel: $moreButtonLabel, isDestructive: $isDestructive, disabled: $disabled, loading: $loading, onPressed: $onPressed)';
+    return 'StratumMenuItem.action(label: $label, description: $description, lead: $lead, badge: $badge, shortcut: $shortcut, right: $right, submenu: $submenu, morePopover: $morePopover, moreButtonLabel: $moreButtonLabel, isDestructive: $isDestructive, disabled: $disabled, loading: $loading, onPressed: $onPressed)';
 }
 
 
@@ -104,11 +104,11 @@ abstract mixin class $StratumMenuItemActionCopyWith<$Res> implements $StratumMen
   factory $StratumMenuItemActionCopyWith(StratumMenuItemAction value, $Res Function(StratumMenuItemAction) _then) = _$StratumMenuItemActionCopyWithImpl;
 @useResult
 $Res call({
- String label, String? description, StratumMenuItemLead? lead, int? badgeCount, StratumKeyboardShortcut? shortcut, Widget? right, List<StratumMenuItem>? submenu, Widget? morePopover, String? moreButtonLabel, bool isDestructive, bool disabled, bool loading, VoidCallback? onPressed
+ String label, String? description, StratumMenuItemLead? lead, StratumMenuItemBadge? badge, StratumKeyboardShortcut? shortcut, Widget? right, List<StratumMenuItem>? submenu, Widget? morePopover, String? moreButtonLabel, bool isDestructive, bool disabled, bool loading, VoidCallback? onPressed
 });
 
 
-$StratumMenuItemLeadCopyWith<$Res>? get lead;$StratumKeyboardShortcutCopyWith<$Res>? get shortcut;
+$StratumMenuItemLeadCopyWith<$Res>? get lead;$StratumMenuItemBadgeCopyWith<$Res>? get badge;$StratumKeyboardShortcutCopyWith<$Res>? get shortcut;
 
 }
 /// @nodoc
@@ -121,13 +121,13 @@ class _$StratumMenuItemActionCopyWithImpl<$Res>
 
 /// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? description = freezed,Object? lead = freezed,Object? badgeCount = freezed,Object? shortcut = freezed,Object? right = freezed,Object? submenu = freezed,Object? morePopover = freezed,Object? moreButtonLabel = freezed,Object? isDestructive = null,Object? disabled = null,Object? loading = null,Object? onPressed = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? description = freezed,Object? lead = freezed,Object? badge = freezed,Object? shortcut = freezed,Object? right = freezed,Object? submenu = freezed,Object? morePopover = freezed,Object? moreButtonLabel = freezed,Object? isDestructive = null,Object? disabled = null,Object? loading = null,Object? onPressed = freezed,}) {
   return _then(StratumMenuItemAction(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,lead: freezed == lead ? _self.lead : lead // ignore: cast_nullable_to_non_nullable
-as StratumMenuItemLead?,badgeCount: freezed == badgeCount ? _self.badgeCount : badgeCount // ignore: cast_nullable_to_non_nullable
-as int?,shortcut: freezed == shortcut ? _self.shortcut : shortcut // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemLead?,badge: freezed == badge ? _self.badge : badge // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemBadge?,shortcut: freezed == shortcut ? _self.shortcut : shortcut // ignore: cast_nullable_to_non_nullable
 as StratumKeyboardShortcut?,right: freezed == right ? _self.right : right // ignore: cast_nullable_to_non_nullable
 as Widget?,submenu: freezed == submenu ? _self._submenu : submenu // ignore: cast_nullable_to_non_nullable
 as List<StratumMenuItem>?,morePopover: freezed == morePopover ? _self.morePopover : morePopover // ignore: cast_nullable_to_non_nullable
@@ -156,6 +156,18 @@ $StratumMenuItemLeadCopyWith<$Res>? get lead {
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
+$StratumMenuItemBadgeCopyWith<$Res>? get badge {
+    if (_self.badge == null) {
+    return null;
+  }
+
+  return $StratumMenuItemBadgeCopyWith<$Res>(_self.badge!, (value) {
+    return _then(_self.copyWith(badge: value));
+  });
+}/// Create a copy of StratumMenuItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
 $StratumKeyboardShortcutCopyWith<$Res>? get shortcut {
     if (_self.shortcut == null) {
     return null;
@@ -171,13 +183,13 @@ $StratumKeyboardShortcutCopyWith<$Res>? get shortcut {
 
 
 class StratumMenuItemCheckbox implements StratumMenuItem {
-  const StratumMenuItemCheckbox({required this.label, this.description, this.lead, this.badgeCount, this.shortcut, required this.value, this.disabled = false, this.loading = false, required this.onChanged});
+  const StratumMenuItemCheckbox({required this.label, this.description, this.lead, this.badge, this.shortcut, required this.value, this.disabled = false, this.loading = false, required this.onChanged});
   
 
  final  String label;
  final  String? description;
  final  StratumMenuItemLead? lead;
- final  int? badgeCount;
+ final  StratumMenuItemBadge? badge;
  final  StratumKeyboardShortcut? shortcut;
  final  bool value;
 @JsonKey() final  bool disabled;
@@ -194,18 +206,18 @@ $StratumMenuItemCheckboxCopyWith<StratumMenuItemCheckbox> get copyWith => _$Stra
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemCheckbox&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.badgeCount, badgeCount) || other.badgeCount == badgeCount)&&(identical(other.shortcut, shortcut) || other.shortcut == shortcut)&&(identical(other.value, value) || other.value == value)&&(identical(other.disabled, disabled) || other.disabled == disabled)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.onChanged, onChanged) || other.onChanged == onChanged));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemCheckbox&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.badge, badge) || other.badge == badge)&&(identical(other.shortcut, shortcut) || other.shortcut == shortcut)&&(identical(other.value, value) || other.value == value)&&(identical(other.disabled, disabled) || other.disabled == disabled)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.onChanged, onChanged) || other.onChanged == onChanged));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,label,description,lead,badgeCount,shortcut,value,disabled,loading,onChanged);
+    return Object.hash(runtimeType,label,description,lead,badge,shortcut,value,disabled,loading,onChanged);
 }
 
 @override
 String toString() {
-    return 'StratumMenuItem.checkbox(label: $label, description: $description, lead: $lead, badgeCount: $badgeCount, shortcut: $shortcut, value: $value, disabled: $disabled, loading: $loading, onChanged: $onChanged)';
+    return 'StratumMenuItem.checkbox(label: $label, description: $description, lead: $lead, badge: $badge, shortcut: $shortcut, value: $value, disabled: $disabled, loading: $loading, onChanged: $onChanged)';
 }
 
 
@@ -216,11 +228,11 @@ abstract mixin class $StratumMenuItemCheckboxCopyWith<$Res> implements $StratumM
   factory $StratumMenuItemCheckboxCopyWith(StratumMenuItemCheckbox value, $Res Function(StratumMenuItemCheckbox) _then) = _$StratumMenuItemCheckboxCopyWithImpl;
 @useResult
 $Res call({
- String label, String? description, StratumMenuItemLead? lead, int? badgeCount, StratumKeyboardShortcut? shortcut, bool value, bool disabled, bool loading, ValueChanged<bool>? onChanged
+ String label, String? description, StratumMenuItemLead? lead, StratumMenuItemBadge? badge, StratumKeyboardShortcut? shortcut, bool value, bool disabled, bool loading, ValueChanged<bool>? onChanged
 });
 
 
-$StratumMenuItemLeadCopyWith<$Res>? get lead;$StratumKeyboardShortcutCopyWith<$Res>? get shortcut;
+$StratumMenuItemLeadCopyWith<$Res>? get lead;$StratumMenuItemBadgeCopyWith<$Res>? get badge;$StratumKeyboardShortcutCopyWith<$Res>? get shortcut;
 
 }
 /// @nodoc
@@ -233,13 +245,13 @@ class _$StratumMenuItemCheckboxCopyWithImpl<$Res>
 
 /// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? description = freezed,Object? lead = freezed,Object? badgeCount = freezed,Object? shortcut = freezed,Object? value = null,Object? disabled = null,Object? loading = null,Object? onChanged = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? description = freezed,Object? lead = freezed,Object? badge = freezed,Object? shortcut = freezed,Object? value = null,Object? disabled = null,Object? loading = null,Object? onChanged = freezed,}) {
   return _then(StratumMenuItemCheckbox(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,lead: freezed == lead ? _self.lead : lead // ignore: cast_nullable_to_non_nullable
-as StratumMenuItemLead?,badgeCount: freezed == badgeCount ? _self.badgeCount : badgeCount // ignore: cast_nullable_to_non_nullable
-as int?,shortcut: freezed == shortcut ? _self.shortcut : shortcut // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemLead?,badge: freezed == badge ? _self.badge : badge // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemBadge?,shortcut: freezed == shortcut ? _self.shortcut : shortcut // ignore: cast_nullable_to_non_nullable
 as StratumKeyboardShortcut?,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as bool,disabled: null == disabled ? _self.disabled : disabled // ignore: cast_nullable_to_non_nullable
 as bool,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
@@ -259,6 +271,18 @@ $StratumMenuItemLeadCopyWith<$Res>? get lead {
 
   return $StratumMenuItemLeadCopyWith<$Res>(_self.lead!, (value) {
     return _then(_self.copyWith(lead: value));
+  });
+}/// Create a copy of StratumMenuItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$StratumMenuItemBadgeCopyWith<$Res>? get badge {
+    if (_self.badge == null) {
+    return null;
+  }
+
+  return $StratumMenuItemBadgeCopyWith<$Res>(_self.badge!, (value) {
+    return _then(_self.copyWith(badge: value));
   });
 }/// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
@@ -279,13 +303,13 @@ $StratumKeyboardShortcutCopyWith<$Res>? get shortcut {
 
 
 class StratumMenuItemRadio implements StratumMenuItem {
-  const StratumMenuItemRadio({required this.label, this.description, this.lead, this.badgeCount, this.shortcut, required this.value, this.disabled = false, this.loading = false, required this.onChanged});
+  const StratumMenuItemRadio({required this.label, this.description, this.lead, this.badge, this.shortcut, required this.value, this.disabled = false, this.loading = false, required this.onChanged});
   
 
  final  String label;
  final  String? description;
  final  StratumMenuItemLead? lead;
- final  int? badgeCount;
+ final  StratumMenuItemBadge? badge;
  final  StratumKeyboardShortcut? shortcut;
  final  bool value;
 @JsonKey() final  bool disabled;
@@ -302,18 +326,18 @@ $StratumMenuItemRadioCopyWith<StratumMenuItemRadio> get copyWith => _$StratumMen
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemRadio&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.badgeCount, badgeCount) || other.badgeCount == badgeCount)&&(identical(other.shortcut, shortcut) || other.shortcut == shortcut)&&(identical(other.value, value) || other.value == value)&&(identical(other.disabled, disabled) || other.disabled == disabled)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.onChanged, onChanged) || other.onChanged == onChanged));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemRadio&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.badge, badge) || other.badge == badge)&&(identical(other.shortcut, shortcut) || other.shortcut == shortcut)&&(identical(other.value, value) || other.value == value)&&(identical(other.disabled, disabled) || other.disabled == disabled)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.onChanged, onChanged) || other.onChanged == onChanged));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,label,description,lead,badgeCount,shortcut,value,disabled,loading,onChanged);
+    return Object.hash(runtimeType,label,description,lead,badge,shortcut,value,disabled,loading,onChanged);
 }
 
 @override
 String toString() {
-    return 'StratumMenuItem.radio(label: $label, description: $description, lead: $lead, badgeCount: $badgeCount, shortcut: $shortcut, value: $value, disabled: $disabled, loading: $loading, onChanged: $onChanged)';
+    return 'StratumMenuItem.radio(label: $label, description: $description, lead: $lead, badge: $badge, shortcut: $shortcut, value: $value, disabled: $disabled, loading: $loading, onChanged: $onChanged)';
 }
 
 
@@ -324,11 +348,11 @@ abstract mixin class $StratumMenuItemRadioCopyWith<$Res> implements $StratumMenu
   factory $StratumMenuItemRadioCopyWith(StratumMenuItemRadio value, $Res Function(StratumMenuItemRadio) _then) = _$StratumMenuItemRadioCopyWithImpl;
 @useResult
 $Res call({
- String label, String? description, StratumMenuItemLead? lead, int? badgeCount, StratumKeyboardShortcut? shortcut, bool value, bool disabled, bool loading, ValueChanged<bool>? onChanged
+ String label, String? description, StratumMenuItemLead? lead, StratumMenuItemBadge? badge, StratumKeyboardShortcut? shortcut, bool value, bool disabled, bool loading, ValueChanged<bool>? onChanged
 });
 
 
-$StratumMenuItemLeadCopyWith<$Res>? get lead;$StratumKeyboardShortcutCopyWith<$Res>? get shortcut;
+$StratumMenuItemLeadCopyWith<$Res>? get lead;$StratumMenuItemBadgeCopyWith<$Res>? get badge;$StratumKeyboardShortcutCopyWith<$Res>? get shortcut;
 
 }
 /// @nodoc
@@ -341,13 +365,13 @@ class _$StratumMenuItemRadioCopyWithImpl<$Res>
 
 /// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? description = freezed,Object? lead = freezed,Object? badgeCount = freezed,Object? shortcut = freezed,Object? value = null,Object? disabled = null,Object? loading = null,Object? onChanged = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? description = freezed,Object? lead = freezed,Object? badge = freezed,Object? shortcut = freezed,Object? value = null,Object? disabled = null,Object? loading = null,Object? onChanged = freezed,}) {
   return _then(StratumMenuItemRadio(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,lead: freezed == lead ? _self.lead : lead // ignore: cast_nullable_to_non_nullable
-as StratumMenuItemLead?,badgeCount: freezed == badgeCount ? _self.badgeCount : badgeCount // ignore: cast_nullable_to_non_nullable
-as int?,shortcut: freezed == shortcut ? _self.shortcut : shortcut // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemLead?,badge: freezed == badge ? _self.badge : badge // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemBadge?,shortcut: freezed == shortcut ? _self.shortcut : shortcut // ignore: cast_nullable_to_non_nullable
 as StratumKeyboardShortcut?,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as bool,disabled: null == disabled ? _self.disabled : disabled // ignore: cast_nullable_to_non_nullable
 as bool,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
@@ -372,6 +396,18 @@ $StratumMenuItemLeadCopyWith<$Res>? get lead {
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
+$StratumMenuItemBadgeCopyWith<$Res>? get badge {
+    if (_self.badge == null) {
+    return null;
+  }
+
+  return $StratumMenuItemBadgeCopyWith<$Res>(_self.badge!, (value) {
+    return _then(_self.copyWith(badge: value));
+  });
+}/// Create a copy of StratumMenuItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
 $StratumKeyboardShortcutCopyWith<$Res>? get shortcut {
     if (_self.shortcut == null) {
     return null;
@@ -387,13 +423,13 @@ $StratumKeyboardShortcutCopyWith<$Res>? get shortcut {
 
 
 class StratumMenuItemToggle implements StratumMenuItem {
-  const StratumMenuItemToggle({required this.label, this.description, this.lead, this.badgeCount, this.shortcut, required this.value, this.disabled = false, this.loading = false, required this.onChanged});
+  const StratumMenuItemToggle({required this.label, this.description, this.lead, this.badge, this.shortcut, required this.value, this.disabled = false, this.loading = false, required this.onChanged});
   
 
  final  String label;
  final  String? description;
  final  StratumMenuItemLead? lead;
- final  int? badgeCount;
+ final  StratumMenuItemBadge? badge;
  final  StratumKeyboardShortcut? shortcut;
  final  bool value;
 @JsonKey() final  bool disabled;
@@ -410,18 +446,18 @@ $StratumMenuItemToggleCopyWith<StratumMenuItemToggle> get copyWith => _$StratumM
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemToggle&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.badgeCount, badgeCount) || other.badgeCount == badgeCount)&&(identical(other.shortcut, shortcut) || other.shortcut == shortcut)&&(identical(other.value, value) || other.value == value)&&(identical(other.disabled, disabled) || other.disabled == disabled)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.onChanged, onChanged) || other.onChanged == onChanged));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemToggle&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.badge, badge) || other.badge == badge)&&(identical(other.shortcut, shortcut) || other.shortcut == shortcut)&&(identical(other.value, value) || other.value == value)&&(identical(other.disabled, disabled) || other.disabled == disabled)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.onChanged, onChanged) || other.onChanged == onChanged));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,label,description,lead,badgeCount,shortcut,value,disabled,loading,onChanged);
+    return Object.hash(runtimeType,label,description,lead,badge,shortcut,value,disabled,loading,onChanged);
 }
 
 @override
 String toString() {
-    return 'StratumMenuItem.toggle(label: $label, description: $description, lead: $lead, badgeCount: $badgeCount, shortcut: $shortcut, value: $value, disabled: $disabled, loading: $loading, onChanged: $onChanged)';
+    return 'StratumMenuItem.toggle(label: $label, description: $description, lead: $lead, badge: $badge, shortcut: $shortcut, value: $value, disabled: $disabled, loading: $loading, onChanged: $onChanged)';
 }
 
 
@@ -432,11 +468,11 @@ abstract mixin class $StratumMenuItemToggleCopyWith<$Res> implements $StratumMen
   factory $StratumMenuItemToggleCopyWith(StratumMenuItemToggle value, $Res Function(StratumMenuItemToggle) _then) = _$StratumMenuItemToggleCopyWithImpl;
 @useResult
 $Res call({
- String label, String? description, StratumMenuItemLead? lead, int? badgeCount, StratumKeyboardShortcut? shortcut, bool value, bool disabled, bool loading, ValueChanged<bool>? onChanged
+ String label, String? description, StratumMenuItemLead? lead, StratumMenuItemBadge? badge, StratumKeyboardShortcut? shortcut, bool value, bool disabled, bool loading, ValueChanged<bool>? onChanged
 });
 
 
-$StratumMenuItemLeadCopyWith<$Res>? get lead;$StratumKeyboardShortcutCopyWith<$Res>? get shortcut;
+$StratumMenuItemLeadCopyWith<$Res>? get lead;$StratumMenuItemBadgeCopyWith<$Res>? get badge;$StratumKeyboardShortcutCopyWith<$Res>? get shortcut;
 
 }
 /// @nodoc
@@ -449,13 +485,13 @@ class _$StratumMenuItemToggleCopyWithImpl<$Res>
 
 /// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? description = freezed,Object? lead = freezed,Object? badgeCount = freezed,Object? shortcut = freezed,Object? value = null,Object? disabled = null,Object? loading = null,Object? onChanged = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? description = freezed,Object? lead = freezed,Object? badge = freezed,Object? shortcut = freezed,Object? value = null,Object? disabled = null,Object? loading = null,Object? onChanged = freezed,}) {
   return _then(StratumMenuItemToggle(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,lead: freezed == lead ? _self.lead : lead // ignore: cast_nullable_to_non_nullable
-as StratumMenuItemLead?,badgeCount: freezed == badgeCount ? _self.badgeCount : badgeCount // ignore: cast_nullable_to_non_nullable
-as int?,shortcut: freezed == shortcut ? _self.shortcut : shortcut // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemLead?,badge: freezed == badge ? _self.badge : badge // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemBadge?,shortcut: freezed == shortcut ? _self.shortcut : shortcut // ignore: cast_nullable_to_non_nullable
 as StratumKeyboardShortcut?,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as bool,disabled: null == disabled ? _self.disabled : disabled // ignore: cast_nullable_to_non_nullable
 as bool,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
@@ -475,6 +511,18 @@ $StratumMenuItemLeadCopyWith<$Res>? get lead {
 
   return $StratumMenuItemLeadCopyWith<$Res>(_self.lead!, (value) {
     return _then(_self.copyWith(lead: value));
+  });
+}/// Create a copy of StratumMenuItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$StratumMenuItemBadgeCopyWith<$Res>? get badge {
+    if (_self.badge == null) {
+    return null;
+  }
+
+  return $StratumMenuItemBadgeCopyWith<$Res>(_self.badge!, (value) {
+    return _then(_self.copyWith(badge: value));
   });
 }/// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
@@ -569,11 +617,11 @@ as ValueChanged<String>?,
 
 
 class StratumMenuItemGroupHeading implements StratumMenuItem {
-  const StratumMenuItemGroupHeading(this.label, {this.badgeCount});
+  const StratumMenuItemGroupHeading(this.label, {this.badge});
   
 
  final  String label;
- final  int? badgeCount;
+ final  StratumMenuItemBadge? badge;
 
 /// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
@@ -585,18 +633,18 @@ $StratumMenuItemGroupHeadingCopyWith<StratumMenuItemGroupHeading> get copyWith =
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemGroupHeading&&(identical(other.label, label) || other.label == label)&&(identical(other.badgeCount, badgeCount) || other.badgeCount == badgeCount));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemGroupHeading&&(identical(other.label, label) || other.label == label)&&(identical(other.badge, badge) || other.badge == badge));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,label,badgeCount);
+    return Object.hash(runtimeType,label,badge);
 }
 
 @override
 String toString() {
-    return 'StratumMenuItem.groupHeading(label: $label, badgeCount: $badgeCount)';
+    return 'StratumMenuItem.groupHeading(label: $label, badge: $badge)';
 }
 
 
@@ -607,11 +655,11 @@ abstract mixin class $StratumMenuItemGroupHeadingCopyWith<$Res> implements $Stra
   factory $StratumMenuItemGroupHeadingCopyWith(StratumMenuItemGroupHeading value, $Res Function(StratumMenuItemGroupHeading) _then) = _$StratumMenuItemGroupHeadingCopyWithImpl;
 @useResult
 $Res call({
- String label, int? badgeCount
+ String label, StratumMenuItemBadge? badge
 });
 
 
-
+$StratumMenuItemBadgeCopyWith<$Res>? get badge;
 
 }
 /// @nodoc
@@ -624,15 +672,27 @@ class _$StratumMenuItemGroupHeadingCopyWithImpl<$Res>
 
 /// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? badgeCount = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? badge = freezed,}) {
   return _then(StratumMenuItemGroupHeading(
 null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
-as String,badgeCount: freezed == badgeCount ? _self.badgeCount : badgeCount // ignore: cast_nullable_to_non_nullable
-as int?,
+as String,badge: freezed == badge ? _self.badge : badge // ignore: cast_nullable_to_non_nullable
+as StratumMenuItemBadge?,
   ));
 }
 
+/// Create a copy of StratumMenuItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$StratumMenuItemBadgeCopyWith<$Res>? get badge {
+    if (_self.badge == null) {
+    return null;
+  }
 
+  return $StratumMenuItemBadgeCopyWith<$Res>(_self.badge!, (value) {
+    return _then(_self.copyWith(badge: value));
+  });
+}
 }
 
 /// @nodoc

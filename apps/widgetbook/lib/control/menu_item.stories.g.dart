@@ -51,11 +51,11 @@ class MenuItemRowStory extends Story<MenuItemRow, MenuItemKnobsArgs> {
     super.designLink,
     super.setup,
     super.modes,
-    MenuItemKnobsArgs? args,
+    required super.args,
     required super.builder,
     super.scenarios,
     super.excludeFromTests,
-  }) : super(args: args ?? MenuItemKnobsArgs());
+  });
 }
 
 class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
@@ -64,12 +64,12 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     Arg<SlotPreset>? moreButton,
     Arg<bool>? isInMenu,
     Arg<bool?>? isExpanded,
-    Arg<bool>? showSubmenu,
     Arg<WidgetSize>? size,
+    Arg<bool>? showSubmenu,
     Arg<String>? label,
     Arg<String>? description,
     Arg<MenuRowLead>? lead,
-    Arg<int?>? badgeCount,
+    required Arg<Preset<StratumMenuItemBadge>> badge,
     Arg<bool>? shortcut,
     Arg<SlotPreset>? right,
     Arg<bool>? disabled,
@@ -90,15 +90,15 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          isExpanded,
          NullableBoolArg(null),
        )!,
-       this.showSubmenuArg = $initArg(
-         'showSubmenu',
-         showSubmenu,
-         BoolArg(false),
-       )!,
        this.sizeArg = $initArg(
          'size',
          size,
          EnumArg<WidgetSize>(WidgetSize.large, values: WidgetSize.values),
+       )!,
+       this.showSubmenuArg = $initArg(
+         'showSubmenu',
+         showSubmenu,
+         BoolArg(false),
        )!,
        this.labelArg = $initArg('label', label, StringArg('Menu item'))!,
        this.descriptionArg = $initArg(
@@ -111,11 +111,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          lead,
          EnumArg<MenuRowLead>(MenuRowLead.none, values: MenuRowLead.values),
        )!,
-       this.badgeCountArg = $initArg(
-         'badgeCount',
-         badgeCount,
-         NullableIntArg(3),
-       )!,
+       this.badgeArg = $initArg('badge', badge, null)!,
        this.shortcutArg = $initArg('shortcut', shortcut, BoolArg(true))!,
        this.rightArg = $initArg(
          'right',
@@ -130,12 +126,12 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     SlotPreset moreButton = SlotPreset.none,
     bool isInMenu = false,
     bool? isExpanded = null,
-    bool showSubmenu = false,
     WidgetSize size = WidgetSize.large,
+    bool showSubmenu = false,
     String label = 'Menu item',
     String description = 'Helpful description of the option',
     MenuRowLead lead = MenuRowLead.none,
-    int? badgeCount = 3,
+    required Preset<StratumMenuItemBadge> badge,
     bool shortcut = true,
     SlotPreset right = SlotPreset.none,
     bool disabled = false,
@@ -152,12 +148,12 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          isExpanded == null ? null : Arg.fixed(isExpanded),
          null,
        ),
+       this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
        this.showSubmenuArg = $initArg(
          'showSubmenu',
          Arg.fixed(showSubmenu),
          null,
        )!,
-       this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
        this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.descriptionArg = $initArg(
          'description',
@@ -165,11 +161,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          null,
        )!,
        this.leadArg = $initArg('lead', Arg.fixed(lead), null)!,
-       this.badgeCountArg = $initArg(
-         'badgeCount',
-         badgeCount == null ? null : Arg.fixed(badgeCount),
-         null,
-       ),
+       this.badgeArg = $initArg('badge', Arg.fixed(badge), null)!,
        this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.rightArg = $initArg('right', Arg.fixed(right), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
@@ -183,9 +175,9 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   final Arg<bool?>? isExpandedArg;
 
-  final Arg<bool> showSubmenuArg;
-
   final Arg<WidgetSize> sizeArg;
+
+  final Arg<bool> showSubmenuArg;
 
   final Arg<String> labelArg;
 
@@ -193,7 +185,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   final Arg<MenuRowLead> leadArg;
 
-  final Arg<int?>? badgeCountArg;
+  final Arg<Preset<StratumMenuItemBadge>> badgeArg;
 
   final Arg<bool> shortcutArg;
 
@@ -211,9 +203,9 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   bool? get isExpanded => isExpandedArg?.value;
 
-  bool get showSubmenu => showSubmenuArg.value;
-
   WidgetSize get size => sizeArg.value;
+
+  bool get showSubmenu => showSubmenuArg.value;
 
   String get label => labelArg.value;
 
@@ -221,7 +213,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   MenuRowLead get lead => leadArg.value;
 
-  int? get badgeCount => badgeCountArg?.value;
+  Preset<StratumMenuItemBadge> get badge => badgeArg.value;
 
   bool get shortcut => shortcutArg.value;
 
@@ -237,12 +229,12 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     moreButtonArg,
     isInMenuArg,
     isExpandedArg,
-    showSubmenuArg,
     sizeArg,
+    showSubmenuArg,
     labelArg,
     descriptionArg,
     leadArg,
-    badgeCountArg,
+    badgeArg,
     shortcutArg,
     rightArg,
     disabledArg,

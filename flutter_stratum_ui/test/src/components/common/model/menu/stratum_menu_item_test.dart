@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,7 +66,7 @@ void main() {
         label: 'Copy',
         description: 'Copy the selection',
         lead: lead,
-        badgeCount: 3,
+        badge: const StratumMenuItemBadge.count(3),
         shortcut: shortcut,
         right: right,
         submenu: [submenuRow],
@@ -79,7 +80,7 @@ void main() {
       expect(action.label, 'Copy');
       expect(action.description, 'Copy the selection');
       expect(action.lead, lead);
-      expect(action.badgeCount, 3);
+      expect(action.badge, const StratumMenuItemBadge.count(3));
       expect(action.shortcut, shortcut);
       expect(action.right, right);
       expect(action.submenu, const [submenuRow]);
@@ -120,7 +121,7 @@ void main() {
           label: 'Core',
           description: 'd',
           lead: const StratumMenuItemLead.icon(icon),
-          badgeCount: 2,
+          badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
           disabled: true,
@@ -131,7 +132,7 @@ void main() {
           label: 'Core',
           description: 'd',
           lead: const StratumMenuItemLead.icon(icon),
-          badgeCount: 2,
+          badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
           disabled: true,
@@ -142,7 +143,7 @@ void main() {
           label: 'Core',
           description: 'd',
           lead: const StratumMenuItemLead.icon(icon),
-          badgeCount: 2,
+          badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
           disabled: true,
@@ -158,7 +159,7 @@ void main() {
       expect(checkbox.label, 'Core');
       expect(checkbox.description, 'd');
       expect(checkbox.lead, const StratumMenuItemLead.icon(icon));
-      expect(checkbox.badgeCount, 2);
+      expect(checkbox.badge, const StratumMenuItemBadge.count(2));
       expect(checkbox.shortcut, shift);
       expect(checkbox.value, isTrue);
       expect(checkbox.disabled, isTrue);
@@ -168,7 +169,7 @@ void main() {
       expect(radio.label, 'Core');
       expect(radio.description, 'd');
       expect(radio.lead, const StratumMenuItemLead.icon(icon));
-      expect(radio.badgeCount, 2);
+      expect(radio.badge, const StratumMenuItemBadge.count(2));
       expect(radio.shortcut, shift);
       expect(radio.value, isTrue);
       expect(radio.disabled, isTrue);
@@ -178,7 +179,7 @@ void main() {
       expect(toggle.label, 'Core');
       expect(toggle.description, 'd');
       expect(toggle.lead, const StratumMenuItemLead.icon(icon));
-      expect(toggle.badgeCount, 2);
+      expect(toggle.badge, const StratumMenuItemBadge.count(2));
       expect(toggle.shortcut, shift);
       expect(toggle.value, isTrue);
       expect(toggle.disabled, isTrue);
@@ -219,11 +220,11 @@ void main() {
     test('a group heading keeps its label and count', () {
       const item = StratumMenuItem.groupHeading(
         'Favorites',
-        badgeCount: 4,
+        badge: StratumMenuItemBadge.count(4),
       ) as StratumMenuItemGroupHeading;
 
       expect(item.label, 'Favorites');
-      expect(item.badgeCount, 4);
+      expect(item.badge, const StratumMenuItemBadge.count(4));
     });
 
     test('a divider builds its own kind', () {
@@ -247,8 +248,14 @@ void main() {
 
     test('rows with the same fields are equal and others are not', () {
       expect(
-        const StratumMenuItem.action(label: 'Copy', badgeCount: 1),
-        const StratumMenuItem.action(label: 'Copy', badgeCount: 1),
+        const StratumMenuItem.action(
+          label: 'Copy',
+          badge: StratumMenuItemBadge.count(1),
+        ),
+        const StratumMenuItem.action(
+          label: 'Copy',
+          badge: StratumMenuItemBadge.count(1),
+        ),
       );
       expect(
         const StratumMenuItem.action(label: 'Copy'),

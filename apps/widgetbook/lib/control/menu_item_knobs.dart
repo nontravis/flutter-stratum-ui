@@ -1,5 +1,8 @@
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
+import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 
 /// The kind of row the Playground draws, as the component's kinds name them.
@@ -23,6 +26,34 @@ enum MenuRowKind {
 /// The leading mark the Playground gives a row that takes one.
 enum MenuRowLead { none, icon, avatar }
 
+const _sampleShortBadge = SampleText(th: 'ใหม่', en: 'New');
+const _sampleLongBadge = SampleText(
+  th: 'รอผู้ดูแลตรวจสอบ',
+  en: 'Waiting for review',
+);
+
+/// `None`, which draws no badge, then a count, a count past its max, a short
+/// text, and a long text.
+final menuBadgePresets = <Preset<StratumMenuItemBadge>>[
+  const Preset.none(),
+  menuCountBadgePreset,
+  Preset('Count over max', (context) => const StratumMenuItemBadge.count(100)),
+  Preset(
+    'Text',
+    (context) => StratumMenuItemBadge.text(_sampleShortBadge.of(context)),
+  ),
+  Preset(
+    'Long text',
+    (context) => StratumMenuItemBadge.text(_sampleLongBadge.of(context)),
+  ),
+];
+
+/// The badge the Playground starts on.
+final menuCountBadgePreset = Preset<StratumMenuItemBadge>(
+  'Count',
+  (context) => const StratumMenuItemBadge.count(3),
+);
+
 /// One field per `MenuItemRow` constructor param but the focus node, then one
 /// per part of the row the Playground sets, the `argsType` of its stories.
 ///
@@ -36,12 +67,12 @@ class MenuItemKnobs {
     this.moreButton = SlotPreset.none,
     this.isInMenu = false,
     this.isExpanded,
-    this.showSubmenu = false,
     this.size = WidgetSize.large,
+    this.showSubmenu = false,
     this.label = 'Menu item',
     this.description = 'Helpful description of the option',
     this.lead = MenuRowLead.none,
-    this.badgeCount = 3,
+    required this.badge,
     this.shortcut = true,
     this.right = SlotPreset.none,
     this.disabled = false,
@@ -57,15 +88,16 @@ class MenuItemKnobs {
   /// Null for a row with no submenu, which reports no expanded state.
   final bool? isExpanded;
 
+  final WidgetSize size;
+
   /// Gives an action or destructive row a submenu; any other kind ignores it.
   final bool showSubmenu;
-  final WidgetSize size;
   final String label;
 
   /// An empty text hides the description.
   final String description;
   final MenuRowLead lead;
-  final int? badgeCount;
+  final Preset<StratumMenuItemBadge> badge;
   final bool shortcut;
 
   /// What an action row draws in its right slot; a kind with none ignores it.

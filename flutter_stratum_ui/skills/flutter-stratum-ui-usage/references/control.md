@@ -2791,7 +2791,7 @@ scrollbar.
   `StratumMenuItem.action(label: 'Copy', shortcut: <a StratumKeyboardShortcut>, onPressed: <run it>)` is a command;
   `isDestructive: true` draws the row for an action that deletes or cannot be undone, and it goes last, after a
   divider. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
-  `badgeCount` (a number, never status text), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
+  `badge` (a `StratumMenuItemBadge`), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
   above the menu declares and runs; the row shows its resolved keys while the hint visibility shows them, ends its
   screen reader name with the key names, and binds no key), where each null part is hidden. An action row with a
   `shortcut` and no `onPressed` or `submenu` runs the shortcut on a press and closes the menu; one whose shortcut is off
@@ -2806,10 +2806,14 @@ scrollbar.
   toggle row flips `value` and keeps the menu open; a radio row sends a pick (`true`), never a clear, and closes it.
   They take no submenu, more button, or right slot.
 - **Other rows** — `StratumMenuItem.textField(semanticLabel:, controller:, placeholder:, onChanged:)` is a search field
-  named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badgeCount: 4)` is a title that takes
+  named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badge: StratumMenuItemBadge.count(4))` is a title that takes
   no focus and no tap; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
   semanticLabel:, disabled:, onPressed:)` is a row the app draws, and a slot with `onPressed` needs a `semanticLabel`
   (a debug build asserts without one).
+- **`StratumMenuItemBadge`** — what a row or group heading shows as its badge: `StratumMenuItemBadge.text('New')` for a
+  short word, a short status included, or `StratumMenuItemBadge.count(12)` for a number. `max` defaults to 99, and a
+  larger count shows as `99+`. A debug build asserts on an empty text and on a `max` of zero or below. The row picks the
+  badge's size and color: a count is filled red, and a text is subtle black, or subtle red on a destructive row.
 - **`StratumMenuItemLead`** — the mark before a label: `StratumMenuItemLead.icon(Icons.copy)` or
   `StratumMenuItemLead.avatar(name: 'Jane Cooper', image: <an ImageProvider>)`, which shows the name's initials when
   `image` is null.
@@ -2817,7 +2821,7 @@ scrollbar.
 **Short example:** `StratumMenuItem.action(label: 'Copy', lead: StratumMenuItemLead.icon(Icons.copy), onPressed: <run
 it>)`
 
-**Key props:** `label`, `description`, `lead`, `badgeCount`, `shortcut`, `right`, `submenu`, `morePopover`,
+**Key props:** `label`, `description`, `lead`, `badge`, `shortcut`, `right`, `submenu`, `morePopover`,
 `moreButtonLabel`, `isDestructive`, `disabled`, `loading`, `value`, `onChanged`, `semanticLabel`, `placeholder`,
 `controller`, `child`, and `onPressed`, each described above. The row's lengths come from
 `StratumMenuItemMetrics.of(size)`, and a menu row takes no `metrics:`, unlike other components.
@@ -2831,6 +2835,7 @@ normal, disabled, or loading where it takes them.
 
 **Accessibility:** A row reads as a menu item, menu item checkbox, or menu item radio by its kind, with its checked
 state; a toggle reads its on or off state. A group heading reads as a heading, and a heading and a divider take no focus.
+A row or heading reads its badge once, as the value, and a loading row reads none.
 A slot with `onPressed` and a text field are named by `semanticLabel`. A row whose shortcut caps show ends its name with
 a comma and the key names, and the caps are not read again. A destructive row carries a verb label, so its red is not
 the only cue.

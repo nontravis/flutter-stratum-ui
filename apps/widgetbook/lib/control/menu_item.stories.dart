@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -25,6 +26,7 @@ import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/variants_grid.dart';
@@ -66,8 +68,10 @@ final _docs = CatalogDocs(
   dos: [
     'Write the label as a short verb or noun phrase in sentence case, with no '
         'closing punctuation; it stays on one line.',
-    'Use the badge for a number only, and give a row a shortcut that a scope '
-        'above the menu declares: the row shows its keys and binds none.',
+    'Use a count badge for a number and a text badge for a short word, such '
+        'as a status.',
+    'Give a row a shortcut that a scope above the menu declares: the row shows '
+        'its keys and binds none.',
     'Put the destructive action last, after a divider, and give it a verb '
         'label so its red color is not the only cue.',
     'Give a slot row that has a press action a semantic label, and a text '
@@ -188,7 +192,7 @@ StratumMenuItem _itemOf(
   required String label,
   String? description,
   StratumMenuItemLead? lead,
-  int? badgeCount,
+  StratumMenuItemBadge? badge,
   StratumKeyboardShortcut? shortcut,
   Widget? right,
   List<StratumMenuItem>? submenu,
@@ -202,7 +206,7 @@ StratumMenuItem _itemOf(
     label: label,
     description: description,
     lead: lead,
-    badgeCount: badgeCount,
+    badge: badge,
     shortcut: shortcut,
     right: right,
     isDestructive: kind == MenuRowKind.destructiveAction,
@@ -215,7 +219,7 @@ StratumMenuItem _itemOf(
     label: label,
     description: description,
     lead: lead,
-    badgeCount: badgeCount,
+    badge: badge,
     shortcut: shortcut,
     value: value,
     disabled: disabled,
@@ -226,7 +230,7 @@ StratumMenuItem _itemOf(
     label: label,
     description: description,
     lead: lead,
-    badgeCount: badgeCount,
+    badge: badge,
     shortcut: shortcut,
     value: value,
     disabled: disabled,
@@ -237,7 +241,7 @@ StratumMenuItem _itemOf(
     label: label,
     description: description,
     lead: lead,
-    badgeCount: badgeCount,
+    badge: badge,
     shortcut: shortcut,
     value: value,
     disabled: disabled,
@@ -248,10 +252,7 @@ StratumMenuItem _itemOf(
     semanticLabel: label,
     placeholder: description,
   ),
-  MenuRowKind.groupHeading => StratumMenuItem.groupHeading(
-    label,
-    badgeCount: badgeCount,
-  ),
+  MenuRowKind.groupHeading => StratumMenuItem.groupHeading(label, badge: badge),
   MenuRowKind.divider => const StratumMenuItem.divider(),
   MenuRowKind.slot => StratumMenuItem.slot(
     child: Text(label),
@@ -264,10 +265,16 @@ StratumMenuItem _itemOf(
 /// A fresh set of knobs: one per constructor param, then one per row part.
 MenuItemKnobsArgs _knobs() => MenuItemKnobsArgs(
   size: EnumArg<WidgetSize>(WidgetSize.large, name: 'size', values: _menuSizes),
+  badge: PresetArg(
+    menuCountBadgePreset,
+    name: 'badge',
+    values: menuBadgePresets,
+  ),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-MenuItemKnobsArgs _fixedKnobs() => MenuItemKnobsArgs.fixed();
+MenuItemKnobsArgs _fixedKnobs() =>
+    MenuItemKnobsArgs.fixed(badge: menuCountBadgePreset);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -325,7 +332,7 @@ MenuItemRow _playgroundRow(
         name: 'Somying Jaidee',
       ),
     },
-    badgeCount: args.badgeCount,
+    badge: args.badge.build(context),
     shortcut: args.shortcut ? _copyShortcut : null,
     right: slotFor(context, args.right, name: 'right'),
     submenu: args.showSubmenu && _takesSubmenu(args.item)
@@ -414,7 +421,9 @@ StratumMenuItem _sampleItem(
     lead: isAction
         ? StratumMenuItemLead.icon(PhosphorIconsRegular.pencilSimple)
         : null,
-    badgeCount: isAction || kind == MenuRowKind.groupHeading ? 3 : null,
+    badge: isAction || kind == MenuRowKind.groupHeading
+        ? const StratumMenuItemBadge.count(3)
+        : null,
     shortcut: isAction ? _copyShortcut : null,
     right: right,
     disabled: disabled,
@@ -474,6 +483,39 @@ VariantSection _variantSection(
   ],
 );
 
+/// A text badge on the three rows that color or place it differently.
+VariantSection _textBadgeSection(BuildContext context) {
+  final badge = StratumMenuItemBadge.text(
+    const SampleText(th: 'ใหม่', en: 'New').of(context),
+  );
+  return VariantSection(
+    title: 'Text badge',
+    cells: [
+      for (final kind in const [
+        MenuRowKind.action,
+        MenuRowKind.destructiveAction,
+        MenuRowKind.groupHeading,
+      ])
+        VariantCell(
+          caption: kind.title,
+          child: _frame(
+            context,
+            _menuRow(
+              _itemOf(
+                kind,
+                label: kind == MenuRowKind.groupHeading
+                    ? _sampleGroup.of(context)
+                    : _sampleLabel.of(context),
+                badge: badge,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
 /// Every kind at every size, then the DISABLED and LOADING looks of the kinds
 /// that draw them.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
@@ -486,6 +528,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       MenuRowKind.action,
       right: slotFor(context, SlotPreset.text, name: 'right'),
     ),
+    _textBadgeSection(context),
     for (final kind in _disabledKinds)
       _variantSection(context, '${kind.title} disabled', kind, disabled: true),
     for (final kind in _loadingKinds)
@@ -513,7 +556,7 @@ Widget _row(BuildContext context) => _frame(
       label: _sampleLabel.of(context),
       description: _sampleDescription.of(context),
       lead: StratumMenuItemLead.icon(PhosphorIconsRegular.pencilSimple),
-      badgeCount: 3,
+      badge: const StratumMenuItemBadge.count(3),
       shortcut: _copyShortcut,
       onPressed: () {},
     ),
@@ -668,7 +711,7 @@ class _DocumentsMenuState extends State<_DocumentsMenu> {
       _menuRow(
         StratumMenuItem.groupHeading(
           _text(context, 'แสดง', 'Show'),
-          badgeCount: 2,
+          badge: const StratumMenuItemBadge.count(2),
         ),
       ),
       _menuRow(
@@ -735,7 +778,7 @@ Widget _searchScene(BuildContext context) => _menuScene(context, [
   _menuRow(
     StratumMenuItem.groupHeading(
       _text(context, 'รายการโปรด', 'Favorites'),
-      badgeCount: 2,
+      badge: const StratumMenuItemBadge.count(2),
     ),
   ),
   _menuRow(

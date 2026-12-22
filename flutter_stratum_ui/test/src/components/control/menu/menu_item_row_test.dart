@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/show
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
@@ -570,7 +571,7 @@ void main() {
         StratumMenuItem.action(
           label: _copy,
           description: 'Copies the selection',
-          badgeCount: 7,
+          badge: const StratumMenuItemBadge.count(7),
           shortcut: _copyShortcut(runs),
         ),
         const StratumMenuItem.action(label: 'Paste'),

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -133,7 +134,10 @@ void main() {
 
       for (final item in [
         const StratumMenuItem.action(label: 'Loading', loading: true),
-        const StratumMenuItem.action(label: 'Badge', badgeCount: 3),
+        const StratumMenuItem.action(
+          label: 'Badge',
+          badge: StratumMenuItemBadge.count(3),
+        ),
         const StratumMenuItem.groupHeading('Heading'),
       ]) {
         expect(
