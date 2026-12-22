@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled, StratumDisabledScope;
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -355,11 +355,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       widget.disabled || StratumDisabledScope.of(context);
 
   final FocusNode _focusNode = FocusNode();
-
-  /// Whether the field draws its own disabled look in [context]: it is
-  /// disabled and no disabled component above already fades it.
-  bool _isDimmed(BuildContext context) =>
-      StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
 
   /// Whether the list shows now.
   final ValueNotifier<bool> _isOpen = ValueNotifier(false);
@@ -1195,15 +1190,12 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     final outline = widget.style == StratumFieldStyle.outline;
     final label = widget.label;
     final colors = theme.color;
-    final isDisabled = state.isDisabled;
     // The state, ring, and status belong to the input box, squared at the
     // arrow button; the arrow button keeps its own look at rest.
     final inputRadius = BorderRadiusDirectional.horizontal(
       start: state.borderRadius.topLeft,
     );
-    final rest = isDisabled
-        ? colors.background.control.inputDisabled
-        : outline
+    final rest = outline
         ? colors.background.control.inputOutlined
         : colors.background.control.inputShaded;
     return RowLayout(
@@ -1250,8 +1242,8 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                 )
               : _ButtonLooks(
                   idle: rest,
-                  hovered: isDisabled ? rest : colors.button.shaded.hover,
-                  pressed: isDisabled ? rest : colors.button.shaded.active,
+                  hovered: colors.button.shaded.hover,
+                  pressed: colors.button.shaded.active,
                 ),
           borderRadius: BorderRadiusDirectional.horizontal(
             end: state.borderRadius.topRight,
@@ -1261,9 +1253,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
               outline || state.borderAlign == BorderSide.strokeAlignOutside
               ? null
               : colors.border.defaults.normal,
-          caretColor: _isDimmed(context)
-              ? colors.icon.defaults.tertiary
-              : colors.icon.defaults.secondary,
+          caretColor: colors.icon.defaults.secondary,
         ),
       ],
     );

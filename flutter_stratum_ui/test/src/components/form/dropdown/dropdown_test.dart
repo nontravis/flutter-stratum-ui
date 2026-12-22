@@ -50,6 +50,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/focus_ring_probe.dart';
+import '../common/drawn_look.dart';
 
 const _parentWidth = 300.0;
 const _label = 'Country';
@@ -2695,6 +2696,44 @@ void main() {
           final mark = find.text(_requiredMark);
           expect(tester.widget<Text>(mark).style!.color, ink.secondary);
           expect(_opacityAbove(tester, mark), disabledOpacity);
+        }
+      });
+
+      testWidgets('disabled field: the lead and texts draw at full opacity '
+          'under the field fade', (tester) async {
+        for (final field in [
+          ({required bool disabled}) => StratumDropdown<String>(
+            label: _label,
+            helperText: _helper,
+            options: _options,
+            value: 'de',
+            lead: _glyphLead,
+            disabled: disabled,
+          ),
+        ]) {
+          Future<List<(String, Color?, double)>> draw(Widget child) async {
+            await tester.pumpWidget(_host(child));
+            await tester.pumpAndSettle();
+            return drawnLook(_subject);
+          }
+
+          await tester.pumpWidget(const SizedBox());
+          final enabled = await draw(field(disabled: false));
+
+          expect(
+            await draw(field(disabled: true)),
+            fadedLook(enabled, fakeTheme.opacity.disabled),
+          );
+          expect(
+            await draw(
+              StratumDisabled(
+                disabled: true,
+                dims: false,
+                child: field(disabled: false),
+              ),
+            ),
+            enabled,
+          );
         }
       });
 

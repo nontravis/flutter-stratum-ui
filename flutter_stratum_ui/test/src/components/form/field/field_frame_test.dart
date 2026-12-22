@@ -639,6 +639,7 @@ void main() {
         ),
       );
       expect(_seen!.borderColor, _tokens.border.control.shaded);
+      expect(_seen!.fill, shadedFill);
     });
 
     for (final style in StratumFieldStyle.values) {

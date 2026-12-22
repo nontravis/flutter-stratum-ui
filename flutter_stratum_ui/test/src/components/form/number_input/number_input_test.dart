@@ -554,6 +554,41 @@ void main() {
       }
     });
 
+    testWidgets('disabled field: the number buttons show the field fade once, '
+        'at a bound too', (tester) async {
+      double? own(Finder glyph) =>
+          tester.widget<ContainerLayout>(_chip(glyph)).style?.opacity;
+      final off = fakeTheme.opacity.disabled;
+
+      await tester.pumpWidget(
+        _host(_input(value: 10, max: 10, disabled: true)),
+      );
+      await tester.pumpAndSettle();
+      for (final glyph in [_up, _down]) {
+        expect(own(glyph), isNull);
+        expect(_opacityAbove(tester, glyph), moreOrLessEquals(off));
+      }
+
+      await tester.pumpWidget(_host(_input(value: 10, max: 10)));
+      await tester.pumpAndSettle();
+      expect(own(_up), off);
+      expect(own(_down), isNull);
+    });
+
+    testWidgets('a disabled field inside a disabled card fades once', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(StratumDisabled(disabled: true, child: _input(disabled: true))),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _opacityAbove(tester, _editable),
+        moreOrLessEquals(fakeTheme.opacity.disabled),
+      );
+    });
+
     testWidgets('under a fading ancestor the number keeps its usual ink and '
         'takes that one fade', (tester) async {
       await tester.pumpWidget(

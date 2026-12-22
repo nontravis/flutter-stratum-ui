@@ -359,6 +359,23 @@ void main() {
       }
     });
 
+    testWidgets('disabled field: the number buttons show the field fade once, '
+        'at a bound too', (tester) async {
+      final off = fakeTheme.opacity.disabled;
+
+      await tester.pumpWidget(_host(_stepper(max: 3, disabled: true)));
+      await tester.pumpAndSettle();
+      for (final glyph in [_plus, _minus]) {
+        expect(_opacityOf(tester, glyph), 1);
+        expect(_opacityAbove(tester, glyph), moreOrLessEquals(off));
+      }
+
+      await tester.pumpWidget(_host(_stepper(max: 3)));
+      await tester.pumpAndSettle();
+      expect(_opacityOf(tester, _plus), off);
+      expect(_opacityOf(tester, _minus), 1);
+    });
+
     testWidgets('under a fading ancestor the number keeps its usual ink and '
         'takes that one fade', (tester) async {
       await tester.pumpWidget(

@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../common/drawn_look.dart';
 
 const _label = 'Emails';
 const _helper = 'Helper words';
@@ -352,6 +353,42 @@ void main() {
         ),
         _disabledOpacity,
       );
+    });
+
+    testWidgets('disabled field: each item, tag, tag remove button, and '
+        'dropdown item draws at full opacity under the field fade', (
+      tester,
+    ) async {
+      for (final field in [
+        ({required bool disabled}) => _field(
+          disabled: disabled,
+          leftItem: const StratumTextInputLeftItem.icon(icon: IconData(0xe001)),
+        ),
+      ]) {
+        Future<List<(String, Color?, double)>> draw(Widget child) async {
+          await tester.pumpWidget(_host(child));
+          await tester.pumpAndSettle();
+          return drawnLook(_subject);
+        }
+
+        await tester.pumpWidget(const SizedBox());
+        final enabled = await draw(field(disabled: false));
+
+        expect(
+          await draw(field(disabled: true)),
+          fadedLook(enabled, _disabledOpacity),
+        );
+        expect(
+          await draw(
+            StratumDisabled(
+              disabled: true,
+              dims: false,
+              child: field(disabled: false),
+            ),
+          ),
+          enabled,
+        );
+      }
     });
 
     testWidgets("disabled fades to the theme's disabled opacity and takes no "

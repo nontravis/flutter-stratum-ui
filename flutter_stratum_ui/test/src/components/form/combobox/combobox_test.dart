@@ -597,6 +597,70 @@ void main() {
       }
     });
 
+    testWidgets('disabled combobox: the arrow button keeps its rest fill '
+        'and secondary caret under the pointer', (tester) async {
+      Color? drawn() => tester
+          .widget<ContainerLayout>(
+            find
+                .descendant(of: _arrow, matching: find.byType(ContainerLayout))
+                .first,
+          )
+          .style!
+          .backgroundColor;
+      Color? caretInk() => tester.widget<StratumCaret>(caret()).customColor;
+
+      for (final style in StratumFieldStyle.values) {
+        for (final ownFade in [true, false]) {
+          Widget field({required bool disabled}) => _host(
+            StratumDisabled(
+              disabled: disabled,
+              dims: ownFade,
+              child: _combobox(style: style),
+            ),
+          );
+          final reason = '${style.name}, ancestor fades: $ownFade';
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(field(disabled: false));
+          await tester.pumpAndSettle();
+          final rest = drawn();
+
+          await tester.pumpWidget(field(disabled: true));
+          await tester.pumpAndSettle();
+          expect(drawn(), rest, reason: reason);
+          expect(caretInk(), tokens.icon.defaults.secondary, reason: reason);
+
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await mouse.addPointer(location: Offset.zero);
+          await mouse.moveTo(tester.getCenter(_arrow));
+          await tester.pumpAndSettle();
+          expect(drawn(), rest, reason: reason);
+          await mouse.down(tester.getCenter(_arrow));
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(drawn(), rest, reason: reason);
+          await mouse.up();
+          await mouse.removePointer();
+        }
+      }
+    });
+
+    testWidgets('a disabled field inside a disabled card fades once', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: _combobox(value: 'Bern', disabled: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_opacityAbove(tester, _editable), fakeTheme.opacity.disabled);
+    });
+
     testWidgets('toggling disabled keeps the typed text and the open-able '
         'list', (tester) async {
       Widget field({required bool disabled}) =>

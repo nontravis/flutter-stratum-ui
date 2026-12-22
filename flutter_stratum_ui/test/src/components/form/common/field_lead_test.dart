@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
@@ -46,32 +45,6 @@ void main() {
         );
         expect(tester.getSize(icon).width, side, reason: field.name);
       }
-    });
-
-    testWidgets('a lead below full opacity fades as one part', (tester) async {
-      Finder opacities() => find.descendant(
-        of: find.byType(FieldLead),
-        matching: find.byType(Opacity),
-      );
-      Widget lead(double opacity) => themedHost(
-        FieldLead(
-          content: _glyph,
-          style: StratumIconStyle.ghost,
-          fieldStep: WidgetSize.medium,
-          opacity: opacity,
-        ),
-      );
-
-      await tester.pumpWidget(lead(0.5));
-      expect(opacities(), findsOneWidget);
-      expect(tester.widget<Opacity>(opacities()).opacity, 0.5);
-      expect(
-        find.descendant(of: opacities(), matching: find.byType(Icon)),
-        findsOneWidget,
-      );
-
-      await tester.pumpWidget(lead(1));
-      expect(opacities(), findsNothing);
     });
   });
 }

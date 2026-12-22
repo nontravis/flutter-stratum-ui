@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart'
     show RenderBox, RenderObject, RenderParagraph, RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabled;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_metrics.dart';
@@ -30,6 +32,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../common/drawn_look.dart';
 
 const _parentWidth = 360.0;
 
@@ -42,6 +45,9 @@ const _copyIcon = IconData(0xe002);
 const _prefix = 'https://';
 const _suffix = 'kg';
 const _buttonLabel = 'Copy';
+const List<StratumDropdownOption<String>> _options = [
+  StratumDropdownOption(value: 'a', label: 'Picked'),
+];
 
 const List<WidgetSize> _steps = [
   WidgetSize.large,
@@ -999,6 +1005,97 @@ void main() {
           expect(_opacityOf(leaf), _disabledOpacity);
         });
       }
+
+      testWidgets('disabled field: each item, tag, tag remove button, and '
+          'dropdown item draws at full opacity under the field fade', (
+        tester,
+      ) async {
+        for (final field in [
+          ({required bool disabled}) => StratumTextInput(
+            disabled: disabled,
+            leftItem: const StratumTextInputLeftItem.dropdown(
+              StratumTextDropdown<String>(
+                semanticLabel: 'Scheme',
+                options: _options,
+                value: 'a',
+              ),
+            ),
+            rightItem: const StratumTextInputRightItem.dropdown(
+              StratumTextDropdown<String>(
+                semanticLabel: 'Unit',
+                options: _options,
+                value: 'a',
+              ),
+            ),
+          ),
+          ({required bool disabled}) => StratumTextInput(
+            disabled: disabled,
+            leftItem: const StratumTextInputLeftItem.prefix(_prefix),
+            rightItem: StratumTextInputRightItem.icon(
+              icon: _copyIcon,
+              semanticLabel: 'Copy',
+              onPressed: () {},
+            ),
+          ),
+          ({required bool disabled}) => StratumTextInput(
+            disabled: disabled,
+            leftItem: const StratumTextInputLeftItem.icon(icon: _searchIcon),
+            rightItem: StratumTextInputRightItem.button(
+              label: _buttonLabel,
+              onPressed: () {},
+            ),
+          ),
+          ({required bool disabled}) => StratumTextInput(
+            disabled: disabled,
+            rightItem: const StratumTextInputRightItem.suffix(_suffix),
+          ),
+        ]) {
+          Future<List<(String, Color?, double)>> draw(Widget child) async {
+            await tester.pumpWidget(_host(theme: _fadeTheme, child));
+            await tester.pumpAndSettle();
+            return drawnLook(_subject);
+          }
+
+          await tester.pumpWidget(const SizedBox());
+          final enabled = await draw(field(disabled: false));
+
+          expect(
+            await draw(field(disabled: true)),
+            fadedLook(enabled, _disabledOpacity),
+          );
+          expect(
+            await draw(
+              StratumDisabled(
+                disabled: true,
+                dims: false,
+                child: field(disabled: false),
+              ),
+            ),
+            enabled,
+          );
+        }
+      });
+
+      testWidgets('a disabled field inside a disabled card fades once', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            theme: _fadeTheme,
+            const StratumDisabled(
+              disabled: true,
+              child: StratumTextInput(
+                disabled: true,
+                leftItem: StratumTextInputLeftItem.prefix(_prefix),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_opacityOf(_editable), _disabledOpacity);
+        expect(_opacityOf(find.text(_prefix)), _disabledOpacity);
+      });
 
       testWidgets('enabled: an item draws at full opacity', (tester) async {
         await tester.pumpWidget(

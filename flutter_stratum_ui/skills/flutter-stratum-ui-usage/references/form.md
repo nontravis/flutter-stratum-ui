@@ -95,8 +95,8 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   `dividerThickness`, `horizontalPadding`, `gap` (the space after the text), `iconGap`, `leadingSpacer` (the space at the box's start, before the lead),
   `popupOffset`, and `popupMaxHeight`.
 - **Disabled** — `disabled: true` fades the whole field once at the theme's disabled opacity, takes it out of Tab
-  order, and refuses its pointer input, the arrow and clear buttons included; the input box, text, placeholder, and lead
-  keep their enabled colors under that fade, and the mouse shows the forbidden cursor over the box.
+  order, and refuses its pointer input, the arrow and clear buttons included; the input box, text, placeholder, lead, and
+  arrow button keep their enabled colors under that fade, and the mouse shows the forbidden cursor over the box.
 - **List sheet** — below the tablet window size the list opens in a modal layout, a bottom sheet by default, instead of
   beside the field. Its top holds a text field that shares the field's text, so typing there filters the same list; the
   same keys work in it, Esc or Alt+Up closes the sheet and keeps the text, and focus returns to the field. There the

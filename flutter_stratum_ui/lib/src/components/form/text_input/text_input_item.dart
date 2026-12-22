@@ -3,8 +3,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart'
     show RenderBox, RenderObject, RenderProxyBox;
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -27,7 +25,6 @@ import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -36,10 +33,6 @@ import 'package:meta/meta.dart';
 /// Each item keeps its own width while the value narrows, and none grows the
 /// box past its step at unscaled text. A [isBanded] item centers its content
 /// on the band of the box row above it instead of on the row.
-///
-/// In a disabled field, every item but a dropdown, which draws its own
-/// disabled look, fades once to the theme's disabled opacity, unless a
-/// disabled component above already fades the field.
 ///
 /// Internal: no barrel exports this file.
 class TextInputItem extends StatelessWidget {
@@ -124,25 +117,6 @@ class TextInputItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final item = _buildItem(context);
-    if (_drawsOwnDisabledLook) return item;
-    final fades =
-        StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
-    // One place in the tree whether or not it fades, so an item keeps its
-    // state when the field toggles.
-    return Opacity(
-      opacity: fades
-          ? StratumThemeApplication.of(context).opacity.disabled
-          : 1.0,
-      child: item,
-    );
-  }
-
-  bool get _drawsOwnDisabledLook =>
-      _left is StratumTextInputLeftDropdown ||
-      _right is StratumTextInputRightDropdown;
-
-  Widget _buildItem(BuildContext context) {
     final left = _left;
     if (left != null) {
       return switch (left) {

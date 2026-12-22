@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
@@ -49,6 +50,12 @@ final _fields = <String, Widget Function()>{
     onChanged: (_) {},
   ),
   'stepper': () => StratumStepper(label: _label, value: 3, onChanged: (_) {}),
+  'shaded stepper': () => StratumStepper(
+    label: _label,
+    style: StratumFieldStyle.shaded,
+    value: 3,
+    onChanged: (_) {},
+  ),
   'dropdown': () => const StratumDropdown<String>(
     label: _label,
     helperText: _helper,
@@ -92,9 +99,8 @@ double _opacityAbove(Element element) {
   return product;
 }
 
-/// The ink and the opacity of every text, glyph, and editable text drawn,
-/// and the ink of every caret but the combobox's, which sits on its arrow
-/// button and follows that button's look.
+/// The ink and the opacity of every text, glyph, editable text, and caret
+/// drawn.
 List<(String, Color?, double)> _inks(WidgetTester tester) => [
   for (final element in find.byType(RichText).evaluate())
     (
@@ -109,20 +115,20 @@ List<(String, Color?, double)> _inks(WidgetTester tester) => [
       _opacityAbove(element),
     ),
   for (final element in find.byType(StratumCaret).evaluate())
-    if (find.byType(StratumCombobox<String>).evaluate().isEmpty)
-      (
-        'caret',
-        (element.widget as StratumCaret).customColor,
-        _opacityAbove(element),
-      ),
+    (
+      'caret',
+      (element.widget as StratumCaret).customColor,
+      _opacityAbove(element),
+    ),
 ];
 
-/// The fill of the field box, the first box the field draws.
-Color? _fill(WidgetTester tester) {
-  final boxes = find.byType(ContainerLayout);
-  if (boxes.evaluate().isEmpty) return null;
-  return tester.widget<ContainerLayout>(boxes.first).style?.backgroundColor;
-}
+/// The fill of every box the field draws.
+List<Color?> _fills(WidgetTester tester) => [
+  for (final box in tester.widgetList<ContainerLayout>(
+    find.byType(ContainerLayout),
+  ))
+    box.style?.backgroundColor,
+];
 
 Widget _host(Widget field, {required bool disabled}) => themedHost(
   SizedBox(
@@ -138,13 +144,13 @@ void main() {
       await tester.pumpWidget(_host(field(), disabled: false));
       await tester.pumpAndSettle();
       final inks = _inks(tester);
-      final fill = _fill(tester);
+      final fills = _fills(tester);
 
       await tester.pumpWidget(_host(field(), disabled: true));
       await tester.pumpAndSettle();
 
       expect(_inks(tester), inks);
-      expect(_fill(tester), fill);
+      expect(_fills(tester), fills);
     });
   }
 
