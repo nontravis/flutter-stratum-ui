@@ -6,9 +6,9 @@ import 'package:flutter/widgets.dart';
 
 // WORKAROUND: Flutter fills MediaQueryData.displayCornerRadii only on
 // Android API 31+ (flutter/packages/flutter/lib/src/widgets/media_query.dart:816-817
-// at 3.47.7). Flutter PR #189963 fills it on iOS 26; remove the iOS branch
-// then; remove the scope and probe once macOS is covered too (Deferral
-// queue 4).
+// at 3.47.7). Flutter PR #189963 fills it on iOS 26; remove when that lands:
+// the iOS branch then, and the scope and probe once macOS is covered too
+// (Deferral queue 4).
 /// Publishes the native probe's screen corner radii into [MediaQuery] on
 /// iOS and macOS, where Flutter reports none, so `DeviceWindow.radius`
 /// stays one aspect read.

@@ -485,8 +485,8 @@ void main() {
       ].nonNulls;
       // WORKAROUND: the plain arc takes icon.default.tertiary, 1.84:1 in the
       // default light theme and as low in the others, under the 3:1 non-text
-      // line; remove the plain skip when that token reaches 3:1 or the
-      // spinner's token changes.
+      // line; remove when that token reaches 3:1 or the spinner's token
+      // changes, along with the plain skip.
       for (final theme in themes) {
         await tester.pumpWidget(
           themedHost(
