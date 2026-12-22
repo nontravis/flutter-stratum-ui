@@ -1,7 +1,5 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_emoji_rating_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/rating/emoji_rating.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -14,6 +12,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -342,102 +341,35 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _shopScenario = 'Shopping: a feedback question after checkout';
-const _supportScenario = 'Support: the answer picked after a chat';
-const _ordersScenario = 'Orders: a past answer in a history row';
-const _onboardingScenario = 'Onboarding: a feedback question not available now';
-
 const _checkoutQuestion = SampleText(
   th: 'ขั้นตอนชำระเงินเป็นอย่างไรบ้าง',
   en: 'How was checking out?',
 );
-const _chatQuestion = SampleText(
-  th: 'แชทกับทีมซัพพอร์ตเป็นอย่างไรบ้าง',
-  en: 'How was the chat with support?',
-);
-const _pastOrder = SampleText(
-  th: 'คำสั่งซื้อเมื่อวันที่ 3 มี.ค.',
-  en: 'Order of 3 March',
-);
-const _setupQuestion = SampleText(
-  th: 'การตั้งค่าบัญชีเป็นอย่างไรบ้าง',
-  en: 'How was setting up your account?',
-);
-const _setupNote = SampleText(
-  th: 'ตอบได้หลังตั้งค่าเสร็จ',
-  en: 'You can answer once setup is done',
-);
 
-/// A scene of a [title], an optional [note] line, and the [rating] under them.
-Widget _scene(
-  BuildContext context, {
-  required SampleText title,
-  SampleText? note,
-  required Widget rating,
-}) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(title.of(context)),
-    ?(note == null ? null : Text(note.of(context))),
-    rating,
-  ],
-);
-
-Widget _shopScene(BuildContext context) => _scene(
-  context,
-  title: _checkoutQuestion,
-  rating: _Picked(
-    initial: 0,
-    builder: (context, score, onChanged) => StratumEmojiRating(
-      score: score,
-      size: WidgetSize.large,
-      semanticLabel: _checkoutQuestion.of(context),
-      onChanged: onChanged,
+/// The Figma example: the row starts on the neutral face and collects.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'A feedback answer after checkout, neutral picked',
+    build: (context) => _Picked(
+      initial: 3,
+      builder: (context, score, onChanged) {
+        final report = reportValue<int>(context, 'onChanged');
+        return StratumEmojiRating(
+          score: score,
+          size: WidgetSize.large,
+          semanticLabel: _checkoutQuestion.of(context),
+          onChanged: (next) {
+            onChanged(next);
+            report(next);
+          },
+        );
+      },
     ),
   ),
-);
-
-Widget _supportScene(BuildContext context) => _scene(
-  context,
-  title: _chatQuestion,
-  rating: _Picked(
-    initial: 4,
-    builder: (context, score, onChanged) => StratumEmojiRating(
-      score: score,
-      size: WidgetSize.large,
-      semanticLabel: _chatQuestion.of(context),
-      onChanged: onChanged,
-    ),
-  ),
-);
-
-Widget _ordersScene(BuildContext context) => _scene(
-  context,
-  title: _pastOrder,
-  rating: const StratumEmojiRating(score: 2, size: WidgetSize.small),
-);
-
-Widget _onboardingScene(BuildContext context) => _scene(
-  context,
-  title: _setupQuestion,
-  note: _setupNote,
-  rating: StratumEmojiRating(
-    size: WidgetSize.medium,
-    semanticLabel: _setupQuestion.of(context),
-    disabled: true,
-    onChanged: (_) {},
-  ),
-);
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _supportScenario, scene: _supportScene),
-    ExampleScenario(name: _ordersScenario, scene: _ordersScene),
-    ExampleScenario(name: _onboardingScenario, scene: _onboardingScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
