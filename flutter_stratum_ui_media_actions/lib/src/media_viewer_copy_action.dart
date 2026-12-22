@@ -90,7 +90,7 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
         error,
         stack,
         action: 'Copy',
-        isFromLoader: identical(error, loaderError),
+        isExpected: identical(error, loaderError),
       );
       return MediaViewerActionOutcome.failed(error);
     }

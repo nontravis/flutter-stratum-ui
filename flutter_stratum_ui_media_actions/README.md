@@ -49,6 +49,10 @@ MIME type. A picture, video, audio, or PDF file whose extension belongs to anoth
 On macOS, Windows, and Linux a file given by its path reaches the Save As dialog as a temporary copy, removed once the
 dialog closes, so picking the file itself as the target cannot empty it.
 
+A saved file may come from a stranger. On Windows the action marks it as downloaded from the internet, so the system
+warns before it runs it; a drive that keeps no such mark still saves the file. A sandboxed macOS app gets the same from
+the system.
+
 It ends in a "Saved" Toast, in nothing when the dialog is cancelled, or in an error Toast with Retry.
 
 ### iOS
@@ -69,6 +73,14 @@ it; the action does not, and without it the save ends in the error Toast. Androi
 
 A sandboxed app needs the `com.apple.security.files.user-selected.read-write` entitlement to write the file the Save
 As dialog picks. Add it to `DebugProfile.entitlements` and `Release.entitlements`.
+
+An app without the sandbox marks no saved file, so Gatekeeper does not check what a stranger sent. Set
+`LSFileQuarantineEnabled` in `macos/Runner/Info.plist`:
+
+```xml
+<key>LSFileQuarantineEnabled</key>
+<true/>
+```
 
 ## Copy
 

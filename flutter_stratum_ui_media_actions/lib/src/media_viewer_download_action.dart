@@ -10,14 +10,18 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart'
 /// Downloads on Android, Photos or the document picker on iOS, a Save As
 /// dialog on desktop, and a browser download on the web.
 class MediaViewerDownloadAction extends MediaViewerReadyAction {
-  /// Creates the Download action.
+  /// Creates the Download action; [markDownloaded] replaces the write that
+  /// marks a file saved on Windows as come from the internet.
   const new({
     super.label,
     FileSaver? saver,
+    Future<void> Function(String path)? markDownloaded,
     this.platform = const MediaViewerPlatform(),
-  }) : _saver = saver;
+  }) : _saver = saver,
+       _markDownloaded = markDownloaded;
 
   final FileSaver? _saver;
+  final Future<void> Function(String path)? _markDownloaded;
 
   /// The platform whose route saves the file.
   final MediaViewerPlatform platform;
@@ -72,7 +76,7 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
         error,
         stack,
         action: 'Download',
-        isFromLoader: identical(error, loaderError),
+        isExpected: identical(error, loaderError),
       );
       return MediaViewerActionOutcome.failed(error);
     }
@@ -131,16 +135,21 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
       return true;
     }
 
-    Future<bool> askFor(String? source) async =>
-        await saver.saveAs(
-          name: name,
-          bytes: bytes,
-          filePath: source,
-          fileExtension: extension,
-          mimeType: MimeType.custom,
-          customMimeType: mimeType,
-        ) !=
-        null;
+    Future<bool> askFor(String? source) async {
+      final savedPath = await saver.saveAs(
+        name: name,
+        bytes: bytes,
+        filePath: source,
+        fileExtension: extension,
+        mimeType: MimeType.custom,
+        customMimeType: mimeType,
+      );
+      if (savedPath == null) return false;
+      if (platform.targetPlatform == TargetPlatform.windows) {
+        await _mark(savedPath);
+      }
+      return true;
+    }
 
     // iOS stages a copy of its own; a desktop dialog writes straight over the
     // file it is given when the reader picks that file.
@@ -158,6 +167,15 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
       TargetPlatform.linux ||
       TargetPlatform.fuchsia => askWhere(),
     };
+  }
+
+  /// The file is saved by now, so a drive that keeps no mark fails nothing.
+  Future<void> _mark(String savedPath) async {
+    try {
+      await (_markDownloaded ?? markAsDownloaded)(savedPath);
+    } on Exception catch (error, stack) {
+      reportActionError(error, stack, action: 'Download', isExpected: true);
+    }
   }
 }
 

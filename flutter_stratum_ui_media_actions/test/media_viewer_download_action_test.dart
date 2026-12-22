@@ -6,6 +6,7 @@ import 'package:file_saver/file_saver.dart';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_download_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -145,7 +146,22 @@ MediaViewerItem _item(String name, {String? mimeType}) => MediaViewerItem.file(
 void main() {
   late _FakeSaver saver;
 
-  setUp(() => saver = _FakeSaver());
+  /// The saved files that were marked as come from the internet.
+  late List<String> marked;
+
+  /// Thrown by the marking when set.
+  Exception? markError;
+
+  Future<void> mark(String path) async {
+    marked.add(path);
+    if (markError case final error?) throw error;
+  }
+
+  setUp(() {
+    saver = _FakeSaver();
+    marked = [];
+    markError = null;
+  });
 
   Future<MediaViewerActionOutcome> save(
     TargetPlatform platform,
@@ -154,6 +170,7 @@ void main() {
   }) {
     final action = MediaViewerDownloadAction(
       saver: saver,
+      markDownloaded: mark,
       platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
     );
     return action.run(
@@ -359,6 +376,7 @@ void main() {
   }) =>
       MediaViewerDownloadAction(
         saver: saver,
+        markDownloaded: mark,
         platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
       ).run(
         MediaViewerActionRun(
@@ -490,6 +508,45 @@ void main() {
       false,
       true,
     ]);
+  });
+
+  test('Windows marks the saved file as come from the internet, and a mark '
+      'that cannot be written still saves', () async {
+    const done = MediaViewerActionOutcome.done();
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
+    saver.dialogPath = r'C:\Users\a\setup.exe';
+
+    for (final platform in TargetPlatform.values) {
+      await save(platform, _item('setup.exe'));
+    }
+    await save(TargetPlatform.windows, _item('setup.exe'), isWeb: true);
+
+    expect(marked, [r'C:\Users\a\setup.exe']);
+
+    markError = const FileSystemException('no streams on this drive');
+    expect(await save(TargetPlatform.windows, _item('setup.exe')), done);
+    expect(reported.single.exception, same(markError));
+    expect(reported.single.silent, isTrue);
+
+    marked.clear();
+    saver.dialogPath = null;
+    await save(TargetPlatform.windows, _item('setup.exe'));
+    expect(marked, isEmpty);
+  });
+
+  test('the mark is the zone stream of the internet zone', () async {
+    final folder = Directory.systemTemp.createTempSync('mark');
+    addTearDown(() => folder.deleteSync(recursive: true));
+
+    await markAsDownloaded('${folder.path}/a.exe');
+
+    expect(
+      File('${folder.path}/a.exe:Zone.Identifier').readAsStringSync(),
+      '[ZoneTransfer]\r\nZoneId=3\r\n',
+    );
   });
 
   /// Opens the real viewer on one file with Download listed.

@@ -2,6 +2,12 @@ import 'dart:io';
 
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 
+/// Marks the file at [path] as come from the internet, so Windows warns before
+/// it runs it, as it does for a browser's download.
+Future<void> markAsDownloaded(String path) =>
+    File('$path:Zone.Identifier')
+        .writeAsString('[ZoneTransfer]\r\nZoneId=3\r\n');
+
 /// Runs [use] on a private copy of the file at [path], removed when [use] ends.
 ///
 /// A save dialog may empty its target before it reads the source, which
