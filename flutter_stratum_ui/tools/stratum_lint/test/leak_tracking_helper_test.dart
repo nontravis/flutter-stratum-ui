@@ -98,6 +98,15 @@ class LeakTrackingHelperTest extends _LeakTest {
     'test/a_test.dart',
     source: '// $_call\nvoid main() {}',
   );
+
+  Future<void> test_enableNamedByADocCommentIsNotReported() =>
+      assertNotReported(
+        'test/a_test.dart',
+        source:
+            "import 'package:test/leak.dart';\n"
+            '/// Unlike [LeakTesting.enable].\n'
+            'void main() {}',
+      );
 }
 
 @reflectiveTest

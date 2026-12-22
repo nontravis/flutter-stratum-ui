@@ -64,7 +64,8 @@ class _Visitor extends SimpleAstVisitor<void> {
       _check(node, node.target, node.propertyName);
 
   void _check(AstNode node, Expression? target, SimpleIdentifier member) {
-    if (member.name != _enableName) return;
+    // A doc comment may name the method without calling it.
+    if (member.name != _enableName || node.parent is CommentReference) return;
     final targetName = switch (target) {
       SimpleIdentifier(:final name) => name,
       PrefixedIdentifier(:final identifier) => identifier.name,
