@@ -15,7 +15,7 @@ final RegExp _pathSeparator = RegExp(r'[/\\]');
 final RegExp _hiddenCharacters = RegExp(
   r'[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]',
 );
-final RegExp _windowsInvalidCharacters = RegExp('[<>:"|?*]');
+final RegExp _windowsInvalidCharacters = RegExp('[<>:"|?*%]');
 final RegExp _trailingDotsAndSpaces = RegExp(r'[. ]+$');
 
 /// The device names Windows refuses, with or without an extension.

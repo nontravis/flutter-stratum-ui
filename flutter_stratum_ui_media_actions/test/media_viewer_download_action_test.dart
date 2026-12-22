@@ -258,6 +258,8 @@ void main() {
       'Com1.tar.gz': '_Com1.tar.gz',
       'console.txt': 'console.txt',
       'report. . ': 'report',
+      // A Windows dialog expands a variable into a folder of its own.
+      '%APPDATA%.lnk': '_APPDATA_.lnk',
     };
 
     for (final MapEntry(:key, :value) in names.entries) {
