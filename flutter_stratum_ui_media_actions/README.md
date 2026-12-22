@@ -38,7 +38,8 @@ An action shows only on an item that carries a file.
 | macOS, Windows, Linux | Save As dialog       | Save As dialog       |
 | Web                   | Browser download     | Browser download     |
 
-The file is saved under the last part of the item's name, without control or text-direction characters. Characters and
+The file is saved under the last part of the item's name, without control, invisible, or text-direction characters, and
+with each run of spaces cut to one. Characters and
 names that Windows refuses are replaced, and a long name is cut to 255 bytes. A name with no extension gets one from its
 MIME type. A picture, video, audio, or PDF file whose extension belongs to another type gets the right one added, so
 `holiday.hta` sent as `image/gif` is saved as `holiday.hta.gif`; text files keep the name they came with.

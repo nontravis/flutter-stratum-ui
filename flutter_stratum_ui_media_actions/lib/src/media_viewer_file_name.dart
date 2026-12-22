@@ -10,11 +10,15 @@ const int _maxNameBytes = 255;
 
 final RegExp _pathSeparator = RegExp(r'[/\\]');
 
-/// Control characters and the marks that reorder text, which can show
-/// `gpj.exe` as `exe.jpg`.
+/// Control characters, characters nobody sees, and the marks that reorder
+/// text, which can show `gpj.exe` as `exe.jpg`.
 final RegExp _hiddenCharacters = RegExp(
-  r'[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]',
+  r'[\x00-\x1F\x7F-\x9F\u00AD\u061C\u200B\u200E\u200F\u202A-\u202E\u2060'
+  r'\u2066-\u2069\uFEFF]',
 );
+
+/// A long run of spaces pushes the extension out of a name field's view.
+final RegExp _whiteSpaceRun = RegExp(r'\s+');
 final RegExp _windowsInvalidCharacters = RegExp('[<>:"|?*%]');
 final RegExp _trailingDotsAndSpaces = RegExp(r'[. ]+$');
 
@@ -105,6 +109,7 @@ List<String>? _requiredExtensions(String mimeType) {
       .split(_pathSeparator)
       .last
       .replaceAll(_hiddenCharacters, '')
+      .replaceAll(_whiteSpaceRun, ' ')
       .replaceAll(_windowsInvalidCharacters, _replacement)
       .replaceAll(_trailingDotsAndSpaces, '')
       .trimLeft();
@@ -112,8 +117,8 @@ List<String>? _requiredExtensions(String mimeType) {
   if (_windowsDeviceName.hasMatch(segment)) segment = '$_replacement$segment';
 
   final dot = segment.lastIndexOf('.');
-  var name = dot > 0 ? segment.substring(0, dot) : segment;
-  var extension = dot > 0 ? segment.substring(dot + 1) : '';
+  var name = dot > 0 ? segment.substring(0, dot).trim() : segment;
+  var extension = dot > 0 ? segment.substring(dot + 1).trim() : '';
   // An "extension" that leaves no room for a name is part of the name.
   if (utf8.encode(extension).length >= _maxNameBytes ~/ 2) {
     name = segment;

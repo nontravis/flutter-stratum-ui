@@ -308,6 +308,22 @@ void main() {
     }
   });
 
+  test('padding and unseen characters never hide the extension', () async {
+    final names = {
+      'invoice.pdf${' ' * 60}.exe': 'invoice.pdf.exe',
+      'a\u3000\u00A0 b.txt': 'a b.txt',
+      'b.pdf\u200B': 'b.pdf',
+      '\u2060\uFEFFc\u00AD.p\u200Bdf': 'c.pdf',
+      'x.\u00A0exe': 'x.exe',
+      // Some scripts and emoji join their letters with these.
+      'a\u200Cb\u200D.txt': 'a\u200Cb\u200D.txt',
+    };
+
+    for (final MapEntry(:key, :value) in names.entries) {
+      expect(await dialogName(key), value, reason: key);
+    }
+  });
+
   test('a long name is cut to 255 bytes with its extension, whole characters '
       'only', () async {
     // Each cluster is a consonant and a vowel mark, 6 bytes in UTF-8.
