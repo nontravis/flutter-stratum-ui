@@ -13,6 +13,10 @@ import 'package:pasteboard/pasteboard.dart';
 /// heap, where running out of memory ends the app.
 const int _maxAndroidPixels = 16 * 1000 * 1000;
 
+/// The longest side of a picture copied off the web. A wider or taller one
+/// than the graphics chip takes is cut on that side alone, which squashes it.
+const int _maxSide = 8192;
+
 /// The longest text file Copy takes, in bytes. Android hands the clipboard
 /// over in one message of about 1 MiB, and drops a larger one without an error.
 const int _maxAndroidTextBytes = 256 * 1024;
@@ -154,8 +158,10 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       );
     }
     try {
+      // A browser is left to decode at full size.
       return await _encodePng(
         bytes,
+        maxSide: platform.isWeb ? null : _maxSide,
         maxPixels: _isAndroidApp ? _maxAndroidPixels : null,
       );
     } on Exception catch (error, stack) {
@@ -167,26 +173,29 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
   }
 }
 
-/// Encodes the first frame of [bytes] as PNG, scaled down to [maxPixels].
-Future<Uint8List> _encodePng(Uint8List bytes, {int? maxPixels}) async {
+/// Encodes the first frame of [bytes] as PNG. With [maxSide], neither side of
+/// it is longer, and with [maxPixels] too it holds no more pixels.
+Future<Uint8List> _encodePng(
+  Uint8List bytes, {
+  int? maxSide,
+  int? maxPixels,
+}) async {
+  ui.TargetImageSize fit(int width, int height) => maxSide == null
+      ? const ui.TargetImageSize()
+      : _sizeWithin(width, height, maxSide: maxSide, maxPixels: maxPixels);
+
   // A browser decodes at full size only, so it takes the plain call.
-  final codec = maxPixels == null
+  final codec = maxSide == null
       ? await ui.instantiateImageCodec(bytes)
       : await ui.instantiateImageCodecWithSize(
           await ui.ImmutableBuffer.fromUint8List(bytes),
-          getTargetSize: (width, height) =>
-              _sizeWithin(maxPixels, width, height),
+          getTargetSize: fit,
         );
   try {
     final frame = (await codec.getNextFrame()).image;
     // The engine ignores the target size of an animated picture, so the frame
     // it answers with is measured again.
-    final image = maxPixels == null
-        ? frame
-        : await _resize(
-            frame,
-            _sizeWithin(maxPixels, frame.width, frame.height),
-          );
+    final image = await _resize(frame, fit(frame.width, frame.height));
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) throw StateError('The picture did not encode as PNG.');
@@ -220,18 +229,22 @@ Future<ui.Image> _resize(ui.Image image, ui.TargetImageSize size) async {
   }
 }
 
-/// The size a [width] by [height] picture is decoded at to hold no more than
-/// [maxPixels], in the same shape.
-ui.TargetImageSize _sizeWithin(int maxPixels, int width, int height) {
-  final pixels = width * height;
-  if (pixels <= maxPixels) return const ui.TargetImageSize();
-  final scale = math.sqrt(maxPixels / pixels);
-  final targetWidth = math.max(1, (width * scale).floor());
+/// The size a [width] by [height] picture is decoded at to keep each side
+/// within [maxSide] and the whole within [maxPixels], in the same shape. It
+/// names no size for a picture already within both.
+ui.TargetImageSize _sizeWithin(
+  int width,
+  int height, {
+  required int maxSide,
+  int? maxPixels,
+}) {
+  var scale = math.min(1.0, maxSide / math.max(width, height));
+  if (maxPixels != null) {
+    scale = math.min(scale, math.sqrt(maxPixels / (width * height)));
+  }
+  if (scale == 1) return const ui.TargetImageSize();
   return ui.TargetImageSize(
-    width: targetWidth,
-    height: math.max(
-      1,
-      math.min((height * scale).floor(), maxPixels ~/ targetWidth),
-    ),
+    width: math.max(1, (width * scale).floor()),
+    height: math.max(1, (height * scale).floor()),
   );
 }

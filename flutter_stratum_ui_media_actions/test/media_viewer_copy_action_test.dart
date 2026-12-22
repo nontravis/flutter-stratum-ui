@@ -410,6 +410,35 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
 
+  test('off the web no side of a copied picture passes 8192 pixels, and the '
+      'shape is kept', () async {
+    final long = await _png(100, 9000);
+    final animated = _animatedGif(9000, 100);
+
+    for (final platform in [
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    ]) {
+      final action = copy(platform: platform);
+      pictures.clear();
+
+      await run(action, _item('a.png', long), long);
+      await run(action, _item('a.gif', animated), animated);
+
+      expect(pictures.map(_sizeOf), [
+        (91, 8192),
+        (8192, 91),
+      ], reason: platform.name);
+    }
+
+    pictures.clear();
+    await run(copy(isWeb: true), _item('a.png', long), long);
+
+    expect(_sizeOf(pictures.single), (100, 9000));
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
   test('copy() lists the ready action, with the given label', () {
     expect(
       MediaViewerActions.copy(label: 'Take'),

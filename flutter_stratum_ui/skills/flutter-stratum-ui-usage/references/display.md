@@ -1377,7 +1377,8 @@ when it closes.
   video, audio, or PDF file that carries one of another kind, and marks a file saved on Windows as downloaded. Its README lists the
   iOS, Android, and macOS setup.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
-  platform; Android copies one over 16 megapixels smaller) and a UTF-8 text file as text, up to 256 KiB on
+  platform; Android copies one over 16 megapixels smaller, and
+  off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
   Android and 8 MiB elsewhere. A longer text fails, as does a picture that `canDecodeMediaPicture` refuses or that does
   not decode. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
   the file provider its README lists.
