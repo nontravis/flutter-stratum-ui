@@ -2819,7 +2819,8 @@ it>)`
 
 **Key props:** `label`, `description`, `lead`, `badgeCount`, `shortcut`, `right`, `submenu`, `morePopover`,
 `moreButtonLabel`, `isDestructive`, `disabled`, `loading`, `value`, `onChanged`, `semanticLabel`, `placeholder`,
-`controller`, `child`, and `onPressed`, each described above.
+`controller`, `child`, and `onPressed`, each described above. The row's lengths come from
+`StratumMenuItemMetrics.of(size)`, and a menu row takes no `metrics:`, unlike other components.
 
 **Variants:** action, destructive action, checkbox, radio, toggle, text field, group heading, divider, and slot, each
 normal, disabled, or loading where it takes them.

@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/interaction_state
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/radio/stratum_radio_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
@@ -71,10 +72,6 @@ const double _rightInset = 8;
 
 /// The opacity of a disabled row's lead, badge, shortcut, and caret.
 const double _disabledPartOpacity = 0.5;
-
-/// The start inset of a medium or small row's text, which Figma leaves
-/// unbound to a spacing token.
-const double _contentStartInset = 4;
 
 /// The side of the caret that opens a submenu.
 const double _caretSide = 16;
@@ -938,8 +935,8 @@ class MenuItemRow extends StratumStatelessWidget {
   WidgetSize get _drawn => _menuControlSize(_step);
 
   /// The side of the lead, the height of the first line, and the height of the
-  /// caret slot: 24 px at large and medium, 16 px at small.
-  double get _slotSide => _drawn == WidgetSize.small ? 16 : 24;
+  /// caret slot.
+  double get _slotSide => StratumMenuItemMetrics.of(_drawn).slotSide;
 
   double _radiusOf(StratumTheme theme) => switch (_drawn) {
     WidgetSize.small => theme.radius.md,
@@ -951,10 +948,8 @@ class MenuItemRow extends StratumStatelessWidget {
     _ => theme.space.xs2,
   };
 
-  double _contentStartOf(StratumTheme theme) => switch (_drawn) {
-    WidgetSize.large => theme.space.xs4,
-    _ => _contentStartInset,
-  };
+  double _contentStartOf(StratumTheme theme) =>
+      StratumMenuItemMetrics.of(_drawn).contentStart ?? theme.space.xs4;
 
   StratumTextStyle get _labelType => switch (_drawn) {
     WidgetSize.large => StratumTextStyle.body.s16,
