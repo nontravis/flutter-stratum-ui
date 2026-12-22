@@ -292,15 +292,12 @@ const _addressLabel = SampleText(
   en: 'https://stratumkit.com/',
 );
 
-/// The gap between the lead-in and the link on one line.
-const _leadGap = 6.0;
-
 /// The Figma examples: the consent row, then three links of one size.
 final List<GalleryExample> _figmaExamples = [
   (
     caption: 'A consent line, "I agree to Stratum\'s terms & conditions"',
     build: (context) => RowLayout(
-      gap: _leadGap,
+      gap: context.theme.space.xs3,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(_consentLead.of(context)),
