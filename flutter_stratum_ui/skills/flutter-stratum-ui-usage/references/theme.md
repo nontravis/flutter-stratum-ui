@@ -21,7 +21,10 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   text. Any other value fails the theme load with `expected_boolean` at `typography.fonts.<key>.opticalCenter`
   (`expected true or false, got <value>`), in the theme's one report. The switch needs a Google font or a font with
   `files`; on an app font (neither) the load fails with `optical_center_source` at the same path
-  (`opticalCenter needs a Google font or font files`).
+  (`opticalCenter needs a Google font or font files`). The engine paints a baseline on a whole logical pixel; where that
+  would lift a centered Google font's text more than 0.3 px, such as Inter at size 14 or 17 in a 24 px line, a style
+  whose primary font it is draws the uncentered face instead, once that face is loaded. So its `fontFamily` can differ
+  between two sizes of one recipe: never hard-code the family name.
 - **Default theme fonts** — the package default theme names Google fonts only (`Google/Inter`, `Google/Geist`,
   `Google/Geist Mono`, `Google/Roboto Mono`, `Google/Kanit`) and bundles no font file. The app owns
   `GoogleFonts.config`: bundle the font files under its own assets to skip the download, which also keeps the app's

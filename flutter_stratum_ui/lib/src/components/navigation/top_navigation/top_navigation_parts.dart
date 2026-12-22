@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, listEquals;
 import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
@@ -15,14 +17,32 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_ends_at_parent.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The side of the box that holds the icon.
-const double _iconSide = 24;
+/// The side of the box that holds the icon on a touch look.
+const double _touchIconSide = 24;
+
+/// The side of the box that holds the icon on a desktop look.
+const double _desktopIconSide = 20;
+
+/// The padding of the frame around the icon on a touch look.
+const EdgeInsetsDirectional _iconFramePadding = EdgeInsetsDirectional.only(
+  start: 6,
+  end: 2,
+);
+
+/// The padding before the title text in its frame on a desktop look.
+const double _desktopTitlePad = 6;
+
+/// The side of the box that holds the mobile brand logo.
+const double _logoSide = 40;
 
 /// The width of the sub menu caret box.
 const double _caretWidth = 16;
@@ -30,17 +50,39 @@ const double _caretWidth = 16;
 /// The height of the sub menu caret box.
 const double _caretHeight = 40;
 
-/// The side of the minimize button the design draws.
-const double _minimizeSide = 40;
-
 /// The start inset of the drawn minimize button inside its cell.
 const double _minimizeInset = 8;
 
 /// The end inset after the back control of a search bar.
 const double _searchBackInset = 6;
 
+/// Below this much, a width is zero.
+const double _tolerance = 0.5;
+
 /// Where every report of a misused bar starts.
 const String _reportPrefix = 'StratumTopNavigation: ';
+
+/// Runs the control below it in hit-only mode: it keeps its drawn size and
+/// grows its tap area and screen-reader node to the platform minimum, which
+/// the bar's own `HitOnlyRegion` reaches.
+class TopNavigationHitOnlyControl extends StatelessWidget {
+  /// Creates a scope that sets [child]'s tap area to hit-only.
+  const new({super.key, this.iconForeground, required this.child});
+
+  /// The glyph color the control draws in every state; null keeps its look.
+  final Color? iconForeground;
+
+  /// The control kept at its drawn size.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ButtonBarScope(
+    tapTargetSize: TapTargetSize.hitOnly,
+    ghostBlurs: ButtonBarScope.ghostBlursOf(context),
+    iconForeground: iconForeground,
+    child: child,
+  );
+}
 
 /// Which nested parts a bar look draws.
 class TopNavigationPartPlan {
@@ -81,7 +123,7 @@ class TopNavigationPartPlan {
   /// Whether the 24 px icon shows before the title.
   final bool icon;
 
-  /// Whether the brand shows as the 24 px logo before the title.
+  /// Whether the brand shows as the 40 px logo before the title.
   final bool brandLogo;
 
   /// Whether the brand shows in the left spot in place of the left slot.
@@ -93,7 +135,7 @@ class TopNavigationPartPlan {
   /// Whether the badge and the info control show after the title.
   final bool titleExtras;
 
-  /// Whether the breadcrumbs show after the title.
+  /// Whether the breadcrumbs show before the title.
   final bool breadcrumbs;
 
   /// Whether the minimize button shows at the start of the bar.
@@ -320,7 +362,7 @@ class TopNavigationParts {
   /// The badge after the title.
   final StratumBadge? badge;
 
-  /// The breadcrumbs after the title.
+  /// The breadcrumbs before the title.
   final StratumBreadcrumb? breadcrumbs;
 
   /// The sort button in the trailing actions.
@@ -361,6 +403,12 @@ class TopNavigationParts {
       drawn: plan.searchField,
     );
     if (field != null) _flagFieldLook(field, misuse);
+    final minimizeDrawn = misuse.drop(
+      'minimizeButton',
+      minimizeButton,
+      drawn: plan.minimize,
+    );
+    if (minimizeDrawn != null) _flagMinimizeLook(minimizeDrawn, misuse);
     return TopNavigationParts(
       title: misuse.drop('title', title, drawn: plan.title),
       left: misuse.drop(
@@ -386,11 +434,7 @@ class TopNavigationParts {
         drawn: plan.actions,
       ),
       closeButton: misuse.drop('closeButton', closeButton, drawn: plan.actions),
-      minimizeButton: misuse.drop(
-        'minimizeButton',
-        minimizeButton,
-        drawn: plan.minimize,
-      ),
+      minimizeButton: minimizeDrawn,
       searchButton: misuse.drop(
         'searchButton',
         searchButton,
@@ -428,28 +472,36 @@ class TopNavigationParts {
     }
   }
 
-  /// The width of the minimize cell: the drawn inset and button, plus the
-  /// part of the platform's tap target that reaches past the button's end.
-  static double get minimizeCellWidth =>
-      _minimizeInset + _minimizeSide + _minimizeOverhang;
-
-  /// How far the platform's tap target reaches past each side of the drawn
-  /// minimize button.
-  static double get _minimizeOverhang =>
-      math.max(0, (TapTargetSize.currentMinimum.width - _minimizeSide) / 2);
+  void _flagMinimizeLook(StratumIconButton button, TopNavigationMisuse misuse) {
+    if (button.style != StratumButtonStyle.ghost) {
+      misuse.flag(
+        'minimizeButton',
+        'uses style ${button.style.name}; it should use the ghost style.',
+      );
+    }
+    final size = button.size;
+    if (size != WidgetSize.large) {
+      misuse.flag(
+        'minimizeButton',
+        'uses size ${size?.name ?? 'the default'}; it should use the large '
+            'size.',
+      );
+    }
+  }
 
   /// The minimize button in its cell, or null when none shows; the button
   /// draws 8 px from the cell start whatever its tap target.
-  Widget? minimizeCell() {
+  Widget? minimizeCell(StratumTheme theme) {
     final button = minimizeButton;
     if (button == null) return null;
     return ContainerLayout(
-      style: WidgetStyle(
-        padding: EdgeInsetsDirectional.only(
-          start: math.max(0, _minimizeInset - _minimizeOverhang),
-        ),
+      style: const WidgetStyle(
+        padding: EdgeInsetsDirectional.only(start: _minimizeInset),
       ),
-      child: button,
+      child: TopNavigationHitOnlyControl(
+        iconForeground: theme.color.icon.defaults.tertiary,
+        child: button,
+      ),
     );
   }
 
@@ -464,26 +516,60 @@ class TopNavigationParts {
     );
   }
 
-  /// The icon or brand logo, [title], badge, info control, and breadcrumbs in
-  /// drawn order, or null when none of them shows.
+  /// The icon box and the brand logo box the look draws before the title, in
+  /// drawn order; empty when it draws neither.
+  List<Widget> titleLead(StratumTheme theme, TopNavigationPartPlan plan) {
+    final icon = this.icon;
+    final logo = plan.brandLogo ? brand : null;
+    return [
+      if (icon != null && !plan.titleInset)
+        _iconBox(theme, icon, _desktopIconSide),
+      if (logo != null) _logoBox(logo),
+    ];
+  }
+
+  /// The icon in its padded frame on a touch look, which draws it ahead of
+  /// the title inset, or null when the look draws no such icon.
+  Widget? framedIcon(StratumTheme theme, TopNavigationPartPlan plan) {
+    final icon = this.icon;
+    if (icon == null || !plan.titleInset) return null;
+    return ContainerLayout(
+      style: const WidgetStyle(padding: _iconFramePadding),
+      child: _iconBox(theme, icon, _touchIconSide),
+    );
+  }
+
+  /// The breadcrumbs, one separator, then the icon or brand logo, [title],
+  /// badge, and info control in drawn order, or null when none of them shows.
+  /// The trail ends at a parent link: its last section is a link too.
+  ///
+  /// With a title the cluster is the title split or the title group and holds
+  /// no inset; the start cell of the title row puts it in.
   Widget? titleCluster(
     StratumTheme theme,
     TopNavigationPartPlan plan, {
     required Widget? title,
     required TextStyle? titleStyle,
   }) {
-    final icon = this.icon;
-    final logo = plan.brandLogo ? brand : null;
-    final crumbs = breadcrumbs;
-    final lead = <Widget>[
-      if (icon != null) _iconBox(theme, icon),
-      if (logo != null) _logoBox(logo),
-    ];
+    final lead = title == null ? <Widget>[] : titleLead(theme, plan);
+    final leadGap = plan.brandLogo
+        ? theme.space.xs2 + theme.space.xs4
+        : theme.space.xs4 +
+              (icon != null && !plan.titleInset ? _desktopTitlePad : 0);
+    final crumbs = switch (breadcrumbs) {
+      final trail? when trail.items.isNotEmpty => breadcrumbEndingAtParent(
+        trail,
+      ),
+      _ => null,
+    };
     final children = <Widget>[
       ...lead,
-      if (title != null && crumbs == null) title,
-      if (title != null && crumbs != null)
-        TopNavigationTitleFloor(style: titleStyle!, child: title),
+      if (title != null)
+        TopNavigationTitleFloor(
+          text: this.title!,
+          style: titleStyle!,
+          child: title,
+        ),
       ...[?badge, ?infoButton],
     ];
     if (children.isEmpty && crumbs == null) return null;
@@ -494,7 +580,9 @@ class TopNavigationParts {
               for (var index = 0; index < children.length; index++)
                 if (index == 0)
                   0
-                else if (index <= lead.length)
+                else if (index == lead.length)
+                  leadGap
+                else if (index < lead.length)
                   theme.space.xs4
                 else
                   theme.space.xs2,
@@ -502,57 +590,61 @@ class TopNavigationParts {
             titleIndex: title == null ? null : lead.length,
             children: children,
           );
+    if (title != null) {
+      return crumbs == null
+          ? group
+          : TopNavigationTitleSplit(
+              gap: theme.space.sm,
+              breadcrumbs: crumbs,
+              separator: BreadcrumbTrailingSeparator(trail: crumbs),
+              title: group!,
+            );
+    }
     return ContainerLayout(
       style: WidgetStyle(
         padding: plan.titleInset
             ? EdgeInsetsDirectional.symmetric(horizontal: theme.space.xs)
             : null,
       ),
-      child: crumbs != null && group != null
-          ? TopNavigationTitleSplit(
-              gap: theme.space.xs4,
-              fillsRow: !(plan.center && center != null),
-              title: group,
-              breadcrumbs: crumbs,
-            )
-          : RowLayout(
-              mainAxisSize: MainAxisSize.min,
-              gap: theme.space.xs4,
-              children: [
-                if (group != null) Flexible(child: group),
-                if (crumbs != null) Flexible(child: crumbs),
-              ],
-            ),
+      child: RowLayout(
+        mainAxisSize: MainAxisSize.min,
+        gap: theme.space.xs4,
+        children: [
+          if (crumbs != null) Flexible(child: crumbs),
+          if (group != null) Flexible(child: group),
+        ],
+      ),
     );
   }
 
-  /// [right], then the action buttons and the caret, or null when none shows.
-  Widget? endCluster({required Widget? right}) {
-    final children = <Widget>[
-      ?right,
+  /// The end cell of a row: search, sort, and filter, then [right], then more,
+  /// close, and the caret, each group its own entry so the row can clip one
+  /// before the other.
+  Widget endCell({required Widget? right}) => TopNavigationEnd(
+    before: _row([
       ?searchButton,
-      ?sortButton,
-      ?filterButton,
+      ?_hitOnly(sortButton),
+      ?_hitOnly(filterButton),
+    ]),
+    slot: right ?? const SizedBox.shrink(),
+    after: _row([
       ?moreButton,
-      ?closeButton,
+      ?_hitOnly(closeButton),
       if (showSubMenu) _caret(),
-    ];
-    if (children.isEmpty) return null;
-    if (children.length == 1 && right != null) return right;
-    return RowLayout(mainAxisSize: MainAxisSize.min, children: children);
-  }
+    ]),
+  );
 
-  /// The row of a search bar: [start], the search field filling the middle,
-  /// then [end].
-  List<Widget> searchCells(
-    StratumTheme theme,
-    StratumTextInput field, {
-    required Widget? start,
-    required Widget? end,
-  }) => [
-    ?start,
-    Expanded(
-      child: ContainerLayout(
+  Widget? _hitOnly(Widget? control) =>
+      control == null ? null : TopNavigationHitOnlyControl(child: control);
+
+  Widget _row(List<Widget> children) => children.isEmpty
+      ? const SizedBox.shrink()
+      : RowLayout(mainAxisSize: MainAxisSize.min, children: children);
+
+  /// The search field filling the middle of a search bar, with the inset the
+  /// design keeps on each side.
+  Widget searchCenter(StratumTheme theme, StratumTextInput field) =>
+      ContainerLayout(
         style: WidgetStyle(
           padding: EdgeInsetsDirectional.only(
             start: theme.space.xs4,
@@ -560,10 +652,7 @@ class TopNavigationParts {
           ),
         ),
         child: field,
-      ),
-    ),
-    ?end,
-  ];
+      );
 
   /// [back] with the end inset a search bar keeps after it.
   Widget searchBack(Widget back) => ContainerLayout(
@@ -575,22 +664,19 @@ class TopNavigationParts {
 
   Widget _logoBox(Widget logo) => ContainerLayout(
     style: const WidgetStyle(
-      width: _iconSide,
-      height: _iconSide,
+      width: _logoSide,
+      height: _logoSide,
       alignment: AlignmentDirectional.center,
     ),
     child: logo,
   );
 
-  Widget _iconBox(StratumTheme theme, Widget icon) => IconTheme(
-    data: IconThemeData(
-      color: theme.color.icon.defaults.primary,
-      size: _iconSide,
-    ),
+  Widget _iconBox(StratumTheme theme, Widget icon, double side) => IconTheme(
+    data: IconThemeData(color: theme.color.icon.defaults.primary, size: side),
     child: ContainerLayout(
-      style: const WidgetStyle(
-        width: _iconSide,
-        height: _iconSide,
+      style: WidgetStyle(
+        width: side,
+        height: side,
         alignment: AlignmentDirectional.center,
       ),
       child: icon,
@@ -615,11 +701,81 @@ class TopNavigationParts {
   );
 }
 
-/// Lays out the start, center, and end cells of a bar row the way Flutter's
-/// navigation toolbar does: the end cell at its own width, the start cell at
-/// its own width in the room the end leaves less the [centerFloor], then the
-/// center in the room left, on the row's middle when it fits between the two,
-/// else right after the start cell.
+/// What a row gives up, in the order a look's [TopNavigationSlots] lists it.
+enum TopNavigationYield {
+  /// The trail of breadcrumbs shrinks from its own width to its least.
+  breadcrumbs,
+
+  /// The center shrinks from its floor to 0.
+  center,
+
+  /// The right slot shrinks from its own width to its content's least width,
+  /// with nothing clipped.
+  rightSlot,
+
+  /// The title shrinks from its own width to its floor.
+  title,
+
+  /// The end cell clips: the right slot first, then the controls off the row's
+  /// end edge.
+  endCell,
+
+  /// The start cell narrows below its floor: the trail scrolls.
+  scroll,
+
+  /// The right slot shrinks to nothing, clipping its content, with the end
+  /// cell's controls whole.
+  endSlot,
+
+  /// The start cell's slot, the left slot, shrinks to nothing, clipping its
+  /// content, with the cell's fixed parts whole.
+  startSlot,
+}
+
+/// The order a row that shows a title gives up room in: each part goes to its
+/// own floor before the next moves, and the end cell clips only when the row
+/// is under the sum of every floor.
+const List<TopNavigationYield> topNavigationTitleGiveWay = [
+  TopNavigationYield.breadcrumbs,
+  TopNavigationYield.center,
+  TopNavigationYield.rightSlot,
+  TopNavigationYield.title,
+  TopNavigationYield.endCell,
+  TopNavigationYield.scroll,
+];
+
+/// The order a row with no title gives up room in: the center, then the right
+/// slot, then the left slot, each down to nothing; the end cell's controls
+/// clip last.
+const List<TopNavigationYield> topNavigationBareGiveWay = [
+  TopNavigationYield.center,
+  TopNavigationYield.endSlot,
+  TopNavigationYield.startSlot,
+  TopNavigationYield.endCell,
+];
+
+/// The order a search row gives up room in: the right slot down to nothing,
+/// then the end cell's controls clip. The search field, which sits in the
+/// center cell, holds its least intrinsic width until then, so the row sets
+/// `centerHoldsLeast`.
+const List<TopNavigationYield> topNavigationSearchGiveWay = [
+  TopNavigationYield.endSlot,
+  TopNavigationYield.endCell,
+];
+
+/// Lays out the start, center, and end cells of a bar row.
+///
+/// Without a [giveWay] it works the way Flutter's navigation toolbar does: the
+/// end cell at its own width, the start cell at its own width in the room the
+/// end leaves less the [centerFloor], then the center in the room left, on the
+/// row's middle when it fits between the two, else right after the start cell.
+///
+/// With a [giveWay] the start cell must be a [TopNavigationStart] or a
+/// [TopNavigationLead] and the end cell a [TopNavigationEnd]. Every cell keeps
+/// its own width while the row holds them, and the center takes the rest. A
+/// row narrower than that takes room from the cells in the order [giveWay]
+/// lists, each to its floor before the next moves, and the center holds
+/// [centerFloor] until its turn comes.
 ///
 /// Needs a bounded width; the row is as high as its highest cell.
 class TopNavigationSlots extends MultiChildRenderObjectWidget {
@@ -628,6 +784,9 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
     super.key,
     required this.gap,
     this.centerFloor = 0,
+    this.centerHoldsLeast = false,
+    this.giveWay,
+    this.hasCenter = true,
     required Widget start,
     required Widget center,
     required Widget end,
@@ -637,14 +796,28 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
   final double gap;
 
   /// The width in px the start cell leaves the center, or all the room the end
-  /// cell leaves when that is less.
+  /// cell leaves when that is less; with a [giveWay], the width the center
+  /// holds until its entry comes.
   final double centerFloor;
+
+  /// Whether the center holds its least intrinsic width, not [centerFloor],
+  /// until its entry comes.
+  final bool centerHoldsLeast;
+
+  /// The order the cells give up room in, or null for the plain order above.
+  final List<TopNavigationYield>? giveWay;
+
+  /// Whether the center cell shows; a row without one has a single gap.
+  final bool hasCenter;
 
   @override
   RenderTopNavigationSlots createRenderObject(BuildContext context) =>
       RenderTopNavigationSlots(
         gap: gap,
         centerFloor: centerFloor,
+        centerHoldsLeast: centerHoldsLeast,
+        giveWay: giveWay,
+        hasCenter: hasCenter,
         textDirection: Directionality.of(context),
       );
 
@@ -656,6 +829,9 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
     renderObject
       ..gap = gap
       ..centerFloor = centerFloor
+      ..centerHoldsLeast = centerHoldsLeast
+      ..giveWay = giveWay
+      ..hasCenter = hasCenter
       ..textDirection = Directionality.of(context);
   }
 }
@@ -674,18 +850,35 @@ class _SlotSizes {
       math.max(start.height, math.max(center.height, end.height));
 }
 
+/// The widths a row gives its three cells.
+class _SlotWidths {
+  const new({required this.start, required this.center, required this.end});
+
+  final double start;
+  final double center;
+  final double end;
+}
+
 /// The render object of [TopNavigationSlots]: its children are the start,
-/// center, and end cells in that order.
+/// center, and end cells in that order. Each [TopNavigationClipFocus] below
+/// it hears each of its layouts.
 class RenderTopNavigationSlots extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SlotParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData>,
+        TopNavigationClipper {
   new({
     required double gap,
     required double centerFloor,
+    required bool centerHoldsLeast,
+    required List<TopNavigationYield>? giveWay,
+    required bool hasCenter,
     required TextDirection textDirection,
   }) : _gap = gap,
        _centerFloor = centerFloor,
+       _centerHoldsLeast = centerHoldsLeast,
+       _giveWay = giveWay,
+       _hasCenter = hasCenter,
        _textDirection = textDirection;
 
   double _gap;
@@ -699,6 +892,27 @@ class RenderTopNavigationSlots extends RenderBox
   set centerFloor(double value) {
     if (_centerFloor == value) return;
     _centerFloor = value;
+    markNeedsLayout();
+  }
+
+  bool _centerHoldsLeast;
+  set centerHoldsLeast(bool value) {
+    if (_centerHoldsLeast == value) return;
+    _centerHoldsLeast = value;
+    markNeedsLayout();
+  }
+
+  List<TopNavigationYield>? _giveWay;
+  set giveWay(List<TopNavigationYield>? value) {
+    if (listEquals(_giveWay, value)) return;
+    _giveWay = value;
+    markNeedsLayout();
+  }
+
+  bool _hasCenter;
+  set hasCenter(bool value) {
+    if (_hasCenter == value) return;
+    _hasCenter = value;
     markNeedsLayout();
   }
 
@@ -720,15 +934,24 @@ class RenderTopNavigationSlots extends RenderBox
     }
   }
 
-  /// Lays out the end cell at its own width, then the start cell in the room
-  /// the end leaves less the center floor, then the center in the room both
-  /// leave; no cell is asked for an intrinsic size, so a cell may hold a layout
-  /// builder or a viewport.
-  _SlotSizes _plan(BoxConstraints constraints, ChildLayouter layoutChild) {
+  _SlotSizes _plan(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild, {
+    required bool dry,
+  }) {
     final loose = BoxConstraints(
       maxWidth: constraints.maxWidth,
       maxHeight: constraints.maxHeight,
     );
+    if (_giveWay != null) return _giveWayPlan(loose, layoutChild, dry: dry);
+    return _plainPlan(loose, layoutChild);
+  }
+
+  /// Lays out the end cell at its own width, then the start cell in the room
+  /// the end leaves less the center floor, then the center in the room both
+  /// leave; no cell is asked for an intrinsic size, so a cell may hold a layout
+  /// builder or a viewport.
+  _SlotSizes _plainPlan(BoxConstraints loose, ChildLayouter layoutChild) {
     final end = layoutChild(_end, loose);
     final room = math.max(0.0, _within(loose, end.width).maxWidth);
     final start = layoutChild(
@@ -740,6 +963,127 @@ class RenderTopNavigationSlots extends RenderBox
       _within(loose, end.width + start.width),
     );
     return _SlotSizes(start: start, center: center, end: end);
+  }
+
+  /// Measures the start and end cells in full, hands each the room [_allocate]
+  /// leaves it, and lays the center out in the rest.
+  _SlotSizes _giveWayPlan(
+    BoxConstraints loose,
+    ChildLayouter layoutChild, {
+    required bool dry,
+  }) {
+    final start = _start as TopNavigationStagedCell;
+    final end = _end as TopNavigationStagedCell;
+    if (!dry) _setShort(start: false, end: false);
+    final TopNavigationCellWidths endWidths;
+    final TopNavigationCellWidths startWidths;
+    if (dry) {
+      startWidths = start.dryWidths(loose);
+      endWidths = end.dryWidths(loose);
+    } else {
+      layoutChild(_start, loose);
+      layoutChild(_end, loose);
+      startWidths = start.widths;
+      endWidths = end.widths;
+    }
+    final widths = _allocate(
+      loose.maxWidth,
+      startWidths,
+      endWidths,
+      centerFloor: !_hasCenter
+          ? 0
+          : _centerHoldsLeast
+          ? _center.getMinIntrinsicWidth(loose.maxHeight)
+          : _centerFloor,
+    );
+    if (!dry) {
+      _setShort(
+        start: widths.start < startWidths.natural - _tolerance,
+        end: widths.end < endWidths.natural - _tolerance,
+      );
+    }
+    return _SlotSizes(
+      start: layoutChild(_start, loose.copyWith(maxWidth: widths.start)),
+      center: layoutChild(_center, loose.copyWith(maxWidth: widths.center)),
+      end: layoutChild(_end, loose.copyWith(maxWidth: widths.end)),
+    );
+  }
+
+  /// Tells the start and end cells, the ones that clip, whether the row holds
+  /// them narrower than their own width. A change marks the cell for layout,
+  /// which a parent may do to its children only inside a layout callback.
+  void _setShort({required bool start, required bool end}) {
+    invokeLayoutCallback<BoxConstraints>((_) {
+      final startCell = _start;
+      final endCell = _end;
+      if (startCell is RenderTopNavigationEnd) startCell.isShort = start;
+      if (endCell is RenderTopNavigationEnd) endCell.isShort = end;
+    });
+  }
+
+  /// The gaps between the cells that show.
+  double get _gaps => (_hasCenter ? 2 : 1) * _gap;
+
+  /// Splits [rowWidth] among the cells: each at its own width while the row
+  /// holds them all and the center at [_centerFloor], the center taking the
+  /// rest; else each entry of the give-way list in turn takes what the row
+  /// lacks from its part, down to that part's floor.
+  _SlotWidths _allocate(
+    double rowWidth,
+    TopNavigationCellWidths start,
+    TopNavigationCellWidths end, {
+    required double centerFloor,
+  }) {
+    final room = math.max(0.0, rowWidth - _gaps);
+    var startWidth = start.natural;
+    var endWidth = end.natural;
+    var lacking = startWidth + centerFloor + endWidth - room;
+    if (lacking <= 0) {
+      return _SlotWidths(
+        start: startWidth,
+        center: _hasCenter ? room - startWidth - endWidth : 0,
+        end: endWidth,
+      );
+    }
+    var centerWidth = centerFloor;
+    for (final entry in _giveWay!) {
+      if (lacking <= 0) break;
+      switch (entry) {
+        case TopNavigationYield.breadcrumbs:
+          final taken = math.min(lacking, startWidth - start.relaxed);
+          startWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.center:
+          final taken = math.min(lacking, centerWidth);
+          centerWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.rightSlot:
+          final taken = math.min(lacking, endWidth - end.relaxed);
+          endWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.title:
+          final taken = math.min(lacking, startWidth - start.floor);
+          startWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.endCell:
+          final taken = math.min(lacking, endWidth);
+          endWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.scroll:
+          final taken = math.min(lacking, startWidth - start.scrolled);
+          startWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.endSlot:
+          final taken = math.min(lacking, endWidth - end.floor);
+          endWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.startSlot:
+          final taken = math.min(lacking, startWidth - start.floor);
+          startWidth -= taken;
+          lacking -= taken;
+      }
+    }
+    return _SlotWidths(start: startWidth, center: centerWidth, end: endWidth);
   }
 
   /// [loose] narrowed to the room [taken] px of cells and both gaps leave.
@@ -755,13 +1099,13 @@ class RenderTopNavigationSlots extends RenderBox
 
   @override
   Size computeDryLayout(BoxConstraints constraints) => _sizeOf(
-    _plan(constraints, ChildLayoutHelper.dryLayoutChild),
+    _plan(constraints, ChildLayoutHelper.dryLayoutChild, dry: true),
     constraints,
   );
 
   @override
   void performLayout() {
-    final sizes = _plan(constraints, ChildLayoutHelper.layoutChild);
+    final sizes = _plan(constraints, ChildLayoutHelper.layoutChild, dry: false);
     size = _sizeOf(sizes, constraints);
     final centerWidth = sizes.center.width;
     final latestCenter = size.width - sizes.end.width - _gap - centerWidth;
@@ -770,10 +1114,35 @@ class RenderTopNavigationSlots extends RenderBox
       earliestCenter,
       math.min((size.width - centerWidth) / 2, latestCenter),
     );
+    final endStart = _giveWay == null
+        ? size.width - sizes.end.width
+        : math.max(
+            size.width - sizes.end.width,
+            sizes.start.width + sizes.center.width + _gaps,
+          );
     _place(_start, sizes.start, 0);
     _place(_center, sizes.center, centerStart);
-    _place(_end, sizes.end, size.width - sizes.end.width);
+    _place(_end, sizes.end, endStart);
+    _clipsOverflow =
+        _giveWay != null &&
+        (sizes.start.width > size.width + _tolerance ||
+            endStart + sizes.end.width > size.width + _tolerance);
+    reportLaidOut();
   }
+
+  bool _clipsOverflow = false;
+
+  /// Whether a part reaches past the row, so the row clips at its own bounds:
+  /// only a row narrower than its start cell's floor does.
+  bool get clipsOverflow => _clipsOverflow;
+
+  @override
+  Rect? clipOnScreenOf(RenderBox child) =>
+      _clipsOverflow ? onScreen(Offset.zero & size) : null;
+
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) =>
+      _clipsOverflow ? Offset.zero & size : null;
 
   /// Sets [child]'s offset from its [start] edge in the row's direction,
   /// centered on the row's height.
@@ -816,10 +1185,400 @@ class RenderTopNavigationSlots extends RenderBox
   ) => null;
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
+  void paint(PaintingContext context, Offset offset) {
+    if (!_clipsOverflow) {
       defaultPaint(context, offset);
+      return;
+    }
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      defaultPaint,
+    );
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
+}
+
+/// The end cell of a row: the controls before the right slot, the slot, then
+/// the controls after it, each at its own width while the row holds them.
+///
+/// A cell narrower than all three clips the right slot to the room the controls
+/// leave, at its least width, then the controls off the cell's end edge. A
+/// part clipped to nothing leaves the semantics tree, and one whose focus
+/// stops the cell or the row shows none of leaves the focus paths; a part
+/// clipped in part keeps its semantics node, cut to what shows. Asks the right
+/// slot for its least intrinsic width only when the row is too short for the
+/// slot at its own width. Library-internal: the barrel never exports it.
+class TopNavigationEnd extends StatelessWidget {
+  /// Creates the cell of [before], [slot], and [after]; with [isFixedWhole]
+  /// the two fixed parts never clip.
+  const new({
+    super.key,
+    required this.before,
+    required this.slot,
+    required this.after,
+    this.isFixedWhole = false,
+  });
+
+  /// The fixed part at the cell's start edge.
+  final Widget before;
+
+  /// The part that shrinks and clips first.
+  final Widget slot;
+
+  /// The fixed part after the slot, which clips off the cell's end edge only
+  /// after the slot is gone, or never when [isFixedWhole].
+  final Widget after;
+
+  /// Whether [before] and [after] keep their width.
+  final bool isFixedWhole;
+
+  @override
+  Widget build(BuildContext context) => _TopNavigationEndCell(
+    isFixedWhole: isFixedWhole,
+    children: TopNavigationClipFocus.each([before, slot, after]),
+  );
+}
+
+/// The start cell of a row with no title: the parts that keep their size, the
+/// start-edge controls, the brand, and the minimize button, then the left slot,
+/// which shrinks and clips its content when the row is too narrow.
+///
+/// Asks the slot for its least intrinsic width only when the row is too short
+/// for it at its own width. Library-internal: the barrel never exports it.
+class TopNavigationLead extends StatelessWidget {
+  /// Creates the cell of [fixed] and [slot].
+  const new({super.key, required this.fixed, required this.slot});
+
+  /// The parts that keep their size.
+  final Widget fixed;
+
+  /// The left slot, or the title-less cluster.
+  final Widget slot;
+
+  @override
+  Widget build(BuildContext context) => TopNavigationEnd(
+    before: fixed,
+    slot: slot,
+    after: const SizedBox.shrink(),
+    isFixedWhole: true,
+  );
+}
+
+class _TopNavigationEndCell extends MultiChildRenderObjectWidget {
+  const new({required this.isFixedWhole, required super.children});
+
+  final bool isFixedWhole;
+
+  @override
+  RenderTopNavigationEnd createRenderObject(BuildContext context) =>
+      RenderTopNavigationEnd(
+        isFixedWhole: isFixedWhole,
+        textDirection: Directionality.of(context),
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderTopNavigationEnd renderObject,
+  ) {
+    renderObject
+      ..isFixedWhole = isFixedWhole
+      ..textDirection = Directionality.of(context);
+  }
+}
+
+class _EndParentData extends ContainerBoxParentData<RenderBox>;
+
+/// What a layout pass of the end cell decides.
+class _EndPlan {
+  const new({
+    required this.before,
+    required this.slot,
+    required this.after,
+    required this.visibleBefore,
+    required this.visibleSlot,
+    required this.visibleAfter,
+    required this.size,
+  });
+
+  final Size before;
+  final Size slot;
+  final Size after;
+
+  /// The width of each part that shows.
+  final double visibleBefore;
+  final double visibleSlot;
+  final double visibleAfter;
+  final Size size;
+
+  double get fixedWidth => before.width + after.width;
+}
+
+/// The render object of [TopNavigationEnd] and [TopNavigationLead]: its
+/// children are the part before the slot, the slot, and the part after it, in
+/// the order the cell draws them.
+class RenderTopNavigationEnd extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _EndParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _EndParentData>,
+        TopNavigationClipper
+    implements TopNavigationStagedCell {
+  new({required bool isFixedWhole, required TextDirection textDirection})
+    : _isFixedWhole = isFixedWhole,
+      _textDirection = textDirection;
+
+  bool _isFixedWhole;
+  set isFixedWhole(bool value) {
+    if (_isFixedWhole == value) return;
+    _isFixedWhole = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  bool _isShort = false;
+
+  /// Whether the row holds the cell narrower than its own width; only then may
+  /// the cell ask the slot for its least intrinsic width. The row sets it
+  /// before every layout of the cell, never in a dry layout; a change marks the
+  /// cell for layout, so the row's next layout of it never reuses a pass made
+  /// with the old value.
+  bool get isShort => _isShort;
+  set isShort(bool value) {
+    if (_isShort == value) return;
+    _isShort = value;
+    markNeedsLayout();
+  }
+
+  TopNavigationCellWidths? _widths;
+  _EndPlan? _laidOut;
+
+  @override
+  TopNavigationCellWidths get widths => _widths!;
+
+  RenderBox get _before => firstChild!;
+  RenderBox get _slot => childAfter(firstChild!)!;
+  RenderBox get _after => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _EndParentData) {
+      child.parentData = _EndParentData();
+    }
+  }
+
+  TopNavigationCellWidths _widthsOf(
+    Size slot,
+    double fixedWidth,
+    double maxHeight,
+  ) => TopNavigationCellWidths(
+    natural: slot.width + fixedWidth,
+    floor: fixedWidth,
+    scrolled: fixedWidth,
+    relaxedOf: () =>
+        math.min(slot.width, _slot.getMinIntrinsicWidth(maxHeight)) +
+        fixedWidth,
+  );
+
+  @override
+  TopNavigationCellWidths dryWidths(BoxConstraints constraints) {
+    final loose = BoxConstraints(maxHeight: constraints.maxHeight);
+    final before = _before.getDryLayout(loose);
+    final after = _after.getDryLayout(loose);
+    final fixedWidth = before.width + after.width;
+    final slot = _slot.getDryLayout(
+      loose.copyWith(
+        maxWidth: math.max(0.0, constraints.maxWidth - fixedWidth),
+      ),
+    );
+    return _widthsOf(slot, fixedWidth, constraints.maxHeight);
+  }
+
+  /// The fixed parts at their own width, the slot in the room they leave, held
+  /// at its least width when it has less, and what of each shows.
+  _EndPlan _plan(BoxConstraints constraints, ChildLayouter layoutChild) {
+    final loose = constraints.loosen();
+    final fixedConstraints = BoxConstraints(maxHeight: loose.maxHeight);
+    final before = layoutChild(_before, fixedConstraints);
+    final after = layoutChild(_after, fixedConstraints);
+    final room = math.max(0.0, loose.maxWidth - before.width - after.width);
+    var slot = layoutChild(_slot, loose.copyWith(maxWidth: room));
+    if (isShort && slot.width >= room) {
+      final least = _slot.getMinIntrinsicWidth(loose.maxHeight);
+      if (least > room) {
+        slot = layoutChild(_slot, loose.copyWith(maxWidth: least));
+      }
+    }
+    final visibleSlot = math.min(slot.width, room);
+    final visibleBefore = _isFixedWhole
+        ? before.width
+        : math.min(before.width, loose.maxWidth);
+    final visibleAfter = _isFixedWhole
+        ? after.width
+        : (loose.maxWidth - before.width - visibleSlot).clamp(0.0, after.width);
+    return _EndPlan(
+      before: before,
+      slot: slot,
+      after: after,
+      visibleBefore: visibleBefore,
+      visibleSlot: visibleSlot,
+      visibleAfter: visibleAfter,
+      size: constraints.constrain(
+        Size(
+          visibleBefore + visibleSlot + visibleAfter,
+          math.max(slot.height, math.max(before.height, after.height)),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _plan(constraints, ChildLayoutHelper.dryLayoutChild).size;
+
+  @override
+  void performLayout() {
+    final plan = _plan(constraints, ChildLayoutHelper.layoutChild);
+    _laidOut = plan;
+    size = plan.size;
+    _widths = _widthsOf(plan.slot, plan.fixedWidth, constraints.maxHeight);
+    for (final child in [_before, _slot, _after]) {
+      _place(child, _sizeOf(child), _startOf(child));
+    }
+    reportLaidOut();
+  }
+
+  Size _sizeOf(RenderBox child) {
+    final plan = _laidOut!;
+    if (identical(child, _before)) return plan.before;
+    return identical(child, _slot) ? plan.slot : plan.after;
+  }
+
+  double _shownOf(RenderBox child) {
+    final plan = _laidOut!;
+    if (identical(child, _before)) return plan.visibleBefore;
+    return identical(child, _slot) ? plan.visibleSlot : plan.visibleAfter;
+  }
+
+  /// How far [child] sits from the cell's start edge.
+  double _startOf(RenderBox child) {
+    final plan = _laidOut!;
+    if (identical(child, _before)) return 0;
+    if (identical(child, _slot)) return plan.before.width;
+    return plan.before.width + plan.visibleSlot;
+  }
+
+  bool _isShown(RenderBox child) =>
+      _sizeOf(child).width <= _tolerance || _shownOf(child) > _tolerance;
+
+  @override
+  Rect? clipOnScreenOf(RenderBox child) {
+    final clip = clipRectOf(child);
+    return clip == null ? null : onScreen(clip);
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (_isShown(child)) visitor(child);
+    }
+  }
+
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) =>
+      child is RenderBox ? clipRectOf(child) : null;
+
+  /// Sets [child]'s offset [start] from the cell's start edge, centered on its
+  /// height.
+  void _place(RenderBox child, Size childSize, double start) {
+    final x = _textDirection == TextDirection.ltr
+        ? start
+        : size.width - start - childSize.width;
+    (child.parentData! as _EndParentData).offset = Offset(
+      x,
+      (size.height - childSize.height) / 2,
+    );
+  }
+
+  /// The part of the cell [child] paints in, in the cell's own coordinates, or
+  /// null when it fits whole.
+  Rect? clipRectOf(RenderBox child) {
+    final shown = _shownOf(child);
+    if (_sizeOf(child).width <= shown) return null;
+    final start = _startOf(child);
+    final left = _textDirection == TextDirection.ltr
+        ? start
+        : size.width - start - shown;
+    return Rect.fromLTWH(left, 0, shown, size.height);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _before.getMinIntrinsicWidth(height) +
+      _slot.getMinIntrinsicWidth(height) +
+      _after.getMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _before.getMaxIntrinsicWidth(height) +
+      _slot.getMaxIntrinsicWidth(height) +
+      _after.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => null;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    for (final child in [_slot, _before, _after]) {
+      final clip = clipRectOf(child);
+      final childOffset = (child.parentData! as _EndParentData).offset;
+      if (clip == null) {
+        context.paintChild(child, offset + childOffset);
+        continue;
+      }
+      context.pushClipRect(
+        needsCompositing,
+        offset,
+        clip,
+        (inner, innerOffset) =>
+            inner.paintChild(child, innerOffset + childOffset),
+      );
+    }
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    for (final child in [_after, _before, _slot]) {
+      if (!(clipRectOf(child)?.contains(position) ?? true)) continue;
+      final hit = result.addWithPaintOffset(
+        offset: (child.parentData! as _EndParentData).offset,
+        position: position,
+        hitTest: (result, transformed) =>
+            child.hitTest(result, position: transformed),
+      );
+      if (hit) return true;
+    }
+    return false;
+  }
 }

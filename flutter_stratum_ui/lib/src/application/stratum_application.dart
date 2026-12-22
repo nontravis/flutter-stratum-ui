@@ -5,6 +5,7 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/app_config.dart';
 import 'package:flutter_stratum_ui/src/application/browser_context_menu.dart';
 import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_preloader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 
 /// Wraps the app in Stratum's layers, outer to inner: the theme runtime
 /// (or [controller]), the shortcut setup holding [shortcutOverrides] and
@@ -361,7 +363,7 @@ class _StratumApplicationState extends State<StratumApplication> {
 
   /// Builds the config for [controller]'s active theme, again when the
   /// theme, the window size class, the text scale, or the platform locale
-  /// changes; under a
+  /// changes, or a Google font face registers; under a
   /// [StratumWidgetSettings] scope only for a controller this app placed
   /// itself.
   Widget _assemble(BuildContext context, StratumThemeController controller) {
@@ -369,7 +371,10 @@ class _StratumApplicationState extends State<StratumApplication> {
     final windowSized = WindowSizeScope(
       child: _PlatformLocaleBuilder(
         builder: (context, locale) => ListenableBuilder(
-          listenable: controller,
+          listenable: Listenable.merge([
+            controller,
+            PatchedFontMetrics.changes,
+          ]),
           builder: (context, _) => KeyedSubtree(
             key: _appKey,
             child: ShortcutSetup(
@@ -420,13 +425,14 @@ class _StratumApplicationState extends State<StratumApplication> {
   /// The layers inside the app widget's builder, outer to inner:
   /// `StratumThemeApplication`, [StratumApplication.updateGate], the
   /// notice host, [StratumApplication.webZoom], the modal page header scope
-  /// (always, whatever [StratumApplication.notices] says), then the
+  /// (always, whatever [StratumApplication.notices] says), the root
+  /// [HitOnlyRegion], then the
   /// navigator `stratum.builder` is given.
   TransitionBuilder _inner(StratumThemeController controller) {
     return (context, child) {
       Widget w = ModalPageHeaderScope(
         builder: buildModalPageHeader,
-        child: child ?? const SizedBox.shrink(),
+        child: HitOnlyRegion(child: child ?? const SizedBox.shrink()),
       );
       final zoom = widget.webZoom;
       if (zoom != null) w = zoom(w);

@@ -51,6 +51,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../common/fakes/announce_recorder.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/late_font_face.dart';
 
 /// A window of the tablet class, whose list the field shows beside it.
 const _tablet = Size(800, 600);
@@ -4176,5 +4177,30 @@ void main() {
         isFalse,
       );
     }, variant: touch);
+  });
+
+  testWidgets('an open list follows the width its options draw at once their '
+      'Google face registers', (tester) async {
+    fakeGoogleFaces();
+    final theme = centeredGoogleTheme('Late Combobox');
+    Future<double> openWidth() async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(optionsBuilder: (query) => ['i' * 40], customWidth: 200),
+          theme: theme,
+        ),
+      );
+      await _type(tester, 'i');
+      return tester.getSize(_list).width;
+    }
+
+    final before = await openWidth();
+    await registerRealFace(tester, 'Late Combobox patched');
+    await _frames(tester);
+    final after = tester.getSize(_list).width;
+    await tester.pumpWidget(const SizedBox());
+
+    expect(after, lessThan(before));
+    expect(after, await openWidth());
   });
 }

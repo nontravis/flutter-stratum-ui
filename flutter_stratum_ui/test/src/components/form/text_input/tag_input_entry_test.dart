@@ -544,6 +544,32 @@ void main() {
     expect(_text(tester), 'ni,');
   });
 
+  for (final comma in ['\u060C', '\uFF0C', '\u3001']) {
+    testWidgets('a pasted ${comma.codeUnitAt(0).toRadixString(16)} splits the '
+        'text into tags like a comma', (tester) async {
+      final calls = <List<String>>[];
+      var value = <String>[];
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => _field(
+            value: value,
+            onChanged: (next) {
+              calls.add(next);
+              setState(() => value = next);
+            },
+          ),
+        ),
+      );
+
+      await _focusAndType(tester, 'a${comma}b');
+
+      expect(calls, [
+        ['a', 'b'],
+      ]);
+      expect(_text(tester), '');
+    });
+  }
+
   testWidgets('a paste with no separator stays as typed text', (tester) async {
     final calls = <List<String>>[];
     await tester.pumpWidget(_field(onChanged: calls.add));

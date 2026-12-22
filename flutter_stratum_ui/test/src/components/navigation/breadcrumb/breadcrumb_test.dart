@@ -300,6 +300,73 @@ void main() {
       expect(find.byIcon(PhosphorIconsRegular.caretRight), findsNWidgets(2));
     });
 
+    for (final (step, kind, box, caret) in [
+      (WidgetSize.small, const StratumBreadcrumbSeparator.arrow(), 16.0, 16.0),
+      (WidgetSize.medium, const StratumBreadcrumbSeparator.arrow(), 16.0, 16.0),
+      (WidgetSize.large, const StratumBreadcrumbSeparator.arrow(), 16.0, 16.0),
+      (WidgetSize.small, const StratumBreadcrumbSeparator.slash(), 8.0, null),
+      (WidgetSize.medium, const StratumBreadcrumbSeparator.slash(), 8.0, null),
+      (WidgetSize.large, const StratumBreadcrumbSeparator.slash(), 8.0, null),
+    ]) {
+      testWidgets('a ${kind.runtimeType} separator box at the ${step.name} '
+          'size is ${box}px wide and its caret ${caret ?? 'none'}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(_widget(size: step, separator: kind)),
+        );
+
+        final size = tester.getSize(find.byType(BreadcrumbSeparator).first);
+        expect(size.width, box);
+        expect(size.height, step == WidgetSize.small ? 16 : 24);
+        if (caret != null) {
+          expect(
+            tester.getSize(find.byIcon(PhosphorIconsRegular.caretRight).first),
+            Size.square(caret),
+          );
+        }
+      });
+    }
+
+    for (final (step, kind, mark) in [
+      for (final step in _stepsOf) ...[
+        (step, const StratumBreadcrumbSeparator.slash(), '/'),
+        (step, const StratumBreadcrumbSeparator.text('•'), '•'),
+      ],
+    ]) {
+      testWidgets('a "$mark" mark at the ${step.name} size is centered on its '
+          'box and the label, and clips nothing', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(size: step, separator: kind),
+            theme: _tallLineTheme(),
+          ),
+        );
+
+        final box = find.byType(BreadcrumbSeparator).first;
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(mark).first,
+        );
+        final line = paragraph
+            .getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: mark.length),
+            )
+            .first;
+        final lineCenter =
+            paragraph.localToGlobal(Offset.zero).dy +
+            (line.top + line.bottom) / 2;
+        expect(lineCenter, closeTo(tester.getCenter(box).dy, 0.01));
+        expect(
+          tester.getCenter(box).dy,
+          closeTo(tester.getCenter(find.text('Home')).dy, 0.01),
+        );
+        expect(
+          find.descendant(of: box, matching: find.byType(ClipRect)),
+          findsNothing,
+        );
+      });
+    }
+
     testWidgets('a slash separator draws a slash in the text separator style', (
       tester,
     ) async {
@@ -1456,6 +1523,63 @@ void main() {
       );
       handle.dispose();
     });
+
+    testWidgets('screen reader: a disabled section with no action reads as '
+        'disabled, with no link flag, tap action, or focus', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _pageHost(
+          const StratumBreadcrumb(
+            items: [
+              StratumBreadcrumbItem(label: 'Home'),
+              StratumBreadcrumbItem(label: 'Projects', disabled: true),
+              StratumBreadcrumbItem(label: 'Settings'),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.text('Projects')),
+        matchesSemantics(
+          label: 'Projects',
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a disabled icon-only section with no action '
+        'keeps its own name and reads as disabled', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _pageHost(
+          const StratumBreadcrumb(
+            items: [
+              StratumBreadcrumbItem(label: 'Home'),
+              StratumBreadcrumbItem(
+                icon: Icon(PhosphorIconsRegular.house),
+                semanticLabel: 'Projects',
+                disabled: true,
+              ),
+              StratumBreadcrumbItem(label: 'Settings'),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(_sections.at(1)),
+        matchesSemantics(
+          label: 'Projects',
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      expect(find.bySemanticsLabel('Projects'), findsOneWidget);
+      handle.dispose();
+    });
   });
 
   group('no dropdown and no overflow section', () {
@@ -2166,6 +2290,35 @@ void main() {
       expect(await cursorOver(2), sentinelCursor, reason: 'plain');
       expect(await cursorOver(3), sentinelCursor, reason: 'current');
     });
+
+    testWidgets('mouse cursor: with a trail that ends at a parent the last '
+        'section shows the click cursor, and forbidden when disabled', (
+      tester,
+    ) async {
+      Future<MouseCursor> lastCursor({required bool disabled}) async {
+        await tester.pumpWidget(
+          _pageHost(
+            withCursorSentinel(
+              StratumBreadcrumb(
+                endsAtParent: true,
+                items: [
+                  StratumBreadcrumbItem(label: 'Home', onPressed: () {}),
+                  StratumBreadcrumbItem(
+                    label: 'Shop',
+                    onPressed: () {},
+                    disabled: disabled,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        return cursorAt(tester, tester.getCenter(_sections.last));
+      }
+
+      expect(await lastCursor(disabled: false), SystemMouseCursors.click);
+      expect(await lastCursor(disabled: true), SystemMouseCursors.forbidden);
+    });
   });
   group('a cut section label', () {
     final cut = List.filled(15, 'Waterproof').join(' ');
@@ -2419,6 +2572,373 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('an icon-only section', () {
+    const icon = Icon(PhosphorIconsRegular.x, key: Key('icon'));
+
+    Widget breadcrumb(
+      List<StratumBreadcrumbItem> items, {
+      WidgetSize? size,
+      Locale locale = const Locale('en'),
+      StratumBreadcrumbSeparator separator =
+          const StratumBreadcrumbSeparator.arrow(),
+    }) => themedHost(
+      Localizations(
+        locale: locale,
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: StratumBreadcrumb(
+          items: items,
+          size: size,
+          separator: separator,
+        ),
+      ),
+    );
+
+    for (final step in _stepsOf) {
+      testWidgets('draws no label text and is the inset, the icon, and the '
+          'inset wide at the ${step.name} size', (tester) async {
+        await tester.pumpWidget(
+          breadcrumb([
+            StratumBreadcrumbItem(
+              icon: icon,
+              semanticLabel: 'Home',
+              onPressed: () {},
+            ),
+            const StratumBreadcrumbItem(label: 'Shoes'),
+          ], size: step),
+        );
+
+        final first = _sections.first;
+        final theme = _tokens(tester, first);
+        expect(
+          find.descendant(of: first, matching: find.byType(Text)),
+          findsNothing,
+        );
+        expect(
+          _paintedSize(tester, first).width,
+          _look(theme, step).padding.horizontal +
+              StratumBreadcrumbMetrics.of(step).icon,
+        );
+      });
+    }
+
+    testWidgets('reads its semantic label as the link', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        breadcrumb([
+          StratumBreadcrumbItem(
+            icon: icon,
+            semanticLabel: 'Home',
+            onPressed: () {},
+          ),
+          const StratumBreadcrumbItem(label: 'Shoes'),
+        ]),
+      );
+
+      final data = tester.getSemantics(_sections.first).getSemanticsData();
+      expect(data.label, 'Home');
+      expect(data.flagsCollection.isLink, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('with no onPressed and not last, reads its semantic label as '
+        'plain text', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        breadcrumb([
+          const StratumBreadcrumbItem(icon: icon, semanticLabel: 'Home'),
+          const StratumBreadcrumbItem(label: 'Shoes'),
+        ]),
+      );
+
+      final data = tester.getSemantics(_sections.first).getSemanticsData();
+      expect(data.label, 'Home');
+      expect(data.flagsCollection.isLink, isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('with an empty label draws and reads as one with no label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        breadcrumb([
+          StratumBreadcrumbItem(
+            label: '',
+            icon: icon,
+            semanticLabel: 'Home',
+            onPressed: () {},
+          ),
+          const StratumBreadcrumbItem(label: 'Shoes'),
+        ]),
+      );
+
+      final first = _sections.first;
+      expect(
+        find.descendant(of: first, matching: find.byType(Text)),
+        findsNothing,
+      );
+      expect(
+        _paintedSize(tester, first).width,
+        _look(_tokens(tester, first), WidgetSize.medium).padding.horizontal +
+            StratumBreadcrumbMetrics.of(WidgetSize.medium).icon,
+      );
+      expect(tester.getSemantics(first).getSemanticsData().label, 'Home');
+      handle.dispose();
+    });
+
+    for (final (locale, marker) in const [
+      (Locale('en'), 'current page'),
+      (Locale('th'), 'หน้าปัจจุบัน'),
+    ]) {
+      testWidgets('as the last section, draws the icon alone and reads its '
+          'semantic label and the marker in ${locale.languageCode}', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          breadcrumb([
+            const StratumBreadcrumbItem(label: 'Shop'),
+            const StratumBreadcrumbItem(icon: icon, semanticLabel: 'Home'),
+          ], locale: locale),
+        );
+
+        expect(
+          find.descendant(of: _sections.last, matching: find.byType(Text)),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('icon')), findsOneWidget);
+        final data = tester.getSemantics(_sections.last).getSemanticsData();
+        expect(data.label, 'Home, $marker');
+        expect(data.flagsCollection.isLink, isFalse);
+        handle.dispose();
+      });
+    }
+  });
+
+  group('a trail that ends at a parent', () {
+    Widget trail({
+      VoidCallback? onLast,
+      bool lastDisabled = false,
+      bool endsAtParent = true,
+      StratumBreadcrumbItem? last,
+    }) => Shortcuts(
+      shortcuts: WidgetsApp.defaultShortcuts,
+      child: Actions(
+        actions: WidgetsApp.defaultActions,
+        child: FocusScope(
+          autofocus: true,
+          child: _pageHost(
+            Localizations(
+              locale: const Locale('en'),
+              delegates: const [DefaultWidgetsLocalizations.delegate],
+              child: StratumBreadcrumb(
+                endsAtParent: endsAtParent,
+                items: [
+                  StratumBreadcrumbItem(label: 'Home', onPressed: () {}),
+                  last ??
+                      StratumBreadcrumbItem(
+                        label: 'Shop',
+                        onPressed: onLast,
+                        disabled: lastDisabled,
+                      ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> tab(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+
+    bool focusIsIn(Finder part) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      if (focused == null) return false;
+      return find
+          .descendant(
+            of: part,
+            matching: find.byElementPredicate((element) => element == focused),
+          )
+          .evaluate()
+          .isNotEmpty;
+    }
+
+    testWidgets('keyboard and focus: Tab reaches the last section after the '
+        'first and Enter runs its onPressed', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(trail(onLast: () => pressed++));
+
+      await tab(tester);
+      expect(focusIsIn(_sections.first), isTrue);
+      await tab(tester);
+      expect(focusIsIn(_sections.last), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      expect(pressed, 1);
+    });
+
+    testWidgets('pointer and drag: a tap on the last section calls its '
+        'onPressed', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(trail(onLast: () => pressed++));
+
+      await tester.tap(_sections.last);
+      await tester.pump();
+
+      expect(pressed, 1);
+    });
+
+    testWidgets('the last section takes the hover and press fills of a '
+        'link', (tester) async {
+      await tester.pumpWidget(trail(onLast: () {}));
+      final theme = _tokens(tester, _sections.last);
+
+      await hoverOver(tester, _sections.last);
+      await tester.pumpAndSettle();
+      expect(paintedFill(tester, _sections.last), theme.color.state.hoverLight);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(_sections.last),
+      );
+      await tester.pumpAndSettle();
+      expect(paintedFill(tester, _sections.last), theme.color.state.pressLight);
+      await gesture.up();
+    });
+
+    testWidgets('screen reader: the last section is a link with no current '
+        'page marker', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(trail(onLast: () {}));
+
+      expect(
+        tester.getSemantics(find.text('Shop')),
+        matchesSemantics(
+          label: 'Shop',
+          isLink: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a disabled last section reads as a disabled '
+        'link', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(trail(onLast: () {}, lastDisabled: true));
+
+      final flags = tester
+          .getSemantics(find.text('Shop'))
+          .getSemanticsData()
+          .flagsCollection;
+
+      expect(flags.isLink, isTrue);
+      expect(flags.isEnabled, Tristate.isFalse);
+      expect(paintedOpacity(tester, find.text('Shop')), 0.5);
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: an icon-only last section is a link named by '
+        'its semanticLabel', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        trail(
+          last: StratumBreadcrumbItem(
+            icon: const Icon(PhosphorIconsRegular.house),
+            semanticLabel: 'Shop',
+            onPressed: () {},
+          ),
+        ),
+      );
+
+      final data = tester.getSemantics(_sections.last).getSemanticsData();
+
+      expect(data.label, 'Shop');
+      expect(data.flagsCollection.isLink, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('a narrow row floors the last section at the tap target '
+        'width only with the option set', (tester) async {
+      Future<double> lastWidth({required bool endsAtParent}) async {
+        await tester.pumpWidget(
+          _pageHost(
+            SizedBox(
+              width: 120,
+              child: StratumBreadcrumb(
+                endsAtParent: endsAtParent,
+                metrics: StratumBreadcrumbMetrics.of(WidgetSize.medium)
+                    .copyWith(minEnds: 0),
+                items: [
+                  StratumBreadcrumbItem(
+                    label: 'Documentation',
+                    onPressed: () {},
+                  ),
+                  StratumBreadcrumbItem(label: 'Components', onPressed: () {}),
+                  StratumBreadcrumbItem(
+                    label: 'Primary button',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        return tester.getSize(_sections.last).width;
+      }
+
+      expect(
+        await lastWidth(endsAtParent: true),
+        greaterThanOrEqualTo(TapTargetSize.currentMinimum.width),
+      );
+      expect(
+        await lastWidth(endsAtParent: false),
+        lessThan(TapTargetSize.currentMinimum.width),
+      );
+    });
+
+    testWidgets('a last section with no onPressed reads as plain text with '
+        'no marker and no Tab stop', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(trail());
+
+      final data = tester.getSemantics(find.text('Shop')).getSemanticsData();
+      expect(data.label, 'Shop');
+      expect(data.flagsCollection.isLink, isFalse);
+      await tab(tester);
+      await tab(tester);
+      expect(focusIsIn(_sections.last), isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('with the option off the last section stays the current '
+        'page', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(
+        trail(onLast: () => pressed++, endsAtParent: false),
+      );
+
+      await tester.tap(_sections.last);
+      await tester.pump();
+
+      expect(pressed, 0);
+      expect(
+        find.descendant(
+          of: _sections.last,
+          matching: find.byType(StratumInkWell),
+        ),
+        findsNothing,
+      );
+    });
+  });
 }
 
 /// A family the SDK's Roboto Regular and Black register under: unlike the
@@ -2455,6 +2975,37 @@ typography:
       number: uneven
       code: uneven
       mono: uneven
+  types:
+    header: $type
+    paragraph: $type
+    number: $type
+    code: $type
+    body: $type
+''') as YamlMap;
+  return fakeStratumTheme(
+    typography: StratumTypography.fromYaml(document['typography'] as YamlMap),
+  );
+}
+
+/// The fake theme whose body 14 and 12 lines are 24 px high, as the default
+/// theme draws them, taller than the 16 px small separator box.
+StratumThemeData _tallLineTheme() {
+  const type =
+      '{ weight: 400, sizes: { s14: { spaceHeight: 10 }, '
+      's12: { spaceHeight: 12 } } }';
+  final document = loadYaml('''
+typography:
+  fonts:
+    plain: { family: Roboto }
+  families:
+    default:
+      header: plain
+      paragraph: plain
+      body: plain
+      table: plain
+      number: plain
+      code: plain
+      mono: plain
   types:
     header: $type
     paragraph: $type

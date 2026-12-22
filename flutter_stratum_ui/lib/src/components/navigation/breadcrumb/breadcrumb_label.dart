@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show PaintingContext, RenderProxyBox;
+import 'package:flutter/rendering.dart'
+    show PaintingContext, RelayoutWhenSystemFontsChangeMixin, RenderProxyBox;
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -99,7 +100,8 @@ class BreadcrumbEllipsisFloor extends SingleChildRenderObjectWidget {
 }
 
 /// The render object of [BreadcrumbEllipsisFloor].
-class RenderBreadcrumbEllipsisFloor extends RenderProxyBox {
+class RenderBreadcrumbEllipsisFloor extends RenderProxyBox
+    with RelayoutWhenSystemFontsChangeMixin {
   new({
     required double collapseBelow,
     required TextStyle ellipsisStyle,
@@ -153,6 +155,12 @@ class RenderBreadcrumbEllipsisFloor extends RenderProxyBox {
   /// Whether the ellipsis is painted in the label's place, as of the last
   /// layout.
   bool get isCollapsed => _isCollapsed;
+
+  @override
+  void systemFontsDidChange() {
+    super.systemFontsDidChange();
+    _ellipsis.markNeedsLayout();
+  }
 
   @override
   void performLayout() {

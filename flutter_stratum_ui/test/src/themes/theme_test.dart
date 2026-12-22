@@ -80,6 +80,24 @@ void main() {
       });
     }
 
+    testWidgets('spaceAt reads the given window size, not the current one', (
+      tester,
+    ) async {
+      _setWidth(tester, 1300);
+      addTearDown(tester.view.reset);
+      double? current;
+      double? mobile;
+
+      await tester.pumpWidget(
+        _host((theme) {
+          current = theme.space.md;
+          mobile = theme.spaceAt(WindowSize.mobile).md;
+        }),
+      );
+
+      expect((current, mobile), (32, 16));
+    });
+
     testWidgets('a uniform token reads no WindowSizeScope', (tester) async {
       double? xs2;
       double? full;

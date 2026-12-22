@@ -1,8 +1,6 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/rating/rating.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -15,6 +13,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -363,119 +362,42 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _shopScenario = 'Shopping: a product review average';
-const _marketScenario = 'Marketplace: a score in a list row';
-const _reviewScenario = 'Reviews: a score field in a review form';
-const _recipeScenario = 'Recipes: a favorites score';
-const _fitnessScenario = 'Fitness: a step score with no symbol meaning';
-const _bookingScenario = 'Booking: a score field not available now';
+const _starScore = SampleText(th: '4.1', en: '4.1');
+const _dotScore = SampleText(th: '4.9', en: '4.9');
+const _heartScore = SampleText(th: '2.1', en: '2.1');
 
-const _kettle = SampleText(
-  th: 'กาต้มน้ำไฟฟ้า 1.7 ลิตร',
-  en: 'Electric kettle 1.7 L',
-);
-const _reviewCount = SampleText(
-  th: 'จากรีวิว 128 รายการ',
-  en: 'From 128 reviews',
-);
-const _bakery = SampleText(th: 'เบเกอรี่หน้าบ้าน', en: 'Corner bakery');
-const _reviewPrompt = SampleText(th: 'ให้คะแนนร้านนี้', en: 'Rate this bakery');
-const _soup = SampleText(th: 'ต้มยำกุ้ง', en: 'Tom yum soup');
-const _workout = SampleText(th: 'วิ่งเช้า 5 กม.', en: 'Morning run, 5 km');
-const _hotel = SampleText(th: 'โรงแรมริมทะเล', en: 'Seaside hotel');
-const _hotelNote = SampleText(
-  th: 'ให้คะแนนได้หลังเข้าพัก',
-  en: 'You can rate after your stay',
-);
-
-/// A scene of a [title], an optional [note] line, and the [rating] under them.
-Widget _scene(
-  BuildContext context, {
-  required SampleText title,
-  SampleText? note,
-  required Widget rating,
-}) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(title.of(context)),
-    ?(note == null ? null : Text(note.of(context))),
-    rating,
-  ],
-);
-
-Widget _shopScene(BuildContext context) => _scene(
-  context,
-  title: _kettle,
-  note: _reviewCount,
-  rating: const StratumRating(score: 4, label: '4.1', size: WidgetSize.large),
-);
-
-Widget _marketScene(BuildContext context) => _scene(
-  context,
-  title: _soup,
-  rating: const StratumRating(score: 4, label: '4.1', size: WidgetSize.small),
-);
-
-Widget _reviewScene(BuildContext context) => _scene(
-  context,
-  title: _bakery,
-  note: _reviewPrompt,
-  rating: _Picked(
-    initial: 0,
-    builder: (context, score, onChanged) => StratumRating(
-      score: score,
-      size: WidgetSize.medium,
-      semanticLabel: _reviewPrompt.of(context),
-      onChanged: onChanged,
+/// The three Figma examples, in Figma order.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: "A product's review average",
+    build: (context) => StratumRating(
+      score: 4,
+      label: _starScore.of(context),
+      size: WidgetSize.large,
     ),
   ),
-);
-
-Widget _recipeScene(BuildContext context) => _scene(
-  context,
-  title: _soup,
-  rating: const StratumRating(
-    score: 3,
-    label: '3.0',
-    style: StratumRatingStyle.heart,
-    size: WidgetSize.medium,
+  (
+    caption: 'A step-like score with no symbol meaning',
+    build: (context) => StratumRating(
+      score: 5,
+      label: _dotScore.of(context),
+      style: StratumRatingStyle.dot,
+      size: WidgetSize.large,
+    ),
   ),
-);
-
-Widget _fitnessScene(BuildContext context) => _scene(
-  context,
-  title: _workout,
-  rating: const StratumRating(
-    score: 5,
-    style: StratumRatingStyle.dot,
-    size: WidgetSize.medium,
+  (
+    caption: 'A favorites score',
+    build: (context) => StratumRating(
+      score: 2,
+      label: _heartScore.of(context),
+      style: StratumRatingStyle.heart,
+      size: WidgetSize.large,
+    ),
   ),
-);
-
-Widget _bookingScene(BuildContext context) => _scene(
-  context,
-  title: _hotel,
-  note: _hotelNote,
-  rating: StratumRating(
-    score: 2,
-    size: WidgetSize.medium,
-    semanticLabel: _hotel.of(context),
-    disabled: true,
-    onChanged: (_) {},
-  ),
-);
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _marketScenario, scene: _marketScene),
-    ExampleScenario(name: _reviewScenario, scene: _reviewScene),
-    ExampleScenario(name: _recipeScenario, scene: _recipeScene),
-    ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
-    ExampleScenario(name: _bookingScenario, scene: _bookingScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

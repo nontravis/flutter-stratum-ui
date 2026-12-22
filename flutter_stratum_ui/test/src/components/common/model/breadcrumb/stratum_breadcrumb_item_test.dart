@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +23,27 @@ void main() {
     expect(
       () => StratumBreadcrumbItem(label: ''),
       throwsAssertionNaming('StratumBreadcrumbItem.label'),
+    );
+  });
+
+  test('an item with neither a label nor an icon with a semantic label '
+      'asserts in debug', () {
+    const icon = SizedBox();
+    expect(
+      StratumBreadcrumbItem.new,
+      throwsAssertionNaming('StratumBreadcrumbItem.label'),
+    );
+    expect(
+      () => StratumBreadcrumbItem(icon: icon),
+      throwsAssertionNaming('StratumBreadcrumbItem.label'),
+    );
+    expect(
+      () => StratumBreadcrumbItem(icon: icon, semanticLabel: ''),
+      throwsAssertionNaming('StratumBreadcrumbItem.label'),
+    );
+    expect(
+      const StratumBreadcrumbItem(icon: icon, semanticLabel: 'Home').label,
+      isNull,
     );
   });
 }

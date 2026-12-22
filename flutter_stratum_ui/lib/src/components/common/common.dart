@@ -1,5 +1,6 @@
 export 'base/base.dart';
 export 'file_drop/file_drop.dart';
+export 'hit_only_region.dart' show HitOnlyRegion;
 export 'ink_well.dart'
     hide
         ItemRootPassSemantics,

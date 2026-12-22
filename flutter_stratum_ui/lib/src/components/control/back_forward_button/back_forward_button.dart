@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/target_split_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -50,7 +51,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   takes no stop and stays announced as unavailable, so the pair keeps its
 ///   place
 /// - Grows each part's target to the platform minimum away from the other
-///   part, so a tap in a drawn box always runs that part
+///   part, so a tap in a drawn box always runs that part; under a bar that
+///   keeps hit-only controls, the pair keeps its drawn size and each target
+///   grows past its outer edges instead
 /// - Keeps its drawn size at any text scale, since it holds no text
 /// - Shows each part's name as its own tooltip on a pointer rest, keyboard
 ///   focus, or a long press, even while that part is disabled; one tooltip
@@ -192,6 +195,8 @@ class _StratumBackForwardButtonState extends State<StratumBackForwardButton> {
     final glyph = smallGlyphOf(widget.style, tokens);
     final look = buttonLookOf(widget.style, tokens);
     final radius = Radius.circular(tokens.radius.md);
+    final hitOnly =
+        ButtonBarScope.tapTargetSizeOf(context) == TapTargetSize.hitOnly;
     Widget part({
       required String label,
       required String? tooltip,
@@ -213,7 +218,9 @@ class _StratumBackForwardButtonState extends State<StratumBackForwardButton> {
         content: (context, foreground, glyphSide) =>
             Icon(icon, size: glyphSide, color: foreground),
         borderRadius: borderRadius,
-        tapTargetSize: TapTargetSize.shrinkWrap,
+        tapTargetSize: hitOnly
+            ? TapTargetSize.hitOnly
+            : TapTargetSize.shrinkWrap,
         disabledNode: true,
         focusNode: focusNode,
         onPressed: onPressed,
@@ -245,6 +252,7 @@ class _StratumBackForwardButtonState extends State<StratumBackForwardButton> {
         minimumTarget: TapTargetSize.currentMinimum,
         textDirection: Directionality.of(context),
         mainOnTop: _previousFocused,
+        hitOnly: hitOnly,
       ),
       style: widget.style,
       theme: tokens,

@@ -295,6 +295,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
     final foreground =
         custom?.foreground ??
+        ButtonBarScope.iconForegroundOf(context) ??
         (isActive
             ? (widget.activeForeground ?? shown.foreground)
             : (widget.restForeground ?? shown.foreground));

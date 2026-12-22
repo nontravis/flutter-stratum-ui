@@ -18,11 +18,15 @@ StratumBreadcrumb(
 ```
 
 **Key props:** `items` (required), `separator`, `semanticsLabel`, `currentPageLabel`, `size`, `customWidth`,
-`customHeight`, and `metrics`.
+`customHeight`, `metrics`, and `endsAtParent`.
 
-- **`StratumBreadcrumbItem`** — one section: `label` (required, not empty), `onPressed`, `icon`, and `disabled`. The
-  last item is the page shown, so its `onPressed` and `disabled` are ignored. An earlier section with an `onPressed`
-  is a link; one without it is plain text with no hover, press, or focus.
+- **`StratumBreadcrumbItem`** — one section: `label`, `semanticLabel`, `onPressed`, `icon`, and `disabled`. Give a
+  non-empty `label`, or an `icon` with a non-empty `semanticLabel` for a section that draws the icon alone; an item
+  with neither fails a debug assert. With `endsAtParent` off, the last item is the page shown, so its `onPressed` and
+  `disabled` are ignored. An earlier section with an `onPressed` is a link; one without it is plain text with no hover, press, or
+  focus.
+- `endsAtParent: true` ends the trail at a parent page, not the page shown: the last section is a link with its own
+  `onPressed` and `disabled`, a Tab stop, the hover and press fills, and no `currentPageLabel` marker.
 - An empty `items` draws nothing.
 - In a parent narrower than the row, the middle labels shrink first, each to at least an ellipsis, then the first
   and last labels shrink to a minimum; past that the row scrolls sideways, so every section stays reachable.
@@ -47,7 +51,8 @@ StratumBreadcrumb(
 
 **Accessibility:** The breadcrumb reads as a navigation region named `semanticsLabel` (else the built-in label);
 each earlier section with an `onPressed` reads as a link by its full label, and the last reads as plain text that
-ends with `currentPageLabel` (else the built-in current page marker).
+ends with `currentPageLabel` (else the built-in current page marker). An icon-only section reads its
+`semanticLabel` in place of the label.
 
 **Related:** Use a stepper for the steps of a task; use tabs to switch views in one place.
 
@@ -219,9 +224,11 @@ StratumTopNavigation(
 **Key props:** `type`, `position`, `title`, `icon`, `brand`, `searchField`, `badge`, `breadcrumbs`, `sortButton`,
 `filterButton`, `closeButton`, `minimizeButton`, `searchButton`, `infoButton`, `moreButton`, `showSubMenu`, `left`,
 `center`, `right`, `onBack`, `onForward`, `backLabel`, `forwardLabel`, `fullWidth`, `primary`, and `windowSize`.
-With `breadcrumbs`, the title keeps its own width and the breadcrumbs shrink and scroll first; with a `center`
-slot, the breadcrumbs stay at their least width and scroll, and on the desktop looks the center keeps at least
-200 px (or all the room the end cell leaves, when that is less) before the title or the left slot takes room.
+`breadcrumbs` holds the parent pages only: the desktop title look draws it after the back and forward controls,
+then one trailing separator in the breadcrumb's own separator look, then the icon and the title, so leave the
+current page out of it. The bar ends the trail at a parent link, so give every item, the last included, its
+`onPressed`; the last one is a link too and reads no current page marker. With `breadcrumbs`, the title keeps its
+own width and the breadcrumbs shrink and scroll first.
 
 - A window of watch or mobile size draws the mobile look and a larger window the desktop look, from `windowSize`
   or the nearest window size scope.
@@ -236,19 +243,38 @@ slot, the breadcrumbs stay at their least width and scroll, and on the desktop l
 - `primary` true, the default, draws the bar at the top of the screen; pass `false` for a bar inside a modal or sheet,
   which trims the top inset and height floor of the mobile and right-side looks from 20 and 72 px to 12 and 64 px.
 - `fullWidth` false stops the row at the theme's content width and centres it; true fills the bar. A capped row draws
-  `minimizeButton` at the bar's start, beside the row; when the room there is short, the row moves toward the end just
-  enough to clear it. A resize keeps focus and slot state.
+  `minimizeButton` outside the row, 8 px in from the bar's start edge and centred in height; when the room there is
+  short, the row moves toward the end just enough to clear it. A full-width bar draws it as the row's first part and
+  pushes the rest along. Pass `minimizeButton` as a `StratumIconButton` with `style: StratumButtonStyle.ghost` and
+  `size: WidgetSize.large`; any other look asserts in debug and still draws. A resize keeps focus and slot state.
+- The bar draws its back control, the back and forward pair, the close-drawer control, and the `sortButton`,
+  `filterButton`, and `closeButton` at their drawn size on every platform (40 px, the pair 80 px) and `minimizeButton`
+  at its own 48 px,
+  growing only each one's tap area and screen-reader node to the platform minimum, and keeps the paddings and heights
+  Figma draws. The `left`, `center`, and `right` slots, the `searchButton`, `infoButton`, and `moreButton`, and the
+  breadcrumbs keep their own platform tap target; a bar holding one taller than its row draws grows to hug it and
+  clips nothing.
 - Pass the bar in the page's top slot; it spans the width its parent gives, which must be bounded (inside a `Row`,
   wrap it in `Expanded`), and is at least as high as its look draws it. The drawn bar follows its content in any
   parent, with no wrapping: a slot child that fills its height does not stretch the bar, and one that forces an
   infinite height raises a layout error. A tight parent (`Expanded`, `Positioned.fill`) gives the box the parent's
   height, with the bar drawn at its top.
-- With a `center` slot, the row lays out the end cell at its own width, then the start cell at its own width in the
-  room the end leaves less 200 px on the desktop looks (all that room when it is below 200), which the center
-  keeps at least; the mobile and right-side looks keep no floor; then the center in the room both leave; the center sits on the bar's middle when it fits
-  between them, else right after the start cell. Each cell takes the width its widget takes, so a scroll
-  view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a width)
-  for the center to show; no slot needs to answer an intrinsic size, so `left` may hold a `LayoutBuilder`.
+- A bar with no `title` gives up room in a fixed order too, each part down to nothing before the next moves: the
+  `center` from 200 px on the desktop looks (it keeps no floor on the mobile and right-side looks), then the `right`
+  slot, then the `left` slot, each clipping its content. A search bar's field fills the room the other parts leave;
+  in a short row the `right` slot gives up first, the field keeps its least width, and the end controls clip last. The brand
+  part, the back and close-drawer controls, and the minimize button keep their size; the end controls of a search bar
+  clip last. The center sits on the bar's middle when it fits between the others, else right after the start cell. A
+  scroll view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a
+  width) for the center to show. A row too short for `left` or `right` at its own width asks it for its least intrinsic
+  width, so a slot there holds no `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen
+  reader.
+- A bar that shows a `title` gives up room in its own fixed order, each part to its floor before the next moves:
+  the breadcrumbs to their least width, then the desktop `center` from 200 px to 0, the `right` slot to its content's
+  least width, then the title to its first four characters and an ellipsis. Only a row narrower than all of those
+  clips the `right` slot, then the end controls off the row's end edge. The icon, logo, back control, badge, and info
+  control keep their size. A row too short for `right` at its own width asks it for its least intrinsic width, so
+  `right` there holds no `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen reader.
 
 **Variants:** Four types and two positions.
 
@@ -259,7 +285,7 @@ slot, the breadcrumbs stay at their least width and scroll, and on the desktop l
 - A part the chosen look does not draw is dropped, and a debug build reports each one in a single error that names
   the look; the bar still builds. Pick the look that draws the part:
   - `title` and `badge` and `infoButton` need the `title` type, or the mobile `brand` look; `icon` needs `title`.
-  - `searchField` needs `search`; `brand` needs `brand`.
+  - `searchField` needs `search`; `brand` needs `brand`; a mobile `brand` bar draws `brand` as a 40 px logo.
   - `sortButton`, `filterButton`, `closeButton`, and `moreButton` need a `search` bar, or a mobile or right side
     `title` or mobile `brand` look; `searchButton` needs the same, except `search`.
   - `center` needs `base` (mobile or desktop), or the desktop normal `brand` or `title` look; it drops on `search`,

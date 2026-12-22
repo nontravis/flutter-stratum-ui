@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
@@ -24,15 +25,19 @@ class BreadcrumbSeparator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final box = metrics.separatorBox;
+    final width = switch (separator) {
+      StratumBreadcrumbArrow() => metrics.arrowWidth,
+      StratumBreadcrumbSlash() => metrics.slashWidth,
+      StratumBreadcrumbText() => null,
+    };
     return ExcludeSemantics(
       child: ContainerLayout(
-        style: WidgetStyle(minHeight: box),
+        style: WidgetStyle(width: width, height: metrics.separatorHeight),
         child: itemAlignedInMinHeight(
           child: switch (separator) {
             StratumBreadcrumbArrow() => Icon(
               PhosphorIconsRegular.caretRight,
-              size: box,
+              size: metrics.separatorIcon,
               color: theme.color.icon.defaults.tertiary,
             ),
             StratumBreadcrumbSlash() => _mark(context, theme, '/'),
@@ -43,11 +48,19 @@ class BreadcrumbSeparator extends StatelessWidget {
     );
   }
 
-  Widget _mark(BuildContext context, StratumTheme theme, String mark) => Text(
-    mark,
-    textAlign: TextAlign.center,
-    style: StratumTextStyle.body.s14
-        .color(theme.color.icon.defaults.tertiary)
-        .build(context),
-  );
+  /// The mark centered on the box; its line box may be taller than the box,
+  /// so it overflows both ends evenly and paints there, unclipped.
+  Widget _mark(BuildContext context, StratumTheme theme, String mark) =>
+      OverflowBox(
+        fit: OverflowBoxFit.deferToChild,
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: Text(
+          mark,
+          textAlign: TextAlign.center,
+          style: StratumTextStyle.body.s14
+              .color(theme.color.icon.defaults.tertiary)
+              .build(context),
+        ),
+      );
 }

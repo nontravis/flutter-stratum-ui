@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart'
         ContainerRenderObjectMixin,
         RenderProxyBox;
 import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Lays [main] and [menu] side by side at one drawn height, the menu part
@@ -18,6 +19,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// the other part into room the parent leaves; short of room, the menu widens
 /// by what the main part can give up past its own least width, or, with
 /// [menuKeepsTarget], by all the main part has.
+///
+/// With [hitOnly] the layout keeps the drawn footprint and each part's target
+/// grows past the box away from the other part, which the nearest
+/// `HitOnlyRegion` reaches through the parts' own hit-only surfaces.
 class TargetSplitLayout extends StatelessWidget {
   const new({
     super.key,
@@ -32,6 +37,7 @@ class TargetSplitLayout extends StatelessWidget {
     this.mainOnTop = false,
     this.menuKeepsTarget = false,
     this.drawnWidth,
+    this.hitOnly = false,
   });
 
   /// The part on the start side; its drawn box sets the height of both.
@@ -76,6 +82,11 @@ class TargetSplitLayout extends StatelessWidget {
   /// ask.
   final double? drawnWidth;
 
+  /// Whether the layout keeps the drawn footprint, leaving the room each
+  /// target grows into to the parts' hit-only surfaces and a `HitOnlyRegion`
+  /// above, while the semantics nodes grow past the box.
+  final bool hitOnly;
+
   @override
   Widget build(BuildContext context) => _TargetSplit(
     menuWidth: menuWidth,
@@ -85,6 +96,7 @@ class TargetSplitLayout extends StatelessWidget {
     mainOnTop: mainOnTop,
     menuKeepsTarget: menuKeepsTarget,
     drawnWidth: drawnWidth,
+    hitOnly: hitOnly,
     children: [
       _TargetBounds(child: main),
       _TargetBounds(child: menu),
@@ -159,6 +171,7 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
     required this.mainOnTop,
     required this.menuKeepsTarget,
     required this.drawnWidth,
+    required this.hitOnly,
     required super.children,
   });
 
@@ -169,6 +182,7 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
   final bool mainOnTop;
   final bool menuKeepsTarget;
   final double? drawnWidth;
+  final bool hitOnly;
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderTargetSplit(
@@ -179,6 +193,7 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
     mainOnTop: mainOnTop,
     menuKeepsTarget: menuKeepsTarget,
     drawnWidth: drawnWidth,
+    hitOnly: hitOnly,
   );
 
   @override
@@ -190,12 +205,14 @@ class _TargetSplit extends MultiChildRenderObjectWidget {
       ..textDirection = textDirection
       ..mainOnTop = mainOnTop
       ..menuKeepsTarget = menuKeepsTarget
-      ..drawnWidth = drawnWidth;
+      ..drawnWidth = drawnWidth
+      ..hitOnly = hitOnly;
   }
 }
 
 class _RenderTargetSplit extends RenderBox
-    with ContainerRenderObjectMixin<RenderBox, _SplitParentData> {
+    with ContainerRenderObjectMixin<RenderBox, _SplitParentData>
+    implements HitOnlyReachOwner {
   new({
     required double menuWidth,
     required double seam,
@@ -204,13 +221,15 @@ class _RenderTargetSplit extends RenderBox
     required bool mainOnTop,
     required bool menuKeepsTarget,
     required double? drawnWidth,
+    required bool hitOnly,
   }) : _menuWidth = menuWidth,
        _seam = seam,
        _minimumTarget = minimumTarget,
        _textDirection = textDirection,
        _mainOnTop = mainOnTop,
        _menuKeepsTarget = menuKeepsTarget,
-       _drawnWidth = drawnWidth;
+       _drawnWidth = drawnWidth,
+       _hitOnly = hitOnly;
 
   double _menuWidth;
   set menuWidth(double value) {
@@ -261,6 +280,13 @@ class _RenderTargetSplit extends RenderBox
     markNeedsLayout();
   }
 
+  bool _hitOnly;
+  set hitOnly(bool value) {
+    if (_hitOnly == value) return;
+    _hitOnly = value;
+    markNeedsLayout();
+  }
+
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _SplitParentData) {
@@ -284,7 +310,18 @@ class _RenderTargetSplit extends RenderBox
   double get _joined => _menuWidth - _seam;
 
   /// How far a part drawn [width] wide falls short of the minimum target.
-  double _growthOf(double width) => math.max(0.0, _minimumTarget.width - width);
+  double _targetGrowthOf(double width) =>
+      math.max(0.0, _minimumTarget.width - width);
+
+  /// The room the layout reserves for a part drawn [width] wide to grow into;
+  /// none when hit-only, which grows past the box.
+  double _growthOf(double width) => _hitOnly ? 0.0 : _targetGrowthOf(width);
+
+  /// The least height the layout keeps; none when hit-only.
+  double get _footHeight => _hitOnly ? 0.0 : _minimumTarget.height;
+
+  /// The least width of the main part's room; none when hit-only.
+  double get _footWidth => _hitOnly ? 0.0 : _minimumTarget.width;
 
   /// The width the main part is laid out at under [_drawnWidth], never below
   /// its own least width while the parent leaves room for it, and kept to the
@@ -349,7 +386,7 @@ class _RenderTargetSplit extends RenderBox
     final size = constraints.constrain(
       Size(
         drawnWidth + _growthOf(main.width) + endGrowth,
-        math.max(main.height, _minimumTarget.height),
+        math.max(main.height, _footHeight),
       ),
     );
     // The menu target takes the room first, the main target what is left.
@@ -366,7 +403,7 @@ class _RenderTargetSplit extends RenderBox
   double _intrinsicWidth(double mainWidth) =>
       math.max(
         _drawnMainWidth(const BoxConstraints()) ?? mainWidth,
-        _minimumTarget.width,
+        _footWidth,
       ) +
       _joined +
       _growthOf(_menuWidth);
@@ -386,16 +423,12 @@ class _RenderTargetSplit extends RenderBox
       _intrinsicWidth(_main.getMaxIntrinsicWidth(height));
 
   @override
-  double computeMinIntrinsicHeight(double width) => math.max(
-    _main.getMinIntrinsicHeight(_mainWidthIn(width)),
-    _minimumTarget.height,
-  );
+  double computeMinIntrinsicHeight(double width) =>
+      math.max(_main.getMinIntrinsicHeight(_mainWidthIn(width)), _footHeight);
 
   @override
-  double computeMaxIntrinsicHeight(double width) => math.max(
-    _main.getMaxIntrinsicHeight(_mainWidthIn(width)),
-    _minimumTarget.height,
-  );
+  double computeMaxIntrinsicHeight(double width) =>
+      math.max(_main.getMaxIntrinsicHeight(_mainWidthIn(width)), _footHeight);
 
   @override
   Size computeDryLayout(BoxConstraints constraints) =>
@@ -455,19 +488,41 @@ class _RenderTargetSplit extends RenderBox
     _dataOf(_overlay).offset = Offset(left, y);
   }
 
+  @override
+  Rect? hitOnlyReachOf(RenderTapTargetPadding surface) {
+    if (!_hitOnly || !hasSize) return null;
+    for (final part in [_main, _menu]) {
+      if (!_isAncestorOrSelf(part, surface)) continue;
+      return MatrixUtils.transformRect(
+        getTransformTo(surface),
+        _dataOf(part).target,
+      );
+    }
+    return null;
+  }
+
+  bool _isAncestorOrSelf(RenderObject ancestor, RenderObject node) {
+    for (RenderObject? up = node; up != null; up = up.parent) {
+      if (identical(up, ancestor)) return true;
+    }
+    return false;
+  }
+
   /// Puts [part] at [offset] and grows its target to the minimum, to the left
-  /// when [growsLeft], else to the right, inside this layout's box.
+  /// when [growsLeft], else to the right, inside this layout's box, or past it
+  /// when hit-only.
   void _place(RenderBox part, Offset offset, {required bool growsLeft}) {
     final data = _dataOf(part)..offset = offset;
     final drawn = offset & part.size;
-    final growth = _growthOf(drawn.width);
+    final growth = _targetGrowthOf(drawn.width);
     final height = math.max(drawn.height, _minimumTarget.height);
-    final target = Rect.fromLTRB(
+    final grown = Rect.fromLTRB(
       growsLeft ? drawn.left - growth : drawn.left,
       drawn.center.dy - height / 2,
       growsLeft ? drawn.right : drawn.right + growth,
       drawn.center.dy + height / 2,
-    ).intersect(Offset.zero & size);
+    );
+    final target = _hitOnly ? grown : grown.intersect(Offset.zero & size);
     if (data.target == target) return;
     data.target = target;
     part.markNeedsSemanticsUpdate();
@@ -486,6 +541,7 @@ class _RenderTargetSplit extends RenderBox
         );
       }
     }
+    if (_hitOnly) return false;
     for (final part in [_main, _menu]) {
       final data = _dataOf(part);
       if (!data.target.contains(position)) continue;
