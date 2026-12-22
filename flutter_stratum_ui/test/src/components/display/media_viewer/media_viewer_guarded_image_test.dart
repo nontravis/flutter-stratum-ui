@@ -306,6 +306,15 @@ void main() {
       expect(outcome, isA<StateError>());
     });
 
+    testWidgets('a multi-frame picture one pixel over the box is refused and '
+        'one at the box decodes, inside one ladder step', (tester) async {
+      final over = await _animatedOutcome(tester, animatedGif(1201, 400), box);
+      final under = await _animatedOutcome(tester, animatedGif(1200, 400), box);
+
+      expect(over, isA<StateError>());
+      expect(under, isNull);
+    });
+
     testWidgets('a multi-frame picture within the box decodes', (tester) async {
       final outcome = await _animatedOutcome(
         tester,
@@ -367,31 +376,34 @@ void main() {
       expect(codec.disposals, 1);
     });
 
-    test('a box rounded to whole pixels is part of the cache key', () async {
-      final inner = MemoryImage(Uint8List(8));
-      final one = MediaViewerGuardedImage(
-        inner,
-        maxAnimatedSize: const Size(1200.2, 900),
-      );
-      final same = MediaViewerGuardedImage(inner, maxAnimatedSize: box);
-      final other = MediaViewerGuardedImage(
-        inner,
-        maxAnimatedSize: const Size(1300, 900),
-      );
+    test(
+      'a box within one ladder step is one cache key, another step is not',
+      () async {
+        final inner = MemoryImage(Uint8List(8));
+        final one = MediaViewerGuardedImage(
+          inner,
+          maxAnimatedSize: const Size(1250, 900),
+        );
+        final same = MediaViewerGuardedImage(inner, maxAnimatedSize: box);
+        final other = MediaViewerGuardedImage(
+          inner,
+          maxAnimatedSize: const Size(1300, 900),
+        );
 
-      expect(one, same);
-      expect(one.hashCode, same.hashCode);
-      expect(
-        await one.obtainKey(ImageConfiguration.empty),
-        await same.obtainKey(ImageConfiguration.empty),
-      );
-      expect(one, isNot(other));
-      expect(
-        await one.obtainKey(ImageConfiguration.empty),
-        isNot(await other.obtainKey(ImageConfiguration.empty)),
-      );
-      expect(one, isNot(MediaViewerGuardedImage(inner)));
-    });
+        expect(one, same);
+        expect(one.hashCode, same.hashCode);
+        expect(
+          await one.obtainKey(ImageConfiguration.empty),
+          await same.obtainKey(ImageConfiguration.empty),
+        );
+        expect(one, isNot(other));
+        expect(
+          await one.obtainKey(ImageConfiguration.empty),
+          isNot(await other.obtainKey(ImageConfiguration.empty)),
+        );
+        expect(one, isNot(MediaViewerGuardedImage(inner)));
+      },
+    );
   });
 
   test('two guards over one picture are one cache entry', () async {

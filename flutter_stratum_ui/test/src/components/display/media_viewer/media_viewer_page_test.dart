@@ -1,3 +1,6 @@
+import 'dart:typed_data' show ByteData, Uint8List;
+import 'dart:ui' as ui;
+
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -16,6 +19,20 @@ import '../media/fake_picture.dart';
 import 'guarded_picture_fixtures.dart';
 
 const Size _window = Size(390, 844);
+
+/// A memory picture that counts each load it is asked for.
+class _LoadCountingImage extends MemoryImage {
+  const new(super.bytes, {required this.onLoad});
+
+  final VoidCallback onLoad;
+
+  @override
+  ImageStreamCompleter loadImage(MemoryImage key, ImageDecoderCallback decode) {
+    onLoad();
+    return super.loadImage(key, decode);
+  }
+}
+
 const Duration _fade = Duration(milliseconds: 200);
 
 /// Lets the real async work of every image load finish.
@@ -273,21 +290,120 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a strip thumbnail whose picture is over the budget shows '
-        'the failed look and throws nothing', (tester) async {
-      tester.view.physicalSize = _window;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      var granted = 0;
-      final hostile = [
-        for (final height in [16000, 16001])
+    for (final (name, bytesOf) in <(String, Uint8List Function(int))>[
+      ('over the budget', (height) => hostilePng(16000, height + 11000)),
+      ('an animated one over the zoom range', (h) => animatedGif(5000, h)),
+    ]) {
+      testWidgets('a strip thumbnail whose picture is $name shows the failed '
+          'look and throws nothing', (tester) async {
+        tester.view.physicalSize = _window;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        var granted = 0;
+        final hostile = [
+          for (final height in [5000, 5001])
+            MediaViewerItem.image(
+              DecodeGrantedMemoryImage(
+                bytesOf(height),
+                onGranted: () => granted++,
+              ),
+            ),
+        ];
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            supportedLocales: const [Locale('en')],
+            builder: (context, child) => StratumThemeApplication(
+              themes: defaultThemeSet,
+              themeMode: ThemeMode.light,
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showMediaViewer(context, items: hostile),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        await _letLoadsFinish(tester);
+
+        expect(
+          find.descendant(
+            of: find.byType(MediaViewerStrip),
+            matching: find.byType(MediaPlaceholder),
+          ),
+          findsNWidgets(2),
+        );
+        expect(find.text('Image unavailable'), findsWidgets);
+        expect(granted, 0);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('resize the window', () {
+    Future<Uint8List> pngOf(WidgetTester tester, int width) async =>
+        (await tester.runAsync(() async {
+          final image = await createTestImage(width: width, height: 30);
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          return Uint8List.sublistView(data ?? ByteData(0));
+        }))!;
+
+    /// Starts inside one ladder step of the decode sizes (1600 by 3400
+    /// pixels), then drags the window 30 steps of one pixel each.
+    Future<void> dragWindow(
+      WidgetTester tester, {
+      required int Function() loads,
+    }) async {
+      tester.view.physicalSize = const Size(400, 850);
+      await tester.pump();
+      await _letLoadsFinish(tester);
+      final loadsAtStart = loads();
+
+      for (var step = 1; step <= 30; step++) {
+        tester.view.physicalSize = Size(400.0 + step, 850.0 + step);
+        await tester.pump();
+      }
+      await _letLoadsFinish(tester);
+
+      expect(loadsAtStart, greaterThan(0));
+      expect(loads(), loadsAtStart);
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets('a drag of one pixel steps loads the page picture once', (
+      tester,
+    ) async {
+      var loads = 0;
+      final png = await pngOf(tester, 40);
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(_LoadCountingImage(png, onLoad: () => loads++)),
+      );
+      await _letLoadsFinish(tester);
+
+      await dragWindow(tester, loads: () => loads);
+    });
+
+    testWidgets('a drag of one pixel steps loads each page and strip '
+        'picture once', (tester) async {
+      var loads = 0;
+      final items = [
+        for (final width in [40, 41])
           MediaViewerItem.image(
-            DecodeGrantedMemoryImage(
-              hostilePng(16000, height),
-              onGranted: () => granted++,
+            _LoadCountingImage(
+              await pngOf(tester, width),
+              onLoad: () => loads++,
             ),
           ),
       ];
+      tester.view.physicalSize = _window;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('en'),
@@ -300,7 +416,7 @@ void main() {
           ),
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () => showMediaViewer(context, items: hostile),
+              onPressed: () => showMediaViewer(context, items: items),
               child: const Text('Open'),
             ),
           ),
@@ -310,16 +426,7 @@ void main() {
       await tester.pumpAndSettle();
       await _letLoadsFinish(tester);
 
-      expect(
-        find.descendant(
-          of: find.byType(MediaViewerStrip),
-          matching: find.byType(MediaPlaceholder),
-        ),
-        findsNWidgets(2),
-      );
-      expect(find.text('Image unavailable'), findsWidgets);
-      expect(granted, 0);
-      expect(tester.takeException(), isNull);
+      await dragWindow(tester, loads: () => loads);
     });
   });
 

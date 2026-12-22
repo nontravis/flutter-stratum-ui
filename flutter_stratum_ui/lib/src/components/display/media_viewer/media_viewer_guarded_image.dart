@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 
 /// The most bytes a picture may decode to: width x height x 4.
 const int kMediaViewerMaxDecodedBytes = 256 * 1024 * 1024;
@@ -62,11 +63,15 @@ class MediaViewerGuardedImage
   /// frame may be; null leaves such a picture unrestricted.
   final Size? maxAnimatedSize;
 
-  Size? get _wholePixelBox {
+  /// The box as a ladder step per side, so a window drag one pixel at a
+  /// time keeps one cache entry; a load still compares the exact box.
+  Size? get _boxStep {
     final box = maxAnimatedSize;
-    return box == null
-        ? null
-        : Size(box.width.roundToDouble(), box.height.roundToDouble());
+    if (box == null) return null;
+    return Size(
+      CoverResizeImage.stepAtLeast(box.width).toDouble(),
+      CoverResizeImage.stepAtLeast(box.height).toDouble(),
+    );
   }
 
   @override
@@ -78,7 +83,7 @@ class MediaViewerGuardedImage
     unawaited(
       inner.obtainKey(configuration).then(
         (innerKey) {
-          final key = MediaViewerGuardedImageKey(innerKey, _wholePixelBox);
+          final key = MediaViewerGuardedImageKey(innerKey, _boxStep);
           if (completer == null) {
             result = SynchronousFuture<MediaViewerGuardedImageKey>(key);
           } else {
@@ -119,7 +124,7 @@ class MediaViewerGuardedImage
         rethrow;
       }
       final codec = await decode(buffer, getTargetSize: getTargetSize);
-      final box = key.maxAnimatedSize;
+      final box = maxAnimatedSize;
       if (box != null &&
           size != null &&
           codec.frameCount > 1 &&
@@ -166,33 +171,32 @@ class MediaViewerGuardedImage
       other is MediaViewerGuardedImage &&
       other.runtimeType == runtimeType &&
       other.inner == inner &&
-      other._wholePixelBox == _wholePixelBox;
+      other._boxStep == _boxStep;
 
   @override
-  int get hashCode =>
-      Object.hash(MediaViewerGuardedImage, inner, _wholePixelBox);
+  int get hashCode => Object.hash(MediaViewerGuardedImage, inner, _boxStep);
 }
 
 /// What the image cache keys a [MediaViewerGuardedImage] by: the inner
-/// provider's own key and its animated box.
+/// provider's own key and its animated box as ladder steps.
 @immutable
 class MediaViewerGuardedImageKey {
   /// Creates a key over [innerKey].
-  const new(this.innerKey, this.maxAnimatedSize);
+  const new(this.innerKey, this.boxStep);
 
   /// The key the inner provider gave.
   final Object innerKey;
 
-  /// The animated box of the guard, in whole pixels.
-  final Size? maxAnimatedSize;
+  /// The animated box of the guard, as a ladder step per side.
+  final Size? boxStep;
 
   @override
   bool operator ==(Object other) =>
       other is MediaViewerGuardedImageKey &&
       other.innerKey == innerKey &&
-      other.maxAnimatedSize == maxAnimatedSize;
+      other.boxStep == boxStep;
 
   @override
   int get hashCode =>
-      Object.hash(MediaViewerGuardedImageKey, innerKey, maxAnimatedSize);
+      Object.hash(MediaViewerGuardedImageKey, innerKey, boxStep);
 }
