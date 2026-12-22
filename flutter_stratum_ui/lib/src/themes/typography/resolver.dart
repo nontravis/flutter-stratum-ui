@@ -148,7 +148,8 @@ abstract final class TypographyResolver {
   /// face whose baseline rounding lifts text too high at [fontSize] in a
   /// [lineBox] line gives way to its plain face
   /// (`PatchedFontMetrics.roundsTooHigh`) once that face is registered; until
-  /// then, or for good when its load fails, the patched face draws.
+  /// then the patched face draws. A failed load of the plain face starts again
+  /// the next time a style asks for it, and a later success switches the text.
   static String _primaryFamilyOf(
     StratumFontData font,
     FontWeight weight,
