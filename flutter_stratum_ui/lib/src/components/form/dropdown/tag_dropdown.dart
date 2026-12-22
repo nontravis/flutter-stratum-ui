@@ -355,7 +355,7 @@ class _StratumTagDropdownState<T extends Object>
     final hint = ShortcutHint.of(
       context,
       widget.shortcut,
-      componentDisabled: _isDisabled(context),
+      componentDisabled: widget.disabled,
       ownAction: _listController.open,
     );
     return Align(
@@ -515,15 +515,10 @@ class _StratumTagDropdownState<T extends Object>
     return parts.isEmpty ? null : parts.join('\n');
   }
 
-  /// Whether the field is disabled: its own `disabled`, or a disabled
-  /// component above it; the build reads it above the base's own scope.
-  bool _isDisabled(BuildContext context) =>
-      widget.disabled || StratumDisabledScope.of(context);
-
-  /// The look state of the frame's: disabled, else the status message, else
-  /// focused (the open list included), else hovered.
+  /// The look state of the frame's: at rest while disabled, else the status
+  /// message, else focused (the open list included), else hovered.
   TagDropdownLookState _lookState(StratumFieldFrameState state) {
-    if (state.isDisabled) return TagDropdownLookState.disabled;
+    if (state.isDisabled) return TagDropdownLookState.normal;
     return switch (state.status) {
       StratumFieldStatus.error => TagDropdownLookState.negative,
       StratumFieldStatus.warning => TagDropdownLookState.warning,

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
         TargetPlatform,
         debugDefaultTargetPlatformOverride,
         defaultTargetPlatform;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -3721,6 +3722,33 @@ void main() {
         expect(find.byType(MenuItemRow), findsNothing);
         expect(log, isEmpty);
         expect(_tags, findsNWidgets(2));
+      });
+
+      testWidgets('a disabled field with an error, focused and hovered, '
+          'draws the normal look', (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        Widget field({required bool disabled}) => _host(
+          StratumTagDropdown<int>(
+            semanticLabel: _label,
+            options: _skills,
+            errorText: 'Required',
+            focusNode: focusNode,
+            disabled: disabled,
+          ),
+        );
+        await tester.pumpWidget(field(disabled: false));
+        focusNode.requestFocus();
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: tester.getCenter(_box));
+        addTearDown(mouse.removePointer);
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(field(disabled: true));
+        await tester.pumpAndSettle();
+
+        expect(_fill(tester), fakeTheme.color.background.control.inputOutlined);
+        expect(_borderColor(tester), fakeTheme.color.border.defaults.normal);
       });
 
       testWidgets('a field that turns disabled while open closes its list', (

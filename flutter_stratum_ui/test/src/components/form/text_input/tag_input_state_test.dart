@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
@@ -506,6 +507,41 @@ void main() {
         tester.widget<Text>(find.text(_placeholder)).style!.color,
         ink.secondary,
       );
+    });
+
+    testWidgets('a disabled field with an error, focused and hovered, '
+        'draws the normal look', (tester) async {
+      final box = find
+          .descendant(of: _subject, matching: find.byType(ContainerLayout))
+          .first;
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      Widget field({required bool disabled}) => _host(
+        StratumTagInput(
+          label: _label,
+          value: const ['a'],
+          onChanged: (_) {},
+          errorText: 'Required',
+          focusNode: focusNode,
+          disabled: disabled,
+        ),
+      );
+      await tester.pumpWidget(field(disabled: false));
+      focusNode.requestFocus();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(box));
+      addTearDown(mouse.removePointer);
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(field(disabled: true));
+      await tester.pumpAndSettle();
+
+      final style = tester.widget<ContainerLayout>(box).style!;
+      expect(
+        style.backgroundColor,
+        _theme.color.background.control.inputOutlined,
+      );
+      expect(style.border!.top.color, _theme.color.border.defaults.normal);
     });
 
     testWidgets('toggling disabled keeps the typed text, the tags, and the '

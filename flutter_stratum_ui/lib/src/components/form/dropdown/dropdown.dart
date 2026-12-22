@@ -254,7 +254,7 @@ class _StratumDropdownState<T extends Object>
     final hint = ShortcutHint.of(
       context,
       widget.shortcut,
-      componentDisabled: _isDisabled(context),
+      componentDisabled: widget.disabled,
       ownAction: _listController.open,
     );
     return Align(
@@ -473,10 +473,10 @@ class _StratumDropdownState<T extends Object>
       ? BorderSide.strokeAlignInside
       : state.borderAlign;
 
-  /// The look state of the frame's: disabled, else the status message, else
-  /// focused (the open list included), else hovered.
+  /// The look state of the frame's: at rest while disabled, else the status
+  /// message, else focused (the open list included), else hovered.
   DropdownLookState _lookState(StratumFieldFrameState state) {
-    if (state.isDisabled) return DropdownLookState.disabled;
+    if (state.isDisabled) return DropdownLookState.normal;
     return switch (state.status) {
       StratumFieldStatus.error => DropdownLookState.negative,
       StratumFieldStatus.warning => DropdownLookState.warning,

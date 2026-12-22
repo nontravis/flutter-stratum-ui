@@ -129,11 +129,6 @@ void main() {
         color.border.defaults.normal,
       ),
       (
-        TagDropdownLookState.disabled,
-        color.background.control.inputOutlined,
-        color.border.defaults.normal,
-      ),
-      (
         TagDropdownLookState.hovered,
         color.background.control.inputOutlined,
         color.border.defaults.hover,
@@ -163,11 +158,6 @@ void main() {
         color.border.control.shaded,
       ),
       (
-        TagDropdownLookState.disabled,
-        color.background.control.inputShaded,
-        color.border.control.shaded,
-      ),
-      (
         TagDropdownLookState.hovered,
         color.background.control.inputShaded,
         color.border.defaults.hover,
@@ -193,17 +183,13 @@ void main() {
       });
     }
 
-    for (final (state, ink) in [
-      (TagDropdownLookState.normal, color.text.defaults.secondary),
-      (TagDropdownLookState.disabled, color.text.defaults.secondary),
-    ]) {
-      testWidgets('text: the placeholder of a ${state.name} field reads in '
-          'its own ink', (tester) async {
-        final look = await _resolve(tester, state: state);
+    testWidgets('text: the placeholder reads in the secondary ink', (
+      tester,
+    ) async {
+      final look = await _resolve(tester, state: TagDropdownLookState.normal);
 
-        expect(look.placeholderStyle.color, ink);
-      });
-    }
+      expect(look.placeholderStyle.color, color.text.defaults.secondary);
+    });
 
     for (final (size, padding, gap, text, spinnerEnd, requiredEnd, end, itemGap)
         in [

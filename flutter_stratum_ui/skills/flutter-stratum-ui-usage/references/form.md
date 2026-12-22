@@ -40,7 +40,7 @@ StratumFieldFrame(
   `StratumDisabled` that fades its subtree, a disabled frame draws its enabled fill and rest border, status or not, and
   the fade dims the whole field once. With no fade above (`dims: false` on the `StratumDisabled`, or `dimsWhenDisabled`
   false on a component), a disabled frame keeps that same enabled look. A frame with `usesFieldLook` false, for a box
-  that is no field, then draws the disabled fill, the label at 0.4, and the helper text at 0.7.
+  that is no field, then draws the disabled fill.
 - **Screen reader** — the frame is one node: the `label` is its name, unless you set `semanticLabel`, which the screen reader reads as the name in its place; the status message (else the helper text) is its
   hint, and the semantics of your box join it, so keep the box's `Semantics` out of `container: true`. A status message is
   announced once when it appears or changes, never for one already set when the field mounts. A change of look runs on the theme's `fast` level and jumps under reduced motion.

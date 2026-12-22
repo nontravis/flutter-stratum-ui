@@ -349,7 +349,7 @@ class _StratumTextInputState extends State<StratumTextInput>
     final hint = ShortcutHint.of(
       context,
       widget.shortcut,
-      componentDisabled: _isDisabled,
+      componentDisabled: widget.disabled,
       ownAction: _focusField,
     );
     // A parent that forces its width on the field still lets a custom width

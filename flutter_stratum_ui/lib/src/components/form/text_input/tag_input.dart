@@ -501,7 +501,7 @@ class _StratumTagInputState extends State<StratumTagInput>
     final hint = ShortcutHint.of(
       context,
       widget.shortcut,
-      componentDisabled: _isDisabled,
+      componentDisabled: widget.disabled,
       ownAction: _focusInput,
     );
     final field = Align(
@@ -1006,10 +1006,10 @@ class _StratumTagInputState extends State<StratumTagInput>
 
   bool get _hasLabel => widget.label != null && widget.label != '';
 
-  /// The look state of the frame's status message, else focused, else
-  /// hovered, else at rest.
+  /// The look state: at rest while disabled, else the frame's status message,
+  /// else focused, else hovered.
   TagInputLookState _lookState(StratumFieldFrameState state) {
-    if (state.isDisabled) return TagInputLookState.disabled;
+    if (state.isDisabled) return TagInputLookState.normal;
     return switch (state.status) {
       StratumFieldStatus.error => TagInputLookState.negative,
       StratumFieldStatus.warning => TagInputLookState.warning,

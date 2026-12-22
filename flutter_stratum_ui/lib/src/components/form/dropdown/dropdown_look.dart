@@ -13,9 +13,6 @@ enum DropdownLookState {
   /// At rest.
   normal,
 
-  /// Disabled.
-  disabled,
-
   /// A pointer is over the box.
   hovered,
 

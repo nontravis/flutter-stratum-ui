@@ -88,11 +88,6 @@ void main() {
         color.border.defaults.normal,
       ),
       (
-        TagInputLookState.disabled,
-        color.background.control.inputOutlined,
-        color.border.defaults.normal,
-      ),
-      (
         TagInputLookState.hovered,
         color.background.control.inputOutlined,
         color.border.defaults.hover,
@@ -118,11 +113,6 @@ void main() {
     for (final (state, fill, border) in [
       (
         TagInputLookState.normal,
-        color.background.control.inputShaded,
-        color.border.control.shaded,
-      ),
-      (
-        TagInputLookState.disabled,
         color.background.control.inputShaded,
         color.border.control.shaded,
       ),
@@ -253,18 +243,6 @@ void main() {
         expect(look.shortcutPadding.end, markEnd);
       });
     }
-
-    testWidgets('ink: a disabled field reads in the same ink as an enabled '
-        'one', (tester) async {
-      final disabled = await _resolve(
-        tester,
-        state: TagInputLookState.disabled,
-      );
-      final ink = _tokens.color.text.defaults;
-
-      expect(disabled.textStyle.color, ink.primary);
-      expect(disabled.placeholderStyle.color, ink.secondary);
-    });
 
     testWidgets('right-to-left: the input padding mirrors', (tester) async {
       final ltr = await _resolve(tester);

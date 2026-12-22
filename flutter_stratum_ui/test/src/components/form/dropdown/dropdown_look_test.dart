@@ -135,12 +135,6 @@ void main() {
         color.border.defaults.normal,
       ),
       (
-        DropdownLookState.disabled,
-        color.background.control.inputOutlined,
-        null,
-        color.border.defaults.normal,
-      ),
-      (
         DropdownLookState.hovered,
         color.background.control.inputOutlined,
         color.button.secondary.hover,
@@ -169,11 +163,6 @@ void main() {
     for (final (state, fill, border) in [
       (
         DropdownLookState.normal,
-        color.button.shaded.normal,
-        color.border.control.shaded,
-      ),
-      (
-        DropdownLookState.disabled,
         color.button.shaded.normal,
         color.border.control.shaded,
       ),
@@ -220,8 +209,6 @@ void main() {
     for (final (state, isFilled, ink) in [
       (DropdownLookState.normal, false, color.text.defaults.secondary),
       (DropdownLookState.normal, true, color.text.defaults.primary),
-      (DropdownLookState.disabled, true, color.text.defaults.primary),
-      (DropdownLookState.disabled, false, color.text.defaults.secondary),
     ]) {
       testWidgets('text: ${isFilled ? 'a picked' : 'an empty'} ${state.name} '
           'field reads in its own ink', (tester) async {
