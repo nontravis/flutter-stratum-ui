@@ -35,8 +35,9 @@ the bars cover; [showTopDates] and [showBottomDates] label its first and
 last date above and below the plot. While [loading] the plot is placeholder
 rods in the skeleton shimmer, held still while motion is reduced; with no
 bar the grid draws empty and reads the no-data word. Fills the parent's
-width at the default chart height, or at [customHeight], and keeps that
-height; the parent must give a bounded width. A date label shows two lines
+width at the default chart height of its layout, taller when a value is
+below zero, or at [customHeight], and keeps that height; the parent must
+give a bounded width. A date label shows two lines
 at most and ends in an ellipsis when cut. When the date rows would leave
 the plot under half the height, the top date row hides first, then the
 bottom one. The bars move to new values over the theme's motion, at once

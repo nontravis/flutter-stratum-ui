@@ -41,8 +41,9 @@ the last point of the first series with a dashed arrow and its percent.
 While [loading] the plot is a placeholder line in the skeleton shimmer, held
 still while motion is reduced; with no point in the period the grid draws
 with no lines and reads the no-data word. Fills the parent's width at the
-default chart height, or at [customHeight], and keeps that height; the
-parent must give a bounded width. A date label shows two lines at most and
+default chart height of its layout, taller when a value is below zero, or
+at [customHeight], and keeps that height; the parent must give a bounded
+width. A date label shows two lines at most and
 ends in an ellipsis when cut. The compare marker gives way in a frame
 shorter than itself, whether [customHeight] or the parent sets it, and the
 summary still reads the change. When the date rows would leave the plot
